@@ -1,0 +1,68 @@
+class_name GameData
+## Static, read-only game content loaded from res://data/*.json.
+## Call GameData.ensure_loaded() before use (cheap after the first call).
+
+static var factions: Dictionary = {}
+static var units: Dictionary = {}
+static var hero_classes: Dictionary = {}
+static var xp_per_level: int = 1000
+static var skills: Dictionary = {}
+static var skill_ranks: Array = []
+static var world: Dictionary = {}
+static var _loaded := false
+
+
+static func ensure_loaded() -> void:
+	if _loaded:
+		return
+	factions = _read("res://data/factions.json")
+	units = _read("res://data/units.json")
+	var heroes := _read("res://data/heroes.json")
+	hero_classes = heroes["classes"]
+	xp_per_level = int(heroes["xp_per_level"])
+	var sk := _read("res://data/skills.json")
+	skills = sk["skills"]
+	skill_ranks = sk["ranks"]
+	world = _read("res://data/world.json")
+	_loaded = true
+
+
+static func load_map(map_id: String) -> Dictionary:
+	return _read("res://data/maps/%s.json" % map_id)
+
+
+static func faction_ids() -> Array:
+	ensure_loaded()
+	return factions.keys()
+
+
+static func unit(unit_id: String) -> Dictionary:
+	return units[unit_id]
+
+
+static func terrain(symbol: String) -> Dictionary:
+	return world["terrain"][symbol]
+
+
+static func object_def(type: String) -> Dictionary:
+	return world["objects"][type]
+
+
+static func building(building_id: String) -> Dictionary:
+	return world["buildings"][building_id]
+
+
+static func faction_color(faction_id: String) -> Color:
+	return Color(factions[faction_id]["color"])
+
+
+static func _read(path: String) -> Dictionary:
+	var text := FileAccess.get_file_as_string(path)
+	if text.is_empty():
+		push_error("GameData: could not read %s" % path)
+		return {}
+	var parsed = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("GameData: %s is not a JSON object" % path)
+		return {}
+	return parsed

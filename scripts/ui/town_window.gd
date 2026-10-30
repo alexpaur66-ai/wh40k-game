@@ -1,0 +1,172 @@
+class_name TownWindow
+extends PanelContainer
+## Stronghold screen: build, recruit, move units between garrison and hero, hire heroes.
+
+signal closed
+signal changed
+
+var gs: GameState
+var town: Dictionary
+var _body: VBoxContainer
+var _status: Label
+var _counts := {}
+
+
+func setup(state: GameState, t: Dictionary) -> void:
+	gs = state
+	town = t
+	theme = UIKit.theme()
+	custom_minimum_size = Vector2(980, 0)
+	var outer := UIKit.vbox(8)
+	add_child(outer)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(960, 720)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(scroll)
+	_body = UIKit.vbox(10)
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_body)
+	var footer := UIKit.hbox()
+	_status = UIKit.label("", 15, UIKit.BAD)
+	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(_status)
+	footer.add_child(UIKit.button("Close  [Esc]", func(): closed.emit()))
+	outer.add_child(footer)
+	refresh()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		closed.emit()
+		get_viewport().set_input_as_handled()
+
+
+func refresh() -> void:
+	UIKit.clear(_body)
+	var faction: Dictionary = GameData.factions[town["faction"]]
+	var res: Dictionary = gs.player(town["owner"])["res"]
+	_body.add_child(UIKit.title("%s  ·  %s" % [town["name"], faction["name"]], 26))
+	_body.add_child(UIKit.label(faction["flavour"], 14, UIKit.DIM))
+	_body.add_child(UIKit.label("Treasury: %d Requisition · %d Promethium · %d Relics" % [res["req"], res["prom"], res["relics"]], 16, UIKit.GOLD))
+
+	_section("Buildings" + ("  (already built today)" if town["built_today"] else ""))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 6)
+	for bid in GameData.world["buildings"]:
+		var b := GameData.building(bid)
+		var row := UIKit.hbox()
+		row.custom_minimum_size = Vector2(460, 0)
+		var name := String(b["name"])
+		if b.has("tier"):
+			name += " – " + GameData.unit(faction["units"][int(b["tier"]) - 1])["name"]
+		if town["buildings"].has(bid):
+			row.add_child(UIKit.label("[Built] " + name, 15, UIKit.GOOD))
+		else:
+			var err := gs.can_build(town, bid)
+			var btn := UIKit.button("Build %s (%s)" % [name, UIKit.cost_text(b["cost"])], _on_build.bind(bid), b["text"] + ("\n" + err if err != "" else ""))
+			btn.disabled = err != ""
+			row.add_child(btn)
+		grid.add_child(row)
+	_body.add_child(grid)
+
+	_section("Recruit (units join the garrison)")
+	for tier in range(1, 5):
+		var uid: String = faction["units"][tier - 1]
+		if not town["buildings"].has("dwelling_%d" % tier):
+			continue
+		var u := GameData.unit(uid)
+		var row := UIKit.hbox()
+		var info := UIKit.label("T%d %s   Atk %d  Def %d  HP %d  Dmg %d-%d  Spd %d%s" % [tier, u["name"], u["attack"], u["defense"], u["hp"], u["damage"][0], u["damage"][1], u["speed"], "  Ranged" if u["ranged"] else ""], 15)
+		info.custom_minimum_size = Vector2(470, 0)
+		row.add_child(info)
+		row.add_child(UIKit.label("Avail %d" % town["available"].get(uid, 0), 15, UIKit.GOLD))
+		row.add_child(UIKit.label(UIKit.cost_text(u["cost"]) + " each", 14, UIKit.DIM))
+		var mx := gs.max_recruit(town, uid)
+		var spin := SpinBox.new()
+		spin.min_value = 0
+		spin.max_value = mx
+		spin.value = mx
+		spin.custom_minimum_size = Vector2(90, 0)
+		_counts[uid] = spin
+		row.add_child(spin)
+		var rb := UIKit.button("Recruit", _on_recruit.bind(uid))
+		rb.disabled = mx <= 0
+		row.add_child(rb)
+		_body.add_child(row)
+
+	var hero = gs.hero_at(town["pos"])
+	_section("Garrison and visiting hero (click a unit to move it across)")
+	var cols := UIKit.hbox(24)
+	cols.add_child(_army_column("Garrison", town["garrison"], true, hero != null))
+	if hero != null and hero["owner"] == town["owner"]:
+		cols.add_child(_army_column(hero["name"], hero["army"], false, true))
+	else:
+		cols.add_child(UIKit.label("No hero in the stronghold.", 15, UIKit.DIM))
+	_body.add_child(cols)
+
+	_section("Heroes")
+	var hire_err := gs.can_hire(town)
+	var hrow := UIKit.hbox()
+	for cid in faction["hero_classes"]:
+		var cls: Dictionary = GameData.hero_classes[cid]
+		var hb := UIKit.button("Hire %s (%d Req)" % [cls["name"], GameData.world["hire_cost"]], _on_hire.bind(cid), "Starts with %s. %s" % [GameData.skills[cls["starting_skill"]]["name"], hire_err])
+		hb.disabled = hire_err != ""
+		hrow.add_child(hb)
+	_body.add_child(hrow)
+	for dead in gs.dead_heroes_of(town["owner"]):
+		var cost := gs.revive_cost(dead)
+		var rb := UIKit.button("Revive %s, level %d (%s)" % [dead["name"], dead["level"], UIKit.cost_text(cost)], _on_revive.bind(dead["id"]))
+		rb.disabled = hire_err != "" and hire_err != "Not enough Requisition." or not gs.can_afford(town["owner"], cost)
+		_body.add_child(rb)
+
+
+func _section(text: String) -> void:
+	var sep := HSeparator.new()
+	_body.add_child(sep)
+	_body.add_child(UIKit.label(text, 18, UIKit.GOLD))
+
+
+func _army_column(heading: String, army: Array, is_garrison: bool, can_move: bool) -> VBoxContainer:
+	var v := UIKit.vbox(4)
+	v.custom_minimum_size = Vector2(420, 0)
+	v.add_child(UIKit.label(heading, 16, UIKit.PARCHMENT))
+	if army.is_empty():
+		v.add_child(UIKit.label("(empty)", 14, UIKit.DIM))
+	for i in army.size():
+		var s: Dictionary = army[i]
+		var b := UIKit.button("%d × %s  %s" % [s["count"], GameData.unit(s["unit"])["name"], ">>" if is_garrison else "<<"], _on_transfer.bind(is_garrison, i))
+		b.disabled = not can_move
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		v.add_child(b)
+	return v
+
+
+func _done(err: String) -> void:
+	_status.text = err
+	changed.emit()
+	refresh()
+
+
+func _on_build(bid: String) -> void:
+	_done(gs.build(town, bid))
+
+
+func _on_recruit(uid: String) -> void:
+	_done(gs.recruit(town, uid, int(_counts[uid].value)))
+
+
+func _on_transfer(from_garrison: bool, index: int) -> void:
+	var hero = gs.hero_at(town["pos"])
+	if hero == null:
+		return
+	_done(gs.transfer_stack(town, hero, from_garrison, index))
+
+
+func _on_hire(cid: String) -> void:
+	_done(gs.hire_hero(town, cid))
+
+
+func _on_revive(hero_id: int) -> void:
+	_done(gs.revive_hero(town, gs.hero_by_id(hero_id)))

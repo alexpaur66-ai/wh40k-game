@@ -1,0 +1,399 @@
+extends SceneTree
+## Headless test runner. Run from the repo root:
+##   godot --headless --path . -s res://tests/run_tests.gd
+## Exits with code 1 if any test fails.
+
+var _failures: Array = []
+var _checks := 0
+var _current := ""
+
+
+func _initialize() -> void:
+	GameData.ensure_loaded()
+	var tests := [
+		"test_data_references",
+		"test_hex_math",
+		"test_new_game",
+		"test_pathfinding_and_movement",
+		"test_income_and_weekly_growth",
+		"test_build_and_recruit",
+		"test_xp_and_skill_choice",
+		"test_battle_strong_beats_weak",
+		"test_master_hero_beats_big_army",
+		"test_faith_and_psychic_effects",
+		"test_field_battle_applies_result",
+		"test_lair_clear_and_loot",
+		"test_siege_capture_wins_game",
+		"test_hire_and_revive",
+		"test_save_load_roundtrip",
+		"test_random_full_games",
+	]
+	for t in tests:
+		_current = t
+		call(t)
+	print("")
+	if _failures.is_empty():
+		print("ALL TESTS PASSED (%d checks in %d tests)" % [_checks, tests.size()])
+		quit(0)
+	else:
+		for f in _failures:
+			printerr("FAIL: " + f)
+		printerr("%d failure(s)" % _failures.size())
+		quit(1)
+
+
+func check(cond: bool, what: String) -> void:
+	_checks += 1
+	if not cond:
+		_failures.append("%s: %s" % [_current, what])
+
+
+func new_game(f0 := "space_marines", f1 := "orks", seed := 1234) -> GameState:
+	return GameState.new_game("ember_reach", [{"name": "Red", "faction": f0}, {"name": "Blue", "faction": f1}], seed)
+
+
+func make_hero(gs: GameState, class_id: String, level: int, skills: Dictionary, army: Array) -> Dictionary:
+	var h: Dictionary = gs.heroes_of(0)[0].duplicate(true)
+	h["class_id"] = class_id
+	h["level"] = level
+	h["xp"] = HeroStats.xp_for_level(level)
+	h["skills"] = skills
+	h["army"] = army
+	return h
+
+
+func battle(att_hero, att_stacks: Array, def_hero, def_stacks: Array, seed := 7) -> Dictionary:
+	return AutoResolver.new().resolve_now({
+		"context": "field", "seed": seed,
+		"attacker": {"player": 0, "hero": att_hero, "stacks": att_stacks, "defense_bonus": 0},
+		"defender": {"player": 1, "hero": def_hero, "stacks": def_stacks, "defense_bonus": 0},
+	})
+
+
+# --- Tests -------------------------------------------------------------------
+
+func test_data_references() -> void:
+	for fid in GameData.factions:
+		var f: Dictionary = GameData.factions[fid]
+		check(f["units"].size() == 4, "%s has 4 units" % fid)
+		for u in f["units"]:
+			check(GameData.units.has(u), "unit %s exists" % u)
+		for c in f["hero_classes"]:
+			check(GameData.hero_classes.has(c), "class %s exists" % c)
+	for cid in GameData.hero_classes:
+		for s in GameData.hero_classes[cid]["skills"]:
+			check(GameData.skills.has(s), "skill %s of %s exists" % [s, cid])
+	for sid in GameData.skills:
+		for k in GameData.skills[sid]["effects"]:
+			check(GameData.skills[sid]["effects"][k].size() == 4, "%s.%s has 4 ranks" % [sid, k])
+	var map := GameData.load_map("ember_reach")
+	check(map["rows"].size() == int(map["height"]), "map height matches rows")
+	for o in map["objects"]:
+		check(o["type"] == "town" or GameData.world["objects"].has(o["type"]), "object type %s defined" % o["type"])
+		for g in o.get("guards", []):
+			check(GameData.units.has(g[0]), "guard %s exists" % g[0])
+
+
+func test_hex_math() -> void:
+	check(Hex.distance(Vector2i(0, 0), Vector2i(3, 0)) == 3, "row distance")
+	check(Hex.distance(Vector2i(2, 2), Vector2i(2, 2)) == 0, "zero distance")
+	for c in [Vector2i(4, 4), Vector2i(5, 5)]:
+		for n in Hex.neighbors(c):
+			check(Hex.distance(c, n) == 1, "neighbor of %s at distance 1" % c)
+	for c in [Vector2i(0, 0), Vector2i(7, 3), Vector2i(12, 9), Vector2i(27, 19)]:
+		check(Hex.from_pixel(Hex.to_pixel(c, 32.0), 32.0) == c, "pixel roundtrip %s" % c)
+		check(Hex.from_cube(Hex.to_cube(c)) == c, "cube roundtrip %s" % c)
+
+
+func test_new_game() -> void:
+	var gs := new_game()
+	check(gs.data["players"].size() == 2, "two players")
+	check(gs.towns_of(0).size() == 1 and gs.towns_of(1).size() == 1, "one town each")
+	check(gs.heroes_of(0).size() == 1 and gs.heroes_of(1).size() == 1, "one hero each")
+	var h: Dictionary = gs.heroes_of(0)[0]
+	check(h["pos"] == gs.towns_of(0)[0]["pos"], "hero starts in town")
+	check(h["army"].size() == 2, "starting army has two stacks")
+	check(gs.current_player()["res"]["req"] == 6000, "day 1 income applied to player 1")
+	check(gs.data["players"][1]["res"]["req"] == 5000, "player 2 not paid yet")
+	check(not gs.current_player()["explored"].is_empty(), "fog revealed around start")
+
+
+func test_pathfinding_and_movement() -> void:
+	var gs := new_game()
+	var h: Dictionary = gs.heroes_of(0)[0]
+	var reach := gs.reachable(h)
+	check(not reach.is_empty(), "hero can reach something")
+	var target: Vector2i = Vector2i(-1, -1)
+	for c in reach:
+		if not gs._is_stop(c) and reach[c] >= 6:
+			target = c
+			break
+	check(target != Vector2i(-1, -1), "found an open target")
+	var p := gs.find_path(h, target)
+	check(not p.is_empty(), "path exists")
+	check(p["path"][-1] == target, "path ends at target")
+	var before: int = h["move_left"]
+	var res := gs.move_hero(h, p["path"])
+	check(res["battle"] == null, "no battle on open ground")
+	check(h["pos"] == target, "hero arrived")
+	check(h["move_left"] == before - int(p["costs"][-1]), "movement spent")
+	# Impassable terrain is never a valid target.
+	for y in gs.height():
+		for x in gs.width():
+			var c := Vector2i(x, y)
+			if gs.move_cost(c) < 0:
+				check(gs.find_path(h, c).is_empty(), "no path into crags")
+				return
+
+
+func test_income_and_weekly_growth() -> void:
+	var gs := new_game()
+	var town: Dictionary = gs.towns_of(0)[0]
+	var t1: String = GameData.factions["space_marines"]["units"][0]
+	check(town["available"][t1] == int(GameData.unit(t1)["growth"]), "week 1 growth on start")
+	for i in 13:
+		gs.end_turn()
+	check(gs.data["day"] == 7 and gs.current_index() == 1, "day 7, player 2")
+	gs.end_turn()
+	check(gs.data["day"] == 8 and gs.week() == 2, "week 2 starts on day 8")
+	check(town["available"][t1] == 2 * int(GameData.unit(t1)["growth"]), "week 2 growth added")
+
+
+func test_build_and_recruit() -> void:
+	var gs := new_game()
+	var town: Dictionary = gs.towns_of(0)[0]
+	check(gs.build(town, "dwelling_3") != "", "cannot skip tiers")
+	check(gs.build(town, "dwelling_2") == "", "build barracks")
+	check(gs.build(town, "treasury") == "Only one building per day.", "one building per day")
+	var t2: String = GameData.factions["space_marines"]["units"][1]
+	check(town["available"].get(t2, 0) > 0, "tier 2 available after building")
+	var n := gs.max_recruit(town, t2)
+	check(n > 0, "can afford some tier 2")
+	var req_before: int = gs.current_player()["res"]["req"]
+	check(gs.recruit(town, t2, n) == "", "recruit")
+	check(gs.current_player()["res"]["req"] == req_before - n * int(GameData.unit(t2)["cost"]["req"]), "paid for units")
+	var h: Dictionary = gs.heroes_of(0)[0]
+	var stacks_before: int = h["army"].size()
+	check(gs.transfer_stack(town, h, true, 0) == "", "move garrison stack to hero")
+	check(h["army"].size() == stacks_before, "merged into existing tier 2 stack")
+
+
+func test_xp_and_skill_choice() -> void:
+	var gs := new_game()
+	var h: Dictionary = gs.heroes_of(0)[0]
+	check(HeroStats.xp_for_level(2) == 1000 and HeroStats.xp_for_level(3) == 3000, "xp curve")
+	var ev := gs.grant_xp(h, 3500)
+	check(h["level"] == 3 and h["pending_levels"] == 2, "two levels gained")
+	check(ev.size() == 1 and ev[0]["type"] == "level_up", "level_up event")
+	check(h["offer"].size() == 2, "two skills offered")
+	var first: String = h["offer"][0]
+	var rank_before: int = h["skills"].get(first, 0)
+	check(gs.choose_skill(h, 0), "second choice waiting")
+	check(h["skills"][first] == rank_before + 1, "skill rank raised")
+	check(not gs.choose_skill(h, 1), "no more choices")
+	check(h["pending_levels"] == 0, "all levels spent")
+	var lvl1 := HeroStats.compute(make_hero(gs, "captain", 1, {}, []))
+	var lvl10 := HeroStats.compute(make_hero(gs, "captain", 10, {}, []))
+	check(lvl10["attack"] > lvl1["attack"] and lvl10["hp"] > lvl1["hp"], "levels make heroes stronger")
+
+
+func test_battle_strong_beats_weak() -> void:
+	var gs := new_game()
+	var strong := [{"unit": "terminators", "count": 10}]
+	var weak := [{"unit": "gretchin", "count": 20}]
+	var r := battle(null, strong, null, weak)
+	check(r["winner"] == "attacker", "terminators beat gretchin")
+	check(r["defender"]["stacks"][0]["count"] == 0, "gretchin wiped out")
+	check(r["attacker"]["kills_xp"] == 20 * int(GameData.unit("gretchin")["xp"]), "xp for kills")
+	check(r["attacker"]["stacks"].size() == 1, "result keeps stack order")
+	var r2 := battle(null, weak, null, strong)
+	check(r2["winner"] == "defender", "works the other way round")
+
+
+func test_master_hero_beats_big_army() -> void:
+	var gs := new_game()
+	var master := make_hero(gs, "warboss", 20, {"close_combat": 4, "fortitude": 4, "waaagh": 3}, [])
+	var horde := [{"unit": "boyz", "count": 25}]
+	var r := battle(master, [], null, horde)
+	check(r["winner"] == "attacker", "level 20 master warboss beats 25 boyz alone (rounds %d)" % r["rounds"])
+	var rookie := make_hero(gs, "warboss", 1, {"waaagh": 1}, [])
+	var r2 := battle(rookie, [], null, horde)
+	check(r2["winner"] == "defender", "level 1 warboss alone loses to 25 boyz")
+	check(not r2["attacker"]["hero_alive"], "rookie dies")
+
+
+func test_faith_and_psychic_effects() -> void:
+	var gs := new_game()
+	var army := [{"unit": "battle_sisters", "count": 30}]
+	var foes := [{"unit": "chaos_marines", "count": 9}]
+	var plain := make_hero(gs, "hospitaller", 5, {"fortitude": 1}, [])
+	var faithful := make_hero(gs, "hospitaller", 5, {"acts_of_faith": 4}, [])
+	var kept_plain := 0
+	var kept_faith := 0
+	for s in 20:
+		var rp := battle(plain, army.duplicate(true), null, foes.duplicate(true), s)
+		var rf := battle(faithful, army.duplicate(true), null, foes.duplicate(true), s)
+		kept_plain += rp["attacker"]["stacks"][0]["count"]
+		kept_faith += rf["attacker"]["stacks"][0]["count"]
+	check(kept_faith > kept_plain, "Acts of Faith keeps more Sisters alive (%d vs %d)" % [kept_faith, kept_plain])
+	var psyker := make_hero(gs, "librarian", 8, {"psychic_mastery": 3}, [])
+	check(HeroStats.compute(psyker)["psy_damage"] == 100 + 9 * 8, "psychic damage scales with level")
+	var log: Array = battle(psyker, [], null, [{"unit": "cultists", "count": 10}])["log"]
+	check(log.any(func(l): return "warp" in l), "psyker uses warp power")
+
+
+func test_field_battle_applies_result() -> void:
+	var gs := new_game()
+	var a: Dictionary = gs.heroes_of(0)[0]
+	var d: Dictionary = gs.heroes_of(1)[0]
+	# Put the enemy hero next to ours on open ground.
+	a["pos"] = Vector2i(14, 3)
+	d["pos"] = Vector2i(15, 3)
+	a["army"] = [{"unit": "terminators", "count": 15}]
+	d["army"] = [{"unit": "gretchin", "count": 5}]
+	a["move_left"] = 20
+	var p := gs.find_path(a, d["pos"])
+	check(not p.is_empty(), "can path to enemy hero")
+	var res := gs.move_hero(a, p["path"])
+	check(res["battle"] != null and res["battle"]["context"] == "field", "field battle started")
+	var result := AutoResolver.new().resolve_now(res["battle"])
+	var events := gs.finish_battle(res["battle"], result)
+	check(result["winner"] == "attacker", "attacker won")
+	check(not d["alive"] and d["pos"] == GameState.NOWHERE, "defender hero slain")
+	check(a["xp"] > 0, "winner gained xp")
+	check(events[0]["type"] == "battle_report", "report event first")
+	check(a["pos"] == Vector2i(14, 3), "attacker holds position")
+
+
+func test_lair_clear_and_loot() -> void:
+	var gs := new_game()
+	var a: Dictionary = gs.heroes_of(0)[0]
+	var lair = null
+	for o in gs.data["objects"]:
+		if o["type"] == "zombie_pit":
+			lair = o
+			break
+	check(lair != null, "zombie pit on map")
+	var near: Vector2i = Hex.neighbors(lair["pos"]).filter(func(c): return gs.move_cost(c) > 0 and not gs._is_stop(c))[0]
+	a["pos"] = near
+	a["move_left"] = 10
+	a["army"] = [{"unit": "terminators", "count": 10}]
+	var req_before: int = gs.current_player()["res"]["req"]
+	var res := gs.move_hero(a, [lair["pos"]])
+	check(res["battle"] != null and res["battle"]["context"] == "lair", "lair battle")
+	gs.finish_battle(res["battle"], AutoResolver.new().resolve_now(res["battle"]))
+	check(lair["cleared"], "lair cleared")
+	check(a["pos"] == lair["pos"], "hero moved into lair")
+	check(gs.current_player()["res"]["req"] == req_before + int(lair["loot"]["req"]), "loot paid")
+
+
+func test_siege_capture_wins_game() -> void:
+	var gs := new_game()
+	var a: Dictionary = gs.heroes_of(0)[0]
+	var d: Dictionary = gs.heroes_of(1)[0]
+	var enemy_town: Dictionary = gs.towns_of(1)[0]
+	gs._kill_hero(d)
+	enemy_town["garrison"] = [{"unit": "gretchin", "count": 10}]
+	var near: Vector2i = Hex.neighbors(enemy_town["pos"]).filter(func(c): return gs.move_cost(c) > 0 and not gs._is_stop(c))[0]
+	a["pos"] = near
+	a["move_left"] = 10
+	a["army"] = [{"unit": "terminators", "count": 12}]
+	var res := gs.move_hero(a, [enemy_town["pos"]])
+	check(res["battle"] != null and res["battle"]["context"] == "siege", "siege battle")
+	var events := gs.finish_battle(res["battle"], AutoResolver.new().resolve_now(res["battle"]))
+	check(enemy_town["owner"] == 0, "town captured")
+	check(not gs.data["players"][1]["alive"], "player 2 eliminated")
+	check(gs.data["winner"] == 0 and gs.is_game_over(), "player 1 wins")
+	check(events.any(func(e): return e["type"] == "game_over"), "game_over event")
+
+
+func test_hire_and_revive() -> void:
+	var gs := new_game()
+	var town: Dictionary = gs.towns_of(0)[0]
+	var h: Dictionary = gs.heroes_of(0)[0]
+	check(gs.can_hire(town) != "", "cannot hire while a hero is in town")
+	h["pos"] = Vector2i(5, 5)
+	check(gs.hire_hero(town, "librarian") == "", "hire librarian")
+	check(gs.heroes_of(0).size() == 2, "two heroes")
+	check(gs.hire_hero(town, "captain") != "", "one hire per day")
+	gs._kill_hero(h)
+	var newbie = gs.hero_at(town["pos"])
+	newbie["pos"] = Vector2i(6, 6)
+	gs.current_player()["res"]["req"] = 99999
+	town["hired_today"] = false
+	check(gs.revive_hero(town, h) == "", "revive fallen hero")
+	check(h["alive"] and h["pos"] == town["pos"], "revived in town")
+
+
+func test_save_load_roundtrip() -> void:
+	var gs := new_game()
+	gs.end_turn()
+	gs.end_turn()
+	var path := "user://test_save.tres"
+	check(gs.save_to(path) == OK, "saved")
+	var loaded := GameState.load_from(path)
+	check(loaded != null, "loaded")
+	check(loaded.data["day"] == gs.data["day"], "day survives")
+	check(loaded.heroes_of(0)[0]["pos"] == gs.heroes_of(0)[0]["pos"], "Vector2i positions survive")
+	check(loaded.current_player()["explored"].size() == gs.current_player()["explored"].size(), "fog survives")
+	check(var_to_str(loaded.data) == var_to_str(gs.data), "identical after roundtrip")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## Plays whole games with random legal actions to shake out crashes and rule bugs.
+func test_random_full_games() -> void:
+	var factions := GameData.faction_ids()
+	var finished := 0
+	for g in 8:
+		var gs := new_game(factions[g % 4], factions[(g + 1) % 4], 900 + g)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = g
+		var turns := 0
+		while not gs.is_game_over() and turns < 400:
+			turns += 1
+			var pi := gs.current_index()
+			for town in gs.towns_of(pi):
+				for b in ["dwelling_2", "dwelling_3", "treasury", "dwelling_4", "walls"]:
+					if gs.build(town, b) == "":
+						break
+				for u in GameData.factions[town["faction"]]["units"]:
+					var n := gs.max_recruit(town, u)
+					if n > 0:
+						gs.recruit(town, u, n)
+				var here = gs.hero_at(town["pos"])
+				if here != null and here["owner"] == pi:
+					while not town["garrison"].is_empty():
+						if gs.transfer_stack(town, here, true, 0) != "":
+							break
+				elif here == null and gs.heroes_of(pi).size() < 3:
+					gs.hire_hero(town, GameData.factions[town["faction"]]["hero_classes"][rng.randi_range(0, 1)])
+			for h in gs.heroes_of(pi):
+				if not h["alive"]:
+					continue
+				var enemy_town: Dictionary = gs.data["towns"].filter(func(t): return t["owner"] != pi)[0] if gs.data["towns"].any(func(t): return t["owner"] != pi) else {}
+				var target: Vector2i
+				if not enemy_town.is_empty() and (turns > 40 or rng.randf() < 0.3):
+					target = enemy_town["pos"]
+				else:
+					var reach := gs.reachable(h)
+					if reach.is_empty():
+						continue
+					target = reach.keys()[rng.randi_range(0, reach.size() - 1)]
+				var p := gs.find_path(h, target)
+				if p.is_empty():
+					continue
+				var res := gs.move_hero(h, p["path"])
+				if res["battle"] != null:
+					gs.finish_battle(res["battle"], AutoResolver.new().resolve_now(res["battle"]))
+				while h["alive"] and h["pending_levels"] > 0 and not h["offer"].is_empty():
+					gs.choose_skill(h, rng.randi_range(0, 1))
+				if gs.is_game_over():
+					break
+			for p_res in gs.data["players"]:
+				for k in p_res["res"]:
+					check(p_res["res"][k] >= 0, "resources never negative")
+			if not gs.is_game_over():
+				gs.end_turn()
+		if gs.is_game_over():
+			finished += 1
+	check(finished >= 6, "most random games reach a winner (%d of 8)" % finished)

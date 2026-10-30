@@ -1,0 +1,299 @@
+{
+ "id": "ember_reach",
+ "name": "The Ember Reach",
+ "description": "A shattered hive world split by crags. Two strongholds, a Necron tomb at its heart.",
+ "width": 28,
+ "height": 20,
+ "rows": [
+  "..hr.r...#h......r..h.......",
+  "......rr.#...r.===.r...h..r.",
+  "..hr....h.#.r.h=#h=hr.......",
+  "..r...r...#.===.#.=..r......",
+  "h..==========#~~.#.#.......h",
+  "r.....h....=.....#.##.h..h.h",
+  "h.rh......h.=.r...#.r...r...",
+  "..r.h...r...=.....rrh..##.r.",
+  "r.....h......=.....h.~rh.###",
+  "r.......rh...=......~~r..r..",
+  "..r..r~~......=...hr.......r",
+  "###.hr~.h.....=......h.....r",
+  ".r.##..hrr.....=...r...h.r..",
+  "...r...r.#...r.=.h......hr.h",
+  "h.h..h.##.#.....=....h.....r",
+  "h.......#.#.~~#==========..h",
+  "......r..=.#.===.#...r...r..",
+  ".......rh=h#=h.r.#.h....rh..",
+  ".r..h...r.===.r...#.rr......",
+  ".......h..r......h#...r.rh.."
+ ],
+ "objects": [
+  {
+   "type": "town",
+   "pos": [
+    3,
+    3
+   ],
+   "player": 0
+  },
+  {
+   "type": "town",
+   "pos": [
+    24,
+    16
+   ],
+   "player": 1
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    7,
+    6
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    20,
+    13
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    7,
+    1
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    20,
+    18
+   ]
+  },
+  {
+   "type": "cache",
+   "pos": [
+    2,
+    7
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    25,
+    12
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    11,
+    5
+   ],
+   "loot": {
+    "prom": 4
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    16,
+    14
+   ],
+   "loot": {
+    "prom": 4
+   }
+  },
+  {
+   "type": "memorial",
+   "pos": [
+    4,
+    9
+   ]
+  },
+  {
+   "type": "memorial",
+   "pos": [
+    23,
+    10
+   ]
+  },
+  {
+   "type": "waystone",
+   "pos": [
+    12,
+    1
+   ]
+  },
+  {
+   "type": "waystone",
+   "pos": [
+    15,
+    18
+   ]
+  },
+  {
+   "type": "zombie_pit",
+   "pos": [
+    10,
+    8
+   ],
+   "guards": [
+    [
+     "plague_zombies",
+     35
+    ]
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "zombie_pit",
+   "pos": [
+    17,
+    11
+   ],
+   "guards": [
+    [
+     "plague_zombies",
+     35
+    ]
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "genestealer_lair",
+   "pos": [
+    3,
+    15
+   ],
+   "guards": [
+    [
+     "genestealers",
+     12
+    ]
+   ],
+   "loot": {
+    "prom": 6,
+    "relics": 1
+   }
+  },
+  {
+   "type": "genestealer_lair",
+   "pos": [
+    24,
+    4
+   ],
+   "guards": [
+    [
+     "genestealers",
+     12
+    ]
+   ],
+   "loot": {
+    "prom": 6,
+    "relics": 1
+   }
+  },
+  {
+   "type": "reliquary",
+   "pos": [
+    2,
+    17
+   ]
+  },
+  {
+   "type": "reliquary",
+   "pos": [
+    25,
+    2
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    19,
+    2
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    8,
+    17
+   ]
+  },
+  {
+   "type": "necron_tomb",
+   "pos": [
+    12,
+    10
+   ],
+   "guards": [
+    [
+     "necron_warriors",
+     22
+    ],
+    [
+     "genestealers",
+     8
+    ]
+   ],
+   "loot": {
+    "relics": 3,
+    "req": 3000
+   }
+  },
+  {
+   "type": "necron_tomb",
+   "pos": [
+    15,
+    9
+   ],
+   "guards": [
+    [
+     "necron_warriors",
+     22
+    ],
+    [
+     "genestealers",
+     8
+    ]
+   ],
+   "loot": {
+    "relics": 3,
+    "req": 3000
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    15,
+    7
+   ],
+   "loot": {
+    "relics": 1
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    12,
+    12
+   ],
+   "loot": {
+    "relics": 1
+   }
+  }
+ ]
+}

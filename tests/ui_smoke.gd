@@ -1,0 +1,155 @@
+extends SceneTree
+## Drives the real UI through a short game: setup, handover, town, movement, battle,
+## level-up, end turn. Fails on script errors. With a display it also saves screenshots.
+##   Headless (CI):   godot --headless --path . -s res://tests/ui_smoke.gd
+##   Screenshots:     xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_smoke.gd -- shots=/some/dir
+
+var main: Node
+var shots_dir := ""
+var _shot := 0
+var _ok := true
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("shots="):
+			shots_dir = a.substr(6)
+	if DisplayServer.get_name() == "headless":
+		shots_dir = ""
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await _frames(5)
+	await _shot_as("setup")
+	_check(_press("Begin the Crusade"), "start button")
+	await _frames(5)
+	await _shot_as("handover")
+	_check(_press("Begin turn"), "begin turn button")
+	await _frames(5)
+	await _shot_as("map")
+
+	var gs: GameState = main.gs
+	_check(gs != null, "game created")
+	main._open_first_town()
+	await _frames(5)
+	await _shot_as("town")
+	_check(_press("Build Barracks"), "build barracks")
+	await _frames(3)
+	_check(_press("Recruit"), "recruit")
+	await _frames(3)
+	await _shot_as("town_after_recruit")
+	main._close_town()
+	await _frames(3)
+
+	# Walk the hero somewhere open.
+	var h: Dictionary = gs.heroes_of(0)[0]
+	main._select_hero(h["id"], true)
+	var target := Vector2i(-1, -1)
+	var reach: Dictionary = gs.reachable(h)
+	for c in reach:
+		if not gs._is_stop(c) and reach[c] >= 8:
+			target = c
+			break
+	main._on_hex_clicked(target)
+	await _frames(3)
+	await _shot_as("path_preview")
+	main._on_hex_clicked(target)
+	await _until(func(): return not main.busy, 300)
+	_check(h["pos"] == target, "hero walked to target")
+
+	# Stage a battle next to a weak enemy so the report and level-up dialogs show.
+	var enemy: Dictionary = gs.heroes_of(1)[0]
+	var spot: Vector2i = h["pos"]
+	var next_to: Array = Hex.neighbors(spot).filter(func(c): return gs.move_cost(c) > 0 and not gs._is_stop(c))
+	enemy["pos"] = next_to[0]
+	enemy["army"] = [{"unit": "gretchin", "count": 3}]
+	h["army"] = [{"unit": "terminators", "count": 10}]
+	h["xp"] = 900
+	h["move_left"] = 10
+	main.map_view.reach = gs.reachable(h)
+	main._move_selected([enemy["pos"]])
+	await _frames(5)
+	await _shot_as("battle_report")
+	_check(_press("Show battle log"), "battle report shown")
+	await _frames(3)
+	await _shot_as("battle_log")
+	_press("Close")
+	await _frames(3)
+	_check(_press("Continue"), "hero slain message")
+	await _frames(3)
+	await _shot_as("level_up")
+	_check(_press_first_dialog_option(), "level-up choice")
+	await _until(func(): return not main.busy, 300)
+	_check(not enemy["alive"], "enemy hero defeated")
+	_check(h["level"] == 2, "hero reached level 2")
+	await _shot_as("after_battle")
+
+	main._end_turn()
+	await _frames(5)
+	_check(_press("Begin turn"), "second player's handover")
+	await _frames(5)
+	_check(gs.current_index() == 1, "player 2's turn")
+	await _shot_as("player2")
+
+	print("UI SMOKE %s" % ("PASSED" if _ok else "FAILED"))
+	quit(0 if _ok else 1)
+
+
+func _check(cond: bool, what: String) -> void:
+	if not cond:
+		_ok = false
+		printerr("UI FAIL: " + what)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _until(cond: Callable, max_frames: int) -> void:
+	for i in max_frames:
+		if cond.call():
+			return
+		await process_frame
+
+
+func _shot_as(name: String) -> void:
+	if shots_dir == "":
+		return
+	await _frames(2)
+	_shot += 1
+	var img := root.get_texture().get_image()
+	img.save_png("%s/%02d_%s.png" % [shots_dir, _shot, name])
+
+
+func _buttons(node: Node, out: Array) -> void:
+	for c in node.get_children():
+		if c is Button and c.is_visible_in_tree() and not c.disabled:
+			out.append(c)
+		_buttons(c, out)
+
+
+func _press(prefix: String) -> bool:
+	var all: Array = []
+	_buttons(root, all)
+	for b in all:
+		if b.text.begins_with(prefix):
+			b.pressed.emit()
+			return true
+	return false
+
+
+## Presses the first option of the newest dialog.
+func _press_first_dialog_option() -> bool:
+	var overlay: Node = main.overlay
+	if overlay.get_child_count() == 0:
+		return false
+	var all: Array = []
+	_buttons(overlay.get_child(overlay.get_child_count() - 1), all)
+	if all.is_empty():
+		return false
+	all[0].pressed.emit()
+	return true

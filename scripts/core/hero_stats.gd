@@ -1,0 +1,71 @@
+class_name HeroStats
+## Derives a hero's numbers from class, level, permanent bonuses and skills.
+## Heroes are plain Dictionaries (see GameState.new_hero) so they save trivially.
+
+
+static func skill_effects(hero: Dictionary) -> Dictionary:
+	GameData.ensure_loaded()
+	var total := {}
+	for skill_id in hero["skills"]:
+		var rank: int = hero["skills"][skill_id]
+		if rank <= 0:
+			continue
+		var effects: Dictionary = GameData.skills[skill_id]["effects"]
+		for key in effects:
+			total[key] = total.get(key, 0) + effects[key][rank - 1]
+	return total
+
+
+static func compute(hero: Dictionary) -> Dictionary:
+	GameData.ensure_loaded()
+	var cls: Dictionary = GameData.hero_classes[hero["class_id"]]
+	var base: Dictionary = cls["base"]
+	var grow: Dictionary = cls["per_level"]
+	var lv: int = hero["level"] - 1
+	var fx := skill_effects(hero)
+	var bonus: Dictionary = hero.get("bonus", {})
+
+	var hp: float = (float(base["hp"]) + grow["hp"] * lv) * (1.0 + fx.get("hero_hp_pct", 0) / 100.0)
+	var dmg_mult: float = 1.0 + fx.get("hero_damage_pct", 0) / 100.0
+	var dmg_min: float = (float(base["damage"][0]) + grow["damage"] * lv) * dmg_mult
+	var dmg_max: float = (float(base["damage"][1]) + grow["damage"] * lv) * dmg_mult
+	var psy := 0
+	if fx.get("psy_damage", 0) > 0:
+		psy = int(fx["psy_damage"] + fx.get("psy_per_level", 0) * hero["level"])
+
+	return {
+		"attack": int(base["attack"] + grow["attack"] * lv + fx.get("hero_attack", 0) + bonus.get("attack", 0)),
+		"defense": int(base["defense"] + grow["defense"] * lv + fx.get("hero_defense", 0) + bonus.get("defense", 0)),
+		"hp": int(round(hp)),
+		"damage": [int(round(dmg_min)), int(round(dmg_max))],
+		"speed": int(base["speed"]),
+		"army_attack": int(fx.get("army_attack", 0)),
+		"army_defense": int(fx.get("army_defense", 0)),
+		"army_speed": int(fx.get("army_speed", 0)),
+		"heal_pct": int(fx.get("heal_pct", 0)),
+		"psy_damage": psy,
+		"move": int(GameData.world["hero_move"] + fx.get("move", 0)),
+		"sight": int(GameData.world["hero_sight"] + fx.get("sight", 0)),
+		"income_req": int(fx.get("income_req", 0)),
+	}
+
+
+## Total experience needed to reach `level`.
+static func xp_for_level(level: int) -> int:
+	return GameData.xp_per_level * level * (level - 1) / 2
+
+
+static func level_for_xp(xp: int) -> int:
+	var level := 1
+	while xp_for_level(level + 1) <= xp:
+		level += 1
+	return level
+
+
+## A rough single number for "how scary is this army", used for map tooltips.
+static func army_strength(stacks: Array) -> int:
+	var total := 0.0
+	for s in stacks:
+		var u: Dictionary = GameData.unit(s["unit"])
+		total += s["count"] * u["hp"] * (u["damage"][0] + u["damage"][1]) * 0.5
+	return int(total)

@@ -1,0 +1,33 @@
+# Crusade of Embers
+
+Private hotseat turn-based strategy game in the Warhammer 40,000 setting, inspired by the hero-and-town genre (adventure map, strongholds, heroes who grow powerful). Godot 4.5, GDScript, Windows build made by GitHub Actions. Non-commercial fan project.
+
+## Read first
+- `docs/game-design.md`: what the game is and what is in or out of the alpha.
+- `docs/battle-interface.md`: the contract between the map game and battles. Read this before touching battles.
+- `docs/decisions/`: short records of decisions and why (one file per decision).
+
+## Layout
+- `data/*.json`: all game content (factions, units, hero classes, skills, buildings, map objects). Balance changes go here, not in code.
+- `data/maps/*.json`: maps. `tools/make_map.py` generates the symmetric starter map.
+- `scripts/core/`: rules. `GameState` owns all state as plain Dictionaries; no UI code here.
+- `scripts/ui/`: screens built in code (`main.gd` flow, `map_view.gd` drawing, `town_window.gd`, `ui_kit.gd` theme).
+- `tests/run_tests.gd`: rules tests. `tests/ui_smoke.gd`: drives the real UI through a short game.
+
+## Commands
+```
+godot --headless --path . --import                          # after adding a class_name script
+godot --headless --path . -s res://tests/run_tests.gd       # rules tests
+godot --headless --path . -s res://tests/ui_smoke.gd        # UI smoke test
+xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_smoke.gd -- shots=/tmp/shots   # screenshots
+godot --headless --path . --export-release "Windows Desktop" build/windows/CrusadeOfEmbers.exe
+```
+
+## Rules for working here
+- Keep game rules in `scripts/core` and keep them headless-testable. UI only calls GameState methods.
+- Add or update a test in `tests/run_tests.gd` for every rules change. Both test scripts must pass before pushing.
+- After UI changes, take screenshots with the xvfb command and look at them.
+- Save files are `var_to_str(GameState.data)`. Bump `GameState.SAVE_VERSION` when the data shape changes.
+- GDScript gotchas we hit: functions that can return null need `-> Variant`; values read from Dictionaries need explicit types (`var x: float = d["k"]`), because warnings are errors for `:=` on Variants.
+- Lore: use established Warhammer 40,000 names for factions, units and places; invented hero names are fine. Keep the tone grim and epic.
+- Work in small PRs. Record notable decisions in `docs/decisions/NNNN-title.md`.
