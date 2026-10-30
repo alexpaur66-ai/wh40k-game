@@ -116,9 +116,9 @@ func refresh() -> void:
 		hrow.add_child(hb)
 	_body.add_child(hrow)
 	for dead in gs.dead_heroes_of(town["owner"]):
-		var cost := gs.revive_cost(dead)
-		var rb := UIKit.button("Revive %s, level %d (%s)" % [dead["name"], dead["level"], UIKit.cost_text(cost)], _on_revive.bind(dead["id"]))
-		rb.disabled = hire_err != "" and hire_err != "Not enough Requisition." or not gs.can_afford(town["owner"], cost)
+		var err := gs.can_revive(town, dead)
+		var rb := UIKit.button("Revive %s, level %d (free)" % [dead["name"], dead["level"]], _on_revive.bind(dead["id"]), err)
+		rb.disabled = err != ""
 		_body.add_child(rb)
 
 

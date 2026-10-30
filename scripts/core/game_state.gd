@@ -6,7 +6,7 @@ extends RefCounted
 ## file is just var_to_str(data). Heroes, towns and map objects are Dictionaries and
 ## are referenced by their "id".
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const NOWHERE := Vector2i(-1, -1)
 
 var data: Dictionary = {}
@@ -14,7 +14,8 @@ var data: Dictionary = {}
 
 # --- Setup -------------------------------------------------------------------
 
-## setups: one Dictionary per player: {"name": String, "faction": String, "hero_class": String (optional)}
+## setups: one Dictionary per player:
+## {"name": String, "faction": String, "hero_class": String (optional), "subfaction": String (optional)}
 static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 	GameData.ensure_loaded()
 	var gs := GameState.new()
@@ -43,6 +44,7 @@ static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 		gs.data["players"].append({
 			"name": s.get("name", "Player %d" % (i + 1)),
 			"faction": s["faction"],
+			"subfaction": s.get("subfaction", GameData.subfaction_ids(s["faction"])[0]),
 			"res": GameData.world["start_resources"].duplicate(),
 			"alive": true,
 			"explored": {},
@@ -102,7 +104,8 @@ func _create_hero(owner: int, class_id: String, pos: Vector2i) -> Dictionary:
 		"id": _new_id(), "owner": owner, "class_id": class_id, "name": cls["name"] + " " + name,
 		"pos": pos, "level": 1, "xp": 0, "move_left": 0, "skills": {cls["starting_skill"]: 1},
 		"army": [], "alive": true, "bonus": {"attack": 0, "defense": 0}, "visited": [],
-		"pending_levels": 0, "offer": [],
+		"pending_levels": 0, "offer": [], "boons": [],
+		"subfaction": data["players"][owner]["subfaction"],
 	}
 	hero["move_left"] = HeroStats.compute(hero)["move"]
 	data["heroes"].append(hero)
@@ -531,10 +534,10 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 
 	if not a_res["hero_alive"]:
 		_kill_hero(attacker)
-		events.append(_msg("Hero slain", "%s has fallen. A stronghold can revive them." % attacker["name"]))
+		events.append(_msg("Hero slain", "%s has fallen. They can be revived for free in a stronghold." % attacker["name"]))
 	if defender != null and not d_res["hero_alive"]:
 		_kill_hero(defender)
-		events.append(_msg("Hero slain", "%s has fallen. A stronghold can revive them." % defender["name"]))
+		events.append(_msg("Hero slain", "%s has fallen. They can be revived for free in a stronghold." % defender["name"]))
 
 	if att_won and attacker["alive"]:
 		events.append_array(grant_xp(attacker, a_res["kills_xp"]))
@@ -608,11 +611,37 @@ func grant_xp(hero: Dictionary, xp: int) -> Array:
 	var events: Array = []
 	if after > before:
 		hero["level"] = after
+		if GameData.hero_classes[hero["class_id"]].get("chaos_boons", false):
+			for _i in after - before:
+				events.append(_roll_chaos_gift(hero))
+				if hero["class_id"] == "chaos_spawn":
+					return events
+		if GameData.hero_classes[hero["class_id"]]["skills"].is_empty():
+			return events
 		hero["pending_levels"] += after - before
 		if hero["offer"].is_empty():
 			_make_offer(hero)
 		events.append({"type": "level_up", "hero_id": hero["id"], "levels": after - before})
 	return events
+
+
+## Chaos heroes gain a random boon each level, but may be twisted into Chaos Spawn.
+func _roll_chaos_gift(hero: Dictionary) -> Dictionary:
+	var rng := _rng()
+	if rng.randf() * 100.0 < float(GameData.chaos_boons["spawn_chance_pct"]):
+		var old_name: String = hero["name"]
+		var short: String = old_name.trim_prefix(GameData.hero_classes[hero["class_id"]]["name"] + " ")
+		hero["class_id"] = "chaos_spawn"
+		hero["name"] = "Spawn of " + short
+		hero["skills"] = {}
+		hero["boons"] = []
+		hero["pending_levels"] = 0
+		hero["offer"] = []
+		return _msg("Spawndom!", "The gifts of the Dark Gods overwhelm %s. Mind and body dissolve into a raging Chaos Spawn: monstrously strong, but it will never learn another skill." % old_name)
+	var ids: Array = GameData.chaos_boons["boons"].keys()
+	var boon: String = ids[rng.randi_range(0, ids.size() - 1)]
+	hero["boons"].append(boon)
+	return _msg("Gift of the Dark Gods", "%s is granted %s." % [hero["name"], GameData.chaos_boons["boons"][boon]["name"]])
 
 
 func _make_offer(hero: Dictionary) -> void:
@@ -749,19 +778,21 @@ func hire_hero(town: Dictionary, class_id: String) -> String:
 	return ""
 
 
-func revive_cost(hero: Dictionary) -> Dictionary:
-	return {"req": int(GameData.world["hire_cost"]) + int(GameData.world["revive_cost_per_level"]) * hero["level"]}
+## Fallen heroes return for free in any of their owner's strongholds (one hero per stronghold per day).
+func can_revive(town: Dictionary, hero: Dictionary) -> String:
+	if hero["alive"] or hero["owner"] != town["owner"]:
+		return "That hero cannot be revived here."
+	if town["hired_today"]:
+		return "Only one hero per day."
+	if hero_at(town["pos"]) != null:
+		return "A hero is already in the stronghold. Move them out first."
+	return ""
 
 
 func revive_hero(town: Dictionary, hero: Dictionary) -> String:
-	var err := can_hire(town)
-	if err == "Not enough Requisition." or not can_afford(town["owner"], revive_cost(hero)):
-		return "Not enough Requisition."
+	var err := can_revive(town, hero)
 	if err != "":
 		return err
-	if hero["alive"] or hero["owner"] != town["owner"]:
-		return "That hero cannot be revived here."
-	_pay(town["owner"], revive_cost(hero))
 	town["hired_today"] = true
 	hero["alive"] = true
 	hero["pos"] = town["pos"]

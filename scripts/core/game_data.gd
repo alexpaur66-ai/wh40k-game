@@ -9,6 +9,8 @@ static var xp_per_level: int = 1000
 static var skills: Dictionary = {}
 static var skill_ranks: Array = []
 static var world: Dictionary = {}
+static var subfactions: Dictionary = {}
+static var chaos_boons: Dictionary = {}
 static var _loaded := false
 
 
@@ -19,11 +21,14 @@ static func ensure_loaded() -> void:
 	units = _read("res://data/units.json")
 	var heroes := _read("res://data/heroes.json")
 	hero_classes = heroes["classes"]
+	chaos_boons = heroes["chaos_boons"]
 	xp_per_level = int(heroes["xp_per_level"])
 	var sk := _read("res://data/skills.json")
 	skills = sk["skills"]
 	skill_ranks = sk["ranks"]
 	world = _read("res://data/world.json")
+	subfactions = _read("res://data/subfactions.json")
+	subfactions.erase("_comment")
 	_loaded = true
 
 
@@ -34,6 +39,16 @@ static func load_map(map_id: String) -> Dictionary:
 static func faction_ids() -> Array:
 	ensure_loaded()
 	return factions.keys()
+
+
+## Sub-faction ids of a faction, in data order.
+static func subfaction_ids(faction_id: String) -> Array:
+	ensure_loaded()
+	return subfactions[faction_id].keys()
+
+
+static func subfaction(faction_id: String, subfaction_id: String) -> Dictionary:
+	return subfactions.get(faction_id, {}).get(subfaction_id, {})
 
 
 static func unit(unit_id: String) -> Dictionary:

@@ -3,6 +3,7 @@ class_name HeroStats
 ## Heroes are plain Dictionaries (see GameState.new_hero) so they save trivially.
 
 
+## Sums every effect on the hero: skill ranks, Chaos boons and the owner's sub-faction.
 static func skill_effects(hero: Dictionary) -> Dictionary:
 	GameData.ensure_loaded()
 	var total := {}
@@ -13,7 +14,16 @@ static func skill_effects(hero: Dictionary) -> Dictionary:
 		var effects: Dictionary = GameData.skills[skill_id]["effects"]
 		for key in effects:
 			total[key] = total.get(key, 0) + effects[key][rank - 1]
+	for boon_id in hero.get("boons", []):
+		_add(total, GameData.chaos_boons["boons"][boon_id]["effects"])
+	var cls: Dictionary = GameData.hero_classes[hero["class_id"]]
+	_add(total, GameData.subfaction(cls["faction"], hero.get("subfaction", "")).get("effects", {}))
 	return total
+
+
+static func _add(total: Dictionary, effects: Dictionary) -> void:
+	for key in effects:
+		total[key] = total.get(key, 0) + effects[key]
 
 
 static func compute(hero: Dictionary) -> Dictionary:

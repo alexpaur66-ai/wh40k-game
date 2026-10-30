@@ -15,6 +15,8 @@ Each player leads a warlord at the edge of a dying sector. You march across a wa
 
 Each faction has 1 stronghold type, 2 hero classes, and 4 unit tiers in the alpha.
 
+**Sub-factions:** at setup each player also picks a Sororitas Order, Space Marine Chapter, Ork clan or Chaos patron god, which gives all their heroes one small bonus (for example Space Wolves: heroes +3 attack, +10% health; Bad Moons: +400 Requisition per hero per day). The full list is in `data/subfactions.json`.
+
 ## The map
 - Hex grid, one shared map, fog of war per player.
 - Heroes move a set number of hexes per day and stop at objects.
@@ -35,12 +37,13 @@ Each faction has 1 stronghold type, 2 hero classes, and 4 unit tiers in the alph
 When armies meet, the game simulates the fight in rounds from unit stats, the hero's own combat stats, hero skills and faction bonuses, then shows a short battle report (who died, experience gained). Battle resolution sits behind one clean interface so a separate tactical battle mode can replace it later without touching the map game.
 
 ## Heroes (the heart of the game)
-Heroes are the most important piece on the board. They fight in battles themselves, as a unit with their own attack, defence and health, and they can die (a stronghold can revive them for a price).
+Heroes are the most important piece on the board. They fight in battles themselves, as a unit with their own attack, defence and health, and they can die. A fallen hero can be revived for free in any of your strongholds (one hero per stronghold per day), as in Heroes 4.
 - Experience comes from battles and some map sites. Levels need more experience each time but keep coming, so a veteran hero is a real threat.
 - Each level-up offers a choice of 2 skills. Skills have ranks (Basic, Advanced, Expert, Master), so a hero can specialise deeply.
 - Skill families: Combat (the hero's own fighting power), Command (boosts the army), Faith or Psyker or Waaagh! or Dark Gods (faction powers), Logistics (map movement), Scouting.
 - A fully grown hero with a matching army should be able to beat a much bigger army led by a weak hero, and a master combat hero can win fights almost alone.
-- Each hero leads an army of up to 5 unit stacks.
+- An army has 7 slots: the hero plus up to 6 unit stacks. (Heroes 4 also let several heroes share one army; that comes after the alpha.)
+- **Chaos heroes** (Chaos Lord, Sorcerer) receive a random Gift of the Dark Gods on every level-up (+attack, +defence, +health, +damage, +movement or +army attack). Each level-up also carries a 3% chance that the gifts overwhelm them and they become a **Chaos Spawn**: much tougher in a fight and still growing, but they lose their skills and never learn another.
 
 ## Winning
 Capture the enemy's last stronghold. (Alpha: each side has one stronghold, so taking it wins.)
@@ -53,3 +56,10 @@ Capture the enemy's last stronghold. (Alpha: each side has one stronghold, so ta
 
 ## Not in the alpha
 Tactical battles, AI opponent, campaigns, real art, sound, online play.
+
+## Decided for after the alpha (Saša, 30 Oct 2026)
+- Keep 4 skill ranks (Basic to Master) for the alpha; add more ranks after it.
+- Heroes 4 style "advanced titles" earned from skill pairs.
+- Heroes 4 style "pick one of two" dwellings for tiers 2 to 4 in strongholds.
+- Several heroes travelling in one army (7 slots including heroes).
+- A balancing pass using the Heroes 4 research in `/mnt/project-files/research/`, after the first play-test.

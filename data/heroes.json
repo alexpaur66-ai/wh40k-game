@@ -37,18 +37,36 @@
 			"skills": ["psychic_mastery", "waaagh", "fortitude", "scouting", "logistics", "requisition"],
 			"starting_skill": "psychic_mastery",
 			"names": ["Wazzdakka", "Zagnob", "Gitzap", "Mogrok", "Fungus-Eye", "Brainboila"]},
-		"chaos_lord": {"name": "Chaos Lord", "faction": "chaos", "role": "warrior",
+		"chaos_lord": {"name": "Chaos Lord", "faction": "chaos", "role": "warrior", "chaos_boons": true,
 			"base": {"attack": 8, "defense": 6, "hp": 100, "damage": [9, 14], "speed": 6},
 			"per_level": {"attack": 2, "defense": 2, "hp": 24, "damage": 2},
 			"skills": ["close_combat", "marks_of_chaos", "fortitude", "command", "logistics", "requisition"],
 			"starting_skill": "marks_of_chaos",
 			"names": ["Vorkan the Unbound", "Malgrath", "Skarvos", "Xerath", "Draveth", "Kurnos"]},
-		"sorcerer": {"name": "Sorcerer", "faction": "chaos", "role": "psyker",
+		"sorcerer": {"name": "Sorcerer", "faction": "chaos", "role": "psyker", "chaos_boons": true,
 			"base": {"attack": 5, "defense": 5, "hp": 80, "damage": [7, 10], "speed": 6},
 			"per_level": {"attack": 1, "defense": 1, "hp": 15, "damage": 1},
 			"skills": ["psychic_mastery", "marks_of_chaos", "fortitude", "scouting", "logistics", "command"],
 			"starting_skill": "psychic_mastery",
-			"names": ["Ahzrael", "Ys'kara", "Mordant Vey", "Thulsa", "Vashtorr", "Ixion"]}
+			"names": ["Ahzrael", "Ys'kara", "Mordant Vey", "Thulsa", "Vashtorr", "Ixion"]},
+		"chaos_spawn": {"name": "Chaos Spawn", "faction": "chaos", "role": "spawn",
+			"base": {"attack": 14, "defense": 4, "hp": 380, "damage": [18, 30], "speed": 6},
+			"per_level": {"attack": 2, "defense": 1, "hp": 28, "damage": 2},
+			"skills": [],
+			"starting_skill": "",
+			"names": []}
+	},
+	"chaos_boons": {
+		"_comment": "Heroes of classes with chaos_boons roll on every level-up: first a spawn_chance_pct chance to become a Chaos Spawn (class chaos_spawn: huge, mindless, no more skills), otherwise one random boon. Boons stack and use the same effect keys as skills.",
+		"spawn_chance_pct": 3,
+		"boons": {
+			"daemonic_strength": {"name": "Daemonic Strength", "effects": {"hero_attack": 2}},
+			"iron_hide": {"name": "Iron-hard Hide", "effects": {"hero_defense": 2}},
+			"unholy_vigour": {"name": "Unholy Vigour", "effects": {"hero_hp_pct": 10}},
+			"daemon_weapon": {"name": "Daemon-forged Weapon", "effects": {"hero_damage_pct": 10}},
+			"unnatural_swiftness": {"name": "Unnatural Swiftness", "effects": {"move": 2}},
+			"dark_charisma": {"name": "Dark Charisma", "effects": {"army_attack": 1}}
+		}
 	},
 	"xp_per_level": 1000,
 	"_xp_comment": "Experience to go from level L to L+1 is xp_per_level * L, so the total for level L is xp_per_level * L * (L - 1) / 2."

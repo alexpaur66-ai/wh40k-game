@@ -57,7 +57,7 @@ func show_setup() -> void:
 	var panel := UIKit.panel()
 	center.add_child(panel)
 	var v := UIKit.vbox(12)
-	v.custom_minimum_size = Vector2(760, 0)
+	v.custom_minimum_size = Vector2(900, 0)
 	panel.add_child(v)
 	v.add_child(UIKit.title("CRUSADE OF EMBERS", 40))
 	v.add_child(UIKit.label("In the grim darkness of the far future, there is only war.", 16, UIKit.DIM))
@@ -82,14 +82,35 @@ func show_setup() -> void:
 		var cls := OptionButton.new()
 		cls.custom_minimum_size = Vector2(170, 0)
 		row.add_child(cls)
-		var fill_classes := func():
+		var sub_row := UIKit.hbox(10)
+		var sub_label := UIKit.label("", 15, UIKit.DIM)
+		sub_label.custom_minimum_size = Vector2(80, 0)
+		sub_row.add_child(sub_label)
+		var sub := OptionButton.new()
+		sub.custom_minimum_size = Vector2(260, 0)
+		sub_row.add_child(sub)
+		var sub_text := UIKit.label("", 14, UIKit.DIM)
+		sub_row.add_child(sub_text)
+		var show_bonus := func():
+			var fid: String = factions[fac.selected]
+			var sd := GameData.subfaction(fid, GameData.subfaction_ids(fid)[sub.selected])
+			sub_text.text = "%s: %s" % [sd["bonus"], sd["text"]]
+		var fill_choices := func():
+			var fid: String = factions[fac.selected]
 			cls.clear()
-			for c in GameData.factions[factions[fac.selected]]["hero_classes"]:
+			for c in GameData.factions[fid]["hero_classes"]:
 				cls.add_item(GameData.hero_classes[c]["name"])
-		fill_classes.call()
-		fac.item_selected.connect(func(_i): fill_classes.call())
+			sub.clear()
+			for sid in GameData.subfaction_ids(fid):
+				sub.add_item(GameData.subfaction(fid, sid)["name"])
+			sub_label.text = {"sororitas": "Order", "space_marines": "Chapter", "orks": "Clan", "chaos": "Patron"}.get(fid, "")
+			show_bonus.call()
+		fill_choices.call()
+		fac.item_selected.connect(func(_i): fill_choices.call())
+		sub.item_selected.connect(func(_i): show_bonus.call())
 		v.add_child(row)
-		rows.append({"name": name_edit, "faction": fac, "class": cls})
+		v.add_child(sub_row)
+		rows.append({"name": name_edit, "faction": fac, "class": cls, "subfaction": sub})
 
 	v.add_child(UIKit.label("Hotseat: take turns at this PC. The map hides between turns.", 14, UIKit.DIM))
 	var buttons := UIKit.hbox(12)
@@ -109,6 +130,7 @@ func _start_new(rows: Array, factions: Array) -> void:
 			"name": r["name"].text.strip_edges() if r["name"].text.strip_edges() != "" else "Commander",
 			"faction": fid,
 			"hero_class": GameData.factions[fid]["hero_classes"][r["class"].selected],
+			"subfaction": GameData.subfaction_ids(fid)[r["subfaction"].selected],
 		})
 	gs = GameState.new_game(MAP_ID, setups)
 	_enter_game()
@@ -253,6 +275,21 @@ func _hero_details(h: Dictionary) -> void:
 	if hs["army_attack"] != 0 or hs["army_defense"] != 0:
 		lines += "\nArmy: %+d attack, %+d defence" % [hs["army_attack"], hs["army_defense"]]
 	hero_body.add_child(UIKit.rich(lines))
+	var sd := GameData.subfaction(cls["faction"], h.get("subfaction", ""))
+	if not sd.is_empty():
+		var sl := UIKit.label("%s: %s" % [sd["name"], sd["bonus"]], 14, UIKit.DIM)
+		sl.tooltip_text = sd["text"]
+		sl.mouse_filter = Control.MOUSE_FILTER_PASS
+		hero_body.add_child(sl)
+	if h["class_id"] == "chaos_spawn":
+		hero_body.add_child(UIKit.label("A mindless Chaos Spawn. It grows stronger but learns no skills.", 14, UIKit.BAD))
+	if not h.get("boons", []).is_empty():
+		hero_body.add_child(UIKit.label("Gifts of the Dark Gods", 16, UIKit.GOLD))
+		var counts := {}
+		for b in h["boons"]:
+			counts[b] = counts.get(b, 0) + 1
+		for b in counts:
+			hero_body.add_child(UIKit.label("%s%s" % [GameData.chaos_boons["boons"][b]["name"], " ×%d" % counts[b] if counts[b] > 1 else ""], 15))
 	hero_body.add_child(UIKit.label("Skills", 16, UIKit.GOLD))
 	for sid in h["skills"]:
 		var sk: Dictionary = GameData.skills[sid]

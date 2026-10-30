@@ -1,0 +1,28 @@
+{
+	"_comment": "Each player picks one sub-faction of their faction at setup. Its effects apply to every hero of that player and use the same keys as skills (see skills.json).",
+	"sororitas": {
+		"martyred_lady": {"name": "Order of Our Martyred Lady", "bonus": "Blood of Martyrs", "text": "The fallen inspire the living: +4% healing per battle round.", "effects": {"heal_pct": 4}},
+		"valorous_heart": {"name": "Order of the Valorous Heart", "bonus": "Penitent Endurance", "text": "Stoic and unbreakable: army +2 defence.", "effects": {"army_defense": 2}},
+		"bloody_rose": {"name": "Order of the Bloody Rose", "bonus": "Swift and Violent", "text": "Army +1 attack and +1 speed.", "effects": {"army_attack": 1, "army_speed": 1}},
+		"argent_shroud": {"name": "Order of the Argent Shroud", "bonus": "Selfless Valour", "text": "Heroes +2 attack and +2 defence.", "effects": {"hero_attack": 2, "hero_defense": 2}}
+	},
+	"space_marines": {
+		"ultramarines": {"name": "Ultramarines", "bonus": "By the Codex", "text": "Army +1 attack and +1 defence.", "effects": {"army_attack": 1, "army_defense": 1}},
+		"blood_angels": {"name": "Blood Angels", "bonus": "The Red Thirst", "text": "Army +2 attack.", "effects": {"army_attack": 2}},
+		"space_wolves": {"name": "Space Wolves", "bonus": "Sagas of the Hunt", "text": "Heroes +3 attack and +10% health.", "effects": {"hero_attack": 3, "hero_hp_pct": 10}},
+		"white_scars": {"name": "White Scars", "bonus": "Born in the Saddle", "text": "Heroes move +4 further each day.", "effects": {"move": 4}}
+	},
+	"orks": {
+		"goffs": {"name": "Goffs", "bonus": "Brutal Close Combat", "text": "Army +2 attack.", "effects": {"army_attack": 2}},
+		"evil_sunz": {"name": "Evil Sunz", "bonus": "Red Wunz Go Fasta", "text": "Heroes move +3 further, army +1 speed.", "effects": {"move": 3, "army_speed": 1}},
+		"bad_moons": {"name": "Bad Moons", "bonus": "Teef Grow Fastest", "text": "+400 Requisition per hero per day.", "effects": {"income_req": 400}},
+		"blood_axes": {"name": "Blood Axes", "bonus": "Kunnin' Kommandos", "text": "Heroes see +2 further, army +1 defence.", "effects": {"sight": 2, "army_defense": 1}}
+	},
+	"chaos": {
+		"khorne": {"name": "Khorne", "bonus": "Blood for the Blood God", "text": "Army +2 attack, heroes +1 attack.", "effects": {"army_attack": 2, "hero_attack": 1}},
+		"nurgle": {"name": "Nurgle", "bonus": "Disgustingly Resilient", "text": "Army +2 defence, heroes +15% health.", "effects": {"army_defense": 2, "hero_hp_pct": 15}},
+		"tzeentch": {"name": "Tzeentch", "bonus": "Warpflame", "text": "Every hero hurls warpflame each battle round, growing with level.", "effects": {"psy_damage": 15, "psy_per_level": 2}},
+		"slaanesh": {"name": "Slaanesh", "bonus": "Excess in All Things", "text": "Army +2 speed, heroes move +2 further.", "effects": {"army_speed": 2, "move": 2}},
+		"undivided": {"name": "Chaos Undivided", "bonus": "Favour of All", "text": "Heroes +1 attack and +1 defence, army +1 attack.", "effects": {"hero_attack": 1, "hero_defense": 1, "army_attack": 1}}
+	}
+}

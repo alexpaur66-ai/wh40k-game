@@ -11,11 +11,10 @@
 	"hero_move": 18,
 	"hero_sight": 4,
 	"town_sight": 5,
-	"max_stacks": 5,
+	"max_stacks": 6,
 	"town_income": 1000,
 	"start_resources": {"req": 5000, "prom": 5, "relics": 1},
 	"hire_cost": 2500,
-	"revive_cost_per_level": 500,
 	"buildings": {
 		"dwelling_1": {"name": "Muster Hall", "text": "Recruits tier 1 units.", "cost": {}, "tier": 1},
 		"dwelling_2": {"name": "Barracks", "text": "Recruits tier 2 units.", "cost": {"req": 1500}, "tier": 2, "requires": "dwelling_1"},

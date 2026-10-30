@@ -25,6 +25,9 @@ func _initialize() -> void:
 		"test_lair_clear_and_loot",
 		"test_siege_capture_wins_game",
 		"test_hire_and_revive",
+		"test_chaos_gifts_and_spawn",
+		"test_subfaction_bonuses",
+		"test_army_has_six_stacks_plus_hero",
 		"test_save_load_roundtrip",
 		"test_random_full_games",
 	]
@@ -86,6 +89,14 @@ func test_data_references() -> void:
 	for sid in GameData.skills:
 		for k in GameData.skills[sid]["effects"]:
 			check(GameData.skills[sid]["effects"][k].size() == 4, "%s.%s has 4 ranks" % [sid, k])
+	for fid in GameData.factions:
+		check(GameData.subfactions.has(fid) and GameData.subfaction_ids(fid).size() >= 4, "%s has sub-factions" % fid)
+		for sid in GameData.subfaction_ids(fid):
+			for k in GameData.subfaction(fid, sid)["effects"]:
+				check(_known_effect(k), "sub-faction %s effect %s is used by HeroStats" % [sid, k])
+	for bid in GameData.chaos_boons["boons"]:
+		for k in GameData.chaos_boons["boons"][bid]["effects"]:
+			check(_known_effect(k), "boon %s effect %s is used by HeroStats" % [bid, k])
 	var map := GameData.load_map("ember_reach")
 	check(map["rows"].size() == int(map["height"]), "map height matches rows")
 	for o in map["objects"]:
@@ -319,10 +330,86 @@ func test_hire_and_revive() -> void:
 	gs._kill_hero(h)
 	var newbie = gs.hero_at(town["pos"])
 	newbie["pos"] = Vector2i(6, 6)
-	gs.current_player()["res"]["req"] = 99999
+	gs.current_player()["res"]["req"] = 0
 	town["hired_today"] = false
-	check(gs.revive_hero(town, h) == "", "revive fallen hero")
+	check(gs.revive_hero(town, h) == "", "revive fallen hero for free, even when broke")
 	check(h["alive"] and h["pos"] == town["pos"], "revived in town")
+	check(gs.current_player()["res"]["req"] == 0, "revive cost nothing")
+	check(gs.revive_hero(town, h) != "", "cannot revive a living hero")
+
+
+func _known_effect(key: String) -> bool:
+	for sid in GameData.skills:
+		if GameData.skills[sid]["effects"].has(key):
+			return true
+	return false
+
+
+func test_chaos_gifts_and_spawn() -> void:
+	var gs := new_game("chaos", "orks")
+	var lord: Dictionary = gs.heroes_of(0)[0]
+	check(lord["class_id"] == "chaos_lord", "chaos starts with a Chaos Lord")
+	var saved_chance = GameData.chaos_boons["spawn_chance_pct"]
+
+	GameData.chaos_boons["spawn_chance_pct"] = 0
+	var ev := gs.grant_xp(lord, HeroStats.xp_for_level(4))
+	check(lord["level"] == 4 and lord["boons"].size() == 3, "one boon per level gained")
+	check(ev.filter(func(e): return e.get("title", "") == "Gift of the Dark Gods").size() == 3, "a message per gift")
+	check(lord["pending_levels"] == 3, "still chooses skills as normal")
+	var with_boons := HeroStats.compute(lord)
+	var bare := lord.duplicate(true)
+	bare["boons"] = []
+	check(HeroStats.skill_effects(lord).size() >= HeroStats.skill_effects(bare).size(), "boons add effects")
+	check(with_boons["attack"] + with_boons["defense"] + with_boons["hp"] + with_boons["move"] + with_boons["army_attack"] + with_boons["damage"][1]
+		> HeroStats.compute(bare)["attack"] + HeroStats.compute(bare)["defense"] + HeroStats.compute(bare)["hp"] + HeroStats.compute(bare)["move"] + HeroStats.compute(bare)["army_attack"] + HeroStats.compute(bare)["damage"][1], "boons make the hero stronger")
+
+	GameData.chaos_boons["spawn_chance_pct"] = 100
+	var level_before: int = lord["level"]
+	var hp_before: int = HeroStats.compute(lord)["hp"]
+	ev = gs.grant_xp(lord, HeroStats.xp_for_level(level_before + 1) - lord["xp"])
+	check(lord["class_id"] == "chaos_spawn", "turned into Chaos Spawn")
+	check(lord["name"].begins_with("Spawn of "), "renamed")
+	check(lord["skills"].is_empty() and lord["boons"].is_empty(), "skills and gifts are gone")
+	check(lord["pending_levels"] == 0 and lord["offer"].is_empty(), "no skill choices left")
+	check(HeroStats.compute(lord)["hp"] > hp_before, "spawn is much tougher")
+	check(ev.any(func(e): return e.get("title", "") == "Spawndom!"), "spawn message")
+	ev = gs.grant_xp(lord, HeroStats.xp_for_level(lord["level"] + 1) - lord["xp"])
+	check(lord["level"] == level_before + 2 and lord["pending_levels"] == 0, "spawn keeps growing without skills")
+	check(ev.is_empty(), "spawn level-ups are silent")
+	GameData.chaos_boons["spawn_chance_pct"] = saved_chance
+
+	var orks := new_game("orks", "chaos")
+	var boss: Dictionary = orks.heroes_of(0)[0]
+	orks.grant_xp(boss, HeroStats.xp_for_level(5))
+	check(boss["boons"].is_empty() and boss["class_id"] == "warboss", "only Chaos heroes get gifts")
+
+
+func test_subfaction_bonuses() -> void:
+	var gs := GameState.new_game("ember_reach", [
+		{"name": "A", "faction": "space_marines", "hero_class": "captain", "subfaction": "space_wolves"},
+		{"name": "B", "faction": "orks", "subfaction": "bad_moons"}], 5)
+	var wolf: Dictionary = gs.heroes_of(0)[0]
+	check(wolf["subfaction"] == "space_wolves", "hero carries the player's sub-faction")
+	var plain := wolf.duplicate(true)
+	plain["subfaction"] = ""
+	check(HeroStats.compute(wolf)["attack"] == HeroStats.compute(plain)["attack"] + 3, "Space Wolves +3 hero attack")
+	check(gs.daily_income(1)["req"] == 1000 + 400, "Bad Moons +400 Requisition per hero")
+	var d := new_game()
+	check(d.player(0)["subfaction"] == GameData.subfaction_ids("space_marines")[0], "defaults to the first sub-faction")
+	var town: Dictionary = gs.towns_of(0)[0]
+	gs.heroes_of(0)[0]["pos"] = Vector2i(5, 5)
+	gs.hire_hero(town, "librarian")
+	check(gs.hero_at(town["pos"])["subfaction"] == "space_wolves", "hired heroes join the same Chapter")
+
+
+func test_army_has_six_stacks_plus_hero() -> void:
+	var gs := new_game()
+	var army: Array = []
+	var ids: Array = ["scouts", "tactical_marines", "terminators", "dreadnought", "boyz", "nobz", "gretchin"]
+	for i in 6:
+		check(gs.add_stack(army, ids[i], 1), "stack %d fits" % (i + 1))
+	check(not gs.add_stack(army, ids[6], 1), "seventh unit stack does not fit (the hero is the 7th slot)")
+	check(gs.add_stack(army, "scouts", 5), "same unit still merges when full")
 
 
 func test_save_load_roundtrip() -> void:
