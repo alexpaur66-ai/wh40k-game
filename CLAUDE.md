@@ -12,13 +12,14 @@ Private hotseat turn-based strategy game in the Warhammer 40,000 setting, inspir
 - `data/maps/*.json`: maps. `tools/make_map.py` generates the symmetric starter map.
 - `scripts/core/`: rules. `GameState` owns all state as plain Dictionaries; no UI code here.
 - `scripts/ui/`: screens built in code (`main.gd` flow, `map_view.gd` drawing, `town_window.gd`, `ui_kit.gd` theme).
-- `tests/run_tests.gd`: rules tests. `tests/ui_smoke.gd`: drives the real UI through a short game.
+- `tests/run_tests.gd`: rules tests. `tests/ui_smoke.gd`: drives the real UI through a short game. `tests/ui_fuzz.gd`: plays whole games through the UI with random clicks, saves and loads; fails on any script error.
 
 ## Commands
 ```
 godot --headless --path . --import                          # after adding a class_name script
 godot --headless --path . -s res://tests/run_tests.gd       # rules tests
 godot --headless --path . -s res://tests/ui_smoke.gd        # UI smoke test
+godot --headless --path . -s res://tests/ui_fuzz.gd -- games=2   # random full games through the UI with save/load; slow (minutes per game), not in CI
 xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_smoke.gd -- shots=/tmp/shots   # screenshots
 godot --headless --path . --export-release "Windows Desktop" build/windows/CrusadeOfEmbers.exe
 godot --headless --path . -s res://tools/balance_report.gd > docs/balance-report.md   # after any balance change
