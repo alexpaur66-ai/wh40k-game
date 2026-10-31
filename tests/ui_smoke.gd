@@ -87,6 +87,12 @@ func _run() -> void:
 	_check(h["level"] == 2, "hero reached level 2")
 	await _shot_as("after_battle")
 
+	h["skills"] = {"close_combat": 2, "fortitude": 2}
+	main.refresh_hud()
+	await _frames(3)
+	_check(_find_label(main, "Chapter Champion"), "hero panel shows the advanced title")
+	await _shot_as("hero_title")
+
 	main._end_turn()
 	await _frames(5)
 	_check(_press("Begin turn"), "second player's handover")
@@ -153,3 +159,12 @@ func _press_first_dialog_option() -> bool:
 		return false
 	all[0].pressed.emit()
 	return true
+
+
+func _find_label(node: Node, text: String) -> bool:
+	if node is Label and text in node.text:
+		return true
+	for c in node.get_children():
+		if _find_label(c, text):
+			return true
+	return false

@@ -266,6 +266,9 @@ func _hero_details(h: Dictionary) -> void:
 	hero_body.add_child(UIKit.title(h["name"], 20))
 	var next_xp := HeroStats.xp_for_level(h["level"] + 1)
 	hero_body.add_child(UIKit.label("Level %d %s   XP %d / %d" % [h["level"], cls["name"], h["xp"], next_xp], 15))
+	var ht := HeroStats.title(h)
+	if not ht.is_empty():
+		hero_body.add_child(UIKit.label("%s: %s" % [ht["name"], ht["bonus"]], 15, UIKit.GOLD))
 	hero_body.add_child(UIKit.label("Movement %d / %d" % [h["move_left"], hs["move"]], 15))
 	var lines := "Attack [b]%d[/b]   Defence [b]%d[/b]\nHealth [b]%d[/b]   Damage [b]%d-%d[/b]" % [hs["attack"], hs["defense"], hs["hp"], hs["damage"][0], hs["damage"][1]]
 	if hs["psy_damage"] > 0:
@@ -616,10 +619,20 @@ func _resolve_level_ups(h: Dictionary) -> void:
 			var next_rank: int = h["skills"].get(sid, 0) + 1
 			var rank_name: String = GameData.skill_ranks[next_rank - 1]
 			options.append("%s (%s)" % [sk["name"], rank_name])
-			body += "[color=#d4a64a]%s – %s[/color] [i](%s)[/i]\n%s\n\n" % [sk["name"], rank_name, sk["family"], sk["text"]]
+			body += "[color=#d4a64a]%s – %s[/color] [i](%s)[/i]\n%s\n" % [sk["name"], rank_name, sk["family"], sk["text"]]
+			var trial := h.duplicate(true)
+			trial["skills"][sid] = next_rank
+			var tt := HeroStats.title(trial)
+			if not tt.is_empty() and tt["id"] != HeroStats.title(h).get("id", ""):
+				body += "[color=#8fc26a]Earns the title %s: %s.[/color]\n" % [tt["name"], tt["bonus"]]
+			body += "\n"
 		var pick := await dialog("Level up!", body, options, 620)
+		var old_title: String = HeroStats.title(h).get("id", "")
 		gs.choose_skill(h, pick)
 		refresh_hud()
+		var t := HeroStats.title(h)
+		if not t.is_empty() and t["id"] != old_title:
+			await dialog("A new title", "[b]%s[/b] is now hailed as [color=#d4a64a]%s[/color].\n\n%s." % [h["name"], t["name"], t["bonus"]], ["Continue"], 520)
 
 
 func _game_over(winner: int) -> void:

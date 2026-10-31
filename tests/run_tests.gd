@@ -28,6 +28,7 @@ func _initialize() -> void:
 		"test_hire_and_revive",
 		"test_chaos_gifts_and_spawn",
 		"test_subfaction_bonuses",
+		"test_advanced_titles",
 		"test_army_has_six_stacks_plus_hero",
 		"test_save_load_roundtrip",
 		"test_random_full_games",
@@ -434,6 +435,41 @@ func test_subfaction_bonuses() -> void:
 	gs.heroes_of(0)[0]["pos"] = Vector2i(5, 5)
 	gs.hire_hero(town, "librarian")
 	check(gs.hero_at(town["pos"])["subfaction"] == "space_wolves", "hired heroes join the same Chapter")
+
+
+func test_advanced_titles() -> void:
+	for fid in GameData.titles:
+		check(GameData.factions.has(fid), "titles for faction %s" % fid)
+		for t in GameData.titles[fid]:
+			var reachable := false
+			for cid in GameData.factions[fid]["hero_classes"]:
+				var pool: Array = GameData.hero_classes[cid]["skills"]
+				reachable = reachable or (pool.has(t["skills"][0]) and pool.has(t["skills"][1]))
+			check(reachable, "%s can be earned by a %s hero class" % [t["name"], fid])
+	var gs := new_game()
+	var h: Dictionary = gs.heroes_of(0)[0]
+	h["skills"] = {"close_combat": 2, "fortitude": 1}
+	check(HeroStats.title(h).is_empty(), "no title until both skills are Advanced")
+	var before := HeroStats.compute(h)
+	h["skills"]["fortitude"] = 2
+	check(HeroStats.title(h).get("id", "") == "chapter_champion", "Close Combat + Fortitude at Advanced: Chapter Champion")
+	var fort_gain: int = GameData.skills["fortitude"]["effects"]["hero_defense"][1] - GameData.skills["fortitude"]["effects"]["hero_defense"][0]
+	var after := HeroStats.compute(h)
+	check(after["attack"] == before["attack"] + 5 and after["defense"] == before["defense"] + fort_gain, "title adds its bonus")
+	h["skills"]["command"] = 2
+	check(HeroStats.title(h).get("id", "") == "chapter_champion", "Chapter Master needs Expert in both skills")
+	h["skills"]["command"] = 3
+	h["skills"]["close_combat"] = 3
+	check(HeroStats.title(h).get("id", "") == "chapter_master", "higher combined ranks win: Chapter Master")
+	var bare := h.duplicate(true)
+	bare["subfaction"] = ""
+	check(HeroStats.compute(bare)["army_attack"] == GameData.skills["command"]["effects"]["army_attack"][2] + 2, "Chapter Master +2 army attack")
+	var spawn := h.duplicate(true)
+	spawn["class_id"] = "chaos_spawn"
+	spawn["skills"] = {}
+	check(HeroStats.title(spawn).is_empty(), "a Chaos Spawn holds no title")
+	var ork := {"class_id": "warboss", "skills": {"waaagh": 2, "logistics": 2}, "level": 3}
+	check(HeroStats.title(ork).get("name", "") == "Speedboss", "Ork title from the Ork list")
 
 
 func test_army_has_six_stacks_plus_hero() -> void:

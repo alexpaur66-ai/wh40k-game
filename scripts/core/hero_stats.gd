@@ -18,7 +18,25 @@ static func skill_effects(hero: Dictionary) -> Dictionary:
 		_add(total, GameData.chaos_boons["boons"][boon_id]["effects"])
 	var cls: Dictionary = GameData.hero_classes[hero["class_id"]]
 	_add(total, GameData.subfaction(cls["faction"], hero.get("subfaction", "")).get("effects", {}))
+	_add(total, title(hero).get("effects", {}))
 	return total
+
+
+## The hero's advanced title (data/titles.json), or {} if no skill pair qualifies yet.
+## Highest combined rank wins; ties go to the title listed first.
+static func title(hero: Dictionary) -> Dictionary:
+	GameData.ensure_loaded()
+	var cls: Dictionary = GameData.hero_classes[hero["class_id"]]
+	var best := {}
+	var best_sum := 0
+	for t in GameData.titles.get(cls.get("faction", ""), []):
+		var need: int = t.get("min_rank", GameData.title_min_rank)
+		var a: int = hero["skills"].get(t["skills"][0], 0)
+		var b: int = hero["skills"].get(t["skills"][1], 0)
+		if a >= need and b >= need and a + b > best_sum:
+			best = t
+			best_sum = a + b
+	return best
 
 
 static func _add(total: Dictionary, effects: Dictionary) -> void:

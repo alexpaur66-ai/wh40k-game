@@ -12,6 +12,8 @@ static var skill_ranks: Array = []
 static var world: Dictionary = {}
 static var subfactions: Dictionary = {}
 static var chaos_boons: Dictionary = {}
+static var titles: Dictionary = {}
+static var title_min_rank := 2
 static var _loaded := false
 
 
@@ -31,6 +33,9 @@ static func ensure_loaded() -> void:
 	world = _read("res://data/world.json")
 	subfactions = _read("res://data/subfactions.json")
 	subfactions.erase("_comment")
+	var ti := _read("res://data/titles.json")
+	titles = ti["titles"]
+	title_min_rank = int(ti["min_rank"])
 	_loaded = true
 
 

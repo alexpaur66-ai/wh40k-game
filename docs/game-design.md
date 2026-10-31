@@ -44,6 +44,7 @@ Heroes are the most important piece on the board. They fight in battles themselv
 - Each level-up offers a choice of 2 skills. Skills have ranks (Basic, Advanced, Expert, Master), so a hero can specialise deeply.
 - Skill families: Combat (the hero's own fighting power), Command (boosts the army), Faith or Psyker or Waaagh! or Dark Gods (faction powers), Logistics (map movement), Scouting.
 - A fully grown hero with a matching army should be able to beat a much bigger army led by a weak hero, and a master combat hero can win fights almost alone.
+- **Advanced titles** (as in Heroes 4's advanced classes): when two of a hero's skills reach Advanced, the hero earns a canon title with one bonus, for example Chapter Champion (Close Combat + Fortitude: hero +5 attack), Missionary (Acts of Faith + Logistics: +4 movement), Speedboss, Warphead, Exalted Champion or Dark Apostle. The top titles, Chapter Master and Ork Warlord, need both skills at Expert. A hero holds one title at a time: the pair with the highest ranks. The level-up screen says when a choice earns one. The full list is in `data/titles.json`.
 - An army has 7 slots: the hero plus up to 6 unit stacks. (Heroes 4 also let several heroes share one army; that comes after the alpha.)
 - **Chaos heroes** (Chaos Lord, Sorcerer) receive a random Gift of the Dark Gods on every level-up (+attack, +defence, +health, +damage, +movement or +army attack). Each level-up also carries a 3% chance that the gifts overwhelm them and they become a **Chaos Spawn**: much tougher in a fight and still growing, but they lose their skills and never learn another.
 
@@ -61,7 +62,7 @@ Tactical battles, AI opponent, campaigns, real art, sound, online play.
 
 ## Decided for after the alpha (Saša, 30 Oct 2026)
 - Keep 4 skill ranks (Basic to Master) for the alpha; add more ranks after it.
-- Heroes 4 style "advanced titles" earned from skill pairs.
+- Heroes 4 style "advanced titles" earned from skill pairs. (Built early, 31 Oct 2026, in its own pull request; see Heroes above.)
 - Heroes 4 style "pick one of two" dwellings for tiers 2 to 4 in strongholds. (Built early, 31 Oct 2026, in its own pull request; see above.)
 - Several heroes travelling in one army (7 slots including heroes).
 - A balancing pass using the Heroes 4 research in `/mnt/project-files/research/`, after the first play-test.

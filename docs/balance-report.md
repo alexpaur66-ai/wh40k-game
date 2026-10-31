@@ -106,11 +106,11 @@ Largest army of Genestealers (in Requisition value) a typical hero beats alone i
 | Canoness | 598 | 5151 | 14990 | 31555 | 44995 |
 | Hospitaller | 0 | 1318 | 4675 | 12829 | 17150 |
 | Captain | 598 | 5871 | 16198 | 24353 | 30834 |
-| Librarian | 598 | 4199 | 9948 | 14270 | 19311 |
+| Librarian | 598 | 4199 | 10668 | 14990 | 19311 |
 | Warboss | 598 | 4431 | 10913 | 21716 | 29394 |
-| Weirdboy | 598 | 3234 | 7312 | 14514 | 19311 |
-| Chaos Lord | 598 | 5151 | 15234 | 29150 | 36828 |
-| Sorcerer | 598 | 3479 | 7556 | 15234 | 20751 |
+| Weirdboy | 598 | 3234 | 7788 | 14990 | 19311 |
+| Chaos Lord | 598 | 5151 | 15710 | 30114 | 38269 |
+| Sorcerer | 598 | 3479 | 8032 | 15954 | 21472 |
 
 ## 4. Lairs
 
