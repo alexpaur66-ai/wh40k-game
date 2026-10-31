@@ -18,8 +18,9 @@ static func unit_value(unit_id: String) -> float:
 
 
 ## Army of a faction worth about `budget`, split evenly across the given tiers.
-static func army(faction: String, budget: float, tiers: Array) -> Array:
-	var units: Array = GameData.factions[faction]["units"]
+## `alt` uses the alternate dwelling units instead of the first-choice ones.
+static func army(faction: String, budget: float, tiers: Array, alt := false) -> Array:
+	var units: Array = GameData.factions[faction]["alt_units" if alt else "units"]
 	var stacks: Array = []
 	for t in tiers:
 		var uid: String = units[t - 1]
@@ -27,6 +28,11 @@ static func army(faction: String, budget: float, tiers: Array) -> Array:
 		if n > 0:
 			stacks.append({"unit": uid, "count": n})
 	return stacks
+
+
+## One stack of a single unit type worth about `budget`.
+static func unit_army(unit_id: String, budget: float) -> Array:
+	return [{"unit": unit_id, "count": maxi(1, int(round(budget / unit_value(unit_id))))}]
 
 
 ## Army of neutral guards of one unit type worth about `budget`, valued like a tier-2 unit.
@@ -62,13 +68,13 @@ static func duel(a: String, b: String, budget: float, tiers: Array, n: int, seed
 ## Budget multiplier faction `a` needs for its mixed army to beat faction `b`'s in half
 ## the fights (1.0 = perfectly fair, 1.1 = a is 10% weaker for its cost). Bisection in
 ## log space; each side attacks in half the fights.
-static func tie_multiplier(a: String, b: String, budget: float, tiers: Array, n: int) -> float:
+static func tie_multiplier(a: String, b: String, budget: float, tiers: Array, n: int, a_alt := false) -> float:
 	var lo := log(0.25)
 	var hi := log(4.0)
 	var ref := army(b, budget, tiers)
 	for _i in 12:
 		var mid := (lo + hi) / 2.0
-		var mine := army(a, budget * exp(mid), tiers)
+		var mine := army(a, budget * exp(mid), tiers, a_alt)
 		var wins := 0
 		for i in n:
 			var r := fight(null, mine, null, ref, 50 + i) if i % 2 == 0 else fight(null, ref, null, mine, 50 + i)

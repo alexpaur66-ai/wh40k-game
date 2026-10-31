@@ -264,12 +264,23 @@ func week() -> int:
 
 
 func _weekly_growth(town: Dictionary) -> void:
-	var units: Array = GameData.factions[town["faction"]]["units"]
 	for b in town["buildings"]:
-		var tier: int = GameData.building(b).get("tier", 0)
-		if tier > 0:
-			var u: String = units[tier - 1]
-			town["available"][u] = town["available"].get(u, 0) + int(GameData.unit(u)["growth"])
+		_grow(town, b)
+
+
+func _grow(town: Dictionary, building_id: String) -> void:
+	for u in GameData.dwelling_units(town["faction"], building_id):
+		town["available"][u] = town["available"].get(u, 0) + int(GameData.unit(u)["growth"])
+
+
+## Units this town can recruit, lowest tier first.
+func recruitable_units(town: Dictionary) -> Array:
+	var out: Array = []
+	for tier in range(1, 5):
+		for b in town["buildings"]:
+			if int(GameData.building(b).get("tier", 0)) == tier:
+				out.append_array(GameData.dwelling_units(town["faction"], b))
+	return out
 
 
 # --- Fog of war --------------------------------------------------------------
@@ -683,10 +694,19 @@ func can_build(town: Dictionary, building_id: String) -> String:
 	var b := GameData.building(building_id)
 	if town["buildings"].has(building_id):
 		return "Already built."
+	if b.has("blocks") and town["buildings"].has(b["blocks"]):
+		return "Ruled out: this stronghold built %s instead." % GameData.building(b["blocks"])["name"]
 	if town["built_today"]:
 		return "Only one building per day."
-	if b.has("requires") and not town["buildings"].has(b["requires"]):
-		return "Requires %s." % GameData.building(b["requires"])["name"]
+	var reqs := GameData.building_requires(building_id)
+	if not reqs.is_empty():
+		var met := false
+		var names: Array = []
+		for r in reqs:
+			met = met or town["buildings"].has(r)
+			names.append(GameData.building(r)["name"])
+		if not met:
+			return "Requires %s." % " or ".join(names)
 	if not can_afford(town["owner"], b["cost"]):
 		return "Not enough resources."
 	return ""
@@ -699,10 +719,7 @@ func build(town: Dictionary, building_id: String) -> String:
 	_pay(town["owner"], GameData.building(building_id)["cost"])
 	town["buildings"].append(building_id)
 	town["built_today"] = true
-	var tier: int = GameData.building(building_id).get("tier", 0)
-	if tier > 0:
-		var u: String = GameData.factions[town["faction"]]["units"][tier - 1]
-		town["available"][u] = town["available"].get(u, 0) + int(GameData.unit(u)["growth"])
+	_grow(town, building_id)
 	return ""
 
 

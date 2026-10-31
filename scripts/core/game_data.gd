@@ -74,6 +74,27 @@ static func building(building_id: String) -> Dictionary:
 	return world["buildings"][building_id]
 
 
+## Units a building lets this faction recruit. The Muster Hall grows both tier 1
+## units; at tiers 2-4 the player picks one of two dwellings ("alt" = the second).
+static func dwelling_units(faction_id: String, building_id: String) -> Array:
+	var b := building(building_id)
+	var tier: int = b.get("tier", 0)
+	if tier == 0:
+		return []
+	var f: Dictionary = factions[faction_id]
+	if tier == 1:
+		return [f["units"][0], f["alt_units"][0]]
+	if b.get("alt", false):
+		return [f["alt_units"][tier - 1]]
+	return [f["units"][tier - 1]]
+
+
+## Requirement list of a building ("requires" may be one id or a list of which any one will do).
+static func building_requires(building_id: String) -> Array:
+	var r = building(building_id).get("requires", [])
+	return r if r is Array else [r]
+
+
 static func faction_color(faction_id: String) -> Color:
 	return Color(factions[faction_id]["color"])
 

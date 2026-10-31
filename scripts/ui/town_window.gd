@@ -57,17 +57,22 @@ func refresh() -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 6)
-	for bid in GameData.world["buildings"]:
+	for bid in _building_order():
 		var b := GameData.building(bid)
 		var row := UIKit.hbox()
 		row.custom_minimum_size = Vector2(460, 0)
 		var name := String(b["name"])
-		if b.has("tier"):
-			name += " – " + GameData.unit(faction["units"][int(b["tier"]) - 1])["name"]
+		var grows: Array = []
+		for uid in GameData.dwelling_units(town["faction"], bid):
+			grows.append(GameData.unit(uid)["name"])
+		if not grows.is_empty():
+			name += " – " + " & ".join(grows)
+		var err := gs.can_build(town, bid)
 		if town["buildings"].has(bid):
 			row.add_child(UIKit.label("[Built] " + name, 15, UIKit.GOOD))
+		elif err.begins_with("Ruled out"):
+			row.add_child(UIKit.label("[Ruled out] " + name, 15, UIKit.DIM))
 		else:
-			var err := gs.can_build(town, bid)
 			var btn := UIKit.button("Build %s (%s)" % [name, UIKit.cost_text(b["cost"], _req)], _on_build.bind(bid), b["text"] + ("\n" + err if err != "" else ""))
 			btn.disabled = err != ""
 			row.add_child(btn)
@@ -75,13 +80,10 @@ func refresh() -> void:
 	_body.add_child(grid)
 
 	_section("Recruit (units join the garrison)")
-	for tier in range(1, 5):
-		var uid: String = faction["units"][tier - 1]
-		if not town["buildings"].has("dwelling_%d" % tier):
-			continue
+	for uid in gs.recruitable_units(town):
 		var u := GameData.unit(uid)
 		var row := UIKit.hbox()
-		var info := UIKit.label("T%d %s   Atk %d  Def %d  HP %d  Dmg %d-%d  Spd %d%s" % [tier, u["name"], u["attack"], u["defense"], u["hp"], u["damage"][0], u["damage"][1], u["speed"], "  Ranged" if u["ranged"] else ""], 15)
+		var info := UIKit.label("T%d %s   Atk %d  Def %d  HP %d  Dmg %d-%d  Spd %d%s" % [u["tier"], u["name"], u["attack"], u["defense"], u["hp"], u["damage"][0], u["damage"][1], u["speed"], "  Ranged" if u["ranged"] else ""], 15)
 		info.custom_minimum_size = Vector2(470, 0)
 		row.add_child(info)
 		row.add_child(UIKit.label("Avail %d" % town["available"].get(uid, 0), 15, UIKit.GOLD))
@@ -123,6 +125,19 @@ func refresh() -> void:
 		var rb := UIKit.button("Revive %s, level %d (free)" % [dead["name"], dead["level"]], _on_revive.bind(dead["id"]), err)
 		rb.disabled = err != ""
 		_body.add_child(rb)
+
+
+## Grid order: each tier's two dwellings side by side, other buildings fill the gaps.
+func _building_order() -> Array:
+	var others: Array = []
+	for bid in GameData.world["buildings"]:
+		if not GameData.building(bid).has("tier"):
+			others.append(bid)
+	var out: Array = ["dwelling_1", others.pop_front() if not others.is_empty() else ""]
+	for tier in range(2, 5):
+		out.append_array(["dwelling_%d" % tier, "dwelling_%db" % tier])
+	out.append_array(others)
+	return out.filter(func(bid): return bid != "")
 
 
 func _section(text: String) -> void:

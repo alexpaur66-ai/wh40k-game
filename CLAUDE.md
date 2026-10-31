@@ -23,6 +23,7 @@ xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s
 godot --headless --path . --export-release "Windows Desktop" build/windows/CrusadeOfEmbers.exe
 godot --headless --path . -s res://tools/balance_report.gd > docs/balance-report.md   # after any balance change
 godot --headless --path . -s res://tools/tune_costs.gd     # suggests fair unit prices
+godot --headless --path . -s res://tools/tune_costs.gd -- alt   # fair prices for the alternate dwelling units
 ```
 
 ## Rules for working here

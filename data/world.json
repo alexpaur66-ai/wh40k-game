@@ -16,10 +16,13 @@
 	"start_resources": {"req": 5000, "prom": 5, "relics": 1},
 	"hire_cost": 2500,
 	"buildings": {
-		"dwelling_1": {"name": "Muster Hall", "text": "Recruits tier 1 units.", "cost": {}, "tier": 1},
-		"dwelling_2": {"name": "Barracks", "text": "Recruits tier 2 units.", "cost": {"req": 1500}, "tier": 2, "requires": "dwelling_1"},
-		"dwelling_3": {"name": "Armoury", "text": "Recruits tier 3 units.", "cost": {"req": 3500, "prom": 5}, "tier": 3, "requires": "dwelling_2"},
-		"dwelling_4": {"name": "Sanctum of Relics", "text": "Recruits tier 4 units.", "cost": {"req": 7000, "prom": 10, "relics": 4}, "tier": 4, "requires": "dwelling_3"},
+		"dwelling_1": {"name": "Muster Hall", "text": "Recruits both tier 1 units.", "cost": {}, "tier": 1},
+		"dwelling_2": {"name": "Barracks", "text": "Recruits tier 2 units. Rules out the other tier 2 building.", "cost": {"req": 1500}, "tier": 2, "requires": "dwelling_1", "blocks": "dwelling_2b"},
+		"dwelling_2b": {"name": "Training Cloister", "text": "Recruits tier 2 units. Rules out the other tier 2 building.", "cost": {"req": 1500}, "tier": 2, "alt": true, "requires": "dwelling_1", "blocks": "dwelling_2"},
+		"dwelling_3": {"name": "Armoury", "text": "Recruits tier 3 units. Rules out the other tier 3 building.", "cost": {"req": 3500, "prom": 5}, "tier": 3, "requires": ["dwelling_2", "dwelling_2b"], "blocks": "dwelling_3b"},
+		"dwelling_3b": {"name": "Forge Bay", "text": "Recruits tier 3 units. Rules out the other tier 3 building.", "cost": {"req": 3500, "prom": 5}, "tier": 3, "alt": true, "requires": ["dwelling_2", "dwelling_2b"], "blocks": "dwelling_3"},
+		"dwelling_4": {"name": "Sanctum of Relics", "text": "Recruits tier 4 units. Rules out the other tier 4 building.", "cost": {"req": 7000, "prom": 10, "relics": 4}, "tier": 4, "requires": ["dwelling_3", "dwelling_3b"], "blocks": "dwelling_4b"},
+		"dwelling_4b": {"name": "Hall of Champions", "text": "Recruits tier 4 units. Rules out the other tier 4 building.", "cost": {"req": 7000, "prom": 10, "relics": 4}, "tier": 4, "alt": true, "requires": ["dwelling_3", "dwelling_3b"], "blocks": "dwelling_4"},
 		"treasury": {"name": "Administratum Office", "text": "+500 Requisition per day.", "cost": {"req": 2500}, "income_req": 500},
 		"walls": {"name": "Void-Shielded Walls", "text": "Defenders get +4 defence in sieges.", "cost": {"req": 3000, "prom": 5}, "siege_defense": 4}
 	},

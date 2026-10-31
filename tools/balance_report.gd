@@ -23,9 +23,11 @@ func _initialize() -> void:
 	out.append("|---|---|---|---|---|")
 	for f in factions:
 		var units: Array = GameData.factions[f]["units"]
+		var alts: Array = GameData.factions[f]["alt_units"]
 		for t in 4:
-			var u := GameData.unit(units[t])
-			out.append("| %s | %d | %s | %d | %.1f |" % [GameData.factions[f]["name"], t + 1, u["name"], Balance.unit_value(units[t]), _power(units[t]) * 1000.0 / Balance.unit_value(units[t])])
+			for uid in [units[t], alts[t]]:
+				var u := GameData.unit(uid)
+				out.append("| %s | %d | %s%s | %d | %.1f |" % [GameData.factions[f]["name"], t + 1, u["name"], " (alt)" if uid == alts[t] else "", Balance.unit_value(uid), _power(uid) * 1000.0 / Balance.unit_value(uid)])
 
 	for setup in [["Early game: 5,000 budget, tiers 1-2", 5000.0, [1, 2]], ["Mid game: 15,000 budget, tiers 1-3", 15000.0, [1, 2, 3]], ["Late game: 40,000 budget, tiers 1-4", 40000.0, [1, 2, 3, 4]]]:
 		out.append("")
@@ -47,6 +49,27 @@ func _initialize() -> void:
 					row += " – |"
 				else:
 					row += " %d%% |" % int(round(100.0 * Balance.tie_multiplier(a, b, setup[1], setup[2], 60)))
+			out.append(row)
+
+	out.append("")
+	out.append("## 2b. Alternate dwellings. Mid and late game")
+	out.append("")
+	out.append("Same measure, but the row faction built every alternate dwelling (tiers 2-4; tier 1 uses its alternate unit too) and the column faction built the first-choice ones. Alternate units are priced by `tools/tune_costs.gd -- alt` to trade like the unit they replace, so these should also sit near 100%. The diagonal is a faction's alternates against its own first-choice army.")
+	for setup in [["Mid game: 15,000 budget, tiers 1-3", 15000.0, [1, 2, 3]], ["Late game: 40,000 budget, tiers 1-4", 40000.0, [1, 2, 3, 4]]]:
+		out.append("")
+		out.append("**%s**" % setup[0])
+		out.append("")
+		var head := "| Alternates of \\ vs |"
+		var sep := "|---|"
+		for f in factions:
+			head += " %s |" % GameData.factions[f]["name"]
+			sep += "---|"
+		out.append(head)
+		out.append(sep)
+		for a in factions:
+			var row := "| %s |" % GameData.factions[a]["name"]
+			for b in factions:
+				row += " %d%% |" % int(round(100.0 * Balance.tie_multiplier(a, b, setup[1], setup[2], 60, true)))
 			out.append(row)
 
 	out.append("")

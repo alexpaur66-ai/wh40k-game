@@ -17,6 +17,7 @@ func _initialize() -> void:
 		"test_pathfinding_and_movement",
 		"test_income_and_weekly_growth",
 		"test_build_and_recruit",
+		"test_dwelling_choice",
 		"test_xp_and_skill_choice",
 		"test_battle_strong_beats_weak",
 		"test_master_hero_beats_big_army",
@@ -79,11 +80,19 @@ func battle(att_hero, att_stacks: Array, def_hero, def_stacks: Array, seed := 7)
 func test_data_references() -> void:
 	for fid in GameData.factions:
 		var f: Dictionary = GameData.factions[fid]
-		check(f["units"].size() == 4, "%s has 4 units" % fid)
-		for u in f["units"]:
-			check(GameData.units.has(u), "unit %s exists" % u)
+		check(f["units"].size() == 4 and f["alt_units"].size() == 4, "%s has 4 units and 4 alternates" % fid)
+		for t in 4:
+			for u in [f["units"][t], f["alt_units"][t]]:
+				check(GameData.units.has(u), "unit %s exists" % u)
+				check(GameData.units.has(u) and int(GameData.unit(u)["tier"]) == t + 1 and GameData.unit(u)["faction"] == fid, "unit %s is %s tier %d" % [u, fid, t + 1])
 		for c in f["hero_classes"]:
 			check(GameData.hero_classes.has(c), "class %s exists" % c)
+	for bid in GameData.world["buildings"]:
+		var b := GameData.building(bid)
+		for r in GameData.building_requires(bid):
+			check(GameData.world["buildings"].has(r), "%s requirement %s exists" % [bid, r])
+		if b.has("blocks"):
+			check(GameData.building(b["blocks"]).get("blocks", "") == bid, "%s and %s block each other" % [bid, b["blocks"]])
 	for cid in GameData.hero_classes:
 		for s in GameData.hero_classes[cid]["skills"]:
 			check(GameData.skills.has(s), "skill %s of %s exists" % [s, cid])
@@ -188,6 +197,28 @@ func test_build_and_recruit() -> void:
 	var stacks_before: int = h["army"].size()
 	check(gs.transfer_stack(town, h, true, 0) == "", "move garrison stack to hero")
 	check(h["army"].size() == stacks_before, "merged into existing tier 2 stack")
+
+
+func test_dwelling_choice() -> void:
+	var gs := new_game()
+	var town: Dictionary = gs.towns_of(0)[0]
+	var f: Dictionary = GameData.factions["space_marines"]
+	check(town["available"].get(f["alt_units"][0], 0) == int(GameData.unit(f["alt_units"][0])["growth"]), "Muster Hall grows both tier 1 units")
+	check(gs.recruitable_units(town) == [f["units"][0], f["alt_units"][0]], "both tier 1 units recruitable")
+	gs.current_player()["res"] = {"req": 100000, "prom": 100, "relics": 100}
+	check(gs.build(town, "dwelling_2b") == "", "build the alternate tier 2 dwelling")
+	check(town["available"].get(f["alt_units"][1], 0) > 0 and town["available"].get(f["units"][1], 0) == 0, "only the chosen tier 2 unit grows")
+	town["built_today"] = false
+	check(gs.can_build(town, "dwelling_2").begins_with("Ruled out"), "the other tier 2 dwelling is ruled out")
+	check(gs.can_build(town, "dwelling_3") == "", "either tier 2 dwelling unlocks tier 3")
+	check(gs.build(town, "dwelling_3") == "", "build the first tier 3 dwelling")
+	town["built_today"] = false
+	check(gs.can_build(town, "dwelling_3b").begins_with("Ruled out"), "tier 3 alternate ruled out")
+	check(gs.recruitable_units(town) == [f["units"][0], f["alt_units"][0], f["alt_units"][1], f["units"][2]], "recruit list follows the choices")
+	var before: int = town["available"].get(f["alt_units"][1], 0)
+	gs._weekly_growth(town)
+	check(town["available"][f["alt_units"][1]] == before + int(GameData.unit(f["alt_units"][1])["growth"]), "weekly growth for the chosen dwelling")
+	check(town["available"].get(f["units"][1], 0) == 0 and town["available"].get(f["alt_units"][2], 0) == 0, "no growth for ruled-out units")
 
 
 func test_xp_and_skill_choice() -> void:
@@ -443,10 +474,11 @@ func test_random_full_games() -> void:
 			turns += 1
 			var pi := gs.current_index()
 			for town in gs.towns_of(pi):
-				for b in ["dwelling_2", "dwelling_3", "treasury", "dwelling_4", "walls"]:
+				var alt := "b" if (g + pi) % 2 == 1 else ""
+				for b in ["dwelling_2" + alt, "dwelling_3" + alt, "treasury", "dwelling_4" + alt, "walls"]:
 					if gs.build(town, b) == "":
 						break
-				for u in GameData.factions[town["faction"]]["units"]:
+				for u in gs.recruitable_units(town):
 					var n := gs.max_recruit(town, u)
 					if n > 0:
 						gs.recruit(town, u, n)
@@ -499,6 +531,8 @@ func test_factions_trade_fairly() -> void:
 				continue
 			var m := Balance.tie_multiplier(a, b, 15000.0, [1, 2, 3], 30)
 			check(m > 0.85 and m < 1.18, "%s vs %s needs %d%% of the budget to tie" % [a, b, int(round(m * 100))])
+		var alt := Balance.tie_multiplier(a, a, 15000.0, [1, 2, 3], 30, true)
+		check(alt > 0.8 and alt < 1.25, "%s alternate dwellings need %d%% of the budget to tie the first-choice army" % [a, int(round(alt * 100))])
 	check(AutoResolver.damage_multiplier(20, 10) == 2.0 and AutoResolver.damage_multiplier(5, 50) == 0.25, "attack/defence ratio, clamped")
 	var r := Balance.fight(null, [{"unit": "boyz", "count": 20}], null, [{"unit": "tactical_marines", "count": 10}], 3)
 	check(r["log"].any(func(l): return "strike back" in l), "melee attacks draw return fire")

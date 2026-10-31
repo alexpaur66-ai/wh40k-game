@@ -19,6 +19,26 @@
 	"possessed": {"name": "Possessed", "faction": "chaos", "tier": 3, "attack": 17, "defense": 10, "hp": 75, "damage": [15, 22], "speed": 7, "ranged": false, "growth": 3, "cost": {"req": 805, "prom": 1}, "xp": 75},
 	"helbrute": {"name": "Helbrute", "faction": "chaos", "tier": 4, "attack": 23, "defense": 17, "hp": 190, "damage": [36, 52], "speed": 4, "ranged": false, "growth": 1, "cost": {"req": 1540, "prom": 2, "relics": 1}, "xp": 190},
 
+	"novitiates": {"name": "Novitiates", "faction": "sororitas", "tier": 1, "attack": 5, "defense": 3, "hp": 10, "damage": [2, 4], "speed": 6, "ranged": false, "growth": 16, "cost": {"req": 50}, "xp": 10},
+	"dominions": {"name": "Dominions", "faction": "sororitas", "tier": 2, "attack": 11, "defense": 7, "hp": 26, "damage": [6, 10], "speed": 6, "ranged": true, "growth": 6, "cost": {"req": 255}, "xp": 26},
+	"celestian_sacresants": {"name": "Celestian Sacresants", "faction": "sororitas", "tier": 3, "attack": 14, "defense": 14, "hp": 70, "damage": [12, 18], "speed": 5, "ranged": false, "growth": 4, "cost": {"req": 770, "prom": 1}, "xp": 70},
+	"paragon_warsuits": {"name": "Paragon Warsuits", "faction": "sororitas", "tier": 4, "attack": 22, "defense": 18, "hp": 170, "damage": [34, 48], "speed": 5, "ranged": false, "growth": 1, "cost": {"req": 1095, "prom": 2, "relics": 1}, "xp": 170},
+
+	"intercessors": {"name": "Intercessors", "faction": "space_marines", "tier": 1, "attack": 6, "defense": 6, "hp": 20, "damage": [2, 4], "speed": 5, "ranged": true, "growth": 7, "cost": {"req": 135}, "xp": 20},
+	"assault_intercessors": {"name": "Assault Intercessors", "faction": "space_marines", "tier": 2, "attack": 11, "defense": 9, "hp": 40, "damage": [6, 10], "speed": 6, "ranged": false, "growth": 6, "cost": {"req": 265}, "xp": 40},
+	"hellblasters": {"name": "Hellblasters", "faction": "space_marines", "tier": 3, "attack": 16, "defense": 14, "hp": 70, "damage": [15, 22], "speed": 4, "ranged": true, "growth": 2, "cost": {"req": 1205, "prom": 1}, "xp": 70},
+	"land_raider": {"name": "Land Raider", "faction": "space_marines", "tier": 4, "attack": 21, "defense": 24, "hp": 240, "damage": [30, 44], "speed": 4, "ranged": true, "growth": 1, "cost": {"req": 2705, "prom": 2, "relics": 1}, "xp": 240},
+
+	"stormboyz": {"name": "Stormboyz", "faction": "orks", "tier": 1, "attack": 6, "defense": 3, "hp": 14, "damage": [3, 5], "speed": 8, "ranged": false, "growth": 10, "cost": {"req": 80}, "xp": 14},
+	"burna_boyz": {"name": "Burna Boyz", "faction": "orks", "tier": 2, "attack": 9, "defense": 5, "hp": 24, "damage": [6, 10], "speed": 5, "ranged": true, "growth": 7, "cost": {"req": 195}, "xp": 24},
+	"killa_kans": {"name": "Killa Kans", "faction": "orks", "tier": 3, "attack": 13, "defense": 13, "hp": 70, "damage": [12, 18], "speed": 4, "ranged": true, "growth": 3, "cost": {"req": 890, "prom": 1}, "xp": 70},
+	"meganobz": {"name": "Meganobz", "faction": "orks", "tier": 4, "attack": 20, "defense": 18, "hp": 150, "damage": [30, 44], "speed": 4, "ranged": false, "growth": 1, "cost": {"req": 1065, "prom": 2, "relics": 1}, "xp": 150},
+
+	"raptors": {"name": "Raptors", "faction": "chaos", "tier": 1, "attack": 6, "defense": 4, "hp": 14, "damage": [3, 5], "speed": 8, "ranged": false, "growth": 8, "cost": {"req": 85}, "xp": 14},
+	"havocs": {"name": "Havocs", "faction": "chaos", "tier": 2, "attack": 11, "defense": 9, "hp": 36, "damage": [7, 11], "speed": 4, "ranged": true, "growth": 4, "cost": {"req": 335}, "xp": 36},
+	"chosen": {"name": "Chosen", "faction": "chaos", "tier": 3, "attack": 16, "defense": 13, "hp": 70, "damage": [14, 20], "speed": 5, "ranged": true, "growth": 2, "cost": {"req": 1100, "prom": 1}, "xp": 70},
+	"defiler": {"name": "Defiler", "faction": "chaos", "tier": 4, "attack": 22, "defense": 19, "hp": 190, "damage": [34, 50], "speed": 4, "ranged": true, "growth": 1, "cost": {"req": 2420, "prom": 2, "relics": 1}, "xp": 190},
+
 	"plague_zombies": {"name": "Plague Zombies", "faction": "neutral", "tier": 1, "attack": 3, "defense": 2, "hp": 12, "damage": [1, 3], "speed": 3, "ranged": false, "growth": 0, "cost": {}, "xp": 12},
 	"genestealers": {"name": "Genestealers", "faction": "neutral", "tier": 2, "attack": 12, "defense": 6, "hp": 30, "damage": [6, 10], "speed": 9, "ranged": false, "growth": 0, "cost": {}, "xp": 30},
 	"necron_warriors": {"name": "Necron Warriors", "faction": "neutral", "tier": 2, "attack": 9, "defense": 11, "hp": 35, "damage": [5, 8], "speed": 4, "ranged": true, "growth": 0, "cost": {}, "xp": 35}

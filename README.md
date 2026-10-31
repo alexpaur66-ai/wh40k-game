@@ -21,7 +21,7 @@ Every pull request also has a downloadable build under its **Actions** run (arti
 - Take the enemy stronghold to win.
 
 ## Factions
-Adepta Sororitas, Space Marines, Orks, Chaos Space Marines. Each has 4 unit tiers and 2 hero classes.
+Adepta Sororitas, Space Marines, Orks, Chaos Space Marines. Each has 4 unit tiers with 2 units per tier (pick one dwelling of two for tiers 2 to 4) and 2 hero classes.
 
 ## Development
 See `CLAUDE.md`.

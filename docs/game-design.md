@@ -15,6 +15,8 @@ Each player leads a warlord at the edge of a dying sector. You march across a wa
 
 Each faction has 1 stronghold type, 2 hero classes, and 4 unit tiers in the alpha.
 
+**Pick one of two dwellings** (as in Heroes 4): every tier has two units. The Muster Hall recruits both tier 1 units. For tiers 2 to 4 each stronghold has two dwellings, and building one rules out the other for good, so each player shapes their army (for example Space Marines choose Tactical Marines or Assault Intercessors, Terminators or Hellblasters, a Dreadnought or a Land Raider). Both choices of a tier are priced to be worth the same; they differ in style (shooting or melee, few and tough or many and cheap). The full lists are `units` and `alt_units` in `data/factions.json`.
+
 **Sub-factions:** at setup each player also picks a Sororitas Order, Space Marine Chapter, Ork clan or Chaos patron god, which gives all their heroes one small bonus (for example Space Wolves: heroes +3 attack, +10% health; Bad Moons: +400 Requisition per hero per day). The full list is in `data/subfactions.json`.
 
 ## The map
@@ -60,6 +62,6 @@ Tactical battles, AI opponent, campaigns, real art, sound, online play.
 ## Decided for after the alpha (Saša, 30 Oct 2026)
 - Keep 4 skill ranks (Basic to Master) for the alpha; add more ranks after it.
 - Heroes 4 style "advanced titles" earned from skill pairs.
-- Heroes 4 style "pick one of two" dwellings for tiers 2 to 4 in strongholds.
+- Heroes 4 style "pick one of two" dwellings for tiers 2 to 4 in strongholds. (Built early, 31 Oct 2026, in its own pull request; see above.)
 - Several heroes travelling in one army (7 slots including heroes).
 - A balancing pass using the Heroes 4 research in `/mnt/project-files/research/`, after the first play-test.
