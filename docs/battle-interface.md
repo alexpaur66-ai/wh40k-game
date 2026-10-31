@@ -45,8 +45,10 @@ SideResult = {
 The losing side must end with every stack at 0 and its hero dead. Keep stack order: siege defenders are the hero's stacks followed by the garrison, and `finish_battle` splits them by position.
 
 ## Rules the auto-resolver uses (match them unless the design changes)
-- Damage multiplier: +5% per point of attack over defence (max ×4), −2.5% per point of defence over attack (min ×0.3).
-- Heroes fight as their own unit and can die.
-- Psychic heroes deal their warp blast to a random enemy each round, ignoring defence.
+Based on the community-documented Heroes 4 rules in `/mnt/project-files/research/heroes4/towns-map-spells-combat.md` section 7.
+- Damage = rolled base damage × stack size × (attack ÷ defence), with the ratio clamped to 0.25–4.
+- The target strikes back at the same time, once per round, computed from its strength before the hit. Melee attacks draw return fire from anyone; shooters only draw it from other shooters.
+- Heroes fight as their own unit (melee) and can die.
+- Psychic heroes deal their warp blast to a random enemy each round, ignoring defence and return fire.
 - Acts of Faith heals each stack by a percentage of its lost health each round.
 - Experience: each killed unit gives its `xp` value; killing a hero gives 250 × their level.

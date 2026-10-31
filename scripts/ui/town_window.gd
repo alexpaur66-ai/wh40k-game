@@ -10,6 +10,7 @@ var town: Dictionary
 var _body: VBoxContainer
 var _status: Label
 var _counts := {}
+var _req := "Req"
 
 
 func setup(state: GameState, t: Dictionary) -> void:
@@ -47,7 +48,9 @@ func refresh() -> void:
 	var res: Dictionary = gs.player(town["owner"])["res"]
 	_body.add_child(UIKit.title("%s  ·  %s" % [town["name"], faction["name"]], 26))
 	_body.add_child(UIKit.label(faction["flavour"], 14, UIKit.DIM))
-	_body.add_child(UIKit.label("Treasury: %d Requisition · %d Promethium · %d Relics" % [res["req"], res["prom"], res["relics"]], 16, UIKit.GOLD))
+	var cur := GameData.currency(gs.player(town["owner"])["faction"])
+	_req = "Teef" if cur == "Teef" else "Req"
+	_body.add_child(UIKit.label("Treasury: %d %s · %d Promethium · %d Relics" % [res["req"], cur, res["prom"], res["relics"]], 16, UIKit.GOLD))
 
 	_section("Buildings" + ("  (already built today)" if town["built_today"] else ""))
 	var grid := GridContainer.new()
@@ -65,7 +68,7 @@ func refresh() -> void:
 			row.add_child(UIKit.label("[Built] " + name, 15, UIKit.GOOD))
 		else:
 			var err := gs.can_build(town, bid)
-			var btn := UIKit.button("Build %s (%s)" % [name, UIKit.cost_text(b["cost"])], _on_build.bind(bid), b["text"] + ("\n" + err if err != "" else ""))
+			var btn := UIKit.button("Build %s (%s)" % [name, UIKit.cost_text(b["cost"], _req)], _on_build.bind(bid), b["text"] + ("\n" + err if err != "" else ""))
 			btn.disabled = err != ""
 			row.add_child(btn)
 		grid.add_child(row)
@@ -82,7 +85,7 @@ func refresh() -> void:
 		info.custom_minimum_size = Vector2(470, 0)
 		row.add_child(info)
 		row.add_child(UIKit.label("Avail %d" % town["available"].get(uid, 0), 15, UIKit.GOLD))
-		row.add_child(UIKit.label(UIKit.cost_text(u["cost"]) + " each", 14, UIKit.DIM))
+		row.add_child(UIKit.label(UIKit.cost_text(u["cost"], _req) + " each", 14, UIKit.DIM))
 		var mx := gs.max_recruit(town, uid)
 		var spin := SpinBox.new()
 		spin.min_value = 0
@@ -111,7 +114,7 @@ func refresh() -> void:
 	var hrow := UIKit.hbox()
 	for cid in faction["hero_classes"]:
 		var cls: Dictionary = GameData.hero_classes[cid]
-		var hb := UIKit.button("Hire %s (%d Req)" % [cls["name"], GameData.world["hire_cost"]], _on_hire.bind(cid), "Starts with %s. %s" % [GameData.skills[cls["starting_skill"]]["name"], hire_err])
+		var hb := UIKit.button("Hire %s (%d %s)" % [cls["name"], GameData.world["hire_cost"], _req], _on_hire.bind(cid), "Starts with %s. %s" % [GameData.skills[cls["starting_skill"]]["name"], hire_err])
 		hb.disabled = hire_err != ""
 		hrow.add_child(hb)
 	_body.add_child(hrow)

@@ -5,7 +5,8 @@ class_name GameData
 static var factions: Dictionary = {}
 static var units: Dictionary = {}
 static var hero_classes: Dictionary = {}
-static var xp_per_level: int = 1000
+static var xp_table: Array = []
+static var xp_growth: float = 1.2
 static var skills: Dictionary = {}
 static var skill_ranks: Array = []
 static var world: Dictionary = {}
@@ -22,7 +23,8 @@ static func ensure_loaded() -> void:
 	var heroes := _read("res://data/heroes.json")
 	hero_classes = heroes["classes"]
 	chaos_boons = heroes["chaos_boons"]
-	xp_per_level = int(heroes["xp_per_level"])
+	xp_table = heroes["xp_table"]
+	xp_growth = float(heroes["xp_growth_after_table"])
 	var sk := _read("res://data/skills.json")
 	skills = sk["skills"]
 	skill_ranks = sk["ranks"]
@@ -49,6 +51,11 @@ static func subfaction_ids(faction_id: String) -> Array:
 
 static func subfaction(faction_id: String, subfaction_id: String) -> Dictionary:
 	return subfactions.get(faction_id, {}).get(subfaction_id, {})
+
+
+## What a faction calls Requisition (Orks pay in Teef).
+static func currency(faction_id: String) -> String:
+	return factions.get(faction_id, {}).get("currency", "Requisition")
 
 
 static func unit(unit_id: String) -> Dictionary:

@@ -233,9 +233,9 @@ func refresh_hud() -> void:
 	var p := gs.current_player()
 	var inc := gs.daily_income(gs.current_index())
 	var fcol := UIKit.hex_color(GameData.faction_color(p["faction"]).lightened(0.25))
-	top_label.text = "[b][color=%s]%s[/color][/b] · %s    Day %d, Week %d    [color=#d4a64a]Requisition[/color] %d (+%d)    [color=#d4a64a]Promethium[/color] %d (+%d)    [color=#d4a64a]Relics[/color] %d (+%d)" % [
+	top_label.text = "[b][color=%s]%s[/color][/b] · %s    Day %d, Week %d    [color=#d4a64a]%s[/color] %d (+%d)    [color=#d4a64a]Promethium[/color] %d (+%d)    [color=#d4a64a]Relics[/color] %d (+%d)" % [
 		fcol, p["name"], GameData.factions[p["faction"]]["name"], gs.data["day"], gs.week(),
-		p["res"]["req"], inc["req"], p["res"]["prom"], inc["prom"], p["res"]["relics"], inc["relics"]]
+		GameData.currency(p["faction"]), p["res"]["req"], inc["req"], p["res"]["prom"], inc["prom"], p["res"]["relics"], inc["relics"]]
 	_refresh_side()
 	map_view.queue_redraw()
 

@@ -21,12 +21,15 @@ godot --headless --path . -s res://tests/run_tests.gd       # rules tests
 godot --headless --path . -s res://tests/ui_smoke.gd        # UI smoke test
 xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_smoke.gd -- shots=/tmp/shots   # screenshots
 godot --headless --path . --export-release "Windows Desktop" build/windows/CrusadeOfEmbers.exe
+godot --headless --path . -s res://tools/balance_report.gd > docs/balance-report.md   # after any balance change
+godot --headless --path . -s res://tools/tune_costs.gd     # suggests fair unit prices
 ```
 
 ## Rules for working here
 - Keep game rules in `scripts/core` and keep them headless-testable. UI only calls GameState methods.
 - Add or update a test in `tests/run_tests.gd` for every rules change. Both test scripts must pass before pushing.
 - After UI changes, take screenshots with the xvfb command and look at them.
+- After changing units, skills or battle math, regenerate `docs/balance-report.md` and keep faction pairs within 90-110% (see `docs/decisions/0002-balancing-pass.md`).
 - Save files are `var_to_str(GameState.data)`. Bump `GameState.SAVE_VERSION` when the data shape changes.
 - GDScript gotchas we hit: functions that can return null need `-> Variant`; values read from Dictionaries need explicit types (`var x: float = d["k"]`), because warnings are errors for `:=` on Variants.
 - Lore: use established Warhammer 40,000 names for factions, units and places; invented hero names are fine. Keep the tone grim and epic.

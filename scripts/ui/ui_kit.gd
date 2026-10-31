@@ -110,10 +110,10 @@ static func clear(node: Node) -> void:
 		c.queue_free()
 
 
-static func cost_text(cost: Dictionary) -> String:
+static func cost_text(cost: Dictionary, req_name := "Req") -> String:
 	var parts: Array = []
 	if cost.get("req", 0) > 0:
-		parts.append("%d Req" % cost["req"])
+		parts.append("%d %s" % [cost["req"], req_name])
 	if cost.get("prom", 0) > 0:
 		parts.append("%d Prom" % cost["prom"])
 	if cost.get("relics", 0) > 0:

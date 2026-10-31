@@ -68,6 +68,7 @@
 			"dark_charisma": {"name": "Dark Charisma", "effects": {"army_attack": 1}}
 		}
 	},
-	"xp_per_level": 1000,
-	"_xp_comment": "Experience to go from level L to L+1 is xp_per_level * L, so the total for level L is xp_per_level * L * (L - 1) / 2."
+	"xp_table": [0, 1000, 2000, 3200, 4600, 6200, 8000, 10000, 12200, 14700, 17500, 20600, 24320],
+	"xp_growth_after_table": 1.2,
+	"_xp_comment": "Total experience needed for level 1, 2, 3, ... Heroes 4 is confirmed at level 4 = 3200 and level 5 = 4600; the rest follows the Heroes 3 table it appears to reuse (see research/heroes4/heroes-and-skills.md section 4). Past the table, each level costs xp_growth_after_table times the previous step."
 }

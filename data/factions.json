@@ -22,6 +22,7 @@
 		"color": "#4f8a2b",
 		"accent": "#d9c23a",
 		"town_name": "Ork Fort",
+		"currency": "Teef",
 		"units": ["gretchin", "boyz", "nobz", "deff_dread"],
 		"hero_classes": ["warboss", "weirdboy"],
 		"flavour": "WAAAGH! Cheap, numerous, and growing more dangerous with every fight."

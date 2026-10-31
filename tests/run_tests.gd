@@ -30,6 +30,7 @@ func _initialize() -> void:
 		"test_army_has_six_stacks_plus_hero",
 		"test_save_load_roundtrip",
 		"test_random_full_games",
+		"test_factions_trade_fairly",
 	]
 	for t in tests:
 		_current = t
@@ -192,8 +193,10 @@ func test_build_and_recruit() -> void:
 func test_xp_and_skill_choice() -> void:
 	var gs := new_game()
 	var h: Dictionary = gs.heroes_of(0)[0]
-	check(HeroStats.xp_for_level(2) == 1000 and HeroStats.xp_for_level(3) == 3000, "xp curve")
-	var ev := gs.grant_xp(h, 3500)
+	check(HeroStats.xp_for_level(2) == 1000 and HeroStats.xp_for_level(4) == 3200 and HeroStats.xp_for_level(5) == 4600, "Heroes 4 xp points")
+	check(HeroStats.xp_for_level(14) > HeroStats.xp_for_level(13) and HeroStats.xp_for_level(14) - HeroStats.xp_for_level(13) > HeroStats.xp_for_level(13) - HeroStats.xp_for_level(12), "xp keeps growing past the table")
+	check(HeroStats.level_for_xp(HeroStats.xp_for_level(17)) == 17 and HeroStats.level_for_xp(HeroStats.xp_for_level(17) - 1) == 16, "level_for_xp inverts xp_for_level")
+	var ev := gs.grant_xp(h, 2500)
 	check(h["level"] == 3 and h["pending_levels"] == 2, "two levels gained")
 	check(ev.size() == 1 and ev[0]["type"] == "level_up", "level_up event")
 	check(h["offer"].size() == 2, "two skills offered")
@@ -484,3 +487,18 @@ func test_random_full_games() -> void:
 		if gs.is_game_over():
 			finished += 1
 	check(finished >= 6, "most random games reach a winner (%d of 8)" % finished)
+
+
+## Guards the balancing pass (docs/balance-report.md): mixed armies of equal value
+## should trade within about 15% of each other. Fewer simulations than the report.
+func test_factions_trade_fairly() -> void:
+	var factions := GameData.faction_ids()
+	for a in factions:
+		for b in factions:
+			if a >= b:
+				continue
+			var m := Balance.tie_multiplier(a, b, 15000.0, [1, 2, 3], 30)
+			check(m > 0.85 and m < 1.18, "%s vs %s needs %d%% of the budget to tie" % [a, b, int(round(m * 100))])
+	check(AutoResolver.damage_multiplier(20, 10) == 2.0 and AutoResolver.damage_multiplier(5, 50) == 0.25, "attack/defence ratio, clamped")
+	var r := Balance.fight(null, [{"unit": "boyz", "count": 20}], null, [{"unit": "tactical_marines", "count": 10}], 3)
+	check(r["log"].any(func(l): return "strike back" in l), "melee attacks draw return fire")

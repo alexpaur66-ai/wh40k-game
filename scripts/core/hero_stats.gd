@@ -62,7 +62,16 @@ static func compute(hero: Dictionary) -> Dictionary:
 
 ## Total experience needed to reach `level`.
 static func xp_for_level(level: int) -> int:
-	return GameData.xp_per_level * level * (level - 1) / 2
+	GameData.ensure_loaded()
+	var table: Array = GameData.xp_table
+	if level <= table.size():
+		return int(table[maxi(level, 1) - 1])
+	var total: float = table[-1]
+	var step: float = float(table[-1]) - float(table[-2])
+	for _i in level - table.size():
+		step *= GameData.xp_growth
+		total += step
+	return int(total)
 
 
 static func level_for_xp(xp: int) -> int:

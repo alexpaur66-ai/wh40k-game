@@ -5,19 +5,21 @@ extends BattleResolver
 ## Each round: psykers unleash warp power, then every hero and stack acts in speed
 ## order and hits a random enemy, then Acts of Faith heals. The fight goes on until
 ## one side is destroyed. Heroes fight as their own unit and can die.
+##
+## Combat math follows Heroes 4 as documented by its community (see
+## /mnt/project-files/research/heroes4, section 7): damage = rolled base damage x stack
+## size x (attack / defence), clamped, and the target strikes back at the same time,
+## once per round. Melee attackers draw return fire from anyone; shooters only from
+## other shooters.
 
 const MAX_ROUNDS := 60
-const ATTACK_BONUS_PER_POINT := 0.05
-const MAX_ATTACK_MULT := 4.0
-const DEFENSE_REDUCTION_PER_POINT := 0.025
-const MIN_DEFENSE_MULT := 0.3
+const MIN_RATIO := 0.25
+const MAX_RATIO := 4.0
 const HERO_KILL_XP_PER_LEVEL := 250
 
 
 static func damage_multiplier(attack: int, defense: int) -> float:
-	if attack >= defense:
-		return minf(1.0 + ATTACK_BONUS_PER_POINT * (attack - defense), MAX_ATTACK_MULT)
-	return maxf(1.0 - DEFENSE_REDUCTION_PER_POINT * (defense - attack), MIN_DEFENSE_MULT)
+	return clampf(float(maxi(attack, 1)) / float(maxi(defense, 1)), MIN_RATIO, MAX_RATIO)
 
 
 func resolve_now(battle: Dictionary) -> Dictionary:
@@ -45,6 +47,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 		var order: Array = []
 		for side_key in ["attacker", "defender"]:
 			for c in sides[side_key]:
+				c["retaliated"] = false
 				if c["total_hp"] > 0:
 					order.append(c)
 		order.sort_custom(func(a, b): return a["speed"] > b["speed"] or (a["speed"] == b["speed"] and a["tiebreak"] < b["tiebreak"]))
@@ -55,14 +58,17 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 			if not _alive(foes):
 				break
 			var target: Dictionary = _pick_target(foes, rng)
-			var raw := 0.0
-			for i in mini(c["count"], 50):
-				raw += rng.randf_range(c["damage"][0], c["damage"][1])
-			if c["count"] > 50:
-				raw *= c["count"] / 50.0
-			var dmg := int(maxf(1.0, round(raw * damage_multiplier(c["attack"], target["defense"]))))
+			var dmg := _roll_damage(c, target, rng)
+			var back := 0
+			if not target["retaliated"] and (not c["ranged"] or target["ranged"]):
+				target["retaliated"] = true
+				back = _roll_damage(target, c, rng)
+			var label := _label(c)
 			var slain := _apply_damage(target, dmg)
-			log.append("%s hit %s for %d%s." % [_label(c), target["name"], dmg, _slain_text(slain, target)])
+			log.append("%s hit %s for %d%s." % [label, target["name"], dmg, _slain_text(slain, target)])
+			if back > 0:
+				var lost := _apply_damage(c, back)
+				log.append("  %s strike back for %d%s." % [target["name"], back, _slain_text(lost, c)])
 
 		for side_key in ["attacker", "defender"]:
 			var heal: int = battle[side_key].get("_heal_pct", 0)
@@ -102,6 +108,17 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 	}
 
 
+## Rolled base damage x stack size x attack/defence ratio. Rolls up to 50 models,
+## then scales, so huge stacks stay cheap to simulate.
+func _roll_damage(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator) -> int:
+	var raw := 0.0
+	for i in mini(c["count"], 50):
+		raw += rng.randf_range(c["damage"][0], c["damage"][1])
+	if c["count"] > 50:
+		raw *= c["count"] / 50.0
+	return int(maxf(1.0, round(raw * damage_multiplier(c["attack"], target["defense"]))))
+
+
 func _build_side(side: Dictionary, side_key: String) -> Array:
 	var out: Array = []
 	var hero = side.get("hero")
@@ -119,7 +136,7 @@ func _build_side(side: Dictionary, side_key: String) -> Array:
 			"side": side_key, "is_hero": true, "index": -1, "unit": "",
 			"name": hero["name"], "attack": hs["attack"], "defense": hs["defense"] + side.get("defense_bonus", 0),
 			"hp_each": hs["hp"], "count": 1, "start_count": 1, "total_hp": hs["hp"], "start_hp": hs["hp"],
-			"damage": hs["damage"], "speed": hs["speed"], "psy": hs["psy_damage"], "level": int(hero["level"]), "tiebreak": out.size(),
+			"damage": hs["damage"], "speed": hs["speed"], "psy": hs["psy_damage"], "ranged": false, "level": int(hero["level"]), "tiebreak": out.size(),
 		})
 	var i := 0
 	for s in side["stacks"]:
@@ -129,7 +146,7 @@ func _build_side(side: Dictionary, side_key: String) -> Array:
 			"side": side_key, "is_hero": false, "index": i, "unit": s["unit"],
 			"name": u["name"], "attack": int(u["attack"]) + army_atk, "defense": int(u["defense"]) + army_def,
 			"hp_each": int(u["hp"]), "count": count, "start_count": count, "total_hp": count * int(u["hp"]),
-			"start_hp": count * int(u["hp"]), "damage": u["damage"], "speed": int(u["speed"]) + army_spd,
+			"start_hp": count * int(u["hp"]), "damage": u["damage"], "speed": int(u["speed"]) + army_spd, "ranged": bool(u["ranged"]),
 			"psy": 0, "xp": int(u["xp"]), "tiebreak": out.size(),
 		})
 		i += 1
