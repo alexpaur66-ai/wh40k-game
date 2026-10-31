@@ -33,10 +33,28 @@ var modal_count := 0
 func _ready() -> void:
 	GameData.ensure_loaded()
 	get_window().title = "Crusade of Embers"
+	_fit_window_to_screen()
 	overlay = CanvasLayer.new()
 	overlay.layer = 10
 	add_child(overlay)
 	show_setup()
+
+
+## The game is laid out for 1600x900 and scales with the window (stretch mode
+## canvas_items). On smaller screens, such as 1366x768 laptops or 1080p at 150%
+## scaling, shrink the window so the title bar and buttons stay on screen.
+func _fit_window_to_screen() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var win := get_window()
+	if win.mode != Window.MODE_WINDOWED:
+		return
+	var usable := DisplayServer.screen_get_usable_rect(win.current_screen)
+	var room := Vector2(usable.size.x - 16, usable.size.y - 48)  # leave space for borders and title bar
+	var scale := minf(1.0, minf(room.x / win.size.x, room.y / win.size.y))
+	if scale < 1.0:
+		win.size = Vector2i(Vector2(win.size) * scale)
+		win.position = usable.position + (usable.size - win.size) / 2
 
 
 # --- Setup screen ------------------------------------------------------------
@@ -185,9 +203,9 @@ func _build_hud() -> void:
 	top_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	top_row.add_child(top_label)
-	top_row.add_child(UIKit.button("Save", _on_save))
-	top_row.add_child(UIKit.button("Load", _on_load))
-	top_row.add_child(UIKit.button("Main menu", _on_main_menu))
+	top_row.add_child(_hud_button("Save", _on_save))
+	top_row.add_child(_hud_button("Load", _on_load))
+	top_row.add_child(_hud_button("Main menu", _on_main_menu))
 
 	var side := UIKit.panel()
 	side.anchor_left = 1.0
@@ -220,11 +238,19 @@ func _build_hud() -> void:
 	hover_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hover_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	brow.add_child(hover_label)
-	brow.add_child(UIKit.button("Next hero [Tab]", _next_hero))
-	brow.add_child(UIKit.button("Stronghold [T]", _open_first_town))
-	var end_btn := UIKit.button("End turn [E]", _end_turn)
+	brow.add_child(_hud_button("Next hero [Tab]", _next_hero))
+	brow.add_child(_hud_button("Stronghold [T]", _open_first_town))
+	var end_btn := _hud_button("End turn [E]", _end_turn)
 	end_btn.add_theme_color_override("font_color", UIKit.GOLD)
 	brow.add_child(end_btn)
+
+
+## Map-screen buttons never keep keyboard focus. A focused button would swallow Space
+## (move) and Tab (next hero) and could, for example, end the turn by accident.
+func _hud_button(text: String, on_press: Callable) -> Button:
+	var b := UIKit.button(text, on_press)
+	b.focus_mode = Control.FOCUS_NONE
+	return b
 
 
 func refresh_hud() -> void:
@@ -250,12 +276,12 @@ func _refresh_side() -> void:
 	hero_body.add_child(HSeparator.new())
 	hero_body.add_child(UIKit.label("Your heroes", 16, UIKit.GOLD))
 	for hero in gs.heroes_of(gs.current_index()):
-		var b := UIKit.button("%s · L%d · %d move" % [hero["name"], hero["level"], hero["move_left"]], _select_hero.bind(hero["id"], true))
+		var b := _hud_button("%s · L%d · %d move" % [hero["name"], hero["level"], hero["move_left"]], _select_hero.bind(hero["id"], true))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		hero_body.add_child(b)
 	hero_body.add_child(UIKit.label("Your strongholds", 16, UIKit.GOLD))
 	for t in gs.towns_of(gs.current_index()):
-		var b := UIKit.button(t["name"], _open_town.bind(t["id"]))
+		var b := _hud_button(t["name"], _open_town.bind(t["id"]))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		hero_body.add_child(b)
 
@@ -311,7 +337,7 @@ func _hero_details(h: Dictionary) -> void:
 		hero_body.add_child(l)
 	var town = gs.town_at(h["pos"])
 	if town != null and town["owner"] == h["owner"]:
-		hero_body.add_child(UIKit.button("Enter stronghold", _open_town.bind(town["id"])))
+		hero_body.add_child(_hud_button("Enter stronghold", _open_town.bind(town["id"])))
 
 
 # --- Turn flow ---------------------------------------------------------------
@@ -536,8 +562,8 @@ func _move_selected(path: Array) -> void:
 			break
 		await get_tree().create_timer(STEP_DELAY).timeout
 	busy = false
-	if gs.is_game_over():
-		return
+	if gs == null or gs.is_game_over():
+		return  # the victory screen already returned to the main menu
 	if h["alive"]:
 		map_view.reach = gs.reachable(h)
 		if h["pos"] != target:
