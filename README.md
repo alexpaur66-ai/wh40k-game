@@ -18,6 +18,7 @@ Every pull request also has a downloadable build under its **Actions** run (arti
 - In your stronghold: build one building per day, recruit units into the garrison, and click unit stacks to move them between garrison and hero. New recruits arrive every week.
 - Battles resolve automatically. Heroes fight in person, gain experience, and choose a new skill at each level. Two skills at Advanced earn a title such as Chapter Champion or Warphead. A veteran hero is worth an army. Fallen heroes can be revived for free in a stronghold.
 - Chaos heroes also receive a random Gift of the Dark Gods each level, and risk becoming a Chaos Spawn.
+- At the start of your turn the game tells you what happened while you were away: attacks on your heroes and strongholds, and heroes who fell.
 - Take the enemy stronghold to win.
 
 ## Factions

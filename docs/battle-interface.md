@@ -5,7 +5,7 @@ The strategy map and battles meet in one place, so a tactical battle mode can be
 ## Flow
 1. A hero moves into an enemy hero, an enemy stronghold, or a guarded lair. `GameState.move_hero()` stops and returns a **battle** Dictionary.
 2. The UI (`scripts/ui/main.gd`, `_run_battle`) hands it to the active `BattleResolver` with `start(battle)` and waits for the `finished(battle, result)` signal.
-3. The UI calls `GameState.finish_battle(battle, result)`, which updates armies, kills or levels heroes, captures towns, clears lairs and checks for victory.
+3. The UI calls `GameState.finish_battle(battle, result)`, which updates armies, kills or levels heroes, captures towns, clears lairs, queues a report for the defending player's next turn, and checks for victory. A won battle counts even if the winner's hero died in it: the stronghold or lair falls, the fallen hero's survivors garrison a stronghold they fought in and scatter anywhere else (decision 0005).
 
 The alpha resolver is `AutoResolver` (`scripts/core/auto_resolver.gd`), which emits `finished` immediately. A tactical battle resolver would open a battle scene in `start()` and emit `finished` when the fight ends. To switch, set `resolver` in `main.gd`.
 

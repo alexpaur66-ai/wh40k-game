@@ -6,7 +6,7 @@ extends RefCounted
 ## file is just var_to_str(data). Heroes, towns and map objects are Dictionaries and
 ## are referenced by their "id".
 
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const NOWHERE := Vector2i(-1, -1)
 
 var data: Dictionary = {}
@@ -45,9 +45,10 @@ static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 			"name": s.get("name", "Player %d" % (i + 1)),
 			"faction": s["faction"],
 			"subfaction": s.get("subfaction", GameData.subfaction_ids(s["faction"])[0]),
-			"res": GameData.world["start_resources"].duplicate(),
+			"res": _int_dict(GameData.world["start_resources"]),
 			"alive": true,
 			"explored": {},
+			"news": [],
 		})
 	for o in map["objects"]:
 		var pos := Vector2i(int(o["pos"][0]), int(o["pos"][1]))
@@ -410,10 +411,11 @@ func move_hero(hero: Dictionary, path: Array) -> Dictionary:
 				return {"events": events, "battle": _siege_battle(hero, town)}
 			return {"events": events, "battle": _field_battle(hero, other)}
 		if town != null and town["owner"] != hero["owner"]:
-			hero["move_left"] = 0
 			if _army_size(town["garrison"]) > 0:
+				hero["move_left"] = 0
 				return {"events": events, "battle": _siege_battle(hero, town)}
 			_step(hero, next, cost)
+			hero["move_left"] = 0
 			events.append_array(_capture_town(town, hero["owner"]))
 			break
 		if obj != null and GameData.object_def(obj["type"])["kind"] == "lair" and not obj["cleared"]:
@@ -514,19 +516,26 @@ func _lair_battle(attacker: Dictionary, obj: Dictionary) -> Dictionary:
 
 
 ## Applies a resolver result to the map. Returns events for the UI.
+##
+## A won battle always counts, even when the winning hero fell in it: a stormed
+## stronghold changes hands and a purged lair gives up its loot. The fallen hero's
+## surviving troops hold a stronghold they were fighting in, otherwise they scatter,
+## because an army cannot travel without a hero.
 func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 	var events: Array = []
 	var attacker = hero_by_id(battle["attacker_hero_id"])
 	var att_won: bool = result["winner"] == "attacker"
 	var a_res: Dictionary = result["attacker"]
 	var d_res: Dictionary = result["defender"]
-
-	attacker["army"] = _survivors(a_res["stacks"])
+	var context: String = battle["context"]
+	var town = town_by_id(battle["town_id"]) if context == "siege" else null
+	var obj = object_by_id(battle["object_id"]) if context == "lair" else null
 	var defender = null
 	if battle.get("defender_hero_id", -1) >= 0:
 		defender = hero_by_id(battle["defender_hero_id"])
 
-	match battle["context"]:
+	attacker["army"] = _survivors(a_res["stacks"])
+	match context:
 		"field":
 			defender["army"] = _survivors(d_res["stacks"])
 		"siege":
@@ -534,41 +543,91 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 			var all_stacks: Array = d_res["stacks"]
 			if defender != null:
 				defender["army"] = _survivors(all_stacks.slice(0, split))
-			var town = town_by_id(battle["town_id"])
 			town["garrison"] = _survivors(all_stacks.slice(split))
 		"lair":
-			var obj = object_by_id(battle["object_id"])
 			obj["guards"] = _survivors(d_res["stacks"])
 
 	var title := "Victory!" if att_won else "Defeat"
 	events.append({"type": "battle_report", "title": title, "battle": battle, "result": result})
 
+	var att_left: Array = attacker["army"]
 	if not a_res["hero_alive"]:
 		_kill_hero(attacker)
-		events.append(_msg("Hero slain", "%s has fallen. They can be revived for free in a stronghold." % attacker["name"]))
+		if att_won:
+			events.append(_msg("Hero slain", "%s has fallen, but their warriors win the field. %s They can be revived for free in a stronghold." % [attacker["name"], "The survivors hold the stronghold." if context == "siege" else "Without a commander, the survivors scatter."]))
+		else:
+			events.append(_msg("Hero slain", "%s has fallen. They can be revived for free in a stronghold." % attacker["name"]))
 	if defender != null and not d_res["hero_alive"]:
+		var def_left: Array = defender["army"]
 		_kill_hero(defender)
+		if not att_won and context == "siege":
+			for s in def_left:
+				add_stack(town["garrison"], s["unit"], s["count"])
 		events.append(_msg("Hero slain", "%s has fallen. They can be revived for free in a stronghold." % defender["name"]))
 
-	if att_won and attacker["alive"]:
-		events.append_array(grant_xp(attacker, a_res["kills_xp"]))
-		match battle["context"]:
+	if att_won:
+		if attacker["alive"]:
+			events.append_array(grant_xp(attacker, a_res["kills_xp"]))
+		match context:
 			"siege":
-				var town = town_by_id(battle["town_id"])
-				attacker["pos"] = town["pos"]
 				events.append_array(_capture_town(town, attacker["owner"]))
+				if attacker["alive"]:
+					attacker["pos"] = town["pos"]
+				else:
+					town["garrison"] = att_left
 			"lair":
-				var obj = object_by_id(battle["object_id"])
 				obj["cleared"] = true
-				attacker["pos"] = obj["pos"]
+				if attacker["alive"]:
+					attacker["pos"] = obj["pos"]
 				var loot: Dictionary = obj.get("loot", {})
 				_give(attacker["owner"], loot)
 				events.append(_msg(GameData.object_def(obj["type"])["name"], "The lair is purged. Spoils: %s." % res_text(loot)))
 		update_explored(attacker["owner"])
-	elif not att_won and defender != null and defender["alive"]:
-		events.append_array(grant_xp(defender, d_res["kills_xp"]))
+	elif defender != null and defender["alive"]:
+		for e in grant_xp(defender, d_res["kills_xp"]):
+			# Gifts of the Dark Gods and the like concern the defending player, not the attacker.
+			if e["type"] == "message":
+				_news(defender["owner"], e["text"])
+			else:
+				events.append(e)
+	_report_to_defender(battle, result, defender, town)
 	_check_elimination(events)
 	return events
+
+
+## Tells the defending player, at the start of their next turn, what happened while
+## they were away. Only the attacker sees the battle itself in hotseat play.
+func _report_to_defender(battle: Dictionary, result: Dictionary, defender, town) -> void:
+	var who: int = battle["defender"]["player"]
+	if who < 0:
+		return
+	var att_name: String = battle["attacker"]["hero"]["name"]
+	var att_player: String = player(battle["attacker"]["player"])["name"]
+	var att_won: bool = result["winner"] == "attacker"
+	var text := ""
+	if battle["context"] == "siege":
+		text = "%s of %s stormed the %s" % [att_name, att_player, town["name"]]
+		text += " and took it." if att_won else ", and the garrison held."
+	else:
+		text = "%s of %s attacked %s" % [att_name, att_player, defender["name"]]
+		text += ", who was defeated." if att_won else ", and was beaten back."
+	if defender != null and not result["defender"]["hero_alive"]:
+		text += " %s has fallen and can be revived for free in a stronghold." % defender["name"]
+	if not att_won and not result["attacker"]["hero_alive"]:
+		text += " %s was slain." % att_name
+	_news(who, text)
+
+
+func _news(player_index: int, text: String) -> void:
+	data["players"][player_index]["news"].append(text)
+
+
+## Returns and clears the messages queued for a player since their last turn.
+func take_news(player_index: int) -> Array:
+	var p: Dictionary = data["players"][player_index]
+	var out: Array = p["news"].duplicate()
+	p["news"] = []
+	return out
 
 
 func _survivors(stacks: Array) -> Array:
@@ -863,15 +922,36 @@ func save_to(path: String) -> Error:
 
 
 static func load_from(path: String) -> GameState:
-	if not FileAccess.file_exists(path):
+	if save_problem(path) != "":
 		return null
-	var parsed = str_to_var(FileAccess.get_file_as_string(path))
-	if typeof(parsed) != TYPE_DICTIONARY or int(parsed.get("version", 0)) != SAVE_VERSION:
-		return null
+	var parsed: Dictionary = str_to_var(FileAccess.get_file_as_string(path))
 	GameData.ensure_loaded()
 	var gs := GameState.new()
-	gs.data = parsed
+	gs.data = _upgrade(parsed)
 	return gs
+
+
+## "" if the save at `path` can be loaded, otherwise the reason to show the player.
+static func save_problem(path: String) -> String:
+	if not FileAccess.file_exists(path):
+		return "There is no saved game yet."
+	var parsed = str_to_var(FileAccess.get_file_as_string(path))
+	if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("version"):
+		return "The save file is damaged and cannot be loaded."
+	var v := int(parsed["version"])
+	if v < 2 or v > SAVE_VERSION:
+		return "The saved game is from a%s version of the game and cannot be loaded." % ("n older" if v < SAVE_VERSION else " newer")
+	return ""
+
+
+## Brings a save from an older compatible version up to date.
+static func _upgrade(d: Dictionary) -> Dictionary:
+	if int(d["version"]) < 3:
+		for p in d["players"]:
+			if not p.has("news"):
+				p["news"] = []
+	d["version"] = SAVE_VERSION
+	return d
 
 
 # --- Helpers -----------------------------------------------------------------

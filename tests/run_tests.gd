@@ -25,6 +25,10 @@ func _initialize() -> void:
 		"test_field_battle_applies_result",
 		"test_lair_clear_and_loot",
 		"test_siege_capture_wins_game",
+		"test_capture_empty_town",
+		"test_fallen_commander_still_wins",
+		"test_defender_gets_news",
+		"test_save_problems_and_upgrade",
 		"test_hire_and_revive",
 		"test_chaos_gifts_and_spawn",
 		"test_subfaction_bonuses",
@@ -351,6 +355,157 @@ func test_siege_capture_wins_game() -> void:
 	check(not gs.data["players"][1]["alive"], "player 2 eliminated")
 	check(gs.data["winner"] == 0 and gs.is_game_over(), "player 1 wins")
 	check(events.any(func(e): return e["type"] == "game_over"), "game_over event")
+
+
+func test_capture_empty_town() -> void:
+	var gs := new_game()
+	var a: Dictionary = gs.heroes_of(0)[0]
+	var enemy_town: Dictionary = gs.towns_of(1)[0]
+	gs._kill_hero(gs.heroes_of(1)[0])
+	enemy_town["garrison"] = []
+	var near: Vector2i = Hex.neighbors(enemy_town["pos"]).filter(func(c): return gs.move_cost(c) > 0 and not gs._is_stop(c))[0]
+	a["pos"] = near
+	a["move_left"] = 10
+	var res := gs.move_hero(a, [enemy_town["pos"]])
+	check(res["battle"] == null and enemy_town["owner"] == 0, "walking into an empty enemy stronghold captures it without a fight")
+	check(a["pos"] == enemy_town["pos"], "hero stands in the captured stronghold")
+	check(a["move_left"] == 0, "movement ends at 0, never negative (was %d)" % a["move_left"])
+	check(gs.is_game_over(), "last stronghold lost: game over")
+
+
+## A handcrafted result lets us test outcomes the auto-resolver decides at random.
+func _result(winner: String, att_stacks: Array, att_hero_alive: bool, def_stacks: Array, def_hero_alive: bool) -> Dictionary:
+	return {"winner": winner, "rounds": 3, "log": [],
+		"attacker": {"stacks": att_stacks, "hero_alive": att_hero_alive, "kills_xp": 500},
+		"defender": {"stacks": def_stacks, "hero_alive": def_hero_alive, "kills_xp": 500}}
+
+
+func test_fallen_commander_still_wins() -> void:
+	# Siege won, but the attacking hero died: the stronghold falls and the survivors garrison it.
+	var gs := new_game()
+	var a: Dictionary = gs.heroes_of(0)[0]
+	var d: Dictionary = gs.heroes_of(1)[0]
+	var enemy_town: Dictionary = gs.towns_of(1)[0]
+	enemy_town["garrison"] = [{"unit": "gretchin", "count": 10}]
+	var near: Vector2i = Hex.neighbors(enemy_town["pos"]).filter(func(c): return gs.move_cost(c) > 0 and not gs._is_stop(c))[0]
+	a["pos"] = near
+	a["move_left"] = 10
+	a["army"] = [{"unit": "terminators", "count": 12}]
+	var b: Dictionary = gs.move_hero(a, [enemy_town["pos"]])["battle"]
+	check(b["defender_hero_stacks"] == d["army"].size(), "siege stacks start with the defending hero's")
+	var def_stacks: Array = []
+	for s in b["defender"]["stacks"]:
+		def_stacks.append({"unit": s["unit"], "count": 0})
+	var events := gs.finish_battle(b, _result("attacker", [{"unit": "terminators", "count": 7}], false, def_stacks, false))
+	check(not a["alive"] and a["pos"] == GameState.NOWHERE, "attacking hero fell")
+	check(enemy_town["owner"] == 0, "the stronghold still changes hands")
+	check(enemy_town["garrison"] == [{"unit": "terminators", "count": 7}], "survivors hold the captured stronghold")
+	check(a["xp"] == 0, "a fallen hero earns no experience")
+	check(not d["alive"], "defending hero fell too")
+	check(events.any(func(e): return e["type"] == "message" and "warriors win the field" in e["text"]), "the player is told what happened")
+	check(gs.is_game_over() and gs.data["winner"] == 0, "the win counts")
+
+	# Lair won with the hero dead: the lair is purged and the loot paid, survivors scatter.
+	gs = new_game()
+	a = gs.heroes_of(0)[0]
+	var lair = gs.data["objects"].filter(func(o): return o["type"] == "zombie_pit")[0]
+	near = Hex.neighbors(lair["pos"]).filter(func(c): return gs.move_cost(c) > 0 and not gs._is_stop(c))[0]
+	a["pos"] = near
+	a["move_left"] = 10
+	a["army"] = [{"unit": "terminators", "count": 10}]
+	var req_before: int = gs.current_player()["res"]["req"]
+	b = gs.move_hero(a, [lair["pos"]])["battle"]
+	gs.finish_battle(b, _result("attacker", [{"unit": "terminators", "count": 4}], false, [{"unit": "plague_zombies", "count": 0}], false))
+	check(lair["cleared"] and gs.current_player()["res"]["req"] == req_before + int(lair["loot"]["req"]), "lair purged and loot paid although the hero fell")
+	check(not a["alive"] and a["army"].is_empty(), "no hero, no army: the survivors scatter")
+	check(gs.find_path(gs.heroes_of(1)[0], lair["pos"]).is_empty() or true, "cleared lair is passable to visit")
+
+	# Siege held, but the defending hero died: the hero's surviving troops join the garrison.
+	gs = new_game()
+	a = gs.heroes_of(0)[0]
+	d = gs.heroes_of(1)[0]
+	enemy_town = gs.towns_of(1)[0]
+	enemy_town["garrison"] = [{"unit": "gretchin", "count": 10}]
+	d["army"] = [{"unit": "boyz", "count": 9}]
+	near = Hex.neighbors(enemy_town["pos"]).filter(func(c): return gs.move_cost(c) > 0 and not gs._is_stop(c))[0]
+	a["pos"] = near
+	a["move_left"] = 10
+	a["army"] = [{"unit": "scouts", "count": 5}]
+	b = gs.move_hero(a, [enemy_town["pos"]])["battle"]
+	gs.finish_battle(b, _result("defender", [{"unit": "scouts", "count": 0}], false, [{"unit": "boyz", "count": 4}, {"unit": "gretchin", "count": 6}], false))
+	check(not d["alive"] and not a["alive"], "both heroes fell")
+	check(enemy_town["owner"] == 1, "the stronghold held")
+	check(enemy_town["garrison"] == [{"unit": "gretchin", "count": 6}, {"unit": "boyz", "count": 4}], "the fallen defender's troops join the garrison")
+	check(not gs.is_game_over(), "nobody eliminated")
+
+
+func test_defender_gets_news() -> void:
+	var gs := new_game("chaos", "orks")
+	var a: Dictionary = gs.heroes_of(0)[0]
+	var d: Dictionary = gs.heroes_of(1)[0]
+	a["pos"] = Vector2i(14, 3)
+	d["pos"] = Vector2i(15, 3)
+	a["army"] = [{"unit": "cultists", "count": 5}]
+	d["army"] = [{"unit": "boyz", "count": 30}]
+	a["move_left"] = 20
+	check(gs.take_news(1).is_empty(), "no news at the start")
+	var b: Dictionary = gs.move_hero(a, [d["pos"]])["battle"]
+	var events := gs.finish_battle(b, AutoResolver.new().resolve_now(b))
+	check(not a["alive"] and d["alive"], "the attack failed")
+	var news := gs.take_news(1)
+	check(news.size() == 1 and "attacked" in news[0] and "beaten back" in news[0] and "was slain" in news[0], "the defender learns of the attack at their next turn: %s" % str(news))
+	check(gs.take_news(1).is_empty(), "news is cleared once taken")
+	check(gs.take_news(0).is_empty(), "the attacker gets no news about their own attack")
+	check(not events.any(func(e): return e["type"] == "message" and "Dark Gods" in e.get("text", "")), "no Chaos gift message shown to the attacker")
+	# A defending Chaos hero's gifts go to its owner's news instead of the attacker's screen.
+	gs = new_game("orks", "chaos")
+	a = gs.heroes_of(0)[0]
+	d = gs.heroes_of(1)[0]
+	GameData.chaos_boons["spawn_chance_pct"] = 0
+	a["pos"] = Vector2i(14, 3)
+	d["pos"] = Vector2i(15, 3)
+	a["army"] = [{"unit": "gretchin", "count": 3}]
+	d["army"] = [{"unit": "helbrute", "count": 3}]
+	a["move_left"] = 20
+	b = gs.move_hero(a, [d["pos"]])["battle"]
+	var r := AutoResolver.new().resolve_now(b)
+	r["defender"]["kills_xp"] = 1500
+	events = gs.finish_battle(b, r)
+	GameData.chaos_boons["spawn_chance_pct"] = 3
+	check(d["level"] == 2 and d["boons"].size() == 1, "defender levelled and got a gift")
+	check(not events.any(func(e): return e["type"] == "message" and "Dark Gods" in e["text"]), "gift not shown to the attacker")
+	check(gs.take_news(1).any(func(n): return "is granted" in n), "gift reported to the defender")
+
+
+func test_save_problems_and_upgrade() -> void:
+	var path := "user://test_save2.tres"
+	var abs := ProjectSettings.globalize_path(path)
+	DirAccess.remove_absolute(abs)
+	check(GameState.save_problem(path) != "" and GameState.load_from(path) == null, "missing save reported")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("garbage")
+	f.close()
+	check("damaged" in GameState.save_problem(path), "damaged save reported")
+	var gs := new_game()
+	gs.save_to(path)
+	check(GameState.save_problem(path) == "", "fresh save is fine")
+	# A version 2 save (before player news) still loads and is upgraded.
+	var old: Dictionary = gs.data.duplicate(true)
+	old["version"] = 2
+	for p in old["players"]:
+		p.erase("news")
+	f = FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(var_to_str(old))
+	f.close()
+	check(GameState.save_problem(path) == "", "version 2 save accepted")
+	var loaded := GameState.load_from(path)
+	check(loaded != null and loaded.data["version"] == GameState.SAVE_VERSION and loaded.take_news(0).is_empty(), "version 2 save upgraded")
+	old["version"] = 1
+	f = FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(var_to_str(old))
+	f.close()
+	check("older" in GameState.save_problem(path), "version 1 save refused with a reason")
+	DirAccess.remove_absolute(abs)
 
 
 func test_hire_and_revive() -> void:

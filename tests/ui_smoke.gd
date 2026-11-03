@@ -98,6 +98,10 @@ func _run() -> void:
 	_check(_press("Begin turn"), "second player's handover")
 	await _frames(5)
 	_check(gs.current_index() == 1, "player 2's turn")
+	await _shot_as("player2_news")
+	_check(_find_label(main, "While you were away"), "player 2 is told their hero fell")
+	_check(_press("Continue"), "dismiss the news")
+	await _frames(3)
 	await _shot_as("player2")
 
 	print("UI SMOKE %s" % ("PASSED" if _ok else "FAILED"))

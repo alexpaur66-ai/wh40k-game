@@ -134,7 +134,7 @@ func show_setup() -> void:
 	var buttons := UIKit.hbox(12)
 	buttons.add_child(UIKit.button("Begin the Crusade", func(): _start_new(rows, factions)))
 	var load_btn := UIKit.button("Continue saved game", _on_load)
-	load_btn.disabled = not FileAccess.file_exists(SAVE_PATH)
+	load_btn.disabled = GameState.save_problem(SAVE_PATH) != ""
 	buttons.add_child(load_btn)
 	buttons.add_child(UIKit.button("Quit", func(): get_tree().quit()))
 	v.add_child(buttons)
@@ -363,7 +363,18 @@ func show_handover(new_week: bool) -> void:
 		camera.position = map_view.cell_center(gs.towns_of(gs.current_index())[0]["pos"])
 		map_view.selected_hero_id = -1
 	refresh_hud()
-	for h in heroes:
+	var news := gs.take_news(gs.current_index())
+	if not news.is_empty():
+		await dialog("While you were away", "\n\n".join(news), ["Continue"], 620)
+	await _resolve_pending_level_ups()
+
+
+## Heroes with a level-up still to choose: those who gained it while defending on the
+## other player's turn, or who were revived with one waiting.
+func _resolve_pending_level_ups() -> void:
+	if gs == null:
+		return
+	for h in gs.heroes_of(gs.current_index()):
 		await _resolve_level_ups(h)
 
 
@@ -711,6 +722,7 @@ func _close_town() -> void:
 		if h != null and h["alive"]:
 			map_view.reach = gs.reachable(h)
 		refresh_hud()
+		_resolve_pending_level_ups()
 
 
 # --- Save / load / menu ------------------------------------------------------
@@ -725,10 +737,11 @@ func _on_save() -> void:
 func _on_load() -> void:
 	if busy or modal_count > 0:
 		return
-	var loaded := GameState.load_from(SAVE_PATH)
-	if loaded == null:
-		await dialog("No save", "There is no saved game yet.", ["OK"])
+	var problem := GameState.save_problem(SAVE_PATH)
+	if problem != "":
+		await dialog("Cannot load", problem, ["OK"])
 		return
+	var loaded := GameState.load_from(SAVE_PATH)
 	_teardown_game()
 	if setup_root != null:
 		setup_root.queue_free()
