@@ -23,7 +23,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_factions = GameData.faction_ids()
 	var bg := ColorRect.new()
-	bg.color = Color(0.05, 0.045, 0.04, 0.97)
+	bg.color = Color(0.05, 0.045, 0.04)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var center := CenterContainer.new()

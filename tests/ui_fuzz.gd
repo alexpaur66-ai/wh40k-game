@@ -38,6 +38,7 @@ func _run() -> void:
 	var won := 0
 	for g in range(first, first + games):
 		rng.seed = 7000 + g
+		main.battle_time_scale = 20.0
 		await _frames(3)
 		_press("Begin the Crusade")
 		var steps := 0
@@ -49,6 +50,14 @@ func _run() -> void:
 			if main.gs == null:
 				won += 1
 				break
+			var scene := _battle_scene()
+			if scene != null:
+				# Watch some battles, skip others; the summary waits for Continue.
+				var sb: Array = []
+				_buttons(scene, sb)
+				if not sb.is_empty() and rng.randf() < 0.05:
+					sb[rng.randi_range(0, sb.size() - 1)].pressed.emit()
+				continue
 			if _dialog_open():
 				_press_dialog_option()
 				continue
@@ -141,6 +150,13 @@ func _town_actions() -> void:
 		all[rng.randi_range(0, all.size() - 1)].pressed.emit()
 		if main.town_window == null:
 			return
+
+
+func _battle_scene() -> Node:
+	for c in main.overlay.get_children():
+		if c is BattleScene and not c.is_queued_for_deletion():
+			return c
+	return null
 
 
 func _dialog_open() -> bool:
