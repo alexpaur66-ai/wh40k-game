@@ -27,7 +27,7 @@
 			"text": "Unleashes warp power every round, ignoring armour. Grows with hero level.",
 			"effects": {"psy_damage": [35, 75, 140, 220], "psy_per_level": [8, 14, 22, 30]}},
 		"waaagh": {"name": "Waaagh!", "family": "Waaagh!",
-			"text": "Da boss makes da boyz fight harder and charge faster.",
+			"text": "Da boss makes da boyz fight harder.",
 			"effects": {"army_attack": [1, 2, 4, 5], "army_speed": [0, 0, 0, 0]}},
 		"marks_of_chaos": {"name": "Marks of Chaos", "family": "Dark Gods",
 			"text": "Gifts of the Dark Gods. Big attack for army and hero, but the flesh grows weak.",

@@ -30,4 +30,3 @@ Faction pairs without heroes (`docs/balance-report.md`) are unchanged by this pa
 ## Still open
 - Some single match-ups remain lopsided (worst: Hospitaller against Canoness at Border clash, 93% one way and 9% the other). Averages are in range; single pairs wait for play-test feedback.
 - The Hospitaller sits at the top of Border clash (64%) and the Librarian near the bottom everywhere (39-41%).
-- The hero panel in `main.gd` does not yet show the Shield of Faith percentage.

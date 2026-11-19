@@ -423,6 +423,8 @@ func _hero_details(h: Dictionary) -> void:
 		extra.append("Warp blast [b]%d[/b] a round" % hs["psy_damage"])
 	if hs["heal_pct"] > 0:
 		extra.append("Heals [b]%d%%[/b] of losses a round" % hs["heal_pct"])
+	if hs["psy_resist_pct"] > 0:
+		extra.append("Shield of Faith: [b]%d%%[/b] less warp damage" % hs["psy_resist_pct"])
 	if hs["army_attack"] != 0 or hs["army_defense"] != 0:
 		extra.append("Army: %+d attack, %+d defence" % [hs["army_attack"], hs["army_defense"]])
 	if not extra.is_empty():
