@@ -54,7 +54,11 @@ def weapon(cv, kind, grip, u, ang=-0.12, scale=1.0, rng=None):
             cv.poly([R(5, -thick / 2 - 6), R(L * 0.5, -thick / 2 - 6), R(L * 0.5, -thick / 2), R(5, -thick / 2)], P_TRIM)
         if kind == "shoota":
             cv.poly([R(L * 0.2, -thick / 2 - 4), R(L * 0.4, -thick / 2 - 4), R(L * 0.4, -thick / 2), R(L * 0.2, -thick / 2)], P_TRIM)
-        if kind in ("plasma", "gauss"):
+        if kind == "plasma":
+            for k in range(7):
+                cv.glow_dot(R(-4 + k * L * 0.1, -thick * 0.15), 2.6 * s)
+            cv.glow_dot(R(L + 1, 0), 3.5 * s)
+        if kind == "gauss":
             for k in range(3):
                 cv.glow_dot(R(L * 0.15 + k * 6, 0), 2.2 * s)
             cv.glow_dot(R(L + 1, 0), 3 * s)
@@ -162,6 +166,7 @@ DEFAULT = dict(
     halo=False, hood=False, spikes=False, extra_arms=0, tentacles=0, crest=False, banner=False,
     trophies=False, tusks=False, ears=False, eyes=True, belt=True, seals=True, stance=1.0,
     hood_part=P_CLOTH, aim=-0.1, lean=0.0, arm_pose="aim", scale_head=1.0, collar=False,
+    cloak_part=P_CLOTH, weapon_scale=1.0, weapon2_scale=1.0, horn_scale=1.0,
 )
 
 
@@ -196,7 +201,7 @@ def humanoid(cv, cx, base, H, spec, rng):
             cv.ellipse([c[0] - 3.4 * u, c[1] - 3.8 * u, c[0] + 3.4 * u, c[1] + 3.8 * u], P_PARCH)
             cv.detail([(c[0] - 1.5 * u, c[1]), (c[0] - 0.5 * u, c[1])])
     if p["cloak"]:
-        cv.poly([P(-tw + 2, sh_y - 2), P(tw * 0.2, sh_y - 2), P(-tw * 0.4, -4), P(-tw - 16, 2), P(-tw - 10, -30)], P_CLOTH)
+        cv.poly([P(-tw + 2, sh_y - 2), P(tw * 0.2, sh_y - 2), P(-tw * 0.4, -4), P(-tw - 16, 2), P(-tw - 10, -30)], p["cloak_part"])
         cv.detail([P(-tw, sh_y + 10), P(-tw - 8, -10)])
     if p["pack"] in ("back", "jump", "reactor"):
         cv.poly([P(-tw - 6, sh_y - 4), P(-tw + 6, sh_y - 6), P(-tw + 6, -52), P(-tw - 7, -50)], P_ARMOUR)
@@ -288,7 +293,7 @@ def humanoid(cv, cx, base, H, spec, rng):
         elbow_r = P(tw + 2, -60)
         elbow_l = P(-2, -58)
         _limb(cv, sh_r, elbow_r, aw, p["arm_part"])
-        tip = weapon(cv, p["weapon"], grip, u, p["aim"], rng=rng)
+        tip = weapon(cv, p["weapon"], grip, u, p["aim"], scale=p["weapon_scale"], rng=rng)
         _limb(cv, elbow_r, grip, aw * 0.9, p["arm_part"])
         _limb(cv, sh_l, elbow_l, aw, p["arm_part"])
         _limb(cv, elbow_l, (grip[0] + 6 * u, grip[1] + 1 * u), aw * 0.9, p["arm_part"])
@@ -296,12 +301,12 @@ def humanoid(cv, cx, base, H, spec, rng):
         hand = P(tw + 10, -96)
         _limb(cv, sh_r, P(tw + 10, -80), aw, p["arm_part"])
         _limb(cv, P(tw + 10, -80), hand, aw * 0.9, p["arm_part"])
-        tip = weapon(cv, p["weapon"], hand, u, -0.6, rng=rng)
+        tip = weapon(cv, p["weapon"], hand, u, -0.6, scale=p["weapon_scale"], rng=rng)
         lh = P(-tw - 2, -54)
         _limb(cv, sh_l, P(-tw - 4, -62), aw, p["arm_part"])
         _limb(cv, P(-tw - 4, -62), lh, aw * 0.9, p["arm_part"])
         if p["weapon2"]:
-            weapon(cv, p["weapon2"], lh, u, 0.3, rng=rng)
+            weapon(cv, p["weapon2"], lh, u, 0.3, scale=p["weapon2_scale"], rng=rng)
     elif p["arm_pose"] == "reach":
         for sh, dy in ((sh_l, 3), (sh_r, 0)):
             el = (sh[0] + 10 * u, sh[1] + 4 * u + dy * u)
@@ -314,10 +319,10 @@ def humanoid(cv, cx, base, H, spec, rng):
                 for k in range(3):
                     cv.line([hand, (hand[0] + 5 * u, hand[1] + (k - 1) * 2.5 * u)], p["arm_part"], 1.6 * u, outline=False)
     elif p["arm_pose"] == "dual":
-        for sh, g, a, wpn in ((sh_l, P(tw + 2, -56), 0.15, p["weapon2"] or p["weapon"]), (sh_r, P(tw + 12, -66), -0.25, p["weapon"])):
+        for sh, g, a, wpn, sc in ((sh_l, P(tw + 2, -56), 0.15, p["weapon2"] or p["weapon"], p["weapon2_scale"]), (sh_r, P(tw + 12, -66), -0.25, p["weapon"], p["weapon_scale"])):
             el = (sh[0] + 6 * u, sh[1] + 10 * u)
             _limb(cv, sh, el, aw, p["arm_part"])
-            weapon(cv, wpn, g, u, a, rng=rng)
+            weapon(cv, wpn, g, u, a, scale=sc, rng=rng)
             _limb(cv, el, g, aw * 0.9, p["arm_part"])
     if p["extra_arms"]:
         for k in range(p["extra_arms"]):
@@ -410,9 +415,10 @@ def humanoid(cv, cx, base, H, spec, rng):
         cv.poly([(hx - r * 0.8, hy - r * 0.8), (hx - r * 0.2, hy - r * 2.2), (hx + r * 0.6, hy - r * 0.9)], P_CLOTH)
     if p["horns"]:
         for sx, a in ((-1, -2.0), (1, -1.2)):
+            hs = p["horn_scale"]
             b = (hx + sx * r * 0.6, hy - r * 0.6)
-            m = (b[0] + math.cos(a) * r * 1.3, b[1] + math.sin(a) * r * 1.3)
-            t = (m[0] + sx * r * 0.7, m[1] - r * 1.1)
+            m = (b[0] + math.cos(a) * r * 1.3 * hs, b[1] + math.sin(a) * r * 1.3 * hs)
+            t = (m[0] + sx * r * 0.7 * hs, m[1] - r * 1.1 * hs ** 1.3)
             cv.poly([(b[0] - r * 0.3, b[1]), m, t, (m[0] + r * 0.25, m[1] + r * 0.2), (b[0] + r * 0.3, b[1])], P_TRIM)
     if p["ears"] and kind not in ("gretchin",):
         cv.poly([(hx - r * 0.6, hy - r * 0.2), (hx - r * 1.9, hy - r * 0.9), (hx - r * 0.7, hy + r * 0.3)], P_SKIN)
