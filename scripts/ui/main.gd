@@ -880,48 +880,107 @@ func show_events(events: Array) -> void:
 func _battle_report(e: Dictionary) -> void:
 	var battle: Dictionary = e["battle"]
 	var result: Dictionary = e["result"]
-	var text := ""
+	var cols := UIKit.hbox(28)
+	cols.alignment = BoxContainer.ALIGNMENT_CENTER
+	var xp_line := ""
 	for side in ["attacker", "defender"]:
 		var b: Dictionary = battle[side]
 		var r: Dictionary = result[side]
-		var who := "Neutral guards"
-		if b["player"] >= 0:
-			who = gs.player(b["player"])["name"]
 		var won: bool = result["winner"] == side
-		text += "[b]%s[/b] – %s %s\n" % [side.capitalize(), who, "[color=#8fc26a](victorious)[/color]" if won else "[color=#d65a4a](defeated)[/color]"]
-		if b["hero"] != null:
-			text += "  %s, level %d: %s\n" % [b["hero"]["name"], b["hero"]["level"], "stands" if r["hero_alive"] else "[color=#d65a4a]has fallen[/color]"]
-		for i in b["stacks"].size():
-			var before: int = b["stacks"][i]["count"]
-			var after: int = r["stacks"][i]["count"]
-			text += "  %s: %d -> %d%s\n" % [GameData.unit(b["stacks"][i]["unit"])["name"], before, after, "  ([color=#d65a4a]-%d[/color])" % (before - after) if after < before else ""]
+		cols.add_child(_report_side(b, r, won))
 		if won and r["kills_xp"] > 0 and b["hero"] != null and r["hero_alive"]:
-			text += "  [color=#d4a64a]+%d experience[/color]\n" % r["kills_xp"]
-		text += "\n"
-	text += "Battle lasted %d round%s." % [result["rounds"], "" if int(result["rounds"]) == 1 else "s"]
-	var choice := await dialog(e["title"], text, ["Continue", "Show battle log"], 640)
+			xp_line = "[color=#d4a64a]%s gains %d experience.[/color]  " % [b["hero"]["name"], r["kills_xp"]]
+	var text := "[center]%sBattle lasted %d round%s.[/center]" % [xp_line, result["rounds"], "" if int(result["rounds"]) == 1 else "s"]
+	var choice := await dialog(e["title"], text, ["Continue", "Show battle log"], 760, false, 0, cols, _battle_art(battle))
 	if choice == 1:
 		await dialog("Battle log", "\n".join(result["log"]), ["Close"], 720, false, 460)
+
+
+## One side of a battle report: who, victorious or defeated, and cards for the hero
+## and every stack with its count after the battle and its losses.
+func _report_side(b: Dictionary, r: Dictionary, won: bool) -> Control:
+	var v := UIKit.vbox(6)
+	var who := "Neutral guards"
+	if b["player"] >= 0:
+		who = gs.player(b["player"])["name"]
+	var head := UIKit.hbox(8)
+	if b["player"] >= 0:
+		var em := Art.emblem(gs.player(b["player"])["faction"])
+		if em != null:
+			head.add_child(Art.rect(em, Vector2(30, 30)))
+	head.add_child(UIKit.label(who, 18))
+	head.add_child(UIKit.label("Victorious" if won else "Defeated", 16, UIKit.GOOD if won else UIKit.BAD))
+	v.add_child(head)
+	var row := HFlowContainer.new()
+	row.custom_minimum_size = Vector2(340, 0)
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 6)
+	if b["hero"] != null:
+		var hv := UIKit.vbox(2)
+		var hc := UIKit.portrait_card(Art.hero(b["hero"]["class_id"]), "L%d" % b["hero"]["level"], b["hero"]["name"], Vector2(76, 95), true)
+		if not r["hero_alive"]:
+			hc.modulate = Color(0.55, 0.4, 0.4)
+		hv.add_child(hc)
+		hv.add_child(UIKit.label("Stands" if r["hero_alive"] else "Fallen", 13, UIKit.GOOD if r["hero_alive"] else UIKit.BAD))
+		row.add_child(hv)
+	for i in b["stacks"].size():
+		var uid: String = b["stacks"][i]["unit"]
+		var before: int = b["stacks"][i]["count"]
+		var after: int = r["stacks"][i]["count"]
+		var sv := UIKit.vbox(2)
+		var c := UIKit.portrait_card(Art.unit(uid), str(after), "%s: %d of %d left" % [GameData.unit(uid)["name"], after, before], Vector2(76, 95))
+		if after == 0:
+			c.modulate = Color(0.45, 0.4, 0.4)
+		sv.add_child(c)
+		sv.add_child(UIKit.label("-%d" % (before - after) if after < before else "no losses", 13, UIKit.BAD if after < before else UIKit.DIM))
+		row.add_child(sv)
+	v.add_child(row)
+	return v
+
+
+## The battle backdrop for a report: lair type, then context, then the open field.
+func _battle_art(battle: Dictionary) -> Texture2D:
+	var art: Texture2D = null
+	if battle.has("lair_type"):
+		art = Art.tex("screens", "battle_lair_" + String(battle["lair_type"]))
+	if art == null:
+		art = Art.tex("screens", "battle_" + String(battle.get("context", "field")))
+	if art == null:
+		art = Art.tex("screens", "battle_field")
+	return art
 
 
 func _resolve_level_ups(h: Dictionary) -> void:
 	while h["alive"] and h["pending_levels"] > 0 and not h["offer"].is_empty():
 		var options: Array = []
-		var body := "[b]%s[/b] has reached level %d. Choose a skill:\n\n" % [h["name"], h["level"]]
+		var extra := UIKit.hbox(14)
+		extra.add_child(UIKit.portrait_card(Art.hero(h["class_id"]), "L%d" % h["level"], h["name"], Vector2(132, 165), true))
+		var cards := UIKit.vbox(8)
+		cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		extra.add_child(cards)
 		for sid in h["offer"]:
 			var sk: Dictionary = GameData.skills[sid]
 			var next_rank: int = h["skills"].get(sid, 0) + 1
 			var rank_name: String = GameData.skill_ranks[next_rank - 1]
 			options.append("%s (%s)" % [sk["name"], rank_name])
-			body += "[color=#d4a64a]%s – %s[/color] [i](%s)[/i]\n%s\n" % [sk["name"], rank_name, sk["family"], sk["text"]]
+			var text := "[color=#d4a64a][font_size=19]%s[/font_size] · %s[/color]  [i](%s)[/i]\n%s" % [sk["name"], rank_name, sk["family"], sk["text"]]
 			var trial := h.duplicate(true)
 			trial["skills"][sid] = next_rank
 			var tt := HeroStats.title(trial)
 			if not tt.is_empty() and tt["id"] != HeroStats.title(h).get("id", ""):
-				body += "[color=#8fc26a]Earns the title %s: %s.[/color]\n" % [tt["name"], tt["bonus"]]
-			body += "\n"
+				text += "\n[color=#8fc26a]Earns the title %s: %s.[/color]" % [tt["name"], tt["bonus"]]
+			var card := PanelContainer.new()
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0.07, 0.06, 0.05, 0.9)
+			sb.border_color = UIKit.PANEL_EDGE
+			sb.set_border_width_all(1)
+			sb.set_corner_radius_all(4)
+			sb.set_content_margin_all(8)
+			card.add_theme_stylebox_override("panel", sb)
+			card.add_child(UIKit.rich(text))
+			cards.add_child(card)
 		Audio.sting("level_up")
-		var pick := await dialog("Level up!", body, options, 620)
+		var pick := await dialog("Level up!", "[center]%s has reached level %d. Choose a skill.[/center]" % [h["name"], h["level"]], options, 700, false, 0, extra)
 		var old_title: String = HeroStats.title(h).get("id", "")
 		gs.choose_skill(h, pick)
 		refresh_hud()
@@ -1069,6 +1128,7 @@ func dialog(title: String, bbcode: String, options: Array, width := 560, opaque 
 		var b := UIKit.button(options[i], func(): picker.picked.emit(i))
 		row.add_child(b)
 		if i == 0:
+			UIKit.make_primary(b)
 			b.call_deferred("grab_focus")
 	var choice: int = await picker.picked
 	center.get_parent().queue_free()

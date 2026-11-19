@@ -495,6 +495,21 @@ def terrain_tile(code, variant, rng):
     return A.to_img(rgb)
 
 
+def shroud_tile(rng):
+    """Unexplored land: a seamless churn of ash cloud with faint embers. Drawn
+    mid-bright so the map can tint it darker."""
+    S = 256
+    n1 = A.periodic_noise(S, S, 1.6, rng)
+    n2 = A.periodic_noise(S, S, 3.4, rng)
+    n3 = A.periodic_noise(S, S, 0.6, rng)
+    t = np.clip(n1 * 0.55 + n2 * 0.3 + n3 * 0.15, 0, 1)
+    smoke = A.hexc("#8a8078") * (0.45 + 0.7 * t[..., None])
+    glow = np.clip((n2 - 0.78) * 6, 0, 1) * np.clip(1 - n1, 0, 1)
+    rgb = smoke + glow[..., None] * A.EMBER * 0.35
+    rgb = rgb + (rng.random((S, S, 1)) - 0.5) * 0.02
+    return A.to_img(rgb)
+
+
 # --- emblems and icons --------------------------------------------------------
 
 
@@ -731,6 +746,8 @@ def main():
             for v in range(1, 4):
                 save(terrain_tile(code, v, rng_for(f"t-{name}-{v}")), "terrain", f"{name}_{v:02d}", pid, "seamless tile")
             print("terrain", name)
+        save(shroud_tile(rng_for("t-shroud")), "terrain", "shroud", None, "seamless tile, unexplored hexes; no painted prompt yet")
+        print("terrain shroud")
     if want("emblems"):
         for fac, fn in EMBLEMS.items():
             save(engraved(fn, 256, EMBLEM_COL[fac]), "emblems", fac, "E-" + fac)
