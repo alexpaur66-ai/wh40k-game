@@ -29,6 +29,7 @@ func _initialize() -> void:
 		"test_threat_at_and_defender_replay",
 		"test_skirmish_stages",
 		"test_core_assets_load",
+		"test_art_library_complete",
 		"test_siege_capture_wins_game",
 		"test_capture_empty_town",
 		"test_fallen_commander_still_wins",
@@ -467,6 +468,46 @@ func test_skirmish_stages() -> void:
 ## Fonts import and load, and every music and sound id the code asks for by name
 ## resolves to a file, so a missing import or a renamed sound fails here instead of
 ## going silent in the game.
+## Every unit, hero class, map object, terrain and faction has code-made art listed in
+## assets/art-manifest.json, the file exists, and Art finds it.
+func test_art_library_complete() -> void:
+	var text := FileAccess.get_file_as_string("res://assets/art-manifest.json")
+	var parsed = JSON.parse_string(text)
+	check(parsed is Dictionary and parsed.has("images"), "art manifest parses")
+	if not parsed is Dictionary:
+		return
+	var listed := {}
+	for entry in parsed["images"]:
+		listed[String(entry["file"])] = true
+	var want: Array = []
+	for uid in GameData.units:
+		want.append(["units", uid, "png"])
+	for cid in GameData.hero_classes:
+		want.append(["heroes", cid, "png"])
+		want.append(["heroes", cid + "_medallion", "png"])
+	for oid in GameData.world["objects"]:
+		want.append(["objects", oid, "png"])
+	for fid in GameData.faction_ids():
+		want.append(["emblems", fid, "png"])
+		want.append(["strongholds", fid + "_token", "png"])
+		want.append(["screens", "faction_" + fid, "jpg"])
+	for code in GameData.world["terrain"]:
+		var tname := String(GameData.world["terrain"][code]["name"]).to_lower().replace(" ", "_")
+		for v in range(1, 4):
+			want.append(["terrain", "%s_%02d" % [tname, v], "png"])
+	want.append(["terrain", "shroud", "png"])
+	for sid in ["title", "handover", "battle_field", "battle_siege", "battle_lair"]:
+		want.append(["screens", sid, "jpg"])
+	for ic in ["req", "prom", "relics", "attack", "defense", "health", "damage", "speed", "move", "xp"]:
+		want.append(["icons", ic, "png"])
+	var missing: Array = []
+	for w in want:
+		var file := "%s/%s.%s" % w
+		if not listed.has(file) or not ResourceLoader.exists("res://assets/gen/" + file) or not Art.tex(w[0], w[1]) is Texture2D:
+			missing.append(file)
+	check(missing.is_empty(), "art library covers all %d needed images (missing: %s)" % [want.size(), ", ".join(missing)])
+
+
 func test_core_assets_load() -> void:
 	for path in ["res://assets/fonts/Cinzel-Variable.ttf", "res://assets/fonts/EBGaramond-Variable.ttf"]:
 		var f = load(path) if ResourceLoader.exists(path) else null
