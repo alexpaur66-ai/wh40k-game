@@ -70,6 +70,8 @@ var _hit_ms := {}
 var _duck_tween: Tween
 var _last_hover := 0
 var _settings_layer: CanvasLayer
+var _modal_owner: Node
+var _fades := {}                   # player -> its running fade tween
 var _toast: Label
 
 
@@ -157,17 +159,16 @@ func music(id: String) -> void:
 	var old := _music_a
 	_music_a = _music_b
 	_music_b = old
+	_cancel_fade(_music_a)
 	_music_a.stream = stream
 	_music_a.volume_db = -40.0
 	_music_a.play(_resume_from(id, stream))
 	# A sting still sounding keeps the new track ducked until it ends.
 	_kill_duck()
 	var sting_left := _sting_left()
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(_music_a, "volume_db", DUCK_DB if sting_left > 0.0 else MUSIC_DB, FADE)
+	_fade(_music_a, DUCK_DB if sting_left > 0.0 else MUSIC_DB, FADE)
 	if _music_b.playing:
-		tw.tween_property(_music_b, "volume_db", -50.0, FADE)
-		tw.chain().tween_callback(_music_b.stop)
+		_fade(_music_b, -50.0, FADE, true)
 	if sting_left > 0.0:
 		_duck_tween = create_tween()
 		_duck_tween.tween_interval(maxf(FADE, sting_left - 1.0))
@@ -205,6 +206,25 @@ func _resume_from(id: String, stream: AudioStream) -> float:
 	return fmod(float(r[0]), len) if len > 0.0 else 0.0
 
 
+## Starts a fade on a player, first cancelling any fade still running on it, so a
+## player reused within a fade (a quick stronghold visit) is never stopped or
+## re-levelled later by the old tween.
+func _fade(p: AudioStreamPlayer, to_db: float, sec: float, stop_after := false) -> void:
+	_cancel_fade(p)
+	var tw := create_tween()
+	tw.tween_property(p, "volume_db", to_db, sec)
+	if stop_after:
+		tw.tween_callback(p.stop)
+	_fades[p] = tw
+
+
+func _cancel_fade(p: AudioStreamPlayer) -> void:
+	var running: Variant = _fades.get(p)
+	if running is Tween and running.is_valid():
+		running.kill()
+	_fades.erase(p)
+
+
 func _kill_duck() -> void:
 	if _duck_tween != null and _duck_tween.is_valid():
 		_duck_tween.kill()
@@ -224,9 +244,7 @@ func stop_music() -> void:
 	_current_music = ""
 	for p in [_music_a, _music_b]:
 		if p.playing:
-			var tw := create_tween()
-			tw.tween_property(p, "volume_db", -50.0, FADE)
-			tw.tween_callback(p.stop)
+			_fade(p, -50.0, FADE, true)
 	ambience("")
 
 
@@ -239,20 +257,19 @@ func ambience(id: String) -> void:
 	_amb_a = _amb_b
 	_amb_b = old
 	if _amb_b.playing:
-		var out := create_tween()
-		out.tween_property(_amb_b, "volume_db", -50.0, FADE * 1.5)
-		out.tween_callback(_amb_b.stop)
+		_fade(_amb_b, -50.0, FADE * 1.5, true)
 	var path := AMB_DIR + id + ".ogg"
 	if id == "" or not ResourceLoader.exists(path):
 		return
-	var tw := create_tween()
 	var stream: AudioStream = load(path)
 	if stream is AudioStreamOggVorbis:
 		stream.loop = true
-	_amb_a.stream = stream
-	_amb_a.volume_db = -40.0
-	_amb_a.play(randf() * maxf(0.0, stream.get_length() - 1.0))
-	tw.tween_property(_amb_a, "volume_db", AMB_DB, FADE * 1.5)
+	_cancel_fade(_amb_a)
+	if _amb_a.stream != stream or not _amb_a.playing:
+		_amb_a.stream = stream
+		_amb_a.volume_db = -40.0
+		_amb_a.play(randf() * maxf(0.0, stream.get_length() - 1.0))
+	_fade(_amb_a, AMB_DB, FADE * 1.5)
 
 
 ## A one-off music cue (level-up, victory). Ducks the looping track under it.
@@ -273,6 +290,9 @@ func sting(id: String) -> void:
 		return
 	var len := stream.get_length()
 	_kill_duck()
+	_cancel_fade(_music_a)
+	if _current_amb != "":
+		_cancel_fade(_amb_a)
 	_duck_tween = create_tween().set_parallel(true)
 	_duck_tween.tween_property(_music_a, "volume_db", DUCK_DB, 0.3)
 	if _current_amb != "":
@@ -523,6 +543,13 @@ func open_settings() -> void:
 	_settings_layer = CanvasLayer.new()
 	_settings_layer.layer = 120
 	add_child(_settings_layer)
+	# Count as a modal for the main screen, so map shortcuts (E ends the turn) and
+	# clicks behind the panel are ignored while it is open.
+	_modal_owner = get_tree().current_scene
+	if _modal_owner != null and "modal_count" in _modal_owner:
+		_modal_owner.modal_count += 1
+	else:
+		_modal_owner = null
 	var panel: Control = load("res://scripts/ui/audio_settings.gd").new()
 	_settings_layer.add_child(panel)
 	sfx("ui_open")
@@ -532,6 +559,9 @@ func close_settings() -> void:
 	if _settings_layer != null and is_instance_valid(_settings_layer):
 		_settings_layer.queue_free()
 		sfx("ui_close")
+		if _modal_owner != null and is_instance_valid(_modal_owner):
+			_modal_owner.modal_count = maxi(0, int(_modal_owner.modal_count) - 1)
+	_modal_owner = null
 	_settings_layer = null
 
 
