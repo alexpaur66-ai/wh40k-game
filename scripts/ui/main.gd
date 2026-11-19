@@ -869,6 +869,7 @@ func show_events(events: Array) -> void:
 	for e in events:
 		match e["type"]:
 			"message":
+				Audio.message_cue(String(e["title"]))
 				await dialog(e["title"], e["text"], ["Continue"])
 			"battle_report":
 				await _battle_report(e)

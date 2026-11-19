@@ -345,6 +345,15 @@ func visit(obj: Variant) -> void:
 				sfx("lair_zombies")
 
 
+## A cue for a game message, picked by its title (Chaos gifts and Spawn).
+func message_cue(title: String) -> void:
+	match title:
+		"Spawndom!":
+			sting("spawn")
+		"Gift of the Dark Gods":
+			sfx("chaos_gift")
+
+
 func _load_hit_table() -> void:
 	var path := SFX_DIR + "hit_ms.json"
 	if not FileAccess.file_exists(path):

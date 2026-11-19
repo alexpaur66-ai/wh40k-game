@@ -674,7 +674,7 @@ func _blow(e: Dictionary) -> void:
 	_set_hp(t, after)
 	_set_count(t, int(e["left"]))
 	if int(e["left"]) <= 0:
-		Audio.sfx("death_big" if t["slot"] == -1 or _is_big(t) else "death")
+		Audio.sfx("death_hero" if t["slot"] == -1 else ("death_big" if _is_big(t) else "death"))
 	await _wait(RESULT * scale)
 	if int(e["left"]) <= 0 and t["slot"] == -1 and not _skip:
 		_round_label.text = "%s has fallen!" % String(t["name"])
