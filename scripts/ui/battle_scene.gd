@@ -36,7 +36,7 @@ const END_HOLD := 1.4            # banner before the casualty summary
 const TARGET_SECONDS := 30.0     # long fights ramp up to fit about this
 const MAX_RAMP := 6.0            # fastest automatic speed-up for late rounds
 
-const CARD := Vector2(132, 168)
+const CARD := Vector2(190, 240)  # full size; shrinks only when a side needs the height
 const LANE_H := 26.0             # one damage-number lane above a card
 const LANES := 3
 const HEADER_H := 78.0
@@ -104,6 +104,7 @@ func setup(b: Dictionary, r: Dictionary, viewer: String) -> void:
 	add_child(_stage)
 	_backdrop = _make_backdrop()
 	_stage.add_child(_backdrop)
+	_card_scale = _fit_scale()
 	for side in ["attacker", "defender"]:
 		_build_side(side)
 	_tint = ColorRect.new()
@@ -258,7 +259,28 @@ func _faction_of(side: String) -> String:
 
 # --- Layout --------------------------------------------------------------------
 
-## Cards in one or two columns per side, scaled to fit the real window height.
+func _cols(n: int) -> int:
+	return 1 if n <= 3 else (2 if n <= 8 else 3)
+
+
+## One card scale for both sides: the largest that fits each side's columns into the
+## window's height and its half of the width.
+func _fit_scale() -> float:
+	var sc := 1.0
+	for side in ["attacker", "defender"]:
+		var b: Dictionary = battle[side]
+		var n: int = b["stacks"].size() + (1 if b["hero"] != null else 0)
+		if n == 0:
+			continue
+		var cols := _cols(n)
+		var per_col := int(ceil(float(n) / cols))
+		var avail_h := _view.y - HEADER_H - FOOTER_H - 20.0
+		sc = minf(sc, avail_h / (per_col * (CARD.y + 16.0)))
+		sc = minf(sc, (_view.x * 0.33 - 24.0) / (cols * (CARD.x + 26.0)))
+	return maxf(sc, 0.3)
+
+
+## Cards in one or more columns per side, scaled to fit the real window.
 func _build_side(side: String) -> void:
 	var b: Dictionary = battle[side]
 	var slots: Array = []
@@ -269,16 +291,17 @@ func _build_side(side: String) -> void:
 	var n := slots.size()
 	if n == 0:
 		return
-	var cols := 1 if n <= 4 else 2
+	# One column for up to three cards, two after that (three past eight), so cards
+	# stay at full size until five or more need the height.
+	var cols := _cols(n)
 	var per_col := int(ceil(float(n) / cols))
 	var avail_h := _view.y - HEADER_H - FOOTER_H - 20.0
 	var cell_h := CARD.y + 16.0
-	_card_scale = minf(1.0, avail_h / (per_col * cell_h))
 	var cs := CARD * _card_scale
 	var ch := cell_h * _card_scale
 	var gap_x := 26.0 * _card_scale
 	# Lines stand a fifth of the way in from each edge, front column facing the enemy.
-	var front_x := _view.x * 0.30
+	var front_x := _view.x * 0.33
 	for k in n:
 		var slot: int = slots[k]
 		var col := k / per_col
@@ -354,12 +377,13 @@ func _make_card(side: String, slot: int, pos: Vector2) -> Dictionary:
 	strip.size = Vector2(CARD.x - 6, 41)
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(strip)
-	var nl := UIKit.label(name, 14, UIKit.PARCHMENT)
-	nl.position = Vector2(4, CARD.y - 44)
-	nl.size = Vector2(CARD.x - 8, 20)
-	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var nl := UIKit.label(name, 16, UIKit.PARCHMENT)
 	nl.clip_text = true
+	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(nl)
+	nl.position = Vector2(6, CARD.y - 44)
+	nl.size = Vector2(CARD.x - 12, 22)
 	var bar_bg := ColorRect.new()
 	bar_bg.color = Color(0, 0, 0, 0.8)
 	bar_bg.position = Vector2(6, CARD.y - 15)
@@ -374,12 +398,12 @@ func _make_card(side: String, slot: int, pos: Vector2) -> Dictionary:
 	bar.position = bar_bg.position
 	bar.size = bar_bg.size
 	root.add_child(bar)
-	var cl := UIKit.label(str(count) if slot != -1 else "Hero", 24, Color.WHITE)
+	var cl := UIKit.label(str(count) if slot != -1 else "Hero", 30, Color.WHITE)
 	cl.add_theme_font_override("font", UIKit.display_font())
 	cl.add_theme_constant_override("outline_size", 7)
 	cl.add_theme_color_override("font_outline_color", Color.BLACK)
-	cl.position = Vector2(CARD.x - 80, CARD.y - 80)
-	cl.size = Vector2(72, 32)
+	cl.position = Vector2(CARD.x - 100, CARD.y - 86)
+	cl.size = Vector2(92, 38)
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(cl)
 	var glow := ColorRect.new()
