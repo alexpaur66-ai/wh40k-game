@@ -68,10 +68,13 @@ static func theme() -> Theme:
 	t.set_color("font_disabled_color", "Button", Color("#5d564a"))
 	t.set_color("font_color", "Label", PARCHMENT)
 	t.set_color("default_color", "RichTextLabel", PARCHMENT)
-	t.set_stylebox("normal", "LineEdit", _box(Color("#15120e"), Color("#5a4a2c"), 1, 3))
+	t.set_stylebox("normal", "LineEdit", _pad_small(_box(Color("#15120e"), Color("#5a4a2c"), 1, 3)))
+	t.set_stylebox("focus", "LineEdit", _pad_small(_box(Color("#15120e"), GOLD, 1, 3)))
 	t.set_color("font_color", "LineEdit", PARCHMENT)
-	t.set_stylebox("normal", "OptionButton", _box(Color("#2a241c"), Color("#7a6338"), 1, 4))
-	t.set_stylebox("hover", "OptionButton", _box(Color("#3a3124"), GOLD, 1, 4))
+	t.set_stylebox("normal", "OptionButton", _pad_small(_box(Color("#2a241c"), Color("#7a6338"), 1, 4)))
+	t.set_stylebox("hover", "OptionButton", _pad_small(_box(Color("#3a3124"), GOLD, 1, 4)))
+	t.set_stylebox("pressed", "OptionButton", _pad_small(_box(Color("#3a3124"), GOLD, 1, 4)))
+	t.set_stylebox("focus", "OptionButton", _pad_small(_box(Color(0, 0, 0, 0), Color(GOLD, 0.6), 1, 4)))
 	t.set_color("font_color", "OptionButton", PARCHMENT)
 	t.set_constant("minimum_character_width", "LineEdit", 4)
 	var grab := _box(GOLD, GOLD.darkened(0.3), 1, 6)
@@ -137,6 +140,14 @@ static func make_primary(b: Button) -> Button:
 	b.add_theme_font_size_override("font_size", 20)
 	b.custom_minimum_size.y = 44
 	return b
+
+
+static func _pad_small(sb: StyleBoxFlat) -> StyleBoxFlat:
+	sb.content_margin_left = 10
+	sb.content_margin_right = 8
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	return sb
 
 
 static func _pad(sb: StyleBoxFlat) -> StyleBoxFlat:

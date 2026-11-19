@@ -115,7 +115,12 @@ HEROES = {
 
 def draw_rig(cv, rig, params, cx, base, H, rng):
     if rig == "h":
-        F.humanoid(cv, cx, base, H, params, rng)
+        p = dict(F.DEFAULT)
+        p.update(params)
+        p["knee_w"] = p["leg_w"]
+        p["leg_w"] = p["leg_w"] * LIMB_SCALE
+        p["arm_w"] = p["arm_w"] * LIMB_SCALE
+        F.humanoid(cv, cx, base, H, p, rng)
     elif rig == "walker":
         F.walker(cv, cx, base, H, rng, params.get("style", "dread"))
     elif rig == "tank":
@@ -127,15 +132,12 @@ def draw_rig(cv, rig, params, cx, base, H, rng):
 
 
 def layout(group, W, Hh):
-    """Figure placements (cx, base, height, depth) back to front for a card."""
-    if group == "squad":
-        return [(0.30, 0.66, 0.42, 0.55), (0.78, 0.68, 0.44, 0.5), (0.18, 0.86, 0.56, 0.25), (0.62, 0.95, 0.66, 0.0)]
-    if group == "squad3":
-        return [(0.25, 0.70, 0.46, 0.5), (0.80, 0.74, 0.48, 0.45), (0.52, 0.97, 0.70, 0.0)]
-    if group == "mob":
-        return [(0.15, 0.62, 0.34, 0.6), (0.45, 0.60, 0.33, 0.6), (0.78, 0.63, 0.35, 0.55), (0.30, 0.80, 0.46, 0.3), (0.72, 0.84, 0.48, 0.28), (0.50, 0.98, 0.60, 0.0)]
+    """Figure placements (cx, base, height, depth) back to front for a card.
+    At most three figures; the front one fills about 70 % of the height."""
+    if group in ("squad", "squad3", "mob"):
+        return [(0.22, 0.74, 0.46, 0.45), (0.80, 0.76, 0.48, 0.42), (0.52, 0.98, 0.70, 0.0)]
     if group == "air":
-        return [(0.28, 0.62, 0.40, 0.45), (0.62, 0.86, 0.58, 0.0)]
+        return [(0.26, 0.62, 0.42, 0.45), (0.60, 0.92, 0.66, 0.0)]
     if group in ("walker", "defiler"):
         return [(0.50, 0.95, 0.70, 0.0)]
     if group == "tank":
@@ -143,15 +145,22 @@ def layout(group, W, Hh):
     return [(0.5, 0.95, 0.7, 0.0)]
 
 
+FIGURE_FILL = 0.75   # how far shadows lift to the body colour (0 = pure silhouette)
+LIMB_SCALE = 1.5     # limbs drawn this much thicker than the base spec
+GROUND_DIM = 1.0     # card backdrops are darkened so the figure stands out
+
+
 def figure_layer(W, Hh, pal_key, rig, params, cx, base, H, depth, rng, smoke_col):
     cv = A.Canvas(W, Hh)
     draw_rig(cv, rig, params, cx, base, H, rng)
-    return A.shade_figure(cv, A.FACTION_PARTS[pal_key], A.FACTION_RIM[pal_key], rng=rng, depth=depth, smoke_col=smoke_col)
+    return A.shade_figure(cv, A.FACTION_PARTS[pal_key], A.FACTION_RIM[pal_key], rng=rng, depth=depth, smoke_col=smoke_col, fill=FIGURE_FILL)
 
 
 def card_backdrop(W, Hh, pal_key, rng, horizon=0.62):
     sky = A.smoke_backdrop(W, Hh, pal_key, rng, horizon=horizon, skyline=lambda w, h, r: A.ruins_skyline(w, h, r, base=horizon + 0.03))
-    return sky
+    # darker and flatter than the figure in front of it
+    mean = sky.mean(axis=(0, 1), keepdims=True)
+    return (sky * 0.7 + mean * 0.3) * GROUND_DIM
 
 
 def painterly(rgb, rng):
@@ -184,6 +193,10 @@ def make_unit(uid):
     rng = rng_for("unit-" + uid)
     W, Hh = 1024, 1280
     rgb = card_backdrop(W, Hh, pal, rng)
+    # a soft fire glow behind the front figure, so its dark edge reads against light
+    yy, xx = np.mgrid[0:Hh, 0:W].astype(np.float32)
+    glow = np.exp(-(((xx - W * 0.52) / (W * 0.42)) ** 2 + ((yy - Hh * 0.42) / (Hh * 0.36)) ** 2))
+    rgb += glow[..., None] * A.hexc(A.FACTION_SKY[pal][1]) * 0.45
     smoke_col = A.hexc(A.FACTION_SKY[pal][0]) * 2.0
     rig = {"walker": "walker", "tank": "tank", "defiler": "defiler"}.get(group, "h")
     for (fx, fy, fh, depth) in layout(group, W, Hh):
@@ -449,9 +462,14 @@ TERRAIN = {
 }
 
 
+TILE_BASE = {".": "#5c5a56", "h": "#7a5e3c", "#": "#665a50", "~": "#2c4a1a", "r": "#4a4640", "=": "#8d7f63"}
+
+
 def terrain_tile(code, variant, rng):
     S = 256
-    base = A.hexc(DATA["world"]["terrain"][code]["color"])
+    # Tile colours pull further apart than the minimap colours in world.json:
+    # cool grey ash, warm hills, lit crag rock, saturated sludge.
+    base = A.hexc(TILE_BASE.get(code, DATA["world"]["terrain"][code]["color"]))
     n1 = A.periodic_noise(S, S, 2.2, rng)
     n2 = A.periodic_noise(S, S, 1.2, rng)
     n3 = A.periodic_noise(S, S, 3.0, rng)
@@ -473,15 +491,25 @@ def terrain_tile(code, variant, rng):
         rgb = rgb * (1 - 0.45 * blocks[..., None]) + blocks[..., None] * base * 1.25 * 0.45
         rgb *= (1 - 0.5 * (ndimage.sobel(blocks, 0) ** 2 + ndimage.sobel(blocks, 1) ** 2).clip(0, 1))[..., None]
     if code == "h":
-        ridges = np.abs(np.sin(n1 * 18)) ** 0.5
-        rgb *= (0.8 + 0.3 * ridges)[..., None]
+        # ridge lines lit from the upper left
+        ridges = np.sin(ndimage.gaussian_filter(n3, 5, mode="wrap") * 40)
+        lit = np.clip((np.gradient(ridges, axis=1) + np.gradient(ridges, axis=0)) * -4, -1, 1)
+        rgb *= (0.9 + 0.3 * lit)[..., None]
     if code == "#":
-        cr = np.clip((n3 - 0.5) * 4, 0, 1)
-        rgb = rgb * (0.6 + 0.8 * cr[..., None])
-        rgb += (ndimage.sobel(n1, 0) * 0.3).clip(0, 0.2)[..., None] * A.EMBER * 0.3
+        # lit rock faces split by deep dark cracks
+        facets = np.clip((n3 - 0.35) * 2.5, 0, 1)
+        rgb = rgb * (0.7 + 0.6 * facets[..., None]) * (0.85 + 0.3 * ndimage.gaussian_filter(n2, 2, mode="wrap"))[..., None]
+        rgb += (ndimage.sobel(n1, 0) * 0.3).clip(0, 0.2)[..., None] * A.EMBER * 0.5
+        sm1 = ndimage.gaussian_filter(n1, 3, mode="wrap")
+        cracks = np.abs(n3 - 0.5) < 0.012
+        cracks |= np.abs(sm1 - 0.5) < 0.008
+        crack = ndimage.gaussian_filter(cracks.astype(np.float32), 1.0, mode="wrap")
+        rgb *= (1 - 0.85 * np.clip(crack * 2.5, 0, 1))[..., None]
     if code == "~":
         bub = (n3 > 0.72).astype(np.float32)
-        rgb = rgb * 0.75 + bub[..., None] * A.hexc("#6a9030") * 0.18
+        bub = ndimage.gaussian_filter(bub, 1.5, mode="wrap")
+        rgb = rgb * 0.85 + bub[..., None] * A.hexc("#7ab030") * 0.22
+        rgb += ndimage.gaussian_filter(bub, 4, mode="wrap")[..., None] * A.hexc("#b0ff50") * 0.12
         rgb += (np.sin(n2 * 40) * 0.5 + 0.5)[..., None] * A.hexc("#2a4020") * 0.25
     if code == "=":
         # stone slabs on a grid that tiles
@@ -496,17 +524,17 @@ def terrain_tile(code, variant, rng):
 
 
 def shroud_tile(rng):
-    """Unexplored land: a seamless churn of ash cloud with faint embers. Drawn
-    mid-bright so the map can tint it darker."""
-    S = 256
-    n1 = A.periodic_noise(S, S, 1.6, rng)
-    n2 = A.periodic_noise(S, S, 3.4, rng)
-    n3 = A.periodic_noise(S, S, 0.6, rng)
-    t = np.clip(n1 * 0.55 + n2 * 0.3 + n3 * 0.15, 0, 1)
-    smoke = A.hexc("#8a8078") * (0.45 + 0.7 * t[..., None])
-    glow = np.clip((n2 - 0.78) * 6, 0, 1) * np.clip(1 - n1, 0, 1)
-    rgb = smoke + glow[..., None] * A.EMBER * 0.35
-    rgb = rgb + (rng.random((S, S, 1)) - 0.5) * 0.02
+    """Unexplored land: a seamless 512 px drift of ash cloud, soft structure only."""
+    S = 512
+    n1 = A.periodic_noise(S, S, 2.4, rng)
+    n2 = A.periodic_noise(S, S, 3.2, rng)
+    n3 = A.periodic_noise(S, S, 1.4, rng)
+    t = np.clip(n1 * 0.6 + n2 * 0.25 + n3 * 0.15, 0, 1)
+    t = ndimage.gaussian_filter(t, 2.0, mode="wrap")
+    rgb = A.hexc("#262019") * (0.5 + 0.9 * t[..., None])
+    glow = np.clip((n2 - 0.8) * 5, 0, 1) * np.clip(1 - n1, 0, 1)
+    rgb = rgb + ndimage.gaussian_filter(glow, 6, mode="wrap")[..., None] * A.EMBER * 0.12
+    rgb = rgb + (rng.random((S, S, 1)) - 0.5) * 0.012
     return A.to_img(rgb)
 
 
@@ -682,19 +710,6 @@ def screen(kind, faction="neutral", seed_name=None):
         gcol = A.ramp(gtex * 0.6 + (1 - yy) * 0.2, [(0, A.INK), (0.5, A.UMBER * 0.7), (1, A.CRIMSON * 0.8)])
         rgb = rgb * (1 - ground[..., None]) + gcol * ground[..., None]
     if kind == "title":
-        # two lines of silhouettes facing each other
-        for side, fac, params in ((0, "space_marines", dict(SM, weapon="bolter")), (1, "chaos", dict(CSM, weapon="bolter"))):
-            for k in range(7):
-                cx = (0.08 + k * 0.045) * W if side == 0 else (0.92 - k * 0.045) * W
-                H = Hh * (0.20 - k * 0.012)
-                cv = A.Canvas(W, Hh)
-                F.humanoid(cv, cx if side == 0 else W - cx, Hh * (0.80 - k * 0.012), H, dict(params, stance=0.9), rng)
-                m = np.asarray(cv.mask, np.float32) / 255.0
-                if side == 1:
-                    m = m[:, ::-1]
-                m = ndimage.gaussian_filter(m, 1.0)
-                rim = np.clip(m - ndimage.shift(m, (3, -4 if side == 0 else 4), order=0), 0, 1)
-                rgb = rgb * (1 - m[..., None] * 0.94) + rim[..., None] * A.hexc(A.FACTION_RIM[fac]) * 1.5
         rgb = A.embers(rgb, 400, rng, (0, 0.2, 1, 1), size=(1.0, 3.2))
     else:
         rgb = A.embers(rgb, 220, rng, (0, 0.1, 1, 1), size=(1.0, 2.6))

@@ -7,6 +7,7 @@ const MAP_ID := "ember_reach"
 const STEP_DELAY := 0.06
 const PAN_SPEED := 900.0
 const START_ZOOM := 1.5
+const SIDE_PANEL_W := 372
 
 
 class Picker:
@@ -118,8 +119,9 @@ func show_setup() -> void:
 	panel.anchor_bottom = 0.5
 	panel.offset_left = -820
 	panel.offset_right = -50
-	panel.offset_top = -300
-	panel.offset_bottom = 300
+	panel.offset_top = 0
+	panel.offset_bottom = 0
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH  # hugs its content, centred
 	setup_root.add_child(panel)
 	var v := UIKit.vbox(10)
 	panel.add_child(v)
@@ -332,7 +334,7 @@ func _build_hud() -> void:
 	side.anchor_left = 1.0
 	side.anchor_right = 1.0
 	side.anchor_bottom = 1.0
-	side.offset_left = -372
+	side.offset_left = -SIDE_PANEL_W
 	side.offset_right = -6
 	side.offset_top = 60
 	side.offset_bottom = -64
@@ -523,7 +525,7 @@ func show_handover(new_week: bool) -> void:
 	if not heroes.is_empty():
 		_select_hero(heroes[0]["id"], true)
 	elif not gs.towns_of(gs.current_index()).is_empty():
-		camera.position = map_view.cell_center(gs.towns_of(gs.current_index())[0]["pos"])
+		camera.position = map_view.cell_center(gs.towns_of(gs.current_index())[0]["pos"]) + _field_offset()
 		_clamp_camera()
 		camera.reset_smoothing()
 		map_view.selected_hero_id = -1
@@ -599,18 +601,18 @@ func _unhandled_input(event: InputEvent) -> void:
 				_clear_path()
 
 
+## The hero panel covers SIDE_PANEL_W px on the right, so the open field's centre
+## is left of the window's centre. Adding this to a map point centres it in the field.
+func _field_offset() -> Vector2:
+	return Vector2(SIDE_PANEL_W / 2.0 / camera.zoom.x, 0)
+
+
+## The camera may travel until any map edge or corner sits in the middle of the
+## open field (the shroud continues past the map), but no further.
 func _clamp_camera() -> void:
 	var size := map_view.map_pixel_size()
-	var half := get_viewport().get_visible_rect().size / camera.zoom / 2.0
-	var lo := half - Vector2(60, 120)
-	var hi := size - half + Vector2(380, 120) / camera.zoom.x
-	if hi.x < lo.x:
-		lo.x = size.x / 2
-		hi.x = size.x / 2
-	if hi.y < lo.y:
-		lo.y = size.y / 2
-		hi.y = size.y / 2
-	camera.position = camera.position.clamp(lo, hi)
+	var off := _field_offset()
+	camera.position = camera.position.clamp(off, size + off)
 
 
 func _on_hex_clicked(c: Vector2i) -> void:
@@ -701,7 +703,7 @@ func _select_hero(id: int, center: bool) -> void:
 	if h != null:
 		map_view.reach = gs.reachable(h)
 		if center:
-			camera.position = map_view.cell_center(h["pos"])
+			camera.position = map_view.cell_center(h["pos"]) + _field_offset()
 			_clamp_camera()
 	refresh_hud()
 

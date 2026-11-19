@@ -635,8 +635,8 @@
    "file": "terrain/shroud.png",
    "prompt_id": null,
    "size": [
-    256,
-    256
+    512,
+    512
    ],
    "note": "seamless tile, unexplored hexes; no painted prompt yet"
   },

@@ -253,7 +253,8 @@ def humanoid(cv, cx, base, H, spec, rng):
         for hip, knee, foot in ((hip_l, knee_l, foot_l), (hip_r, knee_r, foot_r)):
             _limb(cv, hip, knee, lw * 1.15 * u, p["leg_part"], 0.8)
             _limb(cv, knee, foot, lw * 0.95 * u, p["leg_part"], 1.1)
-            cv.ellipse([knee[0] - lw * 0.62 * u, knee[1] - lw * 0.55 * u, knee[0] + lw * 0.62 * u, knee[1] + lw * 0.55 * u], P_TRIM if p["leg_part"] == P_ARMOUR else p["leg_part"])
+            kw = p.get("knee_w", lw) * 0.55
+            cv.ellipse([knee[0] - kw * u, knee[1] - kw * 0.85 * u, knee[0] + kw * u, knee[1] + kw * 0.85 * u], P_TRIM if p["leg_part"] == P_ARMOUR else p["leg_part"])
             cv.poly([(foot[0] - lw * 0.6 * u, foot[1] - 4 * u), (foot[0] + lw * 0.9 * u, foot[1] - 3 * u), (foot[0] + lw * 1.1 * u, foot[1] + 2 * u), (foot[0] - lw * 0.6 * u, foot[1] + 2 * u)], P_DARK)
 
     # Torso.

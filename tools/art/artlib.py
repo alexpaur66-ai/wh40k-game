@@ -30,10 +30,10 @@ PARCH = hexc("#e8dcc0")
 P_ARMOUR, P_TRIM, P_CLOTH, P_SKIN, P_METAL, P_GLOW, P_HAIR, P_DARK, P_PARCH, P_FIRE = range(1, 11)
 
 FACTION_PARTS = {
-    "sororitas": {P_ARMOUR: "#17171b", P_TRIM: "#c99a3e", P_CLOTH: "#8e1a18", P_SKIN: "#c9a48a", P_METAL: "#5a5550", P_GLOW: "#ffd27a", P_HAIR: "#e8e4dc", P_DARK: "#0b0a0a", P_PARCH: "#e6d7b0", P_FIRE: "#ff9a30"},
-    "space_marines": {P_ARMOUR: "#1f3d78", P_TRIM: "#d0a24a", P_CLOTH: "#8a1c16", P_SKIN: "#b88a6e", P_METAL: "#55555a", P_GLOW: "#9fe0ff", P_HAIR: "#2a2420", P_DARK: "#0b0d14", P_PARCH: "#e6d7b0", P_FIRE: "#ff9a30"},
-    "orks": {P_ARMOUR: "#5b4630", P_TRIM: "#d8b832", P_CLOTH: "#8e2418", P_SKIN: "#4f7a28", P_METAL: "#6d5a48", P_GLOW: "#ff4020", P_HAIR: "#222222", P_DARK: "#100c08", P_PARCH: "#c9b98a", P_FIRE: "#ff9a30"},
-    "chaos": {P_ARMOUR: "#2a2524", P_TRIM: "#a07a3a", P_CLOTH: "#7a1414", P_SKIN: "#c0a898", P_METAL: "#4d4642", P_GLOW: "#ff2a10", P_HAIR: "#111111", P_DARK: "#0a0707", P_PARCH: "#b8a888", P_FIRE: "#ff7020"},
+    "sororitas": {P_ARMOUR: "#2c2c36", P_TRIM: "#c99a3e", P_CLOTH: "#8e1a18", P_SKIN: "#c9a48a", P_METAL: "#5a5550", P_GLOW: "#ffd27a", P_HAIR: "#e8e4dc", P_DARK: "#0b0a0a", P_PARCH: "#e6d7b0", P_FIRE: "#ff9a30"},
+    "space_marines": {P_ARMOUR: "#2a52a0", P_TRIM: "#d0a24a", P_CLOTH: "#8a1c16", P_SKIN: "#b88a6e", P_METAL: "#55555a", P_GLOW: "#9fe0ff", P_HAIR: "#2a2420", P_DARK: "#0b0d14", P_PARCH: "#e6d7b0", P_FIRE: "#ff9a30"},
+    "orks": {P_ARMOUR: "#6a5236", P_TRIM: "#d8b832", P_CLOTH: "#a02a1a", P_SKIN: "#5e9a2c", P_METAL: "#6d5a48", P_GLOW: "#ff4020", P_HAIR: "#222222", P_DARK: "#100c08", P_PARCH: "#c9b98a", P_FIRE: "#ff9a30"},
+    "chaos": {P_ARMOUR: "#6a1a16", P_TRIM: "#b08a3e", P_CLOTH: "#7a1414", P_SKIN: "#c0a898", P_METAL: "#4d4642", P_GLOW: "#ff2a10", P_HAIR: "#111111", P_DARK: "#0a0707", P_PARCH: "#b8a888", P_FIRE: "#ff7020"},
     "zombie": {P_ARMOUR: "#5a5a48", P_TRIM: "#6a6050", P_CLOTH: "#4a3e32", P_SKIN: "#8a917a", P_METAL: "#4a4a44", P_GLOW: "#c8ff60", P_HAIR: "#222222", P_DARK: "#0e0e0b", P_PARCH: "#8a8070", P_FIRE: "#9fdc40"},
     "genestealer": {P_ARMOUR: "#3d3466", P_TRIM: "#6a3d78", P_CLOTH: "#2a2244", P_SKIN: "#7a5a9a", P_METAL: "#c8b8d8", P_GLOW: "#ffd040", P_HAIR: "#111111", P_DARK: "#0c0a14", P_PARCH: "#c0b0c0", P_FIRE: "#c080ff"},
     "necron": {P_ARMOUR: "#8a8e8c", P_TRIM: "#5c615e", P_CLOTH: "#1a1c1a", P_SKIN: "#9aa09c", P_METAL: "#6f7470", P_GLOW: "#40ff70", P_HAIR: "#111111", P_DARK: "#0a0c0a", P_PARCH: "#808a80", P_FIRE: "#40ff70"},
@@ -272,7 +272,7 @@ class Canvas:
         self.gd.ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], fill=255)
 
 
-def shade_figure(cv, palette, rim_col, light=(-0.55, -0.65, 0.55), hatch=True, rng=None, depth=0.0, smoke_col=None):
+def shade_figure(cv, palette, rim_col, light=(-0.55, -0.65, 0.55), hatch=True, rng=None, depth=0.0, smoke_col=None, fill=0.0):
     """Returns (rgb, alpha) for a drawn Canvas."""
     rng = rng or np.random.default_rng(3)
     m = np.asarray(cv.mask, np.float32) / 255.0
@@ -318,7 +318,8 @@ def shade_figure(cv, palette, rim_col, light=(-0.55, -0.65, 0.55), hatch=True, r
     base *= (0.85 + 0.3 * tex)[..., None]
 
     # Backlit by fire: forms stay dark, the key light only grazes the upper left.
-    shade = 0.10 + 0.62 * diff ** 2.2
+    # `fill` lifts the shadows towards the part's own colour so bodies read at card size.
+    shade = (0.10 + 0.62 * diff ** 2.2) * (1 - fill) + (0.62 + 0.7 * diff ** 1.4) * fill
     warm = np.array([1.0, 0.82, 0.62], np.float32)
     rgb = base * shade[..., None] * warm
     rgb += spec[..., None] * shiny[..., None] * np.array([1.0, 0.8, 0.5]) * 0.7
