@@ -45,7 +45,8 @@ Event = one of (combatants are named by side and slot: slot -1 is the hero, 0.. 
   {"t": "round", "n": int}
   {"t": "hit" | "back", "side", "from", "to_side", "to", "dmg", "slain", "left", "hp", "hp_max", "ranged": bool}
   {"t": "psy", "side", "from", "to_side", "to", "dmg", "slain", "left", "hp", "hp_max"}
-  {"t": "heal", "side", "amount", "left": {slot: count}}
+  {"t": "heal", "side", "amount", "left": {slot: count}, "hp": {slot: health}, "hp_max": {slot: starting health}}
+      # "hp" and "hp_max" are the health after healing; replays saved before they existed lack them
   {"t": "end", "winner": "attacker" | "defender"}
 SideResult = {
   "stacks": [{"unit": String, "count": int}, ...],   # SAME LENGTH AND ORDER as the input stacks; dead stacks have count 0

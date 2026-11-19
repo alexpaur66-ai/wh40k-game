@@ -111,10 +111,16 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 				healed += amount
 			if healed > 0:
 				log.append("Acts of Faith restore %d health to the %s." % [healed, side_key])
+				# Health after healing goes along with the counts: a wounded hero or a stack
+				# that regains no whole model still gets better, and the scene must show it.
 				var left := {}
+				var hp := {}
+				var hp_max := {}
 				for c in sides[side_key]:
 					left[c["index"]] = c["count"] if c["total_hp"] > 0 else 0
-				events.append({"t": "heal", "side": side_key, "amount": healed, "left": left})
+					hp[c["index"]] = maxi(0, c["total_hp"])
+					hp_max[c["index"]] = c["start_hp"]
+				events.append({"t": "heal", "side": side_key, "amount": healed, "left": left, "hp": hp, "hp_max": hp_max})
 
 	var attacker_alive := _alive(sides["attacker"])
 	var defender_alive := _alive(sides["defender"])

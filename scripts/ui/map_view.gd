@@ -542,7 +542,11 @@ func path_ends_in_fight() -> bool:
 		_path_fight = false
 		var h = gs.hero_by_id(selected_hero_id)
 		if h != null and not path_preview.is_empty():
-			_path_fight = not gs.battle_preview(h, path_preview[-1]).is_empty()
+			# A lair is remembered once seen. A hero or a garrison out of sight must not
+			# be given away by the marker (the same rule as GameState.threat_at).
+			var end: Vector2i = path_preview[-1]
+			var pv: Dictionary = gs.battle_preview(h, end)
+			_path_fight = not pv.is_empty() and (pv["context"] == "lair" or visible_now().has(end))
 	return _path_fight
 
 

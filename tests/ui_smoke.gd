@@ -80,6 +80,11 @@ func _run() -> void:
 
 	# Stage a battle next to a weak enemy so the report and level-up dialogs show.
 	var enemy: Dictionary = gs.heroes_of(1)[0]
+	# The fight marker on a planned path must not give away a hero the player cannot see.
+	main.map_view.path_preview = [enemy["pos"]]
+	_check(not gs.battle_preview(h, enemy["pos"]).is_empty() and not gs.visible_cells(0).has(enemy["pos"]), "the enemy hero starts out of sight")
+	_check(not main.map_view.path_ends_in_fight(), "path marker hides a hero out of sight")
+	main.map_view.path_preview = []
 	var spot: Vector2i = h["pos"]
 	var next_to: Array = Hex.neighbors(spot).filter(func(c): return gs.move_cost(c) > 0 and not gs._is_stop(c))
 	enemy["pos"] = next_to[0]
@@ -88,6 +93,10 @@ func _run() -> void:
 	h["xp"] = 900
 	h["move_left"] = 10
 	main.map_view.reach = gs.reachable(h)
+	main.map_view.invalidate()
+	main.map_view.path_preview = [enemy["pos"]]
+	_check(main.map_view.path_ends_in_fight(), "path marker shows a fight with a hero in sight")
+	main.map_view.path_preview = []
 	main.battle_time_scale = 3.0 if shots_dir != "" else 40.0
 	main._move_selected([enemy["pos"]])
 	await _frames(5)

@@ -311,13 +311,20 @@ func test_healing_and_warp_limits() -> void:
 	var revived := false
 	var over_cap := false
 	var healed_dead_hero := false
+	var heal_hp_ok := true
+	var healed_without_count := false
 	for s in 12:
 		var r := battle(healer, army.duplicate(true), null, foes.duplicate(true), 300 + s)
 		var dead := {}
 		var hero_down := false
+		var known_hp := {}   # attacker slot -> health after the last event that touched it
+		var known_count := {}
 		for e in r["events"]:
 			match e["t"]:
 				"hit", "back", "psy":
+					if e["to_side"] == "attacker":
+						known_hp[int(e["to"])] = int(e["hp"])
+						known_count[int(e["to"])] = int(e["left"])
 					if e["to_side"] == "attacker" and int(e["left"]) <= 0:
 						if int(e["to"]) == -1:
 							hero_down = true
@@ -329,12 +336,28 @@ func test_healing_and_warp_limits() -> void:
 							over_cap = true
 						if hero_down:
 							healed_dead_hero = true
+						var gained := 0
 						for k in e["left"]:
 							if dead.has(int(k)) and int(e["left"][k]) > 0:
 								revived = true
+							if not e["hp"].has(k) or not e["hp_max"].has(k) or int(e["hp"][k]) < 0 or int(e["hp"][k]) > int(e["hp_max"][k]):
+								heal_hp_ok = false
+								continue
+							if known_hp.has(int(k)):
+								if int(e["hp"][k]) < int(known_hp[int(k)]):
+									heal_hp_ok = false
+								gained += int(e["hp"][k]) - int(known_hp[int(k)])
+								if int(e["hp"][k]) > int(known_hp[int(k)]) and int(e["left"][k]) == int(known_count[int(k)]):
+									healed_without_count = true
+							known_hp[int(k)] = int(e["hp"][k])
+							known_count[int(k)] = int(e["left"][k])
+						if gained != int(e["amount"]):
+							heal_hp_ok = false
 	check(not revived, "healing never raises a destroyed stack")
 	check(not over_cap, "healing stays under the per-round cap")
 	check(not healed_dead_hero, "no healing once the hero has fallen")
+	check(heal_hp_ok, "heal events report each combatant's health after healing, and it adds up to the amount")
+	check(healed_without_count, "healing shows in health even when no whole model returns")
 	var psyker := make_hero(gs, "librarian", 10, {"psychic_mastery": 4}, [])
 	var target := make_hero(gs, "captain", 10, {"fortitude": 4}, [])
 	var r2 := battle(psyker, [], target, [])

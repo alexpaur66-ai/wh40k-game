@@ -818,17 +818,33 @@ func _set_count(c: Dictionary, n: int) -> void:
 
 func _heal(e: Dictionary) -> void:
 	Audio.sfx("heal")
+	var hp: Dictionary = e.get("hp", {})
+	var hp_max: Dictionary = e.get("hp_max", {})
 	for slot in e["left"]:
 		var c = _card(e["side"], slot)
-		if c == null or int(e["left"][slot]) == c["count"]:
+		if c == null:
 			continue
-		var gained := int(e["left"][slot]) - int(c["count"])
-		_number(c, "+%d" % gained, HEAL_COLOR)
+		var n := int(e["left"][slot])
+		var gained := n - int(c["count"])
+		# The bar follows the health the resolver reports. A hero, or a stack that regains
+		# no whole model, heals too. Replays saved before the event carried health fall
+		# back to the count.
+		var before: float = c["hp_frac"]
+		var frac := before
+		if hp.has(slot):
+			frac = clampf(float(hp[slot]) / maxf(1.0, float(hp_max.get(slot, 1))), 0.0, 1.0)
+		elif gained != 0:
+			frac = maxf(before, float(n) / float(c["start"]))
+		if gained == 0 and frac <= before + 0.001:
+			continue
+		if gained > 0:
+			_number(c, "+%d" % gained, HEAL_COLOR)
 		(c["glow"] as ColorRect).color = Color(HEAL_COLOR, 0.3)
 		var tw := _tw()
 		tw.tween_property(c["glow"], "color:a", 0.0, _dt(HEAL_TIME))
-		_set_count(c, int(e["left"][slot]))
-		_set_hp(c, maxf(float(c["hp_frac"]), float(c["count"]) / float(c["start"])))
+		if gained != 0:
+			_set_count(c, n)
+		_set_hp(c, frac)
 	await _wait(HEAL_TIME)
 
 
