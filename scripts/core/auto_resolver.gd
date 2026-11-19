@@ -16,6 +16,9 @@ const MAX_ROUNDS := 60
 const MIN_RATIO := 0.25
 const MAX_RATIO := 4.0
 const HERO_KILL_XP_PER_LEVEL := 250
+const PSY_VS_HERO_PCT := 50       # warp blasts deal this share of their damage to a hero
+const HEAL_CAP_BASE := 90 # most health Acts of Faith restore per round:
+const HEAL_CAP_PER_LEVEL := 1 # HEAL_CAP_BASE + HEAL_CAP_PER_LEVEL x the hero's level
 
 
 static func damage_multiplier(attack: int, defense: int) -> float:
@@ -43,9 +46,13 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 			for c in sides[side_key]:
 				if c["is_hero"] and c["total_hp"] > 0 and c["psy"] > 0 and _alive(sides[foe_key]):
 					var target: Dictionary = _pick_target(sides[foe_key], rng)
-					var slain := _apply_damage(target, c["psy"])
-					log.append("%s unleashes the warp on %s: %d damage%s." % [c["name"], target["name"], c["psy"], _slain_text(slain, target)])
-					events.append(_event("psy", c, target, c["psy"], slain))
+					# A hero's will turns aside part of the warp (PSY_VS_HERO_PCT).
+					var psy: int = c["psy"] if not target["is_hero"] else int(c["psy"] * PSY_VS_HERO_PCT / 100)
+					# Shield of Faith: the target side's hero may turn aside part of it.
+					psy = int(psy * (100 - int(battle[foe_key].get("_psy_resist", 0))) / 100)
+					var slain := _apply_damage(target, psy)
+					log.append("%s unleashes the warp on %s: %d damage%s." % [c["name"], target["name"], psy, _slain_text(slain, target)])
+					events.append(_event("psy", c, target, psy, slain))
 
 		var order: Array = []
 		for side_key in ["attacker", "defender"]:
@@ -81,16 +88,24 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 
 		for side_key in ["attacker", "defender"]:
 			var heal: int = battle[side_key].get("_heal_pct", 0)
-			if heal <= 0 or not _alive(sides[side_key]):
-				continue
+			if heal <= 0 or not _alive(sides[side_key]) or not _hero_alive(sides[side_key]):
+				continue  # Acts of Faith need the hero who leads them
 			var healed := 0
+			# Heal a share of each living stack's wounds, at most the cap in total per round,
+			# so healing cannot outlast any damage late on.
+			var want := 0.0
 			for c in sides[side_key]:
-				if c["total_hp"] <= 0 and c["is_hero"]:
-					continue
+				if c["total_hp"] > 0:
+					want += (c["start_hp"] - c["total_hp"]) * heal / 100.0
+			var cap := float(heal_cap(_hero_level(sides[side_key])))
+			var share := minf(1.0, cap / want) if want > 0.0 else 1.0
+			for c in sides[side_key]:
+				if c["total_hp"] <= 0:
+					continue  # healing tends the wounded; it does not raise a destroyed stack
 				var missing: int = c["start_hp"] - c["total_hp"]
 				if missing <= 0:
 					continue
-				var amount := int(ceil(missing * heal / 100.0))
+				var amount := int(ceil(missing * heal / 100.0 * share))
 				c["total_hp"] = mini(c["start_hp"], c["total_hp"] + amount)
 				c["count"] = int(ceil(float(c["total_hp"]) / c["hp_each"]))
 				healed += amount
@@ -149,6 +164,24 @@ func _roll_damage(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator)
 	return int(maxf(1.0, round(raw * damage_multiplier(c["attack"], target["defense"]))))
 
 
+static func heal_cap(level: int) -> int:
+	return HEAL_CAP_BASE + HEAL_CAP_PER_LEVEL * level
+
+
+func _hero_level(side: Array) -> int:
+	for c in side:
+		if c["is_hero"]:
+			return int(c["level"])
+	return 0
+
+
+func _hero_alive(side: Array) -> bool:
+	for c in side:
+		if c["is_hero"]:
+			return c["total_hp"] > 0
+	return false
+
+
 func _build_side(side: Dictionary, side_key: String) -> Array:
 	var out: Array = []
 	var hero = side.get("hero")
@@ -156,12 +189,14 @@ func _build_side(side: Dictionary, side_key: String) -> Array:
 	var army_def: int = side.get("defense_bonus", 0)
 	var army_spd := 0
 	side["_heal_pct"] = 0
+	side["_psy_resist"] = 0
 	if hero != null:
 		var hs := HeroStats.compute(hero)
 		army_atk += hs["army_attack"]
 		army_def += hs["army_defense"]
 		army_spd += hs["army_speed"]
 		side["_heal_pct"] = hs["heal_pct"]
+		side["_psy_resist"] = hs["psy_resist_pct"]
 		out.append({
 			"side": side_key, "is_hero": true, "index": -1, "unit": "",
 			"name": hero["name"], "attack": hs["attack"], "defense": hs["defense"] + side.get("defense_bonus", 0),
