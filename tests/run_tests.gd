@@ -26,6 +26,8 @@ func _initialize() -> void:
 		"test_lair_clear_and_loot",
 		"test_first_fight_in_sight",
 		"test_battle_preview_and_events",
+		"test_threat_at_and_defender_replay",
+		"test_skirmish_stages",
 		"test_siege_capture_wins_game",
 		"test_capture_empty_town",
 		"test_fallen_commander_still_wins",
@@ -393,9 +395,63 @@ func test_battle_preview_and_events() -> void:
 				for k in e["left"]:
 					counts[e["side"]][k] = int(e["left"][k])
 	check(rounds == r["rounds"] and r["events"][-1]["t"] == "end", "events cover every round and end")
+	check(pv["title"] == "Assault on the Infested Hab-Block" and pv["lair_type"] == "hab_outbreak", "lair battle carries a title and lair type for the scene")
+	var lasts: Array = r["events"].filter(func(e): return e.get("last", false))
+	check(lasts.size() == 1 and lasts[0]["t"] in ["hit", "back", "psy"], "exactly one blow is marked last")
 	for side in ["attacker", "defender"]:
 		for i in r[side]["stacks"].size():
 			check(counts[side][i] == int(r[side]["stacks"][i]["count"]), "%s stack %d count matches after replay" % [side, i])
+
+
+func test_threat_at_and_defender_replay() -> void:
+	var gs := new_game()
+	var a: Dictionary = gs.heroes_of(0)[0]
+	var b: Dictionary = gs.heroes_of(1)[0]
+	var lair = gs.data["objects"].filter(func(o): return o["type"] == "hab_outbreak")[0]
+	var th := gs.threat_at(a, lair["pos"])
+	check(th["context"] == "lair" and th["word"] == "Easy" and float(th["odds"]) >= 0.95, "threat_at rates the first lair easy (%s)" % th)
+	check(gs.threat_at(a, a["pos"]).is_empty(), "own cell is no threat")
+	check(gs.threat_at(a, lair["pos"]) == th, "threat_at is stable for the same armies")
+	# A field battle on player 0's turn is kept for player 1 to watch.
+	var spot: Vector2i = a["pos"]
+	var next_to: Array = Hex.neighbors(spot).filter(func(c): return gs.move_cost(c) > 0 and not gs._is_stop(c))
+	b["pos"] = next_to[0]
+	check(gs.threat_at(a, b["pos"])["context"] == "field", "an enemy hero next door is a field threat")
+	a["move_left"] = 10
+	var res := gs.move_hero(a, [b["pos"]])
+	check(res["battle"] != null and res["battle"]["context"] == "field", "stepping on the enemy hero starts a field battle")
+	var r := AutoResolver.new().resolve_now(res["battle"])
+	gs.finish_battle(res["battle"], r)
+	check(gs.take_replays(0).is_empty(), "the attacker gets no replay")
+	var reps := gs.take_replays(1)
+	check(reps.size() == 1 and reps[0]["result"].has("events") and reps[0]["battle"]["context"] == "field", "the defender gets the battle to watch")
+	check(reps[0]["title"] == ("Victory!" if r["winner"] == "defender" else "Defeat"), "replay title is from the defender's side")
+	check(gs.take_replays(1).is_empty(), "replays are taken once")
+	# They survive a save and load.
+	gs.data["players"][1]["replays"] = reps
+	var path := "user://test_replay.save"
+	gs.save_to(path)
+	var back := GameState.load_from(path)
+	check(back != null and back.take_replays(1).size() == 1, "replays survive save and load")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func test_skirmish_stages() -> void:
+	var fids := GameData.faction_ids()
+	for i in fids.size():
+		var fa: String = fids[i]
+		var fb: String = fids[(i + 1) % fids.size()]
+		for stage in Balance.SKIRMISH_STAGES.size():
+			var sides := [
+				{"name": "A", "faction": fa, "hero_class": GameData.factions[fa]["hero_classes"][stage % 2], "subfaction": GameData.subfaction_ids(fa)[0]},
+				{"name": "B", "faction": fb, "hero_class": GameData.factions[fb]["hero_classes"][0], "subfaction": GameData.subfaction_ids(fb)[0]},
+			]
+			var battle := Balance.skirmish(sides, stage, 1000 + stage)
+			var st: Dictionary = Balance.SKIRMISH_STAGES[stage]
+			check(battle["attacker"]["stacks"].size() == st["tiers"].size() and battle["defender"]["hero"]["level"] == st["level"], "%s vs %s stage %d has the staged armies" % [fa, fb, stage])
+			var r := AutoResolver.new().resolve_now(battle)
+			check(r["events"].size() > 3 and r["events"][-1]["t"] == "end", "%s vs %s stage %d plays out" % [fa, fb, stage])
+			check(r["attacker"]["stacks"].size() == battle["attacker"]["stacks"].size(), "%s vs %s stage %d reports every stack" % [fa, fb, stage])
 
 
 func test_siege_capture_wins_game() -> void:

@@ -141,6 +141,7 @@ func show_setup() -> void:
 	v.add_child(UIKit.label("Hotseat: take turns at this PC. The map hides between turns.", 14, UIKit.DIM))
 	var buttons := UIKit.hbox(12)
 	buttons.add_child(UIKit.button("Begin the Crusade", func(): _start_new(rows, factions)))
+	buttons.add_child(UIKit.button("Skirmish", func(): SkirmishScreen.open(self)))
 	var load_btn := UIKit.button("Continue saved game", _on_load)
 	load_btn.disabled = GameState.save_problem(SAVE_PATH) != ""
 	buttons.add_child(load_btn)
@@ -375,8 +376,13 @@ func show_handover(new_week: bool) -> void:
 		map_view.selected_hero_id = -1
 	refresh_hud()
 	var news := gs.take_news(gs.current_index())
+	var replays := gs.take_replays(gs.current_index())
 	if not news.is_empty():
-		await dialog("While you were away", "\n\n".join(news), ["Continue"], 620)
+		var opts := ["Continue"] if replays.is_empty() else ["Watch the battle" if replays.size() == 1 else "Watch the battles", "Continue"]
+		if await dialog("While you were away", "\n\n".join(news), opts, 620) == 0 and not replays.is_empty():
+			for rp in replays:
+				await _present_battle(rp["battle"], rp["result"])
+				await _battle_report(rp)
 	await _resolve_pending_level_ups()
 
 
@@ -727,7 +733,7 @@ func _battle_report(e: Dictionary) -> void:
 		if won and r["kills_xp"] > 0 and b["hero"] != null and r["hero_alive"]:
 			text += "  [color=#d4a64a]+%d experience[/color]\n" % r["kills_xp"]
 		text += "\n"
-	text += "Battle lasted %d rounds." % result["rounds"]
+	text += "Battle lasted %d round%s." % [result["rounds"], "" if int(result["rounds"]) == 1 else "s"]
 	var choice := await dialog(e["title"], text, ["Continue", "Show battle log"], 640)
 	if choice == 1:
 		await dialog("Battle log", "\n".join(result["log"]), ["Close"], 720, false, 460)

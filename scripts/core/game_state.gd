@@ -8,8 +8,12 @@ extends RefCounted
 
 const SAVE_VERSION := 3
 const NOWHERE := Vector2i(-1, -1)
+## Battles kept per player for the "watch the battle" replay at turn start.
+const MAX_REPLAYS := 3
 
 var data: Dictionary = {}
+## Forecasts for the map's threat badges, keyed by the preview battle. Not saved.
+var _threat_cache: Dictionary = {}
 
 
 # --- Setup -------------------------------------------------------------------
@@ -525,6 +529,23 @@ static func battle_forecast(battle: Dictionary, sims := 9) -> Dictionary:
 	return {"win": win / n, "safe": safe / n, "hero_falls": falls / n, "losses": lost / n}
 
 
+## Threat rating for the battle `hero` would start by stepping onto `cell`:
+## {"word": threat word, "odds": share won with the hero alive, "context": "lair" |
+## "field" | "siege"}, or {} when that step starts no battle. Cached until either
+## army changes, so the map can ask every frame.
+func threat_at(hero: Dictionary, cell: Vector2i) -> Dictionary:
+	var pv := battle_preview(hero, cell)
+	if pv.is_empty():
+		return {}
+	var key := hash([pv["context"], pv["attacker"], pv["defender"]])
+	if not _threat_cache.has(key):
+		if _threat_cache.size() > 256:
+			_threat_cache.clear()
+		var odds: float = battle_forecast(pv)["safe"]
+		_threat_cache[key] = {"word": threat_word(odds), "odds": odds, "context": pv["context"]}
+	return _threat_cache[key]
+
+
 static func threat_word(odds: float) -> String:
 	if odds >= 0.95:
 		return "Easy"
@@ -552,6 +573,7 @@ func _field_battle(attacker: Dictionary, defender: Dictionary, preview := false)
 	var b := _battle_base("field", attacker, preview)
 	b["defender_hero_id"] = defender["id"]
 	b["target_pos"] = defender["pos"]
+	b["title"] = "%s against %s" % [attacker["name"], defender["name"]]
 	b["defender"] = {"player": defender["owner"], "hero": defender.duplicate(true), "stacks": defender["army"].duplicate(true), "defense_bonus": 0}
 	return b
 
@@ -572,6 +594,7 @@ func _siege_battle(attacker: Dictionary, town: Dictionary, preview := false) -> 
 		walls += int(GameData.building(bld).get("siege_defense", 0))
 	b["town_id"] = town["id"]
 	b["target_pos"] = town["pos"]
+	b["title"] = "Siege of the %s" % town["name"]
 	b["defender"] = {"player": town["owner"], "hero": defender.duplicate(true) if defender != null else null, "stacks": stacks, "defense_bonus": walls}
 	return b
 
@@ -580,6 +603,8 @@ func _lair_battle(attacker: Dictionary, obj: Dictionary, preview := false) -> Di
 	var b := _battle_base("lair", attacker, preview)
 	b["object_id"] = obj["id"]
 	b["target_pos"] = obj["pos"]
+	b["lair_type"] = obj["type"]
+	b["title"] = "Assault on the %s" % GameData.object_def(obj["type"])["name"]
 	b["defender"] = {"player": -1, "hero": null, "stacks": obj["guards"].duplicate(true), "defense_bonus": 0}
 	return b
 
@@ -685,6 +710,23 @@ func _report_to_defender(battle: Dictionary, result: Dictionary, defender, town)
 	if not att_won and not result["attacker"]["hero_alive"]:
 		text += " %s was slain." % att_name
 	_news(who, text)
+	# Kept so the defender can watch the fight at the start of their turn.
+	var p: Dictionary = data["players"][who]
+	if not p.has("replays"):
+		p["replays"] = []
+	var title := "Victory!" if not att_won else "Defeat"
+	p["replays"].append({"title": title, "text": text, "battle": battle, "result": result})
+	while p["replays"].size() > MAX_REPLAYS:
+		p["replays"].pop_front()
+
+
+## Returns and clears the battles fought against a player since their last turn, oldest
+## first: [{"title", "text", "battle", "result"}]. Older saves have none.
+func take_replays(player_index: int) -> Array:
+	var p: Dictionary = data["players"][player_index]
+	var out: Array = p.get("replays", []).duplicate()
+	p["replays"] = []
+	return out
 
 
 func _news(player_index: int, text: String) -> void:
