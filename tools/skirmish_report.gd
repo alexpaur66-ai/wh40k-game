@@ -1,0 +1,35 @@
+extends SceneTree
+## Win rates of every hero class against every other in the Skirmish stages, each
+## side attacking in half the fights. godot --headless --path . -s res://tools/skirmish_report.gd
+
+func _initialize() -> void:
+	GameData.ensure_loaded()
+	var classes: Array = []
+	for f in GameData.faction_ids():
+		for c in GameData.factions[f]["hero_classes"]:
+			classes.append([f, c])
+	for stage in Balance.SKIRMISH_STAGES.size():
+		print("\n## ", Balance.SKIRMISH_STAGES[stage]["name"])
+		var head := "| attacker \\ defender |"
+		for b in classes:
+			head += " %s |" % b[1]
+		print(head)
+		for a in classes:
+			var line := "| %s |" % a[1]
+			var total := 0.0
+			for b in classes:
+				var sa := {"faction": a[0], "hero_class": a[1], "subfaction": GameData.subfaction_ids(a[0])[0]}
+				var sb := {"faction": b[0], "hero_class": b[1], "subfaction": GameData.subfaction_ids(b[0])[0]}
+				var wins := 0
+				var n := 20
+				for i in n:
+					if i % 2 == 0:
+						if AutoResolver.new().resolve_now(Balance.skirmish([sa, sb], stage, i))["winner"] == "attacker":
+							wins += 1
+					else:
+						if AutoResolver.new().resolve_now(Balance.skirmish([sb, sa], stage, i))["winner"] == "defender":
+							wins += 1
+				line += " %d |" % int(100.0 * wins / n)
+				total += float(wins) / n
+			print(line, " avg %d" % int(100.0 * total / classes.size()))
+	quit()

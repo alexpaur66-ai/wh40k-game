@@ -8,8 +8,12 @@ extends RefCounted
 
 const SAVE_VERSION := 3
 const NOWHERE := Vector2i(-1, -1)
+## Battles kept per player for the "watch the battle" replay at turn start.
+const MAX_REPLAYS := 3
 
 var data: Dictionary = {}
+## Forecasts for the map's threat badges, keyed by the preview battle. Not saved.
+var _threat_cache: Dictionary = {}
 
 
 # --- Setup -------------------------------------------------------------------
@@ -525,6 +529,23 @@ static func battle_forecast(battle: Dictionary, sims := 9) -> Dictionary:
 	return {"win": win / n, "safe": safe / n, "hero_falls": falls / n, "losses": lost / n}
 
 
+## Threat rating for the battle `hero` would start by stepping onto `cell`:
+## {"word": threat word, "odds": share won with the hero alive, "context": "lair" |
+## "field" | "siege"}, or {} when that step starts no battle. Cached until either
+## army changes, so the map can ask every frame.
+func threat_at(hero: Dictionary, cell: Vector2i) -> Dictionary:
+	var pv := battle_preview(hero, cell)
+	if pv.is_empty():
+		return {}
+	var key := hash([pv["context"], pv["attacker"], pv["defender"]])
+	if not _threat_cache.has(key):
+		if _threat_cache.size() > 256:
+			_threat_cache.clear()
+		var odds: float = battle_forecast(pv)["safe"]
+		_threat_cache[key] = {"word": threat_word(odds), "odds": odds, "context": pv["context"]}
+	return _threat_cache[key]
+
+
 static func threat_word(odds: float) -> String:
 	if odds >= 0.95:
 		return "Easy"
@@ -685,6 +706,23 @@ func _report_to_defender(battle: Dictionary, result: Dictionary, defender, town)
 	if not att_won and not result["attacker"]["hero_alive"]:
 		text += " %s was slain." % att_name
 	_news(who, text)
+	# Kept so the defender can watch the fight at the start of their turn.
+	var p: Dictionary = data["players"][who]
+	if not p.has("replays"):
+		p["replays"] = []
+	var title := "Victory!" if not att_won else "Defeat"
+	p["replays"].append({"title": title, "text": text, "battle": battle, "result": result})
+	while p["replays"].size() > MAX_REPLAYS:
+		p["replays"].pop_front()
+
+
+## Returns and clears the battles fought against a player since their last turn, oldest
+## first: [{"title", "text", "battle", "result"}]. Older saves have none.
+func take_replays(player_index: int) -> Array:
+	var p: Dictionary = data["players"][player_index]
+	var out: Array = p.get("replays", []).duplicate()
+	p["replays"] = []
+	return out
 
 
 func _news(player_index: int, text: String) -> void:

@@ -123,3 +123,37 @@ static func hero_solo_value(hero: Dictionary, neutral_unit: String, n: int) -> f
 		else:
 			hi = mid
 	return lo
+
+
+## Staged battles for the title screen's Skirmish button, so fights can be tried
+## without playing up to them. Budgets are Requisition per side; heroes get a
+## typical build for their level.
+const SKIRMISH_STAGES := [
+	{"name": "Border clash", "text": "Week 1: level 2 heroes with their first troops.", "level": 2, "budget": 2500.0, "tiers": [1, 2]},
+	{"name": "Warzone", "text": "Week 3: level 6 heroes leading three kinds of troops.", "level": 6, "budget": 9000.0, "tiers": [1, 2, 3]},
+	{"name": "Apocalypse", "text": "Late game: level 12 heroes and every tier of their faction.", "level": 12, "budget": 30000.0, "tiers": [1, 2, 3, 4]},
+]
+
+
+## A field battle between two players' heroes and armies for one of SKIRMISH_STAGES.
+## sides: two {"name", "faction", "hero_class", "subfaction"}; the first attacks.
+## Each side carries a "name" for the report, since there is no game to look it up in.
+static func skirmish(sides: Array, stage: int, seed: int) -> Dictionary:
+	var st: Dictionary = SKIRMISH_STAGES[clampi(stage, 0, SKIRMISH_STAGES.size() - 1)]
+	var battle := {"context": "field", "seed": seed, "skirmish": true}
+	for i in 2:
+		var s: Dictionary = sides[i]
+		var hero := typical_hero(String(s["hero_class"]), int(st["level"]))
+		hero["id"] = i + 1
+		hero["owner"] = i
+		hero["subfaction"] = s.get("subfaction", "")
+		hero["name"] = "%s %s" % [GameData.hero_classes[s["hero_class"]]["name"], GameData.hero_classes[s["hero_class"]]["names"][i]]
+		var stacks := army(String(s["faction"]), float(st["budget"]), st["tiers"])
+		hero["army"] = stacks.duplicate(true)
+		battle["attacker" if i == 0 else "defender"] = {
+			"player": i, "name": s.get("name", "Player %d" % (i + 1)), "hero": hero,
+			"stacks": stacks, "defense_bonus": 0,
+		}
+	battle["attacker_hero_id"] = 1
+	battle["defender_hero_id"] = 2
+	return battle

@@ -141,6 +141,7 @@ func show_setup() -> void:
 	v.add_child(UIKit.label("Hotseat: take turns at this PC. The map hides between turns.", 14, UIKit.DIM))
 	var buttons := UIKit.hbox(12)
 	buttons.add_child(UIKit.button("Begin the Crusade", func(): _start_new(rows, factions)))
+	buttons.add_child(UIKit.button("Skirmish", func(): _skirmish_menu(rows, factions)))
 	var load_btn := UIKit.button("Continue saved game", _on_load)
 	load_btn.disabled = GameState.save_problem(SAVE_PATH) != ""
 	buttons.add_child(load_btn)
@@ -149,6 +150,44 @@ func show_setup() -> void:
 
 
 func _start_new(rows: Array, factions: Array) -> void:
+	if modal_count > 0:
+		return
+	var setups := _read_setups(rows, factions)
+	gs = GameState.new_game(MAP_ID, setups)
+	_enter_game()
+	show_handover(false)
+
+
+# --- Skirmish: a staged battle straight from the title screen ----------------
+
+func _skirmish_menu(rows: Array, factions: Array) -> void:
+	if modal_count > 0:
+		return
+	var sides := _read_setups(rows, factions)
+	var names: Array = []
+	for s in sides:
+		names.append("%s (%s, %s)" % [s["name"], GameData.factions[s["faction"]]["name"], GameData.hero_classes[s["hero_class"]]["name"]])
+	var text := "[b]%s[/b] attacks [b]%s[/b].\nPick the scale of the battle. Nothing is saved; change the factions above to try other match-ups.\n\n" % names
+	var options: Array = []
+	for st in Balance.SKIRMISH_STAGES:
+		text += "[color=#d4a64a]%s[/color]: %s\n" % [st["name"], st["text"]]
+		options.append(st["name"])
+	options.append("Back")
+	var pick := await dialog("Skirmish", text, options, 720)
+	if pick >= Balance.SKIRMISH_STAGES.size():
+		return
+	while true:
+		var battle := Balance.skirmish(sides, pick, randi())
+		var result := AutoResolver.new().resolve_now(battle)
+		await _present_battle(battle, result, "attacker")
+		var won: bool = result["winner"] == "attacker"
+		var again := await _battle_report({"title": "%s wins!" % (sides[0]["name"] if won else sides[1]["name"]), "battle": battle, "result": result}, ["Fight again", "Back to menu"])
+		if again != 0:
+			break
+	Audio.music("title")
+
+
+func _read_setups(rows: Array, factions: Array) -> Array:
 	var setups: Array = []
 	for r in rows:
 		var fid: String = factions[r["faction"].selected]
@@ -158,9 +197,7 @@ func _start_new(rows: Array, factions: Array) -> void:
 			"hero_class": GameData.factions[fid]["hero_classes"][r["class"].selected],
 			"subfaction": GameData.subfaction_ids(fid)[r["subfaction"].selected],
 		})
-	gs = GameState.new_game(MAP_ID, setups)
-	_enter_game()
-	show_handover(false)
+	return setups
 
 
 # --- Game screen -------------------------------------------------------------
@@ -375,8 +412,18 @@ func show_handover(new_week: bool) -> void:
 		map_view.selected_hero_id = -1
 	refresh_hud()
 	var news := gs.take_news(gs.current_index())
+	var replays := gs.take_replays(gs.current_index())
 	if not news.is_empty():
-		await dialog("While you were away", "\n\n".join(news), ["Continue"], 620)
+		var opts := ["Continue"]
+		if not replays.is_empty():
+			opts = ["Watch the battle" if replays.size() == 1 else "Watch the battles", "Continue"]
+		var pick := await dialog("While you were away", "\n\n".join(news), opts, 620)
+		if pick == 0 and not replays.is_empty():
+			for rp in replays:
+				if gs == null:
+					return
+				await _present_battle(rp["battle"], rp["result"], "defender")
+				await _battle_report(rp)
 	await _resolve_pending_level_ups()
 
 
@@ -518,6 +565,13 @@ func _describe(c: Vector2i) -> String:
 		for st in h["army"]:
 			army_n += st["count"]
 		parts.append("[color=#d4a64a]%s[/color], level %d (%s), %s" % [h["name"], h["level"], gs.player(h["owner"])["name"], "%s troops" % UIKit.size_word(army_n).to_lower() if army_n > 0 else "alone"])
+	var sel_h = gs.hero_by_id(map_view.selected_hero_id)
+	if sel_h != null and sel_h["owner"] == pi and sel_h["alive"] and (gs.visible_cells(pi).has(c) or h == null):
+		var th := gs.threat_at(sel_h, c)
+		if not th.is_empty():
+			var odds: float = th["odds"]
+			var col := UIKit.GOOD if odds >= 0.7 else (UIKit.GOLD if odds >= 0.4 else UIKit.BAD)
+			parts.append("[b]Click to attack[/b] · Threat: [color=%s]%s[/color]" % [UIKit.hex_color(col), th["word"]])
 	var path := map_view.path_preview
 	if not path.is_empty() and path[-1] == c:
 		var sel = gs.hero_by_id(map_view.selected_hero_id)
@@ -621,13 +675,14 @@ func _run_battle(battle: Dictionary) -> void:
 
 
 ## Full-screen animated replay of a resolved battle, from the current player's side.
-func _present_battle(battle: Dictionary, result: Dictionary) -> void:
+func _present_battle(battle: Dictionary, result: Dictionary, viewer := "") -> void:
 	if not result.has("events"):
 		return
 	modal_count += 1
 	var scene := BattleScene.new()
 	overlay.add_child(scene)
-	var viewer := "attacker" if int(battle["attacker"]["player"]) == gs.current_index() else "defender"
+	if viewer == "":
+		viewer = "attacker" if int(battle["attacker"]["player"]) == gs.current_index() else "defender"
 	scene.setup(battle, result, viewer)
 	scene.time_scale = battle_time_scale
 	await scene.play()
@@ -706,7 +761,7 @@ func show_events(events: Array) -> void:
 		refresh_hud()
 
 
-func _battle_report(e: Dictionary) -> void:
+func _battle_report(e: Dictionary, buttons := ["Continue"]) -> int:
 	var battle: Dictionary = e["battle"]
 	var result: Dictionary = e["result"]
 	var text := ""
@@ -714,7 +769,9 @@ func _battle_report(e: Dictionary) -> void:
 		var b: Dictionary = battle[side]
 		var r: Dictionary = result[side]
 		var who := "Neutral guards"
-		if b["player"] >= 0:
+		if b.has("name"):
+			who = String(b["name"])
+		elif b["player"] >= 0:
 			who = gs.player(b["player"])["name"]
 		var won: bool = result["winner"] == side
 		text += "[b]%s[/b] – %s %s\n" % [side.capitalize(), who, "[color=#8fc26a](victorious)[/color]" if won else "[color=#d65a4a](defeated)[/color]"]
@@ -728,9 +785,16 @@ func _battle_report(e: Dictionary) -> void:
 			text += "  [color=#d4a64a]+%d experience[/color]\n" % r["kills_xp"]
 		text += "\n"
 	text += "Battle lasted %d rounds." % result["rounds"]
-	var choice := await dialog(e["title"], text, ["Continue", "Show battle log"], 640)
-	if choice == 1:
+	var options: Array = buttons.duplicate()
+	options.append("Show battle log")
+	var choice := await dialog(e["title"], text, options, 640)
+	while choice == options.size() - 1:
 		await dialog("Battle log", "\n".join(result["log"]), ["Close"], 720, false, 460)
+		if buttons.size() == 1:
+			return 0
+		# More than one way on (Skirmish): ask again after the log.
+		choice = await dialog(e["title"], text, options, 640)
+	return choice
 
 
 func _resolve_level_ups(h: Dictionary) -> void:
