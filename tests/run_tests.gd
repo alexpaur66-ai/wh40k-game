@@ -22,6 +22,7 @@ func _initialize() -> void:
 		"test_battle_strong_beats_weak",
 		"test_master_hero_beats_big_army",
 		"test_faith_and_psychic_effects",
+		"test_healing_and_warp_limits",
 		"test_field_battle_applies_result",
 		"test_lair_clear_and_loot",
 		"test_first_fight_in_sight",
@@ -293,9 +294,61 @@ func test_faith_and_psychic_effects() -> void:
 		kept_faith += rf["attacker"]["stacks"][0]["count"]
 	check(kept_faith > kept_plain, "Acts of Faith keeps more Sisters alive (%d vs %d)" % [kept_faith, kept_plain])
 	var psyker := make_hero(gs, "librarian", 8, {"psychic_mastery": 3}, [])
-	check(HeroStats.compute(psyker)["psy_damage"] == 100 + 9 * 8, "psychic damage scales with level")
+	var pm: Dictionary = GameData.skills["psychic_mastery"]["effects"]
+	check(HeroStats.compute(psyker)["psy_damage"] == int(pm["psy_damage"][2]) + int(pm["psy_per_level"][2]) * 8, "psychic damage scales with level")
 	var log: Array = battle(psyker, [], null, [{"unit": "cultists", "count": 10}])["log"]
 	check(log.any(func(l): return "warp" in l), "psyker uses warp power")
+
+
+## Balance pass 0007: healing needs a living hero, tends only living stacks and is
+## capped per round; warp blasts hit heroes for PSY_VS_HERO_PCT of their damage.
+func test_healing_and_warp_limits() -> void:
+	var gs := new_game()
+	var healer := make_hero(gs, "hospitaller", 12, {"acts_of_faith": 4}, [])
+	check(AutoResolver.heal_cap(12) == AutoResolver.HEAL_CAP_BASE + AutoResolver.HEAL_CAP_PER_LEVEL * 12, "heal cap grows with level")
+	var army := [{"unit": "gretchin", "count": 40}, {"unit": "battle_sisters", "count": 60}]
+	var foes := [{"unit": "terminators", "count": 12}, {"unit": "chaos_marines", "count": 20}]
+	var revived := false
+	var over_cap := false
+	var healed_dead_hero := false
+	for s in 12:
+		var r := battle(healer, army.duplicate(true), null, foes.duplicate(true), 300 + s)
+		var dead := {}
+		var hero_down := false
+		for e in r["events"]:
+			match e["t"]:
+				"hit", "back", "psy":
+					if e["to_side"] == "attacker" and int(e["left"]) <= 0:
+						if int(e["to"]) == -1:
+							hero_down = true
+						else:
+							dead[int(e["to"])] = true
+				"heal":
+					if e["side"] == "attacker":
+						if int(e["amount"]) > AutoResolver.heal_cap(12) + 2:
+							over_cap = true
+						if hero_down:
+							healed_dead_hero = true
+						for k in e["left"]:
+							if dead.has(int(k)) and int(e["left"][k]) > 0:
+								revived = true
+	check(not revived, "healing never raises a destroyed stack")
+	check(not over_cap, "healing stays under the per-round cap")
+	check(not healed_dead_hero, "no healing once the hero has fallen")
+	var psyker := make_hero(gs, "librarian", 10, {"psychic_mastery": 4}, [])
+	var target := make_hero(gs, "captain", 10, {"fortitude": 4}, [])
+	var r2 := battle(psyker, [], target, [])
+	var psy_hits: Array = r2["events"].filter(func(e): return e["t"] == "psy" and int(e["to"]) == -1)
+	check(not psy_hits.is_empty() and int(psy_hits[0]["dmg"]) == int(HeroStats.compute(psyker)["psy_damage"] * AutoResolver.PSY_VS_HERO_PCT / 100), "a warp blast hits a hero for part of its damage")
+	# Shield of Faith: Acts of Faith turns aside part of the warp aimed at the faithful.
+	var faithful := make_hero(gs, "canoness", 10, {"acts_of_faith": 4}, [])
+	var resist: int = HeroStats.compute(faithful)["psy_resist_pct"]
+	check(resist == int(GameData.skills["acts_of_faith"]["effects"]["psy_resist_pct"][3]), "Shield of Faith resist read from data")
+	check(int(HeroStats.compute(target)["psy_resist_pct"]) == 0, "no resist without Acts of Faith")
+	var r3 := battle(psyker, [], faithful, [])
+	var shielded: Array = r3["events"].filter(func(e): return e["t"] == "psy" and int(e["to"]) == -1)
+	var full := int(HeroStats.compute(psyker)["psy_damage"] * AutoResolver.PSY_VS_HERO_PCT / 100)
+	check(not shielded.is_empty() and int(shielded[0]["dmg"]) == int(full * (100 - resist) / 100), "Shield of Faith lowers warp damage")
 
 
 func test_field_battle_applies_result() -> void:

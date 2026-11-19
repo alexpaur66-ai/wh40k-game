@@ -71,6 +71,7 @@ static func compute(hero: Dictionary) -> Dictionary:
 		"army_defense": int(fx.get("army_defense", 0)),
 		"army_speed": int(fx.get("army_speed", 0)),
 		"heal_pct": int(fx.get("heal_pct", 0)),
+		"psy_resist_pct": clampi(int(fx.get("psy_resist_pct", 0)), 0, 90),
 		"psy_damage": psy,
 		"move": int(GameData.world["hero_move"] + fx.get("move", 0)),
 		"sight": int(GameData.world["hero_sight"] + fx.get("sight", 0)),
