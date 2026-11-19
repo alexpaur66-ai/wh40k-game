@@ -43,10 +43,12 @@ func _run() -> void:
 		_press("Begin the Crusade")
 		var steps := 0
 		while steps < 6000:
+			await _frames(1)
+			if main.busy and _battle_scene() == null and not _dialog_open():
+				continue  # a hero is marching or a battle is resolving: not a step
 			steps += 1
 			if steps % 250 == 0 and main.gs != null:
 				print("  step %d: day %d, player %d, heroes %s" % [steps, main.gs.data["day"], main.gs.current_index(), [main.gs.heroes_of(0).size(), main.gs.heroes_of(1).size()]])
-			await _frames(1)
 			if main.gs == null:
 				won += 1
 				break
@@ -101,8 +103,23 @@ func _run() -> void:
 						h["move_left"] = 0
 		print("game %d: %s after %d steps" % [g, "finished" if main.gs == null else "unfinished", steps])
 		if main.gs != null:
+			# Leave the unfinished game the way a player would: let any battle and its
+			# dialogs end first, so nothing from this game leaks into the next.
+			for _i in 3000:
+				var sc := _battle_scene()
+				if sc != null:
+					var sb: Array = []
+					_buttons(sc, sb)
+					if not sb.is_empty():
+						sb[-1].pressed.emit()
+				elif _dialog_open():
+					_press_dialog_option()
+				elif not main.busy:
+					break
+				await _frames(1)
 			main.gs = null
 			main.show_setup()
+			await _frames(3)
 	if _errors.count > 0:
 		_ok = false
 		printerr("UI FUZZ: %d script errors" % _errors.count)

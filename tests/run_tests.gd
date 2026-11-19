@@ -28,6 +28,7 @@ func _initialize() -> void:
 		"test_battle_preview_and_events",
 		"test_threat_at_and_defender_replay",
 		"test_skirmish_stages",
+		"test_core_assets_load",
 		"test_siege_capture_wins_game",
 		"test_capture_empty_town",
 		"test_fallen_commander_still_wins",
@@ -412,6 +413,11 @@ func test_threat_at_and_defender_replay() -> void:
 	check(th["context"] == "lair" and th["word"] == "Easy" and float(th["odds"]) >= 0.95, "threat_at rates the first lair easy (%s)" % th)
 	check(gs.threat_at(a, a["pos"]).is_empty(), "own cell is no threat")
 	check(gs.threat_at(a, lair["pos"]) == th, "threat_at is stable for the same armies")
+	var cached: int = gs._threat_cache.size()
+	a["move_left"] -= 1
+	gs.threat_at(a, lair["pos"])
+	check(gs._threat_cache.size() == cached, "spending movement does not miss the threat cache")
+	a["move_left"] += 1
 	# A field battle on player 0's turn is kept for player 1 to watch.
 	var spot: Vector2i = a["pos"]
 	var next_to: Array = Hex.neighbors(spot).filter(func(c): return gs.move_cost(c) > 0 and not gs._is_stop(c))
@@ -452,6 +458,45 @@ func test_skirmish_stages() -> void:
 			var r := AutoResolver.new().resolve_now(battle)
 			check(r["events"].size() > 3 and r["events"][-1]["t"] == "end", "%s vs %s stage %d plays out" % [fa, fb, stage])
 			check(r["attacker"]["stacks"].size() == battle["attacker"]["stacks"].size(), "%s vs %s stage %d reports every stack" % [fa, fb, stage])
+
+
+## Fonts import and load, and every music and sound id the code asks for by name
+## resolves to a file, so a missing import or a renamed sound fails here instead of
+## going silent in the game.
+func test_core_assets_load() -> void:
+	for path in ["res://assets/fonts/Cinzel-Variable.ttf", "res://assets/fonts/EBGaramond-Variable.ttf"]:
+		var f = load(path) if ResourceLoader.exists(path) else null
+		check(f is Font, "font loads: %s" % path)
+	var music := {}
+	var sfx := {}
+	var re := RegEx.create_from_string("Audio\\.(music|sting|sfx)\\(\"([a-z0-9_]+)\"")
+	for dir in ["res://scripts/ui/", "res://scripts/core/"]:
+		for file in DirAccess.get_files_at(dir):
+			if not file.ends_with(".gd"):
+				continue
+			var text := FileAccess.get_file_as_string(dir + file)
+			for m in re.search_all(text):
+				if m.get_string(2).ends_with("_"):
+					continue  # a prefix joined at run time, covered below
+				if m.get_string(1) == "sfx":
+					sfx[m.get_string(2)] = file
+				else:
+					music[m.get_string(2)] = file
+	for f in GameData.faction_ids():
+		music["map_" + f] = "main.gd (map_<faction>)"
+	for u in GameData.units:
+		if GameData.units[u].has("sfx"):
+			sfx[String(GameData.units[u]["sfx"])] = "units.json"
+	for c in GameData.hero_classes:
+		if GameData.hero_classes[c].has("sfx"):
+			sfx[String(GameData.hero_classes[c]["sfx"])] = "heroes.json"
+	check(music.size() > 3 and sfx.size() > 5, "found the sound ids used in code (%d music, %d sfx)" % [music.size(), sfx.size()])
+	for id in music:
+		var path := "res://assets/audio/music/%s.ogg" % id
+		check(ResourceLoader.exists(path) and load(path) is AudioStream, "music '%s' (used in %s) loads" % [id, music[id]])
+	for id in sfx:
+		var path := "res://assets/audio/sfx/%s_01.wav" % id
+		check(ResourceLoader.exists(path) and load(path) is AudioStream, "sound '%s' (used in %s) loads" % [id, sfx[id]])
 
 
 func test_siege_capture_wins_game() -> void:

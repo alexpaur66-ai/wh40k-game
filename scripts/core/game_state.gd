@@ -537,7 +537,9 @@ func threat_at(hero: Dictionary, cell: Vector2i) -> Dictionary:
 	var pv := battle_preview(hero, cell)
 	if pv.is_empty():
 		return {}
-	var key := hash([pv["context"], pv["attacker"], pv["defender"]])
+	# Key on what decides the fight, not on where the hero stands or how far it can still go.
+	var key := hash([pv["context"], pv["attacker"]["stacks"], HeroStats.compute(hero), pv["defender"]["stacks"],
+		HeroStats.compute(pv["defender"]["hero"]) if pv["defender"]["hero"] != null else null, pv["defender"]["defense_bonus"]])
 	if not _threat_cache.has(key):
 		if _threat_cache.size() > 256:
 			_threat_cache.clear()

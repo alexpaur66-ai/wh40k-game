@@ -12,6 +12,7 @@ extends Control
 ##      round by round so nothing runs much past TARGET_SECONDS.
 ##   3. The end: VICTORY or DEFEAT, then each card shows its losses in the scene,
 ##      and Continue (Space, Enter or a click) closes it.
+## viewer is "attacker", "defender" or "neutral" (Skirmish: the banner names the winner).
 ## Space, Escape or a click on the field skips to the end. Emits `done` when closed.
 
 signal done
@@ -67,6 +68,7 @@ var _ramp := 1.0
 var _skip := false
 var _in_summary := false
 var _closed := false
+var _aborted := false
 var _title_label: Label
 var _round_label: Label
 var _big_title: Label
@@ -364,7 +366,11 @@ func _make_card(side: String, slot: int, pos: Vector2) -> Dictionary:
 	bar_bg.size = Vector2(CARD.x - 12, 9)
 	root.add_child(bar_bg)
 	var bar := ColorRect.new()
-	bar.color = UIKit.GOOD if side == viewer_side else UIKit.BAD
+	if viewer_side == "neutral":
+		var fid := _faction_of(side)
+		bar.color = GameData.faction_color(fid).lightened(0.25) if fid != "" else UIKit.DIM
+	else:
+		bar.color = UIKit.GOOD if side == viewer_side else UIKit.BAD
 	bar.position = bar_bg.position
 	bar.size = bar_bg.size
 	root.add_child(bar)
@@ -553,9 +559,11 @@ func play() -> void:
 			"heal":
 				await _heal(e)
 	_ramp = 1.0
-	_apply_final()
-	await _outcome()
-	await _summary()
+	if not _aborted:
+		_apply_final()
+		await _outcome()
+	if not _aborted:
+		await _summary()
 	done.emit()
 
 
@@ -830,8 +838,17 @@ func _apply_final() -> void:
 func _outcome() -> void:
 	_skip = false
 	_ramp = 1.0
-	var won: bool = result["winner"] == viewer_side
+	var won: bool = result["winner"] == viewer_side or viewer_side == "neutral"
 	_banner.text = "VICTORY" if won else "DEFEAT"
+	if viewer_side == "neutral":
+		# Skirmish: nobody's side, so name the winner.
+		var wb: Dictionary = battle[result["winner"]]
+		var who := String(wb.get("name", ""))
+		if who == "":
+			var fid := _faction_of(String(result["winner"]))
+			who = String(GameData.factions[fid]["name"]) if fid != "" else "The guards"
+		_banner.text = "%s triumph" % who
+		_banner.add_theme_font_size_override("font_size", 56)
 	_banner.add_theme_color_override("font_color", UIKit.GOLD if won else UIKit.BAD)
 	Audio.stop_music()
 	Audio.sting("win" if won else "lose")
@@ -904,6 +921,13 @@ func _summary() -> void:
 
 
 func _close() -> void:
+	_closed = true
+
+
+## Ends the scene at once with no outcome or summary (the game is being left).
+func abort() -> void:
+	_aborted = true
+	_skip_now()
 	_closed = true
 
 

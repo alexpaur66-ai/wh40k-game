@@ -190,6 +190,9 @@ func _teardown_game() -> void:
 	camera = null
 	hud = null
 	_close_town()
+	for c in overlay.get_children():
+		if c is BattleScene:
+			c.abort()  # ends its play() at once; _present_battle then frees it
 
 
 func _build_hud() -> void:
@@ -620,7 +623,10 @@ func _run_battle(battle: Dictionary) -> void:
 	resolver.start(battle)
 	while holder.is_empty():
 		await get_tree().process_frame
+	var game := gs
 	await _present_battle(battle, holder[0])
+	if gs == null or gs != game:
+		return  # the game was left or loaded while the battle played
 	var events := gs.finish_battle(battle, holder[0])
 	refresh_hud()
 	await show_events(events)

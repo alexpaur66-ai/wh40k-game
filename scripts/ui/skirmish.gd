@@ -99,7 +99,7 @@ func _fight(stage: int) -> void:
 		var result := AutoResolver.new().resolve_now(battle)
 		var scene := BattleScene.new()
 		main.overlay.add_child(scene)
-		scene.setup(battle, result, "attacker")
+		scene.setup(battle, result, "neutral")
 		scene.time_scale = main.battle_time_scale
 		await scene.play()
 		scene.queue_free()
