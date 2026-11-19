@@ -8,12 +8,14 @@ func _initialize() -> void:
 	for f in GameData.faction_ids():
 		for c in GameData.factions[f]["hero_classes"]:
 			classes.append([f, c])
+	print("# Skirmish report\n\nWin % of each hero class (row) against each (column) in the title screen's Skirmish stages, typical build (Balance.typical_hero), each side attacking in half of 20 fights. Regenerate with tools/skirmish_report.gd.")
 	for stage in Balance.SKIRMISH_STAGES.size():
 		print("\n## ", Balance.SKIRMISH_STAGES[stage]["name"])
 		var head := "| attacker \\ defender |"
 		for b in classes:
 			head += " %s |" % b[1]
-		print(head)
+		print(head + " avg |")
+		print("|---".repeat(classes.size() + 2) + "|")
 		for a in classes:
 			var line := "| %s |" % a[1]
 			var total := 0.0
@@ -31,5 +33,5 @@ func _initialize() -> void:
 							wins += 1
 				line += " %d |" % int(100.0 * wins / n)
 				total += float(wins) / n
-			print(line, " avg %d" % int(100.0 * total / classes.size()))
+			print(line, " avg %d |" % int(100.0 * total / classes.size()))
 	quit()

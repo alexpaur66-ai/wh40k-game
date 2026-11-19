@@ -173,7 +173,7 @@ func _skirmish_menu(rows: Array, factions: Array) -> void:
 		text += "[color=#d4a64a]%s[/color]: %s\n" % [st["name"], st["text"]]
 		options.append(st["name"])
 	options.append("Back")
-	var pick := await dialog("Skirmish", text, options, 720)
+	var pick := await dialog("Skirmish", text, options, 720, true)
 	if pick >= Balance.SKIRMISH_STAGES.size():
 		return
 	while true:
@@ -784,7 +784,7 @@ func _battle_report(e: Dictionary, buttons := ["Continue"]) -> int:
 		if won and r["kills_xp"] > 0 and b["hero"] != null and r["hero_alive"]:
 			text += "  [color=#d4a64a]+%d experience[/color]\n" % r["kills_xp"]
 		text += "\n"
-	text += "Battle lasted %d rounds." % result["rounds"]
+	text += "Battle lasted %d round%s." % [result["rounds"], "" if int(result["rounds"]) == 1 else "s"]
 	var options: Array = buttons.duplicate()
 	options.append("Show battle log")
 	var choice := await dialog(e["title"], text, options, 640)

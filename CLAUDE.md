@@ -25,6 +25,7 @@ godot --headless --path . --export-release "Windows Desktop" build/windows/Crusa
 godot --headless --path . -s res://tools/balance_report.gd > docs/balance-report.md   # after any balance change
 godot --headless --path . -s res://tools/tune_costs.gd     # suggests fair unit prices
 godot --headless --path . -s res://tools/tune_costs.gd -- alt   # fair prices for the alternate dwelling units
+godot --headless --path . -s res://tools/skirmish_report.gd | grep -v "^Godot Engine" > docs/skirmish-report.md   # hero class match-ups in the Skirmish stages
 ```
 
 ## Rules for working here

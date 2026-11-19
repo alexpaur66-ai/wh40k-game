@@ -34,14 +34,23 @@ Unit stats come from `GameData.unit(id)`. Hero numbers (attack, defence, hp, dam
   "rounds": int,
   "attacker": SideResult,
   "defender": SideResult,
-  "log": [String, ...]                 # shown in the battle report
+  "log": [String, ...],                # shown in the battle report
+  "events": [Event, ...]               # OPTIONAL: drives the animated battle scene
 }
+Event = one of (combatants are named by side and slot: slot -1 is the hero, 0.. are input stacks)
+  {"t": "round", "n": int}
+  {"t": "hit" | "back", "side", "from", "to_side", "to", "dmg", "slain", "left", "hp", "hp_max", "ranged": bool}
+  {"t": "psy", "side", "from", "to_side", "to", "dmg", "slain", "left", "hp", "hp_max"}
+  {"t": "heal", "side", "amount", "left": {slot: count}}
+  {"t": "end", "winner": "attacker" | "defender"}
 SideResult = {
   "stacks": [{"unit": String, "count": int}, ...],   # SAME LENGTH AND ORDER as the input stacks; dead stacks have count 0
   "hero_alive": bool,                  # false if there was no hero
   "kills_xp": int                      # experience earned by this side's hero
 }
 ```
+`events` is optional. Without it the battle goes straight to the report, so a future tactical battle can skip it or emit its own. With it, replaying the events from the input counts must end at exactly the result counts (`tests/run_tests.gd` checks this). `left` is the target's count after the blow.
+
 The losing side must end with every stack at 0 and its hero dead. Keep stack order: siege defenders are the hero's stacks followed by the garrison, and `finish_battle` splits them by position.
 
 ## Rules the auto-resolver uses (match them unless the design changes)
