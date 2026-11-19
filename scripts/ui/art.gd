@@ -17,9 +17,12 @@ static func tex(kind: String, id: String) -> Texture2D:
 		return _cache[key]
 	var t: Texture2D = null
 	for root in ["res://assets/art/", "res://assets/gen/"]:
-		var p: String = root + key + ".png"
-		if ResourceLoader.exists(p):
-			t = load(p)
+		for ext in [".png", ".webp", ".jpg", ".jpeg"]:
+			var p: String = root + key + ext
+			if ResourceLoader.exists(p):
+				t = load(p)
+				break
+		if t != null:
 			break
 	_cache[key] = t
 	return t
@@ -35,6 +38,23 @@ static func hero(class_id: String) -> Texture2D:
 
 static func emblem(faction: String) -> Texture2D:
 	return tex("emblems", faction)
+
+
+static func medallion(class_id: String) -> Texture2D:
+	return tex("heroes", class_id + "_medallion")
+
+
+static func icon(id: String) -> Texture2D:
+	return tex("icons", id)
+
+
+## Terrain tile for a terrain code ("." "=" "r" "h" "#" "~"), variant 1-3.
+static func terrain(code: String, variant: int) -> Texture2D:
+	var names := {".": "ash_plains", "=": "imperial_road", "r": "hive_ruins", "h": "hills", "#": "crags", "~": "toxic_sludge"}
+	var t := tex("terrain", "%s_%02d" % [names.get(code, "ash_plains"), variant])
+	if t == null:
+		t = tex("terrain", "%s_01" % names.get(code, "ash_plains"))
+	return t
 
 
 ## A TextureRect sized to `size`, keeping the aspect ratio and cropping to fill.

@@ -46,6 +46,13 @@ const CHANNELS := [
 var faction := ""
 var volumes := {}
 var muted := false
+## Read-only shortcuts kept for callers written against the first audio pass.
+var music_volume: float:
+	get:
+		return get_volume("music")
+var sfx_volume: float:
+	get:
+		return get_volume("sfx")
 
 var _music_a: AudioStreamPlayer
 var _music_b: AudioStreamPlayer

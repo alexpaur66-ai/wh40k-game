@@ -24,6 +24,24 @@ func _initialize() -> void:
 func _run() -> void:
 	await _frames(5)
 	await _shot_as("setup")
+	# Skirmish: a staged battle straight from the title screen, then back.
+	main.battle_time_scale = 3.0 if shots_dir != "" else 40.0
+	_check(_press("Skirmish"), "skirmish button")
+	await _frames(3)
+	await _shot_as("skirmish_menu")
+	_check(_press("Warzone"), "skirmish stage")
+	await _until(func(): return _find_label(main, "Round"), 300)
+	await _frames(20)
+	await _shot_as("skirmish_battle")
+	await _until(func(): return _has_button("Continue  [Space]"), 3000)
+	await _frames(10)
+	await _shot_as("skirmish_summary")
+	_check(_press("Continue  [Space]"), "skirmish summary in the scene")
+	await _until(func(): return _has_button("Fight again"), 300)
+	await _shot_as("skirmish_report")
+	_check(_press("Back to menu"), "skirmish result shown")
+	await _frames(5)
+	_check(main.gs == null and main.modal_count == 0, "skirmish closes cleanly")
 	_check(_press("Begin the Crusade"), "start button")
 	await _frames(5)
 	await _shot_as("handover")
@@ -78,7 +96,11 @@ func _run() -> void:
 	await _until(func(): return _find_label(main, "Round"), 300)
 	await _frames(20)
 	await _shot_as("battle_scene")
-	await _until(func(): return _find_label(main, "Battle lasted"), 2000)
+	await _until(func(): return _has_button("Continue  [Space]"), 3000)
+	await _frames(10)
+	await _shot_as("battle_summary")
+	_check(_press("Continue  [Space]"), "casualty summary in the battle scene")
+	await _until(func(): return _has_button("Show battle log"), 300)
 	await _shot_as("battle_report")
 	_check(_press("Show battle log"), "battle report shown")
 	await _frames(3)
@@ -107,8 +129,15 @@ func _run() -> void:
 	_check(gs.current_index() == 1, "player 2's turn")
 	await _shot_as("player2_news")
 	_check(_find_label(main, "While you were away"), "player 2 is told their hero fell")
-	_check(_press("Continue"), "dismiss the news")
-	await _frames(3)
+	_check(_press("Watch the battle"), "player 2 can watch the battle they lost")
+	await _until(func(): return _find_label(main, "Round"), 300)
+	await _frames(10)
+	await _shot_as("player2_replay")
+	await _until(func(): return _has_button("Continue  [Space]"), 3000)
+	await _shot_as("player2_replay_summary")
+	_check(_press("Continue  [Space]"), "replay ends in its summary")
+	await _frames(5)
+	_check(main.modal_count == 0, "no dialog left after the replay")
 	await _shot_as("player2")
 
 	print("UI SMOKE %s" % ("PASSED" if _ok else "FAILED"))
@@ -147,6 +176,12 @@ func _buttons(node: Node, out: Array) -> void:
 		if c is Button and c.is_visible_in_tree() and not c.disabled:
 			out.append(c)
 		_buttons(c, out)
+
+
+func _has_button(prefix: String) -> bool:
+	var all: Array = []
+	_buttons(root, all)
+	return all.any(func(b): return b.text.begins_with(prefix))
 
 
 func _press(prefix: String) -> bool:

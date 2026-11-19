@@ -26,6 +26,10 @@ func _initialize() -> void:
 		"test_lair_clear_and_loot",
 		"test_first_fight_in_sight",
 		"test_battle_preview_and_events",
+		"test_threat_at_and_defender_replay",
+		"test_skirmish_stages",
+		"test_core_assets_load",
+		"test_art_library_complete",
 		"test_siege_capture_wins_game",
 		"test_capture_empty_town",
 		"test_fallen_commander_still_wins",
@@ -393,9 +397,151 @@ func test_battle_preview_and_events() -> void:
 				for k in e["left"]:
 					counts[e["side"]][k] = int(e["left"][k])
 	check(rounds == r["rounds"] and r["events"][-1]["t"] == "end", "events cover every round and end")
+	check(pv["title"] == "Assault on the Infested Hab-Block" and pv["lair_type"] == "hab_outbreak", "lair battle carries a title and lair type for the scene")
+	var lasts: Array = r["events"].filter(func(e): return e.get("last", false))
+	check(lasts.size() == 1 and lasts[0]["t"] in ["hit", "back", "psy"], "exactly one blow is marked last")
 	for side in ["attacker", "defender"]:
 		for i in r[side]["stacks"].size():
 			check(counts[side][i] == int(r[side]["stacks"][i]["count"]), "%s stack %d count matches after replay" % [side, i])
+
+
+func test_threat_at_and_defender_replay() -> void:
+	var gs := new_game()
+	var a: Dictionary = gs.heroes_of(0)[0]
+	var b: Dictionary = gs.heroes_of(1)[0]
+	var lair = gs.data["objects"].filter(func(o): return o["type"] == "hab_outbreak")[0]
+	var th := gs.threat_at(a, lair["pos"])
+	check(th["context"] == "lair" and th["word"] == "Easy" and float(th["odds"]) >= 0.95, "threat_at rates the first lair easy (%s)" % th)
+	check(gs.threat_at(a, a["pos"]).is_empty(), "own cell is no threat")
+	check(gs.threat_at(a, lair["pos"]) == th, "threat_at is stable for the same armies")
+	var cached: int = gs._threat_cache.size()
+	a["move_left"] -= 1
+	gs.threat_at(a, lair["pos"])
+	check(gs._threat_cache.size() == cached, "spending movement does not miss the threat cache")
+	a["move_left"] += 1
+	# A field battle on player 0's turn is kept for player 1 to watch.
+	var spot: Vector2i = a["pos"]
+	var next_to: Array = Hex.neighbors(spot).filter(func(c): return gs.move_cost(c) > 0 and not gs._is_stop(c))
+	b["pos"] = next_to[0]
+	check(gs.threat_at(a, b["pos"])["context"] == "field", "an enemy hero next door is a field threat")
+	var far: Vector2i = b["pos"]
+	b["pos"] = gs.towns_of(1)[0]["pos"] + Vector2i(1, 0)
+	check(not gs.visible_cells(0).has(b["pos"]) and gs.threat_at(a, b["pos"]).is_empty(), "a hidden enemy hero gets no threat rating")
+	b["pos"] = far
+	a["move_left"] = 10
+	var res := gs.move_hero(a, [b["pos"]])
+	check(res["battle"] != null and res["battle"]["context"] == "field", "stepping on the enemy hero starts a field battle")
+	var r := AutoResolver.new().resolve_now(res["battle"])
+	gs.finish_battle(res["battle"], r)
+	check(gs.take_replays(0).is_empty(), "the attacker gets no replay")
+	var reps := gs.take_replays(1)
+	check(reps.size() == 1 and reps[0]["result"].has("events") and reps[0]["battle"]["context"] == "field", "the defender gets the battle to watch")
+	check(reps[0]["title"] == ("Victory!" if r["winner"] == "defender" else "Defeat"), "replay title is from the defender's side")
+	check(gs.take_replays(1).is_empty(), "replays are taken once")
+	# They survive a save and load.
+	gs.data["players"][1]["replays"] = reps
+	var path := "user://test_replay.save"
+	gs.save_to(path)
+	var back := GameState.load_from(path)
+	check(back != null and back.take_replays(1).size() == 1, "replays survive save and load")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func test_skirmish_stages() -> void:
+	var fids := GameData.faction_ids()
+	for i in fids.size():
+		var fa: String = fids[i]
+		var fb: String = fids[(i + 1) % fids.size()]
+		for stage in Balance.SKIRMISH_STAGES.size():
+			var sides := [
+				{"name": "A", "faction": fa, "hero_class": GameData.factions[fa]["hero_classes"][stage % 2], "subfaction": GameData.subfaction_ids(fa)[0]},
+				{"name": "B", "faction": fb, "hero_class": GameData.factions[fb]["hero_classes"][0], "subfaction": GameData.subfaction_ids(fb)[0]},
+			]
+			var battle := Balance.skirmish(sides, stage, 1000 + stage)
+			var st: Dictionary = Balance.SKIRMISH_STAGES[stage]
+			check(battle["attacker"]["stacks"].size() == st["tiers"].size() and battle["defender"]["hero"]["level"] == st["level"], "%s vs %s stage %d has the staged armies" % [fa, fb, stage])
+			var r := AutoResolver.new().resolve_now(battle)
+			check(r["events"].size() > 3 and r["events"][-1]["t"] == "end", "%s vs %s stage %d plays out" % [fa, fb, stage])
+			check(r["attacker"]["stacks"].size() == battle["attacker"]["stacks"].size(), "%s vs %s stage %d reports every stack" % [fa, fb, stage])
+
+
+## Fonts import and load, and every music and sound id the code asks for by name
+## resolves to a file, so a missing import or a renamed sound fails here instead of
+## going silent in the game.
+## Every unit, hero class, map object, terrain and faction has code-made art listed in
+## assets/art-manifest.json, the file exists, and Art finds it.
+func test_art_library_complete() -> void:
+	var text := FileAccess.get_file_as_string("res://assets/art-manifest.json")
+	var parsed = JSON.parse_string(text)
+	check(parsed is Dictionary and parsed.has("images"), "art manifest parses")
+	if not parsed is Dictionary:
+		return
+	var listed := {}
+	for entry in parsed["images"]:
+		listed[String(entry["file"])] = true
+	var want: Array = []
+	for uid in GameData.units:
+		want.append(["units", uid, "png"])
+	for cid in GameData.hero_classes:
+		want.append(["heroes", cid, "png"])
+		want.append(["heroes", cid + "_medallion", "png"])
+	for oid in GameData.world["objects"]:
+		want.append(["objects", oid, "png"])
+	for fid in GameData.faction_ids():
+		want.append(["emblems", fid, "png"])
+		want.append(["strongholds", fid + "_token", "png"])
+		want.append(["screens", "faction_" + fid, "jpg"])
+	for code in GameData.world["terrain"]:
+		var tname := String(GameData.world["terrain"][code]["name"]).to_lower().replace(" ", "_")
+		for v in range(1, 4):
+			want.append(["terrain", "%s_%02d" % [tname, v], "png"])
+	want.append(["terrain", "shroud", "png"])
+	for sid in ["title", "handover", "battle_field", "battle_siege", "battle_lair"]:
+		want.append(["screens", sid, "jpg"])
+	for ic in ["req", "prom", "relics", "attack", "defense", "health", "damage", "speed", "move", "xp"]:
+		want.append(["icons", ic, "png"])
+	var missing: Array = []
+	for w in want:
+		var file := "%s/%s.%s" % w
+		if not listed.has(file) or not ResourceLoader.exists("res://assets/gen/" + file) or not Art.tex(w[0], w[1]) is Texture2D:
+			missing.append(file)
+	check(missing.is_empty(), "art library covers all %d needed images (missing: %s)" % [want.size(), ", ".join(missing)])
+
+
+func test_core_assets_load() -> void:
+	for path in ["res://assets/fonts/Cinzel-Variable.ttf", "res://assets/fonts/EBGaramond-Variable.ttf"]:
+		var f = load(path) if ResourceLoader.exists(path) else null
+		check(f is Font, "font loads: %s" % path)
+	var music := {}
+	var sfx := {}
+	var re := RegEx.create_from_string("Audio\\.(music|sting|sfx)\\(\"([a-z0-9_]+)\"")
+	for dir in ["res://scripts/ui/", "res://scripts/core/"]:
+		for file in DirAccess.get_files_at(dir):
+			if not file.ends_with(".gd"):
+				continue
+			var text := FileAccess.get_file_as_string(dir + file)
+			for m in re.search_all(text):
+				if m.get_string(2).ends_with("_"):
+					continue  # a prefix joined at run time, covered below
+				if m.get_string(1) == "sfx":
+					sfx[m.get_string(2)] = file
+				else:
+					music[m.get_string(2)] = file
+	for f in GameData.faction_ids():
+		music["map_" + f] = "main.gd (map_<faction>)"
+	for u in GameData.units:
+		if GameData.units[u].has("sfx"):
+			sfx[String(GameData.units[u]["sfx"])] = "units.json"
+	for c in GameData.hero_classes:
+		if GameData.hero_classes[c].has("sfx"):
+			sfx[String(GameData.hero_classes[c]["sfx"])] = "heroes.json"
+	check(music.size() > 3 and sfx.size() > 5, "found the sound ids used in code (%d music, %d sfx)" % [music.size(), sfx.size()])
+	for id in music:
+		var path := "res://assets/audio/music/%s.ogg" % id
+		check(ResourceLoader.exists(path) and load(path) is AudioStream, "music '%s' (used in %s) loads" % [id, music[id]])
+	for id in sfx:
+		var path := "res://assets/audio/sfx/%s_01.wav" % id
+		check(ResourceLoader.exists(path) and load(path) is AudioStream, "sound '%s' (used in %s) loads" % [id, sfx[id]])
 
 
 func test_siege_capture_wins_game() -> void:

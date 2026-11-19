@@ -1,0 +1,986 @@
+{
+ "_comment": "Every code-made image in assets/gen/ and the prompt id in /mnt/project-files/design/art-audio/image-prompts.md that paints it. To replace one, put a PNG at assets/art/<file> (same path). Regenerate with python3 tools/art/make_art.py.",
+ "images": [
+  {
+   "file": "emblems/chaos.png",
+   "prompt_id": "E-chaos",
+   "size": [
+    256,
+    256
+   ],
+   "note": ""
+  },
+  {
+   "file": "emblems/orks.png",
+   "prompt_id": "E-orks",
+   "size": [
+    256,
+    256
+   ],
+   "note": ""
+  },
+  {
+   "file": "emblems/sororitas.png",
+   "prompt_id": "E-sororitas",
+   "size": [
+    256,
+    256
+   ],
+   "note": ""
+  },
+  {
+   "file": "emblems/space_marines.png",
+   "prompt_id": "E-space_marines",
+   "size": [
+    256,
+    256
+   ],
+   "note": ""
+  },
+  {
+   "file": "heroes/canoness.png",
+   "prompt_id": "H-canoness-01",
+   "size": [
+    512,
+    640
+   ],
+   "note": ""
+  },
+  {
+   "file": "heroes/canoness_medallion.png",
+   "prompt_id": "H-canoness-01",
+   "size": [
+    128,
+    128
+   ],
+   "note": "circle crop of the portrait"
+  },
+  {
+   "file": "heroes/captain.png",
+   "prompt_id": "H-captain-01",
+   "size": [
+    512,
+    640
+   ],
+   "note": ""
+  },
+  {
+   "file": "heroes/captain_medallion.png",
+   "prompt_id": "H-captain-01",
+   "size": [
+    128,
+    128
+   ],
+   "note": "circle crop of the portrait"
+  },
+  {
+   "file": "heroes/chaos_lord.png",
+   "prompt_id": "H-chaos_lord-01",
+   "size": [
+    512,
+    640
+   ],
+   "note": ""
+  },
+  {
+   "file": "heroes/chaos_lord_medallion.png",
+   "prompt_id": "H-chaos_lord-01",
+   "size": [
+    128,
+    128
+   ],
+   "note": "circle crop of the portrait"
+  },
+  {
+   "file": "heroes/chaos_spawn.png",
+   "prompt_id": "H-chaos_spawn-01",
+   "size": [
+    512,
+    640
+   ],
+   "note": ""
+  },
+  {
+   "file": "heroes/chaos_spawn_medallion.png",
+   "prompt_id": "H-chaos_spawn-01",
+   "size": [
+    128,
+    128
+   ],
+   "note": "circle crop of the portrait"
+  },
+  {
+   "file": "heroes/hospitaller.png",
+   "prompt_id": "H-hospitaller-01",
+   "size": [
+    512,
+    640
+   ],
+   "note": ""
+  },
+  {
+   "file": "heroes/hospitaller_medallion.png",
+   "prompt_id": "H-hospitaller-01",
+   "size": [
+    128,
+    128
+   ],
+   "note": "circle crop of the portrait"
+  },
+  {
+   "file": "heroes/librarian.png",
+   "prompt_id": "H-librarian-01",
+   "size": [
+    512,
+    640
+   ],
+   "note": ""
+  },
+  {
+   "file": "heroes/librarian_medallion.png",
+   "prompt_id": "H-librarian-01",
+   "size": [
+    128,
+    128
+   ],
+   "note": "circle crop of the portrait"
+  },
+  {
+   "file": "heroes/sorcerer.png",
+   "prompt_id": "H-sorcerer-01",
+   "size": [
+    512,
+    640
+   ],
+   "note": ""
+  },
+  {
+   "file": "heroes/sorcerer_medallion.png",
+   "prompt_id": "H-sorcerer-01",
+   "size": [
+    128,
+    128
+   ],
+   "note": "circle crop of the portrait"
+  },
+  {
+   "file": "heroes/warboss.png",
+   "prompt_id": "H-warboss-01",
+   "size": [
+    512,
+    640
+   ],
+   "note": ""
+  },
+  {
+   "file": "heroes/warboss_medallion.png",
+   "prompt_id": "H-warboss-01",
+   "size": [
+    128,
+    128
+   ],
+   "note": "circle crop of the portrait"
+  },
+  {
+   "file": "heroes/weirdboy.png",
+   "prompt_id": "H-weirdboy-01",
+   "size": [
+    512,
+    640
+   ],
+   "note": ""
+  },
+  {
+   "file": "heroes/weirdboy_medallion.png",
+   "prompt_id": "H-weirdboy-01",
+   "size": [
+    128,
+    128
+   ],
+   "note": "circle crop of the portrait"
+  },
+  {
+   "file": "icons/attack.png",
+   "prompt_id": "I-STAT",
+   "size": [
+    64,
+    64
+   ],
+   "note": ""
+  },
+  {
+   "file": "icons/damage.png",
+   "prompt_id": "I-STAT",
+   "size": [
+    64,
+    64
+   ],
+   "note": ""
+  },
+  {
+   "file": "icons/defense.png",
+   "prompt_id": "I-STAT",
+   "size": [
+    64,
+    64
+   ],
+   "note": ""
+  },
+  {
+   "file": "icons/health.png",
+   "prompt_id": "I-STAT",
+   "size": [
+    64,
+    64
+   ],
+   "note": ""
+  },
+  {
+   "file": "icons/move.png",
+   "prompt_id": "I-STAT",
+   "size": [
+    64,
+    64
+   ],
+   "note": ""
+  },
+  {
+   "file": "icons/prom.png",
+   "prompt_id": "I-RES",
+   "size": [
+    64,
+    64
+   ],
+   "note": ""
+  },
+  {
+   "file": "icons/relics.png",
+   "prompt_id": "I-RES",
+   "size": [
+    64,
+    64
+   ],
+   "note": ""
+  },
+  {
+   "file": "icons/req.png",
+   "prompt_id": "I-RES",
+   "size": [
+    64,
+    64
+   ],
+   "note": ""
+  },
+  {
+   "file": "icons/speed.png",
+   "prompt_id": "I-STAT",
+   "size": [
+    64,
+    64
+   ],
+   "note": ""
+  },
+  {
+   "file": "icons/xp.png",
+   "prompt_id": "I-STAT",
+   "size": [
+    64,
+    64
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/cache.png",
+   "prompt_id": "O-CACHE",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/genestealer_lair.png",
+   "prompt_id": "O-GSLAIR",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/hab_outbreak.png",
+   "prompt_id": "O-PLAGUEPIT",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/manufactorum.png",
+   "prompt_id": "O-MANU",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/memorial.png",
+   "prompt_id": "O-MEMORIAL",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/necron_tomb.png",
+   "prompt_id": "O-TOMB",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/refinery.png",
+   "prompt_id": "O-REFINE",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/reliquary.png",
+   "prompt_id": "O-RELIQ",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/waystone.png",
+   "prompt_id": "O-WAYSTONE",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/zombie_pit.png",
+   "prompt_id": "O-PLAGUEPIT",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "screens/battle_field.jpg",
+   "prompt_id": "S-BATTLE",
+   "size": [
+    1600,
+    900
+   ],
+   "note": "field battles"
+  },
+  {
+   "file": "screens/battle_lair.jpg",
+   "prompt_id": "S-BATTLE",
+   "size": [
+    1600,
+    900
+   ],
+   "note": "lair assaults"
+  },
+  {
+   "file": "screens/battle_siege.jpg",
+   "prompt_id": "S-BATTLE",
+   "size": [
+    1600,
+    900
+   ],
+   "note": "sieges"
+  },
+  {
+   "file": "screens/faction_chaos.jpg",
+   "prompt_id": "S-BATTLE-chaos",
+   "size": [
+    1600,
+    900
+   ],
+   "note": "faction backdrop: handover, stronghold"
+  },
+  {
+   "file": "screens/faction_orks.jpg",
+   "prompt_id": "S-BATTLE-orks",
+   "size": [
+    1600,
+    900
+   ],
+   "note": "faction backdrop: handover, stronghold"
+  },
+  {
+   "file": "screens/faction_sororitas.jpg",
+   "prompt_id": "S-BATTLE-sororitas",
+   "size": [
+    1600,
+    900
+   ],
+   "note": "faction backdrop: handover, stronghold"
+  },
+  {
+   "file": "screens/faction_space_marines.jpg",
+   "prompt_id": "S-BATTLE-space_marines",
+   "size": [
+    1600,
+    900
+   ],
+   "note": "faction backdrop: handover, stronghold"
+  },
+  {
+   "file": "screens/handover.jpg",
+   "prompt_id": "S-HANDOVER",
+   "size": [
+    1600,
+    900
+   ],
+   "note": ""
+  },
+  {
+   "file": "screens/title.jpg",
+   "prompt_id": "S-TITLE",
+   "size": [
+    1600,
+    900
+   ],
+   "note": ""
+  },
+  {
+   "file": "strongholds/chaos_token.png",
+   "prompt_id": "ST-chaos",
+   "size": [
+    192,
+    192
+   ],
+   "note": ""
+  },
+  {
+   "file": "strongholds/orks_token.png",
+   "prompt_id": "ST-orks",
+   "size": [
+    192,
+    192
+   ],
+   "note": ""
+  },
+  {
+   "file": "strongholds/sororitas_token.png",
+   "prompt_id": "ST-sororitas",
+   "size": [
+    192,
+    192
+   ],
+   "note": ""
+  },
+  {
+   "file": "strongholds/space_marines_token.png",
+   "prompt_id": "ST-space_marines",
+   "size": [
+    192,
+    192
+   ],
+   "note": ""
+  },
+  {
+   "file": "terrain/ash_plains_01.png",
+   "prompt_id": "T-ASH",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/ash_plains_02.png",
+   "prompt_id": "T-ASH",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/ash_plains_03.png",
+   "prompt_id": "T-ASH",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/crags_01.png",
+   "prompt_id": "T-CRAG",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/crags_02.png",
+   "prompt_id": "T-CRAG",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/crags_03.png",
+   "prompt_id": "T-CRAG",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/hills_01.png",
+   "prompt_id": "T-HILL",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/hills_02.png",
+   "prompt_id": "T-HILL",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/hills_03.png",
+   "prompt_id": "T-HILL",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/hive_ruins_01.png",
+   "prompt_id": "T-RUIN",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/hive_ruins_02.png",
+   "prompt_id": "T-RUIN",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/hive_ruins_03.png",
+   "prompt_id": "T-RUIN",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/imperial_road_01.png",
+   "prompt_id": "T-ROAD",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/imperial_road_02.png",
+   "prompt_id": "T-ROAD",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/imperial_road_03.png",
+   "prompt_id": "T-ROAD",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/shroud.png",
+   "prompt_id": null,
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile, unexplored hexes; no painted prompt yet"
+  },
+  {
+   "file": "terrain/toxic_sludge_01.png",
+   "prompt_id": "T-SLUDGE",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/toxic_sludge_02.png",
+   "prompt_id": "T-SLUDGE",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "terrain/toxic_sludge_03.png",
+   "prompt_id": "T-SLUDGE",
+   "size": [
+    256,
+    256
+   ],
+   "note": "seamless tile"
+  },
+  {
+   "file": "units/assault_intercessors.png",
+   "prompt_id": "U-assault_intercessors",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/battle_sisters.png",
+   "prompt_id": "U-battle_sisters",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/boyz.png",
+   "prompt_id": "U-boyz",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/burna_boyz.png",
+   "prompt_id": "U-burna_boyz",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/celestian_sacresants.png",
+   "prompt_id": "U-celestian_sacresants",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/chaos_marines.png",
+   "prompt_id": "U-chaos_marines",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/chosen.png",
+   "prompt_id": "U-chosen",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/cultists.png",
+   "prompt_id": "U-cultists",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/deff_dread.png",
+   "prompt_id": "U-deff_dread",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/defiler.png",
+   "prompt_id": "U-defiler",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/dominions.png",
+   "prompt_id": "U-dominions",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/dreadnought.png",
+   "prompt_id": "U-dreadnought",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/exorcist.png",
+   "prompt_id": "U-exorcist",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/genestealers.png",
+   "prompt_id": "U-genestealers",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/gretchin.png",
+   "prompt_id": "U-gretchin",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/havocs.png",
+   "prompt_id": "U-havocs",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/helbrute.png",
+   "prompt_id": "U-helbrute",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/hellblasters.png",
+   "prompt_id": "U-hellblasters",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/intercessors.png",
+   "prompt_id": "U-intercessors",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/killa_kans.png",
+   "prompt_id": "U-killa_kans",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/land_raider.png",
+   "prompt_id": "U-land_raider",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/meganobz.png",
+   "prompt_id": "U-meganobz",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/necron_warriors.png",
+   "prompt_id": "U-necron_warriors",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/nobz.png",
+   "prompt_id": "U-nobz",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/novitiates.png",
+   "prompt_id": "U-novitiates",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/paragon_warsuits.png",
+   "prompt_id": "U-paragon_warsuits",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/plague_zombies.png",
+   "prompt_id": "U-plague_zombies",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/possessed.png",
+   "prompt_id": "U-possessed",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/raptors.png",
+   "prompt_id": "U-raptors",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/retributors.png",
+   "prompt_id": "U-retributors",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/scouts.png",
+   "prompt_id": "U-scouts",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/seraphim.png",
+   "prompt_id": "U-seraphim",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/stormboyz.png",
+   "prompt_id": "U-stormboyz",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/tactical_marines.png",
+   "prompt_id": "U-tactical_marines",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/terminators.png",
+   "prompt_id": "U-terminators",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  }
+ ]
+}
