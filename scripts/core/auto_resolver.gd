@@ -111,6 +111,11 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 		winner = "attacker" if _hp_fraction(sides["attacker"]) > _hp_fraction(sides["defender"]) else "defender"
 		_wipe(sides[_other(winner)])
 	log.append("%s wins after %d rounds." % [winner.capitalize(), rounds])
+	# Mark the final blow so the presentation can slow it down.
+	for i in range(events.size() - 1, -1, -1):
+		if events[i]["t"] in ["hit", "back", "psy"]:
+			events[i]["last"] = true
+			break
 	events.append({"t": "end", "winner": winner})
 
 	return {

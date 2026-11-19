@@ -573,6 +573,7 @@ func _field_battle(attacker: Dictionary, defender: Dictionary, preview := false)
 	var b := _battle_base("field", attacker, preview)
 	b["defender_hero_id"] = defender["id"]
 	b["target_pos"] = defender["pos"]
+	b["title"] = "%s against %s" % [attacker["name"], defender["name"]]
 	b["defender"] = {"player": defender["owner"], "hero": defender.duplicate(true), "stacks": defender["army"].duplicate(true), "defense_bonus": 0}
 	return b
 
@@ -593,6 +594,7 @@ func _siege_battle(attacker: Dictionary, town: Dictionary, preview := false) -> 
 		walls += int(GameData.building(bld).get("siege_defense", 0))
 	b["town_id"] = town["id"]
 	b["target_pos"] = town["pos"]
+	b["title"] = "Siege of the %s" % town["name"]
 	b["defender"] = {"player": town["owner"], "hero": defender.duplicate(true) if defender != null else null, "stacks": stacks, "defense_bonus": walls}
 	return b
 
@@ -601,6 +603,8 @@ func _lair_battle(attacker: Dictionary, obj: Dictionary, preview := false) -> Di
 	var b := _battle_base("lair", attacker, preview)
 	b["object_id"] = obj["id"]
 	b["target_pos"] = obj["pos"]
+	b["lair_type"] = obj["type"]
+	b["title"] = "Assault on the %s" % GameData.object_def(obj["type"])["name"]
 	b["defender"] = {"player": -1, "hero": null, "stacks": obj["guards"].duplicate(true), "defense_bonus": 0}
 	return b
 

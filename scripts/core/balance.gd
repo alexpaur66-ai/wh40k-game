@@ -140,7 +140,7 @@ const SKIRMISH_STAGES := [
 ## Each side carries a "name" for the report, since there is no game to look it up in.
 static func skirmish(sides: Array, stage: int, seed: int) -> Dictionary:
 	var st: Dictionary = SKIRMISH_STAGES[clampi(stage, 0, SKIRMISH_STAGES.size() - 1)]
-	var battle := {"context": "field", "seed": seed, "skirmish": true}
+	var battle := {"context": "field", "seed": seed, "skirmish": true, "title": String(st["name"])}
 	for i in 2:
 		var s: Dictionary = sides[i]
 		var hero := typical_hero(String(s["hero_class"]), int(st["level"]))

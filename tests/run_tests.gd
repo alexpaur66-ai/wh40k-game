@@ -395,6 +395,9 @@ func test_battle_preview_and_events() -> void:
 				for k in e["left"]:
 					counts[e["side"]][k] = int(e["left"][k])
 	check(rounds == r["rounds"] and r["events"][-1]["t"] == "end", "events cover every round and end")
+	check(pv["title"] == "Assault on the Infested Hab-Block" and pv["lair_type"] == "hab_outbreak", "lair battle carries a title and lair type for the scene")
+	var lasts: Array = r["events"].filter(func(e): return e.get("last", false))
+	check(lasts.size() == 1 and lasts[0]["t"] in ["hit", "back", "psy"], "exactly one blow is marked last")
 	for side in ["attacker", "defender"]:
 		for i in r[side]["stacks"].size():
 			check(counts[side][i] == int(r[side]["stacks"][i]["count"]), "%s stack %d count matches after replay" % [side, i])
