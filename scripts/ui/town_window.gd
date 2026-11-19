@@ -161,30 +161,31 @@ func _army_column(heading: String, army: Array, is_garrison: bool, can_move: boo
 	return v
 
 
-func _done(err: String) -> void:
+func _done(err: String, ok_sfx := "") -> void:
+	Audio.sfx("ui_deny" if err != "" else ok_sfx)
 	_status.text = err
 	changed.emit()
 	refresh()
 
 
 func _on_build(bid: String) -> void:
-	_done(gs.build(town, bid))
+	_done(gs.build(town, bid), "build")
 
 
 func _on_recruit(uid: String) -> void:
-	_done(gs.recruit(town, uid, int(_counts[uid].value)))
+	_done(gs.recruit(town, uid, int(_counts[uid].value)), "recruit")
 
 
 func _on_transfer(from_garrison: bool, index: int) -> void:
 	var hero = gs.hero_at(town["pos"])
 	if hero == null:
 		return
-	_done(gs.transfer_stack(town, hero, from_garrison, index))
+	_done(gs.transfer_stack(town, hero, from_garrison, index), "transfer")
 
 
 func _on_hire(cid: String) -> void:
-	_done(gs.hire_hero(town, cid))
+	_done(gs.hire_hero(town, cid), "hire")
 
 
 func _on_revive(hero_id: int) -> void:
-	_done(gs.revive_hero(town, gs.hero_by_id(hero_id)))
+	_done(gs.revive_hero(town, gs.hero_by_id(hero_id)), "revive")
