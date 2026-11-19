@@ -68,13 +68,13 @@ UNITS = {
     "celestian_sacresants": ("sororitas", "squad3", dict(SOR, weapon="hammer", arm_pose="raise", pauldron=9, halo=True)),
     "paragon_warsuits": ("sororitas", "walker", {"style": "dread"}),
     # Space Marines
-    "scouts": ("space_marines", "squad3", dict(torso_w=12, hip_w=10, leg_w=7, arm_w=6, head="bare", head_r=6.5, hood=True, hood_part=P_CLOTH, torso_part=P_CLOTH, leg_part=P_CLOTH, cloak=True, weapon="lasgun", seals=False)),
-    "tactical_marines": ("space_marines", "squad", dict(SM, weapon="bolter", pack="back")),
-    "terminators": ("space_marines", "squad3", dict(SM, torso_w=20, hip_w=14, leg_w=11, arm_w=10, pauldron=14, weapon="heavy", head_r=6, collar=True)),
+    "scouts": ("space_marines", "squad3", dict(torso_w=12, hip_w=10, leg_w=7, arm_w=6, pauldron=6, head="bare", head_r=6.5, hood=True, hood_part=P_METAL, cloak=True, cloak_part=P_METAL, weapon="lasgun", weapon_scale=1.3, seals=False)),
+    "tactical_marines": ("space_marines", "squad", dict(SM, weapon="bolter", pack="back", front=dict(banner=True, weapon="heavy", weapon_scale=1.3))),
+    "terminators": ("space_marines", "duo", dict(SM, torso_w=26, hip_w=17, leg_w=13, arm_w=13, pauldron=19, hunch=0.5, weapon="bolter", weapon2="fist", weapon2_scale=2.2, arm_pose="raise", head_r=5.5, collar=True)),
     "dreadnought": ("space_marines", "walker", {"style": "dread"}),
     "intercessors": ("space_marines", "squad", dict(SM, weapon="bolter", pack="back", lean=0.2)),
     "assault_intercessors": ("space_marines", "squad3", dict(SM, weapon="chainsword", weapon2="pistol", arm_pose="raise", pack="back", lean=0.4)),
-    "hellblasters": ("space_marines", "squad3", dict(SM, weapon="plasma", pack="back")),
+    "hellblasters": ("space_marines", "squad3", dict(SM, weapon="plasma", weapon_scale=1.45, pack="back")),
     "land_raider": ("space_marines", "tank", {"style": "land_raider"}),
     # Orks
     "gretchin": ("orks", "mob", dict(ORK, torso_w=10, hip_w=7, leg_w=5, arm_w=5, head="gretchin", head_r=7, hunch=0.4, tusks=False, torso_part=P_CLOTH, weapon="pistol", belt=False)),
@@ -91,8 +91,8 @@ UNITS = {
     "possessed": ("chaos", "squad3", dict(CSM, arm_pose="reach", weapon="bone_claws", tentacles=3, extra_arms=1, lean=0.5, horns=True, arm_part=P_SKIN)),
     "helbrute": ("chaos", "walker", {"style": "helbrute"}),
     "raptors": ("chaos", "air", dict(CSM, weapon="chainsword", weapon2="pistol", arm_pose="raise", pack="jump")),
-    "havocs": ("chaos", "squad3", dict(CSM, weapon="heavy", pack="reactor")),
-    "chosen": ("chaos", "squad3", dict(CSM, weapon="daemon_sword", arm_pose="raise", weapon2="pistol", cloak=True, trophies=True)),
+    "havocs": ("chaos", "squad3", dict(CSM, weapon="heavy", pack="reactor", front=dict(weapon_scale=1.9, lean=-0.1))),
+    "chosen": ("chaos", "squad3", dict(CSM, weapon="bolter", horn_scale=1.9, cloak=True, front=dict(weapon="daemon_sword", weapon_scale=1.4, arm_pose="raise", weapon2="pistol", trophies=True))),
     "defiler": ("chaos", "defiler", {}),
     # Neutral
     "plague_zombies": ("zombie", "mob", dict(torso_w=10, hip_w=8, leg_w=6, arm_w=5, head="zombie", head_r=6.5, hunch=0.7, torso_part=P_CLOTH, arm_part=P_SKIN, leg_part=P_CLOTH, arm_pose="reach", weapon="none", seals=False, belt=False, lean=0.3)),
@@ -138,6 +138,8 @@ def layout(group, W, Hh):
         return [(0.22, 0.74, 0.46, 0.45), (0.80, 0.76, 0.48, 0.42), (0.52, 0.98, 0.70, 0.0)]
     if group == "air":
         return [(0.26, 0.62, 0.42, 0.45), (0.60, 0.92, 0.66, 0.0)]
+    if group == "duo":
+        return [(0.24, 0.78, 0.52, 0.4), (0.56, 0.99, 0.70, 0.0)]
     if group in ("walker", "defiler"):
         return [(0.50, 0.95, 0.70, 0.0)]
     if group == "tank":
@@ -200,7 +202,9 @@ def make_unit(uid):
     smoke_col = A.hexc(A.FACTION_SKY[pal][0]) * 2.0
     rig = {"walker": "walker", "tank": "tank", "defiler": "defiler"}.get(group, "h")
     for (fx, fy, fh, depth) in layout(group, W, Hh):
-        p = dict(params)
+        p = {k: v for k, v in params.items() if k != "front"}
+        if depth == 0.0 and "front" in params:
+            p.update(params["front"])
         if rig == "h":
             p["stance"] = rng.uniform(0.7, 1.2)
             p["aim"] = p.get("aim", -0.1) + rng.uniform(-0.1, 0.06)
