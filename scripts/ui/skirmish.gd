@@ -32,7 +32,7 @@ func _ready() -> void:
 	var panel := UIKit.panel()
 	center.add_child(panel)
 	var v := UIKit.vbox(14)
-	v.custom_minimum_size = Vector2(820, 0)
+	v.custom_minimum_size = Vector2(900, 0)
 	panel.add_child(v)
 	v.add_child(UIKit.title("Skirmish", 34))
 	v.add_child(UIKit.label("A staged battle between any two factions. Nothing is saved.", 17, UIKit.DIM))
@@ -46,16 +46,31 @@ func _ready() -> void:
 		fac.selected = [1, 2][i] if _factions.size() > 2 else i % _factions.size()
 		row.add_child(fac)
 		var cls := OptionButton.new()
-		cls.custom_minimum_size = Vector2(220, 0)
+		cls.custom_minimum_size = Vector2(200, 0)
 		row.add_child(cls)
+		var sub := OptionButton.new()
+		sub.custom_minimum_size = Vector2(240, 0)
+		row.add_child(sub)
+		var bonus := UIKit.label("", 16, UIKit.DIM)
+		var show_bonus := func():
+			var fid: String = _factions[fac.selected]
+			var sd := GameData.subfaction(fid, GameData.subfaction_ids(fid)[sub.selected])
+			bonus.text = "%s: %s" % [sd["bonus"], sd["text"]]
 		var fill := func():
+			var fid: String = _factions[fac.selected]
 			cls.clear()
-			for c in GameData.factions[_factions[fac.selected]]["hero_classes"]:
+			for c in GameData.factions[fid]["hero_classes"]:
 				cls.add_item(GameData.hero_classes[c]["name"])
+			sub.clear()
+			for sid in GameData.subfaction_ids(fid):
+				sub.add_item(GameData.subfaction(fid, sid)["name"])
+			show_bonus.call()
 		fill.call()
 		fac.item_selected.connect(func(_i): fill.call())
+		sub.item_selected.connect(func(_i): show_bonus.call())
 		v.add_child(row)
-		_pickers.append({"faction": fac, "class": cls})
+		v.add_child(bonus)
+		_pickers.append({"faction": fac, "class": cls, "subfaction": sub})
 	v.add_child(HSeparator.new())
 	v.add_child(UIKit.label("Choose the scale of the battle:", 17))
 	var stages := UIKit.hbox(12)
@@ -83,7 +98,7 @@ func sides() -> Array:
 			"name": GameData.factions[fid]["name"],
 			"faction": fid,
 			"hero_class": GameData.factions[fid]["hero_classes"][_pickers[i]["class"].selected],
-			"subfaction": GameData.subfaction_ids(fid)[0],
+			"subfaction": GameData.subfaction_ids(fid)[_pickers[i]["subfaction"].selected],
 		})
 	return out
 

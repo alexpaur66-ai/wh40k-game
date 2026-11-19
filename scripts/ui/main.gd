@@ -384,8 +384,7 @@ func show_handover(new_week: bool) -> void:
 		var opts := ["Continue"] if replays.is_empty() else ["Watch the battle" if replays.size() == 1 else "Watch the battles", "Continue"]
 		if await dialog("While you were away", "\n\n".join(news), opts, 620) == 0 and not replays.is_empty():
 			for rp in replays:
-				await _present_battle(rp["battle"], rp["result"])
-				await _battle_report(rp)
+				await _present_battle(rp["battle"], rp["result"])  # ends on its own casualty summary
 	await _resolve_pending_level_ups()
 
 

@@ -134,11 +134,9 @@ func _run() -> void:
 	await _frames(10)
 	await _shot_as("player2_replay")
 	await _until(func(): return _has_button("Continue  [Space]"), 3000)
+	await _shot_as("player2_replay_summary")
 	_check(_press("Continue  [Space]"), "replay ends in its summary")
-	await _until(func(): return _has_button("Show battle log"), 300)
-	await _shot_as("player2_replay_report")
-	_check(_press("Continue"), "dismiss the replay report")
-	await _frames(3)
+	await _frames(5)
 	_check(main.modal_count == 0, "no dialog left after the replay")
 	await _shot_as("player2")
 

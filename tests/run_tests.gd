@@ -423,6 +423,10 @@ func test_threat_at_and_defender_replay() -> void:
 	var next_to: Array = Hex.neighbors(spot).filter(func(c): return gs.move_cost(c) > 0 and not gs._is_stop(c))
 	b["pos"] = next_to[0]
 	check(gs.threat_at(a, b["pos"])["context"] == "field", "an enemy hero next door is a field threat")
+	var far: Vector2i = b["pos"]
+	b["pos"] = gs.towns_of(1)[0]["pos"] + Vector2i(1, 0)
+	check(not gs.visible_cells(0).has(b["pos"]) and gs.threat_at(a, b["pos"]).is_empty(), "a hidden enemy hero gets no threat rating")
+	b["pos"] = far
 	a["move_left"] = 10
 	var res := gs.move_hero(a, [b["pos"]])
 	check(res["battle"] != null and res["battle"]["context"] == "field", "stepping on the enemy hero starts a field battle")
