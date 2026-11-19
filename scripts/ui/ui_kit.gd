@@ -10,13 +10,40 @@ const PANEL_BG := Color(0.09, 0.08, 0.07, 0.96)
 const PANEL_EDGE := Color("#6b5530")
 
 static var _theme: Theme
+static var _display: Font
+static var _body: Font
+
+
+## Cinzel (SIL Open Font License, assets/fonts) for titles and banners.
+static func display_font() -> Font:
+	if _display == null:
+		_display = _load_font("res://assets/fonts/Cinzel-Variable.ttf", 700)
+	return _display
+
+
+## EB Garamond (SIL Open Font License, assets/fonts) for body text.
+static func body_font() -> Font:
+	if _body == null:
+		_body = _load_font("res://assets/fonts/EBGaramond-Variable.ttf", 500)
+	return _body
+
+
+static func _load_font(path: String, weight: int) -> Font:
+	if not ResourceLoader.exists(path):
+		return ThemeDB.fallback_font
+	var base: Font = load(path)
+	var v := FontVariation.new()
+	v.base_font = base
+	v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
+	return v
 
 
 static func theme() -> Theme:
 	if _theme != null:
 		return _theme
 	var t := Theme.new()
-	t.default_font_size = 16
+	t.default_font = body_font()
+	t.default_font_size = 17
 	var panel := _box(PANEL_BG, PANEL_EDGE, 2, 6)
 	panel.content_margin_left = 12
 	panel.content_margin_right = 12
@@ -66,15 +93,53 @@ static func label(text: String, size := 16, color := PARCHMENT) -> Label:
 
 
 static func title(text: String, size := 24) -> Label:
-	return label(text, size, GOLD)
+	var l := label(text, size, GOLD)
+	l.add_theme_font_override("font", display_font())
+	return l
 
 
 static func button(text: String, on_press: Callable, tooltip := "") -> Button:
 	var b := Button.new()
 	b.text = text
 	b.tooltip_text = tooltip
+	b.pressed.connect(func(): Audio.sfx("ui_click", -4.0))
 	b.pressed.connect(on_press)
 	return b
+
+
+## A framed picture with a caption in the corner (a count or a level), for army lists.
+## Falls back to a dark plate with the first letters of the name when there is no art.
+static func portrait_card(tex: Texture2D, caption: String, tooltip: String, size: Vector2, hero := false) -> Control:
+	var p := PanelContainer.new()
+	var sb := _box(Color(0.06, 0.05, 0.04), GOLD if hero else PANEL_EDGE, 2, 3)
+	sb.set_content_margin_all(2)
+	p.add_theme_stylebox_override("panel", sb)
+	p.custom_minimum_size = size
+	p.tooltip_text = tooltip
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	var holder := Control.new()
+	holder.custom_minimum_size = size - Vector2(4, 4)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(holder)
+	if tex != null:
+		var r := Art.rect(tex, size - Vector2(4, 4))
+		r.size = size - Vector2(4, 4)
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(r)
+	else:
+		var l := label(tooltip.substr(0, 2), 22, DIM)
+		l.position = Vector2(8, 8)
+		holder.add_child(l)
+	var c := label(caption, 15 if caption.length() < 8 else 12, Color.WHITE)
+	c.add_theme_constant_override("outline_size", 5)
+	c.add_theme_color_override("font_outline_color", Color.BLACK)
+	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	c.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	c.position = Vector2(0, 0)
+	c.size = size - Vector2(8, 6)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(c)
+	return p
 
 
 static func rich(bbcode: String, min_height := 0) -> RichTextLabel:

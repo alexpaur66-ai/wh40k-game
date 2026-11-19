@@ -140,6 +140,54 @@
    ]
   },
   {
+   "type": "hab_outbreak",
+   "pos": [
+    6,
+    2
+   ],
+   "guards": [
+    [
+     "plague_zombies",
+     8
+    ],
+    [
+     "plague_zombies",
+     8
+    ],
+    [
+     "plague_zombies",
+     8
+    ]
+   ],
+   "loot": {
+    "req": 1000
+   }
+  },
+  {
+   "type": "hab_outbreak",
+   "pos": [
+    21,
+    17
+   ],
+   "guards": [
+    [
+     "plague_zombies",
+     8
+    ],
+    [
+     "plague_zombies",
+     8
+    ],
+    [
+     "plague_zombies",
+     8
+    ]
+   ],
+   "loot": {
+    "req": 1000
+   }
+  },
+  {
    "type": "zombie_pit",
    "pos": [
     10,

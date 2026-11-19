@@ -24,6 +24,8 @@ func _initialize() -> void:
 		"test_faith_and_psychic_effects",
 		"test_field_battle_applies_result",
 		"test_lair_clear_and_loot",
+		"test_first_fight_in_sight",
+		"test_battle_preview_and_events",
 		"test_siege_capture_wins_game",
 		"test_capture_empty_town",
 		"test_fallen_commander_still_wins",
@@ -335,6 +337,65 @@ func test_lair_clear_and_loot() -> void:
 	check(lair["cleared"], "lair cleared")
 	check(a["pos"] == lair["pos"], "hero moved into lair")
 	check(gs.current_player()["res"]["req"] == req_before + int(lair["loot"]["req"]), "loot paid")
+
+
+## Saša could not find a fight in the first play-test: every player must see a lair
+## from the start that each starting army beats easily.
+func test_first_fight_in_sight() -> void:
+	for f in GameData.faction_ids():
+		for cls in GameData.factions[f]["hero_classes"]:
+			var gs := GameState.new_game("ember_reach", [{"name": "A", "faction": f, "hero_class": cls}, {"name": "B", "faction": f, "hero_class": cls}], 77)
+			for pi in 2:
+				var h: Dictionary = gs.heroes_of(pi)[0]
+				var seen := gs.visible_cells(pi)
+				var best := -1.0
+				for o in gs.data["objects"]:
+					if GameData.object_def(o["type"])["kind"] != "lair" or not seen.has(o["pos"]):
+						continue
+					var p := gs.find_path(h, o["pos"])
+					if p.is_empty() or int(p["costs"][-1]) > int(h["move_left"]):
+						continue
+					best = maxf(best, float(GameState.battle_forecast(gs.battle_preview(h, o["pos"]), 15)["safe"]))
+				check(best >= 0.95, "%s %s (player %d) sees and can reach an easy lair on day 1 (odds %.2f)" % [f, cls, pi, best])
+
+
+func test_battle_preview_and_events() -> void:
+	var gs := new_game()
+	var a: Dictionary = gs.heroes_of(0)[0]
+	var lair = gs.data["objects"].filter(func(o): return o["type"] == "hab_outbreak")[0]
+	var battles_before: int = gs.data["battles"]
+	var pv := gs.battle_preview(a, lair["pos"])
+	check(pv["context"] == "lair" and gs.data["battles"] == battles_before, "preview builds a lair battle without counting it")
+	check(gs.battle_preview(a, a["pos"] + Vector2i(0, 1)).is_empty() or gs.object_at(a["pos"] + Vector2i(0, 1)) != null, "plain ground starts no battle")
+	check(GameState.threat_word(1.0) == "Easy" and GameState.threat_word(0.0) == "Deadly", "threat words")
+	var fc := GameState.battle_forecast(pv)
+	check(fc["safe"] >= 0.95 and fc["losses"] < 0.2, "the first lair is easy and costs few troops (%s)" % fc)
+	var gs_lair = gs.data["objects"].filter(func(o): return o["type"] == "genestealer_lair")[0]
+	a["army"] = [{"unit": "scouts", "count": 2}]
+	var hard := GameState.battle_forecast(gs.battle_preview(a, gs_lair["pos"]))
+	check(hard["safe"] < 0.1 and GameState.threat_word(hard["safe"]) == "Deadly", "a tiny army against genestealers is rated deadly")
+	# Structured events replay to exactly the result counts.
+	var r := AutoResolver.new().resolve_now(pv)
+	var counts := {"attacker": {}, "defender": {}}
+	for side in ["attacker", "defender"]:
+		if pv[side]["hero"] != null:
+			counts[side][-1] = 1
+		for i in pv[side]["stacks"].size():
+			counts[side][i] = int(pv[side]["stacks"][i]["count"])
+	var rounds := 0
+	for e in r["events"]:
+		match e["t"]:
+			"round":
+				rounds += 1
+			"hit", "back", "psy":
+				counts[e["to_side"]][e["to"]] = int(e["left"])
+			"heal":
+				for k in e["left"]:
+					counts[e["side"]][k] = int(e["left"][k])
+	check(rounds == r["rounds"] and r["events"][-1]["t"] == "end", "events cover every round and end")
+	for side in ["attacker", "defender"]:
+		for i in r[side]["stacks"].size():
+			check(counts[side][i] == int(r[side]["stacks"][i]["count"]), "%s stack %d count matches after replay" % [side, i])
 
 
 func test_siege_capture_wins_game() -> void:

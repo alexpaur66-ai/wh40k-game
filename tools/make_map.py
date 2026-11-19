@@ -79,6 +79,8 @@ objects = [
     {"type": "cache", "pos": [11, 5], "loot": {"prom": 4}},
     {"type": "memorial", "pos": [4, 9]},
     {"type": "waystone", "pos": [12, 1]},
+    # A weak lair in sight of each stronghold, so a first battle is on offer on day 1.
+    {"type": "hab_outbreak", "pos": [6, 2], "guards": [["plague_zombies", 8], ["plague_zombies", 8], ["plague_zombies", 8]], "loot": {"req": 1000}},
     {"type": "zombie_pit", "pos": [10, 8], "guards": [["plague_zombies", 35]], "loot": {"req": 2000}},
     {"type": "genestealer_lair", "pos": [3, 15], "guards": [["genestealers", 12]], "loot": {"prom": 6, "relics": 1}},
     {"type": "reliquary", "pos": [2, 17]},

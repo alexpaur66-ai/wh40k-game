@@ -28,6 +28,8 @@ var town_window: TownWindow
 
 var busy := false
 var modal_count := 0
+## Battle playback speed multiplier; tests raise it so battles flash by.
+var battle_time_scale := 1.0
 
 
 func _ready() -> void:
@@ -59,8 +61,14 @@ func _fit_window_to_screen() -> void:
 
 # --- Setup screen ------------------------------------------------------------
 
+func _play_map_music() -> void:
+	if gs != null and not gs.is_game_over():
+		Audio.music("map_" + String(gs.current_player()["faction"]))
+
+
 func show_setup() -> void:
 	_teardown_game()
+	Audio.music("title")
 	setup_root = Control.new()
 	setup_root.theme = UIKit.theme()
 	setup_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -352,8 +360,11 @@ func show_handover(new_week: bool) -> void:
 	var text := "[center][font_size=20]Day %d · Week %d[/font_size]\n\n[font_size=34][color=%s]%s[/color][/font_size]\n%s\n\n%s[/center]" % [
 		gs.data["day"], gs.week(), col, p["name"], GameData.factions[p["faction"]]["name"],
 		"[color=#d4a64a]A new week: fresh recruits have mustered.[/color]" if new_week else "Other players, look away."]
+	Audio.stop_music()
+	Audio.sting("new_week" if new_week else "handover")
 	await dialog("", text, ["Begin turn"], 620, true)
 	map_view.viewer = gs.current_index()
+	_play_map_music()
 	map_view.visible = true
 	hud.visible = true
 	var heroes := gs.heroes_of(gs.current_index())
@@ -560,6 +571,10 @@ func _move_selected(path: Array) -> void:
 	map_view.reach = {}
 	for step in path:
 		var before: Vector2i = h["pos"]
+		if gs.move_cost(step) <= h["move_left"]:
+			var pv := gs.battle_preview(h, step)
+			if not pv.is_empty() and not await _confirm_battle(h, pv):
+				break
 		var res := gs.move_hero(h, [step])
 		map_view.queue_redraw()
 		refresh_hud()
@@ -571,6 +586,7 @@ func _move_selected(path: Array) -> void:
 			break
 		if h["pos"] == before:
 			break
+		Audio.sfx("march", -8.0)
 		await get_tree().create_timer(STEP_DELAY).timeout
 	busy = false
 	if gs == null or gs.is_game_over():
@@ -598,9 +614,79 @@ func _run_battle(battle: Dictionary) -> void:
 	resolver.start(battle)
 	while holder.is_empty():
 		await get_tree().process_frame
+	await _present_battle(battle, holder[0])
 	var events := gs.finish_battle(battle, holder[0])
 	refresh_hud()
 	await show_events(events)
+
+
+## Full-screen animated replay of a resolved battle, from the current player's side.
+func _present_battle(battle: Dictionary, result: Dictionary) -> void:
+	if not result.has("events"):
+		return
+	modal_count += 1
+	var scene := BattleScene.new()
+	overlay.add_child(scene)
+	var viewer := "attacker" if int(battle["attacker"]["player"]) == gs.current_index() else "defender"
+	scene.setup(battle, result, viewer)
+	scene.time_scale = battle_time_scale
+	await scene.play()
+	scene.queue_free()
+	modal_count -= 1
+	_play_map_music()
+
+
+## "Attack or withdraw?" before a hero steps into a battle. Shows both armies and a
+## threat rating from a few simulated battles. Returns true to attack.
+func _confirm_battle(h: Dictionary, battle: Dictionary) -> bool:
+	var fc := GameState.battle_forecast(battle)
+	var odds: float = fc["safe"]
+	var word := GameState.threat_word(odds)
+	var col := UIKit.GOOD if odds >= 0.7 else (UIKit.GOLD if odds >= 0.4 else UIKit.BAD)
+	var notes: Array = []
+	if fc["win"] > 0.0:
+		notes.append("Expected losses: about %d%% of your troops." % int(round(fc["losses"] * 100.0)))
+	if fc["hero_falls"] >= 0.3:
+		notes.append("[color=#d65a4a]%s will likely fall.[/color]" % h["name"])
+	var where: String = {"lair": "Assault the lair", "siege": "Storm the stronghold", "field": "Battle in the field"}[battle["context"]]
+	var row := UIKit.hbox(24)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(_army_column("Your army", battle["attacker"], true))
+	var vs := UIKit.title("VS", 40)
+	vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(vs)
+	row.add_child(_army_column("Enemy", battle["defender"], false))
+	Audio.sfx("battle_horn")
+	var text := "[center][font_size=24]Threat: [b][color=%s]%s[/color][/b][/font_size]\n%s\n[color=#9a917f]The battle is fought out automatically. Withdraw to keep your movement.[/color][/center]" % [UIKit.hex_color(col), word, "  ".join(notes)]
+	var pick := await dialog(where + "?", text, ["Attack!", "Withdraw"], 760, false, 0, row)
+	return pick == 0
+
+
+func _army_column(title: String, side: Dictionary, exact: bool) -> Control:
+	var v := UIKit.vbox(6)
+	v.custom_minimum_size = Vector2(320, 0)
+	var who := title
+	if int(side["player"]) >= 0 and not exact:
+		who = gs.player(int(side["player"]))["name"]
+	elif int(side["player"]) < 0:
+		who = "Neutral guards"
+	var t := UIKit.title(who, 20)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	if side["hero"] != null:
+		grid.add_child(UIKit.portrait_card(Art.hero(side["hero"]["class_id"]), "L%d" % int(side["hero"]["level"]), String(side["hero"]["name"]), Vector2(74, 92), true))
+	for st in side["stacks"]:
+		var u := GameData.unit(st["unit"])
+		var n: String = str(st["count"]) if exact else UIKit.size_word(int(st["count"]))
+		grid.add_child(UIKit.portrait_card(Art.unit(st["unit"]), n, "%s: %s" % [u["name"], n], Vector2(74, 92), false))
+	v.add_child(grid)
+	if int(side.get("defense_bonus", 0)) > 0:
+		v.add_child(UIKit.label("Walls: +%d defence" % int(side["defense_bonus"]), 14, UIKit.DIM))
+	return v
 
 
 func show_events(events: Array) -> void:
@@ -663,6 +749,7 @@ func _resolve_level_ups(h: Dictionary) -> void:
 			if not tt.is_empty() and tt["id"] != HeroStats.title(h).get("id", ""):
 				body += "[color=#8fc26a]Earns the title %s: %s.[/color]\n" % [tt["name"], tt["bonus"]]
 			body += "\n"
+		Audio.sting("level_up")
 		var pick := await dialog("Level up!", body, options, 620)
 		var old_title: String = HeroStats.title(h).get("id", "")
 		gs.choose_skill(h, pick)
@@ -674,6 +761,8 @@ func _resolve_level_ups(h: Dictionary) -> void:
 
 func _game_over(winner: int) -> void:
 	var p := gs.player(winner)
+	Audio.stop_music()
+	Audio.sting("victory")
 	await dialog("Victory", "[center][font_size=28]%s[/font_size]\nleading the %s, has conquered the %s.\n\nDay %d.[/center]" % [p["name"], GameData.factions[p["faction"]]["name"], gs.data["map_name"], gs.data["day"]], ["Main menu"], 600, true)
 	gs = null
 	show_setup()
@@ -763,7 +852,7 @@ func _on_main_menu() -> void:
 # --- Dialogs -----------------------------------------------------------------
 
 ## Shows a modal message and returns the index of the button pressed.
-func dialog(title: String, bbcode: String, options: Array, width := 560, opaque := false, scroll_height := 0) -> int:
+func dialog(title: String, bbcode: String, options: Array, width := 560, opaque := false, scroll_height := 0, extra: Control = null) -> int:
 	modal_count += 1
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -780,6 +869,8 @@ func dialog(title: String, bbcode: String, options: Array, width := 560, opaque 
 	panel.add_child(v)
 	if title != "":
 		v.add_child(UIKit.title(title, 24))
+	if extra != null:
+		v.add_child(extra)
 	v.add_child(UIKit.rich(bbcode, scroll_height))
 	var row := UIKit.hbox(10)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER

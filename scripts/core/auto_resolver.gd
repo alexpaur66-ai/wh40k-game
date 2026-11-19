@@ -27,6 +27,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(battle.get("seed", 1))
 	var log: Array = []
+	var events: Array = []  # structured copy of the log for the battle presentation
 	var sides := {
 		"attacker": _build_side(battle["attacker"], "attacker"),
 		"defender": _build_side(battle["defender"], "defender"),
@@ -36,6 +37,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 	while rounds < MAX_ROUNDS and _alive(sides["attacker"]) and _alive(sides["defender"]):
 		rounds += 1
 		log.append("— Round %d —" % rounds)
+		events.append({"t": "round", "n": rounds})
 		for side_key in ["attacker", "defender"]:
 			var foe_key := _other(side_key)
 			for c in sides[side_key]:
@@ -43,6 +45,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 					var target: Dictionary = _pick_target(sides[foe_key], rng)
 					var slain := _apply_damage(target, c["psy"])
 					log.append("%s unleashes the warp on %s: %d damage%s." % [c["name"], target["name"], c["psy"], _slain_text(slain, target)])
+					events.append(_event("psy", c, target, c["psy"], slain))
 
 		var order: Array = []
 		for side_key in ["attacker", "defender"]:
@@ -66,9 +69,15 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 			var label := _label(c)
 			var slain := _apply_damage(target, dmg)
 			log.append("%s hit %s for %d%s." % [label, target["name"], dmg, _slain_text(slain, target)])
+			var hit := _event("hit", c, target, dmg, slain)
+			hit["ranged"] = c["ranged"]
+			events.append(hit)
 			if back > 0:
 				var lost := _apply_damage(c, back)
 				log.append("  %s strike back for %d%s." % [target["name"], back, _slain_text(lost, c)])
+				var ev := _event("back", target, c, back, lost)
+				ev["ranged"] = target["ranged"]
+				events.append(ev)
 
 		for side_key in ["attacker", "defender"]:
 			var heal: int = battle[side_key].get("_heal_pct", 0)
@@ -87,6 +96,10 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 				healed += amount
 			if healed > 0:
 				log.append("Acts of Faith restore %d health to the %s." % [healed, side_key])
+				var left := {}
+				for c in sides[side_key]:
+					left[c["index"]] = c["count"] if c["total_hp"] > 0 else 0
+				events.append({"t": "heal", "side": side_key, "amount": healed, "left": left})
 
 	var attacker_alive := _alive(sides["attacker"])
 	var defender_alive := _alive(sides["defender"])
@@ -98,6 +111,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 		winner = "attacker" if _hp_fraction(sides["attacker"]) > _hp_fraction(sides["defender"]) else "defender"
 		_wipe(sides[_other(winner)])
 	log.append("%s wins after %d rounds." % [winner.capitalize(), rounds])
+	events.append({"t": "end", "winner": winner})
 
 	return {
 		"winner": winner,
@@ -105,6 +119,17 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 		"attacker": _side_result(sides["attacker"], sides["defender"]),
 		"defender": _side_result(sides["defender"], sides["attacker"]),
 		"log": log,
+		"events": events,
+	}
+
+
+## One structured battle event. Combatants are named by side and slot: slot -1 is the
+## hero, 0.. are stacks in input order. "left" is the target's count after the blow.
+func _event(kind: String, from: Dictionary, to: Dictionary, dmg: int, slain: int) -> Dictionary:
+	return {
+		"t": kind, "side": from["side"], "from": from["index"], "to_side": to["side"], "to": to["index"],
+		"dmg": dmg, "slain": slain, "left": to["count"] if to["total_hp"] > 0 else 0,
+		"hp": to["total_hp"], "hp_max": to["start_hp"],
 	}
 
 

@@ -469,26 +469,95 @@ func _visit(hero: Dictionary, obj: Dictionary) -> Array:
 
 # --- Battles -----------------------------------------------------------------
 
-func _battle_base(context: String, attacker: Dictionary) -> Dictionary:
-	data["battles"] += 1
+## The battle `hero` would start by stepping onto `cell`, without starting it, or an
+## empty Dictionary if that step starts no battle. Mirrors the checks in move_hero.
+## Used by the UI for the "attack or withdraw" preview.
+func battle_preview(hero: Dictionary, cell: Vector2i) -> Dictionary:
+	if not in_bounds(cell) or move_cost(cell) < 0:
+		return {}
+	var other = hero_at(cell)
+	var town = town_at(cell)
+	var obj = object_at(cell)
+	if other != null:
+		if other["owner"] == hero["owner"]:
+			return {}
+		if town != null and town["owner"] == other["owner"]:
+			return _siege_battle(hero, town, true)
+		return _field_battle(hero, other, true)
+	if town != null and town["owner"] != hero["owner"]:
+		return _siege_battle(hero, town, true) if _army_size(town["garrison"]) > 0 else {}
+	if obj != null and GameData.object_def(obj["type"])["kind"] == "lair" and not obj["cleared"]:
+		return _lair_battle(hero, obj, true)
+	return {}
+
+
+## Forecast from `sims` seeded auto-resolve runs, without changing the game:
+## {"win": share won, "safe": share won with the hero alive (or no hero),
+##  "hero_falls": share where the attacking hero dies, "losses": average share of
+##  attacking troops lost}. The preview turns "safe" into a threat word.
+static func battle_forecast(battle: Dictionary, sims := 9) -> Dictionary:
+	var resolver := AutoResolver.new()
+	var win := 0
+	var safe := 0
+	var falls := 0
+	var lost := 0.0
+	var has_hero: bool = battle["attacker"]["hero"] != null
+	var start := 0
+	for st in battle["attacker"]["stacks"]:
+		start += int(st["count"])
+	for i in sims:
+		var b := battle.duplicate(true)
+		b["seed"] = hash([battle.get("seed", 0), i])
+		var r := resolver.resolve_now(b)
+		var won: bool = r["winner"] == "attacker"
+		var alive: bool = r["attacker"]["hero_alive"] or not has_hero
+		if won:
+			win += 1
+		if won and alive:
+			safe += 1
+		if has_hero and not r["attacker"]["hero_alive"]:
+			falls += 1
+		var left := 0
+		for st in r["attacker"]["stacks"]:
+			left += int(st["count"])
+		lost += 1.0 - float(left) / float(maxi(start, 1)) if start > 0 else 0.0
+	var n := float(maxi(sims, 1))
+	return {"win": win / n, "safe": safe / n, "hero_falls": falls / n, "losses": lost / n}
+
+
+static func threat_word(odds: float) -> String:
+	if odds >= 0.95:
+		return "Easy"
+	if odds >= 0.7:
+		return "Favourable"
+	if odds >= 0.4:
+		return "Even"
+	if odds >= 0.1:
+		return "Risky"
+	return "Deadly"
+
+
+func _battle_base(context: String, attacker: Dictionary, preview := false) -> Dictionary:
+	if not preview:
+		data["battles"] += 1
 	return {
 		"context": context,
-		"seed": hash([data["seed"], data["battles"]]),
+		"seed": hash([data["seed"], data["battles"] + (1 if preview else 0)]),
 		"attacker_hero_id": attacker["id"],
 		"attacker": {"player": attacker["owner"], "hero": attacker.duplicate(true), "stacks": attacker["army"].duplicate(true), "defense_bonus": 0},
 	}
 
 
-func _field_battle(attacker: Dictionary, defender: Dictionary) -> Dictionary:
-	var b := _battle_base("field", attacker)
+func _field_battle(attacker: Dictionary, defender: Dictionary, preview := false) -> Dictionary:
+	var b := _battle_base("field", attacker, preview)
 	b["defender_hero_id"] = defender["id"]
 	b["target_pos"] = defender["pos"]
 	b["defender"] = {"player": defender["owner"], "hero": defender.duplicate(true), "stacks": defender["army"].duplicate(true), "defense_bonus": 0}
 	return b
 
 
-func _siege_battle(attacker: Dictionary, town: Dictionary) -> Dictionary:
-	var b := _battle_base("siege", attacker)
+func _siege_battle(attacker: Dictionary, town: Dictionary, preview := false) -> Dictionary:
+	var b := _battle_base("siege", attacker, preview)
 	var defender = hero_at(town["pos"])
 	var stacks: Array = []
 	b["defender_hero_id"] = -1
@@ -507,8 +576,8 @@ func _siege_battle(attacker: Dictionary, town: Dictionary) -> Dictionary:
 	return b
 
 
-func _lair_battle(attacker: Dictionary, obj: Dictionary) -> Dictionary:
-	var b := _battle_base("lair", attacker)
+func _lair_battle(attacker: Dictionary, obj: Dictionary, preview := false) -> Dictionary:
+	var b := _battle_base("lair", attacker, preview)
 	b["object_id"] = obj["id"]
 	b["target_pos"] = obj["pos"]
 	b["defender"] = {"player": -1, "hero": null, "stacks": obj["guards"].duplicate(true), "defense_bonus": 0}

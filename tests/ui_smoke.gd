@@ -70,8 +70,15 @@ func _run() -> void:
 	h["xp"] = 900
 	h["move_left"] = 10
 	main.map_view.reach = gs.reachable(h)
+	main.battle_time_scale = 3.0 if shots_dir != "" else 40.0
 	main._move_selected([enemy["pos"]])
 	await _frames(5)
+	await _shot_as("battle_preview")
+	_check(_press("Attack!"), "attack-or-withdraw preview shown")
+	await _until(func(): return _find_label(main, "Round"), 300)
+	await _frames(20)
+	await _shot_as("battle_scene")
+	await _until(func(): return _find_label(main, "Battle lasted"), 2000)
 	await _shot_as("battle_report")
 	_check(_press("Show battle log"), "battle report shown")
 	await _frames(3)
