@@ -347,8 +347,9 @@ func _card(min_size: Vector2, edge: Color) -> PanelContainer:
 
 func _done(err: String, ok_sfx := "ui_click") -> void:
 	_status.text = err
-	# A refused action stays silent until the sound set has a deny cue.
-	if err == "" and not Audio.sfx(ok_sfx):
+	if err != "":
+		Audio.sfx("ui_deny")
+	elif not Audio.sfx(ok_sfx):
 		Audio.sfx("ui_click")
 	changed.emit()
 	refresh()
@@ -366,12 +367,12 @@ func _on_transfer(from_garrison: bool, index: int) -> void:
 	var hero = gs.hero_at(town["pos"])
 	if hero == null:
 		return
-	_done(gs.transfer_stack(town, hero, from_garrison, index), "march")
+	_done(gs.transfer_stack(town, hero, from_garrison, index), "transfer")
 
 
 func _on_hire(cid: String) -> void:
-	_done(gs.hire_hero(town, cid), "gold")
+	_done(gs.hire_hero(town, cid), "hire")
 
 
 func _on_revive(hero_id: int) -> void:
-	_done(gs.revive_hero(town, gs.hero_by_id(hero_id)), "heal")
+	_done(gs.revive_hero(town, gs.hero_by_id(hero_id)), "revive")

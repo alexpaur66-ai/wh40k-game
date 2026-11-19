@@ -1,0 +1,57 @@
+# Audio
+
+Every file in this folder is synthesised from scratch by `tools/audio/make_audio.py`
+(numpy and scipy; no samples, no downloads, no AI services). It is original work made
+for this project, so there is no third-party licence or credit to track. Rerunning the
+script gives the same files (it is seeded).
+
+```
+pip install -r tools/requirements.txt      # numpy, scipy (and Pillow for the art tools)
+python3 tools/audio/make_audio.py           # everything, about 3 minutes
+python3 tools/audio/make_audio.py bolter map_orks   # only these ids
+```
+ffmpeg must be on PATH (loudness measurement and OGG encoding).
+
+## What is here
+
+| Folder | Files | Played by |
+|---|---|---|
+| `music/` | `title`, `map_<faction>`, `town_<faction>`, `battle`, `battle_<faction>` (loops) | `Audio.music(id)` |
+| `music/` | `win`, `lose`, `level_up`, `handover`, `new_week`, `spawn`, `victory`, `victory_<faction>` (stings) | `Audio.sting(id)` |
+| `ambience/` | `amb_map`, `amb_town`, `amb_battle` (loops) | started by `Audio.music` to match the track |
+| `sfx/` | `<id>_<nn>.wav`, variants picked at random | `Audio.sfx(id)` |
+| `sfx/hit_ms.json` | ms from file start to the audible hit, per id | `Audio.hit_delay(id)` |
+
+Factions: `sororitas`, `space_marines`, `orks`, `chaos`.
+
+## How it is made
+
+- **Instruments** (`tools/audio/synth.py`): additive pipe organ, PolyBLEP (band-limited)
+  saw choirs with male and female formants and breath noise, eight-player string section,
+  low-string ostinato, additive brass, Karplus-Strong harp, timpani and rolls, taiko,
+  toms, snare, cymbals and swells, bells with full partial series, whispers, roars,
+  crowd shouts, chains, anvils, fire, wind.
+- **Music** (`tools/audio/music.py`): map themes are about two minutes, in sections
+  (intro, A, B, a quieter bridge, a fuller return, a quiet outro that flows back into
+  the intro). All of them quote one five-note "Crusade" motif (stated in the title
+  theme) in their own instruments: organ and women's choir (Sororitas), low brass and
+  men's choir (Space Marines), tuned drums and scrap (Orks), detuned bells over a drone
+  (Chaos). Map music keeps percussion light; battle themes drive.
+- **Loops are seamless**: reverb tails fold back onto the start, and the EQ, compressor
+  and limiter run with the loop's own end in front of it, so the first sample continues
+  the last.
+- **Mastering**: 28 Hz high-pass, low shelf, low-mid dip, presence and air lift, glue
+  compression, gentle width, 14 kHz low-pass. Loudness is set with a static gain from an
+  EBU R128 measurement (music -16 LUFS, stings -15, ambience -24), then a -1.5 dBFS
+  limiter. OGG Vorbis q3 (ambience q1).
+- **Effects** are levelled by family (peak dBFS): stings and big impacts -3/-4, weapons
+  -6/-7, hits -9/-10, map and stronghold events -8/-9, small events -11, UI -11 to -13,
+  hover -22. Impact sounds put their transient 12 ms in; `hit_ms.json` lists the rest.
+
+## Mix in the game (`scripts/ui/audio.gd`)
+
+Buses: Master (hard limiter) <- Music (ducks under the SFX bus by sidechain), Ambience,
+SFX, UI. Stings duck music and ambience. Map music resumes where it stopped after a
+battle or a stronghold visit. At most three copies of one effect play at once.
+Volumes per bus and mute are saved in `user://settings.cfg`. `M` mutes, `F10` (or
+`Audio.open_settings()`) opens the sound panel.

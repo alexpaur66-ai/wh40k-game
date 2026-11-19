@@ -552,6 +552,7 @@ func _resolve_pending_level_ups() -> void:
 func _end_turn() -> void:
 	if busy or modal_count > 0 or gs == null or gs.is_game_over():
 		return
+	Audio.sfx("end_turn")
 	var flags := gs.end_turn()
 	show_handover(flags["new_week"])
 
@@ -698,6 +699,7 @@ func _describe(c: Vector2i) -> String:
 
 func _select_hero(id: int, center: bool) -> void:
 	map_view.selected_hero_id = id
+	Audio.sfx("hero_select")
 	_clear_path()
 	var h = gs.hero_by_id(id)
 	if h != null:
@@ -743,6 +745,8 @@ func _move_selected(path: Array) -> void:
 		var before: Vector2i = h["pos"]
 		if gs.move_cost(step) <= h["move_left"]:
 			var pv := gs.battle_preview(h, step)
+			if not pv.is_empty():
+				Audio.visit(gs.object_at(step))
 			if not pv.is_empty() and not await _confirm_battle(h, pv):
 				break
 		var res := gs.move_hero(h, [step])
@@ -752,6 +756,7 @@ func _move_selected(path: Array) -> void:
 			await _run_battle(res["battle"])
 			break
 		if not res["events"].is_empty():
+			Audio.visit(gs.object_at(h["pos"]))
 			await show_events(res["events"])
 			break
 		if h["pos"] == before:
@@ -866,6 +871,7 @@ func show_events(events: Array) -> void:
 	for e in events:
 		match e["type"]:
 			"message":
+				Audio.message_cue(String(e["title"]))
 				await dialog(e["title"], e["text"], ["Continue"])
 			"battle_report":
 				await _battle_report(e)
@@ -985,6 +991,7 @@ func _resolve_level_ups(h: Dictionary) -> void:
 		var pick := await dialog("Level up!", "[center]%s has reached level %d. Choose a skill.[/center]" % [h["name"], h["level"]], options, 700, false, 0, extra)
 		var old_title: String = HeroStats.title(h).get("id", "")
 		gs.choose_skill(h, pick)
+		Audio.sfx("skill_chosen")
 		refresh_hud()
 		var t := HeroStats.title(h)
 		if not t.is_empty() and t["id"] != old_title:
@@ -1046,6 +1053,7 @@ func _on_save() -> void:
 	if busy or modal_count > 0 or gs == null:
 		return
 	var err := gs.save_to(SAVE_PATH)
+	Audio.sfx("ui_save" if err == OK else "ui_deny")
 	await dialog("Saved" if err == OK else "Save failed", "The game is saved. Use 'Continue saved game' on the main menu or Load to return." if err == OK else "Error %d" % err, ["OK"])
 
 
