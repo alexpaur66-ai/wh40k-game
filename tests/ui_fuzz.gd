@@ -171,7 +171,8 @@ func _town_actions() -> void:
 
 func _battle_scene() -> Node:
 	for c in main.overlay.get_children():
-		if c is BattleScene and not c.is_queued_for_deletion():
+		var sc: Script = c.get_script()
+		if sc != null and sc.get_global_name() == "BattleScene" and not c.is_queued_for_deletion():
 			return c
 	return null
 
