@@ -9,16 +9,16 @@ var _mute: CheckButton
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.gui_input.connect(_on_dim_input)
 	add_child(dim)
 
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	var panel := PanelContainer.new()
@@ -55,6 +55,7 @@ func _ready() -> void:
 		s.value = Audio.get_volume(key)
 		s.custom_minimum_size = Vector2(240, 24)
 		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_style_slider(s)
 		s.value_changed.connect(_on_slider.bind(key))
 		grid.add_child(s)
 		var v := Label.new()
@@ -86,6 +87,24 @@ func _ready() -> void:
 	row.add_child(close)
 	Audio.settings_changed.connect(_sync)
 	close.grab_focus.call_deferred()
+
+
+func _style_slider(s: HSlider) -> void:
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("#1c1915")
+	track.border_color = Color("#6b5530")
+	track.set_border_width_all(1)
+	track.set_corner_radius_all(3)
+	track.content_margin_top = 4
+	track.content_margin_bottom = 4
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("#8a6a2e")
+	fill.set_corner_radius_all(3)
+	fill.content_margin_top = 4
+	fill.content_margin_bottom = 4
+	s.add_theme_stylebox_override("slider", track)
+	s.add_theme_stylebox_override("grabber_area", fill)
+	s.add_theme_stylebox_override("grabber_area_highlight", fill)
 
 
 func _on_slider(v: float, key: String) -> void:

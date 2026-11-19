@@ -20,7 +20,8 @@ def sfx_ui_click():
 def sfx_march():
     n = int(0.25 * SR)
     x = lowpass(noise(n), jit(600, 0.2)) * exp_env(n, 0.03) + sine(jit(70), n) * exp_env(n, 0.05) * 0.6
-    x += bandpass(noise(n), 2000, 5000) * exp_env(n, 0.01) * 0.2   # armour clink
+    x += bandpass(noise(n), 2000, 6000) * exp_env(n, 0.01) * 0.5   # armour clink
+    x += sum(sine(f, n) * exp_env(n, 0.03) for f in RNG.uniform(1800, 4200, 3)) * 0.12
     return x
 
 
@@ -123,7 +124,7 @@ def sfx_heavy():
     n = int(1.4 * SR)
     t = np.arange(n) / SR
     crack = sine(1500 * np.exp(-t / 0.1) + 200, n) * exp_env(n, 0.1) * 0.5
-    crack += bandpass(noise(n), 2000, 9000) * exp_env(n, 0.015) * 0.9
+    crack += bandpass(noise(n), 2000, 9000) * exp_env(n, 0.02) * 2.0
     boom = lowpass(noise(n), 400) * exp_env(n, 0.35) * 1.4 + sine(45, n) * exp_env(n, 0.3)
     return soft_clip(crack + boom, 2.0)
 
@@ -136,7 +137,8 @@ def sfx_stomp():
     n = int(0.8 * SR)
     x = drum(0.8, 90, 35, 0.2, 1.0, 0.5) + bandpass(noise(n), 300, 2000) * exp_env(n, 0.06) * 0.5
     servo = sine(jit(220) + 80 * np.sin(np.linspace(0, 6, n)), n) * env_adsr(n, 0.1, 0.1, 0.4, 0.3) * 0.1
-    return x + servo
+    clank = sum(sine(f, n) * exp_env(n, RNG.uniform(0.04, 0.12)) for f in RNG.uniform(700, 3500, 4)) * 0.2
+    return x + servo + clank + bandpass(noise(n), 2000, 7000) * exp_env(n, 0.01) * 0.4
 
 
 WARP_LEAD = 0.25   # warp_blast's short reversed swell before the blast
@@ -241,7 +243,13 @@ def sfx_capture():
 
 
 def sfx_end_turn():
-    return bell(jit(45, 0.02), 3.0, 0.9)
+    """A deep cathedral bell: the low toll, a brighter bell an octave and a fifth up
+    for the strike, and the clapper's metallic hit."""
+    n = int(3.0 * SR)
+    x = bell(jit(45, 0.02), 3.0, 0.9)
+    x[:n] += bell(64, 3.0, 0.25)[:n]
+    x[:n] += bandpass(noise(n), 1500, 7000) * exp_env(n, 0.015) * 0.5
+    return x
 
 
 # --- second pass: UI, map, stronghold and more weapons -------------------------
@@ -279,6 +287,7 @@ def sfx_ui_deny():
     n = int(0.45 * SR)
     x = sine(jit(105, 0.03), n) * exp_env(n, 0.09) + 0.5 * sine(jit(167, 0.03), n) * exp_env(n, 0.06)
     x += bandpass(noise(n), 400, 1800) * exp_env(n, 0.012) * 0.8
+    x += (sine(jit(1320, 0.03), n) * 0.3 + sine(jit(2210, 0.03), n) * 0.2) * exp_env(n, 0.03)   # iron, for small speakers
     return soft_clip(x, 1.5)
 
 

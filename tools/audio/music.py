@@ -313,8 +313,10 @@ def music_title():
             d = PROG[i % 4]
             t0 = i * bar * SR
             for k, m in enumerate(chord(root - 12, d, (0, 4, 7))):
-                place(buf, pan(strings_ens(m, bar + 0.3, 0.3 + 0.1 * L, attack=0.5), (k - 1) * 0.5), t0)
+                place(buf, pan(strings_ens(m, bar + 0.3, 0.3 + 0.1 * L, attack=0.5, bright=3500), (k - 1) * 0.5), t0)
             place(buf, pan(low_strings(deg(root - 24, d), bar, 0.5, staccato=False), 0), t0)
+            if s != "intro" and i % 2 == 1:   # a high shimmer of bells and cymbal for air
+                place(buf, pan(bell(deg(root + 24, d + 4), 3.0, 0.08), 0.6), t0 + 2 * b * SR)
             if s in ("B", "C"):
                 for k, m in enumerate(chord(root, d, (0, 4, 7))):
                     place(buf, pan(choir2(m, bar + 0.4, 0.2 * L, "ah", voices=8), (1 - k) * 0.5), t0)
@@ -360,7 +362,7 @@ def town_sororitas():
         far = np.zeros_like(buf)
         play_mel(far, HYMN, root + 12, b, 4, lambda m, d, j: pan(choir2(m, d, 0.4, "oo", female=True, voices=6, attack=0.2), 0.3), speed=1.0)
         play_mel(far, HYMN, root + 12, b, 13, lambda m, d, j: pan(choir2(m, d, 0.4, "ah", female=True, voices=6, attack=0.2), -0.2), speed=1.0)
-        buf += lowpass(far.T, 1400).T
+        buf += lowpass(far.T, 2400).T
     return render_loop(60, 22, parts, wet=0.5, rev_sec=5.5, comp=(-20, 1.6))
 
 

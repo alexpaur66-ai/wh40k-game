@@ -192,7 +192,7 @@ def normalize_peak(x, peak_db):
     return x / p * 10 ** (peak_db / 20)
 
 
-def fade(x, fin=0.003, fout=0.02):
+def fade(x, fin=0.0005, fout=0.02):
     n = len(x)
     a, b = int(fin * SR), int(fout * SR)
     e = np.ones(n)
@@ -237,7 +237,7 @@ def measure(path):
     return lufs, tp
 
 
-def limit(x, ceiling_db=-1.5, release=0.08):
+def limit(x, ceiling_db=-2.2, release=0.08):
     """Peak limiter with a short look-ahead, so loudness gain never clips."""
     c = 10 ** (ceiling_db / 20)
     mono = np.abs(x) if x.ndim == 1 else np.max(np.abs(x), axis=1)
@@ -268,7 +268,7 @@ def rotate_to_quiet_join(x, window=0.08):
 def write_ogg(path, x, lufs=-16.0, quality=3, loop=False):
     """Static gain to the loudness target (measured with EBU R128, not ffmpeg's
     dynamic loudnorm, whose moving gain would make a loop's two ends differ),
-    a -1.5 dBFS peak limiter, then OGG Vorbis."""
+    a -2.2 dBFS peak limiter (Vorbis adds up to about 1.5 dB of overshoot), then OGG Vorbis."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with tempfile.TemporaryDirectory() as d:
         tmp = os.path.join(d, "in.wav")
@@ -342,12 +342,17 @@ def brass(m, dur, vol=1.0):
     f = midi_hz(m) * (1 - 0.02 * np.exp(-t / 0.05))
     e = env_adsr(n, 0.05, 0.15, 0.8, min(0.3, dur * 0.3))
     out = np.zeros(n)
-    for k in range(1, 12):
-        if midi_hz(m) * k > 8000:
+    # Up to 9 kHz of harmonics (the first pass stopped at the 11th, which left low
+    # horns with nothing above 1 kHz); upper ones open up as the note swells.
+    for k in range(1, 40):
+        if midi_hz(m) * k > 9000:
             break
-        amp = (1 / k) * np.clip(e * 1.4 - (k - 1) * 0.08, 0, 1)
+        amp = (1 / k) * np.clip(e * 1.4 - (k - 1) * 0.035, 0, 1)
+        if amp.max() <= 0:
+            break
         out += amp * sine(f * k, n)
-    return soft_clip(out * 0.5, 1.5) * e * vol * 0.6
+    rasp = bandpass(noise(n), 1500, 5000) * e * 0.03
+    return soft_clip(out * 0.5 + rasp, 1.5) * e * vol * 0.6
 
 
 def strings(m, dur, vol=1.0):
