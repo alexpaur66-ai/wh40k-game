@@ -6,7 +6,7 @@ const SAVE_PATH := "user://hotseat_save.tres"
 const MAP_ID := "ember_reach"
 const STEP_DELAY := 0.06
 const PAN_SPEED := 900.0
-const START_ZOOM := 1.6
+const START_ZOOM := 1.5
 
 
 class Picker:
@@ -214,6 +214,9 @@ func _open_skirmish() -> void:
 
 ## Sound settings: the sound thread's panel if it exists, otherwise two sliders.
 func _open_settings() -> void:
+	if Audio.has_method("open_settings"):
+		Audio.call("open_settings")
+		return
 	var path := "res://scripts/ui/audio_settings.gd"
 	if ResourceLoader.exists(path):
 		var scr: Script = load(path)
@@ -947,13 +950,7 @@ func _open_town(id: int) -> void:
 	var town = gs.town_by_id(id)
 	if town == null or town["owner"] != gs.current_index():
 		return
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.add_child(dim)
-	overlay.add_child(center)
+	var center := _modal_layer(Color(0, 0, 0, 0.6), null)
 	town_window = TownWindow.new()
 	center.add_child(town_window)
 	town_window.setup(gs, town)
@@ -966,7 +963,7 @@ func _close_town() -> void:
 	if town_window == null or not is_instance_valid(town_window):
 		town_window = null
 		return
-	town_window.get_parent().queue_free()
+	town_window.get_parent().get_parent().queue_free()
 	town_window = null
 	modal_count = maxi(0, modal_count - 1)
 	if gs != null and map_view != null:
@@ -1014,23 +1011,40 @@ func _on_main_menu() -> void:
 
 # --- Dialogs -----------------------------------------------------------------
 
-## Shows a modal message and returns the index of the button pressed.
-func dialog(title: String, bbcode: String, options: Array, width := 560, opaque := false, scroll_height := 0, extra: Control = null, bg: Texture2D = null) -> int:
-	modal_count += 1
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.theme = UIKit.theme()
+## A full-window modal layer: a dim (and optional art) that blocks the map,
+## with a CenterContainer on top for the window. Free it via center.get_parent().
+func _modal_layer(dim_color: Color, bg: Texture2D) -> CenterContainer:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.theme = UIKit.theme()
 	var dim := ColorRect.new()
-	dim.color = Color(0.03, 0.03, 0.035, 1.0) if opaque else Color(0, 0, 0, 0.5)
+	dim.color = dim_color
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.add_child(dim)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(dim)
 	if bg != null:
 		var art := Art.rect(bg, Vector2.ZERO)
 		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		center.add_child(art)
-		center.add_child(UIKit.ember_layer(40))
-	overlay.add_child(center)
+		root.add_child(art)
+		var shade := ColorRect.new()
+		shade.color = Color(0, 0, 0, 0.35)
+		shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(shade)
+		root.add_child(UIKit.ember_layer(40))
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(center)
+	overlay.add_child(root)
+	return center
+
+
+## Shows a modal message and returns the index of the button pressed.
+func dialog(title: String, bbcode: String, options: Array, width := 560, opaque := false, scroll_height := 0, extra: Control = null, bg: Texture2D = null) -> int:
+	modal_count += 1
+	var center := _modal_layer(Color(0.03, 0.03, 0.035, 1.0) if opaque else Color(0, 0, 0, 0.5), bg)
 	var panel := UIKit.panel()
 	center.add_child(panel)
 	var v := UIKit.vbox(10)
@@ -1051,6 +1065,6 @@ func dialog(title: String, bbcode: String, options: Array, width := 560, opaque 
 		if i == 0:
 			b.call_deferred("grab_focus")
 	var choice: int = await picker.picked
-	center.queue_free()
+	center.get_parent().queue_free()
 	modal_count -= 1
 	return choice
