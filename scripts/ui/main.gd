@@ -8,6 +8,8 @@ const STEP_DELAY := 0.06
 const PAN_SPEED := 900.0
 const START_ZOOM := 1.5
 const SIDE_PANEL_W := 372
+const TOP_BAR_H := 54
+const BOTTOM_BAR_H := 62
 
 
 class Picker:
@@ -214,38 +216,10 @@ func _open_skirmish() -> void:
 		load(path).open(self)
 
 
-## Sound settings: the sound thread's panel if it exists, otherwise two sliders.
+## Sound settings: the sound panel from the Audio autoload.
 func _open_settings() -> void:
 	if Audio.has_method("open_settings"):
 		Audio.call("open_settings")
-		return
-	var path := "res://scripts/ui/audio_settings.gd"
-	if ResourceLoader.exists(path):
-		var scr: Script = load(path)
-		if scr.has_method("open"):
-			scr.call("open", self)
-			return
-	var box := UIKit.vbox(10)
-	for pair in [["Music", Audio.music_volume, func(v): Audio.set_volumes(v, Audio.sfx_volume)], ["Effects", Audio.sfx_volume, func(v): Audio.set_volumes(Audio.music_volume, v)]]:
-		var row := UIKit.hbox(10)
-		var l := UIKit.label(pair[0], 18)
-		l.custom_minimum_size = Vector2(100, 0)
-		row.add_child(l)
-		var sl := HSlider.new()
-		sl.min_value = 0.0
-		sl.max_value = 1.0
-		sl.step = 0.05
-		sl.value = pair[1]
-		sl.custom_minimum_size = Vector2(300, 28)
-		sl.value_changed.connect(pair[2])
-		row.add_child(sl)
-		box.add_child(row)
-	var mute := CheckBox.new()
-	mute.text = "Mute everything (M)"
-	mute.button_pressed = Audio.muted
-	mute.toggled.connect(func(_on): Audio.toggle_mute())
-	box.add_child(mute)
-	await dialog("Sound and music", "", ["Close"], 480, false, 0, box)
 
 
 func _start_new(rows: Array, factions: Array) -> void:
@@ -608,6 +582,19 @@ func _field_offset() -> Vector2:
 	return Vector2(SIDE_PANEL_W / 2.0 / camera.zoom.x, 0)
 
 
+## Recentres the camera (smoothly) when a marching hero gets within 20 % of the
+## open field's edge. The field is the window minus the top bar, the bottom bar and
+## the hero panel.
+func _follow_hero(h: Dictionary) -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var field := Rect2(Vector2(0, TOP_BAR_H), Vector2(vp.x - SIDE_PANEL_W, vp.y - TOP_BAR_H - BOTTOM_BAR_H))
+	var inner := field.grow_individual(-field.size.x * 0.2, -field.size.y * 0.2, -field.size.x * 0.2, -field.size.y * 0.2)
+	var screen_pos: Vector2 = map_view.get_global_transform_with_canvas() * map_view.cell_center(h["pos"])
+	if not inner.has_point(screen_pos):
+		camera.position = map_view.cell_center(h["pos"]) + _field_offset()
+		_clamp_camera()
+
+
 ## The camera may travel until any map edge or corner sits in the middle of the
 ## open field (the shroud continues past the map), but no further.
 func _clamp_camera() -> void:
@@ -762,6 +749,7 @@ func _move_selected(path: Array) -> void:
 		if h["pos"] == before:
 			break
 		Audio.sfx("march", -8.0)
+		_follow_hero(h)
 		await get_tree().create_timer(STEP_DELAY).timeout
 	busy = false
 	if gs == null or gs.is_game_over():
