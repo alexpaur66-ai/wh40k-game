@@ -44,7 +44,16 @@ jobs:
             templates/windows_debug_x86_64.exe templates/windows_debug_x86_64_console.exe -d "$T"
 
       - name: Import project
-        run: ~/godot/godot --headless --path . --import || true
+        run: |
+          # The first import of a fresh checkout can crash part-way (seen on the font);
+          # a rerun carries on from there. Fail the build if it never completes, so a
+          # build with missing art, fonts or sound can not go green.
+          for i in 1 2 3 4; do
+            if ~/godot/godot --headless --path . --import; then exit 0; fi
+            echo "Import attempt $i did not finish, trying again"
+          done
+          echo "Import failed 4 times"
+          exit 1
 
       - name: Rules tests
         run: ~/godot/godot --headless --path . -s res://tests/run_tests.gd
