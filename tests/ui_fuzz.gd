@@ -179,7 +179,7 @@ func _battle_scene() -> Node:
 func _dialog_open() -> bool:
 	var overlay: Node = main.overlay
 	for c in overlay.get_children():
-		if c is CenterContainer and not c.is_queued_for_deletion() and main.town_window == null:
+		if c.has_meta("modal") and not c.is_queued_for_deletion() and main.town_window == null:
 			return true
 	return main.town_window != null and overlay.get_child_count() > 1
 

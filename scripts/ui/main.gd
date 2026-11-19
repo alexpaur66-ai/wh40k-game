@@ -955,7 +955,7 @@ func _open_town(id: int) -> void:
 	var town = gs.town_by_id(id)
 	if town == null or town["owner"] != gs.current_index():
 		return
-	var center := _modal_layer(Color(0, 0, 0, 0.6), null)
+	var center := _modal_layer(Color(0, 0, 0, 0.6), Art.tex("screens", "faction_" + String(town["faction"])))
 	town_window = TownWindow.new()
 	center.add_child(town_window)
 	town_window.setup(gs, town)
@@ -1020,6 +1020,7 @@ func _on_main_menu() -> void:
 ## with a CenterContainer on top for the window. Free it via center.get_parent().
 func _modal_layer(dim_color: Color, bg: Texture2D) -> CenterContainer:
 	var root := Control.new()
+	root.set_meta("modal", true)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.theme = UIKit.theme()
 	var dim := ColorRect.new()
