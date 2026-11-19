@@ -38,7 +38,7 @@ const MAX_RAMP := 6.0            # fastest automatic speed-up for late rounds
 
 const CARD := Vector2(190, 240)  # full size; shrinks only when a side needs the height
 const LANE_H := 26.0             # one damage-number lane above a card
-const LANES := 3
+const LANES := 2
 const HEADER_H := 78.0
 const FOOTER_H := 96.0
 
@@ -777,13 +777,11 @@ func _number(c: Dictionary, text: String, col: Color) -> void:
 	while lanes.size() <= lane:
 		lanes.append(0.0)
 	lanes[lane] = now + life * 0.7
-	# Lanes sit beside the card on the side facing the enemy, clear of names and counts.
+	# Numbers float up from the top edge of their own card, lanes stacked upward, so
+	# they never cross another card's picture.
 	var cs := CARD * _card_scale
-	var y := Vector2(c["home"]).y + cs.y * 0.3 + lane * LANE_H
-	if c["side"] == "attacker":
-		_fx.float_text(Vector2(Vector2(c["home"]).x + cs.x + 12.0, y), text, col, life, 22 if lane == 0 else 19, HORIZONTAL_ALIGNMENT_LEFT)
-	else:
-		_fx.float_text(Vector2(Vector2(c["home"]).x - 12.0, y), text, col, life, 22 if lane == 0 else 19, HORIZONTAL_ALIGNMENT_RIGHT)
+	var top := Vector2(c["home"]) + Vector2(cs.x / 2.0, -6.0 - lane * LANE_H)
+	_fx.float_text(top, text, col, life, 22 if lane == 0 else 19, HORIZONTAL_ALIGNMENT_CENTER, 26.0)
 
 
 func _set_hp(c: Dictionary, frac: float) -> void:
@@ -1023,8 +1021,8 @@ class BattleFx:
 		_items.append({"k": "flash", "p": at, "col": col, "t": 0.0, "dur": 0.18})
 
 	## Text centred on `at`, rising a little within its lane.
-	func float_text(at: Vector2, s: String, col: Color, dur := 1.0, size := 22, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
-		_items.append({"k": "text", "p": at, "s": s, "col": col, "t": 0.0, "dur": dur, "size": size, "align": align})
+	func float_text(at: Vector2, s: String, col: Color, dur := 1.0, size := 22, align := HORIZONTAL_ALIGNMENT_CENTER, rise := 10.0) -> void:
+		_items.append({"k": "text", "p": at, "s": s, "col": col, "t": 0.0, "dur": dur, "size": size, "align": align, "rise": rise})
 
 	func _process(delta: float) -> void:
 		if _items.is_empty():
@@ -1060,7 +1058,8 @@ class BattleFx:
 					var size: int = it["size"]
 					var align: int = it["align"]
 					var x0: float = {HORIZONTAL_ALIGNMENT_LEFT: 0.0, HORIZONTAL_ALIGNMENT_RIGHT: -260.0}.get(align, -130.0)
-					var p: Vector2 = it["p"] + Vector2(x0, -10 * minf(1.0, f * 2.0))
+					var rise: float = it.get("rise", 10.0)
+					var p: Vector2 = it["p"] + Vector2(x0, -rise * minf(1.0, f * 1.5))
 					var a := 1.0 if f < 0.7 else 1.0 - (f - 0.7) / 0.3
-					draw_string_outline(font, p, it["s"], align, 260, size, 6, Color(0, 0, 0, a))
+					draw_string_outline(font, p, it["s"], align, 260, size, 8, Color(0, 0, 0, a * 0.95))
 					draw_string(font, p, it["s"], align, 260, size, Color(col, a))
