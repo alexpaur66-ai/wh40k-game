@@ -1,0 +1,763 @@
+#!/usr/bin/env python3
+"""Generates the code-made art library into assets/gen/ and the manifest.
+
+Every image has the id used in /mnt/project-files/design/art-audio/image-prompts.md
+(the manifest maps file -> prompt id). A painted image dropped into assets/art/ with
+the same path replaces the code-made one in the game (scripts/ui/art.gd).
+
+Seeded and deterministic. Run from the repo root:
+    python3 tools/art/make_art.py [kind ...]     kinds: units heroes objects strongholds
+                                                  terrain emblems screens ui
+"""
+import json
+import math
+import os
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from scipy import ndimage
+
+sys.path.insert(0, os.path.dirname(__file__))
+import artlib as A  # noqa: E402
+import figures as F  # noqa: E402
+from artlib import (P_ARMOUR, P_CLOTH, P_DARK, P_FIRE, P_GLOW, P_HAIR,  # noqa: E402
+                    P_METAL, P_PARCH, P_SKIN, P_TRIM)
+
+OUT = "assets/gen"
+MANIFEST = []
+ONLY = set(sys.argv[1:])
+DATA = {k: json.load(open(f"data/{k}.json")) for k in ("units", "factions", "heroes", "world")}
+
+
+def rng_for(name):
+    return np.random.default_rng(abs(hash_str(name)) % (2 ** 32))
+
+
+def hash_str(s):
+    h = 2166136261
+    for ch in s.encode():
+        h = (h ^ ch) * 16777619 % (2 ** 32)
+    return h
+
+
+def save(img, kind, name, prompt_id, note=""):
+    path = f"{OUT}/{kind}/{name}.png"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    img.save(path, optimize=True)
+    MANIFEST.append({"file": f"{kind}/{name}.png", "prompt_id": prompt_id, "size": list(img.size), "note": note})
+
+
+# --- unit specs ---------------------------------------------------------------
+# Each spec: palette key, list of figure layers. A figure is (rig, params) where rig
+# is "h" (humanoid), "walker", "tank", "defiler" or "spawn".
+
+SM = dict(torso_w=16, hip_w=13, leg_w=12, arm_w=10, pauldron=11.5, head="helmet", head_r=7.5)
+SOR = dict(torso_w=12.5, hip_w=11, leg_w=9, arm_w=7.5, pauldron=8, head="bob", head_r=7.2, tabard=True, robe=False)
+CSM = dict(SM, head="skull", horns=True, spikes=True, seals=False)
+ORK = dict(torso_w=19, hip_w=13, leg_w=11, arm_w=12, head="ork", head_r=8, hunch=0.6, torso_part=P_SKIN, arm_part=P_SKIN, leg_part=P_CLOTH, tusks=True, seals=False, pauldron=0)
+
+UNITS = {
+    # Adepta Sororitas
+    "battle_sisters": ("sororitas", "squad", dict(SOR, weapon="bolter")),
+    "seraphim": ("sororitas", "air", dict(SOR, weapon="pistol", weapon2="pistol", pack="jump", arm_pose="dual", cloak=True)),
+    "retributors": ("sororitas", "squad3", dict(SOR, weapon="heavy", pack="back")),
+    "exorcist": ("sororitas", "tank", {"style": "exorcist"}),
+    "novitiates": ("sororitas", "squad", dict(SOR, weapon="sword", arm_pose="raise", weapon2="pistol", pauldron=0, robe=True)),
+    "dominions": ("sororitas", "squad3", dict(SOR, weapon="flamer", cloak=True)),
+    "celestian_sacresants": ("sororitas", "squad3", dict(SOR, weapon="hammer", arm_pose="raise", pauldron=9, halo=True)),
+    "paragon_warsuits": ("sororitas", "walker", {"style": "dread"}),
+    # Space Marines
+    "scouts": ("space_marines", "squad3", dict(torso_w=12, hip_w=10, leg_w=7, arm_w=6, head="bare", head_r=6.5, hood=True, hood_part=P_CLOTH, torso_part=P_CLOTH, leg_part=P_CLOTH, cloak=True, weapon="lasgun", seals=False)),
+    "tactical_marines": ("space_marines", "squad", dict(SM, weapon="bolter", pack="back")),
+    "terminators": ("space_marines", "squad3", dict(SM, torso_w=20, hip_w=14, leg_w=11, arm_w=10, pauldron=14, weapon="heavy", head_r=6, collar=True)),
+    "dreadnought": ("space_marines", "walker", {"style": "dread"}),
+    "intercessors": ("space_marines", "squad", dict(SM, weapon="bolter", pack="back", lean=0.2)),
+    "assault_intercessors": ("space_marines", "squad3", dict(SM, weapon="chainsword", weapon2="pistol", arm_pose="raise", pack="back", lean=0.4)),
+    "hellblasters": ("space_marines", "squad3", dict(SM, weapon="plasma", pack="back")),
+    "land_raider": ("space_marines", "tank", {"style": "land_raider"}),
+    # Orks
+    "gretchin": ("orks", "mob", dict(ORK, torso_w=10, hip_w=7, leg_w=5, arm_w=5, head="gretchin", head_r=7, hunch=0.4, tusks=False, torso_part=P_CLOTH, weapon="pistol", belt=False)),
+    "boyz": ("orks", "mob", dict(ORK, weapon="choppa", weapon2="pistol", arm_pose="raise", lean=0.5)),
+    "nobz": ("orks", "squad3", dict(ORK, torso_w=21, torso_part=P_METAL, arm_part=P_SKIN, weapon="choppa", arm_pose="raise", weapon2="fist", trophies=True, pauldron=10, pauldron_part=P_METAL)),
+    "deff_dread": ("orks", "walker", {"style": "deff_dread"}),
+    "stormboyz": ("orks", "air", dict(ORK, weapon="choppa", arm_pose="raise", pack="jump", lean=0.4)),
+    "burna_boyz": ("orks", "squad3", dict(ORK, weapon="flamer", pack="back")),
+    "killa_kans": ("orks", "walker", {"style": "killa_kan"}),
+    "meganobz": ("orks", "squad3", dict(ORK, torso_w=22, hip_w=14, leg_w=11, torso_part=P_METAL, arm_part=P_METAL, leg_part=P_METAL, pauldron=13, pauldron_part=P_TRIM, weapon="shoota", collar=True)),
+    # Chaos
+    "cultists": ("chaos", "mob", dict(torso_w=11, hip_w=9, leg_w=6, arm_w=5, head="bare", head_r=6, hood=True, hood_part=P_CLOTH, torso_part=P_CLOTH, leg_part=P_DARK, arm_part=P_CLOTH, robe=True, weapon="lasgun", seals=False, eyes="glow")),
+    "chaos_marines": ("chaos", "squad", dict(CSM, weapon="bolter", pack="reactor")),
+    "possessed": ("chaos", "squad3", dict(CSM, arm_pose="reach", weapon="bone_claws", tentacles=3, extra_arms=1, lean=0.5, horns=True, arm_part=P_SKIN)),
+    "helbrute": ("chaos", "walker", {"style": "helbrute"}),
+    "raptors": ("chaos", "air", dict(CSM, weapon="chainsword", weapon2="pistol", arm_pose="raise", pack="jump")),
+    "havocs": ("chaos", "squad3", dict(CSM, weapon="heavy", pack="reactor")),
+    "chosen": ("chaos", "squad3", dict(CSM, weapon="daemon_sword", arm_pose="raise", weapon2="pistol", cloak=True, trophies=True)),
+    "defiler": ("chaos", "defiler", {}),
+    # Neutral
+    "plague_zombies": ("zombie", "mob", dict(torso_w=10, hip_w=8, leg_w=6, arm_w=5, head="zombie", head_r=6.5, hunch=0.7, torso_part=P_CLOTH, arm_part=P_SKIN, leg_part=P_CLOTH, arm_pose="reach", weapon="none", seals=False, belt=False, lean=0.3)),
+    "genestealers": ("genestealer", "mob", dict(torso_w=13, hip_w=9, leg_w=7, arm_w=6, head="stealer", head_r=7, hunch=1.0, torso_part=P_ARMOUR, arm_part=P_SKIN, leg_part=P_SKIN, arm_pose="reach", weapon="bone_claws", extra_arms=1, seals=False, belt=False, lean=0.6)),
+    "necron_warriors": ("necron", "squad", dict(torso_w=11, hip_w=8, leg_w=4.5, arm_w=4, head="necron", head_r=6.5, torso_part=P_ARMOUR, arm_part=P_ARMOUR, leg_part=P_METAL, weapon="gauss", seals=False, belt=False)),
+}
+
+HEROES = {
+    "canoness": ("sororitas", dict(SOR, weapon="power_sword", weapon2="pistol", arm_pose="raise", cloak=True, halo=True, pauldron=9)),
+    "hospitaller": ("sororitas", dict(SOR, weapon="censer", weapon2="pistol", arm_pose="raise", robe=True, torso_part=P_PARCH, pauldron=6, halo=False, cloak=True)),
+    "captain": ("space_marines", dict(SM, head="helmet", head_r=7, crest=True, weapon="power_sword", weapon2="pistol", arm_pose="raise", cloak=True, halo=True, pack="back")),
+    "librarian": ("space_marines", dict(SM, head="helmet", head_r=7, halo=True, weapon="staff", arm_pose="aim", hood=True, hood_part=P_TRIM, cloak=True, pack="back")),
+    "warboss": ("orks", dict(ORK, torso_w=22, torso_part=P_METAL, weapon="choppa", weapon2="fist", arm_pose="raise", trophies=True, pauldron=12, pauldron_part=P_TRIM, horns=False)),
+    "weirdboy": ("orks", dict(ORK, weapon="staff", arm_pose="aim", torso_part=P_CLOTH, eyes=True, hunch=0.3)),
+    "chaos_lord": ("chaos", dict(CSM, weapon="daemon_sword", arm_pose="raise", weapon2="claws", cloak=True, trophies=True, pack="reactor")),
+    "sorcerer": ("chaos", dict(CSM, head="skull", weapon="staff", arm_pose="aim", cloak=True, robe=True, crest=True, pack="reactor")),
+    "chaos_spawn": ("chaos", None),
+}
+
+
+def draw_rig(cv, rig, params, cx, base, H, rng):
+    if rig == "h":
+        F.humanoid(cv, cx, base, H, params, rng)
+    elif rig == "walker":
+        F.walker(cv, cx, base, H, rng, params.get("style", "dread"))
+    elif rig == "tank":
+        F.tank(cv, cx, base, H, rng, params.get("style", "exorcist"))
+    elif rig == "defiler":
+        F.defiler(cv, cx, base, H, rng)
+    elif rig == "spawn":
+        F.spawn(cv, cx, base, H, rng)
+
+
+def layout(group, W, Hh):
+    """Figure placements (cx, base, height, depth) back to front for a card."""
+    if group == "squad":
+        return [(0.30, 0.66, 0.42, 0.55), (0.78, 0.68, 0.44, 0.5), (0.18, 0.86, 0.56, 0.25), (0.62, 0.95, 0.66, 0.0)]
+    if group == "squad3":
+        return [(0.25, 0.70, 0.46, 0.5), (0.80, 0.74, 0.48, 0.45), (0.52, 0.97, 0.70, 0.0)]
+    if group == "mob":
+        return [(0.15, 0.62, 0.34, 0.6), (0.45, 0.60, 0.33, 0.6), (0.78, 0.63, 0.35, 0.55), (0.30, 0.80, 0.46, 0.3), (0.72, 0.84, 0.48, 0.28), (0.50, 0.98, 0.60, 0.0)]
+    if group == "air":
+        return [(0.28, 0.62, 0.40, 0.45), (0.62, 0.86, 0.58, 0.0)]
+    if group in ("walker", "defiler"):
+        return [(0.50, 0.95, 0.70, 0.0)]
+    if group == "tank":
+        return [(0.50, 0.92, 0.42, 0.0)]
+    return [(0.5, 0.95, 0.7, 0.0)]
+
+
+def figure_layer(W, Hh, pal_key, rig, params, cx, base, H, depth, rng, smoke_col):
+    cv = A.Canvas(W, Hh)
+    draw_rig(cv, rig, params, cx, base, H, rng)
+    return A.shade_figure(cv, A.FACTION_PARTS[pal_key], A.FACTION_RIM[pal_key], rng=rng, depth=depth, smoke_col=smoke_col)
+
+
+def card_backdrop(W, Hh, pal_key, rng, horizon=0.62):
+    sky = A.smoke_backdrop(W, Hh, pal_key, rng, horizon=horizon, skyline=lambda w, h, r: A.ruins_skyline(w, h, r, base=horizon + 0.03))
+    return sky
+
+
+def painterly(rgb, rng):
+    """Breaks flat fills into brush-like patches: a mode filter, then smoke haze."""
+    img = A.to_img(rgb).filter(ImageFilter.ModeFilter(7))
+    out = np.asarray(img, np.float32) / 255.0
+    out = out * 0.75 + rgb * 0.25
+    h, w = rgb.shape[:2]
+    haze = A.warp(A.fbm(h, w, 4, 5, rng), A.fbm(h, w, 7, 3, rng), A.fbm(h, w, 7, 3, rng), w * 0.15)
+    haze = np.clip((haze - 0.45) * 1.6, 0, 1) * 0.28
+    return out * (1 - haze[..., None]) + haze[..., None] * A.hexc("#5a3a26")
+
+
+def finish(rgb, rng, embers=60, dissolve_from=0.82):
+    h, w = rgb.shape[:2]
+    rgb = painterly(rgb, rng)
+    rgb = A.embers(rgb, embers, rng, (0, 0.1, 1, 1), size=(w / 400, w / 140))
+    # smoke over the bottom so feet dissolve
+    sm = A.fbm(h, w, 5, 5, rng)
+    yy = np.linspace(0, 1, h, dtype=np.float32)[:, None]
+    fog = np.clip((yy - dissolve_from) / (1 - dissolve_from), 0, 1) * (0.5 + 0.7 * sm)
+    rgb = rgb * (1 - np.clip(fog, 0, 0.92)[..., None]) + np.clip(fog, 0, 0.92)[..., None] * A.UMBER * 0.5
+    rgb = A.vignette(rgb, 0.65)
+    rgb = A.grain(rgb, 0.03, rng)
+    return rgb
+
+
+def make_unit(uid):
+    pal, group, params = UNITS[uid]
+    rng = rng_for("unit-" + uid)
+    W, Hh = 1024, 1280
+    rgb = card_backdrop(W, Hh, pal, rng)
+    smoke_col = A.hexc(A.FACTION_SKY[pal][0]) * 2.0
+    rig = {"walker": "walker", "tank": "tank", "defiler": "defiler"}.get(group, "h")
+    for (fx, fy, fh, depth) in layout(group, W, Hh):
+        p = dict(params)
+        if rig == "h":
+            p["stance"] = rng.uniform(0.7, 1.2)
+            p["aim"] = p.get("aim", -0.1) + rng.uniform(-0.1, 0.06)
+        fr = np.random.default_rng(rng.integers(1 << 30))
+        frgb, fa = figure_layer(W, Hh, pal, rig, p, fx * W, fy * Hh, fh * Hh, depth, fr, smoke_col)
+        rgb = A.composite(rgb, frgb, fa)
+    rgb = finish(rgb, rng)
+    img = A.to_img(rgb).resize((256, 320), Image.LANCZOS)
+    save(img, "units", uid, "U-" + uid)
+
+
+HERO_H = 1.2
+HERO_BASE = 1.3
+
+
+def make_hero(cid):
+    pal, params = HEROES[cid]
+    rng = rng_for("hero-" + cid)
+    W, Hh = 1024, 1280
+    rgb = card_backdrop(W, Hh, pal, rng, horizon=0.75)
+    # a pale glow behind the head
+    yy, xx = np.mgrid[0:Hh, 0:W].astype(np.float32)
+    glow = np.exp(-(((xx - W * 0.46) / (W * 0.32)) ** 2 + ((yy - Hh * 0.30) / (Hh * 0.26)) ** 2))
+    rgb += glow[..., None] * A.hexc(A.FACTION_RIM[pal]) * 0.35
+    if params is None:
+        frgb, fa = figure_layer(W, Hh, pal, "spawn", {}, W * 0.5, Hh * 1.02, Hh * 0.95, 0.0, rng, None)
+    else:
+        # waist-up: a tall figure whose feet are far below the frame
+        frgb, fa = figure_layer(W, Hh, pal, "h", dict(params, stance=0.8, scale_head=1.15), W * 0.42, Hh * HERO_BASE, Hh * HERO_H, 0.0, rng, None)
+    rgb = A.composite(rgb, frgb, fa)
+    rgb = finish(rgb, rng, embers=80, dissolve_from=0.78)
+    img = A.to_img(rgb)
+    save(img.resize((512, 640), Image.LANCZOS), "heroes", cid, f"H-{cid}-01")
+    # medallion: circular crop around the head
+    if params is None:
+        box = (W * 0.18, Hh * 0.05, W * 0.82, Hh * 0.05 + W * 0.64)
+    else:
+        u = Hh * HERO_H / 100
+        hx = W * 0.42 + (2 + params.get("hunch", 0) * 9) * u
+        hy = Hh * HERO_BASE + (-88 + params.get("hunch", 0) * 12) * u
+        r = 19 * u
+        box = (hx - r, hy - r * 0.95, hx + r, hy + r * 1.05)
+    crop = img.crop(tuple(int(v) for v in box)).resize((128, 128), Image.LANCZOS)
+    mask = Image.new("L", (512, 512), 0)
+    ImageDraw.Draw(mask).ellipse([6, 6, 506, 506], fill=255)
+    crop.putalpha(mask.resize((128, 128), Image.LANCZOS))
+    save(crop, "heroes", cid + "_medallion", f"H-{cid}-01", "circle crop of the portrait")
+
+
+# --- props: map objects and strongholds -------------------------------------
+
+
+def prop_render(draw_fn, size, pal, rim, rng, glow_col=None):
+    """Draws a prop with draw_fn(cv, W) on a transparent ground, lit like the figures."""
+    W = size * 4
+    cv = A.Canvas(W, W)
+    draw_fn(cv, W, rng)
+    parts = dict(A.FACTION_PARTS[pal])
+    if glow_col:
+        parts[P_GLOW] = glow_col
+    rgb, a = A.shade_figure(cv, parts, rim, rng=rng, hatch=True)
+    rgb = A.vignette(rgb, 0.0)
+    # soft contact shadow
+    yy, xx = np.mgrid[0:W, 0:W].astype(np.float32)
+    sh = np.exp(-(((xx - W / 2) / (W * 0.42)) ** 2 + ((yy - W * 0.88) / (W * 0.07)) ** 2)) * 0.75
+    alpha = np.clip(a + sh * (1 - a), 0, 1)
+    rgb = rgb * (a / np.maximum(alpha, 1e-4))[..., None]
+    img = A.to_img(A.grain(rgb, 0.02, rng), alpha)
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def _P(W):
+    return lambda x, y: (W * (0.5 + x / 200.0), W * (0.86 + y / 200.0))
+
+
+def obj_manufactorum(cv, W, rng):
+    P = _P(W)
+    cv.poly([P(-70, 0), P(70, 0), P(70, -60), P(30, -80), P(30, -60), P(-10, -80), P(-10, -60), P(-50, -80), P(-70, -60)], P_ARMOUR)
+    for x in (-40, 40):
+        cv.poly([P(x - 8, -60), P(x + 8, -60), P(x + 6, -150), P(x - 6, -150)], P_METAL)
+        cv.glow_dot(P(x, -152), W * 0.01)
+    for k in range(4):
+        cv.poly([P(-55 + k * 30, -40), P(-40 + k * 30, -40), P(-40 + k * 30, -20), P(-55 + k * 30, -20)], P_FIRE)
+        cv.glow_dot(P(-47 + k * 30, -30), W * 0.02)
+    c = P(0, -40)
+    cv.ellipse([c[0] - W * 0.06, c[1] - W * 0.06, c[0] + W * 0.06, c[1] + W * 0.06], P_TRIM)
+
+
+def obj_refinery(cv, W, rng):
+    P = _P(W)
+    for x, r in ((-40, 34), (30, 40)):
+        cv.ellipse([*P(x - r, -2 * r - 4), *P(x + r, -4)], P_METAL)
+        cv.detail([P(x - r, -r - 4), P(x + r, -r - 4)])
+    cv.poly([P(60, 0), P(70, 0), P(70, -150), P(60, -150)], P_DARK)
+    pts = [P(65, -150)] + [P(65 + rng.uniform(-14, 14), -150 - k * 10) for k in range(1, 6)]
+    cv.poly([P(56, -150), P(74, -150), P(66, -205)], P_FIRE, outline=False)
+    cv.glow_dot(P(65, -165), W * 0.04)
+    cv.line([P(-40, -40), P(30, -40)], P_TRIM, W * 0.02)
+
+
+def obj_reliquary(cv, W, rng):
+    P = _P(W)
+    cv.poly([P(-55, 0), P(55, 0), P(55, -90), P(0, -150), P(-55, -90)], P_ARMOUR)
+    cv.poly([P(-25, 0), P(25, 0), P(25, -70), P(0, -95), P(-25, -70)], P_TRIM)
+    cv.glow_dot(P(0, -50), W * 0.05)
+    for x in (-40, 40):
+        cv.poly([P(x - 3, -2), P(x + 3, -2), P(x + 3, -20), P(x - 3, -20)], P_PARCH)
+        cv.glow_dot(P(x, -24), W * 0.012)
+    c = P(0, -120)
+    cv.ellipse([c[0] - W * 0.04, c[1] - W * 0.04, c[0] + W * 0.04, c[1] + W * 0.04], P_PARCH)
+
+
+def obj_memorial(cv, W, rng):
+    P = _P(W)
+    cv.poly([P(-50, 0), P(50, 0), P(40, -20), P(-40, -20)], P_ARMOUR)
+    cv.poly([P(-22, -20), P(22, -20), P(16, -120), P(-16, -120)], P_ARMOUR)
+    for k in range(5):
+        cv.detail([P(-14, -35 - k * 15), P(14, -35 - k * 15)])
+    cv.ellipse([*P(-12, -150), *P(12, -126)], P_METAL)
+    cv.poly([P(-14, -128), P(14, -128), P(10, -120), P(-10, -120)], P_METAL)
+    for x in (-36, 30):
+        cv.glow_dot(P(x, -26), W * 0.012)
+    cv.poly([P(22, -100), P(60, -96), P(56, -70), P(22, -76)], P_CLOTH)
+
+
+def obj_waystone(cv, W, rng):
+    P = _P(W)
+    cv.poly([P(-30, 0), P(30, 0), P(22, -150), P(0, -175), P(-22, -150)], P_DARK)
+    for k in range(4):
+        cv.glow_dot(P(rng.uniform(-10, 10), -40 - k * 30), W * 0.018)
+    cv.detail([P(-10, -20), P(-6, -160)])
+
+
+def obj_cache(cv, W, rng):
+    P = _P(W)
+    for (x, y, w, h) in ((-60, 0, 60, 40), (0, 0, 64, 46), (-34, -40, 56, 38)):
+        cv.poly([P(x, y), P(x + w, y), P(x + w, y - h), P(x, y - h)], P_METAL)
+        cv.detail([P(x, y - h / 2), P(x + w, y - h / 2)])
+        cv.poly([P(x + w * 0.4, y - h * 0.62), P(x + w * 0.6, y - h * 0.62), P(x + w * 0.6, y - h * 0.38), P(x + w * 0.4, y - h * 0.38)], P_TRIM)
+    cv.poly([P(-50, -78), P(50, -84), P(66, -40), P(-66, -30)], P_CLOTH)
+
+
+def obj_pit(cv, W, rng):
+    P = _P(W)
+    cv.ellipse([*P(-80, -50), *P(80, 0)], P_DARK)
+    cv.ellipse([*P(-60, -42), *P(60, -8)], P_FIRE)
+    for k in range(5):
+        x = -60 + k * 30
+        cv.poly([P(x - 4, -22), P(x + 4, -22), P(x + 6 + rng.uniform(-6, 6), -70), P(x - 2, -66)], P_SKIN)
+    for x in (-70, 66):
+        cv.poly([P(x - 4, -20), P(x + 4, -20), P(x + 2, -80), P(x - 6, -76)], P_METAL)
+    for k in range(4):
+        cv.glow_dot(P(rng.uniform(-40, 40), -30), W * 0.02)
+
+
+def obj_gslair(cv, W, rng):
+    P = _P(W)
+    cv.poly([P(-80, 0), P(80, 0), P(60, -70), P(10, -100), P(-50, -80)], P_ARMOUR)
+    cv.ellipse([*P(-40, -70), *P(40, -6)], P_DARK)
+    for k in range(6):
+        a = k / 6 * math.pi
+        cv.poly([P(math.cos(a) * 44, -38 - math.sin(a) * 34), P(math.cos(a) * 60, -38 - math.sin(a) * 50), P(math.cos(a + 0.2) * 44, -38 - math.sin(a + 0.2) * 34)], P_SKIN)
+    cv.glow_dot(P(-8, -34), W * 0.025)
+    cv.glow_dot(P(10, -34), W * 0.025)
+
+
+def obj_tomb(cv, W, rng):
+    P = _P(W)
+    for k in range(4):
+        w = 80 - k * 18
+        cv.poly([P(-w, -k * 34), P(w, -k * 34), P(w - 10, -(k + 1) * 34), P(-w + 10, -(k + 1) * 34)], P_DARK)
+        cv.detail([P(-w + 8, -k * 34 - 17), P(w - 8, -k * 34 - 17)])
+    cv.poly([P(-14, 0), P(14, 0), P(14, -40), P(-14, -40)], P_METAL)
+    for k in range(4):
+        cv.glow_dot(P(0, -50 - k * 22), W * 0.016)
+    cv.glow_dot(P(0, -20), W * 0.03)
+
+
+def obj_hab(cv, W, rng):
+    P = _P(W)
+    cv.poly([P(-70, 0), P(60, 0), P(60, -100), P(30, -120), P(10, -96), P(-20, -130), P(-70, -96)], P_ARMOUR)
+    for r in range(3):
+        for c in range(4):
+            box = [P(-58 + c * 28, -22 - r * 28), P(-44 + c * 28, -22 - r * 28), P(-44 + c * 28, -38 - r * 28), P(-58 + c * 28, -38 - r * 28)]
+            cv.poly(box, P_FIRE if (r + c) % 3 == 0 else P_DARK)
+    for k in range(3):
+        x = -40 + k * 40
+        cv.poly([P(x - 5, 0), P(x + 5, 0), P(x + 3 + rng.uniform(-4, 4), -30), P(x - 3, -28)], P_SKIN)
+    for k in range(3):
+        cv.glow_dot(P(rng.uniform(-50, 40), -30 - rng.uniform(0, 60)), W * 0.014)
+
+
+OBJECTS = {
+    "manufactorum": (obj_manufactorum, "neutral_imperial", "O-MANU", None),
+    "refinery": (obj_refinery, "neutral_imperial", "O-REFINE", None),
+    "reliquary": (obj_reliquary, "neutral_imperial", "O-RELIQ", "#ffd27a"),
+    "memorial": (obj_memorial, "neutral_imperial", "O-MEMORIAL", "#ffd27a"),
+    "waystone": (obj_waystone, "neutral_imperial", "O-WAYSTONE", "#7ad8ff"),
+    "cache": (obj_cache, "neutral_imperial", "O-CACHE", None),
+    "zombie_pit": (obj_pit, "zombie", "O-PLAGUEPIT", None),
+    "hab_outbreak": (obj_hab, "zombie", "O-PLAGUEPIT", None),
+    "genestealer_lair": (obj_gslair, "genestealer", "O-GSLAIR", None),
+    "necron_tomb": (obj_tomb, "necron", "O-TOMB", None),
+}
+A.FACTION_PARTS["neutral_imperial"] = {**A.FACTION_PARTS["space_marines"], P_ARMOUR: "#4a4440", P_METAL: "#5e5650"}
+A.FACTION_RIM["neutral_imperial"] = "#ff9a40"
+
+
+def stronghold(cv, W, rng, fac):
+    P = _P(W)
+    if fac == "orks":
+        cv.poly([P(-85, 0), P(85, 0), P(80, -60), P(40, -70), P(10, -55), P(-30, -72), P(-80, -58)], P_METAL)
+        for k in range(8):
+            cv.detail([P(-80 + k * 20, -2), P(-78 + k * 20, -60)])
+        cv.poly([P(-10, -60), P(30, -60), P(26, -150), P(-6, -150)], P_ARMOUR)
+        cv.poly([P(-20, -150), P(40, -150), P(30, -175), P(-10, -175)], P_METAL)
+        cv.poly([P(28, -170), P(70, -165), P(62, -135), P(28, -140)], P_CLOTH)
+        for x in (-60, 60):
+            cv.poly([P(x - 6, -60), P(x + 6, -60), P(x + 5, -110), P(x - 5, -110)], P_DARK)
+            cv.glow_dot(P(x, -112), W * 0.015)
+        for k in range(5):
+            cv.poly([P(-70 + k * 30, -6), P(-58 + k * 30, -6), P(-64 + k * 30, -20)], P_TRIM)
+        cv.glow_dot(P(10, -100), W * 0.02)
+    elif fac == "chaos":
+        cv.poly([P(-80, 0), P(80, 0), P(70, -70), P(-70, -70)], P_ARMOUR)
+        for x, h in ((-55, 150), (0, 190), (55, 140)):
+            cv.poly([P(x - 18, -70), P(x + 18, -70), P(x + 8, -h), P(x, -h - 30), P(x - 8, -h)], P_ARMOUR)
+            for k in range(3):
+                cv.poly([P(x + 18, -90 - k * 25), P(x + 30, -100 - k * 25), P(x + 16, -104 - k * 25)], P_TRIM)
+            cv.glow_dot(P(x, -h + 20), W * 0.014)
+        cv.ellipse([*P(-22, -60), *P(22, -16)], P_DARK)
+        c = P(0, -38)
+        for k in range(8):
+            a = k / 8 * math.tau
+            cv.line([c, (c[0] + math.cos(a) * W * 0.09, c[1] + math.sin(a) * W * 0.09)], P_TRIM, W * 0.012)
+        cv.glow_dot(c, W * 0.03)
+    else:
+        stone = P_ARMOUR
+        cv.poly([P(-85, 0), P(85, 0), P(80, -60), P(-80, -60)], stone)
+        for k in range(9):
+            cv.poly([P(-85 + k * 19, -60), P(-75 + k * 19, -60), P(-75 + k * 19, -70), P(-85 + k * 19, -70)], stone)
+        cv.poly([P(-40, -60), P(40, -60), P(40, -120), P(0, -150), P(-40, -120)], stone)
+        for x, h in ((-30, 200), (30, 190), (0, 230)):
+            cv.poly([P(x - 9, -120), P(x + 9, -120), P(x, -h)], stone)
+        cv.poly([P(-12, -70), P(12, -70), P(12, -110), P(0, -124), P(-12, -110)], P_FIRE)
+        cv.glow_dot(P(0, -95), W * 0.03)
+        for x in (-65, 65):
+            cv.poly([P(x - 6, -60), P(x + 6, -60), P(x + 6, -90), P(x - 6, -90)], P_DARK)
+            cv.glow_dot(P(x, -94), W * 0.016)
+        cv.poly([P(44, -110), P(80, -106), P(74, -70), P(44, -74)], P_CLOTH)
+        cv.poly([P(-28, 0), P(28, 0), P(28, -36), P(0, -52), P(-28, -36)], P_TRIM)
+
+
+# --- terrain ------------------------------------------------------------------
+
+TERRAIN = {
+    ".": ("ash_plains", "T-ASH"), "=": ("imperial_road", "T-ROAD"), "r": ("hive_ruins", "T-RUIN"),
+    "h": ("hills", "T-HILL"), "#": ("crags", "T-CRAG"), "~": ("toxic_sludge", "T-SLUDGE"),
+}
+
+
+def terrain_tile(code, variant, rng):
+    S = 256
+    base = A.hexc(DATA["world"]["terrain"][code]["color"])
+    n1 = A.periodic_noise(S, S, 2.2, rng)
+    n2 = A.periodic_noise(S, S, 1.2, rng)
+    n3 = A.periodic_noise(S, S, 3.0, rng)
+    t = n1 * 0.6 + n2 * 0.4
+    rgb = base[None, None, :] * (0.72 + 0.5 * (t[..., None] - 0.5) * 2 * 0.5)
+    rgb *= (0.92 + 0.16 * n2)[..., None]
+    if code == "r":
+        # broken masonry blocks
+        img = Image.new("L", (S * 3, S * 3), 0)
+        d = ImageDraw.Draw(img)
+        for _ in range(60):
+            x, y = rng.uniform(0, S), rng.uniform(0, S)
+            w, h = rng.uniform(8, 30), rng.uniform(6, 20)
+            for ox in (0, S, 2 * S):
+                for oy in (0, S, 2 * S):
+                    d.rectangle([x + ox, y + oy, x + ox + w, y + oy + h], fill=int(rng.uniform(90, 200)))
+        blocks = np.asarray(img, np.float32)[S:2 * S, S:2 * S] / 255.0
+        blocks = ndimage.gaussian_filter(blocks, 0.8)
+        rgb = rgb * (1 - 0.45 * blocks[..., None]) + blocks[..., None] * base * 1.25 * 0.45
+        rgb *= (1 - 0.5 * (ndimage.sobel(blocks, 0) ** 2 + ndimage.sobel(blocks, 1) ** 2).clip(0, 1))[..., None]
+    if code == "h":
+        ridges = np.abs(np.sin(n1 * 18)) ** 0.5
+        rgb *= (0.8 + 0.3 * ridges)[..., None]
+    if code == "#":
+        cr = np.clip((n3 - 0.5) * 4, 0, 1)
+        rgb = rgb * (0.6 + 0.8 * cr[..., None])
+        rgb += (ndimage.sobel(n1, 0) * 0.3).clip(0, 0.2)[..., None] * A.EMBER * 0.3
+    if code == "~":
+        bub = (n3 > 0.72).astype(np.float32)
+        rgb = rgb * 0.75 + bub[..., None] * A.hexc("#6a9030") * 0.18
+        rgb += (np.sin(n2 * 40) * 0.5 + 0.5)[..., None] * A.hexc("#2a4020") * 0.25
+    if code == "=":
+        # stone slabs on a grid that tiles
+        yy, xx = np.mgrid[0:S, 0:S]
+        seam = ((xx % 64 < 3) | (((yy + (xx // 64) * 21) % 48) < 3)).astype(np.float32)
+        rgb *= (1 - 0.35 * seam)[..., None]
+    if code == ".":
+        speck = (A.periodic_noise(S, S, 0.3, rng) > 0.8).astype(np.float32)
+        rgb *= (1 - 0.18 * speck)[..., None]
+    rgb = rgb + (rng.random((S, S, 1)) - 0.5) * 0.025
+    return A.to_img(rgb)
+
+
+# --- emblems and icons --------------------------------------------------------
+
+
+def engraved(draw_fn, size=128, col="#d4a64a", bg=None):
+    W = size * 4
+    img = Image.new("L", (W, W), 0)
+    d = ImageDraw.Draw(img)
+    draw_fn(d, W)
+    m = np.asarray(img, np.float32) / 255.0
+    edge = np.clip(m - ndimage.binary_erosion(m > 0.5, iterations=W // 60).astype(np.float32), 0, 1)
+    c = A.hexc(col)
+    yy = np.linspace(0, 1, W, dtype=np.float32)[:, None, None]
+    rgb = c * (1.15 - 0.45 * yy) * np.ones((W, W, 3), np.float32)
+    rgb = rgb * (0.75 + 0.35 * edge[..., None])
+    shadow = ndimage.shift(m, (W * 0.01, W * 0.01), order=0) * (1 - m)
+    alpha = np.clip(m + shadow * 0.6, 0, 1)
+    rgb = rgb * m[..., None]
+    out = A.to_img(rgb, alpha)
+    return out.resize((size, size), Image.LANCZOS)
+
+
+def em_sororitas(d, W):
+    c = W / 2
+    s = W / 100
+    d.polygon([(c, 8 * s), (c + 9 * s, 30 * s), (c + 6 * s, 60 * s), (c, 70 * s), (c - 6 * s, 60 * s), (c - 9 * s, 30 * s)], fill=255)
+    for sx in (-1, 1):
+        d.polygon([(c + sx * 6 * s, 56 * s), (c + sx * 30 * s, 30 * s), (c + sx * 40 * s, 40 * s), (c + sx * 30 * s, 50 * s), (c + sx * 24 * s, 46 * s), (c + sx * 12 * s, 64 * s)], fill=255)
+    d.rectangle([c - 26 * s, 62 * s, c + 26 * s, 70 * s], fill=255)
+    d.polygon([(c - 8 * s, 70 * s), (c + 8 * s, 70 * s), (c + 4 * s, 92 * s), (c - 4 * s, 92 * s)], fill=255)
+
+
+def em_space_marines(d, W):
+    c = W / 2
+    s = W / 100
+    for sx in (-1, 1):
+        pts = [(c, 40 * s)]
+        for k in range(6):
+            pts.append((c + sx * (14 + k * 7) * s, (30 - k * 3 + (k % 2) * 6) * s))
+        pts.append((c + sx * 54 * s, 26 * s))
+        for k in range(5, -1, -1):
+            pts.append((c + sx * (14 + k * 7) * s, (48 + k * 4) * s))
+        d.polygon(pts, fill=255)
+        d.ellipse([c + sx * 10 * s - 7 * s, 22 * s, c + sx * 10 * s + 7 * s, 36 * s], fill=255)
+        d.polygon([(c + sx * 10 * s, 27 * s), (c + sx * 22 * s, 30 * s), (c + sx * 12 * s, 34 * s)], fill=255)
+    d.polygon([(c - 8 * s, 40 * s), (c + 8 * s, 40 * s), (c + 5 * s, 78 * s), (c - 5 * s, 78 * s)], fill=255)
+    d.ellipse([c - 18 * s, 34 * s, c + 18 * s, 46 * s], fill=0)
+    d.ellipse([c - 14 * s, 36 * s, c + 14 * s, 44 * s], fill=255)
+
+
+def em_orks(d, W):
+    c = W / 2
+    s = W / 100
+    d.polygon([(c - 36 * s, 26 * s), (c + 36 * s, 26 * s), (c + 30 * s, 62 * s), (c + 16 * s, 84 * s), (c - 16 * s, 84 * s), (c - 30 * s, 62 * s)], fill=255)
+    for sx in (-1, 1):
+        d.polygon([(c + sx * 26 * s, 38 * s), (c + sx * 8 * s, 44 * s), (c + sx * 22 * s, 50 * s)], fill=0)
+        d.polygon([(c + sx * 14 * s, 64 * s), (c + sx * 20 * s, 64 * s), (c + sx * 16 * s, 50 * s)], fill=0)
+        d.polygon([(c + sx * 30 * s, 26 * s), (c + sx * 46 * s, 10 * s), (c + sx * 40 * s, 32 * s)], fill=255)
+    d.rectangle([c - 18 * s, 66 * s, c + 18 * s, 72 * s], fill=0)
+
+
+def em_chaos(d, W):
+    c = W / 2
+    s = W / 100
+    for k in range(8):
+        a = k / 8 * math.tau - math.pi / 2
+        tip = (c + math.cos(a) * 44 * s, c + math.sin(a) * 44 * s)
+        base = (c + math.cos(a) * 30 * s, c + math.sin(a) * 30 * s)
+        n = (math.cos(a + math.pi / 2), math.sin(a + math.pi / 2))
+        d.line([(c, c), base], fill=255, width=int(6 * s))
+        d.polygon([tip, (base[0] + n[0] * 7 * s, base[1] + n[1] * 7 * s), (base[0] - n[0] * 7 * s, base[1] - n[1] * 7 * s)], fill=255)
+    d.ellipse([c - 14 * s, c - 14 * s, c + 14 * s, c + 14 * s], fill=255)
+    d.ellipse([c - 7 * s, c - 7 * s, c + 7 * s, c + 7 * s], fill=0)
+
+
+def ic_req(d, W):
+    s = W / 100
+    d.ellipse([22 * s, 22 * s, 78 * s, 78 * s], fill=255)
+    d.ellipse([32 * s, 32 * s, 68 * s, 68 * s], fill=0)
+    d.rectangle([46 * s, 28 * s, 54 * s, 72 * s], fill=255)
+    d.rectangle([36 * s, 44 * s, 64 * s, 52 * s], fill=255)
+
+
+def ic_prom(d, W):
+    s = W / 100
+    d.polygon([(50 * s, 12 * s), (74 * s, 52 * s), (68 * s, 76 * s), (50 * s, 88 * s), (32 * s, 76 * s), (26 * s, 52 * s)], fill=255)
+    d.polygon([(50 * s, 40 * s), (60 * s, 60 * s), (50 * s, 76 * s), (40 * s, 60 * s)], fill=0)
+
+
+def ic_relics(d, W):
+    s = W / 100
+    d.ellipse([28 * s, 14 * s, 72 * s, 58 * s], fill=255)
+    d.ellipse([36 * s, 28 * s, 46 * s, 40 * s], fill=0)
+    d.ellipse([54 * s, 28 * s, 64 * s, 40 * s], fill=0)
+    d.rectangle([36 * s, 54 * s, 64 * s, 70 * s], fill=255)
+    for k in range(3):
+        d.rectangle([(40 + k * 8) * s, 62 * s, (43 + k * 8) * s, 70 * s], fill=0)
+    d.rectangle([20 * s, 78 * s, 80 * s, 86 * s], fill=255)
+
+
+def ic_attack(d, W):
+    s = W / 100
+    for sx in (-1, 1):
+        a, b = (50 + sx * 32) * s, 82 * s
+        e = (50 - sx * 30) * s, 18 * s
+        d.line([(a, b), e], fill=255, width=int(8 * s))
+        d.line([((50 + sx * 20) * s, 70 * s), ((50 + sx * 36) * s, 60 * s)], fill=255, width=int(7 * s))
+
+
+def ic_defense(d, W):
+    s = W / 100
+    d.polygon([(50 * s, 12 * s), (82 * s, 22 * s), (78 * s, 58 * s), (50 * s, 88 * s), (22 * s, 58 * s), (18 * s, 22 * s)], fill=255)
+    d.polygon([(50 * s, 24 * s), (70 * s, 30 * s), (67 * s, 56 * s), (50 * s, 76 * s)], fill=0)
+
+
+def ic_health(d, W):
+    s = W / 100
+    d.ellipse([16 * s, 22 * s, 52 * s, 56 * s], fill=255)
+    d.ellipse([48 * s, 22 * s, 84 * s, 56 * s], fill=255)
+    d.polygon([(18 * s, 46 * s), (82 * s, 46 * s), (50 * s, 86 * s)], fill=255)
+
+
+def ic_damage(d, W):
+    s = W / 100
+    d.polygon([(20 * s, 80 * s), (70 * s, 14 * s), (84 * s, 26 * s), (32 * s, 88 * s)], fill=255)
+    d.polygon([(26 * s, 62 * s), (44 * s, 80 * s), (36 * s, 86 * s), (18 * s, 70 * s)], fill=255)
+
+
+def ic_speed(d, W):
+    s = W / 100
+    for k in range(3):
+        x = (24 + k * 18) * s
+        d.polygon([(x, 22 * s), (x + 26 * s, 50 * s), (x, 78 * s), (x + 8 * s, 50 * s)], fill=255)
+
+
+def ic_move(d, W):
+    s = W / 100
+    d.ellipse([30 * s, 14 * s, 62 * s, 60 * s], fill=255)
+    d.ellipse([34 * s, 62 * s, 58 * s, 86 * s], fill=255)
+
+
+def ic_xp(d, W):
+    s = W / 100
+    pts = []
+    for k in range(10):
+        a = k / 10 * math.tau - math.pi / 2
+        r = 40 if k % 2 == 0 else 17
+        pts.append((50 * s + math.cos(a) * r * s, 52 * s + math.sin(a) * r * s))
+    d.polygon(pts, fill=255)
+
+
+EMBLEMS = {"sororitas": em_sororitas, "space_marines": em_space_marines, "orks": em_orks, "chaos": em_chaos}
+EMBLEM_COL = {"sororitas": "#e8dcc0", "space_marines": "#d4a64a", "orks": "#d9c23a", "chaos": "#c9a227"}
+ICONS = {"req": ic_req, "prom": ic_prom, "relics": ic_relics, "attack": ic_attack, "defense": ic_defense, "health": ic_health,
+         "damage": ic_damage, "speed": ic_speed, "move": ic_move, "xp": ic_xp}
+
+
+# --- full-screen art ----------------------------------------------------------
+
+
+def screen(kind, faction="neutral", seed_name=None):
+    rng = rng_for("screen-" + (seed_name or kind))
+    W, Hh = 1600, 900
+    horizon = {"title": 0.62, "handover": 0.7}.get(kind, 0.58)
+    rgb = A.smoke_backdrop(W, Hh, faction, rng, horizon=horizon, skyline=lambda w, h, r: A.ruins_skyline(w, h, r, base=horizon + 0.02), fire=0.95)
+    if kind in ("title", "battle_field", "battle_siege", "battle_lair"):
+        # foreground ground plane
+        yy = np.linspace(0, 1, Hh, dtype=np.float32)[:, None]
+        ground = np.clip((yy - (horizon + 0.04)) / 0.08, 0, 1)
+        gtex = A.fbm(Hh, W, 10, 5, rng)
+        gcol = A.ramp(gtex * 0.6 + (1 - yy) * 0.2, [(0, A.INK), (0.5, A.UMBER * 0.7), (1, A.CRIMSON * 0.8)])
+        rgb = rgb * (1 - ground[..., None]) + gcol * ground[..., None]
+    if kind == "title":
+        # two lines of silhouettes facing each other
+        for side, fac, params in ((0, "space_marines", dict(SM, weapon="bolter")), (1, "chaos", dict(CSM, weapon="bolter"))):
+            for k in range(7):
+                cx = (0.08 + k * 0.045) * W if side == 0 else (0.92 - k * 0.045) * W
+                H = Hh * (0.20 - k * 0.012)
+                cv = A.Canvas(W, Hh)
+                F.humanoid(cv, cx if side == 0 else W - cx, Hh * (0.80 - k * 0.012), H, dict(params, stance=0.9), rng)
+                m = np.asarray(cv.mask, np.float32) / 255.0
+                if side == 1:
+                    m = m[:, ::-1]
+                m = ndimage.gaussian_filter(m, 1.0)
+                rim = np.clip(m - ndimage.shift(m, (3, -4 if side == 0 else 4), order=0), 0, 1)
+                rgb = rgb * (1 - m[..., None] * 0.94) + rim[..., None] * A.hexc(A.FACTION_RIM[fac]) * 1.5
+        rgb = A.embers(rgb, 400, rng, (0, 0.2, 1, 1), size=(1.0, 3.2))
+    else:
+        rgb = A.embers(rgb, 220, rng, (0, 0.1, 1, 1), size=(1.0, 2.6))
+    if kind == "battle_siege":
+        img = Image.new("L", (W, Hh), 0)
+        d = ImageDraw.Draw(img)
+        d.rectangle([W * 0.25, Hh * 0.30, W * 0.75, Hh * 0.62], fill=230)
+        for k in range(12):
+            d.rectangle([W * (0.25 + k * 0.043), Hh * 0.26, W * (0.27 + k * 0.043), Hh * 0.30], fill=230)
+        for x in (0.25, 0.5, 0.75):
+            d.polygon([(W * (x - 0.04), Hh * 0.30), (W * (x + 0.04), Hh * 0.30), (W * x, Hh * 0.08)], fill=230)
+        m = np.asarray(img.filter(ImageFilter.GaussianBlur(3)), np.float32) / 255.0
+        rgb = rgb * (1 - m[..., None] * 0.85)
+    if kind == "battle_lair":
+        rgb = rgb * np.array([0.8, 1.0, 0.7], np.float32)
+    rgb = A.vignette(rgb, 0.7)
+    rgb = A.grain(rgb, 0.03, rng)
+    return A.to_img(rgb)
+
+
+def save_jpg(img, kind, name, prompt_id, note=""):
+    path = f"{OUT}/{kind}/{name}.jpg"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    img.save(path, quality=86, optimize=True)
+    MANIFEST.append({"file": f"{kind}/{name}.jpg", "prompt_id": prompt_id, "size": list(img.size), "note": note})
+
+
+def main():
+    want = lambda k: not ONLY or k in ONLY  # noqa: E731
+    if want("units"):
+        for uid in UNITS:
+            make_unit(uid)
+            print("unit", uid)
+    if want("heroes"):
+        for cid in HEROES:
+            make_hero(cid)
+            print("hero", cid)
+    if want("objects"):
+        for oid, (fn, pal, pid, glow) in OBJECTS.items():
+            save(prop_render(fn, 128, pal, A.FACTION_RIM.get(pal, "#ff9a40"), rng_for("obj-" + oid), glow), "objects", oid, pid)
+            print("object", oid)
+    if want("strongholds"):
+        for fac in EMBLEMS:
+            fn = lambda cv, W, rng, f=fac: stronghold(cv, W, rng, f)  # noqa: E731
+            save(prop_render(fn, 192, fac, A.FACTION_RIM[fac], rng_for("st-" + fac)), "strongholds", fac + "_token", "ST-" + fac)
+            print("stronghold", fac)
+    if want("terrain"):
+        for code, (name, pid) in TERRAIN.items():
+            for v in range(1, 4):
+                save(terrain_tile(code, v, rng_for(f"t-{name}-{v}")), "terrain", f"{name}_{v:02d}", pid, "seamless tile")
+            print("terrain", name)
+    if want("emblems"):
+        for fac, fn in EMBLEMS.items():
+            save(engraved(fn, 256, EMBLEM_COL[fac]), "emblems", fac, "E-" + fac)
+        for ic, fn in ICONS.items():
+            save(engraved(fn, 64), "icons", ic, "I-RES" if ic in ("req", "prom", "relics") else "I-STAT")
+        print("emblems and icons")
+    if want("screens"):
+        save_jpg(screen("title", "neutral"), "screens", "title", "S-TITLE")
+        save_jpg(screen("handover", "neutral"), "screens", "handover", "S-HANDOVER")
+        save_jpg(screen("battle_field", "neutral"), "screens", "battle_field", "S-BATTLE", "field battles")
+        save_jpg(screen("battle_siege", "chaos", "siege"), "screens", "battle_siege", "S-BATTLE", "sieges")
+        save_jpg(screen("battle_lair", "zombie", "lair"), "screens", "battle_lair", "S-BATTLE", "lair assaults")
+        for fac in EMBLEMS:
+            save_jpg(screen("faction", fac, "f-" + fac), "screens", "faction_" + fac, "S-BATTLE-" + fac, "faction backdrop: handover, stronghold")
+        print("screens")
+    if not ONLY:
+        write_manifest()
+
+
+def write_manifest():
+    MANIFEST.sort(key=lambda m: m["file"])
+    with open("assets/art-manifest.json", "w") as f:
+        json.dump({
+            "_comment": "Every code-made image in assets/gen/ and the prompt id in /mnt/project-files/design/art-audio/image-prompts.md that paints it. To replace one, put a PNG at assets/art/<file> (same path). Regenerate with python3 tools/art/make_art.py.",
+            "images": MANIFEST,
+        }, f, indent=1)
+
+
+if __name__ == "__main__":
+    main()
