@@ -290,6 +290,9 @@ func _teardown_game() -> void:
 	camera = null
 	hud = null
 	_close_town()
+	for c in overlay.get_children():
+		if c is BattleScene:
+			c.abort()  # ends its play() at once; _present_battle then frees it
 
 
 func _build_hud() -> void:
@@ -531,8 +534,7 @@ func show_handover(new_week: bool) -> void:
 		var opts := ["Continue"] if replays.is_empty() else ["Watch the battle" if replays.size() == 1 else "Watch the battles", "Continue"]
 		if await dialog("While you were away", "\n\n".join(news), opts, 620) == 0 and not replays.is_empty():
 			for rp in replays:
-				await _present_battle(rp["battle"], rp["result"])
-				await _battle_report(rp)
+				await _present_battle(rp["battle"], rp["result"])  # ends on its own casualty summary
 	await _resolve_pending_level_ups()
 
 
@@ -780,7 +782,10 @@ func _run_battle(battle: Dictionary) -> void:
 	resolver.start(battle)
 	while holder.is_empty():
 		await get_tree().process_frame
+	var game := gs
 	await _present_battle(battle, holder[0])
+	if gs == null or gs != game:
+		return  # the game was left or loaded while the battle played
 	var events := gs.finish_battle(battle, holder[0])
 	refresh_hud()
 	await show_events(events)
