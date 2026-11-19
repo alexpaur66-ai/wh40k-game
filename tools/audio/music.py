@@ -251,7 +251,7 @@ def music_orks():
                 place(buf, pan(cymbal(3.0, 0.5), 0.0), t0)
         for at in (1, 45):   # the Crusade motif, beaten out on tuned drums and scrap
             play_mel(buf, CRUSADE, root - 12, b, at, lambda m, d, j: mix(pan(tom(m, 0.7), -0.1), pan(scrap_hit(0.3, 0.4), 0.3)))
-    return render_loop(100, 48, parts, wet=0.18, rev_sec=1.6, tone=0.4, low_db=-1.5)
+    return render_loop(100, 48, parts, wet=0.18, rev_sec=1.6, tone=0.4, low_db=-1.5, hp=40, sub_db=-5)
 
 
 def music_chaos():
@@ -262,9 +262,12 @@ def music_chaos():
     def parts(buf, b):
         bar = 4 * b
         n_total = buf.shape[0]
-        drone = brown(n_total) * 0.15 + 0.2 * sine(midi_hz(root - 24), n_total) + 0.1 * sine(midi_hz(root - 24 + 6), n_total)
-        drone = lowpass(drone, 300) * (0.6 + 0.4 * fbm_curve(n_total, 0.1))
+        # drone on B-flat 2 with harmonics (not a 58 Hz sine: laptop speakers drop it)
+        drone = drone_voice(root - 12, n_total, 0.25) + drone_voice(root - 12 + 6, n_total, 0.1)
+        drone += 0.12 * sine(midi_hz(root - 24), n_total) + highpass(lowpass(brown(n_total), 400), 80) * 0.1
+        drone *= 0.6 + 0.4 * fbm_curve(n_total, 0.1)
         place(buf, pan(drone, 0), 0, 0.5)
+        place(buf, pan(air_layer(n_total, 0.012, 0.2), 0.3), 0)
         for i in range(32):
             s = section(i, plan)
             t0 = i * bar * SR
@@ -275,7 +278,7 @@ def music_chaos():
                 for k, m in enumerate([deg(root, d), deg(root, d) + 1, deg(root, d + 4)]):
                     place(buf, pan(choir2(m, bar + 0.5, 0.2 if s != "A2" else 0.28, "ah", voices=7, detune=25, attack=1.0, sour=0.6), (k - 1) * 0.6), t0)
                 for off, v in [(0, 0.6), (0.45, 0.4), (2, 0.55)]:
-                    hplace(buf, pan(drum(1.6, 80, 40, 0.7, v, 0.05), 0), t0 + off * b * SR, jitter=0.004)
+                    hplace(buf, pan(drum(1.6, 100, 55, 0.7, v, 0.12), 0), t0 + off * b * SR, jitter=0.004)
                 if s == "A2":
                     place(buf, organ_chord([deg(root - 12, d), deg(root - 12, d) + 6, deg(root, d)], bar + 0.2, 0.3, 0.7, 0.5), t0)
                     for k in range(4):
@@ -294,7 +297,7 @@ def music_chaos():
             play_mel(buf, CRUSADE, root + 12, b, at, lambda m, d, j: pan(bell(m, 4.0, 0.3, detuned=True), (j - 2) * 0.3))
         play_mel(buf, CHAOS_MEL, root + 12, b, 12, lambda m, d, j: pan(strings_ens(m, d + 0.2, 0.45, attack=0.15, bright=3000), 0.2), sour_from=9)
         play_mel(buf, CHAOS_MEL, root + 12, b, 24, lambda m, d, j: pan(strings_ens(m, d + 0.2, 0.45, attack=0.12, bright=3000), 0.2) + pan(strings_ens(m + 1, d + 0.2, 0.15, attack=0.3), -0.4), sour_from=5)
-    return render_loop(66, 32, parts, wet=0.42, rev_sec=5.0, tone=0.45)
+    return render_loop(66, 32, parts, wet=0.42, rev_sec=5.0, tone=0.6, hp=45, sub_db=-8, air_db=5)
 
 
 def music_title():
@@ -307,6 +310,7 @@ def music_title():
         bar = 4 * b
         n_total = buf.shape[0]
         place(buf, pan(wind(n_total / SR, 1.0), 0), 0, 0.12)
+        place(buf, pan(air_layer(n_total, 0.012, 0.15), 0.2), 0)
         for i in range(36):
             s = section(i, plan)
             L = lvl[s]
@@ -340,7 +344,7 @@ def music_title():
         for rep in (20, 24):
             play_mel(buf, MOTIF, root, b, rep, lambda m, d, j: pan(brass(m, d, 0.6), 0.05) + pan(brass(m - 12, d, 0.4), -0.1))
         play_mel(buf, MOTIF, root + 12, b, 28, lambda m, d, j: pan(strings_ens(m, d, 0.35, attack=0.2, bright=3200), 0.2))
-    return render_loop(70, 36, parts, wet=0.4, rev_sec=4.0)
+    return render_loop(70, 36, parts, wet=0.4, rev_sec=4.0, tone=0.8, air_db=6, presence_db=5.5)
 
 
 # --- stronghold themes (calmer, sparser) ---------------------------------------
@@ -363,7 +367,10 @@ def town_sororitas():
         play_mel(far, HYMN, root + 12, b, 4, lambda m, d, j: pan(choir2(m, d, 0.4, "oo", female=True, voices=6, attack=0.2), 0.3), speed=1.0)
         play_mel(far, HYMN, root + 12, b, 13, lambda m, d, j: pan(choir2(m, d, 0.4, "ah", female=True, voices=6, attack=0.2), -0.2), speed=1.0)
         buf += lowpass(far.T, 2400).T
-    return render_loop(60, 22, parts, wet=0.5, rev_sec=5.5, comp=(-20, 1.6))
+        place(buf, pan(air_layer(buf.shape[0], 0.006, 0.2), 0.2), 0)
+        for i in range(0, 22, 2):   # small high bells, like candle-lit chimes
+            place(buf, pan(bell(deg(root + 24, HYMN_CHORDS[i % 8] + 4), 3.0, 0.05), 0.5), (i * 4 + 3) * b * SR)
+    return render_loop(60, 22, parts, wet=0.5, rev_sec=5.5, tone=0.8, comp=(-20, 1.6), air_db=9, presence_db=6)
 
 
 def town_space_marines():
@@ -411,7 +418,7 @@ def town_orks():
                 for d, beats in ORK_RIFF:
                     hplace(buf, pan(soft_clip(brass(deg(root - 12, d), beats * b, 0.5), 2.0), 0.2), tt, jitter=0.015)
                     tt += beats * b * SR
-    return render_loop(88, 32, parts, wet=0.2, rev_sec=1.5, tone=0.4, comp=(-18, 2.0))
+    return render_loop(88, 32, parts, wet=0.2, rev_sec=1.5, tone=0.4, comp=(-18, 2.0), hp=40, sub_db=-5)
 
 
 def town_chaos():
@@ -419,20 +426,22 @@ def town_chaos():
     def parts(buf, b):
         bar = 4 * b
         n_total = buf.shape[0]
-        drone = lowpass(brown(n_total) * 0.2 + 0.25 * sine(midi_hz(root - 24), n_total), 250)
-        place(buf, pan(drone, 0), 0, 0.5)
+        drone = drone_voice(root - 12, n_total, 0.3) + 0.1 * sine(midi_hz(root - 24), n_total)
+        drone += highpass(lowpass(brown(n_total), 500), 90) * 0.12
+        place(buf, pan(drone * (0.7 + 0.3 * fbm_curve(n_total, 0.12)), 0), 0, 0.5)
+        place(buf, pan(air_layer(n_total, 0.008, 0.25), -0.3), 0)
         for i in range(20):
             t0 = i * bar * SR
             d = [0, 1, 0, 5][i % 4]
             place(buf, pan(choir2(deg(root - 12, d), bar + 0.5, 0.25, "oo", voices=8, detune=18, attack=1.2), -0.2), t0)
             place(buf, pan(choir2(deg(root - 12, d) + 1, bar + 0.5, 0.12, "oo", voices=6, detune=25, attack=1.5), 0.3), t0)
             if i % 2 == 0:
-                place(buf, pan(lowpass(drum(2.0, 70, 35, 0.8, 0.45, 0.05), 400), 0), t0)
+                place(buf, pan(lowpass(drum(2.0, 90, 55, 0.8, 0.45, 0.15), 1200), 0), t0)
             if RNG.random() < 0.5:
                 place(buf, pan(chains(RNG.uniform(0.8, 1.6), 0.25), RNG.uniform(-0.9, 0.9)), t0 + RNG.uniform(0, 3) * b * SR)
             if i % 3 == 0:
                 place(buf, pan(whisper(bar * 0.7, 0.06), RNG.uniform(-0.9, 0.9)), t0 + RNG.uniform(0, 1) * b * SR)
-    return render_loop(56, 20, parts, wet=0.45, rev_sec=5.0, tone=0.45, comp=(-20, 1.6))
+    return render_loop(56, 20, parts, wet=0.45, rev_sec=5.0, tone=0.6, comp=(-20, 1.6), hp=40, sub_db=-5, air_db=2)
 
 
 # --- battle themes -------------------------------------------------------------
@@ -531,7 +540,8 @@ def battle_theme(f):
             }[f]
             octave = {"": 0, "sororitas": 12, "space_marines": 0, "chaos": 12}[f]
             play_mel(buf, mel, root + octave + (12 if start == 24 and f == "space_marines" else 0), b, start, voice, sour_from=9 if f == "chaos" else None)
-    return render_loop(cfg["bpm"], 32, parts, wet=0.22, rev_sec=2.0)
+    sub = {"orks": -4, "chaos": -4}.get(f, 0)
+    return render_loop(cfg["bpm"], 32, parts, wet=0.22, rev_sec=2.0, hp=35 if sub else 28, sub_db=sub)
 
 
 # --- stings -------------------------------------------------------------------

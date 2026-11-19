@@ -27,6 +27,7 @@ const AMB_DIR := "res://assets/audio/ambience/"
 const SFX_DIR := "res://assets/audio/sfx/"
 const MUSIC_DB := -4.0
 const AMB_DB := -6.0
+const DUCK_DB := MUSIC_DB - 14.0   # music level under a sting
 const FADE := 1.2
 const RESUME_SEC := 600.0          # resume a track where it stopped if back within this
 const MAX_SAME_SFX := 3            # at most this many copies of one effect at once
@@ -159,11 +160,18 @@ func music(id: String) -> void:
 	_music_a.stream = stream
 	_music_a.volume_db = -40.0
 	_music_a.play(_resume_from(id, stream))
+	# A sting still sounding keeps the new track ducked until it ends.
+	_kill_duck()
+	var sting_left := _sting_left()
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(_music_a, "volume_db", MUSIC_DB, FADE)
+	tw.tween_property(_music_a, "volume_db", DUCK_DB if sting_left > 0.0 else MUSIC_DB, FADE)
 	if _music_b.playing:
 		tw.tween_property(_music_b, "volume_db", -50.0, FADE)
 		tw.chain().tween_callback(_music_b.stop)
+	if sting_left > 0.0:
+		_duck_tween = create_tween()
+		_duck_tween.tween_interval(maxf(FADE, sting_left - 1.0))
+		_duck_tween.tween_property(_music_a, "volume_db", MUSIC_DB, 1.5)
 	ambience(_ambience_for(id))
 
 
@@ -197,7 +205,21 @@ func _resume_from(id: String, stream: AudioStream) -> float:
 	return fmod(float(r[0]), len) if len > 0.0 else 0.0
 
 
+func _kill_duck() -> void:
+	if _duck_tween != null and _duck_tween.is_valid():
+		_duck_tween.kill()
+	_duck_tween = null
+
+
+## Seconds the current sting still has to play (0 if none).
+func _sting_left() -> float:
+	if not _sting.playing or _sting.stream == null:
+		return 0.0
+	return maxf(0.0, _sting.stream.get_length() - _sting.get_playback_position())
+
+
 func stop_music() -> void:
+	_kill_duck()
 	_remember_position()
 	_current_music = ""
 	for p in [_music_a, _music_b]:
@@ -245,15 +267,20 @@ func sting(id: String) -> void:
 	_sting.stream = stream
 	_sting.volume_db = MUSIC_DB + 2.0
 	_sting.play()
+	# Nothing to duck when the music was just stopped (handover, victory): its
+	# fade-out must not be overridden. music() keeps a new track ducked instead.
+	if _current_music == "":
+		return
 	var len := stream.get_length()
-	if _duck_tween != null and _duck_tween.is_valid():
-		_duck_tween.kill()
+	_kill_duck()
 	_duck_tween = create_tween().set_parallel(true)
-	_duck_tween.tween_property(_music_a, "volume_db", MUSIC_DB - 14.0, 0.3)
-	_duck_tween.tween_property(_amb_a, "volume_db", AMB_DB - 10.0, 0.3)
+	_duck_tween.tween_property(_music_a, "volume_db", DUCK_DB, 0.3)
+	if _current_amb != "":
+		_duck_tween.tween_property(_amb_a, "volume_db", AMB_DB - 10.0, 0.3)
 	_duck_tween.chain().tween_interval(maxf(0.5, len - 1.0))
 	_duck_tween.chain().tween_property(_music_a, "volume_db", MUSIC_DB, 1.5)
-	_duck_tween.parallel().tween_property(_amb_a, "volume_db", AMB_DB, 1.5)
+	if _current_amb != "":
+		_duck_tween.parallel().tween_property(_amb_a, "volume_db", AMB_DB, 1.5)
 
 
 # --- Sound effects -----------------------------------------------------------

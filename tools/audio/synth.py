@@ -476,14 +476,16 @@ def widen(x, amount=1.2):
     return np.stack([mid + side, mid - side], axis=1)
 
 
-def master(y, low_db=-4.0, presence_db=4.5, air_db=4.0, comp=(-16.0, 2.2), width=1.15, loop=True):
+def master(y, low_db=-4.0, presence_db=4.5, air_db=4.0, comp=(-16.0, 2.2), width=1.15, loop=True, hp=28, sub_db=0.0):
     """Shared mix-bus chain: rumble cut, gentle tonal balance, glue compression, width.
 
     Replaces the first pass's "subtract 80% of everything under 180 Hz", which
     thinned out the drums and bass too much.
     """
-    y = highpass(y.T, 28).T
+    y = highpass(y.T, hp).T
     y = biquad(y, "lowshelf", 120, low_db, 0.7)
+    if sub_db:   # extra cut under ~70 Hz for tracks built on drones and kicks
+        y = biquad(y, "lowshelf", 70, sub_db, 0.7)
     y = biquad(y, "peak", 320, -1.5, 0.9)        # clear the boxy low-mids
     y = biquad(y, "peak", 2800, presence_db, 0.8)
     y = biquad(y, "highshelf", 7000, air_db, 0.7)
@@ -714,3 +716,17 @@ def mix(*xs):
     for x in xs:
         out[: len(x)] += x
     return out
+
+
+def drone_voice(m, n, vol=1.0):
+    """A drone that small speakers can still hear: the fundamental plus strong 2nd
+    to 5th harmonics (band-limited saw, low-passed), slowly breathing."""
+    f = midi_hz(m)
+    x = saw(f, n) * 0.6 + saw(f * 1.003, n) * 0.4
+    x = lowpass(x, min(1400, f * 10))
+    return x * vol
+
+
+def air_layer(n, vol=1.0, rate=0.3):
+    """Soft high noise that breathes, for 'air' above 6 kHz in dark tracks."""
+    return bandpass(noise(n), 6000, 11000, 2) * (0.4 + 0.6 * fbm_curve(n, rate)) * vol

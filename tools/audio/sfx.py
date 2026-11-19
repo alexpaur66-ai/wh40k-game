@@ -599,7 +599,7 @@ def sfx_revive():
 # -13 (hover -22). The UI click is bright (1-5 kHz) so it reads over the music.
 SFX = {
     "ui_click": (sfx_ui_click, 3, -12, 0.0),
-    "ui_hover": (sfx_ui_hover, 2, -22, 0.0),
+    "ui_hover": (sfx_ui_hover, 2, -18, 0.0),
     "ui_open": (sfx_ui_open, 1, -12, 0.1),
     "ui_close": (sfx_ui_close, 1, -13, 0.1),
     "ui_deny": (sfx_ui_deny, 1, -11, 0.1),
