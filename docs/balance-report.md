@@ -104,14 +104,14 @@ Largest army of Genestealers (in Requisition value) a typical hero beats alone i
 
 | Class | Level 1 | Level 5 | Level 10 | Level 15 | Level 20 |
 |---|---|---|---|---|---|
-| Canoness | 830 | 7067 | 18835 | 30358 | 37316 |
-| Hospitaller | 598 | 2758 | 9948 | 18359 | 22912 |
+| Canoness | 830 | 7312 | 19799 | 30590 | 38269 |
+| Hospitaller | 598 | 2990 | 8508 | 16674 | 21948 |
 | Captain | 830 | 7067 | 19311 | 26757 | 33959 |
-| Librarian | 830 | 6359 | 16674 | 24108 | 29638 |
-| Warboss | 598 | 4199 | 10668 | 21472 | 29150 |
-| Weirdboy | 598 | 4431 | 10437 | 20031 | 26037 |
-| Chaos Lord | 830 | 5871 | 17150 | 32275 | 41149 |
-| Sorcerer | 830 | 5871 | 13549 | 26037 | 32995 |
+| Librarian | 830 | 6359 | 19311 | 30834 | 37548 |
+| Warboss | 598 | 4431 | 11157 | 22192 | 32995 |
+| Weirdboy | 598 | 3710 | 10913 | 22668 | 30114 |
+| Chaos Lord | 830 | 5871 | 20275 | 32275 | 41149 |
+| Sorcerer | 830 | 5151 | 14990 | 30114 | 38513 |
 
 ## 4. Lairs
 
@@ -121,16 +121,16 @@ Win rate of a faction's starting hero and army, then the same with a week-2 army
 |---|---|---|---|
 | Adepta Sororitas | Infested Hab-Block | 100% | 100% |
 | Adepta Sororitas | Plague Pit | 100% | 100% |
-| Adepta Sororitas | Genestealer Lair | 0% | 100% |
-| Adepta Sororitas | Necron Tomb | 0% | 0% |
+| Adepta Sororitas | Genestealer Lair | 14% | 100% |
+| Adepta Sororitas | Necron Tomb | 0% | 6% |
 | Space Marines | Infested Hab-Block | 100% | 100% |
 | Space Marines | Plague Pit | 100% | 100% |
 | Space Marines | Genestealer Lair | 0% | 100% |
-| Space Marines | Necron Tomb | 0% | 0% |
+| Space Marines | Necron Tomb | 0% | 16% |
 | Orks | Infested Hab-Block | 100% | 100% |
 | Orks | Plague Pit | 100% | 100% |
 | Orks | Genestealer Lair | 0% | 100% |
-| Orks | Necron Tomb | 0% | 2% |
+| Orks | Necron Tomb | 0% | 0% |
 | Chaos Space Marines | Infested Hab-Block | 100% | 100% |
 | Chaos Space Marines | Plague Pit | 100% | 100% |
 | Chaos Space Marines | Genestealer Lair | 0% | 100% |

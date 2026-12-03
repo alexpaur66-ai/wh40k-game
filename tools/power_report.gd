@@ -35,7 +35,7 @@ func _initialize() -> void:
 	for stage in Balance.SKIRMISH_STAGES.size():
 		var line := "| %s |" % Balance.SKIRMISH_STAGES[stage]["name"]
 		for c in classes:
-			line += " +%d%% |" % int(round((_worth(c, stage) - 1.0) * 100.0))
+			line += " %+d%% |" % int(round((_worth(c, stage) - 1.0) * 100.0))
 		print(line)
 	quit()
 
