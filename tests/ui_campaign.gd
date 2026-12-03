@@ -1,7 +1,8 @@
 extends RefCounted
 ## The campaign's part of the UI smoke test: set-up screen, chapter card, story cards,
 ## the side panel, the chronicle, a completed objective, the end of a chapter, the next
-## chapter with the heroes carried over, leaving and continuing, and the campaign's end.
+## chapter with the heroes carried over, leaving and continuing, the second chapter's
+## dark days, and the campaign's end.
 ## Run by tests/ui_smoke.gd as its last part; `t` is that script, which has the helpers.
 
 var t
@@ -160,6 +161,7 @@ func _play() -> bool:
 	t._check(main.gs != null and main.gs != gs and int(main.gs.data["campaign"]["chapter"]) == 1, "the next chapter is a new game")
 	gs = main.gs
 	c = gs.data["campaign"]
+	t._check(_find_rich(main, "Special rule: The Vigil") and _find_rich(main, "Face the great congregation"), "the second chapter's card states its objective and its special rule")
 	await t._shot_as("campaign_chapter_two")
 	t._press("Begin the chapter")
 	await t._frames(5)
@@ -192,6 +194,34 @@ func _play() -> bool:
 	while _press_exact("Continue"):
 		await t._frames(5)
 	t._check(main.map_view.visible and main.modal_count == 0, "and the game carries on")
+
+	# --- The Vigil: every third day of the second chapter is dark ---
+	t._check(t._find_label(main, "Face the great congregation. Not yet beaten.") and t._find_label(main, "The Vigil comes in 2 days."), "the side panel shows the objective and announces the Vigil")
+	t._check(main.map_view.modulate == Color.WHITE, "an ordinary day is drawn in full light")
+	await t._shot_as("campaign_chapter_two_map")
+	for _i in 3:
+		await _next_turn()
+		while _press_exact("Continue"):
+			await t._frames(5)
+	t._check(int(gs.data["day"]) == 2 and gs.current_index() == 1 and t._find_label(main, "The Vigil comes tomorrow."), "the day before, the side panel says so")
+	await _next_turn()
+	t._check(int(gs.data["day"]) == 3 and _find_rich(main, "The noon went black"), "on the third day the Vigil is told, in the player's own voice")
+	await t._shot_as("campaign_vigil_card")
+	_press_exact("Continue")
+	await t._frames(5)
+	var vorkan: Dictionary = gs.hero_by_id(int(c["hero_ids"][0]))
+	t._check(t._find_label(main, "The Vigil is today: heroes move 6 less and see 2 less.") and vorkan["move_left"] == int(GameData.world["hero_move"]) - 6, "the side panel says what the Vigil does, and the hero is slowed")
+	t._check(main.map_view.modulate == CampaignUI.DARK_TINT, "and the map is drawn dark")
+	await t._shot_as("campaign_vigil")
+	await _next_turn()
+	t._check(_find_rich(main, "Noon: full dark") and not _find_rich(main, "The noon went black"), "the other player reads their own Vigil")
+	_press_exact("Continue")
+	await t._frames(5)
+	t._check(main.map_view.modulate == CampaignUI.DARK_TINT, "the Vigil lies on both turns of the day")
+	await _next_turn()
+	while _press_exact("Continue"):
+		await t._frames(5)
+	t._check(int(gs.data["day"]) == 4 and main.map_view.modulate == Color.WHITE and t._find_label(main, "The Vigil comes in 2 days."), "the next day is light again")
 
 	# --- The last chapter this build has: to be continued ---
 	await _take_last_stronghold(gs, 0)
@@ -233,6 +263,14 @@ func _screen() -> CampaignScreen:
 		if n is CampaignScreen:
 			return n
 	return null
+
+
+## Ends the turn through the UI and begins the next player's, up to their story cards.
+func _next_turn() -> void:
+	main._end_turn()
+	await t._frames(5)
+	t._press("Begin turn")
+	await t._frames(5)
 
 
 ## Puts `hero` on a free cell beside `target` with movement to spare.

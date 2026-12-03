@@ -16,6 +16,11 @@ const TESTS := [
 	"hold_objective_needs_a_full_round",
 	"sites_camps_and_deaths",
 	"the_companion_is_hired_by_name",
+	"escorts_are_worth_the_same",
+	"the_vigil",
+	"the_great_congregation",
+	"passes_open_when_their_guards_fall",
+	"the_story_follows_a_spawn",
 	"carry_over_between_chapters",
 	"save_and_load",
 	"whole_campaign_by_random_play",
@@ -55,6 +60,23 @@ func campaign_hero(gs: GameState, seat: int) -> Dictionary:
 
 func objects_of(gs: GameState, type: String) -> Array:
 	return gs.data["objects"].filter(func(o): return o["type"] == type)
+
+
+## A campaign game that begins in the chapter with this index, as if the first campaign
+## player had won every chapter before it (and so holds their Legends).
+func start_at(chapter: int, f0 := "sororitas", f1 := "orks", seed := 5) -> GameState:
+	var gs := Campaign.start(players(f0, f1), seed)
+	for i in chapter:
+		var c: Dictionary = gs.data["campaign"]
+		Campaign.chapter_finished(gs, Campaign.seat_of(c, 0))
+		gs = Campaign.next_chapter(c, seed + 1 + i)
+	return gs
+
+
+## Ends turns until it is `seat`'s turn on `day`.
+func play_to(gs: GameState, day: int, seat: int) -> void:
+	while int(gs.data["day"]) < day or gs.current_index() != seat:
+		gs.end_turn()
 
 
 func data_is_consistent() -> bool:
@@ -99,7 +121,16 @@ func data_is_consistent() -> bool:
 				t.check(d["legends"].has(ob["legend"]), "Legend %s is defined" % ob["legend"])
 		var sc: Dictionary = Campaign.texts["chapters"].get(ch["id"], {})
 		t.check(not sc.is_empty(), "chapter %s has a script" % ch["id"])
-		var blocks: Array = ["opening"] if i == 0 else ["opening_won", "opening_lost"]
+		# From chapter 2 on an opening tells how the last chapter ended: either as two texts,
+		# or as one text with paragraphs for the winner and for the loser.
+		var blocks: Array = ["opening"] if i == 0 or sc.has("opening") else ["opening_won", "opening_lost"]
+		if i > 0 and sc.has("opening"):
+			for fid in factions:
+				var conds: Array = []
+				for part in sc["opening"].get(fid, []):
+					if part is Dictionary and part.get("if", {}).has("won_last"):
+						conds.append(part["if"]["won_last"])
+				t.check(conds.has(true) and conds.has(false), "%s/opening tells %s how the last chapter ended, won or lost" % [ch["id"], fid])
 		if not ob.is_empty():
 			blocks.append_array(["objective_won", "objective_lost"])
 		for b in blocks:
@@ -109,13 +140,25 @@ func data_is_consistent() -> bool:
 			t.check(types.has(s), "site text %s belongs to an object on the map" % s)
 		for s in sc.get("first_clear", {}):
 			t.check(types.has(s), "first_clear text %s belongs to an object on the map" % s)
+		for ev in ch.get("events", []):
+			t.check(["gloom", "day"].has(ev["on"]) and (ev["on"] != "gloom" or not Campaign.gloom({"chapter": i}).is_empty()), "event %s has a trigger the chapter can pull" % ev["id"])
+			for fid in factions:
+				t.check(sc.get("events", {}).get(ev["id"], {}).get("texts", {}).has(fid), "%s event %s has a text for %s" % [ch["id"], ev["id"], fid])
+		var gloom: Dictionary = ch.get("rules", {}).get("gloom", {})
+		if not gloom.is_empty():
+			t.check(String(gloom.get("name", "")) != "" and String(gloom.get("text", "")) != "" and ["", "winner", "holder"].has(String(gloom.get("spares", ""))), "the special rule of %s is complete" % ch["id"])
 	for lid in d["legends"]:
 		for k in Campaign.legend_effects(lid, "orks"):
 			t.check(["hero_attack", "hero_defense", "hero_hp_pct", "hero_damage_pct", "army_attack", "army_defense", "army_speed", "heal_pct", "psy_resist_pct", "psy_damage", "psy_per_level", "move", "sight", "income_req"].has(k), "Legend %s uses a known effect (%s)" % [lid, k])
 	for oid in d["objects"]:
 		var def: Dictionary = d["objects"][oid]
 		if def.has("join"):
-			t.check(factions.has(def["join"]["faction"]), "%s joins a real faction" % oid)
+			var joiners: Array = def["join"].get("factions", [def["join"].get("faction", "")])
+			t.check(not joiners.is_empty() and joiners.all(func(f): return factions.has(f)) and int(def["join"]["pct"]) > 0, "%s joins real factions" % oid)
+			for fid in factions:
+				t.check(Campaign.joins(def, fid) == joiners.has(fid), "%s joins %s or not, as its data says" % [oid, fid])
+				if joiners.has(fid):
+					t.check(not Campaign.texts["joins"].get(oid, {}).get(fid, []).is_empty(), "%s has a line for joining %s" % [oid, fid])
 	return true
 
 
@@ -136,7 +179,7 @@ func texts_resolve_for_every_pairing() -> bool:
 					checked += 1
 					if text.contains("{") or text.contains("}"):
 						t.check(false, "placeholder left in a %s text against %s: %s" % [a, b, text.left(80)])
-	t.check(checked > 500, "texts were resolved for every pairing (%d)" % checked)
+	t.check(checked > 1500, "every paragraph was filled in for every pairing (%d)" % checked)
 	return true
 
 
@@ -146,11 +189,9 @@ func _all_texts(node, faction: String) -> Array:
 	if node is String:
 		out.append(node)
 	elif node is Array:
-		if node.all(func(x): return x is String or (x is Dictionary and x.has("text"))):
-			out.append(node)
-		else:
-			for x in node:
-				out.append_array(_all_texts(x, faction))
+		# Every paragraph on its own, whatever its condition, so that none is skipped.
+		for x in node:
+			out.append_array(_all_texts(x, faction))
 	elif node is Dictionary:
 		if node.has("text") and (node.has("by") or node.has("if")):
 			out.append(node["text"])
@@ -177,7 +218,8 @@ func conditions() -> bool:
 		t.check(Campaign.conditions_hold(c, 0, cond), "condition holds: %s" % [cond])
 	for cond in no:
 		t.check(not Campaign.conditions_hold(c, 0, cond), "condition fails: %s" % [cond])
-	t.check(Campaign.conditions_hold(c, 1, {"enemy_holds": "boots", "won_last": false, "spawn": false}), "conditions are read from the other player's side too")
+	t.check(Campaign.conditions_hold(c, 1, {"enemy_holds": "boots", "won_last": false, "spawn": false, "enemy_spawn": true}), "conditions are read from the other player's side too")
+	t.check(not Campaign.conditions_hold(c, 0, {"enemy_spawn": true}) and not Campaign.conditions_hold(c, 1, {"enemy_spawn": false}), "enemy_spawn looks at the other player's Lord only")
 	var text := Campaign.resolve(c, 0, ["{hero} and {companion} of {god} face {foe}; {Foe_leader} is {enemy_hero} of the {enemy_sub}.", {"if": {"enemy": "orks"}, "text": "never"}, {"if": {"sub": "khorne"}, "text": "Blood."}])
 	t.check(text == "Vorkan and Ahzrael of Khorne face the loyalists; Their Captain is Varn of the White Scars.\n\nBlood.", "placeholders and conditional paragraphs: %s" % text)
 	return true
@@ -210,10 +252,23 @@ func maps_are_fair() -> bool:
 				towns += 1
 				t.check(twin != null and twin["type"] == "town" and twin["player"] != o["player"], "%s strongholds mirror each other" % ch["map"])
 			elif not named.has(o["type"]):
-				t.check(twin != null and twin["type"] == o["type"] and str(twin.get("guards", [])) == str(o.get("guards", [])) and str(twin.get("loot", {})) == str(o.get("loot", {})),
+				t.check(twin != null and _same_thing(twin["type"], o["type"]) and str(twin.get("guards", [])) == str(o.get("guards", [])) and str(twin.get("loot", {})) == str(o.get("loot", {})),
 					"%s: %s at %s has an identical twin" % [ch["map"], o["type"], pos])
 		t.check(towns == 2, "%s has two strongholds" % ch["map"])
 	return true
+
+
+## Two object types are the same thing for fairness if they are one type, or two named
+## places that do exactly the same (the Hymnal Wall and the Lantern Stair of chapter 2).
+func _same_thing(a: String, b: String) -> bool:
+	if a == b:
+		return true
+	var da := GameData.object_def(a).duplicate()
+	var db := GameData.object_def(b).duplicate()
+	for k in ["name", "title"]:
+		da.erase(k)
+		db.erase(k)
+	return str(da) == str(db)
 
 
 func start_gives_named_heroes_and_openings() -> bool:
@@ -391,6 +446,220 @@ func the_companion_is_hired_by_name() -> bool:
 	return true
 
 
+func _worth(army: Array) -> int:
+	var total := 0
+	for st in army:
+		total += int(st["count"]) * int(GameData.unit(st["unit"])["cost"].get("req", 0))
+	return total
+
+
+## In a campaign every faction's hero starts a chapter with an escort of the same worth.
+func escorts_are_worth_the_same() -> bool:
+	for ci in Campaign.chapter_count():
+		var ch: Dictionary = Campaign.data["chapters"][ci]
+		var value := int(ch.get("escort", Campaign.data["escort"])["value"])
+		for fid in GameData.faction_ids():
+			var escort := Campaign.escort_of(fid, ch)
+			var cheapest := int(GameData.unit(GameData.factions[fid]["units"][0])["cost"]["req"])
+			t.check(escort.size() == 2 and escort[0]["unit"] == GameData.factions[fid]["units"][0], "the %s escort of chapter %d has the first two tiers" % [fid, ci + 1])
+			t.check(absi(_worth(escort) - value) <= cheapest, "the %s escort of chapter %d is worth %d Requisition (%d)" % [fid, ci + 1, value, _worth(escort)])
+	t.check(int(Campaign.data["chapters"][1]["escort"]["value"]) > int(Campaign.data["escort"]["value"]), "the escort grows with the campaign")
+	var gs := Campaign.start(players("orks", "space_marines"), 15)
+	for seat in 2:
+		var faction: String = gs.player(seat)["faction"]
+		t.check(str(campaign_hero(gs, seat)["army"]) == str(Campaign.escort_of(faction, Campaign.data["chapters"][0])), "the %s campaign hero starts with that escort" % faction)
+	var plain := GameState.new_game("ember_reach", players("orks", "space_marines"), 15)
+	t.check(_worth(plain.heroes_of(0)[0]["army"]) < _worth(campaign_hero(gs, 0)["army"]) - 500, "an ordinary game keeps its own escorts")
+	t.check(Campaign.escort_of("orks", {"escort": {}}).is_empty(), "a chapter can leave the game's own escort alone")
+	return true
+
+
+## Chapter 2's special rule: every third day is dark, heroes move and see less, the first
+## dark day is told to each player once, and whoever wins the story objective is spared.
+func the_vigil() -> bool:
+	var gs := start_at(1, "sororitas", "orks", 16)
+	var c: Dictionary = gs.data["campaign"]
+	t.check(Campaign.chapter_def(c)["id"] == "ash_choirs" and c["seats"] == [1, 0], "the second chapter is The Ash Choirs, and the other player moves first")
+	var card := Campaign.chapter_card(gs)
+	t.check(card["rule_name"] == "The Vigil" and card["rule_text"].contains("third day"), "the chapter card states the special rule")
+	t.check(Campaign.chapter_card(Campaign.start(players(), 16))["rule_text"] == "", "a chapter without a special rule states none")
+	var grukk := campaign_hero(gs, 0)
+	var aurelia := campaign_hero(gs, 1)
+	var move: int = HeroStats.compute(grukk)["move"]
+	var sight: int = HeroStats.compute(grukk)["sight"]
+	t.check(HeroStats.compute(aurelia)["move"] == move + 2, "the Canoness wears the boots she won in chapter 1")
+	t.check(Campaign.take_cards(gs, 0).size() == 1 and Campaign.take_cards(gs, 1).size() == 1, "each player has an opening waiting")
+	t.check(not Campaign.gloom_today(gs) and Campaign.gloom_notice(gs, 0) == {"text": "The Vigil comes in 2 days.", "dark": false}, "day 1 is an ordinary day, and the Vigil is announced")
+	play_to(gs, 2, 0)
+	t.check(Campaign.gloom_notice(gs, 0)["text"] == "The Vigil comes tomorrow." and HeroStats.compute(grukk)["move"] == move, "day 2 is ordinary too")
+	play_to(gs, 3, 0)
+	t.check(Campaign.gloom_today(gs) and Campaign.gloom_notice(gs, 0) == {"text": "The Vigil is today: heroes move 6 less and see 2 less.", "dark": true}, "day 3 is the Vigil")
+	t.check(HeroStats.compute(grukk)["move"] == move - 6 and grukk["move_left"] == move - 6 and HeroStats.compute(grukk)["sight"] == sight - 2, "in the Vigil a hero moves 6 less and sees 2 less")
+	var told := Campaign.take_cards(gs, 0)
+	t.check(told.size() == 1 and told[0]["title"] == "The Vigil" and told[0]["text"].contains("Skabgob"), "the first Vigil is told in the player's own voice")
+	gs.player(0)["res"]["req"] = 20000
+	grukk["pos"] = Vector2i(0, 19)
+	t.check(gs.hire_hero(gs.towns_of(0)[0], "weirdboy") == "" and HeroStats.compute(gs.heroes_of(0)[-1])["move"] == move - 6, "a hero hired in the Vigil is slowed like the rest")
+	play_to(gs, 3, 1)
+	t.check(aurelia["move_left"] == move + 2 - 6, "the Vigil lies on both players' turns of that day")
+	told = Campaign.take_cards(gs, 1)
+	t.check(told.size() == 1 and told[0]["text"].contains("singing the Fede"), "the other player reads their own Vigil")
+	play_to(gs, 4, 0)
+	t.check(not Campaign.gloom_today(gs) and grukk["move_left"] == move and HeroStats.compute(aurelia)["move"] == move + 2, "the day after is ordinary again")
+	play_to(gs, 6, 0)
+	t.check(Campaign.gloom_today(gs) and Campaign.take_cards(gs, 0).is_empty() and grukk["move_left"] == move - 6, "every third day is dark, and the story of it is told once")
+	# Whoever beats the great congregation is spared from then on.
+	_win_lair(gs, grukk, objects_of(gs, "great_congregation")[0])
+	t.check(c["objective"]["done"] and Campaign.gloom_spares(gs, 0) and not Campaign.gloom_spares(gs, 1), "the winner of the story objective is spared")
+	t.check(HeroStats.compute(grukk)["move"] == move and HeroStats.compute(grukk)["sight"] == sight and HeroStats.compute(aurelia)["move"] == move + 2 - 6, "at once, and only the winner")
+	t.check(HeroStats.compute(gs.heroes_of(0)[-1])["move"] == move, "with every hero of that player")
+	t.check(Campaign.gloom_notice(gs, 0) == {"text": "The Vigil does not hinder you.", "dark": false} and Campaign.gloom_notice(gs, 1)["dark"], "the side panel says so")
+	play_to(gs, 9, 0)
+	t.check(Campaign.gloom_today(gs) and grukk["move_left"] == move and HeroStats.compute(aurelia)["move"] == move + 2 - 6, "and stays spared on the next Vigil")
+	var plain := GameState.new_game("ember_reach", players(), 16)
+	plain.data["day"] = 3
+	plain.begin_turn()
+	t.check(HeroStats.compute(plain.heroes_of(0)[0])["move"] == move, "an ordinary game has no Vigil")
+	return true
+
+
+## Chapter 2's story objective: beat the Great Congregation. It gives the Legend, a
+## quarter of the congregation follows a Sororitas or Chaos victor, and the other player
+## is told.
+func the_great_congregation() -> bool:
+	var gs := start_at(1, "sororitas", "space_marines", 17)
+	var c: Dictionary = gs.data["campaign"]
+	var status := Campaign.objective_status(gs, 0)
+	t.check(status["title"] == "Face the great congregation" and status["progress"] == "Not yet beaten." and not status["done"], "the objective is to beat a camp")
+	t.check(status["places"].size() == 1 and status["places"][0]["name"] == "Great Congregation", "the side panel can point at it")
+	for seat in 2:
+		t.check(gs.player(seat)["explored"].has(status["places"][0]["pos"]), "both players know where the congregation is")
+		Campaign.take_cards(gs, seat)
+	play_to(gs, 1, 1)
+	var aurelia := campaign_hero(gs, 1)
+	t.check(aurelia["name"] == "Canoness Aurelia", "the Sororitas player sits second in chapter 2")
+	var congregation: Dictionary = objects_of(gs, "great_congregation")[0]
+	var guards: Array = congregation["guards"].duplicate(true)
+	var attack: int = HeroStats.compute(aurelia)["army_attack"]
+	var defense: int = HeroStats.compute(aurelia)["army_defense"]
+	var ev := _story(_win_lair(gs, aurelia, congregation))
+	t.check(c["objective"]["done"] and c["objective"]["by"] == 1 and c["players"][0]["legends"] == ["boots", "hymn"], "beating it completes the objective and gives the Legend")
+	t.check(HeroStats.compute(aurelia)["army_attack"] == attack + 1 and HeroStats.compute(aurelia)["army_defense"] == defense + 1, "the Right Hymn gives her army +1 attack and +1 defence")
+	t.check(HeroStats.compute(campaign_hero(gs, 0))["army_attack"] == HeroStats.compute(campaign_hero(Campaign.start(players("space_marines", "orks"), 17), 0))["army_attack"], "and the other player's army nothing")
+	t.check(ev.size() == 2 and ev[0]["title"] == "Face the great congregation" and ev[0]["text"].contains("hymnal") and ev[0]["text"].contains("Legend gained: The Right Hymn"), "the victory is told first")
+	t.check(ev.size() == 2 and ev[1]["title"] == "Great Congregation" and ev[1]["text"].contains("shriven on the march") and ev[1]["text"].contains("Joined Canoness Aurelia: 25 Ash Choir Pilgrims, 15 Ash Choir Wardens, 5 Ash Choir Cantors"), "then a quarter of the congregation joins her")
+	for st in guards:
+		var mine: Array = aurelia["army"].filter(func(s): return s["unit"] == st["unit"])
+		t.check(mine.size() == 1 and mine[0]["count"] == int(st["count"]) / 4, "a quarter of the %s march with her" % st["unit"])
+	t.check(Campaign.objective_status(gs, 0)["progress"] == "Completed by Red.", "the side panel says who did it")
+	play_to(gs, 2, 0)
+	var lost := Campaign.take_cards(gs, 0)
+	t.check(lost.size() == 1 and lost[0]["text"].contains("destroyed by the Sororitas") and lost[0]["footer"] == "Red has completed the story objective.", "the other player is told, in their own voice")
+	# The congregation follows nobody else.
+	for pair in [["orks", "space_marines"], ["space_marines", "orks"]]:
+		var gs2 := start_at(1, pair[0], pair[1], 18)
+		var hero := campaign_hero(gs2, 0)
+		var told := _story(_win_lair(gs2, hero, objects_of(gs2, "great_congregation")[0]))
+		t.check(told.size() == 1 and hero["army"].size() == 1, "nobody of the congregation follows the %s" % gs2.player(0)["faction"])
+	var gs3 := start_at(1, "chaos", "sororitas", 19)
+	play_to(gs3, 1, 1)
+	var vorkan := campaign_hero(gs3, 1)
+	var told3 := _story(_win_lair(gs3, vorkan, objects_of(gs3, "great_congregation")[0]))
+	t.check(told3.size() == 2 and told3[0]["text"].contains("Hael") and told3[1]["text"].contains("still singing") and vorkan["army"].size() == 4, "a quarter follows a Chaos Lord too")
+	t.check(Campaign.legend_name("hymn", "chaos") == "The Turned Hymn" and Campaign.legend_name("hymn", "space_marines") == "The Verse of the Hundred" and Campaign.legend_name("hymn", "orks") == "Da Shoutin' Song", "each faction names the Legend its own way")
+	return true
+
+
+func _watch(gs: GameState, near: Vector2i, strong: bool) -> Dictionary:
+	var best = null
+	for o in objects_of(gs, "choir_watch"):
+		var is_strong: bool = int(o.get("loot", {}).get("relics", 0)) > 0  # only the strong watches guard a Relic
+		if is_strong == strong and (best == null or Hex.distance(o["pos"], near) < Hex.distance(best["pos"], near)):
+			best = o
+	return best
+
+
+func _purge(o: Dictionary) -> void:
+	o["cleared"] = true
+	o["guards"] = []
+
+
+## Chapter 2 is a country of passes. Nobody reaches the other stronghold before a strong
+## watch or the congregation is beaten, and a beaten watch lets armies straight through.
+func passes_open_when_their_guards_fall() -> bool:
+	for way in ["by the strong watch", "by the Hollow", "by the enemy's strong watch"]:
+		var gs := start_at(1, "space_marines", "orks", 20)
+		var hero := campaign_hero(gs, 0)
+		var home: Vector2i = gs.towns_of(0)[0]["pos"]
+		var goal: Vector2i = gs.towns_of(1)[0]["pos"]
+		t.check(gs.find_path(hero, goal).is_empty(), "no way to the enemy stronghold is open on day 1")
+		t.check(objects_of(gs, "choir_watch").size() == 4, "each side has a weak and a strong watch")
+		_purge(_watch(gs, home, false))
+		_purge(_watch(gs, goal, false))
+		t.check(gs.find_path(hero, goal).is_empty(), "the two weak watches alone open no way to a stronghold")
+		var gate: Dictionary
+		match way:
+			"by the strong watch":
+				gate = _watch(gs, home, true)
+			"by the Hollow":
+				gate = objects_of(gs, "great_congregation")[0]
+			_:
+				gate = _watch(gs, goal, true)
+		_purge(gate)
+		var path := gs.find_path(hero, goal)
+		t.check(not path.is_empty() and path["path"].has(gate["pos"]), "a way opens %s, straight through the beaten pass" % way)
+		if path.is_empty():
+			continue
+		for o in gs.data["objects"]:
+			if GameData.object_def(o["type"])["kind"] == "lair" and not o["cleared"]:
+				t.check(not path["path"].has(o["pos"]), "and it passes no camp that still stands")
+		hero["move_left"] = 999
+		var res := gs.move_hero(hero, path["path"])
+		t.check(res["battle"] != null and res["battle"]["context"] == "siege" and Hex.distance(hero["pos"], goal) == 1, "one march goes through every beaten pass to the enemy's walls")
+	# A camp that still stands is still the end of a march.
+	var gs2 := start_at(1, "space_marines", "orks", 20)
+	var watch := _watch(gs2, gs2.towns_of(0)[0]["pos"], false)
+	t.check(gs2._is_stop(watch["pos"]), "a guarded pass stops a march")
+	_purge(watch)
+	t.check(not gs2._is_stop(watch["pos"]) and gs2.object_at(watch["pos"]) != null, "a purged one does not, though its ruins are still there")
+	return true
+
+
+## The story follows a Chaos Lord who becomes a Chaos Spawn, from the moment it happens.
+func the_story_follows_a_spawn() -> bool:
+	var gs := start_at(1, "chaos", "space_marines", 21)
+	var c: Dictionary = gs.data["campaign"]
+	play_to(gs, 1, 1)
+	var vorkan := campaign_hero(gs, 1)
+	var opening: Array = Campaign.take_cards(gs, 1)
+	t.check(opening.size() == 1 and opening[0]["text"].contains("He counts the victory his own") and not opening[0]["text"].contains("chain"), "while the Lord is a man, the story speaks of the man")
+	t.check(Campaign.conditions_hold(c, 0, {"spawn": false}) and Campaign.conditions_hold(c, 1, {"enemy_spawn": false}), "nobody is a Spawn yet")
+	gs.data["level_cap"] = 0
+	var chance = GameData.chaos_boons["spawn_chance_pct"]
+	GameData.chaos_boons["spawn_chance_pct"] = 100
+	vorkan["army"] = [{"unit": "terminators", "count": 60}]
+	var battle := gs._lair_battle(vorkan, objects_of(gs, "choir_watch")[0])
+	var result := _decided(battle, true)
+	result["attacker"]["kills_xp"] = HeroStats.xp_for_level(int(vorkan["level"]) + 1) - int(vorkan["xp"])
+	var ev := _story(gs.finish_battle(battle, result))
+	GameData.chaos_boons["spawn_chance_pct"] = chance
+	t.check(vorkan["class_id"] == "chaos_spawn" and c["players"][0]["spawn"], "the gods take the Lord in the battle, and the campaign notes it at once")
+	t.check(ev.size() == 2 and ev[0]["title"] == "Paid in full" and ev[0]["text"].contains("my lord Vorkan"), "the sorcerer tells the moment itself")
+	t.check(ev.size() == 2 and ev[1]["text"].contains("the thing on the chain") and not ev[1]["text"].contains("my lord walked"), "and the same battle's story is already told of the Spawn")
+	t.check(Campaign.conditions_hold(c, 0, {"spawn": true}) and Campaign.conditions_hold(c, 1, {"enemy_spawn": true}), "both sides' texts can now tell")
+	t.check(_story(_win_lair(gs, vorkan, objects_of(gs, "choir_watch")[1])).is_empty(), "the moment is told once")
+	t.check(Campaign.journal_of(gs, 1).any(func(e): return e["title"] == "Paid in full"), "and kept in the chronicle")
+	# Turned while the other player was moving: the card waits for the Chaos player's turn.
+	var gs2 := start_at(1, "chaos", "space_marines", 22)
+	var v2 := campaign_hero(gs2, 1)
+	v2["class_id"] = "chaos_spawn"
+	gs2.end_turn()
+	var waiting: Array = Campaign.take_cards(gs2, 1)
+	t.check(waiting.size() == 2 and waiting[0]["title"] == Campaign.heading_of(1) and waiting[1]["title"] == "Paid in full", "a Lord who turned out of turn is told of when his player's turn begins")
+	t.check(Campaign.take_cards(gs2, 0).all(func(card): return card["title"] != "Paid in full"), "the other player is not shown the sorcerer's book")
+	return true
+
+
 ## Chapter-to-chapter rules. While the data has fewer than three chapters, copies of
 ## chapter 1 stand in for the missing ones; they are removed again whatever happens.
 func carry_over_between_chapters() -> bool:
@@ -442,12 +711,18 @@ func _carry_over() -> bool:
 	gs2.grant_xp(v2, HeroStats.xp_for_level(int(v2["level"]) + 1) - int(v2["xp"]))
 	GameData.chaos_boons["spawn_chance_pct"] = saved_chance
 	t.check(v2["class_id"] == "chaos_spawn", "the Dark Gods take their due")
+	var second_legend: String = Campaign.chapter_def(c2)["objective"]["legend"]
 	Campaign.chapter_finished(gs2, Campaign.seat_of(c2, 0))
-	t.check(c2["players"][0]["legends"] == ["boots"], "a Legend is never held twice")
+	t.check(c2["players"][0]["legends"] == ["boots", second_legend], "the second chapter's Legend joins the first")
 	t.check(Campaign.conditions_hold(c2, 0, {"spawn": true}) and c2["players"][0]["hero"]["name"].begins_with("Spawn of"), "spawndom is remembered")
 	var gs3 := Campaign.next_chapter(c2, 12)
-	var v3 := campaign_hero(gs3, Campaign.seat_of(gs3.data["campaign"], 0))
+	var c3: Dictionary = gs3.data["campaign"]
+	var v3 := campaign_hero(gs3, Campaign.seat_of(c3, 0))
 	t.check(v3["class_id"] == "chaos_spawn" and v3["name"].begins_with("Spawn of") and v3["skills"].is_empty(), "a Spawn starts the next chapter as a Spawn")
+	t.check(c3["players"][0]["spawn"] and Campaign.take_cards(gs3, Campaign.seat_of(c3, 0)).any(func(card): return card["title"] == "Paid in full"), "a Lord who turned as the chapter ended is told of at the start of the next")
+	# The stand-in third chapter is chapter 1 again, with a Legend this player already holds.
+	Campaign.chapter_finished(gs3, Campaign.seat_of(c3, 0))
+	t.check(c3["players"][0]["legends"] == ["boots", second_legend], "a Legend is never held twice")
 	return true
 
 
@@ -501,6 +776,8 @@ func _play_chapter(gs: GameState, rng: RandomNumberGenerator, max_turns := 500) 
 			var target: Vector2i
 			if not enemy_towns.is_empty() and (turns > 30 or rng.randf() < 0.25):
 				target = enemy_towns[0]["pos"]
+				if gs.find_path(h, target).is_empty():
+					target = _first_bar(gs, h["pos"], target)  # a guarded pass is in the way: storm it
 			else:
 				var reach := gs.reachable(h)
 				if reach.is_empty():
@@ -521,6 +798,44 @@ func _play_chapter(gs: GameState, rng: RandomNumberGenerator, max_turns := 500) 
 		if not gs.is_game_over():
 			gs.end_turn()
 	return gs.is_game_over()
+
+
+## The first cell that stops a march on the cheapest way from `from` to `target` over open
+## ground: the guarded pass a bot has to storm when find_path() finds no way through.
+func _first_bar(gs: GameState, from: Vector2i, target: Vector2i) -> Vector2i:
+	var dist := {from: 0}
+	var prev := {}
+	var open: Array = [from]
+	while not open.is_empty():
+		var best := 0
+		for i in open.size():
+			if dist[open[i]] < dist[open[best]]:
+				best = i
+		var cur: Vector2i = open[best]
+		open.remove_at(best)
+		if cur == target:
+			break
+		for n in Hex.neighbors(cur):
+			var cost := gs.move_cost(n)
+			if cost < 0:
+				continue
+			var nd: int = dist[cur] + cost
+			if not dist.has(n) or nd < dist[n]:
+				dist[n] = nd
+				prev[n] = cur
+				if not open.has(n):
+					open.append(n)
+	if not dist.has(target):
+		return target
+	var route: Array = []
+	var at := target
+	while at != from:
+		route.push_front(at)
+		at = prev[at]
+	for cell in route:
+		if gs._is_stop(cell):
+			return cell
+	return target
 
 
 ## Two bots play every chapter that exists, one after the other, with the same heroes.

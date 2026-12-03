@@ -318,7 +318,8 @@ func _reveal(out: Dictionary, center: Vector2i, radius: int) -> void:
 
 ## Cheapest path for `hero` to `target`. Returns {"path": [Vector2i...], "costs": [int...]}
 ## where costs are cumulative. Empty Dictionary if unreachable. Map objects, towns and
-## other heroes can only be the final step, never passed through.
+## other heroes can only be the final step, never passed through; a purged lair is the
+## exception (see _is_stop).
 func find_path(hero: Dictionary, target: Vector2i) -> Dictionary:
 	var start: Vector2i = hero["pos"]
 	if target == start or not in_bounds(target) or move_cost(target) < 0:
@@ -392,8 +393,17 @@ func reachable(hero: Dictionary) -> Dictionary:
 	return dist
 
 
+## True if a march has to end on this cell. A purged lair is only ruins and stops nobody:
+## once the guards of a pass are beaten, armies walk straight through it.
 func _is_stop(p: Vector2i) -> bool:
-	return hero_at(p) != null or town_at(p) != null or object_at(p) != null
+	if hero_at(p) != null or town_at(p) != null:
+		return true
+	var obj = object_at(p)
+	return obj != null and not _is_ruin(obj)
+
+
+func _is_ruin(obj: Dictionary) -> bool:
+	return GameData.object_def(obj["type"])["kind"] == "lair" and obj["cleared"]
 
 
 ## Walks `hero` along `path` (from find_path) as far as movement allows.
@@ -427,7 +437,7 @@ func move_hero(hero: Dictionary, path: Array) -> Dictionary:
 			hero["move_left"] = 0
 			return {"events": events, "battle": _lair_battle(hero, obj)}
 		_step(hero, next, cost)
-		if obj != null:
+		if obj != null and not _is_ruin(obj):
 			events.append_array(_visit(hero, obj))
 			break
 		if town != null:

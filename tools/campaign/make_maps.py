@@ -249,7 +249,63 @@ def landfall():
     return m.finish(report=["pilgrims_gate", "candle_mile", "kneeling_stone", "choir_band"])
 
 
-MAPS = {"cindrael_1_landfall": landfall}
+def ash_choirs():
+    """Chapter 2. The ridge country north of the plain. Each stronghold sits in a basin walled by
+    crags, with two passes out, each held by a Choir watch: a lightly held pass into the wing on
+    its own side and a strongly held one into the other wing. The two wings meet only in the
+    Singing Hollow, where the great congregation stands in the way."""
+    m = Map("cindrael_2_ash_choirs", "The Ash Choirs",
+            "The ridge country north of the ash plain. The Ash Choir holds every pass, and the two halves of the land meet only in the Singing Hollow.",
+            30, 20, seed=2002, ruins=0.07, hills=0.10)
+    town = (5, 15)
+    near_pass, far_pass = (4, 10), (12, 15)     # their twins, (25, 9) and (17, 4), are the other basin's
+    hollow = (15, 10)                           # the congregation; its twin cell (14, 9) stays empty
+    # The ridge: a wall along row 10 and down column 12 (mirrored: along row 9 and up column 17).
+    m.cells([(c, 10) for c in range(0, 14)], "#")
+    m.cells([(12, r) for r in range(11, 20)], "#")
+    # The saddle between the two ridges is closed except for the two cells of the Hollow.
+    m.cells([(14, 10), (13, 9)], "#")
+    # Thicker crags away from the passes, and a tarn of burning sludge in each wing.
+    m.cells([(0, 9), (1, 9), (8, 9), (9, 9), (10, 9), (11, 9), (13, 12), (13, 13), (13, 18), (13, 19), (11, 11), (10, 11)], "#")
+    m.cells([(4, 2), (5, 2), (5, 3), (11, 8)], "~")
+    # Open ground round the Hollow and in front of every pass.
+    m.cells([(14, 9), (14, 8), (13, 8), (15, 8), (3, 9), (4, 9), (3, 11), (4, 11), (11, 15), (13, 14), (13, 15), (13, 16)], ".")
+    # Roads: from each stronghold to its two passes, and the ridge road through each wing
+    # from the near pass to the Hollow, with a spur towards the other side's far pass.
+    m.road((5, 14), (4, 11))
+    m.road((6, 15), (11, 15))
+    m.road((4, 9), (6, 6), (11, 5), (14, 8))
+    m.road((11, 5), (15, 4), (16, 4))
+    m.add("town", town)
+    m.add("choir_watch", near_pass, guards=[["choir_pilgrims", 40], ["choir_wardens", 30], ["choir_cantors", 6]], loot={"req": 2000})
+    m.add("choir_watch", far_pass, guards=[["choir_pilgrims", 70], ["choir_wardens", 50], ["choir_cantors", 16]], loot={"req": 3000, "relics": 1})
+    m.add("great_congregation", hollow, mirrored=False,
+          guards=[["choir_pilgrims", 100], ["choir_wardens", 60], ["choir_cantors", 22]], loot={"req": 5000, "prom": 4, "relics": 2})
+    # The basin.
+    m.add("manufactorum", (9, 18))
+    m.add("refinery", (1, 12))
+    m.add("feral_camp", (9, 13), guards=[["gretchin", 30], ["boyz", 10]], loot={"req": 1200})
+    m.add("turned_den", (1, 18), guards=[["cultists", 36], ["chaos_marines", 5]], loot={"req": 1500, "prom": 2})
+    m.add("cache", (11, 19), loot={"req": 1500})
+    m.add("cache", (0, 15), loot={"prom": 3})
+    # The wing beyond the near pass (its twin lies beyond the other side's near pass).
+    m.add("hymnal_wall", (8, 3), mirrored=False)
+    m.add("lantern_stair", m.mirror(8, 3), mirrored=False)
+    m.add("choir_band", (9, 6), guards=[["choir_pilgrims", 50], ["choir_wardens", 30], ["choir_cantors", 8]], loot={"req": 2000, "relics": 1})
+    m.add("reliquary", (2, 2))
+    m.add("manufactorum", (14, 2))
+    m.add("memorial", (9, 8))
+    m.add("waystone", (0, 6))
+    m.add("feral_camp", (12, 1), guards=[["gretchin", 50], ["boyz", 20], ["nobz", 4]], loot={"prom": 4, "relics": 1})
+    m.add("turned_den", (2, 6), guards=[["cultists", 50], ["chaos_marines", 10], ["havocs", 3]], loot={"req": 2500, "prom": 2})
+    m.add("cache", (0, 0), loot={"relics": 1})
+    m.add("cache", (6, 0), loot={"req": 2000})
+    m.add("cache", (15, 7), loot={"prom": 4})
+    m.add("cache", (5, 4), loot={"req": 1500})
+    return m.finish(report=["great_congregation", "choir_watch", "hymnal_wall", "lantern_stair", "choir_band"])
+
+
+MAPS = {"cindrael_1_landfall": landfall, "cindrael_2_ash_choirs": ash_choirs}
 
 if __name__ == "__main__":
     for map_id in (sys.argv[1:] or MAPS.keys()):

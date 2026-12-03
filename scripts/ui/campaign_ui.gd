@@ -7,6 +7,8 @@ class_name CampaignUI
 
 const CARD_WIDTH := 780
 const TITLE_ART := "title"
+## The map's colour on a day when the chapter's gloom lies over the player.
+const DARK_TINT := Color(0.56, 0.54, 0.70)
 
 
 static func open_setup(main: Node) -> void:
@@ -122,6 +124,8 @@ static func chapter_bbcode(gs: GameState) -> String:
 		if card["legend"] != "":
 			line += " The first to do it wins this chapter's Legend, [color=#d4a64a]%s[/color], which their hero keeps for the rest of the campaign. If nobody does, the Legend goes to the chapter's winner." % card["legend"]
 		rules.append(line)
+	if card["rule_text"] != "":
+		rules.append("[color=#d4a64a]Special rule: %s.[/color] %s" % [card["rule_name"], card["rule_text"]])
 	parts.append_array(rules)
 	var last := "%s moves first." % card["first"]
 	if int(card["level_cap"]) > 0:
@@ -206,6 +210,16 @@ static func side_block(main: Node, body: VBoxContainer) -> void:
 				b.add_theme_color_override("font_color", UIKit.GOOD if owner == seat else (UIKit.DIM if owner < 0 else UIKit.BAD))
 				places.add_child(b)
 			body.add_child(places)
+	# The chapter's special rule (the Vigil, the storm): a line here and a darker map.
+	var gloom := Campaign.gloom_notice(gs, seat)
+	if not gloom.is_empty():
+		var note := UIKit.label(String(gloom["text"]), 14, UIKit.BAD if gloom["dark"] else UIKit.DIM)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.tooltip_text = String(Campaign.gloom(c).get("text", ""))
+		note.mouse_filter = Control.MOUSE_FILTER_PASS
+		body.add_child(note)
+	if main.map_view != null:
+		main.map_view.modulate = DARK_TINT if gloom.get("dark", false) else Color.WHITE
 	var cap: int = gs.data.get("level_cap", 0)
 	if cap > 0:
 		body.add_child(UIKit.label("Heroes can rise to level %d in this chapter." % cap, 14, UIKit.DIM))

@@ -108,6 +108,7 @@ UNITS = {
     # Campaign neutrals (data/campaign.json)
     "choir_pilgrims": ("ash_choir", "mob", dict(torso_w=11, hip_w=9, leg_w=6, arm_w=5, head="bare", head_r=6, hood=True, hood_part=P_PARCH, torso_part=P_PARCH, leg_part=P_CLOTH, arm_part=P_PARCH, robe=True, weapon="censer", arm_pose="raise", belt=False)),
     "choir_wardens": ("ash_choir", "squad3", dict(torso_w=12, hip_w=10, leg_w=7, arm_w=6, pauldron=5, head="bare", head_r=6.5, hood=True, hood_part=P_CLOTH, cloak=True, cloak_part=P_PARCH, torso_part=P_ARMOUR, weapon="lasgun", weapon_scale=1.2)),
+    "choir_cantors": ("ash_choir", "squad3", dict(torso_w=13, hip_w=11, leg_w=7, arm_w=6, head="bare", head_r=6.5, hood=True, hood_part=P_PARCH, robe=True, cloak=True, cloak_part=P_CLOTH, torso_part=P_PARCH, arm_part=P_PARCH, leg_part=P_CLOTH, weapon="staff", arm_pose="aim", belt=False, front=dict(weapon="censer", arm_pose="raise"))),
 }
 
 HEROES = {
@@ -506,6 +507,76 @@ def obj_turned_den(cv, W, rng):
         cv.glow_dot(P(x, -100), W * 0.012)
 
 
+def obj_choir_watch(cv, W, rng):
+    P = _P(W)
+    # a pass between two crags, closed by a palisade with a gate and a watch-fire on a pole
+    cv.poly([P(-96, 0), P(-40, 0), P(-48, -70), P(-66, -128), P(-84, -96), P(-96, -40)], P_ARMOUR)
+    cv.poly([P(40, 0), P(96, 0), P(96, -52), P(80, -112), P(60, -134), P(46, -66)], P_ARMOUR)
+    cv.detail([P(-90, -50), P(-56, -64)])
+    cv.detail([P(52, -60), P(90, -70)])
+    for k in range(7):
+        x = -39 + k * 13
+        cv.poly([P(x - 5, 0), P(x + 5, 0), P(x + 5, -52 - (k % 2) * 6), P(x, -62 - (k % 2) * 6), P(x - 5, -52 - (k % 2) * 6)], P_METAL)
+    cv.poly([P(-12, 0), P(12, 0), P(12, -36), P(-12, -36)], P_DARK)
+    cv.line([P(-44, -30), P(44, -30)], P_CLOTH, W * 0.014)
+    cv.line([P(26, -40), P(26, -168)], P_METAL, W * 0.014)
+    cv.poly([P(16, -168), P(36, -168), P(32, -152), P(20, -152)], P_METAL)
+    cv.poly([P(19, -168), P(33, -168), P(26, -198)], P_FIRE, outline=False)
+    cv.glow_dot(P(26, -176), W * 0.034)
+    cv.poly([P(-26, -62), P(-26, -128), P(-58, -120), P(-52, -98), P(-58, -78)], P_PARCH)
+    c = P(-42, -100)
+    cv.ellipse([c[0] - W * 0.026, c[1] - W * 0.026, c[0] + W * 0.026, c[1] + W * 0.026], P_TRIM)
+
+
+def obj_great_congregation(cv, W, rng):
+    P = _P(W)
+    # tiers of an amphitheatre full of candles under one tall standard
+    for k in range(4):
+        y = -k * 26
+        half = 94 - k * 17
+        cv.poly([P(-half, y), P(half, y), P(half - 9, y - 24), P(-half + 9, y - 24)], P_ARMOUR if k % 2 == 0 else P_METAL)
+        n = 9 - k * 2
+        for j in range(n):
+            x = -half + 14 + j * (2 * half - 28) / max(n - 1, 1)
+            cv.poly([P(x - 3, y - 26), P(x + 3, y - 26), P(x + 2, y - 44), P(x - 2, y - 44)], P_PARCH)
+            cv.glow_dot(P(x, y - 49), W * 0.012)
+    cv.line([P(0, -104), P(0, -196)], P_METAL, W * 0.016)
+    cv.poly([P(0, -194), P(46, -186), P(40, -136), P(22, -148), P(0, -134)], P_PARCH)
+    cv.poly([P(0, -194), P(-46, -186), P(-40, -136), P(-22, -148), P(0, -134)], P_PARCH)
+    c = P(0, -166)
+    cv.ellipse([c[0] - W * 0.04, c[1] - W * 0.04, c[0] + W * 0.04, c[1] + W * 0.04], P_TRIM)
+    cv.glow_dot(c, W * 0.022)
+
+
+def obj_hymnal_wall(cv, W, rng):
+    P = _P(W)
+    # a cliff cut smooth and carved from top to bottom, with candles at its foot
+    cv.poly([P(-90, 0), P(90, 0), P(84, -150), P(40, -176), P(-30, -168), P(-86, -140)], P_ARMOUR)
+    cv.poly([P(-70, -8), P(70, -8), P(66, -140), P(-66, -134)], P_METAL)
+    for k in range(9):
+        y = -22 - k * 13
+        x0 = -60 + (k % 3) * 4
+        cv.detail([P(x0, y), P(x0 + 44 + (k * 7) % 30, y)])
+        cv.detail([P(x0 + 56 + (k * 5) % 20, y), P(60 - (k % 2) * 8, y)])
+    for x in (-74, -48, -8, 30, 64):
+        cv.poly([P(x - 2, -2), P(x + 2, -2), P(x + 2, -15), P(x - 2, -15)], P_PARCH)
+        cv.glow_dot(P(x, -19), W * 0.012)
+
+
+def obj_lantern_stair(cv, W, rng):
+    P = _P(W)
+    # a stair cut up a ridge, with an iron lantern at every landing
+    cv.poly([P(-96, 0), P(96, 0), P(96, -160), P(62, -176), P(20, -120), P(-30, -90), P(-70, -40)], P_ARMOUR)
+    steps = [(-78, -4), (-52, -34), (-22, -62), (10, -92), (40, -124), (70, -154)]
+    for i in range(len(steps) - 1):
+        (x0, y0), (x1, y1) = steps[i], steps[i + 1]
+        cv.poly([P(x0, y0), P(x1, y0), P(x1, y1), P(x1 + 10, y1), P(x1 + 10, y0 + 6), P(x0, y0 + 6)], P_METAL)
+    for x, y in steps:
+        cv.line([P(x + 4, y), P(x + 4, y - 26)], P_METAL, W * 0.012)
+        cv.poly([P(x - 1, y - 26), P(x + 9, y - 26), P(x + 7, y - 38), P(x + 1, y - 38)], P_TRIM)
+        cv.glow_dot(P(x + 4, y - 31), W * 0.016)
+
+
 OBJECTS = {
     "manufactorum": (obj_manufactorum, "neutral_imperial", "O-MANU", None),
     "refinery": (obj_refinery, "neutral_imperial", "O-REFINE", None),
@@ -524,6 +595,10 @@ OBJECTS = {
     "choir_band": (obj_choir_band, "ash_choir", None, "#ffb040"),
     "feral_camp": (obj_feral_camp, "orks", None, None),
     "turned_den": (obj_turned_den, "chaos", None, None),
+    "choir_watch": (obj_choir_watch, "ash_choir", None, "#ffb040"),
+    "great_congregation": (obj_great_congregation, "ash_choir", None, "#ffd27a"),
+    "hymnal_wall": (obj_hymnal_wall, "neutral_imperial", None, "#ffd27a"),
+    "lantern_stair": (obj_lantern_stair, "neutral_imperial", None, "#ffd27a"),
 }
 A.FACTION_PARTS["neutral_imperial"] = {**A.FACTION_PARTS["space_marines"], P_ARMOUR: "#4a4440", P_METAL: "#5e5650"}
 A.FACTION_RIM["neutral_imperial"] = "#ff9a40"

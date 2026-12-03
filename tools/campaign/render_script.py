@@ -8,7 +8,12 @@ joins them (and the map as built) so the document people read always matches the
 Run from the repo root:
     python3 tools/campaign/render_script.py            # writes docs/campaign/chapter-*.md
     python3 tools/campaign/render_script.py --out DIR  # also copies them (and the README) to DIR
-It also checks the script: every faction has every text, placeholders are known, and so on.
+It also checks the script: every faction has every text, placeholders and conditions are
+known, every timed event has both a trigger and texts, and every Chaos paragraph written
+for a Lord who is still a man has a twin for one who has become a Chaos Spawn.
+    python3 tools/campaign/render_script.py --look     # also lists the Chaos paragraphs that name
+                                                       # the Lord and are shown either way, to be
+                                                       # read with both a man and a Spawn in mind
 """
 import json
 import os
@@ -21,11 +26,12 @@ from make_maps import travel  # noqa: E402
 
 FACTIONS = ["sororitas", "space_marines", "orks", "chaos"]
 PLACEHOLDERS = {"hero", "companion", "sub", "enemy_sub", "foe", "Foe", "foe_leader", "Foe_leader", "enemy_hero", "god"}
-CONDITIONS = {"enemy", "sub", "enemy_sub", "absent", "present", "holds", "enemy_holds", "won_last", "min_level", "min_deaths", "spawn"}
+CONDITIONS = {"enemy", "sub", "enemy_sub", "absent", "present", "holds", "enemy_holds", "won_last", "min_level", "min_deaths", "spawn", "enemy_spawn"}
 NUMBER_WORDS = ["One", "Two", "Three", "Four", "Five", "Six", "Seven"]
 TERRAIN = {".": "ash plain", "=": "road", "r": "hive ruins", "h": "hills", "#": "crags (impassable)", "~": "burning sludge (impassable)"}
 
 problems = []
+looks = []
 
 
 def load(path):
@@ -95,6 +101,8 @@ def condition_text(cond):
             parts.append("the campaign hero has fallen %d times or more" % v)
         elif k == "spawn":
             parts.append("the Chaos Lord %s become a Chaos Spawn" % ("has" if v else "has not"))
+        elif k == "enemy_spawn":
+            parts.append("the other player's Chaos Lord %s become a Chaos Spawn" % ("has" if v else "has not"))
     return ", and ".join(parts)
 
 
@@ -124,12 +132,34 @@ def render_text(value, where):
     return out
 
 
+def check_spawn_twins(value, where):
+    """A Chaos Lord may be a Chaos Spawn by now. A paragraph for one case needs its twin."""
+    parts = value if isinstance(value, list) else [value]
+    seen = {}
+    for part in parts:
+        if isinstance(part, dict) and "by" in part and "if" not in part:
+            check_spawn_twins(part["text"], where)
+            continue
+        cond = part.get("if", {}) if isinstance(part, dict) else {}
+        text = part["text"] if isinstance(part, dict) else part
+        if "spawn" in cond:
+            rest = json.dumps({k: v for k, v in cond.items() if k != "spawn"}, sort_keys=True)
+            seen.setdefault(rest, []).append(bool(cond["spawn"]))
+        elif re.search(r"\b[Mm]y lord\b|\{hero\}", text):
+            looks.append("%s: %s" % (where, text[:90]))
+    for rest, values in seen.items():
+        if sorted(values) != [False, True]:
+            problems.append("%s: a paragraph with a 'spawn' condition has no twin for the other case (other conditions: %s)" % (where, rest))
+
+
 def by_faction(block, where, heading_level="####"):
     lines = []
     for fid in FACTIONS:
         if fid not in block:
             problems.append("%s: no text for %s" % (where, fid))
             continue
+        if fid == "chaos":
+            check_spawn_twins(block[fid], "%s/%s" % (where, fid))
         lines.append("%s %s" % (heading_level, faction_name(fid)))
         lines.append("")
         lines.append("*%s*" % campaign["factions"][fid]["narrator"])
@@ -218,6 +248,10 @@ def render_chapter(n, ch):
     if "objective" in ch:
         lines.append("**%s.** %s" % (ch["objective"]["title"], ch["objective"]["text"]))
         lines.append("")
+    rule = ch.get("rules", {}).get("gloom")
+    if rule:
+        lines.append("**Special rule: %s.** %s" % (rule["name"], rule["text"]))
+        lines.append("")
     blocks = [
         ("opening", "Opening (at the start of each player's first turn)"),
         ("opening_won", "Opening for the player who won the previous chapter"),
@@ -254,15 +288,35 @@ def render_chapter(n, ch):
         lines.append("")
         lines.extend(by_faction(block, "%s/first_clear/%s" % (where, sid)))
         lines.append("")
+    triggers = {e["id"]: e for e in ch.get("events", [])}
+    for key in triggers:
+        if key not in sc.get("events", {}):
+            problems.append("%s: event %r has a trigger in data/campaign.json and no texts" % (where, key))
     for key, block in sc.get("events", {}).items():
         lines.append("### Event: %s" % block.get("title", key))
         lines.append("")
-        if "when" in block:
-            lines.append("*Shown %s.*" % block["when"])
+        if key not in triggers:
+            problems.append("%s: event %r has texts and no trigger in data/campaign.json" % (where, key))
+        else:
+            lines.append("*%s*" % event_when(ch, triggers[key], where))
             lines.append("")
         lines.extend(by_faction(block["texts"], "%s/events/%s" % (where, key)))
         lines.append("")
     return "\n".join(lines) + "\n"
+
+
+def event_when(ch, ev, where):
+    """When the game shows a timed event, in words."""
+    if ev.get("on") == "gloom":
+        rule = ch.get("rules", {}).get("gloom")
+        if not rule:
+            problems.append("%s: event %r waits for a special rule the chapter does not have" % (where, ev["id"]))
+            return ""
+        return "Shown once to each player, when their turn begins on the first day of %s (day %d)." % (rule["name"], rule.get("every", 1))
+    if ev.get("on") == "day":
+        return "Shown once to each player, when their first turn on or after day %d begins." % ev.get("day", 1)
+    problems.append("%s: event %r has an unknown trigger %r" % (where, ev["id"], ev.get("on")))
+    return ""
 
 
 def render_shared():
@@ -275,14 +329,40 @@ def render_shared():
         if oid not in objects:
             problems.append("joins: unknown object %r" % oid)
             continue
+        join = objects[oid].get("join", {})
+        joiners = join.get("factions", [join["faction"]] if "faction" in join else [])
+        for fid in joiners:
+            if fid not in block:
+                problems.append("joins: %s joins the %s and has no lines for them" % (oid, faction_name(fid)))
         for fid, texts in block.items():
+            if fid not in joiners:
+                problems.append("joins: lines for %s joining the %s, which the rules do not allow" % (oid, faction_name(fid)))
             lines.append("### %s joining the %s" % (objects[oid]["name"], faction_name(fid)))
             lines.append("")
             lines.append("*%s*" % campaign["factions"][fid]["narrator"])
             lines.append("")
             for i, t in enumerate(texts):
-                check_text(t, "joins/%s/%s" % (oid, fid))
-                lines.append("%d. %s" % (i + 1, t))
+                where = "joins/%s/%s" % (oid, fid)
+                if fid == "chaos":
+                    check_spawn_twins(t, where)
+                paras = render_text(t, where)
+                lines.append("%d. %s" % (i + 1, paras[0][2:] if paras[0].startswith("- ") else paras[0]))
+                for extra in paras[1:]:
+                    lines.append("")
+                    lines.append("   " + (extra[2:] if extra.startswith("- ") else extra))
+            lines.append("")
+    if "spawndom" in script:
+        block = script["spawndom"]
+        lines.append("## When the Chaos Lord becomes a Chaos Spawn")
+        lines.append("")
+        lines.append("A Chaos hero may be turned into a Chaos Spawn by any level-up. If it happens to the campaign hero, the Chaos player reads this once, at that moment. From then on every Chaos text in which the Lord acts or speaks is replaced by its twin (the lines marked *Only if the Chaos Lord has become a Chaos Spawn*).")
+        lines.append("")
+        lines.append("### %s" % block["title"])
+        lines.append("")
+        lines.append("*%s*" % campaign["factions"]["chaos"]["narrator"])
+        lines.append("")
+        for para in render_text(block["text"], "spawndom"):
+            lines.append(para)
             lines.append("")
     if "endings" in script:
         lines.append("## Endings")
@@ -325,6 +405,9 @@ def main():
             if os.path.exists(path):
                 shutil.copy(path, os.path.join(out_dir, os.path.basename(path)))
         print("copied to %s" % out_dir)
+    if "--look" in sys.argv:
+        for look in looks:
+            print("LOOK: " + look)
     for p in problems:
         print("PROBLEM: " + p)
     sys.exit(1 if problems else 0)

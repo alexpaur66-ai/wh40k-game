@@ -19,6 +19,30 @@ Shown to the player whose hero the survivors join. The game picks the next unuse
 *From the grimoire of Ahzrael*
 
 1. The garrison's deserters have been praying to something they dug out of the hive, and they do not know its name. I told them it has several, and that my lord serves every one that matters. They fell in behind his banner before I had finished speaking.
-2. More of the regiment that was posted here to keep the Emperor's peace. They have kept their lasguns and lost everything else. My lord takes their oath. I take note that they will die quickly, and usefully.
-3. These ones had a renegade of the Legions for a priest, and he objected to being replaced. My lord discussed it with him. The congregation is ours now, and so is the priest's armour.
+2. More of the regiment that was posted here to keep the Emperor's peace. They have kept their lasguns and lost everything else. They swear to my lord's banner. I take note that they will die quickly, and usefully.
+3. *Only if the Chaos Lord has not become a Chaos Spawn:* These ones had a renegade of the Legions for a priest, and he objected to being replaced. My lord discussed it with him. The congregation is ours now, and so is the priest's armour.
+
+   *Only if the Chaos Lord has become a Chaos Spawn:* These ones had a renegade of the Legions for a priest, and he objected to being replaced. What my lord has become does not hear objections. The congregation is ours now, and so is what was left of the priest's armour.
+
+### Great Congregation joining the Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+1. Those of the congregation who could still walk asked to walk with the Canoness. The Dogmata objected that they are unshriven. The Canoness answered that they can be shriven on the march, and that the Order has need of voices.
+
+### Great Congregation joining the Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+1. What is left of the congregation marches with us now, still singing. They have not yet noticed that the names have changed. In time they will, and by then they will not mind.
+
+## When the Chaos Lord becomes a Chaos Spawn
+
+A Chaos hero may be turned into a Chaos Spawn by any level-up. If it happens to the campaign hero, the Chaos player reads this once, at that moment. From then on every Chaos text in which the Lord acts or speaks is replaced by its twin (the lines marked *Only if the Chaos Lord has become a Chaos Spawn*).
+
+### Paid in full
+
+*From the grimoire of Ahzrael*
+
+I have seen the gods pay a champion in full before, and I know the signs: the gifts come faster than the flesh can hold them. Today the last of them came. What stands where my lord {hero} stood has his strength several times over, and nothing else of him that I can find. I put the chain on it with my own hands, where the warband could see whose hands they were. He never trusted me, and he was right, and it did not help him.
 

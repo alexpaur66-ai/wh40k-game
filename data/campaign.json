@@ -3,6 +3,7 @@
 	"title": "Crusade of Embers",
 	"world": "Cindrael",
 	"chapters_total": 7,
+	"escort": {"value": 2200, "shares": [0.6, 0.4]},
 	"chapter_titles": ["Landfall", "The Ash Choirs", "The Sanctorum of Saint Ilsabet", "The Cinder Forges", "The Sleeping Ancient", "The Black Hour", "Crusade of Embers"],
 	"factions": {
 		"sororitas": {
@@ -75,11 +76,18 @@
 			"names": {"space_marines": "The Ash-walker's Itinerary", "orks": "Da Red Boots", "chaos": "The Restitched Boots"},
 			"text": "Your campaign hero has 2 more movement each day.",
 			"effects": {"move": 2}
+		},
+		"hymn": {
+			"name": "The Right Hymn",
+			"names": {"space_marines": "The Verse of the Hundred", "orks": "Da Shoutin' Song", "chaos": "The Turned Hymn"},
+			"text": "Every army your campaign hero leads has +1 attack and +1 defence.",
+			"effects": {"army_attack": 1, "army_defense": 1}
 		}
 	},
 	"units": {
 		"choir_pilgrims": {"name": "Ash Choir Pilgrims", "sfx": "blade", "faction": "neutral", "tier": 1, "attack": 5, "defense": 3, "hp": 10, "damage": [2, 4], "speed": 6, "ranged": false, "growth": 0, "cost": {}, "xp": 10},
-		"choir_wardens": {"name": "Ash Choir Wardens", "sfx": "lasgun", "faction": "neutral", "tier": 1, "attack": 5, "defense": 4, "hp": 12, "damage": [2, 4], "speed": 5, "ranged": true, "growth": 0, "cost": {}, "xp": 12}
+		"choir_wardens": {"name": "Ash Choir Wardens", "sfx": "lasgun", "faction": "neutral", "tier": 1, "attack": 5, "defense": 4, "hp": 12, "damage": [2, 4], "speed": 5, "ranged": true, "growth": 0, "cost": {}, "xp": 12},
+		"choir_cantors": {"name": "Ash Choir Cantors", "sfx": "flamer", "faction": "neutral", "tier": 2, "attack": 10, "defense": 8, "hp": 30, "damage": [5, 9], "speed": 6, "ranged": false, "growth": 0, "cost": {}, "xp": 30}
 	},
 	"objects": {
 		"pilgrims_gate": {"kind": "site", "name": "Pilgrim's Gate", "title": "The Pilgrim's Gate", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
@@ -87,7 +95,11 @@
 		"kneeling_stone": {"kind": "site", "name": "Kneeling Stone", "title": "The Kneeling Stone", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
 		"choir_band": {"kind": "lair", "name": "Ash Choir Band", "text": "Pilgrim road-wardens who trust nobody. Defeat them for their offerings."},
 		"feral_camp": {"kind": "lair", "name": "Feral Ork Camp", "text": "Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him.", "join": {"faction": "orks", "pct": 50}},
-		"turned_den": {"kind": "lair", "name": "Den of the Turned", "text": "Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him.", "join": {"faction": "chaos", "pct": 50}}
+		"turned_den": {"kind": "lair", "name": "Den of the Turned", "text": "Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him.", "join": {"faction": "chaos", "pct": 50}},
+		"choir_watch": {"kind": "lair", "name": "Choir Watch", "text": "Wardens of the Ash Choir hold this pass and let nobody through. Defeat them to open it."},
+		"great_congregation": {"kind": "lair", "name": "Great Congregation", "title": "The Great Congregation", "text": "A thousand voices in the Singing Hollow, the only way between the two halves of the ridge country. Beaten by a Sororitas or Chaos hero, a quarter of the congregation follows the victor.", "join": {"factions": ["sororitas", "chaos"], "pct": 25}},
+		"hymnal_wall": {"kind": "site", "name": "Hymnal Wall", "title": "The Hymnal Wall", "income": {"req": 300}, "text": "Pilgrims' offerings. Capture for +300 Requisition per day."},
+		"lantern_stair": {"kind": "site", "name": "Lantern Stair", "title": "The Lantern Stair", "income": {"req": 300}, "text": "Pilgrims' offerings. Capture for +300 Requisition per day."}
 	},
 	"chapters": [
 		{
@@ -103,6 +115,30 @@
 				"text": "Own all three road-shrines (the Pilgrim's Gate, the Candle Mile and the Kneeling Stone) when your turn begins.",
 				"legend": "boots"
 			}
+		},
+		{
+			"id": "ash_choirs",
+			"title": "The Ash Choirs",
+			"map": "cindrael_2_ash_choirs",
+			"level_cap": 9,
+			"escort": {"value": 3000, "shares": [0.6, 0.4]},
+			"objective": {
+				"type": "defeat",
+				"lair": "great_congregation",
+				"title": "Face the great congregation",
+				"text": "Defeat the Great Congregation in the Singing Hollow, where the two halves of the ridge country meet.",
+				"legend": "hymn"
+			},
+			"rules": {
+				"gloom": {
+					"name": "The Vigil",
+					"every": 3,
+					"effects": {"move": -6, "sight": -2},
+					"spares": "winner",
+					"text": "Every third day the smoke of the burning fields turns noon to night, and the Ash Choir walks. On that day heroes move 6 less and see 2 less. Whoever completes the story objective is spared from then on."
+				}
+			},
+			"events": [{"id": "vigil", "on": "gloom"}]
 		}
 	]
 }

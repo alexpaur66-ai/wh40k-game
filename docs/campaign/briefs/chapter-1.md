@@ -55,7 +55,7 @@ So each player has one shrine on their own doorstep, one to fight the Choir for,
 
 **Neutrals (weak, as the outline asks).** Per side: a Feral Ork camp a few hexes from the stronghold as the easy first fight, a Den of the Turned, a small Choir band on the road, and the larger Choir band at the Candle Mile. Feral Orks join an Ork hero who beats them, and the Turned join a Chaos hero, at half the camp's strength.
 
-The camps and the small band fall to the hero's starting escort. The band at the Candle Mile is the one real fight of the chapter: the escort alone loses to it, and an army with the first week's recruits wins it at a price, which is light for the Sororitas and the Space Marines and heavy for the Orks and Chaos, who do better to wait for a second week. The numbers were set with the game's own battle rules and are listed in `docs/campaign/guard-report.md`.
+The camps and the small band fall to the hero's starting escort. The band at the Candle Mile is the one real fight of the chapter. The escort alone loses to it. An army with the first week's recruits wins it, but at level 1 the hero often falls in the fight, and then the survivors scatter and the whole army is gone: that happens to a Canoness about one time in six, to a Chaos Lord or a Warboss about every second time, and to a Captain nearly always. With a second week of recruits and two more levels every faction takes it cheaply (3 to 19% of the army). The numbers were set with the game's own battle rules and are listed in `docs/campaign/guard-report.md`.
 
 **Economy.** Per side: one Manufactorum, one Promethium Refinery, one Reliquary, a Battlefield Memorial, and three supply caches.
 
@@ -69,3 +69,4 @@ The map as built, with every object, guard and travel cost, is listed further do
 - If nobody completes the objective before the chapter ends, the Legend goes to the chapter's winner.
 - Both players see the three shrines on their map from the first day, through the fog. The road is on every chart, and the Candle Mile can be seen from orbit.
 - **Level cap: 6.** The campaign hero cannot rise above level 6 in this chapter.
+- **Escort.** Each campaign hero starts with an escort worth 2,200 Requisition, the same for every faction (see the README).

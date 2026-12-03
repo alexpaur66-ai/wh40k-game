@@ -7,7 +7,7 @@ Seven linked two-player chapters on the invented shrine world Cindrael. The stor
 | File | What it is |
 |---|---|
 | `chapter-N-<name>.md` | One chapter: the story, the lore basis, the map brief, the map as built, and the full vignette script |
-| `shared-texts.md` | Texts used in more than one chapter, and the endings |
+| `shared-texts.md` | Texts used in more than one chapter (camps that join a hero, the Chaos Lord's fall into Spawndom), and the endings |
 | `guard-report.md` | How hard every guarded place on each map is for each faction, measured with the game's battle rules |
 | `briefs/chapter-N.md` | The hand-written part of each chapter file (repository only) |
 
@@ -30,7 +30,7 @@ How it is built: `docs/decisions/0013-campaign.md`.
 | # | Chapter | Script | Map | Playable in the game |
 |---|---|---|---|---|
 | 1 | Landfall | written | built | yes |
-| 2 | The Ash Choirs | not yet | not yet | not yet |
+| 2 | The Ash Choirs | written | built | yes |
 | 3 | The Sanctorum of Saint Ilsabet | not yet | not yet | not yet |
 | 4 | The Cinder Forges | not yet | not yet | not yet |
 | 5 | The Sleeping Ancient | not yet | not yet | not yet |
@@ -42,18 +42,24 @@ How it is built: `docs/decisions/0013-campaign.md`.
 - Each player sees only their own faction's texts, in that faction's voice: the Order's Hagiolater for the Sororitas, the Librarius battle record with Ezekar's notes for the Space Marines, Nizzit the grot for the Orks, Ahzrael's grimoire for Chaos.
 - A text is two to five sentences. Chapter openings run a little longer than the outline's two to four, because they carry the set-up.
 - Many texts end with an extra paragraph that depends on who the other player is, so the two factions in play tell the story between them.
+- From chapter 2 on, an opening starts with a paragraph for the player who won the last chapter or one for the player who lost it.
+- **The Chaos story follows a Lord who becomes a Chaos Spawn.** In this game any level-up can turn a Chaos hero into a Spawn, and over seven chapters that is likely to happen to the campaign hero. When it does, the Chaos player reads "Paid in full" once, and from then on every Chaos text in which the Lord acts or speaks is replaced by a twin about what Ahzrael now leads on a chain. `render_script.py` refuses a Chaos text that has one of the two versions and not the other, and `render_script.py --look` lists the Chaos paragraphs that name the Lord and are shown either way.
 - Tags in the briefs: **[canon]** published lore with its source, **[invented]** our own story, **[general knowledge, check]** setting vocabulary not checked against a source.
 
 ## Rules the script relies on
 
 These are the readings of the outline the script was written to. Each is a number or a line in `data/campaign.json` and easy to change.
 
-- **Who gets which opening.** From chapter 2 on, each chapter has two openings per faction. The player who won the previous chapter (took the last stronghold) gets the first, the other player the second.
+- **Who gets which opening.** From chapter 2 on, each opening has a paragraph for the player who won the previous chapter (took the last stronghold) and another for the player who lost it.
 - **Story objective and Legend.** The objective is separate from winning the chapter. The first player to complete it gets the chapter's Legend, a relic the campaign hero keeps for the rest of the campaign. If nobody completes it, the chapter's winner takes the Legend, so every Legend always has a holder.
 - **Holding a site** is checked when the holder's own turn begins, so the other player always has one turn to take it back.
 - **The places of a story objective are on both players' maps from day 1**, seen through the fog. Everything else has to be explored.
 - **The companion** (Amalthea, Ezekar, Wazzdakka, Ahzrael) is not on the map at the start. The first hero of that class a player hires takes the companion's name.
 - **Carry-over.** The campaign hero keeps level, experience, skills, Chaos boons and Legends. Armies, map bonuses and resources do not carry over. A level cap applies inside each chapter: 6, 9, 12, 15, 18, 21, and none in chapter 7.
+- **Escorts of the same worth.** An ordinary game sizes a hero's escort by the weekly growth of the first unit, which makes it worth about 2,200 Requisition for the Sororitas and the Space Marines, about 1,800 for Chaos and about 900 for the Orks. In the campaign every faction's hero starts a chapter with the same worth instead: 2,200 Requisition in chapter 1 and 3,000 in chapter 2, 60% of it in the first unit and 40% in the second. It is one line per chapter in `data/campaign.json` (`escort`); take the line out and the game's own escorts come back.
+- **Camps that join.** Feral Orks join an Ork hero who beats them and the Turned join a Chaos hero, at half the camp's strength. A quarter of the Great Congregation of chapter 2 follows a Sororitas or Chaos hero who beats it. The Space Marines have no such camp; they lose the least against every guard.
+- **A chapter can have one special rule.** Chapter 2 has the Vigil: every third day is dark, heroes move and see less, and whoever completes the story objective is spared. The chapter card states the rule, the side panel counts down to it, and the map is drawn dark on the day.
+- **Timed story moments.** A chapter can tell each player a text on a given day or on the first day of its special rule (the first Vigil).
 - **No catch-up.** The loser of a chapter gets nothing extra. The player who moves first alternates from chapter to chapter.
 - **The campaign's winner** is whoever wins chapter 7. The ending texts also look at who holds the Unburnt Hand, the Ancient and the Null Shard, and at how the campaign went.
 

@@ -8,6 +8,10 @@ class_name Campaign
 ## finished, a hero is hired) and caps experience through data["level_cap"]. A game that
 ## is not part of a campaign has no "campaign" key and none of this does anything.
 ##
+## A chapter can have one standing rule that darkens some of its days ("gloom": the
+## Vigil of chapter 2, the storm of chapter 6) and timed story events; see gloom() and
+## _run_events().
+##
 ## Players are counted in two ways. A "campaign player" (cp) is 0 or 1 for the whole
 ## campaign. A "seat" is the player index inside the current chapter's GameState. The
 ## player who moves first alternates from chapter to chapter, so seats swap; seat_of()
@@ -67,6 +71,7 @@ static func start(players: Array, seed: int = 0) -> GameState:
 			"legends": [],
 			"deaths": 0,
 			"wins": 0,
+			"spawn": false,  # true once this player's Chaos Lord has become a Chaos Spawn
 			"journal": [],
 		})
 	return _start_chapter(c, seed)
@@ -139,6 +144,10 @@ static func _start_chapter(c: Dictionary, seed: int = 0) -> GameState:
 		var hero: Dictionary = gs.heroes_of(seat)[0]
 		c["hero_ids"][seat] = hero["id"]
 		_restore_hero(c, cp, hero)
+		_note_spawn(gs, false)  # before the opening is written: it has a twin for a Lord who is a Spawn
+		var escort := escort_of(String(c["players"][cp]["faction"]), ch)
+		if not escort.is_empty():
+			hero["army"] = escort
 		for legend_id in c["players"][cp]["legends"]:
 			_grant_legend_unit(gs, cp, String(legend_id))
 		_queue_story(c, seat, _opening_key(c, cp), chapter_heading(c))
@@ -151,6 +160,32 @@ static func _start_chapter(c: Dictionary, seed: int = 0) -> GameState:
 	for h in gs.data["heroes"]:
 		h["move_left"] = HeroStats.compute(h)["move"]
 	return gs
+
+
+## The campaign hero's escort at the start of a chapter. An ordinary game sizes the escort
+## by weekly growth, which is worth far more Requisition for some factions than others; a
+## campaign is a contest between two different factions, so here every faction gets the
+## same worth: "escort": {"value": Requisition, "shares": [tier 1, tier 2, ...]} in the
+## chapter or, failing that, for the whole campaign. The higher tiers get their shares to
+## the nearest whole warrior and the first tier takes what is left, so the total is within
+## one tier 1 warrior of the value. [] leaves the game's own escort.
+static func escort_of(faction: String, ch: Dictionary) -> Array:
+	var e: Dictionary = ch.get("escort", data.get("escort", {}))
+	var out: Array = []
+	if e.is_empty():
+		return out
+	var units: Array = GameData.factions[faction]["units"]
+	var shares: Array = e.get("shares", [0.6, 0.4])
+	var left := float(e["value"])
+	for i in range(mini(shares.size(), units.size()) - 1, -1, -1):
+		var cost := float(GameData.unit(units[i])["cost"].get("req", 0))
+		if cost <= 0.0:
+			continue
+		var n := roundi((left if i == 0 else float(e["value"]) * float(shares[i])) / cost)
+		left -= n * cost
+		if n > 0:
+			out.push_front({"unit": units[i], "count": n})
+	return out
 
 
 static func _opening_key(c: Dictionary, cp: int) -> String:
@@ -228,9 +263,11 @@ static func turn_beginning(gs: GameState) -> void:
 	if not gs.data.has("campaign"):
 		return
 	var seat := gs.current_index()
+	_note_spawn(gs, false)
 	_refresh_effects(gs)
 	_check_hold(gs, seat)
 	_daily_gifts(gs, seat)
+	_run_events(gs, seat)
 
 
 ## A hero has just captured a site. Returns events for the UI.
@@ -238,16 +275,19 @@ static func site_captured(gs: GameState, _hero: Dictionary, obj: Dictionary) -> 
 	if not gs.data.has("campaign"):
 		return []
 	var c: Dictionary = gs.data["campaign"]
+	var events := _note_spawn(gs, true)
+	_refresh_effects(gs)  # a chapter's rule may spare whoever holds the objective's sites
 	var line = chapter_texts(c).get("sites", {}).get(obj["type"])
 	var key := "site:" + String(obj["type"])
 	if line == null or c["seen"].has(key):
-		return []
+		return events
 	c["seen"][key] = true
 	var cp := cp_of(c, gs.current_index())
 	var def := GameData.object_def(obj["type"])
 	var card := {"title": String(def.get("title", def["name"])), "by": "", "text": resolve(c, cp, line), "footer": ""}
 	_journal(c, cp, card)
-	return [_event(card)]
+	events.append(_event(card))
+	return events
 
 
 ## A battle has just been applied to the map. Returns events for the UI.
@@ -255,6 +295,8 @@ static func battle_finished(gs: GameState, battle: Dictionary, result: Dictionar
 	if not gs.data.has("campaign"):
 		return []
 	var c: Dictionary = gs.data["campaign"]
+	# The battle's experience may just have turned a Chaos Lord into a Spawn.
+	var events := _note_spawn(gs, true)
 	# How often the campaign hero has fallen decides one of the endings.
 	for side in ["attacker", "defender"]:
 		var hero_id: int = battle.get(side + "_hero_id", -1)
@@ -262,7 +304,6 @@ static func battle_finished(gs: GameState, battle: Dictionary, result: Dictionar
 			var owner: int = c["hero_ids"].find(hero_id)
 			if owner >= 0:
 				c["players"][cp_of(c, owner)]["deaths"] += 1
-	var events: Array = []
 	if battle["context"] != "lair" or result["winner"] != "attacker":
 		return events
 	var seat: int = battle["attacker"]["player"]
@@ -278,7 +319,13 @@ static func battle_finished(gs: GameState, battle: Dictionary, result: Dictionar
 		c["seen"][first_key] = true
 		events.append(_story_event(c, cp, String(def["name"]), first))
 
-	if def.has("join") and String(def["join"]["faction"]) == faction and hero != null and hero["alive"]:
+	var ob: Dictionary = chapter_def(c).get("objective", {})
+	if ob.get("type", "") == "defeat" and String(ob.get("lair", "")) == type and not c["objective"]["done"]:
+		events.append(_event(_complete_objective(gs, seat)))
+
+	# Survivors join last: in the story they follow what was decided on the field, and a
+	# Legend that is a unit has first claim on a place in the army.
+	if joins(def, faction) and hero != null and hero["alive"]:
 		var joined: Array = []
 		for st in battle["defender"]["stacks"]:
 			var n := int(st["count"]) * int(def["join"]["pct"]) / 100
@@ -294,11 +341,14 @@ static func battle_finished(gs: GameState, battle: Dictionary, result: Dictionar
 				var n_seen: int = c["counters"].get(count_key, 0)
 				c["counters"][count_key] = n_seen + 1
 				events.append(_story_event(c, cp, String(def["name"]), lines[n_seen % lines.size()], footer))
-
-	var ob: Dictionary = chapter_def(c).get("objective", {})
-	if ob.get("type", "") == "defeat" and String(ob.get("lair", "")) == type and not c["objective"]["done"]:
-		events.append(_event(_complete_objective(gs, seat)))
 	return events
+
+
+## True if the survivors of a beaten camp of this kind join a hero of `faction`. The
+## definition's "join" names one faction ("faction") or several ("factions").
+static func joins(def: Dictionary, faction: String) -> bool:
+	var j: Dictionary = def.get("join", {})
+	return not j.is_empty() and (String(j.get("faction", "")) == faction or j.get("factions", []).has(faction))
 
 
 ## A hero has just been hired. The first hero of the companion's class is the companion
@@ -307,6 +357,7 @@ static func hero_hired(gs: GameState, hero: Dictionary) -> void:
 	if not gs.data.has("campaign"):
 		return
 	var c: Dictionary = gs.data["campaign"]
+	_refresh_effects(gs)  # today's chapter rules count for the newcomer too
 	var f: Dictionary = data["factions"][c["players"][cp_of(c, int(hero["owner"]))]["faction"]]
 	if String(hero["class_id"]) != String(f["companion_class"]):
 		return
@@ -315,6 +366,31 @@ static func hero_hired(gs: GameState, hero: Dictionary) -> void:
 		if h["name"] == full:
 			return
 	hero["name"] = full
+
+
+## The story tells a Chaos Lord's deeds differently once the gods have made a Chaos Spawn
+## of him (the "spawn" and "enemy_spawn" text conditions). There is no way back, so the
+## note is kept for the rest of the campaign. The moment itself has a text of its own
+## (texts["spawndom"]), told to that player once: returned as an event if it is their turn
+## and `now` is set, otherwise left as a card for the start of their turn.
+static func _note_spawn(gs: GameState, now: bool) -> Array:
+	var c: Dictionary = gs.data["campaign"]
+	var events: Array = []
+	for seat in 2:
+		var hero = gs.hero_by_id(int(c["hero_ids"][seat]))
+		var cp := cp_of(c, seat)
+		if hero == null or String(hero["class_id"]) != "chaos_spawn" or bool(c["players"][cp].get("spawn", false)):
+			continue
+		c["players"][cp]["spawn"] = true
+		var block: Dictionary = texts.get("spawndom", {})
+		if not block.has("text"):
+			continue
+		var card := _story_card(c, cp, String(block.get("title", "Spawndom")), block["text"])
+		if now and seat == gs.current_index():
+			events.append(_event(card))
+		else:
+			_queue(c, seat, card)
+	return events
 
 
 # --- Story objectives and Legends ---------------------------------------------------
@@ -370,9 +446,9 @@ static func _complete_objective(gs: GameState, seat: int) -> Dictionary:
 	var legend_id: String = ob.get("legend", "")
 	if legend_id != "":
 		_give_legend(c, cp, legend_id)
-		_refresh_effects(gs)
 		_grant_legend_unit(gs, cp, legend_id)
 		footer = "Legend gained: %s. %s" % [legend_name(legend_id, c["players"][cp]["faction"]), legend_text(legend_id, c["players"][cp]["faction"])]
+	_refresh_effects(gs)  # the new Legend, and a chapter rule that spares the winner
 	var sc := chapter_texts(c)
 	var other := 1 - cp
 	if sc.get("objective_lost", {}).has(c["players"][other]["faction"]):
@@ -384,7 +460,7 @@ static func _complete_objective(gs: GameState, seat: int) -> Dictionary:
 
 ## What the objective asks and how far `seat` has got, for the HUD:
 ## {"title", "text", "progress", "done", "by": seat or -1, "places": [{"name", "owner": seat or -1, "pos"}]}.
-## "places" lists the sites of a "hold" objective. Empty if the chapter has no objective.
+## "places" lists the sites to hold or the camp to defeat. Empty if the chapter has no objective.
 static func objective_status(gs: GameState, seat: int) -> Dictionary:
 	var c: Dictionary = gs.data["campaign"]
 	var ob: Dictionary = chapter_def(c).get("objective", {})
@@ -393,13 +469,14 @@ static func objective_status(gs: GameState, seat: int) -> Dictionary:
 	var st: Dictionary = c["objective"]
 	var progress := ""
 	var places: Array = []
-	if ob["type"] == "hold":
-		for type in ob["sites"]:
-			for o in gs.data["objects"]:
-				if o["type"] == type:
-					places.append({"name": String(GameData.object_def(type)["name"]), "owner": int(o["owner"]), "pos": o["pos"]})
+	for type in objective_places(chapter_def(c)):
+		for o in gs.data["objects"]:
+			if o["type"] == type:
+				places.append({"name": String(GameData.object_def(type)["name"]), "owner": int(o["owner"]), "pos": o["pos"]})
 	if st["done"]:
 		progress = "Completed by %s." % gs.player(int(st["by"]))["name"]
+	elif ob["type"] == "defeat":
+		progress = "Not yet beaten."
 	elif ob["type"] == "hold":
 		var held := sites_held(gs, seat)
 		progress = "You hold %d of %d." % [held[0], held[1]] if held[1] > 1 else ("You hold it." if held[0] == 1 else "You do not hold it.")
@@ -464,9 +541,92 @@ static func _refresh_effects(gs: GameState) -> void:
 
 
 ## What the chapter's special rules do to every hero of `seat` today (same keys as skills).
-static func chapter_modifiers(gs: GameState, _seat: int) -> Dictionary:
-	var _rules: Dictionary = chapter_def(gs.data["campaign"]).get("rules", {})
+static func chapter_modifiers(gs: GameState, seat: int) -> Dictionary:
+	if gloom_today(gs) and not gloom_spares(gs, seat):
+		return gloom(gs.data["campaign"]).get("effects", {})
 	return {}
+
+
+## The chapter's rule that darkens some of its days, or {} if it has none:
+## {"name", "every": N (days N, 2N, ... are dark; left out, every day is), "effects"
+## (same keys as skills, for every hero), "spares": "winner" (whoever completed the story
+## objective) or "holder" (whoever owns all its sites right now), "text"}.
+static func gloom(c: Dictionary) -> Dictionary:
+	return chapter_def(c).get("rules", {}).get("gloom", {})
+
+
+## True if the chapter's gloom lies over `day` (today if left out).
+static func gloom_today(gs: GameState, day := -1) -> bool:
+	var g := gloom(gs.data["campaign"])
+	if g.is_empty():
+		return false
+	var d: int = int(gs.data["day"]) if day < 0 else day
+	return d % maxi(int(g.get("every", 1)), 1) == 0
+
+
+## True if the gloom does not touch this seat's heroes.
+static func gloom_spares(gs: GameState, seat: int) -> bool:
+	var c: Dictionary = gs.data["campaign"]
+	match String(gloom(c).get("spares", "")):
+		"winner":
+			return c["objective"]["done"] and int(c["objective"]["by"]) == seat
+		"holder":
+			var held := sites_held(gs, seat)
+			return held[1] > 0 and held[0] == held[1]
+	return false
+
+
+## One line for the HUD about the chapter's gloom, or {} if it has none:
+## {"text", "dark": true while it lies over this seat's heroes today}.
+static func gloom_notice(gs: GameState, seat: int) -> Dictionary:
+	var g := gloom(gs.data["campaign"])
+	if g.is_empty():
+		return {}
+	var gname := String(g.get("name", "The dark"))
+	if gloom_spares(gs, seat):
+		return {"text": "%s does not hinder you." % gname, "dark": false}
+	if gloom_today(gs):
+		return {"text": "%s is today: %s." % [gname, effects_text(g.get("effects", {}))], "dark": true}
+	var wait := 1
+	while not gloom_today(gs, int(gs.data["day"]) + wait):
+		wait += 1
+	return {"text": "%s comes %s." % [gname, "tomorrow" if wait == 1 else "in %d days" % wait], "dark": false}
+
+
+## "heroes move 6 less and see 2 less" for a rule's effects.
+static func effects_text(effects: Dictionary) -> String:
+	var parts: Array = []
+	if int(effects.get("move", 0)) != 0:
+		parts.append("move %d %s" % [absi(int(effects["move"])), "less" if int(effects["move"]) < 0 else "more"])
+	if int(effects.get("sight", 0)) != 0:
+		parts.append("see %d %s" % [absi(int(effects["sight"])), "less" if int(effects["sight"]) < 0 else "more"])
+	return "heroes " + " and ".join(parts) if not parts.is_empty() else "no effect"
+
+
+## Timed story events of the chapter (its "events" in data/campaign.json), each shown
+## once to each player as a card when their turn begins:
+## {"id", "on": "gloom" (the first darkened day) or "day" (from day "day" on)}.
+## Their texts are chapter_texts()["events"][id] = {"title", "texts": {faction: text}}.
+static func _run_events(gs: GameState, seat: int) -> void:
+	var c: Dictionary = gs.data["campaign"]
+	for ev in chapter_def(c).get("events", []):
+		var key := "event:%s:%d" % [ev["id"], seat]
+		if c["seen"].has(key):
+			continue
+		var due := false
+		match String(ev.get("on", "")):
+			"gloom":
+				due = gloom_today(gs)
+			"day":
+				due = int(gs.data["day"]) >= int(ev.get("day", 1))
+		if not due:
+			continue
+		c["seen"][key] = true
+		var block: Dictionary = chapter_texts(c).get("events", {}).get(String(ev["id"]), {})
+		var cp := cp_of(c, seat)
+		var value = block.get("texts", {}).get(c["players"][cp]["faction"])
+		if value != null:
+			_queue(c, seat, _story_card(c, cp, String(block.get("title", ev["id"])), value))
 
 
 static func _daily_gifts(gs: GameState, seat: int) -> void:
@@ -499,7 +659,8 @@ static func take_cards(gs: GameState, seat: int) -> Array:
 
 
 ## The chapter card both players see before the first turn:
-## {"heading", "epigraph", "epigraph_source", "situation", "objective_title", "objective_text", "level_cap", "first"}.
+## {"heading", "epigraph", "epigraph_source", "situation", "objective_title", "objective_text", "legend",
+##  "rule_name", "rule_text" (the chapter's special rule, or ""), "level_cap", "first"}.
 static func chapter_card(gs: GameState) -> Dictionary:
 	var c: Dictionary = gs.data["campaign"]
 	var ch := chapter_def(c)
@@ -513,6 +674,8 @@ static func chapter_card(gs: GameState) -> Dictionary:
 		"objective_title": ob.get("title", ""),
 		"objective_text": ob.get("text", ""),
 		"legend": legend_name(ob["legend"], "") if ob.has("legend") else "",
+		"rule_name": String(gloom(c).get("name", "")),
+		"rule_text": String(gloom(c).get("text", "")),
 		"level_cap": int(ch.get("level_cap", 0)),
 		"first": String(gs.player(0)["name"]),
 	}
@@ -633,13 +796,20 @@ static func conditions_hold(c: Dictionary, cp: int, cond: Dictionary) -> bool:
 			"min_deaths":
 				ok = int(me["deaths"]) >= int(want)
 			"spawn":
-				ok = (String(me["hero"].get("class_id", "")) == "chaos_spawn") == bool(want)
+				ok = _is_spawn(me) == bool(want)
+			"enemy_spawn":
+				ok = _is_spawn(foe) == bool(want)
 			_:
 				push_error("Campaign: unknown text condition '%s'" % key)
 				ok = false
 		if not ok:
 			return false
 	return true
+
+
+## True if this campaign player's Chaos Lord has become a Chaos Spawn (see _note_spawn).
+static func _is_spawn(p: Dictionary) -> bool:
+	return bool(p.get("spawn", false)) or String(p["hero"].get("class_id", "")) == "chaos_spawn"
 
 
 static func _among(value, want) -> bool:

@@ -27,3 +27,23 @@ Date: 2026-12-03
 - **Starting escorts are worth very different amounts** (Sororitas about 2190 Requisition, Orks about 915), so the same neutral camp costs an Ork player far more early on. `docs/campaign/guard-report.md` shows it. Not changed here: it is the base game's balance.
 - A script error inside a test function ends that function without failing anything. The campaign tests therefore count script errors with a `Logger` and check that every test reached its last line.
 - **Still to decide when the other branches land:** which of a hero's powers and artifacts carry over (add the keys to `Campaign.HERO_KEYS`), and how a campaign against the computer opponent is started.
+
+## Added with chapter 2 (2026-12-03)
+
+### Decision
+- **Escorts of the same worth.** A campaign hero starts each chapter with an escort worth the same Requisition for every faction (`escort` in `data/campaign.json`: 2,200 in chapter 1, 3,000 in chapter 2). This replaces the "not changed here" above: two different factions always face each other in a campaign, and the game's own escorts differ by more than two to one (about 2,200 Requisition for the Sororitas and the Space Marines, 1,800 for Chaos, 900 for the Orks). Ordinary games are untouched.
+- **A purged lair no longer ends a march** (`GameState._is_stop`). This is a rule of the whole game, changed for the campaign's sake: chapter 2 is a country of single-hex passes held by guards, and a pass that still stopped every army after its guards were beaten was awkward to play and impossible for path-finding to see through. Sites, shrines, strongholds and heroes stop a march as before.
+- **A chapter can have one special rule that darkens some of its days** (`rules.gloom` in the chapter's data): which days, what it does to every hero (the same effect keys as skills, through `campaign_fx`), and who is spared (whoever completed the story objective, or whoever holds all its sites). Chapter 2's Vigil uses it; chapter 6's storm will.
+- **Timed story moments** (`events` in the chapter's data): a text for each player on a given day, or on the first day of the special rule.
+- **A "defeat" objective** names a lair. Beating it completes the objective for whoever's hero did it. The story of the victory is told before any survivors join, and a Legend that is a unit has first claim on a place in the army.
+- **A camp can join more than one faction** (`join.factions`), at its own share (`pct`).
+- **The story follows a Chaos Lord into Spawndom.** The campaign notes for good when a campaign hero becomes a Chaos Spawn (`players[cp].spawn`), tells that player the moment once (`texts.spawndom`), and offers the conditions `spawn` and `enemy_spawn` to every text. Every Chaos text in which the Lord acts has a twin; the script tool checks that the twins come in pairs.
+- **The guard report counts what a fight really costs:** losses by the Requisition worth of the troops, not by heads, and the whole army when the hero falls (its survivors scatter).
+
+### Why
+- The outline asks for passes held by the Choirs, a great congregation to "defeat or win over", and a night every third turn.
+- A Chaos hero has a 3% chance of Spawndom at every level-up, about 46% over the twenty or so levels of a campaign. A story that went on speaking of the Lord as a man would be wrong for about every second Chaos player.
+
+### Found while doing it
+- **At level 1 a hero often falls in a fight the army wins**, and then the army is lost with him. Against the larger Choir band of chapter 1, with one week of recruits, a Captain falls in 88% of battles, a Warboss in 50%, a Chaos Lord in 43% and a Canoness in 17%, though all four win every time. Enemies pick their targets at random among the stacks and the hero, so a hero with few stacks beside him takes a large share of the blows. This is the base game's battle rule and was not changed here.
+- **A week of recruits is worth different amounts by faction** (both tier 1 units, the first tier 2 and tier 3 units, at full growth): about 5,500 Requisition for the Space Marines, 6,300 for the Sororitas, 5,300 for Chaos and 4,900 for the Orks. With the Marines' durability this puts them about a week ahead of the others against every neutral guard in chapter 2 (`docs/campaign/guard-report.md`). Weekly growth belongs to the base game's economy, which decision 0002 leaves for play-testing.
