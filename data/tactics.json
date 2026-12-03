@@ -1,0 +1,34 @@
+{
+	"_comment": "Numbers for battles played by hand on the hex battlefield (scripts/core/tactical_battle.gd, docs/decisions/0012). Unit and hero stats stay in units.json and heroes.json; this file only adds what the battlefield needs. A unit moves as many hexes as its speed.",
+	"field": {"cols": 13, "rows": 9},
+	"rules": {
+		"range_full": 4,
+		"long_range_pct": 50,
+		"shooter_melee_pct": 75,
+		"charge_min": 3,
+		"charge_pct": 25,
+		"warp_blast_pct": 100,
+		"defend_pct": 30,
+		"max_rounds": 40,
+		"siege_wall_col_from_right": 3
+	},
+	"_rules_comment": "range_full: hexes a shot travels at full damage; beyond it a shot deals long_range_pct percent. shooter_melee_pct: share of damage a shooter deals hand to hand. charge_pct: extra damage of a blow struck after moving at least charge_min hexes. warp_blast_pct: share of a hero's psychic damage a warp blast deals. defend_pct: extra defence while a unit holds its ground. After max_rounds the side with more health left holds the field, as in quick battles. These values were picked with tools/tactical_report.gd (docs/tactical-report.md); run it again after changing them.",
+	"traits": {
+		"jump": {"name": "Jump packs", "text": "Leaps over troops and wreckage when it moves."},
+		"long_range": {"name": "Long range", "text": "Full damage at any distance."},
+		"normal_melee": {"name": "Close quarters", "text": "A shooter that fights hand to hand at full strength."}
+	},
+	"units": {
+		"seraphim": ["jump"],
+		"stormboyz": ["jump"],
+		"raptors": ["jump"]
+	},
+	"_units_comment": "Only jump packs are handed out for now. Long range and Close quarters are understood by the rules but no unit has them: in the comparison battles they were pure upsides that tilted played battles toward the Space Marines.",
+	"obstacles": {
+		"field": {"pairs": [1, 3], "kinds": ["rubble", "crater", "wreck"]},
+		"lair": {"pairs": [2, 4], "kinds": ["ruin", "rubble", "bones"]},
+		"siege": {"pairs": [0, 1], "kinds": ["rubble", "crater"]}
+	},
+	"_obstacles_comment": "pairs: fewest and most mirrored pairs of blocked hexes in the middle of the field, so neither side gets the better ground. Sieges also get a broken wall in front of the defenders with two breaches.",
+	"siege_wall_rows": [0, 3, 4, 5, 8]
+}
