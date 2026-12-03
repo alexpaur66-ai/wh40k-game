@@ -8,14 +8,22 @@ class_name BattleAI
 ##   1. Score every attack it could make this turn (power, shot or charge) as the worth
 ##      of the harm done minus the worth of the harm taken in return. Take the best.
 ##   2. With no attack on offer, a side that out-shoots the enemy holds its line and
-##      lets them come; anyone else closes in on the nearest worthwhile target.
+##      lets them come, for as long as its guns have a shot worth taking; anyone else
+##      closes in on the nearest worthwhile target.
 ## Heroes weigh their own losses more heavily the more wounded they are, because a
-## fallen hero costs far more than the battle.
+## fallen hero costs far more than the battle: its survivors scatter even if they win.
+## So a hero whose troops can win without it stays out of harm's way (HERO_GUARD,
+## HERO_BLOW, HERO_SAFE): it strikes where the return blow is light and stands where
+## the enemy cannot take half its life in a round. In an even or losing fight the hero
+## is needed, and fights.
 
 const KILL_BONUS := 1.25       # finishing a stack is worth more than wounding it
 const SHOOTER_BONUS := 1.15    # shooters are worth silencing
 const HOLD_RATIO := 1.3        # hold the line when our guns outweigh theirs by this much
 const ACCEPT_LOSS := 0.35      # troops still charge if the exchange costs less than this share of their strength
+const HERO_GUARD := 1.0        # a hero is kept out of harm while its troops alone weigh this much of the whole enemy
+const HERO_BLOW := 0.2         # such a hero declines a blow whose return costs more than this share of its health
+const HERO_SAFE := 0.5         # and does not step to where the enemy could take more than this share of it in a round
 
 
 static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
@@ -45,9 +53,15 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 				best = {"type": "shoot", "target": f["uid"]}
 
 	var r := tb.reach(u)
+	# A hero whose troops can win the fight without it does not stake its life.
+	var guarded: bool = u["is_hero"] and _troops_suffice(tb, u, foes)
+	var here := _exposure(tb, u, u["cell"], foes) if guarded else 0.0
 	for f in foes:
 		for cell in tb.melee_cells(u, f, r):
-			var s := _exchange(tb.forecast(u, f, false, cell), u, f, caution)
+			var fc := tb.forecast(u, f, false, cell)
+			if guarded and not _hero_may(tb, u, cell, foes, here, (float(fc["back_min"]) + float(fc["back_max"])) / 2.0):
+				continue
+			var s := _exchange(fc, u, f, caution)
 			# Between equal blows, strike from where fewer enemies can reach back.
 			s -= 0.02 * _threat(u) * _foes_next_to(tb, cell, u, f)
 			if cell == u["cell"]:
@@ -70,6 +84,13 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 		# Striking first at a loss only invites a second beating: brace instead. A hero
 		# with an army behind them leaves a bad duel to the troops.
 		return {"type": "defend"}
+	if guarded:
+		# Close in only as far as it is safe to stand.
+		var safe := {}
+		for cell in r:
+			if _hero_may(tb, u, cell, foes, here, 0.0):
+				safe[cell] = r[cell]
+		r = safe
 	return _approach(tb, u, foes, r)
 
 
@@ -107,6 +128,51 @@ static func _threat(u: Dictionary) -> float:
 		t += float(u.get("psy", 0)) * 1.5
 		t *= 1.5  # the army's skills and healing fall with the hero
 	return maxf(t, 1.0)
+
+
+## Can the troops of this hero's side win without it? Then its life is worth more than
+## its blows. In an even or losing fight the hero is needed and fights like anyone else.
+static func _troops_suffice(tb: TacticalBattle, u: Dictionary, foes: Array) -> bool:
+	var troops := tb.living(String(u["side"])).filter(func(c): return not c["is_hero"])
+	return not troops.is_empty() and _weight(troops) >= HERO_GUARD * _weight(foes)
+
+
+## Rough fighting weight of a group: the harm each unit deals times the harm it can take.
+static func _weight(list: Array) -> float:
+	var w := 0.0
+	for c in list:
+		w += sqrt(_threat(c) * maxf(1.0, float(c["total_hp"])))
+	return w
+
+
+## May a hero kept out of harm act from `cell`? Not if the return blow alone costs
+## too much of its health, and not if it would stand where the enemy can take half of
+## it in a round, unless that is no worse than where it stands now.
+static func _hero_may(tb: TacticalBattle, u: Dictionary, cell: Vector2i, foes: Array, here: float, back: float) -> bool:
+	var hp := float(u["total_hp"])
+	if back > HERO_BLOW * hp:
+		return false
+	if cell == u["cell"]:
+		return true
+	var there := _exposure(tb, u, cell, foes)
+	return there + back <= HERO_SAFE * hp or there <= here
+
+
+## Harm the enemy could do to `u` standing on `cell` before its next turn: every foe
+## free to shoot it there, or close enough to reach it for a blow, at its average.
+static func _exposure(tb: TacticalBattle, u: Dictionary, cell: Vector2i, foes: Array) -> float:
+	var total := 0.0
+	for f in foes:
+		var d := Hex.distance(f["cell"], cell)
+		var mult := 0.0
+		if f["ranged"] and d > 1 and not tb.engaged(f):
+			mult = 1.0 if d <= int(tb.rule("range_full", 4)) or tb.has_trait(f, "long_range") else tb.rule("long_range_pct", 50) / 100.0
+		elif d <= int(f["move"]) + 1:
+			mult = tb.melee_mult(f, d - 1)
+		if mult > 0.0:
+			var span := tb._span(f, u, mult)
+			total += (float(span["min"]) + float(span["max"])) / 2.0
+	return total
 
 
 static func _caution(u: Dictionary) -> float:
@@ -190,11 +256,30 @@ static func _foes_in_reach(_tb: TacticalBattle, cell: Vector2i, _u: Dictionary, 
 
 
 ## A side whose guns outweigh the enemy's lets the enemy come to it: its troops who
-## fight hand to hand guard the shooters instead of running into the open.
+## fight hand to hand guard the shooters instead of running into the open. That only
+## makes sense while its guns are doing their work. If none of them has a shot worth
+## taking (every one would lose more to the return fire than it does), holding would
+## mean standing still under the enemy's fire, so the side closes in instead.
 static func _holds(tb: TacticalBattle, u: Dictionary) -> bool:
-	var mine := _gun_weight(tb.living(String(u["side"])))
-	var theirs := _gun_weight(tb.living(TacticalBattle.other(String(u["side"]))))
-	return mine > 0.0 and mine > theirs * HOLD_RATIO
+	var side := String(u["side"])
+	var foes := tb.living(TacticalBattle.other(side))
+	var mine := _gun_weight(tb.living(side))
+	return mine > 0.0 and mine > _gun_weight(foes) * HOLD_RATIO and _guns_tell(tb, side, foes)
+
+
+## Does any gun of this side have a shot worth taking right now? A psyker always does:
+## the warp blast draws no blow in return.
+static func _guns_tell(tb: TacticalBattle, side: String, foes: Array) -> bool:
+	for c in tb.living(side):
+		if c["is_hero"] and int(c.get("psy", 0)) > 0:
+			return true
+		if not tb.can_shoot(c):
+			continue
+		var caution := _caution(c)
+		for f in foes:
+			if _exchange(tb.forecast(c, f, true, c["cell"]), c, f, caution) > 0.0:
+				return true
+	return false
 
 
 static func _gun_weight(list: Array) -> float:

@@ -28,6 +28,8 @@ func _initialize() -> void:
 		"test_siege_wall",
 		"test_lair_without_a_hero",
 		"test_ai_gives_legal_orders_and_finishes",
+		"test_ai_keeps_a_hero_with_troops_out_of_harm",
+		"test_ai_does_not_hold_still_under_fire",
 		"test_played_result_applies_to_the_map",
 	]
 	for t in tests:
@@ -592,6 +594,89 @@ func test_ai_gives_legal_orders_and_finishes() -> void:
 	for k in ["move", "attack", "shoot", "cast", "defend"]:
 		check(kinds.has(k), "the AI uses the '%s' order" % k)
 	check(BattleAI.choose(TacticalBattle.new(skirmish(0, 1)), {})["type"] == "defend", "with nobody to command it does nothing rash")
+
+
+## A fallen hero's survivors scatter even if they win, so the AI does not stake a hero
+## whose troops can win without it: no blow whose return costs a fifth of its health, no
+## step to where the enemy can take half of it in a round. A hero whose troops cannot
+## win alone is needed in the fight, and fights.
+func test_ai_keeps_a_hero_with_troops_out_of_harm() -> void:
+	var orders := {}
+	for marines_n in [30, 2]:
+		var tb := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": marines_n}], [{"unit": "boyz", "count": 4}], Balance.typical_hero("captain", 1)))
+		clear_obstacles(tb)
+		var lord := hero(tb, "attacker")
+		var marines := stack(tb, "attacker", "tactical_marines")
+		var boyz := stack(tb, "defender", "boyz")
+		put(tb, lord, Vector2i(4, 4))
+		put(tb, marines, Vector2i(1, 1))
+		put(tb, boyz, Vector2i(7, 4))
+		bring_up(tb, lord)
+		var hp := float(lord["total_hp"])
+		var reach := tb.reach(lord)
+		check(not tb.melee_cells(lord, boyz, reach).is_empty(), "the boyz are within the Captain's reach")
+		var blow := tb.forecast(lord, boyz, false, tb.melee_cells(lord, boyz, reach)[0])
+		check(float(blow["back_min"]) > BattleAI.HERO_BLOW * hp, "and their return blow would cost him over a fifth of his health (%d of %d)" % [int(blow["back_min"]), int(hp)])
+		check(BattleAI._troops_suffice(tb, lord, [boyz]) == (marines_n == 30), "%d marines %s win without him" % [marines_n, "can" if marines_n == 30 else "cannot"])
+		var order := BattleAI.choose(tb, lord)
+		orders[marines_n] = order["type"]
+		if marines_n == 30 and order["type"] == "move":
+			var here := BattleAI._exposure(tb, lord, lord["cell"], [boyz])
+			var there := BattleAI._exposure(tb, lord, order["to"], [boyz])
+			check(there <= maxf(here, BattleAI.HERO_SAFE * hp), "and if he moves, not to where they can take half his life")
+		if marines_n == 2:
+			# With nobody left to lead he fights on.
+			marines["total_hp"] = 0
+			marines["count"] = 0
+			tb._bury(marines)
+			check(BattleAI.choose(tb, lord)["type"] in ["attack", "move"], "alone, he fights")
+	check(orders[30] != "attack", "with thirty marines to do the work the AI does not send him in: %s" % orders[30])
+	check(orders[2] == "attack", "with two marines he is needed, and strikes: %s" % orders[2])
+	# A hero the enemy cannot hurt much still leads from the front.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 8}], [{"unit": "gretchin", "count": 6}], Balance.typical_hero("captain", 8)))
+	clear_obstacles(tb2)
+	var veteran := hero(tb2, "attacker")
+	var grots := stack(tb2, "defender", "gretchin")
+	put(tb2, veteran, Vector2i(4, 4))
+	put(tb2, grots, Vector2i(7, 4))
+	bring_up(tb2, veteran)
+	check(BattleAI.choose(tb2, veteran)["type"] == "attack", "a veteran Captain charges six gretchin")
+	# Whole battles: the hero of the winning side seldom falls.
+	var fell := 0
+	var won := 0
+	for seed in range(1, 21):
+		var b := battle_of([{"unit": "scouts", "count": 22}, {"unit": "tactical_marines", "count": 8}], [{"unit": "boyz", "count": 14}, {"unit": "gretchin", "count": 30}], Balance.typical_hero("captain", 1), null, seed, "lair")
+		var r := TacticalResolver.new().resolve_now(b)
+		if r["winner"] == "attacker":
+			won += 1
+			if not r["attacker"]["hero_alive"]:
+				fell += 1
+	check(won >= 18 and fell <= 1, "a level 1 Captain lives through the fights his army wins (%d won, fell in %d)" % [won, fell])
+
+
+## Holding the line is for a side whose guns are doing their work. When every shot it
+## has would lose more to the return fire than it does, holding would mean standing
+## still under the enemy's fire until the round limit.
+func test_ai_does_not_hold_still_under_fire() -> void:
+	var b := battle_of([{"unit": "gretchin", "count": 80}, {"unit": "boyz", "count": 10}], [{"unit": "scouts", "count": 30}], Balance.typical_hero("warboss", 1), null, 3, "lair")
+	var tb := TacticalBattle.new(b)
+	var boyz := stack(tb, "attacker", "boyz")
+	check(not BattleAI._guns_tell(tb, "attacker", tb.living("defender")), "eighty gretchin have no shot worth taking at thirty scouts")
+	check(not BattleAI._holds(tb, boyz), "so their side does not hold its line, though it has more guns")
+	bring_up(tb, boyz)
+	check(BattleAI.choose(tb, boyz)["type"] in ["move", "attack"], "its boyz go for the enemy's guns")
+	# Troops who must come to it can be shot without return fire: there it holds.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "gretchin", "count": 80}, {"unit": "boyz", "count": 10}], [{"unit": "scouts", "count": 10}, {"unit": "plague_zombies", "count": 20}], null, null, 3, "lair"))
+	check(BattleAI._holds(tb2, stack(tb2, "attacker", "boyz")), "it still holds while the enemy has troops who must come to it")
+	# A side that truly out-shoots an enemy of shooters holds as well.
+	var tb3 := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 20}, {"unit": "assault_intercessors", "count": 5}], [{"unit": "cultists", "count": 20}], null, null, 3, "lair"))
+	check(BattleAI._holds(tb3, stack(tb3, "attacker", "assault_intercessors")), "twenty marines hold their line against twenty cultists")
+	var longest := 0
+	for seed in range(1, 13):
+		b["seed"] = seed
+		var r := TacticalResolver.new().resolve_now(b.duplicate(true))
+		longest = maxi(longest, int(r["rounds"]))
+	check(longest < 20, "such a battle is fought out, not sat out (longest %d rounds)" % longest)
 
 
 func test_played_result_applies_to_the_map() -> void:
