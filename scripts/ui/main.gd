@@ -495,8 +495,8 @@ func show_handover(new_week: bool) -> void:
 	em.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	em.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	await dialog("", text, ["Begin turn"], 620, true, 0, em, Art.tex("screens", "faction_" + String(p["faction"])))
-	await CampaignUI.turn_cards(self)
 	map_view.viewer = gs.current_index()
+	await CampaignUI.turn_cards(self)  # the campaign's story cards, before the map opens
 	_play_map_music()
 	map_view.visible = true
 	hud.visible = true
