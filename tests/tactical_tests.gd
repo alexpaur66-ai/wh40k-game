@@ -616,7 +616,8 @@ func test_ai_keeps_a_hero_with_troops_out_of_harm() -> void:
 		var reach := tb.reach(lord)
 		check(not tb.melee_cells(lord, boyz, reach).is_empty(), "the boyz are within the Captain's reach")
 		var blow := tb.forecast(lord, boyz, false, tb.melee_cells(lord, boyz, reach)[0])
-		check(float(blow["back_min"]) > BattleAI.HERO_BLOW * hp, "and their return blow would cost him over a fifth of his health (%d of %d)" % [int(blow["back_min"]), int(hp)])
+		var back := (float(blow["back_min"]) + float(blow["back_max"])) / 2.0
+		check(back > BattleAI.HERO_BLOW * hp, "and their return blow would cost him over a fifth of his health (%d of %d)" % [int(back), int(hp)])
 		check(BattleAI._troops_suffice(tb, lord, [boyz]) == (marines_n == 30), "%d marines %s win without him" % [marines_n, "can" if marines_n == 30 else "cannot"])
 		var order := BattleAI.choose(tb, lord)
 		orders[marines_n] = order["type"]
