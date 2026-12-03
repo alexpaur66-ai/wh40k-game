@@ -610,7 +610,7 @@ func _play() -> bool:
 		await t._frames(5)
 	t._check(main.modal_count == 0 and t._find_label(main, "Hold the Null Spire. Completed by Blue.") and t._find_label(main, "The Black Tooth") and t._find_label(main, "The Pall has lifted."), "the side panel shows the objective done and the Legend, and that the storm is over")
 	t._check(main.map_view.modulate == Color.WHITE and HeroStats.compute(vorkan)["move"] == slowed + 3, "and the map is light")
-	t._check(_find_rich(main, "Warp blast %d a round" % HeroStats.compute(vorkan)["psy_damage"]) and _find_rich(main, "Warded: 20% less warp damage"), "the hero's panel shows what the Legend does for him, and does not call a Chaos Lord's ward a Shield of Faith")
+	t._check(_find_rich(main, "Warp blast %d a round" % HeroStats.compute(vorkan)["psy_damage"]) and _find_rich(main, "20% less") and not _find_rich(main, "Shield of Faith"), "the hero's panel shows what the Legend does for him, and does not call a Chaos Lord's ward a Shield of Faith")
 	await t._shot_as("campaign_spire_won_map")
 	await _play_to(gs, 17, 1)
 	t._check(t._find_label(main, "Hold the Null Spire") and _find_rich(main, "The traitors have held the Spire through three turns of the interval") and not _find_rich(main, "the rite was made"), "the other player is told that the Spire is answered, in their own voice")

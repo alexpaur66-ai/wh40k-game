@@ -146,6 +146,8 @@ A hero has 18 movement a day before skills, and the Pall takes 3 of them in the 
 
 No guard on this map beats a campaign hero, and no hero falls to one. What a gap costs is the question. By faction, with the escort and with one, two and three weeks of recruits, the wardens take 99, 88, 35 and 13% of a Sororitas army, 85, 50, 24 and 11% of the Marines', 99, 90, 65 and 34% of the Orks' and 84, 53, 34 and 21% of a Chaos army. The Orks pay the most at every stage, and they are also one of the two factions that the wardens do not follow.
 
+The same measurement on a local merge with the powers and relics work (PR #15) gives the same picture: the wardens take 86 to 100% of an escort, 51 to 94% with one week of recruits, 24 to 72% with two and 10 to 38% with three, and the Orks again pay the most.
+
 There is no fight of the chapter such as the Chained One or the stair. The fight for the Spire is the one between the two players.
 
 **Stand-in art.** The chapter has four new places, drawn by the art tool until painted art replaces them: the Spire as a black needle among grey stones, with the seven splinters at its foot; the wardens as two ranks of robed pilgrims between two tall stones; the Standing Choir as three pale ranks, the dead, behind a darker rank of five with lights; and the Long Trace as a blockhouse with a mast of vanes, and under a raised shutter the drum with its broken line. Two things in them are the art's and not the script's: the wardens' lantern on a staff, and the lights that the living pilgrims carry. The standing stones of the ring are drawn with the crag tile. A hero who stands on the Spire covers most of it.
