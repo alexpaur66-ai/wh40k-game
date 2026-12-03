@@ -21,6 +21,10 @@ func _initialize() -> void:
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
 		"test_bonuses_and_wards",
+		"test_powers_cost_points",
+		"test_blessings_and_curses",
+		"test_the_fallen_are_raised",
+		"test_a_power_can_kick_back_or_end_the_battle",
 		"test_illegal_orders_change_nothing",
 		"test_result_fits_the_contract",
 		"test_events_replay_to_the_result",
@@ -29,6 +33,7 @@ func _initialize() -> void:
 		"test_siege_wall",
 		"test_lair_without_a_hero",
 		"test_ai_gives_legal_orders_and_finishes",
+		"test_ai_casts_when_the_hero_has_no_blow_to_give",
 		"test_ai_keeps_a_hero_with_troops_out_of_harm",
 		"test_ai_does_not_hold_still_under_fire",
 		"test_played_result_applies_to_the_map",
@@ -102,6 +107,14 @@ func bring_up(tb: TacticalBattle, u: Dictionary) -> void:
 
 func clear_obstacles(tb: TacticalBattle) -> void:
 	tb.obstacles.clear()
+
+
+## A hero who has mastered its discipline and knows every battle power of it.
+func master(class_id: String, level := 8) -> Dictionary:
+	var h := Balance.typical_hero(class_id, level)
+	h["skills"][String(Powers.discipline(h)["skill"])] = 4
+	Powers.learn_all(h)
+	return h
 
 
 # --- Tests ---------------------------------------------------------------------------
@@ -346,7 +359,8 @@ func test_hero_power() -> void:
 	check(int(psyker["psy"]) > 0, "a librarian is a psyker")
 	var abs := tb.abilities(psyker)
 	check(abs.size() >= 1 and abs[0]["target"] == "enemy", "who has a power to aim at an enemy")
-	check(tb.abilities(warboss).is_empty() or int(warboss["psy"]) > 0, "a warboss has none")
+	check(not tb.abilities(warboss).any(func(ab): return ab["id"] == TacticalBattle.WARP_BLAST), "a warboss is no psyker: no warp blast")
+	check(tb.abilities(warboss).all(func(ab): return int(ab["cost"]) > 0), "his orders cost Waaagh! energy")
 	check(tb.abilities(boyz).is_empty(), "troops have none")
 	bring_up(tb, psyker)
 	var power := String(abs[0]["id"])
@@ -360,7 +374,17 @@ func test_hero_power() -> void:
 	check(int(psyker["total_hp"]) == mine and not boyz["retaliated"], "and draws no blow in return")
 	var ev: Array = tb.take_events()
 	check(ev[-1]["t"] == "psy" and int(ev[-1]["dmg"]) == want, "a psy event")
-	check(psyker["acted"], "casting is the hero's turn")
+	# As in the quick battle, the warp blast comes on top of the hero's turn, once a round.
+	check(not psyker["acted"] and tb.active()["uid"] == psyker["uid"], "the blast is free: the hero still has its turn")
+	check(tb.can({"type": "cast", "power": power, "target": boyz["uid"]}) == "Already unleashed this round.", "but only one blast a round")
+	check(tb.abilities(psyker)[0]["why"] != "", "the list says so")
+	check(tb.act({"type": "defend"}) == "" and psyker["acted"], "then the hero takes its turn")
+	bring_up(tb, psyker)
+	check(tb.round_no == 2 and tb.can({"type": "cast", "power": power, "target": boyz["uid"]}) == "", "the next round brings the next blast")
+	check(tb.act({"type": "cast", "power": power, "target": boyz["uid"]}) == "" and tb.act({"type": "wait"}) == "", "a hero can blast, then wait")
+	bring_up(tb, psyker)
+	check(tb.round_no == 2 and psyker["waited"] and tb.can({"type": "cast", "power": power, "target": boyz["uid"]}) != "", "when its turn comes again that round the blast is spent")
+	check(tb.act({"type": "defend"}) == "", "and it still has its turn")
 	bring_up(tb, boyz)
 	check(tb.act({"type": "cast", "power": power, "target": psyker["uid"]}) != "", "troops cannot cast")
 
@@ -395,6 +419,202 @@ func test_bonuses_and_wards() -> void:
 	check(blast < tb.power_damage(psyker, "warp_blast", boyz), "a ward softens the warp blast")
 	boyz["resist_pct"] = 50
 	check(tb.power_damage(psyker, "warp_blast", boyz) == int(raw * 50 / 100), "and protection from powers still does")
+
+
+## The powers of the spell rules (scripts/core/powers.gd) on the battlefield: listed
+## with their price, aimed like the free warp blast, paid for in points.
+func test_powers_cost_points() -> void:
+	var tb := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 10}], [{"unit": "boyz", "count": 60}, {"unit": "gretchin", "count": 30}], master("librarian"), Balance.typical_hero("warboss", 6)))
+	var psyker := hero(tb, "attacker")
+	var marines := stack(tb, "attacker", "tactical_marines")
+	var boyz := stack(tb, "defender", "boyz")
+	var abs := tb.abilities(psyker)
+	check(abs[0]["id"] == TacticalBattle.WARP_BLAST and int(abs[0]["cost"]) == 0, "the free warp blast comes first")
+	check(abs.size() == 1 + psyker["powers"].size() and psyker["powers"].size() >= 4, "then every battle power the hero brought (%d)" % psyker["powers"].size())
+	for ab in abs.slice(1):
+		check(int(ab["cost"]) > 0 and ab["points"] == "Warp Charge" and ab["why"] == "", "%s has a price in Warp Charge and can be cast" % ab["name"])
+		check(ab["target"] in ["enemy", "enemies", "ally", "allies", "self"] and ab["kind"] in ["blast", "buff", "curse", "heal"], "%s says what it is and whom it is for" % ab["name"])
+	bring_up(tb, psyker)
+	var pool := int(psyker["pp"])
+	var want := tb.power_damage(psyker, "smite", boyz)
+	check(want > 0 and tb.power_damage(psyker, "smite", hero(tb, "defender")) < want, "Smite has a forecast, and heroes take less")
+	check(tb.power_damage(psyker, "might_of_heroes", boyz) == 0, "a blessing does no damage")
+	check(tb.power_targets(psyker, "smite").size() == 3 and tb.power_targets(psyker, "might_of_heroes").has(marines), "the rules say whom a power can be aimed at")
+	var hp := int(boyz["total_hp"])
+	check(tb.act({"type": "cast", "power": "smite", "target": boyz["uid"]}) == "", "Smite is cast at the chosen enemy")
+	check(hp - int(boyz["total_hp"]) == mini(want, hp), "and does what the forecast promised")
+	check(int(psyker["pp"]) == pool - Powers.cost("smite"), "the points are spent")
+	var ev: Dictionary = tb.take_events()[-1]
+	check(ev["t"] == "power" and ev["power"] == "smite" and ev["kind"] == "blast" and int(ev["pp"]) == int(psyker["pp"]), "a power event for the screen and replays")
+	check(ev["targets"].size() == 1 and ev["targets"][0]["side"] == "defender" and int(ev["targets"][0]["slot"]) == int(boyz["index"]) and int(ev["targets"][0]["left"]) == int(boyz["count"]), "which names the target and what is left of it")
+	check(psyker["acted"] and tb.log_lines[-1].contains("Smite"), "casting is the hero's turn and is written in the log")
+	# Orders the rules refuse.
+	bring_up(tb, psyker)
+	var before := var_to_str([tb.units, tb.events.size()])
+	check(tb.can({"type": "cast", "power": "smite", "target": marines["uid"]}) != "", "a blast cannot be aimed at one's own troops")
+	check(tb.can({"type": "cast", "power": "might_of_heroes", "target": boyz["uid"]}) != "", "nor a blessing at the enemy")
+	check(tb.can({"type": "cast", "power": "might_of_heroes"}) != "", "an aimed power needs a target")
+	check(tb.can({"type": "cast", "power": "frazzle", "target": boyz["uid"]}) != "", "a hero cannot cast another discipline's power")
+	var left := int(psyker["pp"])
+	psyker["pp"] = 0
+	check(tb.can({"type": "cast", "power": "smite", "target": boyz["uid"]}) == "Not enough Warp Charge.", "without the points the power is refused, with the reason")
+	check(tb.abilities(psyker).slice(1).all(func(ab): return ab["why"] != ""), "and the list says so for every power with a price")
+	check(tb.can({"type": "cast", "power": TacticalBattle.WARP_BLAST, "target": boyz["uid"]}) == "", "the warp blast stays free")
+	psyker["pp"] = left
+	check(var_to_str([tb.units, tb.events.size()]) == before, "asking changes nothing")
+	# What is left goes home with the hero.
+	tb.auto_finish()
+	var r := tb.result()
+	check(r["attacker"].has("hero_pp") and int(r["attacker"]["hero_pp"]) == int(psyker["pp"]) and int(r["attacker"]["hero_pp"]) < pool, "the result reports the points the hero has left")
+	# Powers switched off on the hero screen are held back from battles fought for the
+	# player: the person at the controls still has them, the officers leave them alone.
+	var lib := master("librarian")
+	var spent := 0
+	for held in [false, true]:
+		lib["powers_off"] = Powers.usable(lib, "battle") if held else []
+		var tb2 := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 10}], [{"unit": "boyz", "count": 60}, {"unit": "gretchin", "count": 30}], lib, Balance.typical_hero("warboss", 6)))
+		var psyker2 := hero(tb2, "attacker")
+		bring_up(tb2, psyker2)
+		if held:
+			check(tb2.abilities(psyker2).slice(1).all(func(ab): return ab["held"] and ab["why"] == ""), "held-back powers are still on the player's list")
+			check(tb2.can({"type": "cast", "power": "smite", "target": stack(tb2, "defender", "boyz")["uid"]}) == "", "and the player can cast them")
+		else:
+			check(not tb2.abilities(psyker2).any(func(ab): return ab["held"]), "nothing is held back unless the player says so")
+		tb2.auto_finish()
+		var casts := 0
+		for e in tb2.events:
+			if e["t"] == "power" and e["side"] == "attacker":
+				casts += 1
+		if held:
+			check(casts == 0 and int(psyker2["pp"]) == int(psyker2["pp_max"]), "the officers never cast what is held back")
+		else:
+			spent = casts
+	check(spent > 0, "left to themselves they do cast (%d powers)" % spent)
+
+
+## Blessings and curses change what the forecast shows and what the dice do, and a
+## blessing of speed lets troops move further at once.
+func test_blessings_and_curses() -> void:
+	var tb := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 10}], [{"unit": "boyz", "count": 60}], master("librarian")))
+	clear_obstacles(tb)
+	var psyker := hero(tb, "attacker")
+	var marines := stack(tb, "attacker", "tactical_marines")
+	var boyz := stack(tb, "defender", "boyz")
+	var fx: Dictionary = GameData.powers["might_of_heroes"]["effect"]
+	var dealt := float(tb._span(marines, boyz, 1.0)["max"])
+	var taken := float(tb._span(boyz, marines, 1.0)["max"])
+	bring_up(tb, psyker)
+	check(tb.act({"type": "cast", "power": "might_of_heroes", "target": marines["uid"]}) == "", "Might of Heroes is cast on one's own unit")
+	check(marines["effects"].has("might_of_heroes") and not psyker["effects"].has("might_of_heroes"), "and blesses that unit alone")
+	check(absf(float(tb._span(marines, boyz, 1.0)["max"]) / dealt - (100 + int(fx["damage_pct"])) / 100.0) < 0.03, "the forecast shows the blessed unit hitting harder")
+	check(absf(float(tb._span(boyz, marines, 1.0)["max"]) / taken - (100 - int(fx["ward_pct"])) / 100.0) < 0.03, "and taking less")
+	# The dice agree with the forecast.
+	bring_up(tb, marines)
+	var fc := tb.forecast(marines, boyz, true, marines["cell"])
+	var hp := int(boyz["total_hp"])
+	check(tb.act({"type": "shoot", "target": boyz["uid"]}) == "", "the blessed unit shoots")
+	check(hp - int(boyz["total_hp"]) >= int(fc["min"]) and hp - int(boyz["total_hp"]) <= int(fc["max"]), "inside the forecast (%d in %d-%d)" % [hp - int(boyz["total_hp"]), int(fc["min"]), int(fc["max"])])
+	# A power never stacks on a unit that already has it.
+	bring_up(tb, psyker)
+	check(tb.can({"type": "cast", "power": "might_of_heroes", "target": marines["uid"]}) != "", "the same blessing is refused on the same unit")
+	check(tb.can({"type": "cast", "power": "might_of_heroes", "target": psyker["uid"]}) == "", "but can go to another")
+	# Speed: further at once, earlier from the next round.
+	var move := int(marines["move"])
+	var reach := tb.reach(marines).size()
+	var gain := int(GameData.powers["veil_of_time"]["effect"]["speed"])
+	check(tb.act({"type": "cast", "power": "veil_of_time"}) == "", "a power for the whole army needs no target")
+	check(int(marines["move"]) == move + gain and int(psyker["move"]) == int(psyker["speed"]), "Veil of Time: every unit moves %d further" % gain)
+	check(tb.reach(marines).size() > reach, "and reaches more hexes at once")
+	check(int(boyz["move"]) == int(boyz["speed"]), "the enemy is as fast as before")
+	var ev: Dictionary = tb.take_events()[-1]
+	check(ev["t"] == "power" and ev["kind"] == "buff" and ev["targets"].size() == 2, "the event lists everyone blessed")
+	bring_up(tb, psyker)
+	check(tb.can({"type": "cast", "power": "veil_of_time"}) == "Nothing here for it to work on.", "cast twice it would do nothing, and the rules say so")
+	# A curse on the enemy.
+	var smite := tb.power_damage(psyker, "smite", boyz)
+	dealt = float(tb._span(marines, boyz, 1.0)["max"])
+	check(tb.act({"type": "cast", "power": "null_zone"}) == "", "Null Zone curses the whole enemy army")
+	check(boyz["effects"].has("null_zone") and float(tb._span(marines, boyz, 1.0)["max"]) > dealt and tb.power_damage(psyker, "smite", boyz) > smite, "who now take more from weapons and from powers")
+
+
+## A power that raises the fallen puts the stack back on the field: where it fell, or
+## on the nearest free hex if somebody stands there now.
+func test_the_fallen_are_raised() -> void:
+	var b := battle_of([{"unit": "battle_sisters", "count": 20}, {"unit": "seraphim", "count": 6}], [{"unit": "boyz", "count": 60}], master("canoness"))
+	var tb := TacticalBattle.new(b)
+	clear_obstacles(tb)
+	var canoness := hero(tb, "attacker")
+	var sisters := stack(tb, "attacker", "battle_sisters")
+	var seraphim := stack(tb, "attacker", "seraphim")
+	var boyz := stack(tb, "defender", "boyz")
+	check(canoness["powers"].has("spirit_of_the_martyr"), "a Canoness who has mastered her faith knows Spirit of the Martyr")
+	# The sisters fall, and the boyz take the hex they held.
+	var grave: Vector2i = sisters["cell"]
+	sisters["total_hp"] = 0
+	sisters["count"] = 0
+	tb._bury(sisters)
+	put(tb, boyz, grave)
+	seraphim["total_hp"] = int(seraphim["total_hp"]) - 2 * int(seraphim["hp_each"])
+	seraphim["count"] = 4
+	bring_up(tb, canoness)
+	var hit := tb.power_targets(canoness, "spirit_of_the_martyr")
+	check(hit.has(sisters) and hit.has(seraphim) and not hit.has(canoness), "the fallen and the wounded are its targets")
+	check(tb.power_healing(canoness, "spirit_of_the_martyr") > 0, "the forecast says how much health it restores")
+	check(tb.act({"type": "cast", "power": "spirit_of_the_martyr"}) == "", "Spirit of the Martyr is cast")
+	check(int(sisters["total_hp"]) > 0 and int(sisters["count"]) > 0 and int(sisters["count"]) <= 20, "the fallen stand again (%d of 20)" % int(sisters["count"]))
+	check(int(seraphim["count"]) > 4, "the wounded are restored")
+	check(sisters["cell"] != grave and Hex.distance(sisters["cell"], grave) == 1, "beside the hex where they fell, which the enemy holds")
+	check(tb.unit_at(sisters["cell"]).get("uid", -1) == sisters["uid"] and tb.unit_at(grave).get("uid", -1) == boyz["uid"], "everybody on a hex of their own")
+	var ev: Dictionary = tb.take_events()[-1]
+	var entry := {}
+	for t in ev["targets"]:
+		if t["side"] == "attacker" and int(t["slot"]) == int(sisters["index"]):
+			entry = t
+	check(ev["kind"] == "heal" and int(entry.get("raised", 0)) == int(sisters["count"]) and entry.get("cell") == sisters["cell"], "the event says how many rose and where they stand")
+	check(sisters["acted"], "they gather themselves for the rest of this round")
+	bring_up(tb, sisters)
+	check(not tb.over and tb.active()["uid"] == sisters["uid"] and tb.round_no == 2, "and take their turn in the next")
+	bring_up(tb, canoness)
+	check(tb.can({"type": "cast", "power": "spirit_of_the_martyr"}) == "Already used in this battle.", "once per battle means once")
+	# Raised where they fell when the hex is still free.
+	var tb2 := TacticalBattle.new(b)
+	var sisters2 := stack(tb2, "attacker", "battle_sisters")
+	var grave2: Vector2i = sisters2["cell"]
+	sisters2["total_hp"] = 0
+	sisters2["count"] = 0
+	tb2._bury(sisters2)
+	bring_up(tb2, hero(tb2, "attacker"))
+	tb2.act({"type": "cast", "power": "spirit_of_the_martyr"})
+	check(int(sisters2["count"]) > 0 and sisters2["cell"] == grave2 and tb2.unit_at(grave2).get("uid", -1) == sisters2["uid"], "on a free hex they rise where they fell")
+	tb2.auto_finish()
+	_check_result(b, tb2.result(), "a battle with the fallen raised")
+
+
+func test_a_power_can_kick_back_or_end_the_battle() -> void:
+	# A Weirdboy's head sometimes takes the strain. It never kills him.
+	var kicked := false
+	for seed in range(1, 80):
+		var tb := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 20}], [{"unit": "tactical_marines", "count": 10}], master("weirdboy"), null, seed))
+		var weirdboy := hero(tb, "attacker")
+		bring_up(tb, weirdboy)
+		var hp := int(weirdboy["total_hp"])
+		tb.act({"type": "cast", "power": "frazzle", "target": stack(tb, "defender", "tactical_marines")["uid"]})
+		var ev: Dictionary = tb.take_events()[-1]
+		if ev.has("backfire"):
+			kicked = true
+			check(int(ev["backfire"]) > 0 and hp - int(weirdboy["total_hp"]) == int(ev["backfire"]) and int(ev["caster_hp"]) == int(weirdboy["total_hp"]), "the kick is in the event and in the Weirdboy's health")
+			check(int(weirdboy["total_hp"]) > 0, "he lives")
+			break
+	check(kicked, "the Waaagh! kicks back now and then")
+	# A power that fells the last enemy ends the battle like any other blow.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 5}], [{"unit": "gretchin", "count": 1}], master("librarian")))
+	var psyker := hero(tb2, "attacker")
+	bring_up(tb2, psyker)
+	check(tb2.act({"type": "cast", "power": "smite", "target": stack(tb2, "defender", "gretchin")["uid"]}) == "", "Smite on the last gretchin")
+	check(tb2.over and tb2.winner == "attacker", "ends the battle")
+	var evs: Array = tb2.take_events()
+	check(evs[-1]["t"] == "end" and evs[-2]["t"] == "power" and evs[-2].get("last", false), "and the event is marked as the last blow")
+	check(tb2.can({"type": "cast", "power": "smite", "target": 0}) != "", "nothing is cast after the end")
 
 
 func test_illegal_orders_change_nothing() -> void:
@@ -462,8 +682,10 @@ func test_result_fits_the_contract() -> void:
 ## Plays the events back the way the battle screen does and compares the counts it
 ## ends with to the result: a replay must show the true outcome.
 func test_events_replay_to_the_result() -> void:
-	for seed in [3, 8, 21]:
-		var b := skirmish(seed % 3, seed, "hospitaller", "weirdboy")
+	var powers := 0
+	for seed in [3, 8, 21, 5, 14]:
+		# The last two are late-game fights, where the fallen are raised.
+		var b := skirmish(seed % 3, seed, "hospitaller", "weirdboy") if seed != 5 and seed != 14 else skirmish(2, seed, "canoness", "warboss")
 		var r := TacticalResolver.new().resolve_now(b)
 		var count := {}
 		var cell := {}
@@ -487,6 +709,14 @@ func test_events_replay_to_the_result() -> void:
 				"rout":
 					for slot in e["slots"]:
 						count["%s:%d" % [e["side"], int(slot)]] = 0
+				"power":
+					powers += 1
+					for t in e["targets"]:
+						var key := "%s:%d" % [t["side"], int(t["slot"])]
+						count[key] = int(t["left"])
+						if int(t.get("raised", 0)) > 0:
+							check(t.has("cell"), "a raised stack's event says where it stands")
+							cell[key] = t.get("cell", cell[key])
 		for side in ["attacker", "defender"]:
 			for i in r[side]["stacks"].size():
 				check(count["%s:%d" % [side, i]] == int(r[side]["stacks"][i]["count"]), "seed %d: the replay ends at the result's count for %s stack %d" % [seed, side, i])
@@ -496,6 +726,7 @@ func test_events_replay_to_the_result() -> void:
 			if count[key] > 0:
 				check(not seen.has(cell[key]), "seed %d: survivors stand on different hexes" % seed)
 				seen[cell[key]] = true
+	check(powers > 0, "the replays include hero powers (%d)" % powers)
 
 
 ## At the round limit the side with less health left is wiped out. The events must say
@@ -599,6 +830,7 @@ func test_ai_gives_legal_orders_and_finishes() -> void:
 	var stalemates := 0
 	var battles := 0
 	var kinds := {}
+	var paid := {}
 	for i in classes.size():
 		var a: String = classes[i]
 		var b: String = classes[(i + 3) % classes.size()]
@@ -613,6 +845,8 @@ func test_ai_gives_legal_orders_and_finishes() -> void:
 			var u := tb.active()
 			var act := BattleAI.choose(tb, u)
 			kinds[String(act["type"])] = true
+			if act["type"] == "cast" and act["power"] != TacticalBattle.WARP_BLAST:
+				paid[String(u["discipline"])] = true
 			var why := tb.can(act)
 			if why != "":
 				legal = false
@@ -626,7 +860,44 @@ func test_ai_gives_legal_orders_and_finishes() -> void:
 	check(stalemates == 0, "no battle drags to the round limit (%d of %d did)" % [stalemates, battles])
 	for k in ["move", "attack", "shoot", "cast", "defend"]:
 		check(kinds.has(k), "the AI uses the '%s' order" % k)
+	check(paid.size() >= 5, "heroes of most disciplines spend points on their powers (%s)" % ", ".join(paid.keys()))
 	check(BattleAI.choose(TacticalBattle.new(skirmish(0, 1)), {})["type"] == "defend", "with nobody to command it does nothing rash")
+
+
+## The spell rules weigh a power against the hero's own blow. A hero with no good blow
+## to give this turn (nobody within reach, or kept out of harm) has nothing to weigh it
+## against, and casts any power that is worth its points.
+func test_ai_casts_when_the_hero_has_no_blow_to_give() -> void:
+	var classes: Array = []
+	for f in GameData.faction_ids():
+		classes.append_array(GameData.factions[f]["hero_classes"])
+	var casts := 0
+	var only_idle := 0
+	for i in classes.size():
+		var a: String = classes[i]
+		var b: String = classes[(i + 3) % classes.size()]
+		if GameData.hero_classes[a]["faction"] == GameData.hero_classes[b]["faction"]:
+			b = classes[(i + 4) % classes.size()]
+		var tb := TacticalBattle.new(skirmish(1, 300 + i, a, b))
+		var lord := hero(tb, "attacker")
+		bring_up(tb, lord)
+		if int(lord.get("psy", 0)) > 0:
+			tb.act(BattleAI.choose(tb, lord))  # the free warp blast comes first
+		var with_blow := BattleAI._paid_power(tb, lord, true)
+		var without := BattleAI._paid_power(tb, lord, false)
+		check(with_blow.is_empty() or not without.is_empty(), "%s: a power worth more than a blow is worth casting without one" % a)
+		if without.is_empty():
+			continue
+		casts += 1
+		if with_blow.is_empty():
+			only_idle += 1
+		var reach := tb.reach(lord)
+		var in_reach := tb.living("defender").any(func(f): return not tb.melee_cells(lord, f, reach).is_empty())
+		if not in_reach and not tb.over:
+			var order := BattleAI.choose(tb, lord)
+			check(order["type"] == "cast" and order["power"] == without["power"], "%s has nobody to strike and casts %s: %s" % [a, without["power"], str(order)])
+	check(casts >= 4, "at the opening most heroes have a power worth its points (%d of %d)" % [casts, classes.size()])
+	check(only_idle >= 1, "and some cast it only because they have no blow to give (%d)" % only_idle)
 
 
 ## A fallen hero's survivors scatter even if they win, so the AI does not stake a hero
@@ -727,6 +998,7 @@ func test_played_result_applies_to_the_map() -> void:
 	check(not foe["alive"] and h["alive"], "the played result is applied: the loser's hero falls")
 	check(events.any(func(e): return e["type"] == "battle_report" and e["result"].get("tactical", false)), "the battle report carries the played result")
 	check(h["army"].size() >= 1 and int(h["army"][0]["count"]) <= 10, "survivors come home")
+	check(int(h["pp"]) == int(r["attacker"]["hero_pp"]), "and the hero keeps the power points the battle left")
 	var replays := gs.take_replays(1)
 	check(replays.size() == 1 and replays[0]["result"]["events"][0]["t"] == "deploy", "the defender can watch the played battle")
 	# A played battle survives a save: its events hold hex positions.

@@ -21,11 +21,15 @@ extends RefCounted
 ##   {"type": "move", "to": Vector2i}
 ##   {"type": "attack", "target": uid, "from": Vector2i}   melee from that hex (own hex or one in reach)
 ##   {"type": "shoot", "target": uid}
-##   {"type": "cast", "power": String, "target": uid}
+##   {"type": "cast", "power": String, "target": uid}      a hero power; "target" only for powers aimed at one unit
 ##   {"type": "wait"}      act later this round, after everyone else
 ##   {"type": "defend"}    hold: extra defence until its next turn
 
 const CFG_PATH := "res://data/tactics.json"
+## A psyker's own weapon: any enemy on the field, no blow in return. It is free once a
+## round and does not use up the hero's turn, as in the quick battle, where the warp
+## blast comes before the blows and the hero still casts a power or strikes.
+const WARP_BLAST := "warp_blast"
 
 static var _cfg_cache: Dictionary = {}
 
@@ -90,7 +94,10 @@ func _init(b: Dictionary) -> void:
 			u["waited"] = false
 			u["defending"] = false
 			u["retaliated"] = false
+			u["blasted"] = false
 			u["cell"] = Vector2i(-1, -1)
+			if u["is_hero"]:
+				_bring_held_back(u, b[side_key].get("hero"))
 			units.append(u)
 	_scatter_obstacles()
 	_deploy("attacker")
@@ -318,24 +325,77 @@ func _defense_of(target: Dictionary) -> int:
 	return d
 
 
-## Hero powers the unit can use this turn: [{"id", "name", "text", "target": "enemy"}].
-## Until the spell rules land (scripts/core/powers.gd) this is the psyker's warp blast.
+## A power switched off on the hero screen is held back "in battles that are fought out
+## for you", not from the player: on the battlefield the hero has every power, and the
+## battle AI leaves the held ones alone (BattleAI._paid_power).
+func _bring_held_back(u: Dictionary, hero) -> void:
+	u["held_back"] = []
+	if hero == null or not u.has("powers"):
+		return
+	var all: Array = Powers.usable(hero, "battle")
+	u["held_back"] = all.filter(func(id): return not u["powers"].has(id))
+	u["powers"] = all
+
+
+## Hero powers the unit could use on its turn, the free warp blast first:
+## [{"id", "name", "text", "kind": "blast" | "buff" | "curse" | "heal",
+##   "target": "enemy" | "enemies" | "ally" | "allies" | "self",
+##   "cost": int, "points": String (what the cost is paid in), "why": String, "held": bool}].
+## "why" is "" if it can be cast now, else the reason (no points left, used up,
+## nothing to work on). "held": the player holds it back from the officers. The powers
+## themselves are the spell rules' (Powers).
 func abilities(u: Dictionary) -> Array:
 	var out: Array = []
-	if u.get("is_hero", false) and int(u.get("psy", 0)) > 0:
-		out.append({"id": "warp_blast", "name": "Warp blast", "target": "enemy",
-			"text": "Unleash the warp on one enemy: %d damage that ignores armour and draws no blow in return. Heroes take half." % int(u["psy"])})
+	if not u.get("is_hero", false) or u["total_hp"] <= 0:
+		return out
+	if int(u.get("psy", 0)) > 0:
+		out.append({"id": WARP_BLAST, "name": "Warp blast", "kind": "blast", "target": "enemy", "cost": 0, "points": "", "held": false,
+			"why": "Already unleashed this round." if u["blasted"] else "",
+			"text": "Unleash the warp on one enemy: %d damage that ignores armour and draws no blow in return. Heroes take half. Free once a round, and the hero still has its turn." % int(u["psy"])})
+	var own: Array = sides[u["side"]]
+	var foes: Array = sides[other(String(u["side"]))]
+	for id in u.get("powers", []):
+		var p: Dictionary = GameData.powers[id]
+		var why := Powers.can_cast(u, id)
+		if why == "" and Powers.targets(id, u, own, foes).is_empty():
+			why = "Nothing here for it to work on."
+		out.append({"id": id, "name": p["name"], "kind": p["effect"]["type"], "target": Powers.target_kind(id), "cost": Powers.cost(id),
+			"points": String(GameData.disciplines[p["discipline"]]["points"]), "why": why, "held": u.get("held_back", []).has(id),
+			"text": String(p.get("text", ""))})
 	return out
+
+
+## Units a power can be aimed at or would affect right now (see Powers.targets).
+func power_targets(u: Dictionary, power_id: String) -> Array:
+	var foes: Array = sides[other(String(u["side"]))]
+	if power_id == WARP_BLAST:
+		return foes.filter(func(c): return c["total_hp"] > 0)
+	if not GameData.powers.has(power_id):
+		return []
+	return Powers.targets(power_id, u, sides[u["side"]], foes)
 
 
 ## Damage a power would do to `target` right now (0 for powers that do no damage).
 func power_damage(u: Dictionary, power_id: String, target: Dictionary) -> int:
-	if power_id != "warp_blast":
+	if power_id == WARP_BLAST:
+		var raw := int(int(u["psy"]) * rule("warp_blast_pct", 100) / 100.0)
+		return Powers.power_damage(target, raw, AutoResolver.PSY_VS_HERO_PCT)
+	if not GameData.powers.has(power_id):
 		return 0
-	# As in the quick battle (Powers.power_damage): a hero takes part of it, and the
-	# target's protection from powers and its ward each turn aside their share.
-	var raw := int(int(u["psy"]) * rule("warp_blast_pct", 100) / 100.0)
-	return Powers.power_damage(target, raw, AutoResolver.PSY_VS_HERO_PCT)
+	var fx: Dictionary = GameData.powers[power_id]["effect"]
+	if fx["type"] != "blast":
+		return 0
+	return Powers.power_damage(target, Powers.strength(power_id, u), int(fx.get("hero_pct", 50)))
+
+
+## Health a healing power would give back in all right now (0 for other powers).
+func power_healing(u: Dictionary, power_id: String) -> int:
+	if not GameData.powers.has(power_id) or GameData.powers[power_id]["effect"]["type"] != "heal":
+		return 0
+	var missing := 0
+	for c in power_targets(u, power_id):
+		missing += int(c["start_hp"]) - maxi(0, int(c["total_hp"]))
+	return mini(missing, Powers.strength(power_id, u))
 
 
 ## Who acts next, as uids: the unit acting now, the rest of this round, then the next
@@ -389,8 +449,19 @@ func can(a: Dictionary) -> String:
 			var ab := _ability(u, String(a.get("power", "")))
 			if ab.is_empty():
 				return "It does not know that power."
-			if String(ab["target"]) == "enemy" and _enemy_target(u, a).is_empty():
-				return "Pick a living enemy."
+			if String(ab["why"]) != "":
+				return String(ab["why"])
+			var kind := String(ab["target"])
+			if kind == "enemy":
+				var t := _enemy_target(u, a)
+				if t.is_empty():
+					return "Pick a living enemy."
+				if not power_targets(u, String(ab["id"])).has(t):
+					return "The power would do nothing to it."
+			elif kind == "ally":
+				var id := int(a.get("target", -1))
+				if id < 0 or id >= units.size() or not power_targets(u, String(ab["id"])).has(units[id]):
+					return "Pick one of your own units the power can help."
 		"wait":
 			if u["waited"]:
 				return "It has already waited this round."
@@ -419,7 +490,7 @@ func act(a: Dictionary) -> String:
 		"shoot":
 			_strike(u, units[int(a["target"])], true)
 		"cast":
-			_cast(u, String(a["power"]), units[int(a["target"])])
+			_cast(u, String(a["power"]), int(a.get("target", -1)))
 		"wait":
 			u["waited"] = true
 			_waiting.append(u["uid"])
@@ -427,11 +498,13 @@ func act(a: Dictionary) -> String:
 		"defend":
 			u["defending"] = true
 			events.append({"t": "defend", "side": u["side"], "slot": u["index"]})
-	if String(a["type"]) != "wait":
+	# The warp blast leaves the hero its turn; so does waiting, until later in the round.
+	var keeps_turn: bool = String(a["type"]) == "cast" and String(a["power"]) == WARP_BLAST
+	if String(a["type"]) != "wait" and not keeps_turn:
 		u["acted"] = true
 	if not _alive("attacker") or not _alive("defender"):
 		_finish("defender" if not _alive("attacker") else "attacker")
-	else:
+	elif not keeps_turn:
 		_advance()
 	return ""
 
@@ -464,13 +537,7 @@ func result() -> Dictionary:
 		"events": events,
 		"tactical": true,
 	}
-	# Power points left (decision 0008). AutoResolver._side_result reports them once the
-	# spell rules are in; until then a hero leaves with what it came with.
-	for side_key in ["attacker", "defender"]:
-		var hero = battle[side_key].get("hero")
-		if not res[side_key].has("hero_pp") and hero != null and hero.has("pp"):
-			res[side_key]["hero_pp"] = int(hero["pp"])
-	return res
+	return res  # each side's "hero_pp" (power points left) comes from _side_result
 
 
 # --- Setting up ------------------------------------------------------------------------
@@ -573,6 +640,7 @@ func _begin_round() -> void:
 		u["acted"] = false
 		u["waited"] = false
 		u["retaliated"] = false
+		u["blasted"] = false
 	_queue = _round_order()
 	_waiting = []
 
@@ -667,7 +735,7 @@ func _finish(w: String) -> void:
 	_active = -1
 	log_lines.append("%s wins after %d rounds." % [w.capitalize(), round_no])
 	for i in range(events.size() - 1, -1, -1):
-		if events[i]["t"] in ["hit", "back", "psy"]:
+		if events[i]["t"] in ["hit", "back", "psy"] or (events[i]["t"] == "power" and events[i].get("kind", "") == "blast"):
 			events[i]["last"] = true
 			break
 	events.append({"t": "end", "winner": w})
@@ -713,13 +781,60 @@ func _strike(u: Dictionary, t: Dictionary, ranged: bool, moved := 0) -> void:
 	_bury(u)
 
 
-func _cast(u: Dictionary, power_id: String, t: Dictionary) -> void:
-	if power_id == "warp_blast":
+func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
+	if power_id == WARP_BLAST:
+		var t: Dictionary = units[target_uid]
 		var psy := power_damage(u, power_id, t)
 		var slain := _auto._apply_damage(t, psy)
 		log_lines.append("%s unleashes the warp on %s: %d damage%s" % [u["name"], t["name"], psy, _slain_text(slain, t)])
 		events.append(_event("psy", u, t, psy, slain))
 		_bury(t)
+		u["blasted"] = true
+		return
+	# A power from the spell rules. They change the combatants; the battlefield then
+	# clears the hexes of the fallen and finds a hex for anyone raised from the dead.
+	var own: Array = sides[u["side"]]
+	var foes: Array = sides[other(String(u["side"]))]
+	var kind := Powers.target_kind(power_id)
+	var target = units[target_uid] if kind in ["enemy", "ally"] and target_uid >= 0 else null
+	var down := {}
+	for c in units:
+		if c["total_hp"] <= 0:
+			down[c["uid"]] = true
+	var ev := Powers.apply(power_id, u, own, foes, target, _rng)
+	log_lines.append(String(ev["text"]))
+	for c in units:
+		if c["total_hp"] <= 0:
+			_bury(c)
+		elif down.has(c["uid"]):
+			_stand_up(c)
+			for entry in ev["targets"]:
+				if entry["side"] == c["side"] and int(entry["slot"]) == int(c["index"]):
+					entry["cell"] = c["cell"]  # where it stands again, for the screen and replays
+		c["move"] = maxi(1, int(c["speed"]))  # blessings and curses can change speed
+	events.append(ev)
+
+
+## Puts a unit raised from the dead back on the field: where it fell if that hex is
+## still free, else the nearest free hex.
+func _stand_up(u: Dictionary) -> void:
+	var at: Vector2i = u["cell"]
+	if not is_free(at):
+		var best := Vector2i(-1, -1)
+		var best_d := 9999
+		for x in cols:
+			for y in rows:
+				var c := Vector2i(x, y)
+				if is_free(c) and Hex.distance(at, c) < best_d:
+					best_d = Hex.distance(at, c)
+					best = c
+		at = best
+	u["cell"] = at
+	if at.x >= 0:
+		_occ[at] = u["uid"]
+	u["acted"] = true  # it gathers itself this round and acts from the next
+	u["retaliated"] = false
+	u["defending"] = false
 
 
 func _roll(u: Dictionary, target: Dictionary, mult: float) -> int:
