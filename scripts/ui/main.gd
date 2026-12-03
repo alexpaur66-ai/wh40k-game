@@ -31,6 +31,9 @@ var hero_body: VBoxContainer
 var hover_label: RichTextLabel
 var setup_root: Control
 var town_window: TownWindow
+var hero_window: HeroWindow
+## Set while the player picks a hex for a teleport power: {"hero_id", "power"}.
+var aiming := {}
 
 var busy := false
 var modal_count := 0
@@ -247,7 +250,9 @@ func _enter_game() -> void:
 	map_view.gs = gs
 	add_child(map_view)
 	map_view.hex_clicked.connect(_on_hex_clicked)
-	map_view.hex_right_clicked.connect(func(_c): _clear_path())
+	map_view.hex_right_clicked.connect(func(_c):
+		_stop_aiming()
+		_clear_path())
 	map_view.hex_hovered.connect(_on_hex_hovered)
 	camera = Camera2D.new()
 	camera.zoom = Vector2(START_ZOOM, START_ZOOM)
@@ -265,7 +270,9 @@ func _teardown_game() -> void:
 	map_view = null
 	camera = null
 	hud = null
+	aiming = {}
 	_close_town()
+	_close_hero()
 	for c in overlay.get_children():
 		if c is BattleScene:
 			c.abort()  # ends its play() at once; _present_battle then frees it
@@ -410,6 +417,11 @@ func _hero_details(h: Dictionary) -> void:
 	var prev_xp := HeroStats.xp_for_level(h["level"])
 	info.add_child(UIKit.bar(float(h["xp"] - prev_xp) / maxf(1.0, next_xp - prev_xp), UIKit.GOLD, "XP %d / %d" % [h["xp"], next_xp]))
 	info.add_child(UIKit.icon_label("move", "%d / %d" % [h["move_left"], hs["move"]], 16, UIKit.PARCHMENT, "Movement left today"))
+	var disc := Powers.discipline(h)
+	if not disc.is_empty():
+		var pool := UIKit.bar(float(Powers.points(h)) / maxf(1.0, Powers.max_points(h)), Color(String(disc["color"])).darkened(0.4), "%s %d / %d" % [disc["points"], Powers.points(h), Powers.max_points(h)])
+		pool.tooltip_text = "%s: spent on the powers of %s. +%d each morning in the field, all of it in your own stronghold." % [disc["points"], disc["name"], Powers.daily_regen(h)]
+		info.add_child(pool)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 14)
@@ -418,15 +430,7 @@ func _hero_details(h: Dictionary) -> void:
 	grid.add_child(UIKit.icon_label("health", str(hs["hp"]), 17, UIKit.PARCHMENT, "Health"))
 	grid.add_child(UIKit.icon_label("damage", "%d-%d" % [hs["damage"][0], hs["damage"][1]], 17, UIKit.PARCHMENT, "Damage"))
 	hero_body.add_child(grid)
-	var extra: Array = []
-	if hs["psy_damage"] > 0:
-		extra.append("Warp blast [b]%d[/b] a round" % hs["psy_damage"])
-	if hs["heal_pct"] > 0:
-		extra.append("Heals [b]%d%%[/b] of losses a round" % hs["heal_pct"])
-	if hs["psy_resist_pct"] > 0:
-		extra.append("Shield of Faith: [b]%d%%[/b] less warp damage" % hs["psy_resist_pct"])
-	if hs["army_attack"] != 0 or hs["army_defense"] != 0:
-		extra.append("Army: %+d attack, %+d defence" % [hs["army_attack"], hs["army_defense"]])
+	var extra := HeroWindow.bonus_lines(hs)
 	if not extra.is_empty():
 		hero_body.add_child(UIKit.rich("\n".join(extra)))
 	var sd := GameData.subfaction(cls["faction"], h.get("subfaction", ""))
@@ -455,6 +459,9 @@ func _hero_details(h: Dictionary) -> void:
 		var sk: Dictionary = GameData.skills[sid]
 		chips.add_child(UIKit.chip("%s %s" % [sk["name"], "●".repeat(int(h["skills"][sid]))], sk["text"] + "\nRank: " + GameData.skill_ranks[h["skills"][sid] - 1]))
 	hero_body.add_child(chips)
+	_hero_powers(h)
+	_hero_relics(h)
+	hero_body.add_child(_hud_button("Hero screen [H]", _open_hero.bind(h["id"])))
 	hero_body.add_child(UIKit.label("Army", 17, UIKit.GOLD))
 	if h["army"].is_empty():
 		hero_body.add_child(UIKit.label("Travelling alone.", 16, UIKit.DIM))
@@ -473,10 +480,52 @@ func _hero_details(h: Dictionary) -> void:
 		hero_body.add_child(_hud_button("Enter stronghold", _open_town.bind(town["id"])))
 
 
+## Hero panel: the powers the hero knows as small tiles, and a button for each map
+## power it can cast today.
+func _hero_powers(h: Dictionary) -> void:
+	var disc := Powers.discipline(h)
+	if disc.is_empty():
+		return
+	hero_body.add_child(UIKit.label(disc["name"], 17, UIKit.GOLD))
+	var tiles := HFlowContainer.new()
+	tiles.add_theme_constant_override("h_separation", 5)
+	tiles.add_theme_constant_override("v_separation", 5)
+	for id in Powers.usable(h, "battle") + Powers.usable(h, "map"):
+		var tile := UIKit.power_tile(id, 40, Powers.is_on(h, id))
+		tiles.add_child(tile)
+	hero_body.add_child(tiles)
+	for id in Powers.map_powers(h):
+		var err := gs.can_cast_map_power(h, id)
+		var b := _hud_button("Cast %s (%d)" % [GameData.powers[id]["name"], Powers.cost(id)], _cast_map_power.bind(h["id"], id))
+		b.tooltip_text = UIKit.power_tooltip(id) + ("\n" + err if err != "" else "")
+		b.disabled = err != ""
+		hero_body.add_child(b)
+
+
+## Hero panel: the five relic slots, and how many spares are in the pack.
+func _hero_relics(h: Dictionary) -> void:
+	if GameData.hero_classes[h["class_id"]]["skills"].is_empty():
+		return  # a Chaos Spawn wears nothing
+	hero_body.add_child(UIKit.label("Relics", 17, UIKit.GOLD))
+	var rules: Dictionary = GameData.artifact_rules
+	var row := UIKit.hbox(5)
+	var worn: Dictionary = h.get("artifacts", {})
+	for slot in rules["slots"]:
+		row.add_child(UIKit.relic_tile(worn.get(slot, ""), 46, "Empty %s slot" % String(rules["slot_names"][slot]).to_lower()))
+	var spare: int = h.get("pack", []).size()
+	if spare > 0:
+		var l := UIKit.label("+%d in pack" % spare, 15, UIKit.DIM)
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(l)
+	hero_body.add_child(row)
+
+
 # --- Turn flow ---------------------------------------------------------------
 
 func show_handover(new_week: bool) -> void:
 	_close_town()
+	_close_hero()
+	_stop_aiming()
 	_clear_path()
 	map_view.visible = false
 	hud.visible = false
@@ -571,10 +620,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				_next_hero()
 			KEY_T:
 				_open_first_town()
+			KEY_H:
+				_open_hero(map_view.selected_hero_id)
 			KEY_SPACE:
 				if not map_view.path_preview.is_empty():
 					_move_selected(map_view.path_preview.duplicate())
 			KEY_ESCAPE:
+				_stop_aiming()
 				_clear_path()
 
 
@@ -608,6 +660,9 @@ func _clamp_camera() -> void:
 func _on_hex_clicked(c: Vector2i) -> void:
 	if busy or modal_count > 0 or gs.is_game_over():
 		return
+	if not aiming.is_empty():
+		_aim_at(c)
+		return
 	var pi := gs.current_index()
 	var h = gs.hero_at(c)
 	if h != null and h["owner"] == pi:
@@ -640,6 +695,10 @@ func _on_hex_clicked(c: Vector2i) -> void:
 
 func _on_hex_hovered(c: Vector2i) -> void:
 	if gs == null or hover_label == null:
+		return
+	if not aiming.is_empty():
+		var ok: bool = map_view.reach.has(c)
+		hover_label.text = "[color=#d4a64a]%s[/color]: %s   ·   Right-click or Esc to cancel." % [GameData.powers[aiming["power"]]["name"], "click to arrive here" if ok else "pick a marked hex"]
 		return
 	hover_label.text = _describe(c)
 
@@ -687,6 +746,7 @@ func _describe(c: Vector2i) -> String:
 
 
 func _select_hero(id: int, center: bool) -> void:
+	aiming = {}
 	map_view.selected_hero_id = id
 	Audio.sfx("hero_select")
 	_clear_path()
@@ -769,6 +829,70 @@ func _move_selected(path: Array) -> void:
 	else:
 		map_view.selected_hero_id = -1
 	refresh_hud()
+
+
+# --- Map powers --------------------------------------------------------------
+
+## Casts a map power for the hero. A march power works at once; a teleport first asks
+## for a hex: the legal ones are outlined like the hero's reach.
+func _cast_map_power(hero_id: int, power_id: String) -> void:
+	var h = gs.hero_by_id(hero_id)
+	if h == null or busy or modal_count > 0 or gs.is_game_over():
+		return
+	var err := gs.can_cast_map_power(h, power_id)
+	if err == "" and GameData.powers[power_id]["effect"]["type"] == "teleport":
+		var cells := gs.map_power_cells(h, power_id)
+		if cells.is_empty():
+			err = "There is no open ground in reach."
+		else:
+			_clear_path()
+			aiming = {"hero_id": hero_id, "power": power_id}
+			var marked := {}
+			for c in cells:
+				marked[c] = 0
+			map_view.reach = marked
+			hover_label.text = "[color=#d4a64a]%s[/color]: pick a marked hex.   ·   Right-click or Esc to cancel." % GameData.powers[power_id]["name"]
+			return
+	if err == "":
+		err = gs.cast_map_power(h, power_id)
+	_after_map_power(h, power_id, err)
+
+
+func _aim_at(c: Vector2i) -> void:
+	var h = gs.hero_by_id(aiming["hero_id"])
+	var power_id: String = aiming["power"]
+	aiming = {}
+	if h == null:
+		return
+	if not map_view.reach.has(c):
+		_stop_aiming()
+		return
+	_after_map_power(h, power_id, gs.cast_map_power(h, power_id, c))
+	camera.position = map_view.cell_center(h["pos"]) + _field_offset()
+	_clamp_camera()
+
+
+func _after_map_power(h: Dictionary, power_id: String, err: String) -> void:
+	if err != "":
+		Audio.sfx("ui_deny")
+		hover_label.text = "[color=#d65a4a]%s[/color]" % err
+	else:
+		Audio.sfx("warp_blast" if Powers.discipline(h).get("psychic", false) else "shrine", -4.0)
+		hover_label.text = "[color=#d4a64a]%s[/color] casts %s." % [h["name"], GameData.powers[power_id]["name"]]
+	_clear_path()
+	map_view.reach = gs.reachable(h)
+	refresh_hud()
+
+
+## Leaves teleport aiming without casting.
+func _stop_aiming() -> void:
+	if aiming.is_empty() or gs == null or map_view == null:
+		aiming = {}
+		return
+	var h = gs.hero_by_id(aiming["hero_id"])
+	aiming = {}
+	map_view.reach = gs.reachable(h) if h != null and h["alive"] else {}
+	hover_label.text = ""
 
 
 # --- Battles and events ------------------------------------------------------
@@ -862,7 +986,9 @@ func show_events(events: Array) -> void:
 		match e["type"]:
 			"message":
 				Audio.message_cue(String(e["title"]))
-				await dialog(e["title"], e["text"], ["Continue"])
+				if e.has("artifact") or e.has("powers"):
+					Audio.sfx("pickup" if e.has("artifact") else "shrine")
+				await dialog(e["title"], e["text"], ["Continue"], 560, false, 0, _message_art(e))
 			"battle_report":
 				await _battle_report(e)
 			"level_up":
@@ -873,6 +999,21 @@ func show_events(events: Array) -> void:
 				await _game_over(e["winner"])
 				return
 		refresh_hud()
+
+
+## The picture row for a message about a relic or newly learned powers (else null).
+func _message_art(e: Dictionary) -> Control:
+	var row := UIKit.hbox(8)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	if e.has("artifact") and GameData.artifacts.has(e["artifact"]):
+		row.add_child(UIKit.relic_tile(e["artifact"], 84))
+	for id in e.get("powers", []):
+		if GameData.powers.has(id):
+			row.add_child(UIKit.power_tile(id, 56))
+	if row.get_child_count() == 0:
+		row.free()
+		return null
+	return row
 
 
 func _battle_report(e: Dictionary) -> void:
@@ -967,6 +1108,9 @@ func _resolve_level_ups(h: Dictionary) -> void:
 			var tt := HeroStats.title(trial)
 			if not tt.is_empty() and tt["id"] != HeroStats.title(h).get("id", ""):
 				text += "\n[color=#8fc26a]Earns the title %s: %s.[/color]" % [tt["name"], tt["bonus"]]
+			var disc := Powers.discipline(h)
+			if not disc.is_empty() and disc["skill"] == sid:
+				text += "\n[color=#8fc26a]Opens level %d powers of %s and holds %d %s (now %d).[/color]" % [next_rank, disc["name"], Powers.max_points(trial), disc["points"], Powers.max_points(h)]
 			var card := PanelContainer.new()
 			var sb := StyleBoxFlat.new()
 			sb.bg_color = Color(0.07, 0.06, 0.05, 0.9)
@@ -1013,9 +1157,12 @@ func _open_town(id: int) -> void:
 	var town = gs.town_by_id(id)
 	if town == null or town["owner"] != gs.current_index():
 		return
+	_stop_aiming()
 	var center := _modal_layer(Color(0, 0, 0, 0.6), Art.tex("screens", "faction_" + String(town["faction"])))
 	town_window = TownWindow.new()
 	center.add_child(town_window)
+	town_window.ask = func(title: String, text: String, options: Array, extra: Control) -> int:
+		return await dialog(title, text, options, 640, false, 0, extra)
 	town_window.setup(gs, town)
 	modal_count += 1
 	town_window.changed.connect(refresh_hud)
@@ -1035,6 +1182,42 @@ func _close_town() -> void:
 			map_view.reach = gs.reachable(h)
 		refresh_hud()
 		_resolve_pending_level_ups()
+
+
+# --- Hero screen -------------------------------------------------------------
+
+func _open_hero(id: int) -> void:
+	if busy or modal_count > 0 or gs == null or hero_window != null:
+		return
+	var h = gs.hero_by_id(id)
+	if h == null or not h["alive"] or h["owner"] != gs.current_index():
+		return
+	_stop_aiming()
+	Audio.sfx("ui_open")
+	var center := _modal_layer(Color(0, 0, 0, 0.6), Art.tex("screens", "faction_" + String(gs.current_player()["faction"])))
+	hero_window = HeroWindow.new()
+	center.add_child(hero_window)
+	hero_window.setup(gs, h)
+	modal_count += 1
+	hero_window.changed.connect(refresh_hud)
+	hero_window.closed.connect(_close_hero)
+	hero_window.cast_requested.connect(func(power_id: String):
+		_close_hero()
+		_cast_map_power(id, power_id))
+
+
+func _close_hero() -> void:
+	if hero_window == null or not is_instance_valid(hero_window):
+		hero_window = null
+		return
+	hero_window.get_parent().get_parent().queue_free()
+	hero_window = null
+	modal_count = maxi(0, modal_count - 1)
+	if gs != null and map_view != null:
+		var h = gs.hero_by_id(map_view.selected_hero_id)
+		if h != null and h["alive"]:
+			map_view.reach = gs.reachable(h)
+		refresh_hud()
 
 
 # --- Save / load / menu ------------------------------------------------------

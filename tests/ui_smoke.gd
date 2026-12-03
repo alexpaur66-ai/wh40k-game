@@ -54,16 +54,69 @@ func _run() -> void:
 	main._open_first_town()
 	await _frames(5)
 	await _shot_as("town")
-	_check(_press("Build Barracks"), "build barracks")
+	_check(_press("Build Company Barracks"), "build barracks")
 	await _frames(3)
+	await _shot_as("dwelling_choice")
+	_check(_press("Build it"), "the dwelling choice asks before it rules the other out")
+	await _frames(3)
+	_check(gs.towns_of(0)[0]["buildings"].has("dwelling_2"), "the chosen dwelling stands")
 	_check(_press("Recruit"), "recruit")
 	await _frames(3)
 	await _shot_as("town_after_recruit")
+
+	# Powers and relics in the stronghold: a hall teaches the visiting hero, a vault sells.
+	var town: Dictionary = gs.towns_of(0)[0]
+	var h: Dictionary = gs.heroes_of(0)[0]
+	gs.player(0)["res"] = {"req": 60000, "prom": 60, "relics": 30}
+	h["skills"]["command"] = 2
+	town["built_today"] = false
+	main.town_window.refresh()
+	await _frames(2)
+	_check(_press("Build Reclusiam"), "build the hall of powers")
+	await _frames(3)
+	_check(h["powers"].has("rites_of_battle"), "the visiting hero studies in the new hall")
+	_check(_find_label(main, "masters Rites of Battle"), "the stronghold says what the hero learned")
+	town["built_today"] = false
+	main.town_window.refresh()
+	await _frames(2)
+	_check(_press("Build Relic Vault"), "build the relic vault")
+	await _frames(3)
+	var on_sale: String = gs.vault_stock(town)[0]
+	await _shot_as("town_relic_vault")
+	_check(_press("Buy " + String(GameData.artifact(on_sale)["name"])), "buy a relic")
+	await _frames(3)
+	_check(GameState.artifacts_of(h).has(on_sale), "the hero carries the relic bought")
+	_scroll_to(main.town_window, 0.56)
+	await _frames(3)
+	await _shot_as("town_dwellings")
+	_scroll_to(main.town_window, 1.0)
+	await _frames(3)
+	await _shot_as("town_buildings")
 	main._close_town()
 	await _frames(3)
 
+	# The hero screen: powers, relic slots and the pack.
+	main._select_hero(h["id"], true)
+	for id in ["iron_halo", "auspex", "chapter_banner", "storm_shield"]:
+		gs.give_artifact(h, id)
+	main._open_hero(h["id"])
+	await _frames(5)
+	_check(main.hero_window != null and _find_label(main, "Rites of Battle"), "hero screen shows the discipline")
+	await _shot_as("hero_screen")
+	var worn: int = h["artifacts"].size()
+	_check(_press("Take off"), "take a relic off")
+	await _frames(3)
+	_check(h["artifacts"].size() == worn - 1, "the relic went to the pack")
+	var after_off: Array = h["artifacts"].values()
+	var owned: int = GameState.artifacts_of(h).size()
+	_check(_press("Wear"), "wear a relic from the pack")
+	await _frames(3)
+	_check(h["artifacts"].values() != after_off and GameState.artifacts_of(h).size() == owned, "a relic from the pack is worn")
+	main._close_hero()
+	await _frames(3)
+	_check(main.modal_count == 0, "hero screen closes cleanly")
+
 	# Walk the hero somewhere open.
-	var h: Dictionary = gs.heroes_of(0)[0]
 	main._select_hero(h["id"], true)
 	var target := Vector2i(-1, -1)
 	var reach: Dictionary = gs.reachable(h)
@@ -77,6 +130,52 @@ func _run() -> void:
 	main._on_hex_clicked(target)
 	await _until(func(): return not main.busy, 300)
 	_check(h["pos"] == target, "hero walked to target")
+
+	# Lost wargear: walking onto it hands the hero a relic.
+	var wargear = null
+	for o in gs.data["objects"]:
+		if o["type"] == "lost_wargear" and not o["cleared"]:
+			wargear = o
+			break
+	_check(wargear != null, "the map holds lost wargear")
+	if wargear != null:
+		var back: Vector2i = h["pos"]
+		var beside: Array = Hex.neighbors(wargear["pos"]).filter(func(c): return gs.move_cost(c) > 0 and not gs._is_stop(c))
+		h["pos"] = beside[0]
+		h["move_left"] = 10
+		gs.update_explored(0)
+		main._select_hero(h["id"], true)
+		await _frames(3)
+		await _shot_as("lost_wargear")
+		main._move_selected([wargear["pos"]])
+		await _until(func(): return _has_button("Continue"), 300)
+		_check(_find_label(main, "Relic found"), "the relic is announced")
+		await _shot_as("relic_found")
+		_check(_press("Continue"), "relic message closes")
+		await _until(func(): return not main.busy, 300)
+		_check(wargear["cleared"], "the wargear is taken")
+		h["pos"] = back
+		main._select_hero(h["id"], true)
+
+	# A Librarian steps through the warp: Gate of Infinity asks for a hex on the map.
+	_check(gs.hire_hero(town, "librarian") == "", "hire a Librarian")
+	var lib: Dictionary = gs.hero_at(town["pos"])
+	lib["skills"]["psychic_mastery"] = 3
+	Powers.learn_all(lib)
+	main._select_hero(lib["id"], true)
+	await _frames(3)
+	_check(_press("Cast Gate of Infinity"), "cast a map power from the hero panel")
+	await _frames(3)
+	_check(not main.aiming.is_empty(), "a teleport asks for a hex")
+	await _shot_as("teleport_aim")
+	var landing: Array = gs.map_power_cells(lib, "gate_of_infinity")
+	var before_pp := Powers.points(lib)
+	main._on_hex_clicked(landing[landing.size() - 1])
+	await _frames(3)
+	_check(lib["pos"] == landing[landing.size() - 1] and main.aiming.is_empty(), "the Librarian arrives")
+	_check(Powers.points(lib) < before_pp and not _has_button("Cast Gate of Infinity"), "the power is spent for today")
+	main._select_hero(h["id"], true)
+	await _frames(2)
 
 	# Stage a battle next to a weak enemy so the report and level-up dialogs show.
 	var enemy: Dictionary = gs.heroes_of(1)[0]
@@ -178,6 +277,16 @@ func _shot_as(name: String) -> void:
 	_shot += 1
 	var img := root.get_texture().get_image()
 	img.save_png("%s/%02d_%s.png" % [shots_dir, _shot, name])
+
+
+## Scrolls the first scroll area under `node` to a share of its length (1.0 = the end).
+func _scroll_to(node: Node, share: float) -> void:
+	for c in node.get_children():
+		if c is ScrollContainer:
+			var bar: VScrollBar = c.get_v_scroll_bar()
+			c.scroll_vertical = int((bar.max_value - bar.page) * share)
+			return
+		_scroll_to(c, share)
 
 
 func _buttons(node: Node, out: Array) -> void:

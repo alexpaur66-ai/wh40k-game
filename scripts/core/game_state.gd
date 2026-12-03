@@ -306,13 +306,19 @@ func _weekly_growth(town: Dictionary) -> void:
 ## Adds a week's growth for one building. The owner's sub-faction may favour some
 ## troops ("growth" in data/subfactions.json, in percent).
 func _grow(town: Dictionary, building_id: String) -> void:
+	for u in GameData.dwelling_units(town["faction"], building_id):
+		town["available"][u] = town["available"].get(u, 0) + weekly_growth(town, u)
+
+
+## How many of a unit muster in this stronghold each week, with the owner's sub-faction
+## counted in (data/subfactions.json "growth").
+func weekly_growth(town: Dictionary, unit_id: String) -> int:
 	var sub: Dictionary = {}
 	if town["owner"] >= 0:
 		sub = GameData.subfaction(town["faction"], data["players"][town["owner"]].get("subfaction", ""))
-	for u in GameData.dwelling_units(town["faction"], building_id):
-		var growth := float(GameData.unit(u)["growth"])
-		growth *= (100 + int(sub.get("growth", {}).get(u, 0))) / 100.0
-		town["available"][u] = town["available"].get(u, 0) + int(round(growth))
+	var growth := float(GameData.unit(unit_id)["growth"])
+	growth *= (100 + int(sub.get("growth", {}).get(unit_id, 0))) / 100.0
+	return int(round(growth))
 
 
 ## Units this town can recruit, lowest tier first.
@@ -1336,7 +1342,7 @@ func can_build(town: Dictionary, building_id: String) -> String:
 	if town["buildings"].has(building_id):
 		return "Already built."
 	if b.has("blocks") and town["buildings"].has(b["blocks"]):
-		return "Ruled out: this stronghold built %s instead." % GameData.building(b["blocks"])["name"]
+		return "Ruled out: this stronghold built the %s instead." % GameData.building_name(b["blocks"], town["faction"])
 	if town["built_today"]:
 		return "Only one building per day."
 	var reqs := GameData.building_requires(building_id)
@@ -1345,7 +1351,7 @@ func can_build(town: Dictionary, building_id: String) -> String:
 		var names: Array = []
 		for r in reqs:
 			met = met or town["buildings"].has(r)
-			names.append(GameData.building(r)["name"])
+			names.append(GameData.building_name(r, town["faction"]))
 		if not met:
 			return "Requires %s." % " or ".join(names)
 	if not can_afford(town["owner"], b["cost"]):

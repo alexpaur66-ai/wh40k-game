@@ -321,6 +321,7 @@ static func apply(power_id: String, caster: Dictionary, own: Array, foes: Array,
 			caster["total_hp"] -= hurt
 			event["backfire"] = hurt
 			event["caster_hp"] = caster["total_hp"]
+			event["caster_hp_max"] = caster["start_hp"]
 			event["text"] += " The power kicks back for %d." % hurt
 	return event
 
