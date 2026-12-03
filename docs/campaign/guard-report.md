@@ -171,3 +171,32 @@ A chapter's warden is listed last. It is the one who attacks, and the hero defen
 |  | + week 2 | 100 / 35 / 0 | 100 / 12 / 0 | 100 / 42 / 0 | 100 / 36 / 0 |
 |  | + week 3 | 100 / 14 / 0 | 100 / 5 / 0 | 100 / 30 / 0 | 100 / 21 / 0 |
 
+## Chapter 6: The Black Hour (heroes start at level 18)
+
+| Guarded place | Army | Adepta Sororitas | Space Marines | Orks | Chaos Space Marines |
+|---|---|---|---|---|---|
+| Ring Wardens (150 Ash Choir Pilgrims, 110 Ash Choir Wardens, 40 Ash Choir Cantors) | escort | 100 / 99 / 0 | 100 / 85 / 0 | 100 / 99 / 0 | 100 / 84 / 0 |
+|  | + week 1 | 100 / 88 / 0 | 100 / 50 / 0 | 100 / 90 / 0 | 100 / 53 / 0 |
+|  | + week 2 | 100 / 35 / 0 | 100 / 24 / 0 | 100 / 65 / 0 | 100 / 34 / 0 |
+|  | + week 3 | 100 / 13 / 0 | 100 / 11 / 0 | 100 / 34 / 0 | 100 / 21 / 0 |
+| Feral Ork Camp (70 Gretchin, 26 Boyz) | escort | 100 / 8 / 0 | 100 / 5 / 0 | 100 / 15 / 0 | 100 / 12 / 0 |
+|  | + week 1 | 100 / 10 / 0 | 100 / 2 / 0 | 100 / 11 / 0 | 100 / 9 / 0 |
+|  | + week 2 | 100 / 2 / 0 | 100 / 1 / 0 | 100 / 9 / 0 | 100 / 6 / 0 |
+|  | + week 3 | 100 / 1 / 0 | 100 / 1 / 0 | 100 / 6 / 0 | 100 / 4 / 0 |
+| Den of the Turned (70 Cultists, 13 Chaos Space Marines) | escort | 100 / 14 / 0 | 100 / 7 / 0 | 100 / 19 / 0 | 100 / 6 / 0 |
+|  | + week 1 | 100 / 10 / 0 | 100 / 4 / 0 | 100 / 15 / 0 | 100 / 6 / 0 |
+|  | + week 2 | 100 / 4 / 0 | 100 / 3 / 0 | 100 / 11 / 0 | 100 / 3 / 0 |
+|  | + week 3 | 100 / 1 / 0 | 100 / 1 / 0 | 100 / 6 / 0 | 100 / 2 / 0 |
+| Feral Ork Camp (110 Gretchin, 50 Boyz, 14 Nobz) | escort | 100 / 90 / 0 | 100 / 69 / 0 | 100 / 81 / 0 | 100 / 62 / 0 |
+|  | + week 1 | 100 / 63 / 0 | 100 / 36 / 0 | 100 / 67 / 0 | 100 / 41 / 0 |
+|  | + week 2 | 100 / 25 / 0 | 100 / 17 / 0 | 100 / 47 / 0 | 100 / 26 / 0 |
+|  | + week 3 | 100 / 12 / 0 | 100 / 7 / 0 | 100 / 29 / 0 | 100 / 16 / 0 |
+| Den of the Turned (100 Cultists, 22 Chaos Space Marines, 8 Havocs, 5 Possessed) | escort | 100 / 97 / 0 | 100 / 59 / 0 | 100 / 89 / 0 | 100 / 54 / 0 |
+|  | + week 1 | 100 / 68 / 0 | 100 / 31 / 0 | 100 / 60 / 0 | 100 / 35 / 0 |
+|  | + week 2 | 100 / 20 / 0 | 100 / 17 / 0 | 100 / 43 / 0 | 100 / 19 / 0 |
+|  | + week 3 | 100 / 9 / 0 | 100 / 7 / 0 | 100 / 22 / 0 | 100 / 11 / 0 |
+| Feral Ork Camp (90 Gretchin, 40 Boyz, 10 Nobz) | escort | 100 / 55 / 0 | 100 / 42 / 0 | 100 / 64 / 0 | 100 / 44 / 0 |
+|  | + week 1 | 100 / 44 / 0 | 100 / 19 / 0 | 100 / 53 / 0 | 100 / 30 / 0 |
+|  | + week 2 | 100 / 17 / 0 | 100 / 8 / 0 | 100 / 32 / 0 | 100 / 17 / 0 |
+|  | + week 3 | 100 / 7 / 0 | 100 / 4 / 0 | 100 / 21 / 0 | 100 / 11 / 0 |
+
