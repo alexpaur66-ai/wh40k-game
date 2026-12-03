@@ -83,6 +83,20 @@ Shown to the player whose hero the survivors join. The game picks the next unuse
 1. The wardens who lived have fallen in with the choir that I am making. They asked whether the ring will be kept through the Hour, and I told them, truthfully, that it will. They did not ask what the note will be when the Hour ends.
 2. More wardens of the ring. A pilgrim who has stood a year in the ash to hold one note will stand anywhere, for anybody who promises that the note matters. I have promised.
 
+### Garrison Redoubt joining the Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+1. The companies that lived have fallen in under their own sergeants, in step. They want nothing but an order, and they do not ask whose. I have given them one, and I note that it was received with something very like relief.
+2. More of the regiment. They have brought their colour with them, the one with the hole in it, and I have let them keep it. A man fights well under a wound that he has given himself.
+
+### Feral Stockade joining the Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+1. Da wild ladz wot was still standin' asked where da Waaagh! was goin'. Da Boss pointed up. Dey looked up for ages, an' den dey went an' got dere choppas.
+2. More wild ladz. Dey've got bits of old wrecks tied on all over, an' dey rattle when dey run. Da Boss sez dat's good: {foe} ought to 'ear wot's comin'.
+
 ## When the Chaos Lord becomes a Chaos Spawn
 
 A Chaos hero may be turned into a Chaos Spawn by any level-up. If it happens to the campaign hero, the Chaos player reads this once, at that moment. From then on every Chaos text in which the Lord acts or speaks is replaced by its twin (the lines marked *Only if the Chaos Lord has become a Chaos Spawn*).
@@ -92,4 +106,8 @@ A Chaos hero may be turned into a Chaos Spawn by any level-up. If it happens to 
 *From the grimoire of Ahzrael*
 
 I have seen the gods pay a champion in full before, and I know the signs: the gifts come faster than the flesh can hold them. Today the last of them came. What stands where my lord {hero} stood has his strength several times over, and nothing else of him that I can find. I put the chain on it with my own hands, where the warband could see whose hands they were. He never trusted me, and he was right, and it did not help him.
+
+## Endings
+
+The two ending cards are part of the last chapter: see `chapter-7-crusade-of-embers.md`.
 
