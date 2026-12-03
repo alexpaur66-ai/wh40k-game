@@ -53,6 +53,22 @@ Shown to the player whose hero the survivors join. The game picks the next unuse
 
    *Only if the Chaos Lord has become a Chaos Spawn:* More of the door-keepers. They have taken post in a ring about the thing on the chain, facing outward. It has never suffered a guard before. It suffers this one.
 
+### Sluice Gate joining the Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+1. The keepers of the sluice who lived have learned nothing in all their years here but the range of the guns. I have offered them a way in. They did not ask how we come to know of one, and I did not volunteer it.
+2. *Only if the Chaos Lord has not become a Chaos Spawn:* More of the sluice-keepers. One of their renegades asked my lord by what right he claims the vault. My lord told him the day and the hour at which its door was sealed, and the man fell in without another word.
+
+   *Only if the Chaos Lord has become a Chaos Spawn:* More of the sluice-keepers. One of their renegades asked by what right a beast is led to the vault ahead of him. The thing on the chain turned and looked at him until he withdrew the question.
+
+### Sump Tribe joining the Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+1. Da sump boyz wot's left asked if da Boss is goin' up to da Tin Boss's door. 'E said yeah. Dey all cheered, an' den dey asked if dey can come an' all, 'cos nobody's ever come back from dere, an' dey want to see why.
+2. More sump boyz. Dey paint a tin 'umie on dere shields, an' dey 'it da shield before a fight for luck. Da Boss sez dey can keep da shields. 'E sez da luck's 'is now.
+
 ## When the Chaos Lord becomes a Chaos Spawn
 
 A Chaos hero may be turned into a Chaos Spawn by any level-up. If it happens to the campaign hero, the Chaos player reads this once, at that moment. From then on every Chaos text in which the Lord acts or speaks is replaced by its twin (the lines marked *Only if the Chaos Lord has become a Chaos Spawn*).

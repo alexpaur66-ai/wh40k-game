@@ -6,9 +6,18 @@ class_name CampaignUI
 ## Every function takes `main`, the game's main node, and uses its dialog().
 
 const CARD_WIDTH := 780
+const CARD_FONT := 18
+## Width and font size of a story text told over the map (a place cleared, a site captured).
+const NEWS_WIDTH := 680
+const NEWS_FONT := 17
+## The tallest a story text may stand in its dialog. A longer one is told in pages, so that
+## the dialog and its buttons stay inside a window 900 high.
+const PAGE_HEIGHT := 700.0
 const TITLE_ART := "title"
 ## The map's colour on a day when the chapter's gloom lies over the player.
 const DARK_TINT := Color(0.56, 0.54, 0.70)
+
+static var _tags: RegEx   # matches a BBCode tag
 
 
 static func open_setup(main: Node) -> void:
@@ -63,7 +72,70 @@ static func turn_cards(main: Node) -> void:
 
 ## One story card, full screen, over the art of the faction that tells it.
 static func show_card(main: Node, card: Dictionary, faction: String) -> void:
-	await main.dialog(String(card["title"]), "[font_size=18]%s[/font_size]" % Campaign.card_bbcode(card), ["Continue"], CARD_WIDTH, true, 0, null, Art.tex("screens", "faction_" + faction))
+	await read(main, String(card["title"]), Campaign.card_bbcode(card), CARD_WIDTH, CARD_FONT, true, Art.tex("screens", "faction_" + faction))
+
+
+## A story text that arrives in the middle of a turn, over the map.
+static func show_news(main: Node, event: Dictionary) -> void:
+	await read(main, String(event["title"]), String(event["text"]), NEWS_WIDTH, NEWS_FONT, false, null)
+
+
+## Shows a story text in a dialog and waits until it has been read. One that is too long
+## for the window is told in pages ("Read on", "Back"), all in a dialog of one size.
+static func read(main: Node, title: String, bbcode: String, width: int, font_size: int, opaque: bool, bg: Texture2D) -> void:
+	var all := pages(bbcode, width, font_size)
+	if all.size() == 1:
+		await main.dialog(title, "[font_size=%d]%s[/font_size]" % [font_size, bbcode], ["Continue"], width, opaque, 0, null, bg)
+		return
+	var height := 0.0
+	for page in all:
+		height = maxf(height, text_height(page, width, font_size))
+	var i := 0
+	while i < all.size():
+		var count := UIKit.label("Page %d of %d" % [i + 1, all.size()], 14, UIKit.DIM)
+		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var options: Array = ["Continue" if i == all.size() - 1 else "Read on"]
+		if i > 0:
+			options.append("Back")
+		var choice: int = await main.dialog(title, "[font_size=%d]%s[/font_size]" % [font_size, all[i]], options, width, opaque, ceili(height) + 6, count, bg)
+		i += 1 if choice == 0 else -1
+
+
+## Splits a story text (BBCode; its paragraphs are separated by an empty line) into pages
+## no taller than PAGE_HEIGHT at this width and font size. A paragraph is never divided,
+## and the pages come out about equally long.
+static func pages(bbcode: String, width: int, font_size: int) -> Array:
+	var blocks := bbcode.split("\n\n")
+	var gap := UIKit.body_font().get_height(font_size)
+	var heights: Array = []
+	var total := 0.0
+	for block in blocks:
+		heights.append(text_height(block, width, font_size))
+		total += heights[-1] + (gap if heights.size() > 1 else 0.0)
+	var want := ceili(total / PAGE_HEIGHT)
+	var even := total / maxf(want, 1.0)
+	var out: Array = []
+	var page: Array = []
+	var used := 0.0
+	for k in blocks.size():
+		var more: float = gap + heights[k]
+		# Full, or as near to an even share as it will get, with more pages still to fill.
+		if not page.is_empty() and (used + more > PAGE_HEIGHT or (out.size() < want - 1 and used + more / 2.0 > even)):
+			out.append("\n\n".join(page))
+			page = []
+			used = 0.0
+		used += heights[k] if page.is_empty() else more
+		page.append(blocks[k])
+	out.append("\n\n".join(page))
+	return out
+
+
+## How tall a story text stands when it is wrapped to this width.
+static func text_height(bbcode: String, width: int, font_size: int) -> float:
+	if _tags == null:
+		_tags = RegEx.create_from_string("\\[/?[a-z_]+(=[^\\]]*)?\\]")
+	return UIKit.body_font().get_multiline_string_size(_tags.sub(bbcode, "", true), HORIZONTAL_ALIGNMENT_LEFT, width, font_size).y
+
 
 
 ## Called instead of the ordinary victory screen when a campaign chapter has a winner.

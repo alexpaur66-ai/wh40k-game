@@ -27,13 +27,15 @@ from make_maps import travel  # noqa: E402
 
 FACTIONS = ["sororitas", "space_marines", "orks", "chaos"]
 PLACEHOLDERS = {"hero", "companion", "sub", "enemy_sub", "foe", "Foe", "foe_leader", "Foe_leader", "enemy_hero", "god"}
-CONDITIONS = {"enemy", "sub", "enemy_sub", "absent", "present", "holds", "enemy_holds", "won_last", "min_level", "min_deaths", "spawn", "enemy_spawn", "warden", "fell"}
+CONDITIONS = {"enemy", "sub", "enemy_sub", "absent", "present", "holds", "enemy_holds", "won_last", "min_level", "min_deaths", "spawn", "enemy_spawn", "warden", "fell",
+              "did", "enemy_did", "nobody_did"}
 NUMBER_WORDS = ["One", "Two", "Three", "Four", "Five", "Six", "Seven"]
 TERRAIN = {".": "ash plain", "=": "road", "r": "hive ruins", "h": "hills", "#": "crags (impassable)", "~": "burning sludge (impassable)"}
 
 problems = []
 looks = []
 warden_now = None  # the warden of the chapter being rendered: its texts may ask about it
+chapter_now = None  # the chapter being rendered: its texts may ask how its fight went, and about earlier chapters
 
 
 def load(path):
@@ -105,6 +107,12 @@ def condition_text(cond):
             parts.append("the Chaos Lord %s become a Chaos Spawn" % ("has" if v else "has not"))
         elif k == "enemy_spawn":
             parts.append("the other player's Chaos Lord %s become a Chaos Spawn" % ("has" if v else "has not"))
+        elif k == "fell" and warden_now is None:
+            ob = (chapter_now or {}).get("objective", {})
+            if ob.get("type") != "defeat":
+                problems.append("condition 'fell' in a text outside a chapter with a warden or a place to defeat")
+                continue
+            parts.append("this player's campaign hero %s in the fight for the %s" % ("fell" if v else "did not fall", objects[ob["lair"]]["name"]))
         elif k in ("warden", "fell"):
             if warden_now is None:
                 problems.append("condition %r in a text outside a chapter with a warden" % k)
@@ -113,7 +121,25 @@ def condition_text(cond):
                 parts.append("%s %s" % (within(warden_now["name"]), "is not yet destroyed" if v else "has been destroyed"))
             else:
                 parts.append("this player's campaign hero %s in the last fight with %s" % ("fell" if v else "did not fall", within(warden_now["name"])))
+        elif k in ("did", "enemy_did", "nobody_did"):
+            parts.append(deed_text(k, v))
     return ", and ".join(parts)
+
+
+def deed_text(kind, chapter_id):
+    """The conditions that ask who completed the story objective of an earlier chapter."""
+    ids = [ch["id"] for ch in campaign["chapters"]]
+    if chapter_id not in ids:
+        problems.append("condition %r names an unknown chapter %r" % (kind, chapter_id))
+        return "?"
+    ch = campaign["chapters"][ids.index(chapter_id)]
+    if "objective" not in ch:
+        problems.append("condition %r names chapter %r, which has no story objective" % (kind, chapter_id))
+        return "?"
+    if chapter_now is not None and ids.index(chapter_id) >= ids.index(chapter_now["id"]):
+        problems.append("condition %r in chapter %r asks about %r, which is not an earlier chapter" % (kind, chapter_now["id"], chapter_id))
+    who = {"did": "this player completed", "enemy_did": "the other player completed", "nobody_did": "nobody completed"}[kind]
+    return "%s the story objective of chapter %d (%s)" % (who, ids.index(chapter_id) + 1, ch["objective"]["title"].lower())
 
 
 def check_text(text, where):
@@ -227,12 +253,14 @@ def render_map(map_id):
 
 
 def render_chapter(n, ch):
-    global warden_now
+    global warden_now, chapter_now
     warden_now = ch.get("rules", {}).get("warden")
+    chapter_now = ch
     try:
         return render_chapter_text(n, ch)
     finally:
         warden_now = None
+        chapter_now = None
 
 
 def render_chapter_text(n, ch):
@@ -300,6 +328,14 @@ def render_chapter_text(n, ch):
             lines.append("")
             lines.extend(by_faction(sc[key], "%s/%s" % (where, key)))
             lines.append("")
+    for sid, block in sc.get("repulsed", {}).items():
+        if sid not in objects or objects[sid]["kind"] != "lair":
+            problems.append("%s: repulsed text for %r, which is not a guarded place" % (where, sid))
+            continue
+        lines.append("### Thrown back from the %s (shown once per player, when their campaign hero first falls in a failed assault on it)" % objects[sid]["name"])
+        lines.append("")
+        lines.extend(by_faction(block, "%s/repulsed/%s" % (where, sid)))
+        lines.append("")
     if "opening" not in sc and not ("opening_won" in sc and "opening_lost" in sc):
         problems.append("%s: no openings" % where)
     if "objective" in ch:
@@ -376,9 +412,24 @@ def legend_line(lid):
     names = ["%s for the %s" % (name, faction_name(fid)) for fid, name in legend.get("names", {}).items()]
     if names:
         line += " It is called %s." % ", ".join(names)
-    for table in ("names", "texts", "faction_effects"):
+    if "unit" in legend:
+        if "default" not in legend["unit"] and set(legend["unit"]) != set(FACTIONS):
+            problems.append("legend %s: its unit needs a 'default' or one for every faction" % lid)
+        # One sentence for each set of numbers: the unit may differ by faction in name alone.
+        kinds = {}
+        for fid in FACTIONS:
+            uid = legend["unit"].get(fid, legend["unit"].get("default"))
+            if uid is not None:
+                stack = warden_stack(uid, legend.get("unit_count", 1), "legend " + lid)
+                kinds.setdefault(stack[stack.find("("):], []).append((fid, stack))
+        for numbers, users in kinds.items():
+            if len(users) == len(FACTIONS):
+                line += " In every army it is one unit %s." % numbers
+            else:
+                line += " In the army of the %s it is %s." % (" or the ".join(faction_name(f) for f, _ in users), users[0][1])
+    for table in ("names", "texts", "faction_effects", "unit"):
         for fid in legend.get(table, {}):
-            if fid not in FACTIONS:
+            if fid not in FACTIONS and not (table == "unit" and fid == "default"):
                 problems.append("legend %s: unknown faction %r in %s" % (lid, fid, table))
     if set(legend.get("texts", {})) != set(legend.get("faction_effects", {})):
         problems.append("legend %s: a faction with its own effects needs its own text, and the other way round" % lid)

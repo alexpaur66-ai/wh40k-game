@@ -380,8 +380,26 @@
    "note": ""
   },
   {
+   "file": "objects/gun_gallery.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/hab_outbreak.png",
    "prompt_id": "O-PLAGUEPIT",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/hall_of_slabs.png",
+   "prompt_id": null,
    "size": [
     128,
     128
@@ -524,7 +542,43 @@
    "note": ""
   },
   {
+   "file": "objects/sanctum_stair.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/scrap_gate.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/sergeants_post.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/sluice_gate.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/sump_tribe.png",
    "prompt_id": null,
    "size": [
     128,
@@ -857,6 +911,42 @@
    "note": "seamless tile"
   },
   {
+   "file": "units/ancient.png",
+   "prompt_id": "U-ancient",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/ancient_at_stair.png",
+   "prompt_id": "U-ancient_at_stair",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/ancient_chaos.png",
+   "prompt_id": "U-ancient_chaos",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/ancient_ork.png",
+   "prompt_id": "U-ancient_ork",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
    "file": "units/assault_intercessors.png",
    "prompt_id": "U-assault_intercessors",
    "size": [
@@ -1082,6 +1172,15 @@
    "note": ""
   },
   {
+   "file": "units/lascannon_turrets.png",
+   "prompt_id": "U-lascannon_turrets",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
    "file": "units/meganobz.png",
    "prompt_id": "U-meganobz",
    "size": [
@@ -1183,6 +1282,15 @@
   {
    "file": "units/scouts.png",
    "prompt_id": "U-scouts",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/sentry_guns.png",
+   "prompt_id": "U-sentry_guns",
    "size": [
     256,
     320

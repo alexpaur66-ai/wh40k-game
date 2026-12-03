@@ -873,7 +873,10 @@ func show_events(events: Array) -> void:
 		match e["type"]:
 			"message":
 				Audio.message_cue(String(e["title"]))
-				await dialog(e["title"], e["text"], ["Continue"], 680 if e.get("story", false) else 560)
+				if e.get("story", false):
+					await CampaignUI.show_news(self, e)
+				else:
+					await dialog(e["title"], e["text"], ["Continue"], 560)
 			"battle_report":
 				await _battle_report(e)
 			"level_up":

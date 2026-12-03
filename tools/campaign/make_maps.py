@@ -80,13 +80,18 @@ def travel(rows, start):
 
 
 class Map:
-    def __init__(self, map_id, name, description, w, h, seed, ruins=0.10, hills=0.08):
+    def __init__(self, map_id, name, description, w, h, seed, ruins=0.10, hills=0.08, fill="."):
+        """`fill` is what the map is made of before anything is drawn on it: open ground
+        with ruins and hills scattered over it, or "#" for a map that is carved out of
+        solid structure with room() and road()."""
         assert h % 2 == 0, "height must be even for a fair mirror"
         self.id, self.name, self.description = map_id, name, description
         self.w, self.h = w, h
         self.rng = random.Random(seed)
-        self.grid = [["." for _ in range(w)] for _ in range(h)]
+        self.grid = [[fill for _ in range(w)] for _ in range(h)]
         self.objects = []
+        if fill != ".":
+            return
         for r in range(h):
             for c in range(w):
                 if r * w + c >= (w * h) // 2:
@@ -112,6 +117,13 @@ class Map:
     def cells(self, cells, t):
         for c, r in cells:
             self.put(c, r, t)
+
+    def room(self, c0, r0, c1, r1, rubble=0.0):
+        """Carves a rectangle of floor (and its mirror image). `rubble` is the share of
+        its cells that are strewn with ruins."""
+        for r in range(r0, r1 + 1):
+            for c in range(c0, c1 + 1):
+                self.put(c, r, "r" if self.rng.random() < rubble else ".")
 
     def passable(self, cell):
         return self.grid[cell[1]][cell[0]] not in "#~"
@@ -448,8 +460,81 @@ def cinder_forges():
     return out
 
 
+def sleeping_ancient():
+    """Chapter 5. The under-hive, carved out of solid structure. Each stronghold stands in a
+    hall with three ways out, and every one of them is held: the transit way to the Sanctum,
+    kept by a gallery of sentry guns; the cistern stair up to the hall's own cistern, kept by
+    cultists and renegade Astartes at a sluice gate; and the low road to the other side's cistern, kept by a tribe
+    of Feral Orks. The Sanctum lies in the middle: one vestibule, a door at each end, and in
+    it the stair that the Ancient holds."""
+    m = Map("cindrael_5_sleeping_ancient", "The Sleeping Ancient",
+            "The under-hive of the dead forge. Narrow ways, little to live on, and at the bottom of it the sanctum that a Chapter sealed three hundred years ago.",
+            30, 20, seed=5005, fill="#")
+    town = (4, 16)
+    gallery = (12, 11)                          # the west door of the vestibule; its twin, the east door, is (17, 8)
+    stair = (15, 10)                            # its twin cell (14, 9) stays empty
+    sluice, tribe = (3, 9), (10, 17)            # their twins: (26, 10) and (19, 2)
+    # The hall of the stronghold, and the cistern above it (mirrored: the other side's).
+    m.room(1, 13, 8, 18, rubble=0.12)
+    m.room(1, 1, 8, 5, rubble=0.18)
+    # The vestibule of the Sanctum: eighteen cells, open only at its two doors.
+    for r, c0, c1 in ((8, 13, 16), (9, 12, 16), (10, 13, 17), (11, 13, 16)):
+        for c in range(c0, c1 + 1):
+            m.put(c, r, ".")
+    # The transit way from the hall to the west door of the vestibule.
+    m.road((5, 16), (8, 14), (11, 13), (12, 12))
+    # The cistern stair: north from the hall to the cistern, through the sluice gate.
+    m.road((3, 13), (3, 12), sluice, (3, 6), (3, 5))
+    # The low road: from the cistern east along the top of the map to the other side's hall
+    # (mirrored: from this hall east along the bottom to the other side's cistern).
+    m.road((8, 2), (21, 2))
+    # A dead vault off the transit way, the sump under the cistern, and side chambers.
+    m.cells([(10, 11), (10, 12), (9, 12)], ".")
+    m.cells([(6, 7), (7, 7), (6, 8), (7, 8), (7, 9)], "~")
+    m.cells([(14, 4), (15, 4), (14, 5)], ".")
+    m.cells([(14, 3)], "=")
+    m.add("town", town)
+    m.add("sanctum_stair", stair, mirrored=False,
+          guards=[["sentry_guns", 24], ["lascannon_turrets", 8], ["ancient_at_stair", 1]], loot={"req": 5000, "prom": 5, "relics": 2})
+    m.add("gun_gallery", gallery, guards=[["sentry_guns", 30], ["lascannon_turrets", 6]], loot={"req": 3000, "relics": 1})
+    m.add("sergeants_post", (13, 10), mirrored=False)
+    m.add("hall_of_slabs", m.mirror(13, 10), mirrored=False)
+    m.add("sluice_gate", sluice, guards=[["cultists", 80], ["chaos_marines", 18], ["havocs", 6]], loot={"req": 2500, "prom": 3})
+    m.add("sump_tribe", tribe, guards=[["gretchin", 90], ["boyz", 40], ["nobz", 10]], loot={"req": 2500, "relics": 1})
+    # The hall of the stronghold.
+    m.add("manufactorum", (1, 18))
+    m.add("feral_camp", (7, 17), guards=[["gretchin", 60], ["boyz", 22]], loot={"req": 1500})
+    m.add("turned_den", (1, 13), guards=[["cultists", 60], ["chaos_marines", 11]], loot={"req": 1500, "prom": 2})
+    m.add("cache", (8, 18), loot={"req": 2000})
+    m.add("cache", (6, 13), loot={"prom": 3})
+    m.add("cache", (10, 11), loot={"req": 1500})
+    # The cistern.
+    m.add("refinery", (6, 2))
+    m.add("waystone", (1, 1))
+    m.add("memorial", (8, 5))
+    m.add("feral_camp", (2, 3), guards=[["gretchin", 90], ["boyz", 40], ["nobz", 12]], loot={"prom": 4, "relics": 2})
+    m.add("cache", (5, 5), loot={"req": 2500})
+    # The low road.
+    m.add("cache", (14, 5), loot={"relics": 1})
+    out = m.finish(report=["sanctum_stair", "gun_gallery", "sergeants_post", "hall_of_slabs", "sluice_gate", "sump_tribe"])
+    # Nobody leaves a hall, or enters one, except through its gallery, its sluice gate and its tribe.
+    gates = {tuple(o["pos"]) for o in m.objects if o["type"] in ("gun_gallery", "sluice_gate", "sump_tribe")}
+    towns = [tuple(o["pos"]) for o in m.objects if o["type"] == "town"]
+    for own in towns:
+        seen, todo = {own}, [own]
+        while todo:
+            cur = todo.pop()
+            for n in m.neighbors(*cur):
+                if n not in seen and n not in gates and m.passable(n):
+                    seen.add(n)
+                    todo.append(n)
+        assert tuple(stair) not in seen and not any(t in seen for t in towns if t != own), "%s: a hall leaks" % m.id
+        assert not any(tuple(o["pos"]) in seen for o in m.objects if o["type"] in ("refinery", "sergeants_post", "hall_of_slabs")), "%s: a hall leaks" % m.id
+    return out
+
+
 MAPS = {"cindrael_1_landfall": landfall, "cindrael_2_ash_choirs": ash_choirs, "cindrael_3_sanctorum": sanctorum,
-        "cindrael_4_cinder_forges": cinder_forges}
+        "cindrael_4_cinder_forges": cinder_forges, "cindrael_5_sleeping_ancient": sleeping_ancient}
 
 if __name__ == "__main__":
     for map_id in (sys.argv[1:] or MAPS.keys()):

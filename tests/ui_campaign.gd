@@ -4,7 +4,8 @@ extends RefCounted
 ## chapter with the heroes carried over, leaving and continuing, the second chapter's
 ## dark days, the third chapter's Sanctorum taken and the other player warned, the fourth
 ## chapter's Great Forge taken and the Chained One's attack played when the next turn
-## begins, and the campaign's end.
+## begins, the fifth chapter's long cards told in pages, its stair lost and then taken and
+## the Ancient in the army, and the campaign's end.
 ## Run by tests/ui_smoke.gd as its last part; `t` is that script, which has the helpers.
 
 var t
@@ -31,9 +32,9 @@ func run(smoke) -> void:
 	var real_total: int = Campaign.data["chapters_total"]
 	Campaign.save_path = "user://test_campaign_ui.tres"
 	_remove_save()
-	# Exactly the first four chapters for this run, however many the game has.
+	# Exactly the first five chapters for this run, however many the game has.
 	var chapters: Array = Campaign.data["chapters"]
-	chapters.resize(4)
+	chapters.resize(5)
 	var done = await _play()
 	t._check(done == true, "the campaign part ran to its end")
 	t._check(_errors.count == 0, "no script errors in the campaign part (%d)" % _errors.count)
@@ -91,7 +92,7 @@ func _play() -> bool:
 	t._check(_find_rich(main, "Record of the Librarius") and _find_rich(main, "Heretic Astartes"), "the first player reads their own opening, with the paragraph about this enemy")
 	t._check(not main.map_view.visible, "the map stays hidden while the story card is up")
 	await t._shot_as("campaign_opening")
-	t._check(_press_exact("Continue"), "the opening closes")
+	t._check(await _continue(), "the opening closes")
 	await t._frames(5)
 	t._check(main.map_view.visible and main.modal_count == 0, "then the map opens")
 	t._check(FileAccess.file_exists(Campaign.save_path), "the campaign saved itself when the turn began")
@@ -110,11 +111,11 @@ func _play() -> bool:
 	main._select_hero(varn["id"], true)
 	main._move_selected([gate["pos"]])
 	await t._frames(5)
-	t._check(t._find_label(main, "Pilgrim's Gate") and _press_exact("Continue"), "the shrine is captured")
+	t._check(t._find_label(main, "Pilgrim's Gate") and await _continue(), "the shrine is captured")
 	await t._frames(5)
 	t._check(_find_rich(main, "HERE THE ROAD BEGINS"), "the shrine's inscription is shown")
 	await t._shot_as("campaign_site")
-	_press_exact("Continue")
+	await _continue()
 	await t._until(func(): return not main.busy, 120)
 	t._check(t._find_label(main, "You hold 1 of 3."), "the side panel counts the shrine")
 	t._check(t._press("Chronicle"), "the chronicle opens")
@@ -134,7 +135,7 @@ func _play() -> bool:
 	await t._frames(5)
 	t._check(_find_rich(main, "I promised my lord") and not _find_rich(main, "Record of the Librarius"), "the second player reads their own opening, not the first player's")
 	await t._shot_as("campaign_opening_2")
-	_press_exact("Continue")
+	await _continue()
 	await t._frames(5)
 	main._end_turn()
 	await t._frames(5)
@@ -142,7 +143,7 @@ func _play() -> bool:
 	await t._frames(5)
 	t._check(t._find_label(main, "Hold the pilgrim road") and _find_rich(main, "Legend gained: The Ash-walker's Itinerary"), "holding the road through the enemy's turn wins the Legend")
 	await t._shot_as("campaign_objective")
-	_press_exact("Continue")
+	await _continue()
 	await t._frames(5)
 	t._check(c["objective"]["done"] and t._find_label(main, "The Ash-walker's Itinerary"), "the side panel shows the Legend")
 	t._check(HeroStats.compute(varn)["move"] == int(GameData.world["hero_move"]) + 2, "and the hero has its effect")
@@ -155,7 +156,7 @@ func _play() -> bool:
 	t._check(t._find_label(main, "Chapter One: Landfall") and _find_rich(main, "has taken the enemy's last stronghold"), "the chapter's result is shown")
 	t._check(_find_rich(main, "Next: Chapter Two"), "and names the next chapter")
 	await t._shot_as("campaign_chapter_won")
-	_press_exact("Continue")
+	await _continue()
 	await t._until(func(): return t._has_button("Begin the chapter"), 120)
 	t._check(main.gs != null and main.gs != gs and int(main.gs.data["campaign"]["chapter"]) == 1, "the next chapter is a new game")
 	gs = main.gs
@@ -167,7 +168,7 @@ func _play() -> bool:
 	t._check(gs.player(0)["faction"] == "chaos" and _find_rich(main, "Blue"), "the other player moves first in the second chapter")
 	t._press("Begin turn")
 	await t._frames(5)
-	while _press_exact("Continue"):
+	while await _continue():
 		await t._frames(5)
 	t._check(main.map_view.visible and main.modal_count == 0, "the second chapter is being played")
 	varn = gs.hero_by_id(int(c["hero_ids"][Campaign.seat_of(c, 0)]))
@@ -190,7 +191,7 @@ func _play() -> bool:
 	t._press("Begin turn")
 	await t._frames(5)
 	t._check(t._find_label(main, Campaign.heading_of(1)), "the cards of the saved turn are shown again")
-	while _press_exact("Continue"):
+	while await _continue():
 		await t._frames(5)
 	t._check(main.map_view.visible and main.modal_count == 0, "and the game carries on")
 
@@ -201,13 +202,13 @@ func _play() -> bool:
 	await t._shot_as("campaign_chapter_two_map")
 	for _i in 3:
 		await _next_turn()
-		while _press_exact("Continue"):
+		while await _continue():
 			await t._frames(5)
 	t._check(int(gs.data["day"]) == 2 and gs.current_index() == 1 and t._find_label(main, "The Vigil comes tomorrow."), "the day before, the side panel says so")
 	await _next_turn()
 	t._check(int(gs.data["day"]) == 3 and _find_rich(main, "The noon went black"), "on the third day the Vigil is told, in the player's own voice")
 	await t._shot_as("campaign_vigil_card")
-	_press_exact("Continue")
+	await _continue()
 	await t._frames(5)
 	var vorkan: Dictionary = gs.hero_by_id(int(c["hero_ids"][0]))
 	t._check(t._find_label(main, "The Vigil is today: heroes move 6 less and see 2 less.") and vorkan["move_left"] == int(GameData.world["hero_move"]) - 6, "the side panel says what the Vigil does, and the hero is slowed")
@@ -215,18 +216,18 @@ func _play() -> bool:
 	await t._shot_as("campaign_vigil")
 	await _next_turn()
 	t._check(_find_rich(main, "Noon: full dark") and not _find_rich(main, "The noon went black"), "the other player reads their own Vigil")
-	_press_exact("Continue")
+	await _continue()
 	await t._frames(5)
 	t._check(main.map_view.modulate == CampaignUI.DARK_TINT, "the Vigil lies on both turns of the day")
 	await _next_turn()
-	while _press_exact("Continue"):
+	while await _continue():
 		await t._frames(5)
 	t._check(int(gs.data["day"]) == 4 and main.map_view.modulate == Color.WHITE and t._find_label(main, "The Vigil comes in 2 days."), "the next day is light again")
 
 	# --- The third chapter: a place to take and to hold ---
 	await _take_last_stronghold(gs, 0)
 	t._check(_find_rich(main, "Next: Chapter Three"), "the second chapter's result names the third")
-	_press_exact("Continue")
+	await _continue()
 	await t._until(func(): return t._has_button("Begin the chapter"), 120)
 	gs = main.gs
 	c = gs.data["campaign"]
@@ -237,7 +238,7 @@ func _play() -> bool:
 	t._check(gs.player(0)["faction"] == "space_marines", "the first player moves first again in the third chapter")
 	t._press("Begin turn")
 	await t._frames(5)
-	while _press_exact("Continue"):
+	while await _continue():
 		await t._frames(5)
 	t._check(t._find_label(main, "Hold the Sanctorum. You do not hold it. Turns held: 0 of 3."), "the side panel shows the objective and the turns held")
 	t._check(_on_screen("Chronicle") and _on_screen("Sanctorum"), "and fits the window, long chapter title and all")
@@ -248,11 +249,11 @@ func _play() -> bool:
 	main._select_hero(varn["id"], true)
 	main._move_selected([shrine["pos"]])
 	await t._frames(5)
-	t._check(t._find_label(main, "Sanctorum") and _press_exact("Continue"), "the Sanctorum is captured")
+	t._check(t._find_label(main, "Sanctorum") and await _continue(), "the Sanctorum is captured")
 	await t._frames(5)
 	t._check(_find_rich(main, "to be given to the Captain who comes"), "what the player finds there is told in their own voice")
 	await t._shot_as("campaign_sanctorum_taken")
-	_press_exact("Continue")
+	await _continue()
 	await t._until(func(): return not main.busy, 120)
 	t._check(t._find_label(main, "Hold the Sanctorum. You hold it. Turns held: 0 of 3."), "the side panel says who holds it")
 	t._check(t._press("Sanctorum"), "its button shows the Sanctorum on the map")
@@ -260,11 +261,11 @@ func _play() -> bool:
 	await t._shot_as("campaign_sanctorum_held")
 	await _next_turn()
 	t._check(_find_rich(main, "I have nobody left to tell") or _find_rich(main, "Tonight I told my lord"), "the other player reads their own opening first")
-	_press_exact("Continue")
+	await _continue()
 	await t._frames(5)
 	t._check(t._find_label(main, "They are inside") and _find_rich(main, "Red completes the story objective in 3 turns, unless you take it back."), "then they are told that the Sanctorum is taken, and how long they have")
 	await t._shot_as("campaign_enemy_inside")
-	_press_exact("Continue")
+	await _continue()
 	await t._frames(5)
 	t._check(t._find_label(main, "Hold the Sanctorum. You do not hold it. Turns held: 0 of 3. Red holds it and completes the objective in 3 turns."), "and their side panel keeps the clock")
 	await t._shot_as("campaign_sanctorum_clock")
@@ -272,7 +273,7 @@ func _play() -> bool:
 	# --- The fourth chapter: the Great Forge, and what is chained in it ---
 	await _take_last_stronghold(gs, 0)
 	t._check(_find_rich(main, "Next: Chapter Four"), "the third chapter's result names the fourth")
-	_press_exact("Continue")
+	await _continue()
 	await t._until(func(): return t._has_button("Begin the chapter"), 120)
 	gs = main.gs
 	c = gs.data["campaign"]
@@ -283,7 +284,7 @@ func _play() -> bool:
 	t._check(gs.player(0)["faction"] == "chaos", "the other player moves first in the fourth chapter")
 	t._press("Begin turn")
 	await t._frames(5)
-	while _press_exact("Continue"):
+	while await _continue():
 		await t._frames(5)
 	vorkan = gs.hero_by_id(int(c["hero_ids"][0]))
 	t._check(t._find_label(main, "Light the Great Forge. You do not hold it.") and t._find_label(main, "The Chained One waits in the Great Forge. For %s, your officers call the fight: " % vorkan["name"]),
@@ -300,27 +301,27 @@ func _play() -> bool:
 	main._select_hero(vorkan["id"], true)
 	main._move_selected([forge["pos"]])
 	await t._frames(5)
-	t._check(_find_rich(main, "raises your banner over the Great Forge") and _press_exact("Continue"), "the Great Forge is captured")
+	t._check(_find_rich(main, "raises your banner over the Great Forge") and await _continue(), "the Great Forge is captured")
 	await t._frames(5)
 	t._check(_find_rich(main, "three words long"), "what the player finds there is told in their own voice")
 	await t._shot_as("campaign_forge_taken")
-	_press_exact("Continue")
+	await _continue()
 	await t._frames(5)
 	t._check(t._find_label(main, "The Chained One") and _find_rich(main, "The Chained One wakes. When your next turn begins it attacks %s at the Great Forge." % vorkan["name"]), "then the player is told that the Chained One wakes and whom it attacks")
 	await t._shot_as("campaign_chained_one_wakes")
-	_press_exact("Continue")
+	await _continue()
 	await t._until(func(): return not main.busy, 120)
 	t._check(t._find_label(main, "Light the Great Forge. You hold it.") and t._find_label(main, "The Chained One attacks %s when your next turn begins. Your officers call the fight: " % vorkan["name"]),
 		"the side panel says who holds the Forge, and rates the fight that is coming")
 	await t._shot_as("campaign_forge_held")
 	await _next_turn()
 	t._check(_find_rich(main, "Record of the Librarius") and not _find_rich(main, "three words long"), "the other player reads their own opening first")
-	_press_exact("Continue")
+	await _continue()
 	await t._frames(5)
 	t._check(t._find_label(main, "It wakes") and _find_rich(main, "The Chained One attacks Blue when their next turn begins. If they beat it, they complete the story objective, unless you take the place from them first."),
 		"then they are told that the Forge is taken, and what happens next")
 	await t._shot_as("campaign_it_wakes")
-	_press_exact("Continue")
+	await _continue()
 	await t._frames(5)
 	t._check(t._find_label(main, "Light the Great Forge. You do not hold it. Blue holds it.") and t._find_label(main, "The Chained One attacks Blue at the Great Forge when their next turn begins. If they beat it, they complete the story objective."),
 		"and their side panel keeps it in view")
@@ -343,9 +344,9 @@ func _play() -> bool:
 	t._check(not Campaign.warden_alive(c) and c["objective"]["done"], "the Chained One is destroyed, and with it the objective is done")
 	t._check(t._find_label(main, "Light the Great Forge") and _find_rich(main, "It came at the dead hour") and _find_rich(main, "Legend gained: The Tithe of Cinders"), "then the player's narrator tells it, and the Legend is theirs")
 	await t._shot_as("campaign_forge_lit")
-	_press_exact("Continue")
+	await _continue()
 	await t._frames(5)
-	while _press_exact("Continue"):  # news, only if the Chaos Lord fell in the fight his army won
+	while await _continue():  # news, only if the Chaos Lord fell in the fight his army won
 		await t._frames(5)
 	t._check(main.map_view.visible and main.modal_count == 0 and t._find_label(main, "Light the Great Forge. Completed by Blue.") and t._find_label(main, "The Tithe of Cinders") and not t._find_label(main, "The Chained One"),
 		"the map opens: the side panel shows the objective done and the Legend, and the Chained One no more")
@@ -354,15 +355,151 @@ func _play() -> bool:
 	await _next_turn()
 	t._check(_find_rich(main, "destroyed what was chained in it"), "the other player is told that the Forge is lit, in their own voice")
 	await t._shot_as("campaign_forge_lost")
-	while _press_exact("Continue"):
+	while await _continue():
 		await t._frames(5)
 	t._check(main.modal_count == 0 and t._find_label(main, "Light the Great Forge. Completed by Blue."), "and their side panel says who did it")
 
+	# --- The fifth chapter: the stair of the Sanctum, and a story too long for one card ---
+	await _take_last_stronghold(gs, 0)
+	t._check(_find_rich(main, "Next: Chapter Five"), "the fourth chapter's result names the fifth")
+	await _continue()
+	await t._until(func(): return t._has_button("Begin the chapter"), 120)
+	gs = main.gs
+	c = gs.data["campaign"]
+	t._check(int(c["chapter"]) == 4 and _find_rich(main, "Story objective: Take the stair") and _find_rich(main, "The Ancient") and not _find_rich(main, "Special rule"), "the fifth chapter's card states its objective and its Legend, and no special rule")
+	t._check(_on_screen("Begin the chapter"), "and fits the window")
+	await t._shot_as("campaign_chapter_five")
+	t._press("Begin the chapter")
+	await t._frames(5)
+	t._check(gs.player(0)["faction"] == "space_marines", "the first player moves first again in the fifth chapter")
+	t._press("Begin turn")
+	await t._frames(5)
+	# The opening is taller than the window: it is told in two pages of one size.
+	t._check(t._find_label(main, "Page 1 of 2") and t._has_button("Read on") and not _has_exact("Continue") and not _has_exact("Back"), "a long opening is told in pages: the first offers only to read on")
+	t._check(_find_rich(main, "Record of the Librarius") and not _find_rich(main, "The traitors entered the under-hive"), "the first page begins the record, and the end of it is not there yet")
+	t._check(_on_screen("Read on") and _dialog_fits(), "the page and its button fit the window")
+	var page_size := _dialog_size()
+	await t._shot_as("campaign_page_one")
+	_press_exact("Read on")
+	await t._frames(5)
+	t._check(t._find_label(main, "Page 2 of 2") and _has_exact("Continue") and _has_exact("Back") and not t._has_button("Read on"), "the last page offers to continue, or to go back")
+	t._check(_find_rich(main, "The traitors entered the under-hive") and not _find_rich(main, "Record of the Librarius"), "and holds the rest of the record")
+	t._check(_dialog_fits() and _dialog_size() == page_size, "both pages stand in a dialog of one size (%s, %s)" % [page_size, _dialog_size()])
+	await t._shot_as("campaign_page_two")
+	_press_exact("Back")
+	await t._frames(5)
+	t._check(t._find_label(main, "Page 1 of 2") and _find_rich(main, "Record of the Librarius") and not main.map_view.visible, "Back shows the first page again")
+	t._check(await _continue(), "reading on to the end closes the card")
+	await t._frames(5)
+	t._check(main.map_view.visible and main.modal_count == 0, "then the map opens")
+	t._check(t._find_label(main, "Take the stair. Not yet beaten.") and _on_screen("Chronicle") and _on_screen("Sanctum Stair"), "the side panel shows the objective, and fits the window")
+	await t._shot_as("campaign_chapter_five_map")
+	t._check(t._press("Sanctum Stair"), "its button shows the stair on the map")
+	await t._frames(20)
+	await t._shot_as("campaign_sanctum_stair")
+	t._check(t._press("Chronicle"), "the chronicle opens")
+	await t._frames(5)
+	t._check(_find_rich(main, "Record of the Librarius") and _find_rich(main, "The traitors entered the under-hive"), "the chronicle keeps a paged card whole")
+	t._press("Close")
+	await t._frames(3)
+
+	# The Captain goes against the stair with his escort, and is thrown back.
+	varn = gs.hero_by_id(int(c["hero_ids"][0]))
+	varn["level"] = 18
+	varn["xp"] = HeroStats.xp_for_level(19) - 1
+	var stair: Dictionary = gs.data["objects"].filter(func(o): return o["type"] == "sanctum_stair")[0]
+	var guard: String = str(stair["guards"])
+	_stand_next_to(gs, varn, stair["pos"])
+	main._select_hero(varn["id"], true)
+	main._move_selected([stair["pos"]])
+	await t._frames(5)
+	t._check(t._find_label(main, "Assault the lair?") and t._has_button("Attack!"), "the assault on the stair is previewed")
+	await t._shot_as("campaign_stair_preview")
+	t._press("Attack!")
+	await t._until(func(): return t._find_label(main, "Round"), 300)
+	await t._frames(20)
+	await t._shot_as("campaign_stair_battle")
+	await t._until(func(): return t._has_button("Continue  [Space]"), 6000)
+	await t._frames(10)
+	t._press("Continue  [Space]")
+	await t._frames(8)
+	t._check(t._find_label(main, "Defeat") and await _continue(), "the assault fails")
+	await t._frames(5)
+	t._check(t._find_label(main, "Hero slain") and await _continue(), "and the Captain falls")
+	await t._frames(5)
+	t._check(t._find_label(main, "The Stair of the Sanctum") and _find_rich(main, "No brother fired on the sarcophagus") and _find_rich(main, "The guard of the Sanctum Stair is whole again."), "his narrator tells the defeat, and what it means")
+	await t._shot_as("campaign_thrown_back")
+	await _continue()
+	await t._until(func(): return not main.busy, 120)
+	t._check(not varn["alive"] and str(stair["guards"]) == guard and main.modal_count == 0, "the stair's guard is whole again")
+
+	# He comes back with an army that can take it. The Ancient joins him.
+	varn["alive"] = true
+	varn["army"] = [{"unit": "tactical_marines", "count": 900}, {"unit": "terminators", "count": 500}, {"unit": "dreadnought", "count": 90}]
+	_stand_next_to(gs, varn, stair["pos"])
+	main._select_hero(varn["id"], true)
+	main._move_selected([stair["pos"]])
+	await t._frames(5)
+	t._press("Attack!")
+	await t._until(func(): return t._has_button("Continue  [Space]"), 6000)
+	await t._frames(10)
+	t._press("Continue  [Space]")
+	await t._frames(8)
+	t._check(t._find_label(main, "Victory!"), "the stair is taken")
+	# The report and the spoils (and the news of his fall, if the Ancient's fire found him), then the story.
+	for _i in 6:
+		if t._find_label(main, "Page 1 of 2"):
+			break
+		_press_exact("Continue")
+		await t._frames(5)
+	t._check(c["objective"]["done"] and c["objective"]["by"] == 0 and stair["cleared"], "taking the stair completes the objective")
+	t._check(t._find_label(main, "Take the stair") and t._find_label(main, "Page 1 of 2") and _find_rich(main, "The stair of the Sanctum is carried"), "the victory is told in pages, over the map")
+	t._check(_on_screen("Read on") and _dialog_fits() and main.map_view.visible, "and the page fits the window")
+	await t._shot_as("campaign_stair_taken")
+	_press_exact("Read on")
+	await t._frames(5)
+	t._check(t._find_label(main, "Page 2 of 2") and _find_rich(main, "Legend gained: Brother Ancient Thaddeon.") and _dialog_fits(), "the Legend stands under the last page")
+	var fell: bool = not varn["alive"]
+	t._check(_find_rich(main, "waits in the garrison of the Fortress Monastery: there is no hero to lead it." if fell else "Brother Ancient Thaddeon has joined the army of Captain Cassius Varn."), "with where the Ancient now stands (the Captain %s)" % ("fell" if fell else "stood"))
+	await t._shot_as("campaign_stair_taken_2")
+	await _continue()
+	await t._until(func(): return not main.busy, 120)
+	var keeper: Array = gs.towns_of(0)[0]["garrison"] if fell else varn["army"]
+	t._check(keeper.any(func(st): return st["unit"] == "ancient" and int(st["count"]) == 1), "and he is there")
+	t._check(main.modal_count == 0 and t._find_label(main, "Take the stair. Completed by Red.") and t._find_label(main, "Brother Ancient Thaddeon"), "the side panel shows the objective done and the Legend")
+	await t._shot_as("campaign_ancient_joined")
+	await _next_turn()
+	t._check(_find_rich(main, "From the grimoire of Ahzrael") and not _find_rich(main, "Record of the Librarius"), "the other player reads their own opening first")
+	await t._shot_as("campaign_chapter_five_opening_2")
+	await _continue()
+	await t._frames(5)
+	t._check(t._find_label(main, "Take the stair") and (_find_rich(main, "have taken the stair of the sanctum") or t._has_button("Read on")), "then they are told that the stair is taken, in their own voice")
+	await t._shot_as("campaign_stair_lost")
+	while await _continue():
+		await t._frames(5)
+	t._check(main.modal_count == 0 and t._find_label(main, "Take the stair. Completed by Red."), "and their side panel says who did it")
+	# Day 3: both sides hear the Ancient's challenge, each in their own telling.
+	for _i in 2:
+		await _next_turn()
+		while await _continue():
+			await t._frames(5)
+	await _next_turn()
+	t._check(int(gs.data["day"]) == 3 and gs.current_index() == 0 and t._find_label(main, "The challenge") and _find_rich(main, "The stair is held. Who comes?"), "on the third day the challenge is told")
+	t._check(_find_rich(main, "Word accepted. Present the key.") and _dialog_fits(), "with what the other side answered, on one card that fits the window")
+	await t._shot_as("campaign_challenge")
+	while await _continue():
+		await t._frames(5)
+	await _next_turn()
+	t._check(t._find_label(main, "The challenge") and _find_rich(main, "Now he knows who is at his door.") and not _find_rich(main, "Record of the Librarius"), "the other player reads their own telling of it")
+	await t._shot_as("campaign_challenge_2")
+	while await _continue():
+		await t._frames(5)
+
 	# --- The last chapter this build has: to be continued ---
 	await _take_last_stronghold(gs, 0)
-	_press_exact("Continue")
+	await _continue()
 	await t._frames(8)
-	t._check(t._find_label(main, "To be continued") and _find_rich(main, "Chapter 5: The Sleeping Ancient"), "after the last chapter in the build, the campaign waits for the next one")
+	t._check(t._find_label(main, "To be continued") and _find_rich(main, "Chapter 6: The Black Hour"), "after the last chapter in the build, the campaign waits for the next one")
 	await t._shot_as("campaign_to_be_continued")
 	t._press("Main menu")
 	await t._frames(5)
@@ -378,14 +515,14 @@ func _play() -> bool:
 	t._check(main.modal_count == 0 and main.overlay.get_child_count() == title_layers, "the title screen is not stacked twice")
 
 	# --- The same save, in a game whose last chapter this was: the campaign ends ---
-	Campaign.data["chapters_total"] = 4
+	Campaign.data["chapters_total"] = 5
 	t._press("The campaign")
 	await t._frames(5)
 	t._press("Continue the campaign")
 	await t._frames(8)
-	while _press_exact("Continue"):  # the two endings, once they are written
+	while await _continue():  # the two endings, once they are written
 		await t._frames(5)
-	t._check(t._find_label(main, "The Crusade of Embers is over") and _find_rich(main, "4 chapters won"), "after the last chapter the campaign is over, with its summary")
+	t._check(t._find_label(main, "The Crusade of Embers is over") and _find_rich(main, "5 chapters won"), "after the last chapter the campaign is over, with its summary")
 	await t._shot_as("campaign_over")
 	t._press("Main menu")
 	await t._frames(5)
@@ -425,7 +562,7 @@ func _take_last_stronghold(gs: GameState, cp: int) -> void:
 		await t._frames(5)
 		t._press("Begin turn")
 		await t._frames(5)
-		while _press_exact("Continue"):
+		while await _continue():
 			await t._frames(5)
 	var hero: Dictionary = gs.hero_by_id(int(c["hero_ids"][seat]))
 	var town: Dictionary = gs.towns_of(1 - seat)[0]
@@ -437,9 +574,9 @@ func _take_last_stronghold(gs: GameState, cp: int) -> void:
 	main._select_hero(hero["id"], true)
 	main._move_selected([town["pos"]])
 	await t._frames(5)
-	t._check(_press_exact("Continue"), "the stronghold is taken")
+	t._check(await _continue(), "the stronghold is taken")
 	await t._frames(5)
-	t._check(_press_exact("Continue"), "the other player is eliminated")
+	t._check(await _continue(), "the other player is eliminated")
 	await t._frames(8)
 
 
@@ -451,6 +588,46 @@ func _on_screen(text: String) -> bool:
 		if b.text == text and b.is_visible_in_tree():
 			return main.get_viewport().get_visible_rect().encloses(b.get_global_rect())
 	return false
+
+
+## Closes the story card or message that is up. A long one is read through its pages first.
+func _continue() -> bool:
+	while _press_exact("Read on"):
+		await t._frames(3)
+	return _press_exact("Continue")
+
+
+## True if a button with exactly this text is up.
+func _has_exact(text: String) -> bool:
+	var all: Array = []
+	t._buttons(t.root, all)
+	return all.any(func(b): return b.text == text and b.is_visible_in_tree())
+
+
+## The panel of the newest dialog.
+func _dialog_panel() -> Control:
+	var found: Array = []
+	_panels(main.overlay.get_child(main.overlay.get_child_count() - 1), found)
+	return found[0] if not found.is_empty() else null
+
+
+func _panels(node: Node, out: Array) -> void:
+	if node is PanelContainer:
+		out.append(node)
+		return
+	for ch in node.get_children():
+		_panels(ch, out)
+
+
+func _dialog_size() -> Vector2:
+	var panel := _dialog_panel()
+	return panel.size if panel != null else Vector2.ZERO
+
+
+## True if the newest dialog lies wholly inside the window.
+func _dialog_fits() -> bool:
+	var panel := _dialog_panel()
+	return panel != null and main.get_viewport().get_visible_rect().encloses(panel.get_global_rect())
 
 
 ## Presses the button with exactly this text ("Continue" alone, not "Continue saved game").

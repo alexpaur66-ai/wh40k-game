@@ -434,6 +434,8 @@ def walker(cv, cx, base, H, rng, style="dread"):
         return penitent_engine(cv, cx, base, H, rng)
     if style == "chained":
         return chained_one(cv, cx, base, H, rng)
+    if style in ("ancient", "ancient_worn", "tin_boss", "unsleeping"):
+        return ancient(cv, cx, base, H, rng, style)
     u = H / 100.0
 
     def P(x, y):
@@ -766,3 +768,204 @@ def chained_one(cv, cx, base, H, rng):
         c = P(-34 + k * 9, -40)
         cv.poly([c, (c[0] + 3 * u, c[1]), (c[0] + 2 * u + rng.uniform(-1, 1) * u, c[1] + 11 * u), (c[0] - 1 * u, c[1] + 9 * u)], P_PARCH)
 
+
+
+def turret(cv, cx, base, H, rng, style="sentry"):
+    """A gun that needs no crew, pointing right. "sentry" is a twin heavy gun on a tripod
+    with its ammunition drum and one eye; "lascannon" is a single long ribbed barrel on a
+    pedestal, fed by a cable from the floor. H is the height of a man standing beside it."""
+    u = H / 100.0
+
+    def P(x, y):
+        return _pt(cx, base, u, x, y)
+
+    def seal(x, y, n=13):
+        c = P(x, y)
+        cv.poly([c, (c[0] + 3 * u, c[1]), (c[0] + 2 * u, c[1] + n * u), (c[0] - 1 * u, c[1] + (n - 1) * u)], P_PARCH)
+
+    if style == "lascannon":
+        # a pedestal bolted to the floor
+        cv.poly([P(-28, 0), P(28, 0), P(31, 5), P(-31, 5)], P_DARK)
+        cv.poly([P(-21, 0), P(21, 0), P(11, -36), P(-11, -36)], P_ARMOUR)
+        cv.detail([P(-17, -13), P(17, -13)])
+        cv.detail([P(-14, -25), P(14, -25)])
+        for sx in (-1, 1):
+            cv.ellipse([*P(sx * 15 - 2, -7), *P(sx * 15 + 2, -3)], P_TRIM, outline=False)
+        # the yoke, the gun's body and its trunnion
+        cv.poly([P(-15, -36), P(15, -36), P(17, -52), P(-17, -52)], P_METAL)
+        cv.poly([P(-30, -86), P(14, -88), P(18, -58), P(-30, -52)], P_ARMOUR)
+        cv.detail([P(-28, -70), P(16, -72)])
+        cv.ellipse([*P(-10, -64), *P(6, -48)], P_DARK)
+        cv.ellipse([*P(-5, -59), *P(1, -53)], P_TRIM, outline=False)
+        # the capacitor pack behind it, cells lit
+        cv.poly([P(-47, -84), P(-30, -84), P(-30, -55), P(-47, -57)], P_DARK)
+        for k in range(3):
+            cv.glow_dot(P(-39, -78 + k * 8), 2.3 * u)
+        # the barrel: long and ribbed, a flared muzzle with a lens in it
+        cv.poly([P(14, -80), P(76, -76), P(76, -67), P(16, -65)], P_METAL)
+        for k in range(8):
+            x = 22 + k * 6.5
+            cv.detail([P(x, -80 + (x - 14) * 0.065), P(x, -65 - (x - 16) * 0.033)])
+        cv.poly([P(74, -81), P(84, -82), P(84, -62), P(74, -63)], P_DARK)
+        cv.glow_dot(P(85, -72), 3.4 * u)
+        # its eye
+        cv.poly([P(-12, -96), P(4, -97), P(6, -87), P(-12, -86)], P_DARK)
+        cv.glow_dot(P(4, -92), 2.0 * u)
+        # the cable from the pack to the floor
+        cv.line([P(-44, -60), P(-55, -40), P(-50, -16), P(-62, 2)], P_DARK, 3.4 * u, outline=False)
+        seal(4, -58)
+        return
+    # a tripod: two legs seen from the side and one coming forward
+    hub = P(0, -38)
+    for fx, fy, w in ((-32, 0, 6.5), (30, 0, 6.5), (6, 4, 7.5)):
+        foot = P(fx, fy)
+        _limb(cv, hub, foot, w * u, P_METAL)
+        cv.poly([(foot[0] - 7 * u, foot[1] - 2 * u), (foot[0] + 7 * u, foot[1] - 2 * u), (foot[0] + 8 * u, foot[1] + 3 * u), (foot[0] - 8 * u, foot[1] + 3 * u)], P_DARK)
+    cv.poly([P(-8, -36), P(8, -36), P(7, -54), P(-7, -54)], P_DARK)
+    # the cradle and the receiver
+    cv.poly([P(-26, -84), P(12, -86), P(16, -56), P(-24, -52)], P_ARMOUR)
+    cv.detail([P(-24, -68), P(14, -70)])
+    # the ammunition drum and its feed
+    drum = P(-31, -62)
+    cv.ellipse([drum[0] - 15 * u, drum[1] - 15 * u, drum[0] + 15 * u, drum[1] + 15 * u], P_TRIM)
+    cv.ellipse([drum[0] - 6 * u, drum[1] - 6 * u, drum[0] + 6 * u, drum[1] + 6 * u], P_DARK)
+    for k in range(6):
+        a = k * math.pi / 3 + 0.3
+        cv.detail([(drum[0] + math.cos(a) * 7 * u, drum[1] + math.sin(a) * 7 * u), (drum[0] + math.cos(a) * 14 * u, drum[1] + math.sin(a) * 14 * u)])
+    # twin barrels in perforated jackets, behind a shield
+    for y in (-78, -63):
+        cv.poly([P(20, y - 3.5), P(62, y - 2.6), P(62, y + 3.6), P(20, y + 3.5)], P_METAL)
+        for k in range(6):
+            cv.ellipse([*P(27 + k * 6 - 1.3, y - 1.3), *P(27 + k * 6 + 1.3, y + 1.7)], P_DARK, outline=False)
+        cv.poly([P(62, y - 5.2), P(70, y - 5.2), P(70, y + 5.6), P(62, y + 5.6)], P_DARK)
+    cv.poly([P(9, -95), P(21, -95), P(25, -48), P(11, -48)], P_ARMOUR)
+    cv.poly([P(12, -91), P(19, -91), P(19.4, -87), P(12.3, -87)], P_TRIM, outline=False)
+    # its eye
+    cv.poly([P(-15, -98), P(3, -100), P(5, -86), P(-15, -85)], P_DARK)
+    cv.glow_dot(P(2, -93), 2.5 * u)
+    seal(-6, -54)
+
+
+def ancient(cv, cx, base, H, rng, style="ancient"):
+    """Brother Ancient Thaddeon: a Dreadnought of an old pattern, square in the hull and
+    heavy in the brow, with one eye, a long lascannon on one arm, a fist on the other and
+    the company's standard on his back. "ancient" is as he stands at the stair and
+    "ancient_worn" as he marches after it was taken; "tin_boss" is as the Orks keep him,
+    with plates, teeth and a glyph pole bolted on; "unsleeping" is in four chains."""
+    u = H / 100.0
+
+    def P(x, y):
+        return _pt(cx, base, u, x, y)
+
+    def seal(x, y, n=13):
+        c = P(x, y)
+        cv.poly([c, (c[0] + 3.4 * u, c[1]), (c[0] + 2.4 * u + rng.uniform(-1, 1) * u, c[1] + n * u), (c[0] - 1 * u, c[1] + (n - 1.5) * u)], P_PARCH)
+
+    orky, chained, worn = style == "tin_boss", style == "unsleeping", style != "ancient"
+    # what stands on his back is drawn first, behind the hull
+    if orky:
+        cv.line([P(-8, -104), P(-6, -170)], P_METAL, 5.0 * u)
+        cv.poly([P(-30, -176), P(18, -181), P(21, -146), P(8, -153), P(-5, -142), P(-17, -152), P(-30, -141)], P_TRIM)
+        for x in (-14, 4):
+            cv.ellipse([*P(x - 5, -171), *P(x + 5, -160)], P_DARK, outline=False)
+        for sx in (-1, 1):
+            cv.poly([P(-6 + sx * 20, -176), P(-6 + sx * 36, -196), P(-6 + sx * 14, -180)], P_PARCH)
+    elif not chained:
+        cv.line([P(-8, -104), P(-8, -178)], P_METAL, 4.4 * u)
+        cv.poly([P(-36, -174), P(20, -174), P(20, -168), P(-36, -168)], P_TRIM)
+        if worn:
+            hem = [P(17, -138), P(11, -124), P(4, -136), P(-4, -118), P(-12, -134), P(-21, -126), P(-33, -142)]
+        else:
+            hem = [P(17, -128), P(4, -119), P(-8, -130), P(-20, -119), P(-33, -128)]
+        cv.poly([P(-33, -168), P(17, -168)] + hem, P_CLOTH)
+        cv.ellipse([*P(-18, -163), *P(2, -143)], P_TRIM)
+        cv.ellipse([*P(-13, -158), *P(-3, -148)], P_DARK, outline=False)
+        cv.poly([P(-29, -140), P(13, -140), P(13, -134.5), P(-29, -134.5)], P_PARCH, outline=False)
+    # the exhausts
+    for x in (-30, 28):
+        top = -142 if orky else -130
+        cv.poly([P(x - 5.5, -104), P(x + 5.5, -104), P(x + 5, top), P(x - 5, top)], P_DARK)
+        cv.poly([P(x - 7, top), P(x + 7, top), P(x + 7, top - 5), P(x - 7, top - 5)], P_METAL)
+        if orky:
+            cv.poly([P(x - 7, top - 5), P(x + 7, top - 5), P(x + 5, top - 12), P(x, top - 7), P(x - 5, top - 12)], P_METAL)
+    # legs: short, thick and set wide, in greaves like bastions
+    for sx in (-1, 1):
+        _limb(cv, P(sx * 17, -40), P(sx * 26, -25), 20 * u, P_METAL)
+        cv.poly([P(sx * 26 - 12, -30), P(sx * 26 + 12, -30), P(sx * 24 + 16, -6), P(sx * 24 - 16, -6)], P_ARMOUR)
+        cv.detail([P(sx * 25 - 13, -18), P(sx * 25 + 13, -18)])
+        cv.ellipse([*P(sx * 26 - 8, -37), *P(sx * 26 + 8, -23)], P_TRIM)
+        cv.poly([P(sx * 24 - 20, -8), P(sx * 24 + 20, -8), P(sx * 24 + 23, 2), P(sx * 24 - 23, 2)], P_DARK)
+    cv.poly([P(-21, -50), P(21, -50), P(15, -32), P(-15, -32)], P_METAL)
+    # the hull and its brow
+    cv.poly([P(-38, -104), P(36, -104), P(41, -92), P(41, -52), P(30, -40), P(-30, -40), P(-41, -52), P(-41, -92)], P_ARMOUR)
+    cv.detail([P(-41, -73), P(-21, -73)])
+    cv.detail([P(21, -73), P(41, -73)])
+    for x, y in ((-36, -98), (34, -98), (-37, -56), (37, -56), (-36, -80), (36, -80), (-24, -45), (24, -45)):
+        cv.ellipse([*P(x - 1.6, y - 1.6), *P(x + 1.6, y + 1.6)], P_TRIM, outline=False)
+    for sx in (-1, 1):
+        for k in range(3):
+            cv.detail([P(sx * 28 - 6, -66 + k * 5), P(sx * 28 + 6, -66 + k * 5)])
+    cv.poly([P(-41, -115), P(39, -115), P(45, -101), P(-45, -101)], P_ARMOUR)
+    cv.detail([P(-41, -108), P(41, -108)])
+    # the sarcophagus: one eye, and the name cut under it
+    cv.poly([P(-17, -100), P(17, -100), P(20, -64), P(0, -47), P(-20, -64)], P_TRIM)
+    cv.poly([P(-12.5, -96), P(12.5, -96), P(15, -66), P(0, -54), P(-15, -66)], P_DARK)
+    cv.ellipse([*P(-6, -94), *P(6, -83)], P_METAL)
+    cv.glow_dot(P(0, -88.5), 3.0 * u)
+    cv.poly([P(-13, -80), P(13, -80), P(14, -71), P(-14, -71)], P_PARCH)
+    cv.detail([P(-9, -75.5), P(9, -75.5)])
+    cv.poly([P(0, -68), P(5, -63), P(0, -58), P(-5, -63)], P_TRIM, outline=False)
+    # the lascannon arm: a shoulder block, the gun slung under it, a long ribbed barrel
+    cv.poly([P(38, -105), P(60, -103), P(61, -78), P(38, -76)], P_ARMOUR)
+    cv.poly([P(38, -105), P(60, -103), P(60.3, -97), P(38, -99)], P_TRIM, outline=False)
+    cv.poly([P(36, -80), P(62, -82), P(64, -58), P(38, -55)], P_METAL)
+    cv.detail([P(38, -68), P(63, -70)])
+    cv.poly([P(62, -77), P(81, -76), P(81, -66), P(62, -64)], P_METAL)
+    for k in range(4):
+        cv.detail([P(65.5 + k * 4, -77), P(65.5 + k * 4, -65)])
+    cv.poly([P(79, -80), P(88, -81), P(88, -61), P(79, -62)], P_DARK)
+    cv.glow_dot(P(89, -71), 3.2 * u)
+    cv.line([P(42, -55), P(49, -46), P(57, -56)], P_DARK, 3.2 * u, outline=False)
+    # the fist arm: a shoulder block and a gauntlet the size of a man
+    cv.poly([P(-62, -103), P(-38, -105), P(-38, -76), P(-63, -78)], P_ARMOUR)
+    cv.poly([P(-62, -103), P(-38, -105), P(-38, -99), P(-62.3, -97)], P_TRIM, outline=False)
+    _limb(cv, P(-51, -78), P(-55, -58), 15 * u, P_METAL)
+    cv.poly([P(-69, -60), P(-41, -60), P(-39, -36), P(-45, -24), P(-65, -24), P(-71, -36)], P_ARMOUR)
+    cv.poly([P(-69, -60), P(-41, -60), P(-40.5, -54), P(-69.5, -54)], P_TRIM, outline=False)
+    for k in range(3):
+        cv.detail([P(-62 + k * 7, -38), P(-62 + k * 7, -25)])
+    # seals of the company
+    for k, x in enumerate((-35, -27, 25)):
+        seal(x, -42, 9 if worn and k == 1 else 14)
+    if worn:
+        # what the taking of the stair left on him: gouges, and a burn on the brow
+        for x, y, dx, dy in ((-34, -96, 13, 10), (22, -60, 13, -8), (-33, -58, 10, 6), (26, -98, 9, 7)):
+            cv.line([P(x, y), P(x + dx, y + dy)], P_DARK, 1.7 * u, outline=False)
+            cv.line([P(x + 3, y + 4), P(x + dx - 2, y + dy + 2)], P_DARK, 1.2 * u, outline=False)
+        cv.ellipse([*P(20, -116), *P(40, -103)], P_DARK, outline=False)
+    if orky:
+        # red plates, checks along the brow and a jaw of iron teeth
+        cv.poly([P(-68, -108), P(-34, -112), P(-31, -88), P(-66, -82)], P_CLOTH)
+        cv.detail([P(-64, -95), P(-34, -99)])
+        cv.poly([P(11, -34), P(40, -38), P(42, -12), P(14, -8)], P_CLOTH)
+        for k in range(8):
+            x = -40 + k * 10
+            cv.poly([P(x, -115), P(x + 5, -115), P(x + 5, -108.5), P(x, -108.5)], P_TRIM, outline=False)
+        for k in range(6):
+            x = -28 + k * 9.4
+            cv.poly([P(x, -45), P(x + 9.4, -45), P(x + 4.7, -31)], P_PARCH)
+        for x, y in ((-63, -103), (-38, -107), (-36, -92), (15, -30), (37, -16)):
+            cv.ellipse([*P(x - 1.7, y - 1.7), *P(x + 1.7, y + 1.7)], P_DARK, outline=False)
+    if chained:
+        # four chains, the rivets closed cold, and the rings they are made fast to
+        for c in (P(-55, -48), P(51, -52)):
+            cv.poly([(c[0] - 16 * u, c[1] - 4.5 * u), (c[0] + 16 * u, c[1] - 4.5 * u), (c[0] + 16 * u, c[1] + 4.5 * u), (c[0] - 16 * u, c[1] + 4.5 * u)], P_DARK)
+        for sx in (-1, 1):
+            c = P(sx * 25, -14)
+            cv.poly([(c[0] - 16 * u, c[1] - 4 * u), (c[0] + 16 * u, c[1] - 4 * u), (c[0] + 16 * u, c[1] + 4 * u), (c[0] - 16 * u, c[1] + 4 * u)], P_DARK)
+        _chain(cv, P(-70, -46), P(-86, 3), u, sag=5, link=3.8)
+        _chain(cv, P(66, -50), P(86, 3), u, sag=9, link=3.8)
+        _chain(cv, P(-40, -13), P(-64, 5), u, sag=3)
+        _chain(cv, P(40, -13), P(63, 5), u, sag=3)
+        for x in (-86, 86, -64, 63):
+            cv.poly([P(x - 7, 1), P(x + 7, 1), P(x + 8, 8), P(x - 8, 8)], P_DARK)

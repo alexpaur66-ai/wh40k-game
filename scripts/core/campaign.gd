@@ -11,7 +11,9 @@ class_name Campaign
 ## A chapter can have one standing rule that darkens some of its days ("gloom": the
 ## Vigil of chapter 2, the storm of chapter 6), a warden bound to a site that attacks
 ## whoever takes it (the Chained One of chapter 4) and timed story events; see gloom(),
-## warden() and _run_events().
+## warden() and _run_events(). A lair whose definition says "mends" is whole again after
+## every failed assault (the stair of chapter 5), and a Legend can be a unit that joins
+## the army (the Ancient); see battle_finished() and _grant_legend_unit().
 ##
 ## Players are counted in two ways. A "campaign player" (cp) is 0 or 1 for the whole
 ## campaign. A "seat" is the player index inside the current chapter's GameState. The
@@ -143,11 +145,16 @@ static func _start_chapter(c: Dictionary, seed: int = 0) -> GameState:
 	c["objective"] = {"done": false, "by": -1, "hold": [0, 0]}
 	c["cards"] = [[], []]
 	c["seen"] = {}
+	c["owed"] = []
 	c.erase("warden")
 	if not warden(c).is_empty():
 		c["warden"] = {"alive": true, "fights": 0, "fell": -1}
 	gs.data["campaign"] = c
 	gs.data["level_cap"] = int(ch.get("level_cap", 0))
+	# A guard that mends is put back as the map has it after every failed assault.
+	for o in gs.data["objects"]:
+		if o.has("guards") and bool(GameData.object_def(o["type"]).get("mends", false)):
+			o["guards_full"] = o["guards"].duplicate(true)
 	for cp in 2:
 		var seat := seat_of(c, cp)
 		var hero: Dictionary = gs.heroes_of(seat)[0]
@@ -273,6 +280,7 @@ static func turn_beginning(gs: GameState) -> void:
 		return
 	var seat := gs.current_index()
 	_note_spawn(gs, false)
+	_pay_owed(gs, seat)
 	_refresh_effects(gs)
 	_warden_strikes(gs, seat)
 	_check_hold(gs, seat)
@@ -342,6 +350,14 @@ static func battle_finished(gs: GameState, battle: Dictionary, result: Dictionar
 			events.append({"type": "message", "title": String(place_def.get("title", place_def["name"])),
 				"text": "%s, and the banner of %s has come down. The place is nobody's until a hero walks in." % [beaten, gs.player(loser)["name"]]})
 			gs._news(loser, "%s. Your banner there has come down, and the place is nobody's until a hero walks in." % beaten)
+	# A guard that mends is whole again after an assault that failed. The base game leaves
+	# a lair with its losses, so that it can be worn down; this one must be taken in one fight.
+	if battle["context"] == "lair" and result["winner"] != "attacker":
+		var lair = gs.object_by_id(battle["object_id"])
+		var mended: bool = lair != null and lair.has("guards_full")
+		if mended:
+			lair["guards"] = lair["guards_full"].duplicate(true)
+		events.append_array(_repulsed(gs, battle, result, mended))
 	if battle["context"] != "lair" or result["winner"] != "attacker":
 		return events
 	var seat: int = battle["attacker"]["player"]
@@ -361,7 +377,10 @@ static func battle_finished(gs: GameState, battle: Dictionary, result: Dictionar
 
 	var ob: Dictionary = chapter_def(c).get("objective", {})
 	if ob.get("type", "") == "defeat" and String(ob.get("lair", "")) == type and not c["objective"]["done"]:
-		events.append(_event(_complete_objective(gs, seat)))
+		# The story is told about the campaign hero: only that hero's fall is told ("fell").
+		var leads: bool = int(battle["attacker_hero_id"]) == int(c["hero_ids"][seat])
+		c["objective"]["fell"] = cp if leads and not result["attacker"]["hero_alive"] else -1
+		events.append(_event(_complete_objective(gs, seat, hero)))
 
 	# Survivors join last: in the story they follow what was decided on the field, and a
 	# Legend that is a unit has first claim on a place in the army.
@@ -382,6 +401,27 @@ static func battle_finished(gs: GameState, battle: Dictionary, result: Dictionar
 				c["counters"][count_key] = n_seen + 1
 				events.append(_story_event(c, cp, String(def["name"]), lines[n_seen % lines.size()], footer))
 	return events
+
+
+## An assault on a guarded place has failed. The first time a player's campaign hero falls
+## in one, their narrator tells it (texts "repulsed", by the kind of place); a guard that
+## mends is said to be whole again every time, on that card or in a line of its own.
+static func _repulsed(gs: GameState, battle: Dictionary, result: Dictionary, mended: bool) -> Array:
+	var c: Dictionary = gs.data["campaign"]
+	var seat: int = battle["attacker"]["player"]
+	var cp := cp_of(c, seat)
+	var type: String = battle["lair_type"]
+	var def := GameData.object_def(type)
+	var footer := "The guard of the %s is whole again." % def["name"] if mended else ""
+	var told = chapter_texts(c).get("repulsed", {}).get(type, {}).get(c["players"][cp]["faction"])
+	var key := "repulsed:%d:%s" % [seat, type]
+	var led: bool = int(battle["attacker_hero_id"]) == int(c["hero_ids"][seat])
+	if told != null and led and not result["attacker"]["hero_alive"] and not c["seen"].has(key):
+		c["seen"][key] = true
+		return [_story_event(c, cp, String(def.get("title", def["name"])), told, footer)]
+	if mended:
+		return [{"type": "message", "title": String(def["name"]), "text": footer}]
+	return []
 
 
 ## True if the survivors of a beaten camp of this kind join a hero of `faction`. The
@@ -475,8 +515,9 @@ static func sites_held(gs: GameState, seat: int) -> Array:
 
 
 ## Marks the objective done for `seat`, hands over the Legend and queues the other
-## player's card. Returns the winner's card.
-static func _complete_objective(gs: GameState, seat: int) -> Dictionary:
+## player's card. Returns the winner's card. `hero` is the hero who completed it, if one
+## did: a Legend that is a unit joins that hero.
+static func _complete_objective(gs: GameState, seat: int, hero = null) -> Dictionary:
 	var c: Dictionary = gs.data["campaign"]
 	var ob: Dictionary = chapter_def(c)["objective"]
 	c["objective"]["done"] = true
@@ -486,8 +527,10 @@ static func _complete_objective(gs: GameState, seat: int) -> Dictionary:
 	var legend_id: String = ob.get("legend", "")
 	if legend_id != "":
 		_give_legend(c, cp, legend_id)
-		_grant_legend_unit(gs, cp, legend_id)
 		footer = "Legend gained: %s. %s" % [legend_name(legend_id, c["players"][cp]["faction"]), legend_text(legend_id, c["players"][cp]["faction"])]
+		var where := _grant_legend_unit(gs, cp, legend_id, hero)
+		if where != "":
+			footer += " " + where
 	_refresh_effects(gs)  # the new Legend, and a chapter rule that spares the winner
 	var sc := chapter_texts(c)
 	var other := 1 - cp
@@ -551,21 +594,67 @@ static func legend_effects(legend_id: String, faction: String) -> Dictionary:
 	return l.get("faction_effects", {}).get(faction, l.get("effects", {}))
 
 
-## Some Legends are a unit: it joins the campaign hero when won and again at the start
-## of every later chapter (a fallen war machine is rebuilt between chapters).
-static func _grant_legend_unit(gs: GameState, cp: int, legend_id: String) -> void:
+## The unit that a Legend is for `faction` ("unit" in its definition: one id for every
+## faction under "default", or one of its own for some), or "" if the Legend is no unit.
+static func legend_unit(legend_id: String, faction: String) -> String:
+	var units: Dictionary = data["legends"][legend_id].get("unit", {})
+	return String(units.get(faction, units.get("default", "")))
+
+
+## Some Legends are a unit (the Ancient of chapter 5). It joins when the Legend is won and
+## again at the start of every later chapter: a fallen war machine is rebuilt between
+## chapters. It goes to `hero` (the hero who won it) or else to the campaign hero; if
+## neither is alive with room for another kind of troops, to the garrison of a stronghold.
+## If there is no room anywhere it is owed, and every later turn of that player tries again.
+## Returns one sentence that says where it went, or "" if the Legend is no unit.
+static func _grant_legend_unit(gs: GameState, cp: int, legend_id: String, hero = null) -> String:
 	var c: Dictionary = gs.data["campaign"]
-	var l: Dictionary = data["legends"][legend_id]
-	if not l.has("unit"):
-		return
-	var unit_id: String = l["unit"].get(c["players"][cp]["faction"], l["unit"].get("default", ""))
-	var hero = gs.hero_by_id(int(c["hero_ids"][seat_of(c, cp)]))
-	if unit_id == "" or hero == null:
-		return
-	for st in hero["army"]:
-		if st["unit"] == unit_id:
-			return
-	gs.add_stack(hero["army"], unit_id, int(l.get("unit_count", 1)))
+	var unit_id := legend_unit(legend_id, String(c["players"][cp]["faction"]))
+	if unit_id == "":
+		return ""
+	var where := _place_legend_unit(gs, cp, legend_id, hero)
+	if where == "":
+		if not c.has("owed"):
+			c["owed"] = []
+		c["owed"].append([cp, legend_id])
+		where = "Neither an army nor a garrison of yours has room for another kind of troops. %s joins as soon as there is a place." % GameData.unit(unit_id)["name"]
+	return where
+
+
+## Puts a Legend's unit with the first of these that has room: `hero`, the campaign hero,
+## a stronghold's garrison. Returns what it did in one sentence, or "" if nothing had room.
+static func _place_legend_unit(gs: GameState, cp: int, legend_id: String, hero = null) -> String:
+	var c: Dictionary = gs.data["campaign"]
+	var seat := seat_of(c, cp)
+	var unit_id := legend_unit(legend_id, String(c["players"][cp]["faction"]))
+	var count := int(data["legends"][legend_id].get("unit_count", 1))
+	var unit_name := String(GameData.unit(unit_id)["name"])
+	var leaders: Array = []
+	for h in [hero, gs.hero_by_id(int(c["hero_ids"][seat]))]:
+		if h != null and h["alive"] and int(h["owner"]) == seat and not leaders.has(h):
+			leaders.append(h)
+	for h in leaders:
+		if gs.add_stack(h["army"], unit_id, count):
+			return "%s has joined the army of %s." % [unit_name, h["name"]]
+	for town in gs.towns_of(seat):
+		if gs.add_stack(town["garrison"], unit_id, count):
+			var why := "there is no hero to lead it" if leaders.is_empty() else "the army has no room for another kind of troops"
+			return "%s waits in the garrison of the %s: %s." % [unit_name, town["name"], why]
+	return ""
+
+
+## Hands over the Legend units that found no place when they were won.
+static func _pay_owed(gs: GameState, seat: int) -> void:
+	var c: Dictionary = gs.data["campaign"]
+	var cp := cp_of(c, seat)
+	var still: Array = []
+	for entry in c.get("owed", []):
+		var where := _place_legend_unit(gs, cp, String(entry[1])) if int(entry[0]) == cp else ""
+		if where == "":
+			still.append(entry)
+		else:
+			gs._news(seat, where)
+	c["owed"] = still
 
 
 ## Writes each hero's "campaign_fx": the Legends of a campaign hero plus whatever the
@@ -742,7 +831,8 @@ static func legends_of(gs: GameState, seat: int) -> Array:
 ## Its state is c["warden"] = {"alive", "fights": how often it has fought, "fell": the
 ## campaign player whose campaign hero fell in its last fight, or -1}. Texts can ask about
 ## it with the conditions "warden" (true while it is not destroyed) and "fell" (true if
-## the reader's own campaign hero fell in that last fight).
+## the reader's own campaign hero fell in that last fight; in a chapter without a warden,
+## in the fight that completed a "defeat" objective).
 static func warden(c: Dictionary) -> Dictionary:
 	return chapter_def(c).get("rules", {}).get("warden", {})
 
@@ -1065,13 +1155,32 @@ static func conditions_hold(c: Dictionary, cp: int, cond: Dictionary) -> bool:
 			"warden":
 				ok = warden_alive(c) == bool(want)
 			"fell":
-				ok = (int(c.get("warden", {}).get("fell", -1)) == cp) == bool(want)
+				# In the warden's last fight, or else in the fight that completed a "defeat" objective.
+				var fallen: int = c["warden"].get("fell", -1) if c.has("warden") else c.get("objective", {}).get("fell", -1)
+				ok = (fallen == cp) == bool(want)
+			"did":
+				ok = objective_by(c, String(want)) == cp
+			"enemy_did":
+				ok = objective_by(c, String(want)) == 1 - cp
+			"nobody_did":
+				ok = objective_by(c, String(want)) == -1
 			_:
 				push_error("Campaign: unknown text condition '%s'" % key)
 				ok = false
 		if not ok:
 			return false
 	return true
+
+
+## The campaign player who completed the story objective of an earlier chapter (by its id),
+## or -1 if nobody did: its Legend then went to that chapter's winner by default. Texts ask
+## with the conditions "did", "enemy_did" and "nobody_did", because holding a Legend does not
+## say how it was come by: the Forge Writ can be held while the Chained One still stands.
+static func objective_by(c: Dictionary, chapter_id: String) -> int:
+	for r in c["results"]:
+		if String(r.get("chapter", "")) == chapter_id:
+			return -1 if bool(r.get("by_default", false)) else int(r["legend_by"])
+	return -1
 
 
 ## True if this campaign player's Chaos Lord has become a Chaos Spawn (see _note_spawn).

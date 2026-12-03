@@ -96,6 +96,12 @@
 			"names": {"space_marines": "The Forge-Master's Seal", "orks": "Da Big Tap", "chaos": "The Tithe of Cinders"},
 			"text": "You receive 2 Promethium every day, in this chapter and every later one.",
 			"daily": {"prom": 2}
+		},
+		"ancient": {
+			"name": "The Ancient",
+			"names": {"sororitas": "The Warden of the Seed", "space_marines": "Brother Ancient Thaddeon", "orks": "Da Tin Boss", "chaos": "The Unsleeping"},
+			"text": "The Ancient fights in your campaign hero's army: one war machine, worth about two Dreadnoughts in a fight. He joins at once, and again at the start of every later chapter, even if he was destroyed in the last one.",
+			"unit": {"orks": "ancient_ork", "chaos": "ancient_chaos", "default": "ancient"}
 		}
 	},
 	"units": {
@@ -104,7 +110,13 @@
 		"choir_cantors": {"name": "Ash Choir Cantors", "sfx": "flamer", "faction": "neutral", "tier": 2, "attack": 10, "defense": 8, "hp": 30, "damage": [5, 9], "speed": 6, "ranged": false, "growth": 0, "cost": {}, "xp": 30},
 		"repentia": {"name": "Sisters Repentia", "sfx": "chainsword", "faction": "neutral", "tier": 2, "attack": 13, "defense": 4, "hp": 26, "damage": [7, 12], "speed": 7, "ranged": false, "growth": 0, "cost": {}, "xp": 30},
 		"penitent_engine": {"name": "Penitent Engines", "sfx": "flamer", "faction": "neutral", "tier": 3, "attack": 17, "defense": 10, "hp": 80, "damage": [15, 23], "speed": 7, "ranged": false, "growth": 0, "cost": {}, "xp": 80},
-		"chained_one": {"name": "Chained One", "sfx": "stomp", "faction": "neutral", "tier": 4, "attack": 150, "defense": 3, "hp": 16000, "damage": [34, 46], "speed": 5, "ranged": false, "growth": 0, "cost": {}, "xp": 6000}
+		"chained_one": {"name": "Chained One", "sfx": "stomp", "faction": "neutral", "tier": 4, "attack": 150, "defense": 3, "hp": 16000, "damage": [34, 46], "speed": 5, "ranged": false, "growth": 0, "cost": {}, "xp": 6000},
+		"sentry_guns": {"name": "Sentry Guns", "sfx": "heavy", "faction": "neutral", "tier": 2, "attack": 11, "defense": 10, "hp": 36, "damage": [7, 11], "speed": 6, "ranged": true, "growth": 0, "cost": {}, "xp": 36},
+		"lascannon_turrets": {"name": "Lascannon Turrets", "sfx": "plasma", "faction": "neutral", "tier": 3, "attack": 16, "defense": 14, "hp": 70, "damage": [15, 22], "speed": 4, "ranged": true, "growth": 0, "cost": {}, "xp": 70},
+		"ancient_at_stair": {"name": "Brother Ancient Thaddeon", "sfx": "heavy", "faction": "neutral", "tier": 4, "attack": 300, "defense": 40, "hp": 2000, "damage": [28, 38], "speed": 4, "ranged": true, "growth": 0, "cost": {}, "xp": 2000},
+		"ancient": {"name": "Brother Ancient Thaddeon", "sfx": "heavy", "faction": "neutral", "tier": 4, "attack": 60, "defense": 28, "hp": 300, "damage": [28, 38], "speed": 4, "ranged": true, "growth": 0, "cost": {}, "xp": 300},
+		"ancient_ork": {"name": "Da Tin Boss", "sfx": "heavy", "faction": "neutral", "tier": 4, "attack": 60, "defense": 28, "hp": 300, "damage": [28, 38], "speed": 4, "ranged": true, "growth": 0, "cost": {}, "xp": 300},
+		"ancient_chaos": {"name": "The Unsleeping", "sfx": "heavy", "faction": "neutral", "tier": 4, "attack": 60, "defense": 28, "hp": 300, "damage": [28, 38], "speed": 4, "ranged": true, "growth": 0, "cost": {}, "xp": 300}
 	},
 	"objects": {
 		"pilgrims_gate": {"kind": "site", "name": "Pilgrim's Gate", "title": "The Pilgrim's Gate", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
@@ -127,7 +139,13 @@
 		"works_gate": {"kind": "lair", "name": "Works Gate", "text": "The gate between a compound and the floor of the manufactorum, on the road to the Great Forge. Deserters of the garrison hold it. Defeat them to open it. Beaten by a Chaos Lord, a quarter of them follow him.", "join": {"faction": "chaos", "pct": 25}, "story_as": "turned_den"},
 		"scrap_gate": {"kind": "lair", "name": "Scrap Gate", "text": "The side gate of a compound, walled up with wrecks by Feral Orks. Defeat them to open it. Beaten by a Warboss, a quarter of them join him.", "join": {"faction": "orks", "pct": 25}, "story_as": "feral_camp"},
 		"muster_square": {"kind": "site", "name": "Muster Square", "title": "The Muster Square", "income": {"req": 300}, "text": "Salvage. Capture for +300 Requisition per day."},
-		"iron_graves": {"kind": "site", "name": "Iron Graves", "title": "The Iron Graves", "income": {"req": 300}, "text": "Salvage. Capture for +300 Requisition per day."}
+		"iron_graves": {"kind": "site", "name": "Iron Graves", "title": "The Iron Graves", "income": {"req": 300}, "text": "Salvage. Capture for +300 Requisition per day."},
+		"sanctum_stair": {"kind": "lair", "name": "Sanctum Stair", "title": "The Stair of the Sanctum", "mends": true, "text": "The stair down to the vault of the lost company. Its guns and the Ancient hold it against everybody, and what an assault destroys is made good before the next: it must be taken in one fight."},
+		"gun_gallery": {"kind": "lair", "name": "Gun Gallery", "text": "A door of the Sanctum's vestibule, kept by sentry guns that fire on everything. Destroy them to enter."},
+		"sergeants_post": {"kind": "site", "name": "Sergeant's Post", "title": "The Sergeant's Post", "income": {"relics": 1}, "text": "Relics of the lost company. Capture for +1 Relic per day."},
+		"hall_of_slabs": {"kind": "site", "name": "Hall of Slabs", "title": "The Hall of Slabs", "income": {"relics": 1}, "text": "Relics of the lost company. Capture for +1 Relic per day."},
+		"sluice_gate": {"kind": "lair", "name": "Sluice Gate", "text": "The gate on the stair between a hall and its cistern, held by cultists of the under-hive and the renegade Astartes who lead them. Defeat them to open it. Beaten by a Chaos Lord, a quarter of them follow him.", "join": {"faction": "chaos", "pct": 25}},
+		"sump_tribe": {"kind": "lair", "name": "Sump Tribe", "text": "Feral Orks of the deep levels, camped across the low road. Defeat them to open it. Beaten by a Warboss, a quarter of them join him.", "join": {"faction": "orks", "pct": 25}}
 	},
 	"chapters": [
 		{
@@ -207,6 +225,21 @@
 				}
 			},
 			"events": [{"id": "it_wakes", "on": "enemy_holds"}]
+		},
+		{
+			"id": "sleeping_ancient",
+			"title": "The Sleeping Ancient",
+			"map": "cindrael_5_sleeping_ancient",
+			"level_cap": 18,
+			"escort": {"value": 5400, "shares": [0.45, 0.3, 0.25]},
+			"objective": {
+				"type": "defeat",
+				"lair": "sanctum_stair",
+				"title": "Take the stair",
+				"text": "Defeat the guns and the Ancient on the stair of the Sanctum, in the vestibule at the middle of the under-hive. It must be done in one fight: after a failed assault the stair's guard is whole again.",
+				"legend": "ancient"
+			},
+			"events": [{"id": "the_challenge", "on": "day", "day": 3}]
 		}
 	]
 }
