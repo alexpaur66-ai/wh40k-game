@@ -17,7 +17,7 @@ def sheet(file, shape, rows, cols, what, names, texts, target_fmt, size, source,
             f"equal cells, wide empty gaps between them, each centred in its cell on a {bg} background, "
             f"all in the same style and size. In order, left to right, top to bottom: "
             + "; ".join(f"{i+1}) {t}" for i, t in enumerate(texts)))
-    cells = [dict(cell=i+1, id=n, target=target_fmt.format(n) if target_fmt else "") for i, n in enumerate(names)]
+    cells = [dict(cell=i+1, id=n, target=target_fmt.format(n.split("-")[-1]) if target_fmt else "") for i, n in enumerate(names)]
     item(file, shape, body, size=size, source=source, status=status, cells=cells)
 
 # ---------------------------------------------------------------- GUI
@@ -185,12 +185,12 @@ sheet("SHEET-I-BATTLE-STATUS.png", "Wide", 2, 4, "small battle status icons",
       ["a raised shield (holding its ground)", "an hourglass (waiting)", "a small golden halo (helped by a power)",
        "a cracked eye dripping (cursed by a power)", "a jump pack with twin flames (Jump packs)",
        "a crosshair with a long arrow (Long range)", "a pistol crossed with a knife (Close quarters)", "a skull (squad destroyed)"],
-      "icons/{}.png", "32 to 48 px", "PR #12", "new (tactical battles)")
+      "icons/battle_{}.png", "32 to 48 px", "PR #12", "new (tactical battles)")
 sheet("SHEET-I-POWER-POINTS.png", "Wide", 1, 5, "icons for the points heroes spend on powers",
       ["I-PTS-faith", "I-PTS-warp_charge", "I-PTS-command", "I-PTS-waaagh_energy", "I-PTS-favour"],
       ["a burning candle (Faith)", "a crackling blue orb (Warp Charge)", "a field officer's sword raised (Command)",
        "a fist crackling with green lightning (Waaagh! Energy)", "an eight-pointed star dripping blood (Favour)"],
-      "icons/{}.png", "32 x 32", "PR #15", "new")
+      "icons/points_{}.png", "32 x 32", "PR #15", "new")
 
 POWERS = [
  ("divine_guidance", "a beam of golden light falling on a raised sword"),
@@ -376,8 +376,8 @@ H = [
 FN = {"sororitas": "Sororitas colours", "space_marines": "Space Marine colours", "orks": "Ork colours", "chaos": "Chaos colours", "": ""}
 for hid, f, d in H:
     cls, var = hid[2:].rsplit("-", 1)
-    tgt = f"heroes/{cls}.png (+ {cls}_medallion.png, circle crop of the face)" if var == "01" else f"heroes/{cls}_{var}.png"
-    st = "replaces code-drawn portrait" if var == "01" else "new: second and third face per class, needs code to pick one per hero"
+    tgt = f"heroes/{cls}.png" if var == "01" else f"heroes/{cls}_{var}.png"
+    st = f"replaces code-drawn portrait; also crop a circle of the face to assets/art/heroes/{cls}_medallion.png (128 x 128)" if var == "01" else "new: second and third face per class, needs code to pick one per hero"
     item(f"{hid}.png", "Tall", d + (f" ({FN[f]})" if f else ""), target=tgt, size="512 x 640", source="main", status=st)
 
 # ---------------------------------------------------------------- Units
