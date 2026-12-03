@@ -36,6 +36,7 @@ var busy := false
 var modal_count := 0
 ## Battle playback speed multiplier; tests raise it so battles flash by.
 var battle_time_scale := 1.0
+var _battle_choice := ""   # "play" or "quick": what the attacker picked before the battle now starting
 
 
 func _ready() -> void:
@@ -267,8 +268,8 @@ func _teardown_game() -> void:
 	hud = null
 	_close_town()
 	for c in overlay.get_children():
-		if c is BattleScene:
-			c.abort()  # ends its play() at once; _present_battle then frees it
+		if c is BattleScene or c is TacticalScene:
+			c.abort()  # ends its play() at once; whoever opened it then frees it
 
 
 func _build_hud() -> void:
@@ -512,7 +513,8 @@ func show_handover(new_week: bool) -> void:
 		var opts := ["Continue"] if replays.is_empty() else ["Watch the battle" if replays.size() == 1 else "Watch the battles", "Continue"]
 		if await dialog("While you were away", "\n\n".join(news), opts, 620) == 0 and not replays.is_empty():
 			for rp in replays:
-				await _present_battle(rp["battle"], rp["result"])  # ends on its own casualty summary
+				var side := "attacker" if int(rp["battle"]["attacker"]["player"]) == gs.current_index() else "defender"
+				await _present_battle(rp["battle"], rp["result"], side)  # ends on its own casualty summary
 	await _resolve_pending_level_ups()
 
 
@@ -773,39 +775,126 @@ func _move_selected(path: Array) -> void:
 
 # --- Battles and events ------------------------------------------------------
 
-func _run_battle(battle: Dictionary) -> void:
-	var holder: Array = []
-	resolver.finished.connect(func(_b, r): holder.append(r), CONNECT_ONE_SHOT)
-	resolver.start(battle)
-	while holder.is_empty():
-		await get_tree().process_frame
+## Fights a battle that has begun on the map and applies its result. A person on
+## either side can command it on the battlefield (TacticalScene, decision 0012);
+## otherwise, or when the attacking player asked for a quick battle, the resolver fights
+## it at once and the old animated summary shows it. Returns GameState.finish_battle's
+## events; with show == false the caller shows them itself (the computer's turn does).
+func _run_battle(battle: Dictionary, show := true) -> Array:
 	var game := gs
-	await _present_battle(battle, holder[0])
+	var choice := _battle_choice
+	_battle_choice = ""
+	var ctl := await _battle_commanders(battle, choice)
 	if gs == null or gs != game:
-		return  # the game was left or loaded while the battle played
-	var events := gs.finish_battle(battle, holder[0])
+		return []
+	var result := {}
+	if ctl.is_empty():
+		var holder: Array = []
+		resolver.finished.connect(func(_b, r): holder.append(r), CONNECT_ONE_SHOT)
+		resolver.start(battle)
+		while holder.is_empty():
+			await get_tree().process_frame
+		result = holder[0]
+		await _present_battle(battle, result, _person_side(battle))
+	else:
+		result = await _play_battle(battle, ctl)
+	if gs == null or gs != game or result.is_empty():
+		return []  # the game was left or loaded while the battle played
+	var events := gs.finish_battle(battle, result)
 	refresh_hud()
-	await show_events(events)
+	if show:
+		await show_events(events)
+	return events
 
 
-## Full-screen animated replay of a resolved battle, from the current player's side.
-func _present_battle(battle: Dictionary, result: Dictionary) -> void:
-	if not result.has("events"):
-		return
+## True if a person (not the computer, not neutral guards) commands this player.
+func _is_person(player_index: int) -> bool:
+	return player_index >= 0 and String(gs.player(player_index).get("ai", "")) == ""
+
+
+## The side whose eyes the battle is seen through: the attacker if a person attacks,
+## else the defender if a person defends.
+func _person_side(battle: Dictionary) -> String:
+	if _is_person(int(battle["attacker"]["player"])):
+		return "attacker"
+	if _is_person(int(battle["defender"]["player"])):
+		return "defender"
+	return "attacker"
+
+
+## Who gives the orders in a played battle: {"attacker": "human" | "ai", "defender": ...},
+## or {} for a quick battle. The attacking player chose in _confirm_battle; a person
+## who is attacked is asked here whether to take command.
+func _battle_commanders(battle: Dictionary, choice: String) -> Dictionary:
+	var att_person := _is_person(int(battle["attacker"]["player"]))
+	var def_person := _is_person(int(battle["defender"]["player"]))
+	if att_person and choice == "quick":
+		return {}
+	var att_plays := att_person
+	var def_plays := false
+	if def_person:
+		var who: String = gs.player(int(battle["defender"]["player"]))["name"]
+		var foe: String = String(battle["attacker"]["hero"]["name"]) if battle["attacker"]["hero"] != null else "The enemy"
+		var what := "your stronghold" if battle["context"] == "siege" else "your army"
+		if battle["defender"]["hero"] != null:
+			what = "%s and %s" % [battle["defender"]["hero"]["name"], "the garrison" if battle["context"] == "siege" else "their army"]
+		var text := "[center]%s attacks %s.\n[color=#9a917f]%s[/color][/center]" % [foe, what, "Take the mouse to command the defence yourself, or leave it to your officers." if att_plays else "Command the defence yourself, or let it be fought out as a quick battle."]
+		Audio.sfx("battle_horn")
+		var pick := await dialog("%s: to arms!" % who, text, ["Take command", "Let the officers fight" if att_plays else "Quick battle"], 620)
+		def_plays = pick == 0
+	if not att_plays and not def_plays:
+		return {}
+	return {"attacker": "human" if att_plays else "ai", "defender": "human" if def_plays else "ai"}
+
+
+## Opens the battlefield and returns the result once the players have seen the outcome
+## ({} if the game was left meanwhile).
+func _play_battle(battle: Dictionary, ctl: Dictionary) -> Dictionary:
 	modal_count += 1
-	var scene := BattleScene.new()
+	var scene := TacticalScene.new()
 	overlay.add_child(scene)
-	var viewer := "attacker" if int(battle["attacker"]["player"]) == gs.current_index() else "defender"
-	scene.setup(battle, result, viewer)
+	scene.setup(battle, ctl, "attacker" if ctl["attacker"] == "human" else "defender")
 	scene.time_scale = battle_time_scale
 	await scene.play()
+	var result: Dictionary = scene.result
 	scene.queue_free()
 	modal_count -= 1
-	_play_map_music()
+	if gs != null:
+		_play_map_music()
+	return result
+
+
+## Full-screen animated replay of a fought battle, seen from `viewer`'s side ("" for
+## the current player's): the battlefield for a played battle, the summary scene for a
+## quick one.
+func _present_battle(battle: Dictionary, result: Dictionary, viewer := "") -> void:
+	if not result.has("events"):
+		return
+	if viewer == "":
+		viewer = "attacker" if int(battle["attacker"]["player"]) == gs.current_index() else "defender"
+	modal_count += 1
+	if result.get("tactical", false):
+		var replay := TacticalScene.new()
+		overlay.add_child(replay)
+		replay.setup_replay(battle, result, viewer)
+		replay.time_scale = battle_time_scale
+		await replay.play()
+		replay.queue_free()
+	else:
+		var scene := BattleScene.new()
+		overlay.add_child(scene)
+		scene.setup(battle, result, viewer)
+		scene.time_scale = battle_time_scale
+		await scene.play()
+		scene.queue_free()
+	modal_count -= 1
+	if gs != null:
+		_play_map_music()
 
 
 ## "Attack or withdraw?" before a hero steps into a battle. Shows both armies and a
-## threat rating from a few simulated battles. Returns true to attack.
+## threat rating from a few simulated battles. Returns true to attack; _battle_choice
+## then says whether the player commands the battle ("play") or wants it quick.
 func _confirm_battle(h: Dictionary, battle: Dictionary) -> bool:
 	var fc := GameState.battle_forecast(battle)
 	var odds: float = fc["safe"]
@@ -825,9 +914,10 @@ func _confirm_battle(h: Dictionary, battle: Dictionary) -> bool:
 	row.add_child(vs)
 	row.add_child(_army_column("Enemy", battle["defender"], false))
 	Audio.sfx("battle_horn")
-	var text := "[center][font_size=24]Threat: [b][color=%s]%s[/color][/b][/font_size]\n%s\n[color=#9a917f]The battle is fought out automatically. Withdraw to keep your movement.[/color][/center]" % [UIKit.hex_color(col), word, "  ".join(notes)]
-	var pick := await dialog(where + "?", text, ["Attack!", "Withdraw"], 760, false, 0, row)
-	return pick == 0
+	var text := "[center][font_size=24]Threat: [b][color=%s]%s[/color][/b][/font_size]\n%s\n[color=#9a917f]Attack to command the battle yourself, or let your officers fight a quick battle. Withdraw to keep your movement.[/color][/center]" % [UIKit.hex_color(col), word, "  ".join(notes)]
+	var pick := await dialog(where + "?", text, ["Attack!", "Quick battle", "Withdraw"], 760, false, 0, row)
+	_battle_choice = ["play", "quick", ""][pick]
+	return pick <= 1
 
 
 func _army_column(title: String, side: Dictionary, exact: bool) -> Control:
