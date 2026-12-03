@@ -154,6 +154,15 @@ func show_setup() -> void:
 		name_edit.text = ["Player 1", "Player 2"][i]
 		name_edit.custom_minimum_size = Vector2(170, 0)
 		top.add_child(name_edit)
+		# Who plays this side: a person at this PC, or the computer at a difficulty level.
+		var who := OptionButton.new()
+		who.add_item("Human")
+		for lid: String in AIPlayer.level_ids():
+			who.add_item("Computer: %s" % AIPlayer.level(lid)["name"])
+			who.set_item_tooltip(who.item_count - 1, String(AIPlayer.level(lid).get("text", "")))
+		who.custom_minimum_size = Vector2(190, 0)
+		who.tooltip_text = "A person at this PC, or the computer."
+		top.add_child(who)
 		var picks := UIKit.hbox(8)
 		col.add_child(picks)
 		var fac := OptionButton.new()
@@ -176,6 +185,8 @@ func show_setup() -> void:
 			var fid: String = factions[fac.selected]
 			var sd := GameData.subfaction(fid, GameData.subfaction_ids(fid)[sub.selected])
 			sub_text.text = "%s: %s" % [sd["bonus"], sd["text"]]
+			if who.selected > 0:
+				sub_text.text += "\nComputer: %s" % String(AIPlayer.level(AIPlayer.level_ids()[who.selected - 1]).get("text", ""))
 		var show_pic := func():
 			var fid: String = factions[fac.selected]
 			var cid: String = GameData.factions[fid]["hero_classes"][maxi(cls.selected, 0)]
@@ -197,14 +208,25 @@ func show_setup() -> void:
 		fac.item_selected.connect(func(_i): fill_choices.call())
 		cls.item_selected.connect(func(_i): show_pic.call())
 		sub.item_selected.connect(func(_i): show_bonus.call())
+		who.item_selected.connect(func(_i): show_bonus.call())
 		v.add_child(row)
 		if i == 0:
 			v.add_child(UIKit.rule())
-		rows.append({"name": name_edit, "faction": fac, "class": cls, "subfaction": sub})
+		rows.append({"name": name_edit, "faction": fac, "class": cls, "subfaction": sub, "who": who})
 
 	v.add_child(UIKit.rule())
-	v.add_child(UIKit.label("Hotseat: take turns at this PC. The map hides between turns.", 16, UIKit.DIM))
+	v.add_child(UIKit.label("Hotseat: take turns at this PC. The map hides between turns. Against the computer it stays open.", 16, UIKit.DIM))
 	var begin := UIKit.button("Begin the Crusade", func(): _start_new(rows, factions))
+	# Someone has to be at the keyboard.
+	var check_humans := func():
+		var humans := 0
+		for r in rows:
+			if r["who"].selected == 0:
+				humans += 1
+		begin.disabled = humans == 0
+		begin.tooltip_text = "At least one player must be human." if humans == 0 else ""
+	for r in rows:
+		r["who"].item_selected.connect(func(_i): check_humans.call())
 	UIKit.make_primary(begin)
 	begin.size_flags_horizontal = Control.SIZE_SHRINK_END
 	v.add_child(begin)
@@ -226,11 +248,16 @@ func _start_new(rows: Array, factions: Array) -> void:
 	var setups: Array = []
 	for r in rows:
 		var fid: String = factions[r["faction"].selected]
+		var sub_id: String = GameData.subfaction_ids(fid)[r["subfaction"].selected]
+		var player_name: String = r["name"].text.strip_edges()
+		if r["who"].selected > 0 and (player_name == "" or player_name.begins_with("Player ")):
+			player_name = String(GameData.subfaction(fid, sub_id)["name"])   # a computer goes by its colours
 		setups.append({
-			"name": r["name"].text.strip_edges() if r["name"].text.strip_edges() != "" else "Commander",
+			"name": player_name if player_name != "" else "Commander",
 			"faction": fid,
 			"hero_class": GameData.factions[fid]["hero_classes"][r["class"].selected],
 			"subfaction": GameData.subfaction_ids(fid)[r["subfaction"].selected],
+			"ai": "" if r["who"].selected <= 0 else String(AIPlayer.level_ids()[r["who"].selected - 1]),
 		})
 	gs = GameState.new_game(MAP_ID, setups)
 	_enter_game()
@@ -353,6 +380,8 @@ func _hud_button(text: String, on_press: Callable) -> Button:
 func refresh_hud() -> void:
 	if gs == null or hud == null:
 		return
+	if AIPlayer.is_ai(gs, gs.current_index()):
+		return  # the bars keep showing the person's side while the computer moves
 	var p := gs.current_player()
 	var inc := gs.daily_income(gs.current_index())
 	var fcol := UIKit.hex_color(GameData.faction_color(p["faction"]).lightened(0.25))
@@ -478,13 +507,21 @@ func _hero_details(h: Dictionary) -> void:
 func show_handover(new_week: bool) -> void:
 	_close_town()
 	_clear_path()
+	if AIPlayer.is_ai(gs, gs.current_index()):
+		AITurn.run(self)   # plays the computer's turn, then comes back here for the next player
+		return
+	# One person against the computer: nobody to hide the map from.
+	var solo: bool = AIPlayer.humans(gs).size() == 1 and gs.data["players"].size() > 1
+	if solo and not new_week and int(gs.data["day"]) > 1:
+		_begin_turn()
+		return
 	map_view.visible = false
 	hud.visible = false
 	var p := gs.current_player()
 	var col := UIKit.hex_color(GameData.faction_color(p["faction"]).lightened(0.3))
 	var text := "[center][font_size=20]Day %d · Week %d[/font_size]\n\n[font_size=34][color=%s]%s[/color][/font_size]\n%s\n\n%s[/center]" % [
 		gs.data["day"], gs.week(), col, p["name"], GameData.factions[p["faction"]]["name"],
-		"[color=#d4a64a]A new week: fresh recruits have mustered.[/color]" if new_week else "Other players, look away."]
+		"[color=#d4a64a]A new week: fresh recruits have mustered.[/color]" if new_week else ("The crusade begins." if solo else "Other players, look away.")]
 	Audio.stop_music()
 	Audio.sting("new_week" if new_week else "handover")
 	var em := TextureRect.new()
@@ -493,6 +530,11 @@ func show_handover(new_week: bool) -> void:
 	em.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	em.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	await dialog("", text, ["Begin turn"], 620, true, 0, em, Art.tex("screens", "faction_" + String(p["faction"])))
+	_begin_turn()
+
+
+## Opens the map for the person whose turn it is and tells them what happened meanwhile.
+func _begin_turn() -> void:
 	map_view.viewer = gs.current_index()
 	_play_map_music()
 	map_view.visible = true
@@ -773,7 +815,10 @@ func _move_selected(path: Array) -> void:
 
 # --- Battles and events ------------------------------------------------------
 
-func _run_battle(battle: Dictionary) -> void:
+## Fights a battle on screen and applies its result. With `show` false the caller gets
+## GameState.finish_battle's events back to show what it sees fit (AITurn does, for a
+## computer's attack on a person).
+func _run_battle(battle: Dictionary, show := true) -> Array:
 	var holder: Array = []
 	resolver.finished.connect(func(_b, r): holder.append(r), CONNECT_ONE_SHOT)
 	resolver.start(battle)
@@ -782,10 +827,12 @@ func _run_battle(battle: Dictionary) -> void:
 	var game := gs
 	await _present_battle(battle, holder[0])
 	if gs == null or gs != game:
-		return  # the game was left or loaded while the battle played
+		return []  # the game was left or loaded while the battle played
 	var events := gs.finish_battle(battle, holder[0])
 	refresh_hud()
-	await show_events(events)
+	if show:
+		await show_events(events)
+	return events
 
 
 ## Full-screen animated replay of a resolved battle, from the current player's side.
@@ -796,6 +843,8 @@ func _present_battle(battle: Dictionary, result: Dictionary) -> void:
 	var scene := BattleScene.new()
 	overlay.add_child(scene)
 	var viewer := "attacker" if int(battle["attacker"]["player"]) == gs.current_index() else "defender"
+	if AIPlayer.is_ai(gs, int(battle["attacker"]["player"])):
+		viewer = "defender"   # a person watches the computer's attack from their own side
 	scene.setup(battle, result, viewer)
 	scene.time_scale = battle_time_scale
 	await scene.play()
@@ -992,7 +1041,7 @@ func _game_over(winner: int) -> void:
 	var p := gs.player(winner)
 	Audio.stop_music()
 	Audio.sting("victory")
-	await dialog("Victory", "[center][font_size=28]%s[/font_size]\nleading the %s, has conquered the %s.\n\nDay %d.[/center]" % [p["name"], GameData.factions[p["faction"]]["name"], gs.data["map_name"], gs.data["day"]], ["Main menu"], 600, true)
+	await dialog("Defeat" if AIPlayer.is_ai(gs, winner) else "Victory", "[center][font_size=28]%s[/font_size]\nleading the %s, has conquered %s.\n\nDay %d.[/center]" % [p["name"], GameData.factions[p["faction"]]["name"], gs.data["map_name"], gs.data["day"]], ["Main menu"], 600, true)
 	gs = null
 	show_setup()
 
