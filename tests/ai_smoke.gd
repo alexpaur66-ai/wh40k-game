@@ -91,6 +91,7 @@ func _run() -> void:
 	_check(_press("Continue  [Space]"), "the battle ends in its summary")
 	await _until(func(): return _has_button("Show battle log"), 300)
 	await _shot_as("attack_report")
+	_check(_find_exact(main, "Defeat") and not _find_exact(main, "Victory!"), "the report is worded for the person who lost")
 	_check(_press("Continue"), "the person gets the battle report")
 	await _until(func(): return _find_exact(main, "Defeat"), 600)
 	_check(_find_exact(main, "Defeat"), "losing the last stronghold to the computer reads Defeat")

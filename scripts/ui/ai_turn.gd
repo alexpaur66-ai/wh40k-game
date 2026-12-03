@@ -96,7 +96,10 @@ static func _show(main, gs: GameState, events: Array, fought: bool) -> bool:
 		match String(e["type"]):
 			"battle_report":
 				if fought:
-					await main._battle_report(e)
+					# The report is worded for the attacker; the person here defended.
+					var mine: Dictionary = e.duplicate()
+					mine["title"] = "Defeat" if e["result"]["winner"] == "attacker" else "Victory!"
+					await main._battle_report(mine)
 			"game_over":
 				main.busy = false
 				await main._game_over(e["winner"])
