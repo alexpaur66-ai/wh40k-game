@@ -1,0 +1,107 @@
+{
+	"_comment": "The campaign 'Crusade of Embers': seven linked two-player chapters on the invented shrine world Cindrael. Rules live in scripts/core/campaign.gd, the story texts in data/campaign_script.json. 'units' and 'objects' are added to the game's unit and map object tables when the game loads. Docs: docs/campaign/README.md.",
+	"title": "Crusade of Embers",
+	"world": "Cindrael",
+	"chapters_total": 7,
+	"factions": {
+		"sororitas": {
+			"arc": "The Pilgrimage of Embers",
+			"hero_class": "canoness",
+			"hero_name": "Aurelia",
+			"hero_short": "Aurelia",
+			"companion_class": "hospitaller",
+			"companion": "Amalthea",
+			"narrator": "From the record of the Order's Hagiolater",
+			"foes": {
+				"space_marines": {"foe": "the Astartes", "foe_leader": "their Captain"},
+				"orks": {"foe": "the greenskins", "foe_leader": "the Warboss"},
+				"chaos": {"foe": "the heretics", "foe_leader": "the arch-heretic"}
+			}
+		},
+		"space_marines": {
+			"arc": "The Debt of the Ancient",
+			"hero_class": "captain",
+			"hero_name": "Cassius Varn",
+			"hero_short": "Varn",
+			"companion_class": "librarian",
+			"companion": "Ezekar",
+			"narrator": "Librarius battle record, annotated by Librarian Ezekar",
+			"foes": {
+				"sororitas": {"foe": "the Sororitas", "foe_leader": "the Canoness"},
+				"orks": {"foe": "the Orks", "foe_leader": "the Warboss"},
+				"chaos": {"foe": "the traitors", "foe_leader": "the traitor lord"}
+			}
+		},
+		"orks": {
+			"arc": "Da Big Fizz",
+			"hero_class": "warboss",
+			"hero_name": "Grukk Skullsmasha",
+			"hero_short": "Grukk",
+			"companion_class": "weirdboy",
+			"companion": "Wazzdakka",
+			"narrator": "As told by Nizzit, da Boss's banner-waver",
+			"foes": {
+				"sororitas": {"foe": "da singin' ladies", "foe_leader": "da boss lady"},
+				"space_marines": {"foe": "da beakies", "foe_leader": "da beakie boss"},
+				"chaos": {"foe": "da spiky 'umies", "foe_leader": "da spiky boss"}
+			}
+		},
+		"chaos": {
+			"arc": "The Eighth Hour",
+			"hero_class": "chaos_lord",
+			"hero_name": "Vorkan the Unbound",
+			"hero_short": "Vorkan",
+			"companion_class": "sorcerer",
+			"companion": "Ahzrael",
+			"narrator": "From the grimoire of Ahzrael",
+			"foes": {
+				"sororitas": {"foe": "the corpse-god's daughters", "foe_leader": "their Canoness"},
+				"space_marines": {"foe": "the loyalists", "foe_leader": "their Captain"},
+				"orks": {"foe": "the greenskins", "foe_leader": "the Warboss"}
+			},
+			"sub_words": {
+				"khorne": {"god": "Khorne"},
+				"nurgle": {"god": "Nurgle"},
+				"tzeentch": {"god": "Tzeentch"},
+				"slaanesh": {"god": "Slaanesh"},
+				"undivided": {"god": "the Dark Gods"}
+			}
+		}
+	},
+	"legends": {
+		"boots": {
+			"name": "The Ash-walker's Boots",
+			"names": {"space_marines": "The Ash-walker's Itinerary", "orks": "Da Red Boots", "chaos": "The Restitched Boots"},
+			"text": "The campaign hero moves +2 further each day.",
+			"effects": {"move": 2}
+		}
+	},
+	"units": {
+		"choir_pilgrims": {"name": "Ash Choir Pilgrims", "sfx": "blade", "faction": "neutral", "tier": 1, "attack": 5, "defense": 3, "hp": 10, "damage": [2, 4], "speed": 6, "ranged": false, "growth": 0, "cost": {}, "xp": 10},
+		"choir_wardens": {"name": "Ash Choir Wardens", "sfx": "lasgun", "faction": "neutral", "tier": 1, "attack": 5, "defense": 4, "hp": 12, "damage": [2, 4], "speed": 5, "ranged": true, "growth": 0, "cost": {}, "xp": 12}
+	},
+	"objects": {
+		"pilgrims_gate": {"kind": "site", "name": "The Pilgrim's Gate", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
+		"candle_mile": {"kind": "site", "name": "The Candle Mile", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
+		"kneeling_stone": {"kind": "site", "name": "The Kneeling Stone", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
+		"choir_band": {"kind": "lair", "name": "Ash Choir Band", "text": "Pilgrim road-wardens who trust nobody. Defeat them for their offerings."},
+		"feral_camp": {"kind": "lair", "name": "Feral Ork Camp", "text": "Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him.", "join": {"faction": "orks", "pct": 50}},
+		"turned_den": {"kind": "lair", "name": "Den of the Turned", "text": "Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him.", "join": {"faction": "chaos", "pct": 50}}
+	},
+	"chapters": [
+		{
+			"id": "landfall",
+			"title": "Landfall",
+			"map": "cindrael_1_landfall",
+			"level_cap": 6,
+			"objective": {
+				"type": "hold",
+				"sites": ["pilgrims_gate", "candle_mile", "kneeling_stone"],
+				"turns": 1,
+				"title": "Hold the pilgrim road",
+				"text": "Own all three road-shrines (the Pilgrim's Gate, the Candle Mile and the Kneeling Stone) when your turn begins.",
+				"legend": "boots"
+			}
+		}
+	]
+}

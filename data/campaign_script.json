@@ -1,0 +1,79 @@
+{
+	"_comment": "Story texts of the campaign. A text is a string, or a list of paragraphs; a paragraph is a string or {\"if\": {...}, \"text\": \"...\"} shown only when every condition holds. Conditions: enemy / sub / enemy_sub (an id or a list of ids), absent / present (a faction id), holds / enemy_holds (a Legend id), won_last (true or false), min_level, min_deaths, spawn (true or false). Placeholders: {hero} {companion} {sub} {enemy_sub} {foe} {Foe} {foe_leader} {Foe_leader} {enemy_hero} {god}. Everything here is our own story; docs/campaign/ has the briefs that say which parts rest on published lore. Render the readable version with tools/campaign/render_script.py.",
+	"joins": {
+		"feral_camp": {
+			"orks": [
+				"Da wild boyz all came at da Boss at once. After, da ones still standin' asked where da Waaagh! was goin'. Da Boss pointed. Dey went.",
+				"Dis lot 'ad a boss of dere own. Now dey've got ours.",
+				"More wild boyz. Dey fight wiv bones an' rocks, an' dey fink a shoota is a kind of club. Da Boss sez dat's fine. A club's a club."
+			]
+		},
+		"turned_den": {
+			"chaos": [
+				"The garrison's deserters have been praying to something they dug out of the hive, and they do not know its name. I told them it has several, and that my lord serves every one that matters. They fell in behind his banner before I had finished speaking.",
+				"More of the regiment that was posted here to keep the Emperor's peace. They have kept their lasguns and lost everything else. My lord takes their oath. I take note that they will die quickly, and usefully.",
+				"These ones had a renegade of the Legions for a priest, and he objected to being replaced. My lord discussed it with him. The congregation is ours now, and so is the priest's armour."
+			]
+		}
+	},
+	"chapters": {
+		"landfall": {
+			"epigraph": "Ash falls on the faithful and the faithless alike. Only the faithful call it snow.",
+			"epigraph_source": "Pilgrim saying, Cindrael",
+			"situation": "Two forces make landfall on the ash plain within a day of each other. Between them runs the pilgrim road with its three shrines, and whoever holds the road holds the way north.",
+			"opening": {
+				"sororitas": [
+					"When the choir of the Sanctorum fell silent, the {sub} sent Canoness {hero} to Cindrael with two charges: to recover the Unburnt Hand of Saint Ilsabet, and to judge the world that had kept it. She made landfall on the ash plain at dawn, which on Cindrael is only a redder dark. Before the first prayer was done, a hymn came down the pilgrim road from singers we could not see. The Canoness knew the tune. She did not know the words.",
+					{"if": {"enemy": "space_marines"}, "text": "On the second day the auspex found drop pods beyond the road, in the colours of the {enemy_sub}. Their Captain's orders name the Sanctorum a position to be denied to the enemy, by demolition if he must. The Canoness answered that no shrine of the Emperor will be denied to anyone while a Sister lives to hold it. Both of them wrote in the Emperor's name."},
+					{"if": {"enemy": "orks"}, "text": "On the second day the southern sky filled with falling iron, and what climbed out of the craters was green. The Canoness asked the Dogmata whether beasts can profane a relic. The Dogmata answered that they can break one, which comes to the same."},
+					{"if": {"enemy": "chaos"}, "text": "On the second day the Sisters found the first way-marker of the road daubed with an eight-pointed star, the paint still wet. Two thousand years ago a warband of the Archenemy came up this road to burn Saint Ilsabet. The Canoness has read that account every year of her life. She knows how many Sisters the saint had."}
+				],
+				"space_marines": [
+					"Record of the Librarius, {sub}. Landfall on Cindrael achieved at first light. No resistance. The drop site was secure within the hour. Orders of Captain {hero}, in priority: recover the gene-seed of the company lost here in 712.M41; wake or honour Brother Ancient Thaddeon; deny this world to the enemy. Annotation, Ezekar: something at the southern pole is ringing. I have not yet told the Captain what it says.",
+					{"if": {"enemy": "sororitas"}, "text": "Second force on the plain identified: Adepta Sororitas, {enemy_sub}, in strength. Their Canoness claims Cindrael for the Ecclesiarchy and forbids us the pilgrim road. The Captain's reply is entered in full: \"Our dead were here first.\""},
+					{"if": {"enemy": "orks"}, "text": "Second force on the plain identified: Orks, in strength, landing to the south. The brothers we have come to bring home died fighting Orks on this world. No order was given. The company was sharpening blades before the auspex sweep was complete."},
+					{"if": {"enemy": "chaos"}, "text": "Second force on the plain identified: Heretic Astartes. Their vox traffic uses a battle-cant this Chapter retired three centuries ago. Annotation, Ezekar: the Captain has ordered the intercepts sealed. He recognised the cant before I did."}
+				],
+				"orks": [
+					"I'm Nizzit. I carry da Boss's banner, which is da most important job on da whole Waaagh! after bein' da Boss. {companion} da Weirdboy 'ad a dream dat Gork stepped on dis world a long time ago, or maybe Mork, an' da footprint's still fizzin'. Da Boss don't care about footprints. 'E sez a noise dat loud means a fight, an' den 'e looked at da map for a long time wivout blinkin', an' nobody said nuffink till 'e was done.",
+					"Dere's Orks 'ere already, wild ones, growed up out of da ash since da last Waaagh!. Da Boss sez dey can join up or get stomped, an' da stompin' comes first eivver way.",
+					{"if": {"enemy": "sororitas"}, "text": "Dere's 'umies across da road already. Lady 'umies wiv burnas, an' dey sing while dey burn fings. Da ladz fink da singin' is da worst bit. Da Boss listened to it for a while an' said dey'd do."},
+					{"if": {"enemy": "space_marines"}, "text": "Dere's beakies across da road. Da big 'umies in da tin suits, da ones wot don't run away. Da Boss smiled when 'e saw 'em. I never seen da Boss smile before, an' I don't want to see it again."},
+					{"if": {"enemy": "chaos"}, "text": "Dere's spiky 'umies across da road, da big ones wot went wrong. {companion} sez dey want da fizz as well, to turn it inside out. Da Boss sez nobody turns Gork's foot inside out. Den 'e didn't say anyfing else all day, an' dat's when you know to keep out of 'is way."}
+				],
+				"chaos": [
+					"I promised my lord {hero} a world. At the bottom of Cindrael stands a spire of black stone that holds the Warp back like a hand over a mouth. Turn it at the right hour, with the right blood, and the mouth opens, and the gods will know who opened it. He does not trust me. He is right, and he has come anyway, which is all the trust a sorcerer needs.",
+					"Tonight the pilgrims are singing on the road. I note that my lord found the road in the dark without asking the way, on a world he says he has never seen.",
+					{"if": {"enemy": "sororitas"}, "text": "The corpse-god's daughters have landed beyond the road, come to fetch the hand of their saint. Let them find it for us. I have a use for a saint's relic that they would not approve of, and I have not yet told my lord what it is."},
+					{"if": {"enemy": "space_marines"}, "text": "The loyalists made landfall at first light, in the colours of the {enemy_sub}. My lord looked at their heraldry for a long time and said nothing. Then he had his own shoulder guard scoured, though nothing has been painted on it for three hundred years."},
+					{"if": {"enemy": "orks"}, "text": "Greenskins are falling out of the southern sky, drawn by the same ringing I followed here. I had not planned for beasts. But the Spire will want blood at the Hour, and it has never told me whose."}
+				]
+			},
+			"objective_won": {
+				"sororitas": "When the third shrine was hers, the road-wardens of the Ash Choir came out of the ash, forty of them, and took from its niche in the Kneeling Stone a pair of boots: the boots of the Ash-walker, a pilgrim whose name nobody kept, who walked this road every year until there was nothing left but the walking. They set them before the Canoness, and she put them on. The wardens knelt. This record notes that they knelt to the boots.",
+				"space_marines": "All three road-shrines are garrisoned. The pilgrim road is ours from the Gate to the Stone. At the Kneeling Stone the Techmarine opened a reliquary holding a pair of boots and, sewn into the lining, a pilgrim's itinerary: two thousand years of safe paths through the ash, copied by hand again and again. It has been entered into the company's cartographs. Annotation, Ezekar: the newest copy was made within the year. Someone on this world still expects travellers.",
+				"orks": "Da Boss took every one of da 'umie prayin' places, so da road's ours now. In da last one dere was a pair of old boots in a box wiv candles all round, like dey was important. Dey don't fit da Boss, so I painted 'em red an' tied 'em to da banner pole, an' now da whole Waaagh! goes fasta. Dat ain't magic. Dat's just red. Da Boss looked at da boots, den 'e looked at me. I'm still 'ere, so 'e must like 'em.",
+				"chaos": "The pilgrims' road is ours, shrine by shrine. In the last of them lay the boots of some walker who gave the corpse-god a lifetime of steps and was paid in ash. I have unpicked the prayers from the leather and stitched in truer ones, and my lord wears them over his own. He marches faster now. So do the converts behind him, though that may be because they have watched what I do to holy things."
+			},
+			"objective_lost": {
+				"sororitas": "Tonight the three shrines of the pilgrim road are in the hands of {foe}, and the Ash-walker's boots with them. The Canoness heard the report standing, and stood a while after it was finished. Then she moved the hour of prayer earlier, so that the march could begin in the dark.",
+				"space_marines": "All three road-shrines are in enemy hands. {Foe} now control the pilgrim road and will move north faster than we can. The Captain has entered no excuse, and I enter none for him. Annotation, Ezekar: he walked the perimeter alone tonight. He does that when he is working out what an error will cost in brothers.",
+				"orks": "{Foe} got all da prayin' places before we did, an' da road wiv 'em. Nobody wanted to tell da Boss, so dey made me do it. 'E didn't krump me. 'E just said \"next time\", real quiet. Two Nobz 'ave gone missin' since, an' nobody's askin' where.",
+				"chaos": "{Foe} hold the road and all three of its shrines tonight. My lord killed the champion who brought him the news, which is how he reads a report. I am less troubled. Every warrior they leave standing watch over a pilgrim's candle is one who will not be standing between us and the Spire."
+			},
+			"sites": {
+				"pilgrims_gate": "Carved over the arch: HERE THE ROAD BEGINS. LEAVE WHAT YOU OWN. Beneath it lies what was left: coins, rings, a child's toy, an officer's laspistol, all under the same ash.",
+				"candle_mile": "A mile of road with a niche every ten paces, and in every niche the stump of a candle. Someone still lights them. From orbit it is the only straight line on Cindrael.",
+				"kneeling_stone": "A slab worn into two hollows by two thousand years of knees. The inscription says that Saint Ilsabet knelt here once, on her way north, and never knelt again."
+			},
+			"first_clear": {
+				"choir_band": {
+					"sororitas": "The first band of the Choir would not stand aside for the Canoness, and so they were put down, singing. Hospitaller {companion} went among the dead and found no mark of the Archenemy on any of them. She found prayer beads, worn through to the cord. The Canoness has not yet said what that proves.",
+					"space_marines": "Contact: irregulars calling themselves the Ash Choir. Pilgrim stock, poorly armed. No fear response observed; they sang until the last of them fell. Annotation, Ezekar: I have fought cultists for two centuries. These were not cultists. I do not yet know what they were.",
+					"orks": "Da ash 'umies sing when dey fight. Not shoutin'. Singin', all togevver, even when dere's only two of 'em left. Da ladz didn't like it one bit. Da Boss stood dere an' listened till da last one stopped, an' den 'e said to find 'im some more.",
+					"chaos": "The pilgrims of the road fight like the faithful and die like them, in great numbers and to no purpose. I spoke with the survivors afterwards. It is remarkable how little a hymn needs changing: a name here, a name there. By nightfall they were singing ours."
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,344 @@
+{
+ "id": "cindrael_1_landfall",
+ "name": "Landfall",
+ "description": "The ash plain of Cindrael. Two landing zones, and between them the pilgrim road with its three shrines.",
+ "width": 24,
+ "height": 16,
+ "rows": [
+  ".r..h...#....r.........=",
+  "r...h...#..~hr..r....==.",
+  ".r...h..r#.~r..rhh..==~.",
+  ".h...h...#........==....",
+  "..r==........hr.====r...",
+  ".h=.==........===~.=h...",
+  "..=.hh=....##==..=..=#..",
+  "..=...=r..#==#..=..r=.##",
+  "##.=r..=..#==#..r=...=..",
+  "..#=..=..==##....=hh.=..",
+  "...h=.~===........==.=h.",
+  "...r====.rh........==r..",
+  "....==........#...h...h.",
+  ".~==..hhr..r~.#r..h...r.",
+  ".==....r..rh~..#...h...r",
+  "=.........r....#...h..r."
+ ],
+ "objects": [
+  {
+   "type": "town",
+   "pos": [
+    3,
+    3
+   ],
+   "player": 0
+  },
+  {
+   "type": "town",
+   "pos": [
+    20,
+    12
+   ],
+   "player": 1
+  },
+  {
+   "type": "pilgrims_gate",
+   "pos": [
+    4,
+    12
+   ]
+  },
+  {
+   "type": "kneeling_stone",
+   "pos": [
+    19,
+    3
+   ]
+  },
+  {
+   "type": "candle_mile",
+   "pos": [
+    12,
+    8
+   ]
+  },
+  {
+   "type": "choir_band",
+   "pos": [
+    10,
+    9
+   ],
+   "guards": [
+    [
+     "choir_pilgrims",
+     30
+    ],
+    [
+     "choir_wardens",
+     14
+    ]
+   ],
+   "loot": {
+    "req": 1500,
+    "relics": 1
+   }
+  },
+  {
+   "type": "choir_band",
+   "pos": [
+    13,
+    6
+   ],
+   "guards": [
+    [
+     "choir_pilgrims",
+     30
+    ],
+    [
+     "choir_wardens",
+     14
+    ]
+   ],
+   "loot": {
+    "req": 1500,
+    "relics": 1
+   }
+  },
+  {
+   "type": "choir_band",
+   "pos": [
+    6,
+    11
+   ],
+   "guards": [
+    [
+     "choir_pilgrims",
+     18
+    ],
+    [
+     "choir_wardens",
+     6
+    ]
+   ],
+   "loot": {
+    "req": 1000
+   }
+  },
+  {
+   "type": "choir_band",
+   "pos": [
+    17,
+    4
+   ],
+   "guards": [
+    [
+     "choir_pilgrims",
+     18
+    ],
+    [
+     "choir_wardens",
+     6
+    ]
+   ],
+   "loot": {
+    "req": 1000
+   }
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    6,
+    4
+   ],
+   "guards": [
+    [
+     "gretchin",
+     16
+    ],
+    [
+     "boyz",
+     4
+    ]
+   ],
+   "loot": {
+    "req": 800
+   }
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    17,
+    11
+   ],
+   "guards": [
+    [
+     "gretchin",
+     16
+    ],
+    [
+     "boyz",
+     4
+    ]
+   ],
+   "loot": {
+    "req": 800
+   }
+  },
+  {
+   "type": "turned_den",
+   "pos": [
+    1,
+    10
+   ],
+   "guards": [
+    [
+     "cultists",
+     20
+    ],
+    [
+     "chaos_marines",
+     2
+    ]
+   ],
+   "loot": {
+    "req": 1000,
+    "prom": 2
+   }
+  },
+  {
+   "type": "turned_den",
+   "pos": [
+    22,
+    5
+   ],
+   "guards": [
+    [
+     "cultists",
+     20
+    ],
+    [
+     "chaos_marines",
+     2
+    ]
+   ],
+   "loot": {
+    "req": 1000,
+    "prom": 2
+   }
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    6,
+    2
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    17,
+    13
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    1,
+    6
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    22,
+    9
+   ]
+  },
+  {
+   "type": "reliquary",
+   "pos": [
+    10,
+    1
+   ]
+  },
+  {
+   "type": "reliquary",
+   "pos": [
+    13,
+    14
+   ]
+  },
+  {
+   "type": "memorial",
+   "pos": [
+    8,
+    8
+   ]
+  },
+  {
+   "type": "memorial",
+   "pos": [
+    15,
+    7
+   ]
+  },
+  {
+   "type": "cache",
+   "pos": [
+    1,
+    1
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    22,
+    14
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    5,
+    8
+   ],
+   "loot": {
+    "prom": 3
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    18,
+    7
+   ],
+   "loot": {
+    "prom": 3
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    14,
+    1
+   ],
+   "loot": {
+    "relics": 1
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    9,
+    14
+   ],
+   "loot": {
+    "relics": 1
+   }
+  }
+ ]
+}
