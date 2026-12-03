@@ -1,0 +1,41 @@
+{
+	"_comment": "Terrain, buildings and map objects shared by every map.",
+	"terrain": {
+		".": {"name": "Ash Plains", "cost": 2, "color": "#5f5947"},
+		"=": {"name": "Imperial Road", "cost": 1, "color": "#8d7f63"},
+		"r": {"name": "Hive Ruins", "cost": 3, "color": "#45413a"},
+		"h": {"name": "Hills", "cost": 3, "color": "#6f6047"},
+		"#": {"name": "Crags", "cost": -1, "color": "#26231f"},
+		"~": {"name": "Toxic Sludge", "cost": -1, "color": "#3a5530"}
+	},
+	"hero_move": 18,
+	"hero_sight": 4,
+	"town_sight": 5,
+	"max_stacks": 6,
+	"town_income": 1000,
+	"start_resources": {"req": 5000, "prom": 5, "relics": 1},
+	"hire_cost": 2500,
+	"buildings": {
+		"dwelling_1": {"name": "Muster Hall", "text": "Recruits both tier 1 units.", "cost": {}, "tier": 1},
+		"dwelling_2": {"name": "Barracks", "text": "Recruits tier 2 units. Rules out the other tier 2 building.", "cost": {"req": 1500}, "tier": 2, "requires": "dwelling_1", "blocks": "dwelling_2b"},
+		"dwelling_2b": {"name": "Training Cloister", "text": "Recruits tier 2 units. Rules out the other tier 2 building.", "cost": {"req": 1500}, "tier": 2, "alt": true, "requires": "dwelling_1", "blocks": "dwelling_2"},
+		"dwelling_3": {"name": "Armoury", "text": "Recruits tier 3 units. Rules out the other tier 3 building.", "cost": {"req": 3500, "prom": 5}, "tier": 3, "requires": ["dwelling_2", "dwelling_2b"], "blocks": "dwelling_3b"},
+		"dwelling_3b": {"name": "Forge Bay", "text": "Recruits tier 3 units. Rules out the other tier 3 building.", "cost": {"req": 3500, "prom": 5}, "tier": 3, "alt": true, "requires": ["dwelling_2", "dwelling_2b"], "blocks": "dwelling_3"},
+		"dwelling_4": {"name": "Sanctum of Relics", "text": "Recruits tier 4 units. Rules out the other tier 4 building.", "cost": {"req": 7000, "prom": 10, "relics": 4}, "tier": 4, "requires": ["dwelling_3", "dwelling_3b"], "blocks": "dwelling_4b"},
+		"dwelling_4b": {"name": "Hall of Champions", "text": "Recruits tier 4 units. Rules out the other tier 4 building.", "cost": {"req": 7000, "prom": 10, "relics": 4}, "tier": 4, "alt": true, "requires": ["dwelling_3", "dwelling_3b"], "blocks": "dwelling_4"},
+		"treasury": {"name": "Administratum Office", "text": "+500 Requisition per day.", "cost": {"req": 2500}, "income_req": 500},
+		"walls": {"name": "Void-Shielded Walls", "text": "Defenders get +4 defence in sieges.", "cost": {"req": 3000, "prom": 5}, "siege_defense": 4}
+	},
+	"objects": {
+		"manufactorum": {"kind": "site", "name": "Manufactorum", "income": {"req": 500}, "text": "Capture for +500 Requisition per day."},
+		"refinery": {"kind": "site", "name": "Promethium Refinery", "income": {"prom": 2}, "text": "Capture for +2 Promethium per day."},
+		"reliquary": {"kind": "site", "name": "Reliquary", "income": {"relics": 1}, "text": "Capture for +1 Relic per day."},
+		"memorial": {"kind": "shrine", "name": "Battlefield Memorial", "xp": 1000, "text": "Each hero gains 1000 experience, once."},
+		"waystone": {"kind": "shrine", "name": "Ancient Waystone", "bonus": {"attack": 1, "defense": 1}, "text": "Each hero gains +1 attack and defence, once."},
+		"cache": {"kind": "cache", "name": "Supply Cache", "text": "One-time haul of supplies."},
+		"hab_outbreak": {"kind": "lair", "name": "Infested Hab-Block", "text": "A handful of plague zombies. An easy first fight."},
+		"zombie_pit": {"kind": "lair", "name": "Plague Pit", "text": "Guarded. Defeat the guards for loot."},
+		"genestealer_lair": {"kind": "lair", "name": "Genestealer Lair", "text": "Guarded. Defeat the guards for loot."},
+		"necron_tomb": {"kind": "lair", "name": "Necron Tomb", "text": "Guarded. Defeat the guards for loot."}
+	}
+}

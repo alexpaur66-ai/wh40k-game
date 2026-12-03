@@ -1,0 +1,30 @@
+{
+	"_comment": "Advanced titles, like Heroes 4's advanced classes. A hero holds the title whose two skills are both at min_rank or higher (1 Basic, 2 Advanced, 3 Expert, 4 Master; default 'min_rank' below). If several fit, the one with the highest combined rank wins, then the earlier one in the list. Effects use the same keys as skills.json. Names are canon Warhammer 40,000 ranks; which skill pair gives which title is a design choice.",
+	"min_rank": 2,
+	"titles": {
+		"sororitas": [
+			{"id": "palatine", "name": "Palatine", "skills": ["close_combat", "command"], "bonus": "Army +2 attack", "effects": {"army_attack": 2}},
+			{"id": "celestian_superior", "name": "Celestian Superior", "skills": ["close_combat", "fortitude"], "bonus": "Hero +5 attack", "effects": {"hero_attack": 5}},
+			{"id": "canoness_superior", "name": "Canoness Superior", "skills": ["command", "acts_of_faith"], "bonus": "Army +3 defence", "effects": {"army_defense": 3}},
+			{"id": "missionary", "name": "Missionary", "skills": ["acts_of_faith", "logistics"], "bonus": "+4 movement", "effects": {"move": 4}}
+		],
+		"space_marines": [
+			{"id": "chapter_master", "name": "Chapter Master", "skills": ["close_combat", "command"], "min_rank": 3, "bonus": "Army +2 attack and +2 defence (needs both skills at Expert)", "effects": {"army_attack": 2, "army_defense": 2}},
+			{"id": "chapter_champion", "name": "Chapter Champion", "skills": ["close_combat", "fortitude"], "bonus": "Hero +5 attack", "effects": {"hero_attack": 5}},
+			{"id": "master_of_the_fleet", "name": "Master of the Fleet", "skills": ["command", "logistics"], "bonus": "+4 movement", "effects": {"move": 4}},
+			{"id": "chief_librarian", "name": "Chief Librarian", "skills": ["psychic_mastery", "command"], "bonus": "Warp blast +40", "effects": {"psy_damage": 40}},
+			{"id": "epistolary", "name": "Epistolary", "skills": ["psychic_mastery", "fortitude"], "bonus": "Hero +25% health", "effects": {"hero_hp_pct": 25}}
+		],
+		"orks": [
+			{"id": "warlord", "name": "Warlord", "skills": ["command", "waaagh"], "min_rank": 3, "bonus": "Army +3 attack (needs both skills at Expert)", "effects": {"army_attack": 3}},
+			{"id": "beastboss", "name": "Beastboss", "skills": ["close_combat", "waaagh"], "bonus": "Hero +5 attack", "effects": {"hero_attack": 5}},
+			{"id": "speedboss", "name": "Speedboss", "skills": ["logistics", "waaagh"], "bonus": "+4 movement", "effects": {"move": 4}},
+			{"id": "warphead", "name": "Warphead", "skills": ["psychic_mastery", "waaagh"], "bonus": "Warp blast +40", "effects": {"psy_damage": 40}}
+		],
+		"chaos": [
+			{"id": "exalted_champion", "name": "Exalted Champion", "skills": ["close_combat", "marks_of_chaos"], "bonus": "Hero +20% damage", "effects": {"hero_damage_pct": 20}},
+			{"id": "dark_apostle", "name": "Dark Apostle", "skills": ["command", "marks_of_chaos"], "bonus": "Army +2 attack", "effects": {"army_attack": 2}},
+			{"id": "exalted_sorcerer", "name": "Exalted Sorcerer", "skills": ["psychic_mastery", "marks_of_chaos"], "bonus": "Warp blast +40", "effects": {"psy_damage": 40}}
+		]
+	}
+}

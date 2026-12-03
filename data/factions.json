@@ -1,0 +1,43 @@
+{
+	"sororitas": {
+		"name": "Adepta Sororitas",
+		"color": "#c8c2b4",
+		"accent": "#9b1b1b",
+		"town_name": "Convent Fortress",
+		"units": ["battle_sisters", "seraphim", "retributors", "exorcist"],
+		"alt_units": ["novitiates", "dominions", "celestian_sacresants", "paragon_warsuits"],
+		"hero_classes": ["canoness", "hospitaller"],
+		"flavour": "The Emperor protects. Faith-powered, stubborn in defence, and the wounded rise again."
+	},
+	"space_marines": {
+		"name": "Space Marines",
+		"color": "#2f5aa8",
+		"accent": "#d4a64a",
+		"town_name": "Fortress Monastery",
+		"units": ["scouts", "tactical_marines", "terminators", "dreadnought"],
+		"alt_units": ["intercessors", "assault_intercessors", "hellblasters", "land_raider"],
+		"hero_classes": ["captain", "librarian"],
+		"flavour": "They shall know no fear. Few in number, expensive, and very hard to kill."
+	},
+	"orks": {
+		"name": "Orks",
+		"color": "#4f8a2b",
+		"accent": "#d9c23a",
+		"town_name": "Ork Fort",
+		"currency": "Teef",
+		"units": ["gretchin", "boyz", "nobz", "deff_dread"],
+		"alt_units": ["stormboyz", "burna_boyz", "killa_kans", "meganobz"],
+		"hero_classes": ["warboss", "weirdboy"],
+		"flavour": "WAAAGH! Cheap, numerous, and growing more dangerous with every fight."
+	},
+	"chaos": {
+		"name": "Chaos Space Marines",
+		"color": "#7a1f2b",
+		"accent": "#c9a227",
+		"town_name": "Dark Citadel",
+		"units": ["cultists", "chaos_marines", "possessed", "helbrute"],
+		"alt_units": ["raptors", "havocs", "chosen", "defiler"],
+		"hero_classes": ["chaos_lord", "sorcerer"],
+		"flavour": "Death to the False Emperor. Great power, at a price."
+	}
+}

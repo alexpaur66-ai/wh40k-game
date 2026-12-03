@@ -1,0 +1,116 @@
+class_name GameData
+## Static, read-only game content loaded from res://data/*.json.
+## Call GameData.ensure_loaded() before use (cheap after the first call).
+
+static var factions: Dictionary = {}
+static var units: Dictionary = {}
+static var hero_classes: Dictionary = {}
+static var xp_table: Array = []
+static var xp_growth: float = 1.2
+static var skills: Dictionary = {}
+static var skill_ranks: Array = []
+static var world: Dictionary = {}
+static var subfactions: Dictionary = {}
+static var chaos_boons: Dictionary = {}
+static var titles: Dictionary = {}
+static var title_min_rank := 2
+static var _loaded := false
+
+
+static func ensure_loaded() -> void:
+	if _loaded:
+		return
+	factions = _read("res://data/factions.json")
+	units = _read("res://data/units.json")
+	var heroes := _read("res://data/heroes.json")
+	hero_classes = heroes["classes"]
+	chaos_boons = heroes["chaos_boons"]
+	xp_table = heroes["xp_table"]
+	xp_growth = float(heroes["xp_growth_after_table"])
+	var sk := _read("res://data/skills.json")
+	skills = sk["skills"]
+	skill_ranks = sk["ranks"]
+	world = _read("res://data/world.json")
+	subfactions = _read("res://data/subfactions.json")
+	subfactions.erase("_comment")
+	var ti := _read("res://data/titles.json")
+	titles = ti["titles"]
+	title_min_rank = int(ti["min_rank"])
+	_loaded = true
+
+
+static func load_map(map_id: String) -> Dictionary:
+	return _read("res://data/maps/%s.json" % map_id)
+
+
+static func faction_ids() -> Array:
+	ensure_loaded()
+	return factions.keys()
+
+
+## Sub-faction ids of a faction, in data order.
+static func subfaction_ids(faction_id: String) -> Array:
+	ensure_loaded()
+	return subfactions[faction_id].keys()
+
+
+static func subfaction(faction_id: String, subfaction_id: String) -> Dictionary:
+	return subfactions.get(faction_id, {}).get(subfaction_id, {})
+
+
+## What a faction calls Requisition (Orks pay in Teef).
+static func currency(faction_id: String) -> String:
+	return factions.get(faction_id, {}).get("currency", "Requisition")
+
+
+static func unit(unit_id: String) -> Dictionary:
+	return units[unit_id]
+
+
+static func terrain(symbol: String) -> Dictionary:
+	return world["terrain"][symbol]
+
+
+static func object_def(type: String) -> Dictionary:
+	return world["objects"][type]
+
+
+static func building(building_id: String) -> Dictionary:
+	return world["buildings"][building_id]
+
+
+## Units a building lets this faction recruit. The Muster Hall grows both tier 1
+## units; at tiers 2-4 the player picks one of two dwellings ("alt" = the second).
+static func dwelling_units(faction_id: String, building_id: String) -> Array:
+	var b := building(building_id)
+	var tier: int = b.get("tier", 0)
+	if tier == 0:
+		return []
+	var f: Dictionary = factions[faction_id]
+	if tier == 1:
+		return [f["units"][0], f["alt_units"][0]]
+	if b.get("alt", false):
+		return [f["alt_units"][tier - 1]]
+	return [f["units"][tier - 1]]
+
+
+## Requirement list of a building ("requires" may be one id or a list of which any one will do).
+static func building_requires(building_id: String) -> Array:
+	var r = building(building_id).get("requires", [])
+	return r if r is Array else [r]
+
+
+static func faction_color(faction_id: String) -> Color:
+	return Color(factions[faction_id]["color"])
+
+
+static func _read(path: String) -> Dictionary:
+	var text := FileAccess.get_file_as_string(path)
+	if text.is_empty():
+		push_error("GameData: could not read %s" % path)
+		return {}
+	var parsed = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("GameData: %s is not a JSON object" % path)
+		return {}
+	return parsed

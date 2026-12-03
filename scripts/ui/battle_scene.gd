@@ -1,0 +1,1081 @@
+class_name BattleScene
+extends Control
+## Plays a resolved battle as a short animated scene, from the structured
+## result["events"] the resolver produces (see docs/battle-interface.md). It shows
+## the outcome only; the rules already happened in the resolver.
+##
+## A fight is told in three beats (docs/decisions/0006, overnight direction §7):
+##   1. Face-off: backdrop fades in, both lines slide in, horn, the battle's title.
+##   2. The fight: one action at a time, each with wind-up, delivery, impact, result.
+##      Strike-backs are quicker and drawn in a cool colour; the last blow plays at
+##      half speed; a fallen hero holds the scene for a beat. Long fights ramp up
+##      round by round so nothing runs much past TARGET_SECONDS.
+##   3. The end: VICTORY or DEFEAT, then each card shows its losses in the scene,
+##      and Continue (Space, Enter or a click) closes it.
+## viewer is "attacker", "defender" or "neutral" (Skirmish: the banner names the winner).
+## Space, Escape or a click on the field skips to the end. Emits `done` when closed.
+
+signal done
+
+# --- Pacing (seconds at 1x) ----------------------------------------------------
+const FACE_OFF := 1.3            # backdrop, lines sliding in, title
+const ROUND_PAUSE := 0.45        # "Round N" before the round's first action
+const WIND_UP := 0.12            # acting card lifts and glows
+const DELIVERY_MELEE := 0.22     # lunge out
+const DELIVERY_RANGED := 0.18    # tracer flight
+const DELIVERY_PSY := 0.26       # warp bolt, screen tint
+const RESULT := 0.34             # number rises, count ticks, bar drops
+const HITSTOP := 0.05            # freeze on a big hit
+const BIG_HIT := 0.3             # share of the target's health that makes a hit "big"
+const SHAKE_MAX := 8.0           # pixels, scaled by share of health lost
+const BACK_SCALE := 0.6          # strike-backs run at this share of the time
+const LAST_BLOW_SCALE := 2.0     # the last blow runs at half speed
+const HERO_FALL_PAUSE := 0.8
+const HEAL_TIME := 0.6
+const END_HOLD := 1.4            # banner before the casualty summary
+const TARGET_SECONDS := 30.0     # long fights ramp up to fit about this
+const MAX_RAMP := 6.0            # fastest automatic speed-up for late rounds
+
+const CARD := Vector2(190, 240)  # full size; shrinks only when a side needs the height
+const LANE_H := 26.0             # one damage-number lane above a card
+const LANES := 2
+const HEADER_H := 78.0
+const FOOTER_H := 96.0
+
+const HIT_COLOR := Color(1.0, 0.42, 0.32)
+const BACK_COLOR := Color(0.55, 0.8, 1.0)
+const PSY_COLOR := Color(0.62, 0.55, 1.0)
+const HEAL_COLOR := Color(0.75, 0.95, 0.45)
+const WALKERS := ["dreadnought", "deff_dread", "helbrute", "paragon_warsuits", "defiler", "killa_kans"]
+
+## Speed the player picked last, kept between battles.
+static var remembered_speed := 1.0
+
+var battle: Dictionary
+var result: Dictionary
+var viewer_side := "attacker"
+var time_scale := 1.0
+
+var _cards := {"attacker": {}, "defender": {}}   # slot -> card Dictionary
+var _stage: Control                               # everything that shakes
+var _backdrop: Control
+var _tint: ColorRect
+var _fx: BattleFx
+var _speed := 1.0
+var _ramp_k := 0.0
+var _ramp_base := 1.0
+var _ramp := 1.0
+var _skip := false
+var _in_summary := false
+var _closed := false
+var _aborted := false
+var _title_label: Label
+var _round_label: Label
+var _big_title: Label
+var _banner: Label
+var _speed_btn: Button
+var _skip_btn: Button
+var _footer: HBoxContainer
+var _tweens: Array = []
+var _view := Vector2(1600, 900)
+var _card_scale := 1.0
+
+
+func setup(b: Dictionary, r: Dictionary, viewer: String) -> void:
+	battle = b
+	result = r
+	viewer_side = viewer
+	_speed = remembered_speed
+	theme = UIKit.theme()
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	if is_inside_tree():
+		_view = get_viewport_rect().size
+
+	var bg := ColorRect.new()
+	bg.color = Color(0.035, 0.028, 0.022)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+
+	_stage = Control.new()
+	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_stage)
+	_backdrop = _make_backdrop()
+	_stage.add_child(_backdrop)
+	_card_scale = _fit_scale()
+	for side in ["attacker", "defender"]:
+		_build_side(side)
+	_tint = ColorRect.new()
+	_tint.color = Color(PSY_COLOR, 0.0)
+	_tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(_tint)
+	_fx = BattleFx.new()
+	_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(_fx)
+
+	_build_header()
+	_build_footer()
+
+	_big_title = _outlined_label(String(b.get("title", _default_title())), 54, UIKit.PARCHMENT)
+	_big_title.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_big_title.position = Vector2(-700, -50)
+	_big_title.size = Vector2(1400, 100)
+	_big_title.modulate.a = 0.0
+	add_child(_big_title)
+
+	_banner = _outlined_label("", 84, UIKit.GOLD)
+	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_banner.position = Vector2(-500, -70)
+	_banner.size = Vector2(1000, 140)
+	_banner.modulate.a = 0.0
+	add_child(_banner)
+
+	_plan_ramp()
+
+
+func _default_title() -> String:
+	return {"lair": "Assault on the lair", "siege": "Siege of the stronghold"}.get(String(battle.get("context", "field")), "Battle in the field")
+
+
+func _outlined_label(text: String, size: int, col: Color) -> Label:
+	var l := UIKit.label(text, size, col)
+	l.add_theme_font_override("font", UIKit.display_font())
+	l.add_theme_constant_override("outline_size", maxi(6, size / 6))
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+## Backdrop by context, and for lairs by lair type: screens/battle_lair_<type>,
+## then screens/battle_<context>, then screens/battle_field, else a drawn ember field.
+func _make_backdrop() -> Control:
+	var ctx := String(battle.get("context", "field"))
+	var art: Texture2D = null
+	if battle.has("lair_type"):
+		art = Art.tex("screens", "battle_lair_" + String(battle["lair_type"]))
+	if art == null:
+		art = Art.tex("screens", "battle_" + ctx)
+	if art == null:
+		art = Art.tex("screens", "battle_field")
+	var holder := Control.new()
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if art != null:
+		var tr := Art.rect(art, Vector2.ZERO)
+		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.modulate = Color(0.78, 0.74, 0.7)
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(tr)
+	else:
+		var glow := EmberGround.new()
+		glow.context = ctx
+		glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(glow)
+	holder.modulate.a = 0.0
+	return holder
+
+
+func _build_header() -> void:
+	var top := UIKit.panel()
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.offset_left = 0
+	top.offset_right = 0
+	top.offset_bottom = HEADER_H
+	add_child(top)
+	var row := UIKit.hbox(16)
+	top.add_child(row)
+	var left := _side_title("attacker")
+	left.custom_minimum_size.x = 380
+	row.add_child(left)
+	var mid := UIKit.vbox(0)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_label = UIKit.label(String(battle.get("title", _default_title())), 24, UIKit.GOLD)
+	_title_label.add_theme_font_override("font", UIKit.display_font())
+	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title_label.clip_text = true
+	mid.add_child(_title_label)
+	_round_label = UIKit.label("", 18, UIKit.PARCHMENT)
+	_round_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mid.add_child(_round_label)
+	row.add_child(mid)
+	var right := _side_title("defender")
+	right.custom_minimum_size.x = 380
+	row.add_child(right)
+
+
+func _build_footer() -> void:
+	_footer = UIKit.hbox(12)
+	_footer.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_footer.position = Vector2(-200, -64)
+	_footer.size = Vector2(400, 48)
+	_footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(_footer)
+	_speed_btn = UIKit.button("Speed %d×" % int(_speed), _cycle_speed)
+	_speed_btn.focus_mode = Control.FOCUS_NONE
+	_footer.add_child(_speed_btn)
+	_skip_btn = UIKit.button("Skip  [Space]", func(): _skip_now())
+	_skip_btn.focus_mode = Control.FOCUS_NONE
+	_footer.add_child(_skip_btn)
+
+
+func _side_title(side: String) -> Control:
+	var b: Dictionary = battle[side]
+	var h := UIKit.hbox(10)
+	var fid := _faction_of(side)
+	var em := Art.emblem(fid) if fid != "" else null
+	if em != null:
+		var r := Art.rect(em, Vector2(48, 48))
+		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		h.add_child(r)
+	var who := "Neutral guards"
+	if int(b["player"]) >= 0 and fid != "":
+		who = GameData.factions[fid]["name"]
+	var l := UIKit.label(("Attacker · " if side == "attacker" else "Defender · ") + who, 20, UIKit.GOLD)
+	l.add_theme_font_override("font", UIKit.display_font())
+	h.add_child(l)
+	if side == "defender":
+		h.alignment = BoxContainer.ALIGNMENT_END
+		h.move_child(l, 0)
+	return h
+
+
+func _faction_of(side: String) -> String:
+	var b: Dictionary = battle[side]
+	if b["hero"] != null:
+		return String(GameData.hero_classes[b["hero"]["class_id"]]["faction"])
+	for s in b["stacks"]:
+		return String(GameData.unit(s["unit"])["faction"])
+	return ""
+
+
+# --- Layout --------------------------------------------------------------------
+
+func _cols(n: int) -> int:
+	return 1 if n <= 3 else (2 if n <= 8 else 3)
+
+
+## One card scale for both sides: the largest that fits each side's columns into the
+## window's height and its half of the width.
+func _fit_scale() -> float:
+	var sc := 1.0
+	for side in ["attacker", "defender"]:
+		var b: Dictionary = battle[side]
+		var n: int = b["stacks"].size() + (1 if b["hero"] != null else 0)
+		if n == 0:
+			continue
+		var cols := _cols(n)
+		var per_col := int(ceil(float(n) / cols))
+		var avail_h := _view.y - HEADER_H - FOOTER_H - 20.0
+		sc = minf(sc, avail_h / (per_col * (CARD.y + 16.0)))
+		sc = minf(sc, (_view.x * 0.33 - 24.0) / (cols * (CARD.x + 26.0)))
+	return maxf(sc, 0.3)
+
+
+## Cards in one or more columns per side, scaled to fit the real window.
+func _build_side(side: String) -> void:
+	var b: Dictionary = battle[side]
+	var slots: Array = []
+	if b["hero"] != null:
+		slots.append(-1)
+	for i in b["stacks"].size():
+		slots.append(i)
+	var n := slots.size()
+	if n == 0:
+		return
+	# One column for up to three cards, two after that (three past eight), so cards
+	# stay at full size until five or more need the height.
+	var cols := _cols(n)
+	var per_col := int(ceil(float(n) / cols))
+	var avail_h := _view.y - HEADER_H - FOOTER_H - 20.0
+	var cell_h := CARD.y + 16.0
+	var cs := CARD * _card_scale
+	var ch := cell_h * _card_scale
+	var gap_x := 26.0 * _card_scale
+	# Lines stand a fifth of the way in from each edge, front column facing the enemy.
+	var front_x := _view.x * 0.33
+	for k in n:
+		var slot: int = slots[k]
+		var col := k / per_col
+		var row := k % per_col
+		var in_col := mini(per_col, n - col * per_col)
+		var y0 := HEADER_H + 10.0 + (avail_h - in_col * ch) / 2.0
+		# col 0 = front (heroes lead from the front), col 1 = behind it
+		var x: float
+		if side == "attacker":
+			x = front_x - cs.x - col * (cs.x + gap_x)
+		else:
+			x = _view.x - front_x + col * (cs.x + gap_x)
+		var pos := Vector2(x, y0 + row * ch)
+		_cards[side][slot] = _make_card(side, slot, pos)
+
+
+func _make_card(side: String, slot: int, pos: Vector2) -> Dictionary:
+	var b: Dictionary = battle[side]
+	var root := Control.new()
+	root.position = pos
+	root.size = CARD
+	root.scale = Vector2(_card_scale, _card_scale)
+	root.pivot_offset = CARD / 2
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(root)
+	var frame := Panel.new()
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.07, 0.06, 0.05, 0.94)
+	sb.set_border_width_all(3)
+	sb.border_color = UIKit.GOLD if slot == -1 else UIKit.PANEL_EDGE
+	sb.set_corner_radius_all(4)
+	sb.shadow_color = Color(0, 0, 0, 0.6)
+	sb.shadow_size = 8
+	frame.add_theme_stylebox_override("panel", sb)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(frame)
+	var name: String
+	var count: int
+	var tex: Texture2D
+	var unit_id := ""
+	if slot == -1:
+		name = String(b["hero"]["name"])
+		count = 1
+		tex = Art.hero(String(b["hero"]["class_id"]))
+	else:
+		var s: Dictionary = b["stacks"][slot]
+		unit_id = String(s["unit"])
+		name = String(GameData.unit(unit_id)["name"])
+		count = int(s["count"])
+		tex = Art.unit(unit_id)
+	var pic_size := Vector2(CARD.x - 8, CARD.y - 48)
+	if tex != null:
+		var pic := Art.rect(tex, pic_size)
+		pic.position = Vector2(4, 4)
+		pic.size = pic_size
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if side == "defender":
+			pic.flip_h = true
+		root.add_child(pic)
+	else:
+		var init := UIKit.label(_initials(name), 40, Color(UIKit.GOLD, 0.55))
+		init.add_theme_font_override("font", UIKit.display_font())
+		init.position = Vector2(4, 4)
+		init.size = pic_size
+		init.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		init.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		root.add_child(init)
+	# Name strip and count sit below the picture, in their own rows.
+	var strip := ColorRect.new()
+	strip.color = Color(0, 0, 0, 0.55)
+	strip.position = Vector2(3, CARD.y - 44)
+	strip.size = Vector2(CARD.x - 6, 41)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(strip)
+	var nl := UIKit.label(name, 16, UIKit.PARCHMENT)
+	nl.clip_text = true
+	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(nl)
+	nl.position = Vector2(6, CARD.y - 44)
+	nl.size = Vector2(CARD.x - 12, 22)
+	var bar_bg := ColorRect.new()
+	bar_bg.color = Color(0, 0, 0, 0.8)
+	bar_bg.position = Vector2(6, CARD.y - 15)
+	bar_bg.size = Vector2(CARD.x - 12, 9)
+	root.add_child(bar_bg)
+	var bar := ColorRect.new()
+	if viewer_side == "neutral":
+		var fid := _faction_of(side)
+		bar.color = GameData.faction_color(fid).lightened(0.25) if fid != "" else UIKit.DIM
+	else:
+		bar.color = UIKit.GOOD if side == viewer_side else UIKit.BAD
+	bar.position = bar_bg.position
+	bar.size = bar_bg.size
+	root.add_child(bar)
+	var cl := UIKit.label(str(count) if slot != -1 else "Hero", 30, Color.WHITE)
+	cl.add_theme_font_override("font", UIKit.display_font())
+	cl.add_theme_constant_override("outline_size", 7)
+	cl.add_theme_color_override("font_outline_color", Color.BLACK)
+	cl.position = Vector2(CARD.x - 100, CARD.y - 86)
+	cl.size = Vector2(92, 38)
+	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	root.add_child(cl)
+	var glow := ColorRect.new()
+	glow.color = Color(1.0, 0.8, 0.4, 0.0)
+	glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(glow)
+	return {
+		"root": root, "home": pos, "count": count, "start": maxi(count, 1), "hp_frac": 1.0,
+		"bar": bar, "bar_w": bar_bg.size.x, "count_label": cl, "glow": glow, "slot": slot,
+		"side": side, "unit": unit_id, "lanes": [], "name": name,
+	}
+
+
+func _initials(name: String) -> String:
+	var parts := name.split(" ", false)
+	var s := ""
+	for p in parts.slice(0, 2):
+		s += p.substr(0, 1)
+	return s
+
+
+func _center(c: Dictionary) -> Vector2:
+	return Vector2(c["home"]) + CARD * _card_scale / 2.0
+
+
+# --- Input and speed -------------------------------------------------------------
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if _in_summary:
+			_close()
+		else:
+			_skip_now()
+		accept_event()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode in [KEY_SPACE, KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER]:
+			if _in_summary:
+				_close()
+			else:
+				_skip_now()
+			get_viewport().set_input_as_handled()
+
+
+func _skip_now() -> void:
+	if _skip:
+		return
+	_skip = true
+	for tw in _tweens:
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_tweens.clear()
+	_stage.position = Vector2.ZERO
+	_tint.color.a = 0.0
+	_big_title.modulate.a = 0.0
+	_backdrop.modulate.a = 1.0
+	for side in _cards:
+		for slot in _cards[side]:
+			var c: Dictionary = _cards[side][slot]
+			var root: Control = c["root"]
+			root.position = c["home"]
+			(c["glow"] as ColorRect).color.a = 0.0
+
+
+func _cycle_speed() -> void:
+	_speed = {1.0: 2.0, 2.0: 4.0, 4.0: 1.0}.get(_speed, 1.0)
+	remembered_speed = _speed
+	_speed_btn.text = "Speed %d×" % int(_speed)
+
+
+func _tw() -> Tween:
+	var tw := create_tween()
+	_tweens.append(tw)
+	if _tweens.size() > 64:
+		_tweens = _tweens.filter(func(t): return t != null and t.is_valid())
+	return tw
+
+
+## Seconds at 1x -> real seconds now.
+func _dt(sec: float) -> float:
+	return sec / (_speed * _ramp * time_scale)
+
+
+func _wait(sec: float) -> void:
+	if _skip or sec <= 0.0:
+		return
+	await get_tree().create_timer(_dt(sec)).timeout
+
+
+## Long fights ramp up round by round: round n runs at
+## min(MAX_RAMP, base * (1 + k * (n - 1))), with k picked so the whole fight takes
+## about TARGET_SECONDS at 1x. Short fights keep k = 0 and play at full length.
+func _plan_ramp() -> void:
+	var per_round: Array = [0.0]
+	for e in result.get("events", []):
+		match e["t"]:
+			"round":
+				per_round.append(ROUND_PAUSE)
+			"hit", "back", "psy":
+				per_round[-1] += _blow_cost(e)
+			"heal":
+				per_round[-1] += HEAL_TIME
+	var fixed := FACE_OFF + END_HOLD + float(per_round[0])
+	var first: float = per_round[1] if per_round.size() > 1 else 0.0
+	_ramp_base = maxf(1.0, first / (TARGET_SECONDS * 0.4))
+	var total := func(k: float) -> float:
+		var t := fixed
+		for n in range(1, per_round.size()):
+			t += float(per_round[n]) / minf(MAX_RAMP, _ramp_base * (1.0 + k * (n - 1)))
+		return t
+	if total.call(0.0) <= TARGET_SECONDS:
+		_ramp_k = 0.0
+		return
+	var lo := 0.0
+	var hi := 8.0
+	for _i in 24:
+		var mid := (lo + hi) / 2.0
+		if total.call(mid) > TARGET_SECONDS:
+			lo = mid
+		else:
+			hi = mid
+	_ramp_k = hi
+
+
+func _blow_cost(e: Dictionary) -> float:
+	var t := WIND_UP + RESULT
+	match String(e["t"]):
+		"psy":
+			t += DELIVERY_PSY
+		_:
+			t += DELIVERY_RANGED if e.get("ranged", false) else DELIVERY_MELEE * 2.0
+	if String(e["t"]) == "back":
+		t *= BACK_SCALE
+	if e.get("last", false):
+		t *= LAST_BLOW_SCALE
+	return t
+
+
+## Seconds at 1x the whole scene should take with the current pacing (for tests).
+func planned_seconds() -> float:
+	var t := FACE_OFF + END_HOLD
+	var n := 0
+	for e in result.get("events", []):
+		var m := minf(MAX_RAMP, _ramp_base * (1.0 + _ramp_k * maxi(n - 1, 0)))
+		match e["t"]:
+			"round":
+				n += 1
+				m = minf(MAX_RAMP, _ramp_base * (1.0 + _ramp_k * (n - 1)))
+				t += ROUND_PAUSE / m
+			"hit", "back", "psy":
+				t += _blow_cost(e) / m
+			"heal":
+				t += HEAL_TIME / m
+	return t
+
+
+# --- Playback ------------------------------------------------------------------------
+
+## Plays the three beats, waits for Continue, then emits `done`. Await it.
+func play() -> void:
+	await _face_off()
+	var round_n := 0
+	for e in result.get("events", []):
+		if _skip:
+			break
+		match e["t"]:
+			"round":
+				round_n = int(e["n"])
+				_ramp = minf(MAX_RAMP, _ramp_base * (1.0 + _ramp_k * (round_n - 1)))
+				_round_label.text = "Round %d" % round_n
+				await _wait(ROUND_PAUSE)
+			"hit", "back", "psy":
+				await _blow(e)
+			"heal":
+				await _heal(e)
+	_ramp = 1.0
+	if not _aborted:
+		_apply_final()
+		await _outcome()
+	if not _aborted:
+		await _summary()
+	done.emit()
+
+
+func _face_off() -> void:
+	Audio.music("battle")
+	Audio.sfx("battle_horn")
+	Audio.sfx("battle_start", -4.0)
+	_round_label.text = "Battle is joined"
+	var tw := _tw()
+	tw.tween_property(_backdrop, "modulate:a", 1.0, _dt(0.5))
+	var k := 0
+	for side in ["attacker", "defender"]:
+		for slot in _cards[side]:
+			var c: Dictionary = _cards[side][slot]
+			var root: Control = c["root"]
+			var off := Vector2(-_view.x * 0.35 if side == "attacker" else _view.x * 0.35, 0)
+			root.position = Vector2(c["home"]) + off
+			root.modulate.a = 0.0
+			var t2 := _tw()
+			t2.tween_interval(_dt(0.15 + 0.05 * (k % 5)))
+			t2.tween_property(root, "position", c["home"], _dt(0.6)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			t2.parallel().tween_property(root, "modulate:a", 1.0, _dt(0.4))
+			k += 1
+	var tt := _tw()
+	tt.tween_property(_big_title, "modulate:a", 1.0, _dt(0.35))
+	tt.tween_interval(_dt(0.55))
+	tt.tween_property(_big_title, "modulate:a", 0.0, _dt(0.35))
+	await _wait(FACE_OFF)
+
+
+func _blow(e: Dictionary) -> void:
+	var a = _card(e["side"], e["from"])
+	var t = _card(e["to_side"], e["to"])
+	if a == null or t == null:
+		return
+	var kind := String(e["t"])
+	var is_back := kind == "back"
+	var is_last: bool = e.get("last", false)
+	var scale := (BACK_SCALE if is_back else 1.0) * (LAST_BLOW_SCALE if is_last else 1.0)
+	var ranged: bool = e.get("ranged", false)
+	var from_c := _center(a)
+	var to_c := _center(t)
+	var col := PSY_COLOR if kind == "psy" else (BACK_COLOR if is_back else _tracer_color(a))
+
+	# Wind-up: the acting card lifts and glows.
+	var root: Control = a["root"]
+	var glow: ColorRect = a["glow"]
+	var lift := _tw()
+	lift.tween_property(root, "position", Vector2(a["home"]) + Vector2(0, -8), _dt(WIND_UP * scale))
+	lift.parallel().tween_property(glow, "color:a", 0.22 if not is_back else 0.12, _dt(WIND_UP * scale))
+	if is_back:
+		glow.color = Color(BACK_COLOR, glow.color.a)
+	else:
+		glow.color = Color(1.0, 0.8, 0.4, glow.color.a)
+	await _wait(WIND_UP * scale)
+	if _skip:
+		return
+
+	# Delivery.
+	if kind == "psy":
+		Audio.sfx("warp_blast")
+		_fx.bolt(from_c, to_c, PSY_COLOR, _dt(DELIVERY_PSY * scale * 1.2))
+		var tint := _tw()
+		tint.tween_property(_tint, "color:a", 0.16, _dt(DELIVERY_PSY * scale * 0.4))
+		tint.tween_property(_tint, "color:a", 0.0, _dt(DELIVERY_PSY * scale))
+		await _wait(DELIVERY_PSY * scale)
+	elif ranged:
+		Audio.sfx(_attack_sound(a), -3.0 if is_back else 0.0)
+		_fx.tracer(from_c, to_c, col, _dt(DELIVERY_RANGED * scale * 1.4), 2.0 if is_back else 3.5)
+		await _wait(DELIVERY_RANGED * scale)
+	else:
+		var dir: Vector2 = (to_c - from_c).normalized()
+		var reach := minf(150.0, from_c.distance_to(to_c) * 0.4) * (0.6 if is_back else 1.0)
+		var lunge := _tw()
+		lunge.tween_property(root, "position", Vector2(a["home"]) + dir * reach, _dt(DELIVERY_MELEE * scale)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if a["unit"] in WALKERS:
+			Audio.sfx("stomp", -2.0)
+		Audio.sfx(_attack_sound(a), -3.0 if is_back else 0.0)
+		await _wait(DELIVERY_MELEE * scale)
+		var back := _tw()
+		back.tween_property(root, "position", a["home"], _dt(DELIVERY_MELEE * scale)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	if _skip:
+		return
+	var settle := _tw()
+	settle.tween_property(glow, "color:a", 0.0, _dt(0.2))
+	if ranged or kind == "psy":
+		settle.parallel().tween_property(root, "position", a["home"], _dt(0.12))
+
+	# Impact.
+	var hp_max := maxf(1.0, float(e.get("hp_max", 1)))
+	var before: float = t["hp_frac"]
+	var after := clampf(float(e.get("hp", 0)) / hp_max, 0.0, 1.0)
+	var share := clampf(before - after, 0.0, 1.0)
+	var big := share >= BIG_HIT or int(e["left"]) <= 0
+	_fx.sparks(to_c + Vector2(randf_range(-24, 24), randf_range(-30, 16)) * _card_scale, col)
+	Audio.sfx("hit_flesh", -8.0 if is_back else -5.0)
+	_flash(t, col)
+	if big:
+		_screen_shake(SHAKE_MAX * clampf(share * 2.0, 0.35, 1.0))
+		await _wait(HITSTOP)
+	_shake_card(t, 3.0 + 6.0 * share)
+
+	# Result: number in its lane, count ticks down, bar drops.
+	var label := "-%d" % int(e["dmg"])
+	if int(e["slain"]) > 0 and t["slot"] != -1:
+		label += "  (%d slain)" % int(e["slain"])
+	_number(t, label, BACK_COLOR if is_back else HIT_COLOR)
+	_set_hp(t, after)
+	_set_count(t, int(e["left"]))
+	if int(e["left"]) <= 0:
+		Audio.sfx("death_hero" if t["slot"] == -1 else ("death_big" if _is_big(t) else "death"))
+	await _wait(RESULT * scale)
+	if int(e["left"]) <= 0 and t["slot"] == -1 and not _skip:
+		_round_label.text = "%s has fallen!" % String(t["name"])
+		await _wait(HERO_FALL_PAUSE)
+
+
+func _card(side: String, slot) -> Variant:
+	return _cards[side].get(int(slot))
+
+
+func _is_big(c: Dictionary) -> bool:
+	return c["unit"] != "" and int(GameData.unit(c["unit"])["tier"]) >= 4
+
+
+func _attack_sound(c: Dictionary) -> String:
+	if c["slot"] == -1:
+		var cls: String = battle[c["side"]]["hero"]["class_id"]
+		return String(GameData.hero_classes[cls].get("sfx", "chainsword"))
+	return String(GameData.unit(c["unit"]).get("sfx", "bolter" if GameData.unit(c["unit"])["ranged"] else "blade"))
+
+
+func _tracer_color(c: Dictionary) -> Color:
+	match _attack_sound(c):
+		"flamer", "burna":
+			return Color(1.0, 0.55, 0.1)
+		"gauss":
+			return Color(0.4, 1.0, 0.5)
+		"lascannon", "plasma", "lasgun":
+			return Color(0.6, 0.85, 1.0)
+	return Color(1.0, 0.82, 0.42)
+
+
+func _flash(c: Dictionary, col: Color) -> void:
+	var root: Control = c["root"]
+	var dead: bool = c["count"] <= 0
+	root.modulate = Color(1.0 + col.r * 0.8, 0.6 + col.g * 0.5, 0.5 + col.b * 0.5)
+	var tw := _tw()
+	tw.tween_property(root, "modulate", _rest_modulate(c) if not dead else root.modulate, _dt(0.25))
+
+
+func _rest_modulate(c: Dictionary) -> Color:
+	return Color.WHITE if c["count"] > 0 else Color(0.38, 0.33, 0.32, 0.6)
+
+
+func _shake_card(c: Dictionary, amount: float) -> void:
+	var root: Control = c["root"]
+	var home: Vector2 = c["home"]
+	var tw := _tw()
+	for i in 3:
+		tw.tween_property(root, "position", home + Vector2(randf_range(-amount, amount), randf_range(-amount, amount) * 0.5), _dt(0.035))
+	tw.tween_property(root, "position", home + (Vector2(0, 14) if c["count"] <= 0 else Vector2.ZERO), _dt(0.06))
+
+
+func _screen_shake(amount: float) -> void:
+	var tw := _tw()
+	for i in 4:
+		var f := 1.0 - i / 4.0
+		tw.tween_property(_stage, "position", Vector2(randf_range(-amount, amount), randf_range(-amount, amount)) * f, _dt(0.03))
+	tw.tween_property(_stage, "position", Vector2.ZERO, _dt(0.04))
+
+
+## Floating number in the first free lane above the card, never over its name or count.
+func _number(c: Dictionary, text: String, col: Color) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	var life := maxf(0.5, _dt(1.1))
+	var lanes: Array = c["lanes"]
+	var lane := 0
+	while lane < lanes.size() and float(lanes[lane]) > now:
+		lane += 1
+	if lane >= LANES:
+		# Every lane busy: take the one that frees first.
+		lane = 0
+		for i in lanes.size():
+			if float(lanes[i]) < float(lanes[lane]):
+				lane = i
+	while lanes.size() <= lane:
+		lanes.append(0.0)
+	lanes[lane] = now + life * 0.7
+	# Numbers float up from the top edge of their own card, lanes stacked upward, so
+	# they never cross another card's picture.
+	var cs := CARD * _card_scale
+	var top := Vector2(c["home"]) + Vector2(cs.x / 2.0, -6.0 - lane * LANE_H)
+	_fx.float_text(top, text, col, life, 22 if lane == 0 else 19, HORIZONTAL_ALIGNMENT_CENTER, 26.0)
+
+
+func _set_hp(c: Dictionary, frac: float) -> void:
+	c["hp_frac"] = frac
+	var bar: ColorRect = c["bar"]
+	var tw := _tw()
+	tw.tween_property(bar, "size:x", c["bar_w"] * frac, _dt(0.25)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _set_count(c: Dictionary, n: int) -> void:
+	var old: int = c["count"]
+	c["count"] = n
+	var lbl: Label = c["count_label"]
+	if c["slot"] == -1:
+		lbl.text = "Hero" if n > 0 else "Fallen"
+	elif old != n and not _skip:
+		var tw := _tw()
+		tw.tween_method(func(v: float): lbl.text = str(int(round(v))), float(old), float(n), _dt(0.25))
+	else:
+		lbl.text = str(n)
+	if n <= 0 and old > 0:
+		c["hp_frac"] = 0.0
+		var bar: ColorRect = c["bar"]
+		bar.size.x = 0.0
+		var root: Control = c["root"]
+		var tw2 := _tw()
+		tw2.tween_property(root, "modulate", _rest_modulate(c), _dt(0.35))
+		tw2.parallel().tween_property(root, "rotation", deg_to_rad(-7.0 if c["side"] == "attacker" else 7.0), _dt(0.35))
+	elif n > 0 and old <= 0:
+		var root2: Control = c["root"]
+		root2.rotation = 0.0
+		root2.modulate = Color.WHITE
+
+
+func _heal(e: Dictionary) -> void:
+	Audio.sfx("heal")
+	var hp: Dictionary = e.get("hp", {})
+	var hp_max: Dictionary = e.get("hp_max", {})
+	for slot in e["left"]:
+		var c = _card(e["side"], slot)
+		if c == null:
+			continue
+		var n := int(e["left"][slot])
+		var gained := n - int(c["count"])
+		# The bar follows the health the resolver reports. A hero, or a stack that regains
+		# no whole model, heals too. Replays saved before the event carried health fall
+		# back to the count.
+		var before: float = c["hp_frac"]
+		var frac := before
+		if hp.has(slot):
+			frac = clampf(float(hp[slot]) / maxf(1.0, float(hp_max.get(slot, 1))), 0.0, 1.0)
+		elif gained != 0:
+			frac = maxf(before, float(n) / float(c["start"]))
+		if gained == 0 and frac <= before + 0.001:
+			continue
+		if gained > 0:
+			_number(c, "+%d" % gained, HEAL_COLOR)
+		(c["glow"] as ColorRect).color = Color(HEAL_COLOR, 0.3)
+		var tw := _tw()
+		tw.tween_property(c["glow"], "color:a", 0.0, _dt(HEAL_TIME))
+		if gained != 0:
+			_set_count(c, n)
+		_set_hp(c, frac)
+	await _wait(HEAL_TIME)
+
+
+## Make every card match the result exactly (after a skip, or rounding in bars).
+func _apply_final() -> void:
+	for side in ["attacker", "defender"]:
+		var r: Dictionary = result[side]
+		for i in r["stacks"].size():
+			var c = _card(side, i)
+			if c == null:
+				continue
+			var n := int(r["stacks"][i]["count"])
+			if c["count"] != n:
+				_set_count(c, n)
+			if n <= 0:
+				_set_hp(c, 0.0)
+		var hc = _card(side, -1)
+		if hc != null and not r["hero_alive"] and hc["count"] > 0:
+			_set_count(hc, 0)
+	for side in _cards:
+		for slot in _cards[side]:
+			var c: Dictionary = _cards[side][slot]
+			(c["count_label"] as Label).text = ("Hero" if c["count"] > 0 else "Fallen") if c["slot"] == -1 else str(c["count"])
+			var root: Control = c["root"]
+			root.modulate = _rest_modulate(c)
+			root.rotation = 0.0 if c["count"] > 0 else deg_to_rad(-7.0 if side == "attacker" else 7.0)
+
+
+func _outcome() -> void:
+	_skip = false
+	_ramp = 1.0
+	var won: bool = result["winner"] == viewer_side or viewer_side == "neutral"
+	_banner.text = "VICTORY" if won else "DEFEAT"
+	if viewer_side == "neutral":
+		# Skirmish: nobody's side, so name the winner.
+		var wb: Dictionary = battle[result["winner"]]
+		var who := String(wb.get("name", ""))
+		if who == "":
+			var fid := _faction_of(String(result["winner"]))
+			who = String(GameData.factions[fid]["name"]) if fid != "" else "The guards"
+		_banner.text = "%s triumph" % who
+		_banner.add_theme_font_size_override("font_size", 56)
+	_banner.add_theme_color_override("font_color", UIKit.GOLD if won else UIKit.BAD)
+	Audio.stop_music()
+	Audio.sting("win" if won else "lose")
+	_banner.pivot_offset = _banner.size / 2
+	_banner.scale = Vector2(1.4, 1.4)
+	var tw := _tw()
+	tw.tween_property(_banner, "modulate:a", 1.0, _dt(0.4))
+	tw.parallel().tween_property(_banner, "scale", Vector2.ONE, _dt(0.5)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var rounds := int(result["rounds"])
+	_round_label.text = "The battle is over after %d round%s" % [rounds, "" if rounds == 1 else "s"]
+	await _wait(END_HOLD)
+
+
+## Third beat: losses under every card and the hero's experience, then Continue.
+func _summary() -> void:
+	_skip = false
+	var tw := _tw()
+	tw.tween_property(_banner, "position:y", _banner.position.y - _view.y * 0.28, _dt(0.4)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(_banner, "scale", Vector2(0.7, 0.7), _dt(0.4))
+	for side in ["attacker", "defender"]:
+		var b: Dictionary = battle[side]
+		var r: Dictionary = result[side]
+		for slot in _cards[side]:
+			var c: Dictionary = _cards[side][slot]
+			var text := ""
+			var col := UIKit.BAD
+			if slot == -1:
+				if not r["hero_alive"]:
+					text = "Fallen"
+				elif result["winner"] == side and int(r["kills_xp"]) > 0:
+					text = "+%d XP" % int(r["kills_xp"])
+					col = UIKit.GOLD
+				else:
+					text = "Stands"
+					col = UIKit.DIM
+			else:
+				var lost := int(b["stacks"][slot]["count"]) - int(c["count"])
+				if lost > 0:
+					text = "%d lost" % lost
+				else:
+					text = "No losses"
+					col = UIKit.GOOD
+			# A plate across the top of the card's picture, so it reads as that card's.
+			var plate := ColorRect.new()
+			plate.color = Color(0, 0, 0, 0.78)
+			plate.position = Vector2(3, 10)
+			plate.size = Vector2(CARD.x - 6, 34)
+			plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var l := _outlined_label(text, 17, col)
+			l.clip_text = true
+			if slot == -1:
+				(c["count_label"] as Label).visible = false
+			l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			plate.add_child(l)
+			var root: Control = c["root"]
+			root.add_child(plate)
+			root.modulate = Color(1, 1, 1, 1) if c["count"] > 0 else Color(0.7, 0.62, 0.6, 0.85)
+			plate.modulate.a = 0.0
+			var t2 := _tw()
+			t2.tween_property(plate, "modulate:a", 1.0, _dt(0.3))
+	_skip_btn.visible = false
+	_speed_btn.visible = false
+	var cont := UIKit.button("Continue  [Space]", _close)
+	cont.focus_mode = Control.FOCUS_NONE
+	cont.custom_minimum_size = Vector2(220, 44)
+	_footer.add_child(cont)
+	_in_summary = true
+	while not _closed:
+		await get_tree().process_frame
+
+
+func _close() -> void:
+	_closed = true
+
+
+## Ends the scene at once with no outcome or summary (the game is being left).
+func abort() -> void:
+	_aborted = true
+	_skip_now()
+	_closed = true
+
+
+## Code-drawn backdrop until painted art exists: ember ground, a fire glow on the
+## horizon and drifting embers. Tinted by context.
+class EmberGround:
+	extends Control
+	var context := "field"
+	var _embers: Array = []
+	var _t := 0.0
+
+	func _ready() -> void:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(context)
+		for i in 70:
+			_embers.append({"x": rng.randf(), "y": rng.randf(), "s": rng.randf_range(0.6, 2.2), "v": rng.randf_range(0.02, 0.07), "ph": rng.randf() * TAU})
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var r := get_rect()
+		var w := r.size.x
+		var h := r.size.y
+		var fire: Color = {"lair": Color(0.55, 0.42, 0.12), "siege": Color(0.7, 0.22, 0.08)}.get(context, Color(0.75, 0.33, 0.1))
+		# Sky to ground bands, warm near-black.
+		for i in 24:
+			var f := i / 23.0
+			var col := Color(0.09, 0.075, 0.065).lerp(Color(0.045, 0.035, 0.03), absf(f - 0.62) * 1.6)
+			draw_rect(Rect2(0, h * i / 24.0, w, h / 24.0 + 1), col)
+		# Fire glow low on the horizon.
+		for i in 10:
+			var rad := w * (0.55 - i * 0.045)
+			draw_circle(Vector2(w * 0.5, h * 0.78), rad, Color(fire, 0.035 + i * 0.006))
+		# Ground line.
+		draw_rect(Rect2(0, h * 0.8, w, h * 0.2), Color(0.03, 0.025, 0.02, 0.85))
+		# Embers drifting up and to the right.
+		for e in _embers:
+			var y := fposmod(float(e["y"]) - _t * float(e["v"]), 1.0)
+			var x := fposmod(float(e["x"]) + _t * float(e["v"]) * 0.4 + sin(_t + float(e["ph"])) * 0.004, 1.0)
+			var a := 0.35 + 0.35 * sin(_t * 2.0 + float(e["ph"]))
+			draw_circle(Vector2(x * w, y * h), float(e["s"]) * 2.5, Color(1.0, 0.5, 0.15, a * 0.15))
+			draw_circle(Vector2(x * w, y * h), float(e["s"]), Color(1.0, 0.75, 0.35, a))
+
+
+## Effects layer: tracers, warp bolts, sparks and floating numbers, drawn in code.
+class BattleFx:
+	extends Control
+	var _items: Array = []
+
+	func tracer(a: Vector2, b: Vector2, col: Color, dur: float, width := 3.0) -> void:
+		_items.append({"k": "line", "a": a, "b": b, "col": col, "t": 0.0, "dur": maxf(dur, 0.06), "w": width})
+
+	func bolt(a: Vector2, b: Vector2, col: Color, dur: float) -> void:
+		var pts := PackedVector2Array()
+		for i in 9:
+			var f := i / 8.0
+			var p := a.lerp(b, f)
+			if i > 0 and i < 8:
+				p += Vector2(randf_range(-18, 18), randf_range(-18, 18))
+			pts.append(p)
+		_items.append({"k": "bolt", "pts": pts, "col": col, "t": 0.0, "dur": maxf(dur, 0.1)})
+
+	func sparks(at: Vector2, col: Color) -> void:
+		for i in 14:
+			var v := Vector2.from_angle(randf() * TAU) * randf_range(80, 260)
+			_items.append({"k": "spark", "p": at, "v": v, "col": col, "t": 0.0, "dur": randf_range(0.25, 0.55)})
+		_items.append({"k": "flash", "p": at, "col": col, "t": 0.0, "dur": 0.18})
+
+	## Text centred on `at`, rising a little within its lane.
+	func float_text(at: Vector2, s: String, col: Color, dur := 1.0, size := 22, align := HORIZONTAL_ALIGNMENT_CENTER, rise := 10.0) -> void:
+		_items.append({"k": "text", "p": at, "s": s, "col": col, "t": 0.0, "dur": dur, "size": size, "align": align, "rise": rise})
+
+	func _process(delta: float) -> void:
+		if _items.is_empty():
+			return
+		for it in _items:
+			it["t"] += delta
+			if it["k"] == "spark":
+				it["p"] += it["v"] * delta
+				it["v"] *= 0.9
+				it["v"].y += 300 * delta
+		_items = _items.filter(func(it): return it["t"] < it["dur"])
+		queue_redraw()
+
+	func _draw() -> void:
+		var font := UIKit.display_font()
+		for it in _items:
+			var f: float = it["t"] / it["dur"]
+			var col: Color = it["col"]
+			match it["k"]:
+				"line":
+					var head: Vector2 = it["a"].lerp(it["b"], minf(1.0, f * 1.6))
+					var tail: Vector2 = it["a"].lerp(it["b"], maxf(0.0, f * 1.6 - 0.35))
+					draw_line(tail, head, Color(col, 1.0 - f), it["w"])
+					draw_circle(it["a"], 10 * (1.0 - f), Color(1, 0.9, 0.6, 1.0 - f))
+				"bolt":
+					draw_polyline(it["pts"], Color(col, 1.0 - f), 4.0)
+					draw_polyline(it["pts"], Color(1, 1, 1, 0.8 * (1.0 - f)), 1.5)
+				"spark":
+					draw_circle(it["p"], 2.5 * (1.0 - f) + 0.5, Color(col, 1.0 - f))
+				"flash":
+					draw_circle(it["p"], 40 * f + 10, Color(col, 0.5 * (1.0 - f)))
+				"text":
+					var size: int = it["size"]
+					var align: int = it["align"]
+					var x0: float = {HORIZONTAL_ALIGNMENT_LEFT: 0.0, HORIZONTAL_ALIGNMENT_RIGHT: -260.0}.get(align, -130.0)
+					var rise: float = it.get("rise", 10.0)
+					var p: Vector2 = it["p"] + Vector2(x0, -rise * minf(1.0, f * 1.5))
+					var a := 1.0 if f < 0.7 else 1.0 - (f - 0.7) / 0.3
+					draw_string_outline(font, p, it["s"], align, 260, size, 8, Color(0, 0, 0, a * 0.95))
+					draw_string(font, p, it["s"], align, 260, size, Color(col, a))

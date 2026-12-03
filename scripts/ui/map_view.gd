@@ -1,0 +1,669 @@
+class_name MapView
+extends Node2D
+## Draws the hex map and turns clicks into hex events.
+##
+## Two layers. This node paints what changes rarely: the ash-cloud shroud (it runs far
+## past the map so the camera can show a corner mid-screen), terrain textures from the
+## art library in world-space UVs, terrain features drawn in code (ridges, crags, ruins,
+## sludge pools), a soft cloud edge where the explored land ends, and the tokens of
+## sites, lairs and strongholds. It repaints only when what the viewer knows changes.
+## The child MapOverlay repaints every frame: reach outline, lair markers with threat
+## badges, hero tokens (they slide between hexes), the selection ring, the planned path
+## and the hover outline.
+##
+## main.gd calls invalidate() after any change to the game state.
+
+signal hex_clicked(cell: Vector2i)
+signal hex_right_clicked(cell: Vector2i)
+signal hex_hovered(cell: Vector2i)
+
+const HEX_SIZE := 34.0
+const TILE_WORLD := 150.0     # world pixels covered by one terrain texture
+const SHROUD_WORLD := 460.0   # world pixels covered by one shroud texture
+const SHROUD_MARGIN := 2800.0 # the shroud continues this far past the map
+const FOG := Color(0.143, 0.121, 0.094)   # mean colour of the shroud tile
+const OBJECT_SIZE := 70.0
+const TOWN_SIZE := 112.0
+const HERO_SIZE := 46.0
+const SLIDE_SPEED := 16.0     # how quickly a hero token catches up with its hex
+## Edge i of a hex faces Hex.neighbors()[i] and runs between these two corners.
+const EDGE_CORNERS := [[0, 1], [5, 0], [4, 5], [3, 4], [2, 3], [1, 2]]
+
+var gs: GameState
+var viewer := 0:
+	set(v):
+		if v != viewer:
+			viewer = v
+			_shown.clear()
+			_terrain_sig = -1
+var selected_hero_id := -1
+var path_preview: Array = []:
+	set(v):
+		path_preview = v
+		_path_fight_known = false
+		if _overlay:
+			_overlay.queue_redraw()
+var path_costs: Array = []
+var reach: Dictionary = {}:
+	set(v):
+		reach = v
+		_reach_dirty = true
+		if _overlay:
+			_overlay.queue_redraw()
+var hover := Vector2i(-1, -1)
+var _font: Font
+var _right_down := false
+var _dragged := false
+var _visible_cache = null
+var _terrain_sig := -1
+var _threats := {}
+var _reach_shown := {}        # the part of `reach` on explored land
+var _reach_edges := PackedVector2Array()
+var _reach_dirty := false
+var _path_fight_known := false
+var _path_fight := false
+var _shown := {}              # hero id -> Vector2, where its token is drawn right now
+var _overlay: MapOverlay
+var _puff: Texture2D
+var _time := 0.0
+
+
+func _ready() -> void:
+	_font = UIKit.display_font()
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_puff = _make_puff()
+	_overlay = MapOverlay.new()
+	_overlay.map = self
+	_overlay.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
+	add_child(_overlay)
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if gs == null or not visible:
+		return
+	var k := 1.0 - exp(-delta * SLIDE_SPEED)
+	for h in gs.data["heroes"]:
+		if not h["alive"]:
+			continue
+		var id: int = h["id"]
+		var target := hero_anchor(h)
+		if not _shown.has(id):
+			_shown[id] = target
+			continue
+		var cur: Vector2 = _shown[id]
+		var d := cur.distance_to(target)
+		if d > HEX_SIZE * 7.0 or d < 0.4:
+			_shown[id] = target   # far jumps (load, revive) and the last half pixel snap
+		else:
+			_shown[id] = cur.lerp(target, k)
+	_overlay.queue_redraw()   # sliding heroes, pulsing ring and lair markers
+
+
+func cell_center(c: Vector2i) -> Vector2:
+	return Hex.to_pixel(c, HEX_SIZE)
+
+
+func map_pixel_size() -> Vector2:
+	return Vector2(HEX_SIZE * Hex.SQRT3 * (gs.width() + 0.5), HEX_SIZE * 1.5 * gs.height() + HEX_SIZE * 0.5)
+
+
+## Where a hero's token rests. On a stronghold it stands to one side so the
+## stronghold stays in view.
+func hero_anchor(h: Dictionary) -> Vector2:
+	var c := cell_center(h["pos"]) + Vector2(0, -6)
+	if gs.town_at(h["pos"]) != null:
+		c += Vector2(36, 4)
+	return c
+
+
+## Where a hero's token is drawn this frame.
+func hero_shown(h: Dictionary) -> Vector2:
+	var id: int = h["id"]
+	if _shown.has(id):
+		return _shown[id]
+	return hero_anchor(h)
+
+
+## Call after the game state changes. Repaints the terrain layer only when what the
+## viewer knows has changed, so planning a path or opening a window costs nothing.
+func invalidate() -> void:
+	_threats.clear()
+	_path_fight_known = false
+	_reach_dirty = true
+	if gs == null:
+		return
+	_visible_cache = gs.visible_cells(viewer)
+	var sig := _state_signature()
+	if sig != _terrain_sig:
+		_terrain_sig = sig
+		queue_redraw()
+	if _overlay:
+		_overlay.queue_redraw()
+
+
+func visible_now() -> Dictionary:
+	if _visible_cache == null:
+		_visible_cache = gs.visible_cells(viewer)
+	return _visible_cache
+
+
+func queue_redraw_all() -> void:
+	_terrain_sig = -1
+	invalidate()
+
+
+func _state_signature() -> int:
+	var explored: Dictionary = gs.player(viewer)["explored"]
+	var seen: Dictionary = _visible_cache
+	var parts: Array = [viewer, explored.size(), seen.hash()]
+	for o in gs.data["objects"]:
+		var visited: Array = o.get("visited", [])
+		parts.append([o.get("owner", -1), o.get("cleared", false), visited.size(), gs.object_at(o["pos"]) != null])
+	for t in gs.data["towns"]:
+		parts.append(t["owner"])
+	return hash(parts)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if gs == null or not visible:
+		return
+	if event is InputEventMouseMotion:
+		var c := Hex.from_pixel(get_global_mouse_position(), HEX_SIZE)
+		if c != hover:
+			hover = c
+			hex_hovered.emit(c)
+			_overlay.queue_redraw()
+		if _right_down and event.relative.length() > 0.0:
+			_dragged = true
+	elif event is InputEventMouseButton:
+		var c := Hex.from_pixel(get_global_mouse_position(), HEX_SIZE)
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and gs.in_bounds(c):
+			hex_clicked.emit(c)
+			get_viewport().set_input_as_handled()
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			if event.pressed:
+				_right_down = true
+				_dragged = false
+			else:
+				_right_down = false
+				if not _dragged:
+					hex_right_clicked.emit(c)
+
+
+# --- Helpers -----------------------------------------------------------------
+
+## A soft round blot, white in the middle and clear at the rim, for the cloud edge.
+func _make_puff() -> Texture2D:
+	var n := 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var d := Vector2(x + 0.5 - n / 2.0, y + 0.5 - n / 2.0).length() / (n / 2.0)
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, a * a * (3.0 - 2.0 * a)))
+	return ImageTexture.create_from_image(img)
+
+
+func _uvs(pts: PackedVector2Array, world: float) -> PackedVector2Array:
+	var uvs := PackedVector2Array()
+	for p in pts:
+		uvs.append(p / world)
+	return uvs
+
+
+func _variant(c: Vector2i) -> int:
+	return 1 + int(abs(c.x * 73856093 ^ c.y * 19349663)) % 3
+
+
+## A steady pseudo-random number in 0..1 for a hex, so features never jump about.
+func _rnd(c: Vector2i, salt: int) -> float:
+	var h := (c.x * 73856093) ^ (c.y * 19349663) ^ (salt * 83492791)
+	h = (h ^ (h >> 13)) * 1274126177
+	return float(absi(h ^ (h >> 16)) % 10007) / 10007.0
+
+
+func _col(c: Color, tint: Color) -> Color:
+	return Color(c.r * tint.r, c.g * tint.g, c.b * tint.b, c.a)
+
+
+func _ellipse(p: Vector2, rx: float, ry: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for k in 14:
+		var t := TAU * k / 14.0
+		pts.append(p + Vector2(cos(t) * rx, sin(t) * ry))
+	draw_colored_polygon(pts, col)
+
+
+## The reach as the viewer may see it: only explored hexes, so the outline never
+## gives away what lies under the shroud.
+func reach_shown() -> Dictionary:
+	if _reach_dirty:
+		_reach_dirty = false
+		_reach_shown = {}
+		if gs != null:
+			var explored: Dictionary = gs.player(viewer)["explored"]
+			for c: Vector2i in reach:
+				if explored.has(c):
+					_reach_shown[c] = true
+		_reach_edges = _boundary(_reach_shown)
+	return _reach_shown
+
+
+## The outline segments of a set of hexes (pairs of points for draw_multiline).
+func _boundary(cells: Dictionary) -> PackedVector2Array:
+	var segs := PackedVector2Array()
+	for c: Vector2i in cells:
+		var pts := Hex.corners(cell_center(c), HEX_SIZE - 1.5)
+		var nb := Hex.neighbors(c)
+		for i in 6:
+			if not cells.has(nb[i]):
+				var e: Array = EDGE_CORNERS[i]
+				segs.append(pts[int(e[0])])
+				segs.append(pts[int(e[1])])
+	return segs
+
+
+# --- Terrain layer -----------------------------------------------------------
+
+func _draw() -> void:
+	if gs == null:
+		return
+	var explored: Dictionary = gs.player(viewer)["explored"]
+	var seen := visible_now()
+	var terrain_defs: Dictionary = GameData.world["terrain"]
+
+	# The shroud lies under everything and runs far past the map.
+	var size := map_pixel_size()
+	var m := SHROUD_MARGIN
+	var shroud := PackedVector2Array([Vector2(-m, -m), Vector2(size.x + m, -m), size + Vector2(m, m), Vector2(-m, size.y + m)])
+	var fog_tex := Art.tex("terrain", "shroud")
+	if fog_tex != null:
+		draw_colored_polygon(shroud, Color.WHITE, _uvs(shroud, SHROUD_WORLD), fog_tex)
+	else:
+		draw_colored_polygon(shroud, FOG)
+
+	# Ground.
+	for y in gs.height():
+		for x in gs.width():
+			var c := Vector2i(x, y)
+			if not explored.has(c):
+				continue
+			var pts := Hex.corners(cell_center(c), HEX_SIZE + 0.6)
+			var t: String = gs.terrain_at(c)
+			var tex := Art.terrain(t, _variant(c))
+			var tint := _cell_tint(c, seen.has(c))
+			if tex != null:
+				draw_colored_polygon(pts, tint, _uvs(pts, TILE_WORLD), tex)
+			else:
+				draw_colored_polygon(pts, _col(Color(terrain_defs[t]["color"]), tint))
+
+	# Hex rims, kept faint so the land reads as land.
+	for y in gs.height():
+		for x in gs.width():
+			var c := Vector2i(x, y)
+			if not explored.has(c):
+				continue
+			var pts := Hex.corners(cell_center(c), HEX_SIZE - 0.5)
+			pts.append(pts[0])
+			draw_polyline(pts, Color(0, 0, 0, 0.2), 1.0, true)
+
+	# Features, top rows first so nearer ones overlap farther ones.
+	for y in gs.height():
+		for x in gs.width():
+			var c := Vector2i(x, y)
+			if explored.has(c):
+				_draw_feature(gs.terrain_at(c), c, cell_center(c), _cell_tint(c, seen.has(c)))
+
+	_draw_cloud_edge(explored)
+
+	for o in gs.data["objects"]:
+		if explored.has(o["pos"]) and gs.object_at(o["pos"]) != null:
+			_draw_object(o, seen.has(o["pos"]))
+	for town in gs.data["towns"]:
+		if explored.has(town["pos"]):
+			_draw_town(town)
+
+
+## Land in sight is shown as it is; land seen earlier is dimmed and cooled. A little
+## hex-to-hex variation keeps wide plains from looking like wallpaper.
+func _cell_tint(c: Vector2i, in_sight: bool) -> Color:
+	var v := 0.93 + 0.14 * _rnd(c, 7)
+	if in_sight:
+		return Color(v, v, v)
+	return Color(0.64 * v, 0.62 * v, 0.7 * v)
+
+
+## Billows of cloud over every border between explored and unexplored land, so the
+## known world ends in a soft edge instead of a saw of hexes.
+func _draw_cloud_edge(explored: Dictionary) -> void:
+	for c: Vector2i in explored:
+		var nb := Hex.neighbors(c)
+		var pts: PackedVector2Array
+		var have := false
+		for i in 6:
+			var n: Vector2i = nb[i]
+			if explored.has(n):
+				continue
+			if not have:
+				pts = Hex.corners(cell_center(c), HEX_SIZE)
+				have = true
+			var e: Array = EDGE_CORNERS[i]
+			var a := pts[int(e[0])]
+			var b := pts[int(e[1])]
+			var mid := (a + b) / 2.0
+			var out := (mid - cell_center(c)).normalized()
+			var r := HEX_SIZE * lerpf(0.78, 0.98, _rnd(c, 200 + i))
+			_puff_at(mid + out * 4.0, r, 0.95)
+			_puff_at(a + out * 3.0, r * 0.8, 0.8)
+
+
+func _puff_at(p: Vector2, r: float, alpha: float) -> void:
+	draw_texture_rect(_puff, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(FOG, alpha))
+
+
+func _draw_feature(t: String, c: Vector2i, o: Vector2, tint: Color) -> void:
+	match t:
+		"h":
+			_feature_hills(c, o, tint)
+		"#":
+			_feature_crags(c, o, tint)
+		"r":
+			_feature_ruins(c, o, tint)
+		"~":
+			_feature_sludge(c, o, tint)
+		".":
+			_feature_plains(c, o, tint)
+
+
+## Two or three rounded ridges, lit from the left.
+func _feature_hills(c: Vector2i, o: Vector2, tint: Color) -> void:
+	var n := 2 + int(_rnd(c, 1) * 1.99)
+	for i in n:
+		var fy := float(i) / maxf(1.0, n - 1.0)
+		var p := o + Vector2(lerpf(-13.0, 13.0, _rnd(c, 10 + i)), lerpf(0.0, 15.0, fy))
+		var w := lerpf(13.0, 19.0, _rnd(c, 20 + i))
+		var h := w * lerpf(0.55, 0.8, _rnd(c, 30 + i))
+		var body := PackedVector2Array()
+		var lit := PackedVector2Array()
+		for k in 9:
+			var a := PI * k / 8.0
+			var q := p + Vector2(-cos(a) * w, -sin(a) * h)
+			body.append(q)
+			if k <= 4:
+				lit.append(q)
+		lit.append(p + Vector2(-w * 0.25, 0))
+		draw_colored_polygon(body, _col(Color(0.17, 0.125, 0.08, 0.94), tint))
+		draw_colored_polygon(lit, _col(Color(0.56, 0.44, 0.27, 0.92), tint))
+		draw_polyline(body, _col(Color(0.04, 0.03, 0.02, 0.85), tint), 1.3, true)
+
+
+## Two or three jagged peaks: a lit face, a shadow face and an ember rim.
+func _feature_crags(c: Vector2i, o: Vector2, tint: Color) -> void:
+	var n := 2 + int(_rnd(c, 2) * 1.99)
+	for i in n:
+		var fy := float(i) / maxf(1.0, n - 1.0)
+		var base := o + Vector2(lerpf(-13.0, 13.0, _rnd(c, 40 + i)), lerpf(4.0, 18.0, fy))
+		var w := lerpf(12.0, 17.0, _rnd(c, 50 + i))
+		var h := lerpf(26.0, 40.0, _rnd(c, 60 + i))
+		var apex := base + Vector2(lerpf(-4.0, 4.0, _rnd(c, 70 + i)), -h)
+		var l := base + Vector2(-w, 0)
+		var r := base + Vector2(w, 0)
+		var foot := base + Vector2(lerpf(-3.0, 4.0, _rnd(c, 80 + i)), 0)
+		draw_colored_polygon(PackedVector2Array([l, apex, foot]), _col(Color(0.42, 0.36, 0.31), tint))
+		draw_colored_polygon(PackedVector2Array([foot, apex, r]), _col(Color(0.075, 0.065, 0.06), tint))
+		draw_polyline(PackedVector2Array([l, apex, r]), _col(Color(0.02, 0.02, 0.02, 0.9), tint), 1.3, true)
+		draw_line(apex, foot, _col(Color(0.02, 0.02, 0.02, 0.55), tint), 1.0, true)
+		draw_line(apex.lerp(r, 0.1), apex.lerp(r, 0.72), _col(Color(0.95, 0.5, 0.18, 0.55), tint), 1.2, true)
+
+
+## Broken walls of a dead hive, one or two with a window still glowing.
+func _feature_ruins(c: Vector2i, o: Vector2, tint: Color) -> void:
+	var n := 2 + int(_rnd(c, 3) * 1.99)
+	for i in n:
+		var fy := float(i) / maxf(1.0, n - 1.0)
+		var b := o + Vector2(lerpf(-17.0, 17.0, _rnd(c, 90 + i)), lerpf(0.0, 15.0, fy))
+		var w := lerpf(7.0, 11.0, _rnd(c, 100 + i))
+		var h := lerpf(15.0, 27.0, _rnd(c, 110 + i))
+		var notch := lerpf(0.35, 0.7, _rnd(c, 120 + i))
+		var wall := PackedVector2Array([
+			b + Vector2(-w, 0), b + Vector2(-w, -h), b + Vector2(-w * 0.35, -h),
+			b + Vector2(0, -h * notch), b + Vector2(w * 0.45, -h * 0.82),
+			b + Vector2(w, -h * 0.55), b + Vector2(w, 0)])
+		draw_colored_polygon(wall, _col(Color(0.085, 0.078, 0.072, 0.96), tint))
+		draw_line(b + Vector2(-w, 0), b + Vector2(-w, -h), _col(Color(0.62, 0.53, 0.4, 0.75), tint), 1.5, true)
+		draw_line(b + Vector2(-w, -h), b + Vector2(-w * 0.35, -h), _col(Color(0.62, 0.53, 0.4, 0.5), tint), 1.2, true)
+		if _rnd(c, 125 + i) < 0.45:
+			draw_rect(Rect2(b + Vector2(-w * 0.62, -h * 0.62), Vector2(2.4, 3.4)), _col(Color(1.0, 0.66, 0.24, 0.9), tint))
+
+
+## Pools that glow a sick green.
+func _feature_sludge(c: Vector2i, o: Vector2, tint: Color) -> void:
+	for i in 2:
+		var p := o + Vector2(lerpf(-13.0, 13.0, _rnd(c, 130 + i)), lerpf(-9.0, 11.0, _rnd(c, 140 + i)))
+		var rx := lerpf(8.0, 13.0, _rnd(c, 150 + i))
+		_ellipse(p, rx, rx * 0.5, _col(Color(0.5, 0.85, 0.22, 0.32), tint))
+		_ellipse(p + Vector2(-rx * 0.2, -rx * 0.1), rx * 0.5, rx * 0.25, _col(Color(0.8, 1.0, 0.45, 0.38), tint))
+
+
+## Most plains are bare; some carry a few stones or a crack in the ash.
+func _feature_plains(c: Vector2i, o: Vector2, tint: Color) -> void:
+	var r := _rnd(c, 5)
+	if r < 0.28:
+		for i in 3:
+			var p := o + Vector2(lerpf(-18.0, 18.0, _rnd(c, 160 + i)), lerpf(-14.0, 14.0, _rnd(c, 170 + i)))
+			var s := lerpf(1.6, 3.2, _rnd(c, 180 + i))
+			_ellipse(p + Vector2(0.9, 0.9), s * 1.2, s * 0.8, _col(Color(0, 0, 0, 0.4), tint))
+			_ellipse(p, s, s * 0.7, _col(Color(0.5, 0.47, 0.42, 0.95), tint))
+	elif r < 0.42:
+		var a := o + Vector2(lerpf(-17.0, -6.0, _rnd(c, 190)), lerpf(-10.0, 10.0, _rnd(c, 191)))
+		var pts := PackedVector2Array([a])
+		for i in 4:
+			a += Vector2(lerpf(4.0, 9.0, _rnd(c, 192 + i)), lerpf(-5.0, 5.0, _rnd(c, 196 + i)))
+			pts.append(a)
+		draw_polyline(pts, _col(Color(0, 0, 0, 0.38), tint), 1.2, true)
+
+
+# --- Tokens on the terrain layer ---------------------------------------------
+
+func _tex_at(tex: Texture2D, center: Vector2, size: float, lift := 0.3, mod := Color.WHITE) -> void:
+	var s := Vector2(size, size * tex.get_height() / maxf(1.0, tex.get_width()))
+	draw_texture_rect(tex, Rect2(center - Vector2(s.x / 2, s.y * (0.5 + lift)), s), false, mod)
+
+
+func _draw_object(o: Dictionary, in_sight: bool) -> void:
+	var def := GameData.object_def(o["type"])
+	var c := cell_center(o["pos"])
+	var kind: String = def["kind"]
+	var tex := Art.tex("objects", o["type"])
+	var mod := Color.WHITE if in_sight else Color(0.72, 0.7, 0.76)
+	if kind in ["lair", "cache"] and o["cleared"]:
+		mod = Color(0.35, 0.32, 0.32, 0.85)
+	if kind == "shrine" and _shrine_used_by_viewer(o):
+		mod = Color(0.55, 0.55, 0.6)
+	if tex != null:
+		_tex_at(tex, c, OBJECT_SIZE, 0.25, mod)
+	else:
+		draw_circle(c, 15, Color(0.15, 0.13, 0.1))
+	if kind == "site":
+		var flag := Color(0.55, 0.55, 0.55) if o["owner"] < 0 else GameData.faction_color(gs.player(o["owner"])["faction"])
+		var pole := c + Vector2(18, -14)
+		draw_line(pole, pole + Vector2(0, -30), Color(0.1, 0.08, 0.06), 2.0)
+		draw_colored_polygon(PackedVector2Array([pole + Vector2(0, -30), pole + Vector2(16, -26), pole + Vector2(0, -20)]), flag)
+		draw_polyline(PackedVector2Array([pole + Vector2(0, -30), pole + Vector2(16, -26), pole + Vector2(0, -20)]), Color(0, 0, 0, 0.6), 1.0, true)
+
+
+func _shrine_used_by_viewer(o: Dictionary) -> bool:
+	for id in o["visited"]:
+		var h = gs.hero_by_id(id)
+		if h != null and h["owner"] == viewer:
+			return true
+	return false
+
+
+func _draw_town(town: Dictionary) -> void:
+	var c := cell_center(town["pos"])
+	var owner_col := GameData.faction_color(gs.player(town["owner"])["faction"]) if town["owner"] >= 0 else Color.GRAY
+	# a pool of the owner's colour on the ground
+	draw_texture_rect(_puff, Rect2(c + Vector2(-HEX_SIZE * 1.5, -HEX_SIZE * 0.8), Vector2(HEX_SIZE * 3.0, HEX_SIZE * 1.9)), false, Color(owner_col.lightened(0.15), 0.55))
+	var tex := Art.tex("strongholds", String(town["faction"]) + "_token")
+	if tex != null:
+		_tex_at(tex, c, TOWN_SIZE, 0.32)
+	else:
+		draw_rect(Rect2(c - Vector2(20, 16), Vector2(40, 32)), owner_col.darkened(0.3))
+	# name plate
+	var name: String = town["name"]
+	var w := _font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14
+	var plate := Rect2(c + Vector2(-w / 2, 36), Vector2(w, 18))
+	draw_rect(plate, Color(0.06, 0.05, 0.04, 0.88))
+	draw_rect(plate, owner_col.lightened(0.2), false, 1.5)
+	draw_string(_font, plate.position + Vector2(7, 13.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UIKit.PARCHMENT)
+
+
+## The battle rating for a lair or enemy on `cell`, as the selected hero would find it.
+## Worked out once per change of the game state, not once per frame.
+func threat_for(cell: Vector2i) -> Dictionary:
+	var key := Vector3i(cell.x, cell.y, selected_hero_id)
+	if _threats.has(key):
+		return _threats[key]
+	var out := {}
+	var h = gs.hero_by_id(selected_hero_id)
+	if h != null and h["alive"] and h["owner"] == viewer and gs.has_method("threat_at") and visible_now().has(cell):
+		out = gs.call("threat_at", h, cell)
+	_threats[key] = out
+	return out
+
+
+## True when the planned path ends in a fight. Worked out once per path.
+func path_ends_in_fight() -> bool:
+	if not _path_fight_known:
+		_path_fight_known = true
+		_path_fight = false
+		var h = gs.hero_by_id(selected_hero_id)
+		if h != null and not path_preview.is_empty():
+			# A lair is remembered once seen. A hero or a garrison out of sight must not
+			# be given away by the marker (the same rule as GameState.threat_at).
+			var end: Vector2i = path_preview[-1]
+			var pv: Dictionary = gs.battle_preview(h, end)
+			_path_fight = not pv.is_empty() and (pv["context"] == "lair" or visible_now().has(end))
+	return _path_fight
+
+
+## Everything that moves or pulses. Redrawn every frame (cheap).
+class MapOverlay:
+	extends Node2D
+	var map: MapView
+
+	func _draw() -> void:
+		if map == null or map.gs == null:
+			return
+		var gs := map.gs
+		var seen := map.visible_now()
+		var pulse := 0.5 + 0.5 * sin(map._time * 4.0)
+
+		# How far the selected hero can go today: a faint wash and a gold outline.
+		for c: Vector2i in map.reach_shown():
+			draw_colored_polygon(Hex.corners(map.cell_center(c), MapView.HEX_SIZE - 2), Color(1, 0.85, 0.4, 0.06))
+		if map._reach_edges.size() >= 2:
+			draw_multiline(map._reach_edges, Color(UIKit.GOLD, 0.5), 1.6)
+
+		# Lair markers: crossed blades over uncleared lairs, with a threat word when known.
+		var explored: Dictionary = gs.player(map.viewer)["explored"]
+		for o in gs.data["objects"]:
+			if GameData.object_def(o["type"])["kind"] != "lair" or o["cleared"] or not explored.has(o["pos"]):
+				continue
+			var p: Vector2 = map.cell_center(o["pos"]) + Vector2(0, -MapView.OBJECT_SIZE * 0.62)
+			_blades(p, Color(0.85, 0.2, 0.15), 1.0 + 0.12 * pulse)
+			var th := map.threat_for(o["pos"])
+			if not th.is_empty():
+				_threat_badge(p + Vector2(0, -16), String(th.get("word", "")))
+
+		_draw_path()
+
+		# Heroes, far rows first.
+		var heroes: Array = []
+		for h in gs.data["heroes"]:
+			if h["alive"] and (h["owner"] == map.viewer or seen.has(h["pos"])):
+				heroes.append(h)
+		heroes.sort_custom(func(a, b): return a["pos"].y < b["pos"].y)
+		for h in heroes:
+			var at := map.hero_shown(h)
+			if h["id"] == map.selected_hero_id:
+				draw_arc(at, MapView.HERO_SIZE / 2 + 7 + pulse * 2, 0, TAU, 48, Color(UIKit.GOLD, 0.6 + 0.4 * pulse), 2.5, true)
+			_draw_hero(h, at)
+
+		if gs.in_bounds(map.hover) and explored.has(map.hover):
+			var hp := Hex.corners(map.cell_center(map.hover), MapView.HEX_SIZE - 1)
+			hp.append(hp[0])
+			draw_polyline(hp, Color(0, 0, 0, 0.5), 4.0, true)
+			draw_polyline(hp, UIKit.GOLD, 2.0, true)
+
+	func _draw_hero(h: Dictionary, c: Vector2) -> void:
+		var gs := map.gs
+		var col := GameData.faction_color(gs.player(h["owner"])["faction"])
+		var r := MapView.HERO_SIZE / 2
+		var font := map._font
+		draw_circle(c + Vector2(2, 4), r + 3, Color(0, 0, 0, 0.5))
+		draw_circle(c, r + 3, col.lightened(0.15))
+		var med := Art.medallion(h["class_id"])
+		if med != null:
+			draw_texture_rect(med, Rect2(c - Vector2(r, r), Vector2(r, r) * 2), false)
+		else:
+			draw_circle(c, r, col)
+		draw_arc(c, r + 3, 0, TAU, 40, UIKit.GOLD.darkened(0.2), 1.5, true)
+		# level badge
+		var bp := c + Vector2(r * 0.8, -r * 0.8)
+		draw_circle(bp, 9, Color(0.08, 0.06, 0.05))
+		draw_arc(bp, 9, 0, TAU, 20, UIKit.GOLD, 1.2, true)
+		draw_string(font, bp + Vector2(-10, 4.5), str(h["level"]), HORIZONTAL_ALIGNMENT_CENTER, 20, 12, UIKit.GOLD)
+		if h["owner"] == map.viewer:
+			var frac: float = float(h["move_left"]) / maxf(1.0, HeroStats.compute(h)["move"])
+			draw_rect(Rect2(c + Vector2(-r, r + 6), Vector2(r * 2, 5)), Color(0, 0, 0, 0.7))
+			draw_rect(Rect2(c + Vector2(-r, r + 6), Vector2(r * 2 * frac, 5)), UIKit.GOOD)
+
+	func _blades(p: Vector2, col: Color, s: float) -> void:
+		draw_circle(p, 11 * s, Color(0.08, 0.04, 0.03, 0.9))
+		draw_arc(p, 11 * s, 0, TAU, 24, col, 1.5, true)
+		draw_line(p + Vector2(-6, 6) * s, p + Vector2(6, -6) * s, col.lightened(0.3), 2.2)
+		draw_line(p + Vector2(6, 6) * s, p + Vector2(-6, -6) * s, col.lightened(0.3), 2.2)
+
+	func _threat_badge(p: Vector2, word: String) -> void:
+		var col: Color = {"Easy": UIKit.GOOD, "Favourable": UIKit.GOOD, "Even": UIKit.GOLD, "Risky": Color(0.95, 0.55, 0.2), "Deadly": UIKit.BAD}.get(word, UIKit.PARCHMENT)
+		var f := UIKit.body_font()
+		var w := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10
+		var r := Rect2(p - Vector2(w / 2, 14), Vector2(w, 15))
+		draw_rect(r, Color(0.05, 0.04, 0.03, 0.85))
+		draw_rect(r, col, false, 1.0)
+		draw_string(f, r.position + Vector2(5, 12), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+
+	func _draw_path() -> void:
+		if map.path_preview.is_empty() or map.path_costs.size() < map.path_preview.size():
+			return
+		var h = map.gs.hero_by_id(map.selected_hero_id)
+		if h == null:
+			return
+		var left: int = h["move_left"]
+		var prev: Vector2 = map.cell_center(h["pos"])
+		for i in map.path_preview.size():
+			var cell: Vector2i = map.path_preview[i]
+			var c := map.cell_center(cell)
+			var ok: bool = int(map.path_costs[i]) <= left
+			var col := UIKit.GOOD if ok else Color(0.95, 0.68, 0.2)
+			var dir := (c - prev).normalized()
+			var mid := prev.lerp(c, 0.5)
+			if i == map.path_preview.size() - 1:
+				if map.path_ends_in_fight():
+					_blades(c, UIKit.BAD, 1.4)
+				else:
+					draw_arc(c, 12, 0, TAU, 24, col, 3.0, true)
+					draw_circle(c, 4, col)
+			else:
+				_chevron(c, dir, col)
+			_chevron(mid, dir, Color(col, 0.7))
+			prev = c
+
+	func _chevron(p: Vector2, dir: Vector2, col: Color) -> void:
+		var n := Vector2(-dir.y, dir.x)
+		draw_polyline(PackedVector2Array([p - dir * 5 + n * 6, p + dir * 4, p - dir * 5 - n * 6]), Color(0, 0, 0, 0.6), 5.0, true)
+		draw_polyline(PackedVector2Array([p - dir * 5 + n * 6, p + dir * 4, p - dir * 5 - n * 6]), col, 3.0, true)
