@@ -3,6 +3,7 @@
 	"title": "Crusade of Embers",
 	"world": "Cindrael",
 	"chapters_total": 7,
+	"title_level": 20,
 	"escort": {"value": 2200, "shares": [0.6, 0.4]},
 	"chapter_titles": ["Landfall", "The Ash Choirs", "The Sanctorum of Saint Ilsabet", "The Cinder Forges", "The Sleeping Ancient", "The Black Hour", "Crusade of Embers"],
 	"factions": {
@@ -163,7 +164,10 @@
 		"null_spire": {"kind": "site", "name": "Null Spire", "title": "The Null Spire", "income": {"relics": 1}, "text": "The black needle at the pole. Capture for +1 Relic per day. The Pall does not hinder whoever owns it."},
 		"ring_wardens": {"kind": "lair", "name": "Ring Wardens", "text": "Wardens of the Ash Choir close this gap in the ring of standing stones about the Null Spire, so that nothing breaks the song inside. Defeat them to pass. Beaten by a Sororitas or Chaos hero, a quarter of them follow the victor.", "join": {"factions": ["sororitas", "chaos"], "pct": 25}},
 		"standing_choir": {"kind": "site", "name": "Standing Choir", "title": "The Standing Choir", "income": {"req": 300}, "text": "What was left at the pole. Capture for +300 Requisition per day."},
-		"long_trace": {"kind": "site", "name": "Long Trace", "title": "The Long Trace", "income": {"req": 300}, "text": "What was left at the pole. Capture for +300 Requisition per day."}
+		"long_trace": {"kind": "site", "name": "Long Trace", "title": "The Long Trace", "income": {"req": 300}, "text": "What was left at the pole. Capture for +300 Requisition per day."},
+		"stair_head": {"kind": "site", "name": "Stair Head", "title": "The Stair Head", "income": {"relics": 1}, "text": "The head of the stair to the vault of the lost company. Capture for +1 Relic per day."},
+		"garrison_redoubt": {"kind": "lair", "name": "Garrison Redoubt", "text": "The last redoubt of the garrison regiment, dug across a pass of the ridge. The Turned hold it against everybody. Defeat them to open the pass. Beaten by a Chaos Lord, a quarter of them follow him.", "join": {"faction": "chaos", "pct": 25}},
+		"feral_stockade": {"kind": "lair", "name": "Feral Stockade", "text": "A stockade of wrecks across a pass of the ridge, held by the biggest of the wild tribes. Defeat them to open the pass. Beaten by a Warboss, a quarter of them join him.", "join": {"faction": "orks", "pct": 25}}
 	},
 	"chapters": [
 		{
@@ -287,6 +291,15 @@
 			"events": [
 				{"id": "the_hour", "on": "day", "day": 15, "footer": "The Black Hour has fallen. The Pall is at its deepest, and from today the turns that the Null Spire is held are counted."},
 				{"id": "they_hold_the_spire", "on": "enemy_holds"}
+			]
+		},
+		{
+			"id": "crusade_of_embers",
+			"title": "Crusade of Embers",
+			"map": "cindrael_7_crusade_of_embers",
+			"escort": {"value": 7000, "shares": [0.45, 0.3, 0.25]},
+			"events": [
+				{"id": "the_eighth_day", "on": "day", "day": 8}
 			]
 		}
 	]

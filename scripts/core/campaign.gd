@@ -1093,7 +1093,8 @@ static func take_cards(gs: GameState, seat: int) -> Array:
 
 ## The chapter card both players see before the first turn:
 ## {"heading", "epigraph", "epigraph_source", "situation", "objective_title", "objective_text", "legend",
-##  "rule_name", "rule_text" (the chapter's special rule, or ""), "level_cap", "first"}.
+##  "rule_name", "rule_text" (the chapter's special rule, or ""), "level_cap", "first",
+##  "last" (true in the chapter that decides the campaign)}.
 static func chapter_card(gs: GameState) -> Dictionary:
 	var c: Dictionary = gs.data["campaign"]
 	var ch := chapter_def(c)
@@ -1112,6 +1113,7 @@ static func chapter_card(gs: GameState) -> Dictionary:
 		"rule_text": String(rule.get("text", "")),
 		"level_cap": int(ch.get("level_cap", 0)),
 		"first": String(gs.player(0)["name"]),
+		"last": is_last_chapter(c),
 	}
 
 
@@ -1156,7 +1158,8 @@ static func _story_event(c: Dictionary, cp: int, title: String, value, footer :=
 static func _story_card(c: Dictionary, cp: int, title: String, value, footer := "") -> Dictionary:
 	var by: String = data["factions"][c["players"][cp]["faction"]]["narrator"]
 	if value is Dictionary and value.has("by") and not value.has("if"):
-		by = _fill(c, cp, String(value["by"]))
+		# The narrator's line may depend on conditions, as any paragraph may.
+		by = resolve(c, cp, value["by"])
 		value = value["text"]
 	var card := {"title": title, "by": by, "text": resolve(c, cp, value), "footer": footer}
 	_journal(c, cp, card)
@@ -1229,6 +1232,14 @@ static func conditions_hold(c: Dictionary, cp: int, cond: Dictionary) -> bool:
 				ok = int(me["hero"].get("level", 1)) >= int(want)
 			"min_deaths":
 				ok = int(me["deaths"]) >= int(want)
+			"max_deaths":
+				ok = int(me["deaths"]) <= int(want)
+			"min_wins":
+				ok = int(me["wins"]) >= int(want)
+			"max_wins":
+				ok = int(me["wins"]) <= int(want)
+			"titled":
+				ok = is_titled(me) == bool(want)
 			"spawn":
 				ok = _is_spawn(me) == bool(want)
 			"enemy_spawn":
@@ -1262,6 +1273,13 @@ static func objective_by(c: Dictionary, chapter_id: String) -> int:
 		if String(r.get("chapter", "")) == chapter_id:
 			return -1 if bool(r.get("by_default", false)) else int(r["legend_by"])
 	return -1
+
+
+## True if this campaign player's hero has reached the level at which the endings give a
+## title: Master of the Relief, Prophet of da Fizz, a Daemon Prince ("title_level" in the
+## campaign's data; the text condition "titled").
+static func is_titled(p: Dictionary) -> bool:
+	return int(p["hero"].get("level", 1)) >= int(data.get("title_level", 0))
 
 
 ## True if this campaign player's Chaos Lord has become a Chaos Spawn (see _note_spawn).

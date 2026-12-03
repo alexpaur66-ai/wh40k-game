@@ -30,6 +30,8 @@ const TESTS := [
 	"the_under_hive",
 	"the_black_hour",
 	"the_ring_of_stones",
+	"the_crusade_of_embers",
+	"the_endings",
 	"the_story_follows_a_spawn",
 	"carry_over_between_chapters",
 	"save_and_load",
@@ -176,6 +178,13 @@ func data_is_consistent() -> bool:
 				t.check(GameData.units.has(g[0]) and int(g[1]) > 0, "warden unit %s exists" % g[0])
 			for fid in factions:
 				t.check(sc.get("warden_won", {}).has(fid), "%s tells %s what it is to be beaten by its warden" % [ch["id"], fid])
+	t.check(d["chapters"].size() == int(d["chapters_total"]) and d["chapter_titles"] == d["chapters"].map(func(ch): return ch["title"]), "every chapter of the campaign is in the game, under the title the outline gave it")
+	var last: Dictionary = d["chapters"][-1]
+	t.check(not last.has("objective") and int(last.get("level_cap", 0)) == 0 and last.get("rules", {}).is_empty(), "the last chapter has no story objective, no level cap and no special rule")
+	t.check(int(d["title_level"]) > int(d["chapters"][0]["level_cap"]) and int(d["title_level"]) <= last_cap, "the level that earns a title in the endings can be reached before the last chapter, and not in the first")
+	for key in ["victory", "defeat"]:
+		for fid in factions:
+			t.check(Campaign.texts.get("endings", {}).get(key, {}).has(fid), "the campaign has an ending for the %s of the %s" % [key, fid])
 	for lid in d["legends"]:
 		for fid in factions:
 			for k in Campaign.legend_effects(lid, fid):
@@ -228,8 +237,13 @@ func _all_texts(node, faction: String) -> Array:
 		for x in node:
 			out.append_array(_all_texts(x, faction))
 	elif node is Dictionary:
-		if node.has("text") and (node.has("by") or node.has("if")):
+		if node.has("text") and node.has("if"):
 			out.append(node["text"])
+			return out
+		if node.has("text") and node.has("by"):
+			# A card with a narrator's line of its own: that line and every paragraph.
+			out.append_array(_all_texts(node["by"], faction))
+			out.append_array(_all_texts(node["text"], faction))
 			return out
 		var per_faction := false
 		for fid in GameData.faction_ids():
@@ -246,9 +260,9 @@ func conditions() -> bool:
 		{"name": "A", "faction": "chaos", "subfaction": "khorne", "hero_name": "Vorkan the Unbound", "hero_short": "Vorkan", "hero": {"level": 9, "class_id": "chaos_spawn"}, "legends": ["boots"], "deaths": 3, "wins": 1, "journal": []},
 		{"name": "B", "faction": "space_marines", "subfaction": "white_scars", "hero_name": "Cassius Varn", "hero_short": "Varn", "hero": {"level": 4, "class_id": "captain"}, "legends": [], "deaths": 0, "wins": 0, "journal": []}]}
 	var yes := [{"enemy": "space_marines"}, {"enemy": ["orks", "space_marines"]}, {"sub": "khorne"}, {"enemy_sub": "white_scars"}, {"absent": "orks"}, {"present": "chaos"},
-		{"holds": "boots"}, {"won_last": true}, {"min_level": 9}, {"min_deaths": 3}, {"spawn": true}, {"enemy": "space_marines", "sub": "khorne"}]
+		{"holds": "boots"}, {"won_last": true}, {"min_level": 9}, {"min_deaths": 3}, {"max_deaths": 3}, {"min_wins": 1}, {"max_wins": 1}, {"titled": false}, {"spawn": true}, {"enemy": "space_marines", "sub": "khorne"}]
 	var no := [{"enemy": "orks"}, {"sub": ["nurgle", "tzeentch"]}, {"absent": "chaos"}, {"present": "sororitas"}, {"enemy_holds": "boots"}, {"won_last": false},
-		{"min_level": 10}, {"min_deaths": 4}, {"spawn": false}, {"enemy": "space_marines", "sub": "nurgle"}]
+		{"min_level": 10}, {"min_deaths": 4}, {"max_deaths": 2}, {"min_wins": 2}, {"max_wins": 0}, {"titled": true}, {"spawn": false}, {"enemy": "space_marines", "sub": "nurgle"}]
 	for cond in yes:
 		t.check(Campaign.conditions_hold(c, 0, cond), "condition holds: %s" % [cond])
 	for cond in no:
@@ -273,12 +287,24 @@ func conditions() -> bool:
 	# A "defeat" objective: whose campaign hero fell in the fight that completed it.
 	c5["objective"] = {"done": true, "by": 0, "hold": [0, 0], "fell": 1}
 	t.check(Campaign.conditions_hold(c5, 1, {"fell": true}) and Campaign.conditions_hold(c5, 0, {"fell": false}) and not Campaign.conditions_hold(c5, 0, {"fell": true}), "a hero who fell in the fight that took the objective is told so, and only that hero")
+	# What the endings count: how often the hero fell, the chapters won, and the level that earns a title.
+	t.check(Campaign.conditions_hold(c, 1, {"max_deaths": 0, "max_wins": 0, "titled": false}) and not Campaign.conditions_hold(c, 1, {"min_wins": 1}), "deaths and chapters won are counted for each player")
+	var c7: Dictionary = c.duplicate(true)
+	c7["players"][0]["hero"]["level"] = int(Campaign.data["title_level"])
+	t.check(Campaign.is_titled(c7["players"][0]) and Campaign.conditions_hold(c7, 0, {"titled": true}) and Campaign.conditions_hold(c7, 1, {"titled": false}), "a campaign hero who has reached the title level is titled, and only that hero")
+	# A card may name its own narrator, by the same conditions as its paragraphs.
+	var own := Campaign._story_card(c7, 0, "T", {"by": [{"if": {"spawn": true}, "text": "From the book of {companion}"}, {"if": {"spawn": false}, "text": "In another hand"}], "text": ["One.", {"if": {"titled": false}, "text": "never"}]})
+	t.check(own["by"] == "From the book of Ahzrael" and own["text"] == "One." and Campaign._story_card(c7, 1, "T", "Two.")["by"] == Campaign.data["factions"]["space_marines"]["narrator"], "a card can be headed by a narrator's line of its own (%s)" % own["by"])
 	var text := Campaign.resolve(c, 0, ["{hero} and {companion} of {god} face {foe}; {Foe_leader} is {enemy_hero} of the {enemy_sub}.", {"if": {"enemy": "orks"}, "text": "never"}, {"if": {"sub": "khorne"}, "text": "Blood."}])
 	t.check(text == "Vorkan and Ahzrael of Khorne face the loyalists; Their Captain is Varn of the White Scars.\n\nBlood.", "placeholders and conditional paragraphs: %s" % text)
 	return true
 
 
-## The maps shipped for the campaign are mirror images for the two players.
+## The maps shipped for the campaign are mirror images for the two players: a cell and its
+## mirror image cost the same to cross (they need not look the same: a map may have a north
+## and a south), and whatever stands on one half has its twin on the other. The places of
+## the story objective have no twin, and neither has a place on the middle cell on the side
+## of the player who moves second (a map has no cell at its very centre).
 func maps_are_fair() -> bool:
 	for ch in Campaign.data["chapters"]:
 		var map := GameData.load_map(ch["map"])
@@ -288,9 +314,9 @@ func maps_are_fair() -> bool:
 		var ok := true
 		for r in h:
 			for col in w:
-				if map["rows"][r][col] != map["rows"][h - 1 - r][w - 1 - col]:
+				if int(GameData.terrain(map["rows"][r][col])["cost"]) != int(GameData.terrain(map["rows"][h - 1 - r][w - 1 - col])["cost"]):
 					ok = false
-		t.check(ok, "%s terrain is point-symmetric" % ch["map"])
+		t.check(ok, "%s: every cell costs the same to cross as its mirror image" % ch["map"])
 		var at := {}
 		for o in map["objects"]:
 			at[Vector2i(int(o["pos"][0]), int(o["pos"][1]))] = o
@@ -298,27 +324,32 @@ func maps_are_fair() -> bool:
 		if ch.get("objective", {}).has("lair"):
 			named = named + [ch["objective"]["lair"]]
 		var towns := 0
+		var lone := 0
 		for pos in at:
 			var o: Dictionary = at[pos]
 			var twin = at.get(Vector2i(w - 1 - pos.x, h - 1 - pos.y))
 			if o["type"] == "town":
 				towns += 1
 				t.check(twin != null and twin["type"] == "town" and twin["player"] != o["player"], "%s strongholds mirror each other" % ch["map"])
+			elif not named.has(o["type"]) and twin == null and pos == Vector2i(w >> 1, h >> 1) and not o.has("guards") and not o.has("loot"):
+				lone += 1
 			elif not named.has(o["type"]):
 				t.check(twin != null and _same_thing(twin["type"], o["type"]) and str(twin.get("guards", [])) == str(o.get("guards", [])) and str(twin.get("loot", {})) == str(o.get("loot", {})),
 					"%s: %s at %s has an identical twin" % [ch["map"], o["type"], pos])
+		t.check(lone <= 1, "%s has at most one place without a twin besides those of its story objective" % ch["map"])
 		t.check(towns == 2, "%s has two strongholds" % ch["map"])
 	return true
 
 
 ## Two object types are the same thing for fairness if they are one type, or two named
-## places that do exactly the same (the Hymnal Wall and the Lantern Stair of chapter 2).
+## places that do exactly the same and differ only in what they are called and how they are
+## described (the Hymnal Wall and the Lantern Stair; the Sanctorum and the Stair Head).
 func _same_thing(a: String, b: String) -> bool:
 	if a == b:
 		return true
 	var da := GameData.object_def(a).duplicate()
 	var db := GameData.object_def(b).duplicate()
-	for k in ["name", "title"]:
+	for k in ["name", "title", "text"]:
 		da.erase(k)
 		db.erase(k)
 	return str(da) == str(db)
@@ -1572,6 +1603,272 @@ func the_ring_of_stones() -> bool:
 	return true
 
 
+## Chapter 7, the last: no story objective, no special rule and no level cap. Each
+## stronghold stands on its first landing ground, shut in behind a ridge whose two passes
+## are held, a redoubt of the Turned in one and a stockade of feral Orks in the other. The
+## pilgrim road between the ridges has eleven named places. On the eighth day each side
+## takes stock, and whoever wins the chapter has won the campaign, whatever went before.
+func the_crusade_of_embers() -> bool:
+	var gs := start_at(6, "space_marines", "chaos", 61)
+	var c: Dictionary = gs.data["campaign"]
+	t.check(Campaign.chapter_def(c)["id"] == "crusade_of_embers" and c["seats"] == [0, 1] and Campaign.is_last_chapter(c) and not Campaign.has_next_chapter(c), "the seventh chapter is the last, and the first player moves first in it")
+	var card := Campaign.chapter_card(gs)
+	t.check(card["heading"] == "Chapter Seven: Crusade of Embers" and card["last"] and card["objective_title"] == "" and card["legend"] == "" and card["rule_text"] == "" and int(card["level_cap"]) == 0, "its chapter card has no story objective, no special rule and no level cap")
+	t.check(String(card["epigraph"]) != "" and String(card["situation"]).ends_with("Nothing is left to win on this world but the world."), "and says what is at stake")
+	t.check(int(gs.data["level_cap"]) == 0 and Campaign.objective_status(gs, 0).is_empty() and Campaign.gloom(c).is_empty() and Campaign.warden(c).is_empty(), "no objective, no storm and no warden are in play")
+	var varn := campaign_hero(gs, 0)
+	var vorkan := campaign_hero(gs, 1)
+	t.check(varn["army"].size() == 4 and varn["army"][-1]["unit"] == "ancient" and vorkan["army"].size() == 3, "both heroes start with an escort of three kinds, and the Ancient marches with his holder")
+	var opening: Array = Campaign.take_cards(gs, 0)
+	t.check(opening.size() == 1 and opening[0]["title"] == "Chapter Seven: Crusade of Embers" and opening[0]["text"].contains("The fortress of the traitors at the pole is destroyed.") and opening[0]["text"].contains("The first two are carried out.") and opening[0]["text"].contains("nobody has answered it"), "the winner of the sixth chapter reads where every thread of the story stands")
+	opening = Campaign.take_cards(gs, 1)
+	t.check(opening.size() == 1 and opening[0]["text"].contains("Our fortress under the Pall is lost to the loyalists") and opening[0]["text"].contains("The Eighth Hour is open."), "and so does its loser")
+	# The landing grounds: nobody leaves one, or enters one, except through a beaten pass.
+	var home: Vector2i = gs.towns_of(0)[0]["pos"]
+	var goal: Vector2i = gs.towns_of(1)[0]["pos"]
+	var stone: Dictionary = objects_of(gs, "kneeling_stone")[0]
+	var mile: Dictionary = objects_of(gs, "candle_mile")[0]
+	t.check(objects_of(gs, "garrison_redoubt").size() == 2 and objects_of(gs, "feral_stockade").size() == 2 and objects_of(gs, "choir_band").size() == 2, "each ridge has a redoubt and a stockade, and the Candle Mile a band at each end")
+	t.check(gs.find_path(varn, stone["pos"]).is_empty() and gs.find_path(varn, goal).is_empty(), "on day 1 no way leads out of the landing ground")
+	var redoubt := _nearest(gs, "garrison_redoubt", home)
+	var stockade := _nearest(gs, "feral_stockade", home)
+	t.check(not gs.find_path(varn, redoubt["pos"]).is_empty() and not gs.find_path(varn, stockade["pos"]).is_empty(), "both of its passes can be reached")
+	var told := _story(_win_lair(gs, varn, redoubt))
+	t.check(told.size() == 1 and told[0]["title"] == "Garrison Redoubt" and told[0]["text"].contains("Redoubt in the pass destroyed.") and not varn["army"].any(func(st): return st["unit"] == "cultists"), "the first redoubt taken is told in the player's own voice, and the Turned follow no Captain")
+	t.check(not gs.find_path(varn, stone["pos"]).is_empty() and gs.find_path(varn, goal).is_empty(), "one pass opens the country of the road, and the enemy's ridge still stands")
+	t.check(gs.find_path(varn, mile["pos"]).is_empty(), "the Candle Mile is entered only past one of its bands")
+	_purge(_nearest(gs, "choir_band", stone["pos"]))
+	t.check(not gs.find_path(varn, mile["pos"]).is_empty(), "and a beaten band opens it")
+	told = _story(_win_lair(gs, varn, stockade))
+	t.check(told.size() == 1 and told[0]["title"] == "Feral Stockade" and told[0]["text"].contains("Stockade in the pass destroyed."), "the first stockade has its own telling")
+	_purge(_nearest(gs, "feral_stockade", goal))
+	var way := gs.find_path(varn, goal)
+	t.check(not way.is_empty() and way["path"].has(_nearest(gs, "feral_stockade", goal)["pos"]), "a beaten pass of the enemy's ridge opens the way to the enemy's stronghold")
+	# A quarter of a redoubt's Turned follow a Chaos Lord.
+	gs.end_turn()
+	var redoubt2 := _nearest(gs, "garrison_redoubt", goal)
+	var before: Array = redoubt2["guards"].duplicate(true)
+	told = _story(_win_lair(gs, vorkan, redoubt2))
+	t.check(told.size() == 2 and told[0]["text"].contains("The redoubt in the pass is ours.") and told[1]["text"].contains("They want nothing but an order") and told[1]["text"].contains("Joined Chaos Lord Vorkan the Unbound"), "a Chaos Lord who takes a redoubt is joined by its regiment")
+	for st in before:
+		var joined: Array = vorkan["army"].filter(func(s): return s["unit"] == st["unit"])
+		t.check(joined.size() == 1 and int(joined[0]["count"]) == int(st["count"]) * 25 / 100, "a quarter of the %s follow him" % st["unit"])
+	t.check(_story(_win_lair(gs, vorkan, redoubt)).is_empty(), "a redoubt that was already beaten tells nothing more")
+	# The eleven named places of the road. Nine carry an inscription, read once by whoever
+	# comes first; the two ends of the road are told to each player in their own voice.
+	var inscribed: Dictionary = Campaign.chapter_texts(c)["sites"]
+	t.check(inscribed.size() == 9, "nine places of the road carry an inscription")
+	for type in inscribed:
+		var places := objects_of(gs, type)
+		var first: Array = _story(gs._visit(vorkan, places[0])) if places.size() == 1 else []
+		t.check(first.size() == 1 and first[0]["title"] == String(GameData.object_def(type)["title"]) and int(places[0]["owner"]) == 1, "the %s stands on the last map and tells its line to whoever comes first" % type)
+	var read: Array = Campaign.journal_of(gs, 1)
+	t.check(read.any(func(e): return e["title"] == "The Muster Square" and String(e["text"]).contains("We are still here. Ask again.")) and read.any(func(e): return e["title"] == "The Last Well" and String(e["text"]).contains("It stands at twenty")), "the inscriptions have moved on since the armies first read them")
+	var shrine: Dictionary = objects_of(gs, "sanctorum")[0]
+	var stair: Dictionary = objects_of(gs, "stair_head")[0]
+	told = _story(gs._visit(vorkan, stair))
+	t.check(told.size() == 1 and told[0]["title"] == "The Stair Head" and told[0]["text"].contains("they fitted, as they must, since he made them") and not told[0]["text"].contains("The vault at the foot of the stair is sealed still"), "the Stair Head is told to the Chaos Lord who was its sentry")
+	told = _story(gs._visit(vorkan, shrine))
+	t.check(told.size() == 1 and told[0]["title"] == "The Sanctorum of Saint Ilsabet" and told[0]["text"].contains("which are no answer") and told[0]["text"].contains("They are on post."), "and the Sanctorum, where the other player's Captain set a guard on the Hand")
+	gs.end_turn()
+	var relics: int = gs.daily_income(0)["relics"]
+	told = _story(gs._visit(varn, shrine))
+	t.check(told.size() == 1 and told[0]["text"].contains("He relieved it himself, by the full form") and told[0]["text"].contains("no answer"), "the Captain who holds the Hand relieves his own guard there")
+	told = _story(gs._visit(varn, stair))
+	t.check(told.size() == 1 and told[0]["text"].contains("I held the foot of this stair. I never saw the head of it."), "and the Ancient he holds sees the head of his stair")
+	t.check(int(gs.daily_income(0)["relics"]) == relics + 2 and _same_thing("sanctorum", "stair_head"), "the two ends of the road pay their owner alike")
+	t.check(_story(gs._visit(varn, mile)).is_empty(), "an inscription that has been read is not told again")
+	# The eighth day.
+	play_to(gs, 7, 1)
+	t.check(Campaign.take_cards(gs, 0).is_empty() and Campaign.take_cards(gs, 1).is_empty(), "nothing waits for either player before the eighth day")
+	play_to(gs, 8, 0)
+	var day8: Array = Campaign.take_cards(gs, 0)
+	t.check(day8.size() == 1 and day8[0]["title"] == "The eighth day" and day8[0]["text"].contains("fallen on Cindrael") and day8[0]["text"].contains("\"On post.\"") and day8[0]["text"].contains("the carrier of the old frequency came up from the traitors' lines"), "on the eighth day the roll of the lost company is read, and the Ancient answers for his sergeant")
+	gs.end_turn()
+	day8 = Campaign.take_cards(gs, 1)
+	t.check(day8.size() == 1 and day8[0]["title"] == "The eighth day" and day8[0]["text"].contains("You keep a fair log, sorcerer."), "and the other player has an eighth day of their own")
+	gs.end_turn()
+	gs.end_turn()
+	t.check(Campaign.take_cards(gs, 0).is_empty() and Campaign.take_cards(gs, 1).is_empty(), "it is told once")
+	# Nothing caps the heroes, and the chapter's winner has won the campaign.
+	gs.grant_xp(varn, HeroStats.xp_for_level(23) - int(varn["xp"]))
+	t.check(int(varn["level"]) == 23, "a hero rises past the cap of every earlier chapter")
+	var legends: Array = c["players"][0]["legends"].duplicate()
+	var result := Campaign.chapter_finished(gs, 0)
+	t.check(result["last"] and int(result["winner"]) == 0 and String(result["legend"]) == "" and int(result["legend_by"]) == -1 and not result["by_default"], "the last chapter gives no Legend")
+	t.check(c["results"].size() == 7 and int(c["players"][0]["wins"]) == 7 and c["players"][0]["legends"] == legends and legends.size() == 6, "it is recorded as the seventh, and the six Legends stay where they were")
+	t.check(Campaign.is_titled(c["players"][0]) and not Campaign.is_titled(c["players"][1]), "a hero who has passed the title level has earned a title")
+	var endings := Campaign.ending_cards(c)
+	t.check(endings.size() == 2 and int(endings[0]["cp"]) == 1 and endings[0]["title"] == "The Eighth Hour: Defeat" and int(endings[1]["cp"]) == 0 and endings[1]["title"] == "The Debt of the Ancient: Victory", "the campaign ends with two cards, the loser's first")
+	if endings.size() == 2:
+		var lost: String = endings[0]["text"]
+		var won: String = endings[1]["text"]
+		t.check(endings[0]["by"] == "Written in the grimoire of Ahzrael, in another hand" and lost.begins_with("This is the book of the sorcerer Ahzrael, and he has no further use for it.") and lost.contains("three hundred years late") and lost.ends_with("One world is nothing."), "a Chaos Lord who lost as a man writes the last entry of the sorcerer's book himself")
+		t.check(won.contains("carried out") and won.contains("ninety-eight vessels") and won.contains("\"Sergeant Hael, tenth squad. You are relieved. The post is ours.\"") and won.contains("It said one word: \"Received.\"") and won.ends_with("We came."), "the Captain sends the relief that was never sent, and it is received")
+		t.check(won.contains("The eighth interval had not ended.") and won.contains("Master of the Relief") and won.contains("this record shows no field lost on Cindrael") and not won.contains("commands it"), "his ending tells how this campaign went: nobody had answered the Spire, he earned his title, and no chapter was lost")
+		t.check(c["players"][0]["journal"][-1]["title"] == "The Debt of the Ancient: Victory" and c["players"][1]["journal"][-1]["title"] == "The Eighth Hour: Defeat", "both endings are kept in the chronicle")
+	# A Warboss who breaks a stockade is joined by a quarter of its wild Orks.
+	var gs2 := start_at(6, "orks", "sororitas", 62)
+	var grukk := campaign_hero(gs2, 0)
+	var stockade2 := _nearest(gs2, "feral_stockade", gs2.towns_of(0)[0]["pos"])
+	before = stockade2["guards"].duplicate(true)
+	told = _story(_win_lair(gs2, grukk, stockade2))
+	t.check(told.size() == 2 and told[0]["title"] == "Feral Stockade" and told[0]["text"].contains("We done da wild ladz' fort in da gap.") and told[1]["text"].contains("Da Boss pointed up.") and told[1]["text"].contains("Joined Warboss Grukk Skullsmasha"), "a Warboss who breaks a stockade is joined by its wild Orks")
+	for st in before:
+		var joined: Array = grukk["army"].filter(func(s): return s["unit"] == st["unit"])
+		t.check(joined.size() == 1 and int(joined[0]["count"]) == int(st["count"]) * 25 / 100, "a quarter of the wild %s join him" % st["unit"])
+	told = _story(_win_lair(gs2, grukk, _nearest(gs2, "garrison_redoubt", gs2.towns_of(0)[0]["pos"])))
+	t.check(told.size() == 1 and told[0]["text"].contains("a flag wiv an 'ole in is still a flag") and not grukk["army"].any(func(st): return st["unit"] == "cultists"), "and the Turned do not join an Ork")
+	return true
+
+
+## The record of a finished campaign, made by hand. `spec` says who won the last chapter
+## ("winner"), for each chapter with a Legend the campaign player who completed its story
+## objective ("by", -1 for nobody) and, where nobody did, the one who holds its Legend
+## ("holder"), and for both players the sub-faction, how often the hero fell, the chapters
+## won, the hero's level and whether a Chaos Lord has become a Spawn.
+func _finished_campaign(factions: Array, spec: Dictionary) -> Dictionary:
+	var c := {"chapter": Campaign.chapter_count() - 1, "results": [], "players": []}
+	for cp in 2:
+		var f: Dictionary = Campaign.data["factions"][factions[cp]]
+		var spawn: bool = bool(spec["spawn"][cp]) and factions[cp] == "chaos"
+		c["players"].append({"name": "Player %d" % (cp + 1), "faction": factions[cp], "subfaction": spec["subs"][cp], "hero_name": f["hero_name"], "hero_short": f["hero_short"],
+			"hero": {"level": int(spec["level"][cp]), "class_id": "chaos_spawn" if spawn else String(f["hero_class"])},
+			"legends": [], "deaths": int(spec["deaths"][cp]), "wins": int(spec["wins"][cp]), "spawn": spawn, "journal": []})
+	for ch in Campaign.data["chapters"]:
+		var legend: String = ch.get("objective", {}).get("legend", "")
+		if legend == "":
+			c["results"].append({"chapter": ch["id"], "winner": int(spec["winner"]), "legend_by": -1, "by_default": false, "days": 9})
+			continue
+		var by: int = spec["by"][ch["id"]]
+		var holder: int = by if by >= 0 else int(spec["holder"][ch["id"]])
+		c["players"][holder]["legends"].append(legend)
+		c["results"].append({"chapter": ch["id"], "winner": holder, "legend_by": holder, "by_default": by < 0, "days": 9})
+	return c
+
+
+## The campaign's two last cards: the loser's ending and then the winner's, each in its own
+## narrator's voice, and each telling how this campaign went. Checked for every pairing of
+## factions over campaigns that went every which way: who completed which story objective,
+## who holds which Legend, how often each hero fell, how many chapters each side won,
+## whether a hero earned a title and whether a Chaos Lord became a Spawn.
+func the_endings() -> bool:
+	var closes := {
+		"victory": {"sororitas": ["They had not changed a word of it."], "space_marines": ["We came."], "orks": ["I can see right over 'is boot now."],
+			"chaos": ["I am to give it to him when I have written this line.", "It will not be I.", "The gods had chosen after all, just not him."]},
+		"defeat": {"sororitas": ["The candle is still burning."], "space_marines": ["This time it was received on the day that it was sent."], "orks": ["I ain't told nobody, an' I'm lookin' after it."],
+			"chaos": ["The Long War is ten thousand years old. One world is nothing."]}}
+	var with_legend: Array = Campaign.data["chapters"].filter(func(ch): return ch.get("objective", {}).has("legend")).map(func(ch): return ch["id"])
+	var title_level: int = Campaign.data["title_level"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 707
+	var told := 0
+	for a in GameData.faction_ids():
+		for b in GameData.faction_ids():
+			if a == b:
+				continue
+			var factions := [a, b]
+			for i in 40:
+				var winner := rng.randi_range(0, 1)
+				var wins := rng.randi_range(1, 7)
+				var spec := {"winner": winner, "by": {}, "holder": {}, "subs": [], "level": [], "deaths": [], "spawn": [], "wins": [wins if winner == 0 else 7 - wins, wins if winner == 1 else 7 - wins]}
+				for id in with_legend:
+					spec["by"][id] = rng.randi_range(-1, 1)
+					spec["holder"][id] = rng.randi_range(0, 1)
+				for cp in 2:
+					var subs := GameData.subfaction_ids(factions[cp])
+					spec["subs"].append(subs[rng.randi_range(0, subs.size() - 1)])
+					spec["level"].append([6, title_level - 1, title_level, title_level + 7][rng.randi_range(0, 3)])
+					spec["deaths"].append([0, 2, 3, 6][rng.randi_range(0, 3)])
+					spec["spawn"].append(rng.randf() < 0.5)
+				var c := _finished_campaign(factions, spec)
+				var cards := Campaign.ending_cards(c)
+				if cards.size() != 2 or int(cards[0]["cp"]) != 1 - winner or int(cards[1]["cp"]) != winner:
+					t.check(false, "a campaign of %s against %s ends with two cards, the loser's first" % [a, b])
+					continue
+				for card in cards:
+					var problems := _ending_problems(c, card, winner, closes)
+					told += 1
+					if not problems.is_empty():
+						t.check(false, "the ending of the %s (%s, against the %s): %s. The campaign: %s" % [factions[card["cp"]], card["title"], factions[1 - int(card["cp"])], "; ".join(problems), spec])
+	t.check(told == 12 * 40 * 2, "every ending was told for every pairing, forty campaigns each (%d cards)" % told)
+	return true
+
+
+## What is wrong with one ending card, as a list of complaints (none if it is sound).
+func _ending_problems(c: Dictionary, card: Dictionary, winner: int, closes: Dictionary) -> Array:
+	var problems: Array = []
+	var cp: int = card["cp"]
+	var me: Dictionary = c["players"][cp]
+	var foe: Dictionary = c["players"][1 - cp]
+	var faction: String = me["faction"]
+	var won := cp == winner
+	var key := "victory" if won else "defeat"
+	var text: String = card["text"]
+	var by: String = card["by"]
+	var spawn: bool = me["spawn"]
+	var foe_spawn: bool = foe["spawn"]
+	var titled := Campaign.is_titled(me)
+	if card["title"] != "%s: %s" % [Campaign.data["factions"][faction]["arc"], "Victory" if won else "Defeat"]:
+		problems.append("its title is %s" % card["title"])
+	if by == "" or by.contains("{") or text.contains("{") or text.contains("}"):
+		problems.append("its narrator's line is missing, or a placeholder is left in it")
+	var parts := text.split("\n\n")
+	if parts.size() < 5:
+		problems.append("it has only %d paragraphs" % parts.size())
+	var seen := {}
+	for part in parts:
+		if seen.has(part):
+			problems.append("a paragraph is told twice: %s" % part.left(60))
+		seen[part] = true
+	if not closes[key][faction].any(func(line): return text.ends_with(line)):
+		problems.append("it does not close on its last line but on: %s" % text.right(70))
+	# Every victory tells exactly once what became of the Null Spire, whoever answered it.
+	if won:
+		var value = Campaign.texts["endings"][key][faction]
+		var paragraphs: Array = value["text"] if value is Dictionary else value
+		var spire := 0
+		for part in paragraphs:
+			if not part is Dictionary:
+				continue
+			var cond: Dictionary = part["if"]
+			var about_spire: bool = ["did", "enemy_did", "nobody_did"].any(func(k): return String(cond.get(k, "")) == "black_hour")
+			var plain: bool = cond.keys().all(func(k): return ["did", "enemy_did", "nobody_did", "enemy", "spawn"].has(k))
+			if about_spire and plain and Campaign.conditions_hold(c, cp, cond):
+				spire += 1
+		if spire != 1:
+			problems.append("the end of the Spire is told %d times" % spire)
+	# What each faction's ending owes to how the campaign went.
+	var facts := {}
+	match key + " " + faction:
+		"victory sororitas":
+			facts = {"Cindrael kept faith. Let faith be kept with it.": true, "thrice-martyred": int(me["deaths"]) >= 3, "lit the beacon of the mission with her own hand": int(me["deaths"]) <= 2,
+				"The Order was not once turned back on this world.": int(me["wins"]) >= 7, "The Order lost more fields on this world than it won.": int(me["wins"]) <= 3}
+		"defeat sororitas":
+			facts = {"she has not risen": int(me["deaths"]) >= 3, "The Order won more fields on this world than it lost.": int(me["wins"]) >= 4}
+		"victory space_marines":
+			facts = {"\"Sergeant Hael, tenth squad. You are relieved. The post is ours.\"": true, "ninety-eight vessels": true, "Master of the Relief": titled, "commands it": not titled,
+				"There was no answer.": foe["faction"] != "chaos", "It said one word: \"Received.\"": foe["faction"] == "chaos" and not foe_spawn, "was held open for about the length of a word": foe["faction"] == "chaos" and foe_spawn,
+				"this record shows no field lost on Cindrael": int(me["wins"]) >= 7, "beaten on Cindrael more often than not": int(me["wins"]) <= 3}
+		"defeat space_marines":
+			facts = {"The Ancient holds the stair. The seed is safe. He waits.": true, "victorious on more fields of Cindrael than it lost": int(me["wins"]) >= 4}
+		"victory orks":
+			facts = {"'e's a Warlord": true, "da Prophet of da Fizz": titled, "Nobody beat da Boss on dat rock, not one time.": int(me["wins"]) >= 7, "We lost loads of fights on dat rock": int(me["wins"]) <= 3}
+		"defeat orks":
+			facts = {"'E didn't.": true, "We won most of da fights on dis rock.": int(me["wins"]) >= 4}
+		"victory chaos":
+			facts = {"Then the Spire turned.": true, "\"Sergeant Hael, you are relieved.\"": not spawn and titled, "It will not be I.": not spawn and not titled, "The gods had chosen after all, just not him.": spawn,
+				"We did not lose one field on this world.": int(me["wins"]) >= 7, "We lost more fields on this world than we won": int(me["wins"]) <= 3}
+		"defeat chaos":
+			facts = {"I am hunted.": not spawn, "We are hunted.": spawn, "We won more fields on this world than we lost.": int(me["wins"]) >= 4}
+			if by != ("From the grimoire of Ahzrael" if spawn else "Written in the grimoire of Ahzrael, in another hand"):
+				problems.append("it is headed: %s" % by)
+	for line in facts:
+		if text.contains(line) != bool(facts[line]):
+			problems.append("it %s: %s" % ["does not say" if facts[line] else "should not say", line])
+	return problems
+
+
 ## The story follows a Chaos Lord who becomes a Chaos Spawn, from the moment it happens.
 func the_story_follows_a_spawn() -> bool:
 	var gs := start_at(1, "chaos", "space_marines", 21)
@@ -1607,7 +1904,7 @@ func the_story_follows_a_spawn() -> bool:
 	return true
 
 
-## Chapter-to-chapter rules, over the first six chapters.
+## Chapter-to-chapter rules, over all seven chapters.
 func carry_over_between_chapters() -> bool:
 	var gs := Campaign.start(players("chaos", "space_marines"), 10)
 	var c: Dictionary = gs.data["campaign"]
@@ -1692,6 +1989,19 @@ func carry_over_between_chapters() -> bool:
 	Campaign.chapter_finished(gs6, Campaign.seat_of(c6, 0))
 	t.check(c6["players"][0]["legends"] == ["boots", second_legend, third_legend, "writ", "ancient", "shard"] and c6["results"][-1]["by_default"], "the sixth chapter's Legend joins the others")
 	t.check(not Campaign.gloom_lifted(c6), "a storm that nobody ended has not lifted")
+	# The seventh chapter is the last: the first player moves first again, nothing caps the
+	# heroes, and whoever wins it has won the campaign, whatever went before.
+	var gs7 := Campaign.next_chapter(c6, 16)
+	var c7: Dictionary = gs7.data["campaign"]
+	var v7 := campaign_hero(gs7, Campaign.seat_of(c7, 0))
+	t.check(c7["chapter"] == 6 and c7["seats"] == [0, 1] and gs7.data["level_cap"] == 0 and Campaign.is_last_chapter(c7) and not Campaign.has_next_chapter(c7), "the seventh chapter is the last: the first player moves first, and nothing caps the heroes")
+	t.check(v7["army"].size() == 4 and v7["army"][-1]["unit"] == "ancient_chaos" and v7["class_id"] == "chaos_spawn" and Campaign.gloom(c7).is_empty(), "the Ancient and the Spawn come north with their holder, and the storm stays at the pole")
+	var last := Campaign.chapter_finished(gs7, Campaign.seat_of(c7, 1))
+	t.check(last["last"] and last["winner"] == 1 and String(last["legend"]) == "" and c7["players"][0]["legends"].size() == 6 and c7["players"][1]["legends"].is_empty(), "the last chapter gives no Legend")
+	t.check(c7["players"][0]["wins"] == 6 and c7["players"][1]["wins"] == 1 and c7["results"].size() == 7, "and its winner need not have won any chapter before it")
+	var endings := Campaign.ending_cards(c7)
+	t.check(endings.size() == 2 and endings[0]["cp"] == 0 and endings[0]["title"] == "The Eighth Hour: Defeat" and endings[0]["by"] == "From the grimoire of Ahzrael" and endings[1]["cp"] == 1 and endings[1]["title"] == "The Debt of the Ancient: Victory", "the loser's ending is told first, and a Spawn's is told by the sorcerer")
+	t.check(endings.size() == 2 and endings[1]["text"].contains("beaten on Cindrael more often than not") and endings[1]["text"].contains("was held open for about the length of a word") and endings[0]["text"].contains("We won more fields on this world than we lost."), "and both endings count the chapters as they were won")
 	return true
 
 
@@ -1832,6 +2142,8 @@ func whole_campaign_by_random_play() -> bool:
 				last_levels[cp] = lv
 			if result["last"] or not Campaign.has_next_chapter(c):
 				t.check(c["results"].size() == played and c["players"][0]["wins"] + c["players"][1]["wins"] == played, "every chapter played has a recorded winner")
+				var endings := Campaign.ending_cards(c)
+				t.check(result["last"] and endings.size() == 2 and endings.all(func(e): return String(e["text"]).length() > 1500 and not String(e["text"]).contains("{")), "the campaign the bots played ends with its two endings")
 				break
 			gs = Campaign.next_chapter(c, 600 + g * 10 + played)
 		t.check(played == Campaign.chapter_count(), "bots played all %d chapters (%s against %s)" % [Campaign.chapter_count(), pairs[g][0], pairs[g][1]])

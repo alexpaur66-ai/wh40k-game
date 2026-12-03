@@ -161,8 +161,11 @@ static func _between_chapters(main: Node, c: Dictionary) -> void:
 	if Campaign.is_last_chapter(c):
 		for card in Campaign.ending_cards(c):
 			await show_card(main, card, String(c["players"][card["cp"]]["faction"]))
-		var w: Dictionary = c["players"][int(c["results"][-1]["winner"])]
-		var text := "[center][font_size=28]%s[/font_size]\nleading the %s, has won the campaign.\n\n%s[/center]" % [w["name"], GameData.factions[w["faction"]]["name"], summary_bbcode(c)]
+		var won_by := int(c["results"][-1]["winner"])
+		var w: Dictionary = c["players"][won_by]
+		# A winner with fewer chapters than the loser is told why the count did not decide it.
+		var why := "\n[color=#9a917f]The last chapter decides the campaign, whatever the count of chapters before it.[/color]" if int(w["wins"]) < int(c["players"][1 - won_by]["wins"]) else ""
+		var text := "[center][font_size=28]%s[/font_size]\nleading the %s, has won the campaign.%s\n\n%s[/center]" % [w["name"], GameData.factions[w["faction"]]["name"], why, summary_bbcode(c)]
 		await main.dialog("The %s is over" % Campaign.data["title"], text, ["Main menu"], 720, true, 0, null, Art.tex("screens", TITLE_ART))
 		_to_menu(main)
 	elif Campaign.has_next_chapter(c):
@@ -198,6 +201,8 @@ static func chapter_bbcode(gs: GameState) -> String:
 	if card["situation"] != "":
 		parts.append(String(card["situation"]))
 	var rules: Array = ["[color=#d4a64a]To win the chapter:[/color] take the enemy's last stronghold."]
+	if card["last"]:
+		rules = ["[color=#d4a64a]To win the campaign:[/color] take the enemy's last stronghold. This is the last chapter. Whoever wins it has won the %s, whatever the count of chapters before it, and how both players came through the campaign decides what is told of them at the end." % Campaign.data["title"]]
 	if card["objective_title"] != "":
 		var line := "[color=#d4a64a]Story objective: %s.[/color] %s" % [card["objective_title"], card["objective_text"]]
 		if card["legend"] != "":
@@ -209,6 +214,8 @@ static func chapter_bbcode(gs: GameState) -> String:
 	var last := "%s moves first." % card["first"]
 	if int(card["level_cap"]) > 0:
 		last = "Heroes can rise to level %d in this chapter. %s" % [card["level_cap"], last]
+	elif card["last"]:
+		last = "Heroes rise without limit in this chapter. %s" % last
 	parts.append("[color=#9a917f]%s[/color]" % last)
 	return "[font_size=18]%s[/font_size]" % "\n\n".join(parts)
 
@@ -296,6 +303,11 @@ static func side_block(main: Node, body: VBoxContainer) -> void:
 				b.add_theme_color_override("font_color", UIKit.GOOD if owner == seat else (UIKit.DIM if owner < 0 else UIKit.BAD))
 				places.add_child(b)
 			body.add_child(places)
+	elif Campaign.is_last_chapter(c):
+		# The last chapter has no story objective: its line says what the chapter decides.
+		var stake := UIKit.label("The last chapter: take the enemy's last stronghold to win the campaign.", 15, UIKit.PARCHMENT)
+		stake.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(stake)
 	# The chapter's special rule (the Vigil, the storm): a line here and a darker map.
 	var gloom := Campaign.gloom_notice(gs, seat)
 	if not gloom.is_empty():
@@ -318,6 +330,8 @@ static func side_block(main: Node, body: VBoxContainer) -> void:
 	var cap: int = gs.data.get("level_cap", 0)
 	if cap > 0:
 		body.add_child(UIKit.label("Heroes can rise to level %d in this chapter." % cap, 14, UIKit.DIM))
+	elif Campaign.is_last_chapter(c):
+		body.add_child(UIKit.label("Heroes rise without limit in this chapter.", 14, UIKit.DIM))
 	var legends := Campaign.legends_of(gs, seat)
 	if not legends.is_empty():
 		var chips := HFlowContainer.new()

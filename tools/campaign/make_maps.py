@@ -5,7 +5,9 @@ Every map is point-symmetric for two players: each cell and object on one half i
 mirrored by a 180 degree rotation onto the other half (odd-r offset hexes stay
 consistent under that rotation when the map height is even). There is no central
 cell, so a one-of-a-kind site sits on one of the two cells nearest the centre, on
-the side of the player who moves second.
+the side of the player who moves second. A cell and its mirror image always cost the
+same to cross; they need not look the same (crags or sludge, hills or ruins), so
+that a map can have a north and a south.
 
 Run from the repo root:  python3 tools/campaign/make_maps.py [map id ...]
 It prints each map, the travel cost from both strongholds to every named site, and
@@ -125,6 +127,14 @@ class Map:
             for c in range(c0, c1 + 1):
                 self.put(c, r, "r" if self.rng.random() < rubble else ".")
 
+    def paint(self, cells, t):
+        """Changes how cells look and leaves their mirror images as they are. Only for
+        terrain that costs the same to cross (sludge for crags, ruins for hills), so
+        that the map stays fair."""
+        for c, r in cells:
+            assert COST.get(self.grid[r][c]) == COST.get(t), "%s: painting %s over %s at %s changes the cost" % (self.id, t, self.grid[r][c], (c, r))
+            self.grid[r][c] = t
+
     def passable(self, cell):
         return self.grid[cell[1]][cell[0]] not in "#~"
 
@@ -189,11 +199,11 @@ class Map:
             for n in self.neighbors(*town["pos"]):
                 if not self.passable(n):
                     self.grid[n[1]][n[0]] = "."
-        # The mirror must be exact for terrain, and for every object that has a twin.
+        # A cell and its mirror image must cost the same to cross.
         for r in range(self.h):
             for c in range(self.w):
                 mc, mr = self.mirror(c, r)
-                assert self.grid[r][c] == self.grid[mr][mc], "%s: terrain is not symmetric at %s" % (self.id, (c, r))
+                assert COST.get(self.grid[r][c]) == COST.get(self.grid[mr][mc]), "%s: terrain is not symmetric at %s" % (self.id, (c, r))
         d0 = self.travel(tuple(towns[0]["pos"]))
         d1 = self.travel(tuple(towns[1]["pos"]))
         for o in self.objects:
@@ -624,9 +634,118 @@ def black_hour():
     return out
 
 
+def crusade_of_embers():
+    """Chapter 7. The northern half of the world, from the valley of the Sanctorum at the
+    top of the map to the northern works of the forge-hive at the bottom: hills and crags in
+    the north, ruins and slag in the south. The pilgrim road runs down the middle of it, past
+    the Kneeling Stone, through the Candle Mile and past the Pilgrim's Gate, from the
+    Sanctorum to the Stair Head. Each stronghold stands on its first landing ground, behind a
+    ridge with two passes. While the armies were at the pole the Turned and the Feral Orks
+    came down on the empty north, and they hold all four."""
+    m = Map("cindrael_7_crusade_of_embers", "Crusade of Embers",
+            "The northern half of Cindrael, from the Sanctorum to the forge-hive. Both first landing grounds, the pilgrim road between them, and everything that the war left behind.",
+            40, 26, seed=7007, ruins=0.09, hills=0.09)
+    town = (5, 8)
+    redoubt, stockade = (12, 5), (12, 20)       # the passes of the west ridge; their twins: (27, 20) and (27, 5)
+    sanctorum_, stone, mile = (19, 2), (19, 7), (20, 13)   # the Stair Head and the Pilgrim's Gate are the twins of the first two
+    band = (19, 10)                             # the north end of the Candle Mile; its twin, the south end, is (20, 15)
+    # The ridge: column 12 from edge to edge, ragged, open only at its two passes.
+    m.cells([(12, r) for r in range(m.h)], "#")
+    m.cells([(11, 0), (11, 1), (13, 2), (11, 9), (11, 10), (13, 11), (13, 12), (11, 14), (11, 15), (13, 16), (13, 23), (11, 24), (11, 25)], "#")
+    # The Candle Mile: six cells of road walled by crags, open only at its two ends.
+    m.cells([(20, 10), (20, 11), (18, 11), (18, 12), (18, 13)], "#")
+    # The crags behind the Sanctorum (mirrored: the hive wall behind the Stair Head).
+    m.cells([(17, 0), (18, 0), (19, 0), (20, 0), (21, 0), (18, 1), (19, 1), (20, 1)], "#")
+    # Crags at the edges of the map, seeps of burning promethium, and tarns in the wilds.
+    m.cells([(0, 3), (0, 4), (1, 4), (7, 0), (8, 0), (0, 12), (0, 13), (1, 13), (7, 13), (8, 13), (8, 12), (0, 25), (1, 25), (6, 25), (7, 25)], "#")
+    m.cells([(3, 15), (4, 15), (4, 16), (9, 20), (9, 21), (16, 13), (16, 14), (15, 14), (14, 3), (15, 4), (16, 24), (17, 24)], "~")
+    # Roads: the pilgrim road down the middle of the map; from the stronghold through the
+    # redoubt's pass to the Kneeling Stone; from the stronghold south through the wilds and
+    # the stockade's pass to the Pilgrim's Gate.
+    m.road(sanctorum_, band, (19, 11), (19, 12), mile)   # cell by cell through the Mile, so that the road breaks none of its walls
+    m.road((6, 8), (9, 6), redoubt, (16, 6), stone)
+    m.road((5, 9), (4, 13), (7, 17), stockade, (16, 19), m.mirror(*stone))
+    m.add("town", town)
+    # The named places of the road, each with the twin that it has on the other half.
+    for a, b, pos in (("sanctorum", "stair_head", sanctorum_), ("kneeling_stone", "pilgrims_gate", stone),
+                      ("field_of_staves", "iron_graves", (16, 3)), ("last_well", "muster_square", (23, 3)),
+                      ("hymnal_wall", "lantern_stair", (15, 11))):
+        m.add(a, pos, mirrored=False)
+        m.add(b, m.mirror(*pos), mirrored=False)
+    m.add("candle_mile", mile, mirrored=False)
+    m.add("choir_band", band, guards=[["choir_pilgrims", 200], ["choir_wardens", 150], ["choir_cantors", 60]], loot={"req": 5000, "relics": 2})
+    m.add("garrison_redoubt", redoubt, guards=[["cultists", 160], ["chaos_marines", 40], ["havocs", 14], ["possessed", 10]], loot={"req": 4000, "prom": 4})
+    m.add("feral_stockade", stockade, guards=[["gretchin", 200], ["boyz", 90], ["nobz", 26]], loot={"req": 4000, "relics": 2})
+    # The landing ground.
+    m.add("manufactorum", (2, 10))
+    m.add("refinery", (8, 11))
+    m.add("feral_camp", (9, 9), guards=[["gretchin", 80], ["boyz", 30]], loot={"req": 2000})
+    m.add("turned_den", (2, 5), guards=[["cultists", 80], ["chaos_marines", 15]], loot={"req": 2000, "prom": 2})
+    m.add("cache", (0, 8), loot={"req": 2500})
+    m.add("cache", (8, 4), loot={"prom": 4})
+    m.add("memorial", (3, 12))
+    # The hills north of it.
+    m.add("reliquary", (3, 1))
+    m.add("manufactorum", (9, 1))
+    m.add("turned_den", (6, 2), guards=[["cultists", 120], ["chaos_marines", 26], ["havocs", 10], ["possessed", 6]], loot={"req": 4000, "prom": 3})
+    m.add("cache", (0, 0), loot={"relics": 1})
+    # The wilds south of it, on the way to the stockade.
+    m.add("refinery", (2, 17))
+    m.add("manufactorum", (4, 22))
+    m.add("waystone", (1, 21))
+    m.add("feral_camp", (6, 20), guards=[["gretchin", 130], ["boyz", 60], ["nobz", 18]], loot={"prom": 5, "relics": 2})
+    m.add("cache", (9, 15), loot={"prom": 4})
+    m.add("cache", (10, 24), loot={"req": 3000})
+    m.add("cache", (0, 19), loot={"relics": 1})
+    # The country of the road, west of it (their twins: east of it).
+    m.add("refinery", (14, 8))
+    m.add("turned_den", (15, 9), guards=[["cultists", 130], ["chaos_marines", 30], ["havocs", 12], ["possessed", 8]], loot={"req": 4000, "prom": 3})
+    m.add("manufactorum", (14, 17))
+    m.add("feral_camp", (15, 16), guards=[["gretchin", 150], ["boyz", 70], ["nobz", 22]], loot={"req": 3000, "relics": 2})
+    m.add("memorial", (17, 15))
+    m.add("cache", (14, 1), loot={"relics": 1})
+    m.add("cache", (17, 20), loot={"req": 3000})
+    m.add("cache", (14, 13), loot={"prom": 4})
+    # A north and a south: hills and crags above the middle of the map, ruins and slag below it.
+    north = lambda c, r: r * 2 + (c * 7 + r * 3) % 5 < m.h + 1
+    for r in range(m.h):
+        for c in range(m.w):
+            t = m.grid[r][c]
+            if t in "hr":
+                m.paint([(c, r)], "h" if north(c, r) else "r")
+            elif t in "#~" and c in (11, 12, 13, 26, 27, 28):
+                m.paint([(c, r)], "#" if north(c, r) else "~")
+    out = m.finish(report=["sanctorum", "stair_head", "kneeling_stone", "pilgrims_gate", "candle_mile", "choir_band", "garrison_redoubt", "feral_stockade"])
+    # Nobody leaves a landing ground, or enters one, except through its two passes; and the
+    # country of the road is one piece, with every named place in it.
+    passes = {tuple(o["pos"]) for o in m.objects if o["type"] in ("garrison_redoubt", "feral_stockade")}
+    towns = [tuple(o["pos"]) for o in m.objects if o["type"] == "town"]
+    named = [tuple(o["pos"]) for o in m.objects if "income" not in o and o["type"] in (
+        "sanctorum", "stair_head", "kneeling_stone", "pilgrims_gate", "field_of_staves", "iron_graves", "last_well", "muster_square", "hymnal_wall", "lantern_stair")]
+    def reach(start, shut):
+        seen, todo = {start}, [start]
+        while todo:
+            cur = todo.pop()
+            for n in m.neighbors(*cur):
+                if n not in seen and n not in shut and m.passable(n):
+                    seen.add(n)
+                    todo.append(n)
+        return seen
+    for own in towns:
+        home = reach(own, passes)
+        assert not any(t in home for t in towns if t != own) and not any(p in home for p in named), "%s: a landing ground leaks" % m.id
+    road = reach(tuple(stone), passes)
+    assert all(p in road for p in named) and not any(t in road for t in towns), "%s: the country of the road is not one piece" % m.id
+    assert all(any(n in road for n in m.neighbors(*p)) for p in passes), "%s: a pass does not open on the road" % m.id
+    # The Candle Mile is entered only past one of its two bands.
+    bands = {tuple(o["pos"]) for o in m.objects if o["type"] == "choir_band"}
+    assert tuple(mile) not in reach(tuple(stone), passes | bands), "%s: the Candle Mile leaks" % m.id
+    return out
+
+
 MAPS = {"cindrael_1_landfall": landfall, "cindrael_2_ash_choirs": ash_choirs, "cindrael_3_sanctorum": sanctorum,
         "cindrael_4_cinder_forges": cinder_forges, "cindrael_5_sleeping_ancient": sleeping_ancient,
-        "cindrael_6_black_hour": black_hour}
+        "cindrael_6_black_hour": black_hour, "cindrael_7_crusade_of_embers": crusade_of_embers}
 
 if __name__ == "__main__":
     for map_id in (sys.argv[1:] or MAPS.keys()):

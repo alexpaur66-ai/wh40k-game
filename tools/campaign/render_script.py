@@ -27,8 +27,8 @@ from make_maps import travel  # noqa: E402
 
 FACTIONS = ["sororitas", "space_marines", "orks", "chaos"]
 PLACEHOLDERS = {"hero", "companion", "sub", "enemy_sub", "foe", "Foe", "foe_leader", "Foe_leader", "enemy_hero", "god"}
-CONDITIONS = {"enemy", "sub", "enemy_sub", "absent", "present", "holds", "enemy_holds", "won_last", "min_level", "min_deaths", "spawn", "enemy_spawn", "warden", "fell",
-              "did", "enemy_did", "nobody_did"}
+CONDITIONS = {"enemy", "sub", "enemy_sub", "absent", "present", "holds", "enemy_holds", "won_last", "min_level", "min_deaths", "max_deaths", "min_wins", "max_wins", "titled",
+              "spawn", "enemy_spawn", "warden", "fell", "did", "enemy_did", "nobody_did"}
 NUMBER_WORDS = ["One", "Two", "Three", "Four", "Five", "Six", "Seven"]
 TERRAIN = {".": "ash plain", "=": "road", "r": "hive ruins", "h": "hills", "#": "crags (impassable)", "~": "burning sludge (impassable)"}
 
@@ -103,6 +103,15 @@ def condition_text(cond):
             parts.append("the campaign hero is level %d or higher" % v)
         elif k == "min_deaths":
             parts.append("the campaign hero has fallen %d times or more" % v)
+        elif k == "max_deaths":
+            parts.append("the campaign hero has fallen %s" % ("%d times or fewer" % v if v else "not once"))
+        elif k == "min_wins":
+            total = campaign.get("chapters_total", len(campaign["chapters"]))
+            parts.append("this player has won %s" % ("every chapter" if v >= total else "%d chapters or more" % v))
+        elif k == "max_wins":
+            parts.append("this player has won %d chapters or fewer" % v)
+        elif k == "titled":
+            parts.append("the campaign hero %s reached level %d" % ("has" if v else "has not", campaign["title_level"]))
         elif k == "spawn":
             parts.append("the Chaos Lord %s become a Chaos Spawn" % ("has" if v else "has not"))
         elif k == "enemy_spawn":
@@ -156,7 +165,12 @@ def render_text(value, where):
     parts = value if isinstance(value, list) else [value]
     for part in parts:
         if isinstance(part, dict) and "by" in part and "text" in part and "if" not in part:
-            out.append("*(%s)*" % part["by"])
+            # A card with its own narrator's line, which may itself depend on conditions.
+            for by in part["by"] if isinstance(part["by"], list) else [part["by"]]:
+                if isinstance(by, dict):
+                    out.append("*(Only if %s, the card is headed: %s)*" % (condition_text(by["if"]), by["text"]))
+                else:
+                    out.append("*(The card is headed: %s)*" % by)
             out.extend(render_text(part["text"], where))
             continue
         if isinstance(part, dict):
@@ -198,8 +212,9 @@ def by_faction(block, where, heading_level="####"):
             check_spawn_twins(block[fid], "%s/%s" % (where, fid))
         lines.append("%s %s" % (heading_level, faction_name(fid)))
         lines.append("")
-        lines.append("*%s*" % campaign["factions"][fid]["narrator"])
-        lines.append("")
+        if not (isinstance(block[fid], dict) and "by" in block[fid]):
+            lines.append("*%s*" % campaign["factions"][fid]["narrator"])
+            lines.append("")
         for para in render_text(block[fid], "%s/%s" % (where, fid)):
             lines.append(para)
             lines.append("")
@@ -382,7 +397,33 @@ def render_chapter_text(n, ch):
             lines.append("")
         lines.extend(by_faction(block["texts"], "%s/events/%s" % (where, key)))
         lines.append("")
+    if n == len(campaign["chapters"]) - 1 and n + 1 == campaign.get("chapters_total", n + 1):
+        lines.extend(render_endings())
     return "\n".join(lines) + "\n"
+
+
+def render_endings():
+    """The two cards that end the campaign, told after the last chapter."""
+    block = script.get("endings")
+    if block is None:
+        problems.append("endings: the last chapter is written and the campaign has no endings")
+        return []
+    lines = ["## The endings", ""]
+    lines.append("Shown when the last stronghold falls, the loser's card first and then the winner's, each in its own narrator's voice. Whoever wins this chapter has won the campaign. A hero is given a title from level %d." % campaign["title_level"])
+    lines.append("")
+    for key, title in (("victory", "Victory (the player who wins this chapter)"), ("defeat", "Defeat (the player who loses this chapter)")):
+        if key not in block:
+            problems.append("endings: no %s texts" % key)
+            continue
+        lines.append("### %s: %s" % ("Ending", title))
+        lines.append("")
+        for fid in FACTIONS:
+            if fid in block[key]:
+                lines.append("*Card title: %s: %s*" % (campaign["factions"][fid]["arc"], key.capitalize()))
+        lines.append("")
+        lines.extend(by_faction(block[key], "endings/" + key))
+        lines.append("")
+    return lines
 
 
 def within(name):
@@ -518,14 +559,11 @@ def render_shared():
             lines.append(para)
             lines.append("")
     if "endings" in script:
+        last = campaign["chapters"][-1]
         lines.append("## Endings")
         lines.append("")
-        for key, title in (("victory", "Victory (the player who wins chapter 7)"), ("defeat", "Defeat (the player who loses chapter 7)")):
-            if key in script["endings"]:
-                lines.append("### %s" % title)
-                lines.append("")
-                lines.extend(by_faction(script["endings"][key], "endings/" + key))
-                lines.append("")
+        lines.append("The two ending cards are part of the last chapter: see `chapter-%d-%s.md`." % (len(campaign["chapters"]), last["id"].replace("_", "-")))
+        lines.append("")
     return "\n".join(lines) + "\n"
 
 

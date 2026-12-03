@@ -6,12 +6,15 @@ extends RefCounted
 ## chapter's Great Forge taken and the Chained One's attack played when the next turn
 ## begins, the fifth chapter's long cards told in pages, its stair lost and then taken and
 ## the Ancient in the army, the sixth chapter's storm at its three depths, its Spire held
-## through the Black Hour, and the campaign's end.
+## through the Black Hour, a campaign that waits for a chapter the build does not have and
+## carries on in a build that has it, the seventh chapter with no objective and no level
+## cap, its eighth day, and the two endings that close the campaign.
 ## Run by tests/ui_smoke.gd as its last part; `t` is that script, which has the helpers.
 
 var t
 var main: Node
 var _errors := ErrorCounter.new()
+var _all_chapters: Array = []   # every chapter the game has; the run begins with the first six
 
 
 ## Counts script errors so the run fails on them (Godot only prints them).
@@ -31,9 +34,11 @@ func run(smoke) -> void:
 	var real_path := Campaign.save_path
 	var real_chapters: Array = Campaign.data["chapters"].duplicate()
 	var real_total: int = Campaign.data["chapters_total"]
+	_all_chapters = real_chapters
 	Campaign.save_path = "user://test_campaign_ui.tres"
 	_remove_save()
-	# Exactly the first six chapters for this run, however many the game has.
+	# The run begins as a build that has only the first six chapters, so that the sixth ends
+	# with "To be continued". The seventh is put back when the campaign is continued.
 	var chapters: Array = Campaign.data["chapters"]
 	chapters.resize(6)
 	var done = await _play()
@@ -641,19 +646,94 @@ func _play() -> bool:
 	await t._frames(5)
 	t._check(main.modal_count == 0 and main.overlay.get_child_count() == title_layers, "the title screen is not stacked twice")
 
-	# --- The same save, in a game whose last chapter this was: the campaign ends ---
-	Campaign.data["chapters_total"] = 6
+	# --- The same save, in a build that has the next chapter: the campaign carries on ---
+	Campaign.data["chapters"] = _all_chapters.duplicate()
 	t._press("The campaign")
 	await t._frames(5)
-	t._press("Continue the campaign")
-	await t._frames(8)
-	while await _continue():  # the two endings, once they are written
+	t._check(t._press("Continue the campaign"), "the campaign that waited can be continued once its next chapter is in the game")
+	await t._until(func(): return t._has_button("Begin the chapter"), 120)
+	gs = main.gs
+	t._check(gs != null and int(gs.data["campaign"]["chapter"]) == 6, "and it carries on with the seventh chapter")
+	c = gs.data["campaign"]
+	t._check(t._find_label(main, "Chapter Seven: Crusade of Embers") and _find_rich(main, "To win the campaign:") and _find_rich(main, "Heroes rise without limit in this chapter.") and not _find_rich(main, "Story objective") and not _find_rich(main, "Special rule"),
+		"the last chapter's card says that it decides the campaign, and has no objective, no special rule and no level cap")
+	t._check(_on_screen("Begin the chapter"), "and fits the window")
+	await t._shot_as("campaign_chapter_seven")
+	t._press("Begin the chapter")
+	await t._frames(5)
+	t._check(gs.player(0)["faction"] == "space_marines", "the first player moves first in the last chapter")
+	t._press("Begin turn")
+	await t._frames(5)
+	t._check(_find_rich(main, "Record of the Librarius") and _find_rich(main, "The fortress of the traitors at the pole is destroyed.") and _dialog_fits(), "the first player reads how the war came back to the plain where it began")
+	await t._shot_as("campaign_chapter_seven_opening")
+	while await _continue():
 		await t._frames(5)
-	t._check(t._find_label(main, "The Crusade of Embers is over") and _find_rich(main, "6 chapters won"), "after the last chapter the campaign is over, with its summary")
+	t._check(main.map_view.visible and main.modal_count == 0, "the last chapter is being played")
+	t._check(t._find_label(main, "The last chapter: take the enemy's last stronghold to win the campaign.") and t._find_label(main, "Heroes rise without limit in this chapter.") and _side_fits() and _on_screen("Chronicle"),
+		"the side panel says what the last chapter decides, and fits the window")
+	await t._shot_as("campaign_chapter_seven_map")
+	# The Captain, who holds the Ancient, takes the head of the Ancient's stair.
+	varn = gs.hero_by_id(int(c["hero_ids"][0]))
+	var stair_head: Dictionary = gs.data["objects"].filter(func(o): return o["type"] == "stair_head")[0]
+	_stand_next_to(gs, varn, stair_head["pos"])
+	main._select_hero(varn["id"], true)
+	main._move_selected([stair_head["pos"]])
+	await t._frames(5)
+	t._check(_find_rich(main, "raises your banner over the Stair Head") and await _continue(), "the Stair Head is captured")
+	await t._frames(5)
+	t._check(t._find_label(main, "The Stair Head") and _find_rich(main, "worn into two hollows") and _find_rich(main, "I held the foot of this stair. I never saw the head of it.") and _dialog_fits(), "what the player finds there is told in their own voice, with the paragraph for the Ancient he holds")
+	await t._shot_as("campaign_stair_head")
+	await _continue()
+	await t._until(func(): return not main.busy, 120)
+	# The eighth day: each side takes stock, once.
+	await _play_to(gs, 8, 0)
+	t._check(t._find_label(main, "The eighth day") and _find_rich(main, "fallen on Cindrael") and _find_rich(main, "On post.") and _dialog_fits(), "on the eighth day the first player's narrator tells how the roll was read")
+	await t._shot_as("campaign_eighth_day")
+	while await _continue():
+		await t._frames(5)
+	t._check(main.modal_count == 0 and main.map_view.visible, "and the day goes on")
+
+	# --- The campaign's end: the last chapter's winner has won it, whatever went before ---
+	await _take_last_stronghold(gs, 1)
+	t._check(t._find_label(main, "Chapter Seven: Crusade of Embers") and _find_rich(main, "has taken the enemy's last stronghold") and not _find_rich(main, "Next:"), "the last chapter's result names no next chapter")
+	await t._shot_as("campaign_last_result")
+	_press_exact("Continue")
+	await t._frames(8)
+	t._check(main.gs == null and t._find_label(main, "The Debt of the Ancient: Defeat") and _find_rich(main, "The company's last fortress on Cindrael is lost to the traitors.") and _dialog_fits(), "the loser's ending is told first, in their own narrator's voice")
+	await t._shot_as("campaign_ending_defeat")
+	await _last_page()
+	t._check(_find_rich(main, "This time it was received on the day that it was sent.") and not t._find_label(main, "Page 3 of 3") and _dialog_fits(), "it closes on its last line, in no more than two pages")
+	await t._shot_as("campaign_ending_defeat_2")
+	_press_exact("Continue")
+	await t._frames(8)
+	var victor: Dictionary = c["players"][1]
+	var first_line := "followed it since the plain" if Campaign._is_spawn(victor) else "for once I had not to ask him"
+	var last_line := "The gods had chosen after all, just not him." if Campaign._is_spawn(victor) else ("I am to give it to him when I have written this line." if Campaign.is_titled(victor) else "It will not be I.")
+	t._check(t._find_label(main, "The Eighth Hour: Victory") and _find_rich(main, "The last stronghold of the loyalists on Cindrael is ash") and _find_rich(main, first_line) and _dialog_fits(), "then the winner's, which knows what became of their Lord")
+	await t._shot_as("campaign_ending_victory")
+	await _last_page()
+	t._check(_find_rich(main, "Then the Spire turned.") and _find_rich(main, last_line) and not t._find_label(main, "Page 3 of 3") and _dialog_fits(), "it closes on the end that this campaign earned (%s)" % last_line)
+	await t._shot_as("campaign_ending_victory_2")
+	_press_exact("Continue")
+	await t._frames(8)
+	t._check(t._find_label(main, "The Crusade of Embers is over") and _find_rich(main, "Blue") and _find_rich(main, "has won the campaign") and _find_rich(main, "6 chapters won") and _find_rich(main, "1 chapter won"), "the campaign is over: the winner of the last chapter has won it, with one chapter against six")
+	t._check(_find_rich(main, "The last chapter decides the campaign, whatever the count of chapters before it."), "and the card says why the count of chapters did not decide it")
 	await t._shot_as("campaign_over")
 	t._press("Main menu")
 	await t._frames(5)
-	t._check(main.gs == null and main.modal_count == 0, "and the title screen is back")
+	t._check(main.gs == null and main.modal_count == 0 and main.overlay.get_child_count() == title_layers, "and the title screen is back, with nothing left open")
+	# A finished campaign can be opened again: it tells its endings once more.
+	t._press("The campaign")
+	await t._frames(5)
+	t._check(t._press("Continue the campaign"), "a finished campaign can be opened again")
+	await t._frames(8)
+	t._check(t._find_label(main, "The Debt of the Ancient: Defeat"), "and tells its endings once more")
+	while await _continue():
+		await t._frames(5)
+	t._check(t._find_label(main, "The Crusade of Embers is over"), "down to its last card")
+	t._press("Main menu")
+	await t._frames(5)
+	t._check(main.gs == null and main.modal_count == 0 and main.overlay.get_child_count() == title_layers, "and the title screen is not stacked twice")
 	return true
 
 

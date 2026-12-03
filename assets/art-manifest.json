@@ -335,6 +335,15 @@
    "note": ""
   },
   {
+   "file": "objects/feral_stockade.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/field_of_staves.png",
    "prompt_id": null,
    "size": [
@@ -345,6 +354,15 @@
   },
   {
    "file": "objects/forge_door.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/garrison_redoubt.png",
    "prompt_id": null,
    "size": [
     128,
@@ -597,6 +615,15 @@
   },
   {
    "file": "objects/sluice_gate.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/stair_head.png",
    "prompt_id": null,
    "size": [
     128,
