@@ -23,6 +23,8 @@ const TESTS := [
 	"the_sanctorum",
 	"a_place_falls_with_its_defender",
 	"the_penitent_gates",
+	"the_chained_one",
+	"the_forge_doors",
 	"the_story_follows_a_spawn",
 	"carry_over_between_chapters",
 	"save_and_load",
@@ -160,6 +162,15 @@ func data_is_consistent() -> bool:
 		var gloom: Dictionary = ch.get("rules", {}).get("gloom", {})
 		if not gloom.is_empty():
 			t.check(String(gloom.get("name", "")) != "" and String(gloom.get("text", "")) != "" and ["", "winner", "holder"].has(String(gloom.get("spares", ""))), "the special rule of %s is complete" % ch["id"])
+		var warden: Dictionary = ch.get("rules", {}).get("warden", {})
+		t.check(gloom.is_empty() or warden.is_empty(), "%s has one special rule, as its chapter card has room for one" % ch["id"])
+		if not warden.is_empty():
+			t.check(String(warden.get("name", "")) != "" and String(warden.get("text", "")) != "" and not warden.get("guards", []).is_empty(), "the warden of %s is complete" % ch["id"])
+			t.check(ob.get("type", "") == "hold" and ob.get("sites", []).has(warden.get("site", "")), "the warden of %s is bound to a site of the story objective" % ch["id"])
+			for g in warden.get("guards", []):
+				t.check(GameData.units.has(g[0]) and int(g[1]) > 0, "warden unit %s exists" % g[0])
+			for fid in factions:
+				t.check(sc.get("warden_won", {}).has(fid), "%s tells %s what it is to be beaten by its warden" % [ch["id"], fid])
 	for lid in d["legends"]:
 		for fid in factions:
 			for k in Campaign.legend_effects(lid, fid):
@@ -175,7 +186,9 @@ func data_is_consistent() -> bool:
 				if joiners.has(fid):
 					t.check(not Campaign.texts["joins"].get(def.get("story_as", oid), {}).get(fid, []).is_empty(), "%s has a line for joining %s" % [oid, fid])
 		if def.has("story_as"):
-			t.check(d["objects"].has(def["story_as"]) and not d["objects"][def["story_as"]].has("story_as") and str(d["objects"][def["story_as"]].get("join", {})) == str(def.get("join", {})), "%s tells the story of a place of the same kind" % oid)
+			# The same people join: the lines are theirs. How many of them join may differ.
+			var told: Dictionary = d["objects"].get(def["story_as"], {"story_as": ""})
+			t.check(not told.has("story_as") and factions.all(func(f): return Campaign.joins(told, f) == Campaign.joins(def, f)), "%s tells the story of a place of the same kind" % oid)
 	return true
 
 
@@ -237,6 +250,14 @@ func conditions() -> bool:
 		t.check(not Campaign.conditions_hold(c, 0, cond), "condition fails: %s" % [cond])
 	t.check(Campaign.conditions_hold(c, 1, {"enemy_holds": "boots", "won_last": false, "spawn": false, "enemy_spawn": true}), "conditions are read from the other player's side too")
 	t.check(not Campaign.conditions_hold(c, 0, {"enemy_spawn": true}) and not Campaign.conditions_hold(c, 1, {"enemy_spawn": false}), "enemy_spawn looks at the other player's Lord only")
+	# A chapter's warden: whether it still stands, and whose campaign hero fell in its last fight.
+	t.check(Campaign.conditions_hold(c, 0, {"warden": false, "fell": false}), "a chapter without a warden has none standing, and nobody fell to it")
+	var c4: Dictionary = c.duplicate(true)
+	c4["chapter"] = 3
+	c4["warden"] = {"alive": true, "fights": 1, "fell": 1}
+	t.check(Campaign.conditions_hold(c4, 0, {"warden": true, "fell": false}) and Campaign.conditions_hold(c4, 1, {"warden": true, "fell": true}), "the warden stands for both players, and only the player whose hero fell is told of a fall")
+	c4["warden"] = {"alive": false, "fights": 2, "fell": -1}
+	t.check(Campaign.conditions_hold(c4, 0, {"warden": false, "fell": false}) and not Campaign.conditions_hold(c4, 1, {"fell": true}) and not Campaign.conditions_hold(c4, 1, {"warden": true}), "once it is destroyed by a hero who stood, nobody fell")
 	var text := Campaign.resolve(c, 0, ["{hero} and {companion} of {god} face {foe}; {Foe_leader} is {enemy_hero} of the {enemy_sub}.", {"if": {"enemy": "orks"}, "text": "never"}, {"if": {"sub": "khorne"}, "text": "Blood."}])
 	t.check(text == "Vorkan and Ahzrael of Khorne face the loyalists; Their Captain is Varn of the White Scars.\n\nBlood.", "placeholders and conditional paragraphs: %s" % text)
 	return true
@@ -754,7 +775,7 @@ func a_place_falls_with_its_defender() -> bool:
 	battle = gs._field_battle(grukk, varn)
 	var ev := gs.finish_battle(battle, _decided(battle, true))
 	t.check(not varn["alive"] and grukk["pos"] == beside and int(shrine["owner"]) == -1, "the banner over the Sanctorum falls with its defender")
-	t.check(ev.any(func(e): return e["type"] == "message" and String(e["text"]).contains("Captain Cassius Varn was beaten on the Sanctorum, and the banner of Red has come down")), "the victor is told")
+	t.check(ev.any(func(e): return e["type"] == "message" and String(e["text"]).contains("Captain Cassius Varn was beaten at the Sanctorum, and the banner of Red has come down")), "the victor is told")
 	t.check(Campaign.hold_turns_left(gs, 0) == 0 and Campaign.objective_status(gs, 1)["progress"] == "You do not hold it. Turns held: 0 of 3.", "nobody is on the clock")
 	gs.end_turn()
 	t.check(c["objective"]["hold"][0] == 0 and not c["objective"]["done"], "the count stops, on the very turn that would have completed it")
@@ -832,6 +853,262 @@ func the_penitent_gates() -> bool:
 	return true
 
 
+## The place of this kind that lies nearest to `near`.
+func _nearest(gs: GameState, type: String, near: Vector2i) -> Dictionary:
+	var best = null
+	for o in objects_of(gs, type):
+		if best == null or Hex.distance(o["pos"], near) < Hex.distance(best["pos"], near):
+			best = o
+	return best
+
+
+## The warden's fight as the test decides it, so that these tests depend on no battle dice
+## and no balance: the hero's side wins with half its troops or is wiped out, and the hero
+## stands or falls. Set Campaign.warden_resolver to it, and clear that afterwards.
+func _warden_fight(hero_wins: bool, hero_falls: bool) -> Callable:
+	return func(battle: Dictionary) -> Dictionary:
+		var mine: Array = battle["defender"]["stacks"].duplicate(true)
+		for st in mine:
+			st["count"] = int(st["count"]) / 2 if hero_wins else 0
+		var its: Array = battle["attacker"]["stacks"].duplicate(true)
+		for st in its:
+			st["count"] = 0 if hero_wins else int(st["count"])
+		return {"winner": "defender" if hero_wins else "attacker", "rounds": 4, "log": [], "events": [],
+			"attacker": {"stacks": its, "hero_alive": false, "kills_xp": 0},
+			"defender": {"stacks": mine, "hero_alive": not hero_falls, "kills_xp": 900 if hero_wins else 0}}
+
+
+func _wake(events: Array) -> Array:
+	return events.filter(func(e): return e["type"] == "message" and e.get("title", "") == "The Chained One")
+
+
+## Chapter 4's special rule and story objective. Nobody guards the Great Forge: whoever
+## takes it wakes the Chained One, which attacks the hero on it when the owner's next turn
+## begins. Beat it and the Forge is lit. Lose, or leave the Forge empty, and it is nobody's
+## again, with the Chained One as strong as before.
+func the_chained_one() -> bool:
+	var gs := start_at(3, "space_marines", "orks", 31)
+	var c: Dictionary = gs.data["campaign"]
+	t.check(Campaign.chapter_def(c)["id"] == "cinder_forges" and c["seats"] == [1, 0], "the fourth chapter is The Cinder Forges, and the second player moves first")
+	var card := Campaign.chapter_card(gs)
+	t.check(card["objective_title"] == "Light the Great Forge" and card["level_cap"] == 15, "the chapter card states the objective and the level cap")
+	t.check(card["rule_name"] == "The Chained One" and card["rule_text"].contains("it attacks the hero who stands there"), "and the Chained One's rule as the chapter's special rule")
+	t.check(Campaign.warden_alive(c) and c["warden"]["fights"] == 0 and c["warden"]["fell"] == -1, "the Chained One waits")
+	for seat in 2:
+		t.check(Campaign.take_cards(gs, seat).size() == 1, "seat %d has an opening waiting" % seat)
+	var grukk := campaign_hero(gs, 0)
+	var varn := campaign_hero(gs, 1)
+	var forge: Dictionary = objects_of(gs, "great_forge")[0]
+	t.check(forge.get("guards", []).is_empty() and int(forge["owner"]) == -1, "nobody guards the Great Forge itself")
+	t.check(str(Campaign.warden_notice(gs, 0)) == str({"text": "The Chained One waits in the Great Forge.", "bad": false}), "the side panel says where it is")
+	var rated: Dictionary = Campaign.warden_notice(gs, 0, int(grukk["id"]))
+	t.check(rated["text"].begins_with("The Chained One waits in the Great Forge. For Warboss Grukk Skullsmasha, your officers call the fight: "), "and rates the fight for the hero the player has selected (%s)" % rated["text"])
+	# The Captain takes the Forge: he reads what he finds, and is told what follows.
+	gs.end_turn()
+	varn["pos"] = forge["pos"]
+	varn["army"] = [{"unit": "tactical_marines", "count": 40}]
+	var ev := gs._visit(varn, forge)
+	var told := _story(ev)
+	t.check(told.size() == 1 and told[0]["title"] == "The Great Forge" and told[0]["text"].contains("HOLD UNTIL RELIEVED") and told[0]["text"].contains("kneels a walker of Dreadnought pattern"), "the first capture is told in the player's own voice, with the Chained One still in its chains")
+	var wake := _wake(ev)
+	t.check(wake.size() == 1 and wake[0]["text"].begins_with("The Chained One wakes. When your next turn begins it attacks Captain Cassius Varn at the Great Forge.") and wake[0]["text"].ends_with("If no hero of yours stands at the Great Forge then, it is nobody's again."), "taking the Forge wakes it, and the player is told what that means")
+	t.check(int(forge["owner"]) == 1 and Campaign.objective_status(gs, 1)["progress"] == "You hold it.", "the Forge is his for now")
+	t.check(Campaign.objective_status(gs, 0)["progress"] == "You do not hold it. Red holds it.", "the other player's side panel says who holds it (%s)" % Campaign.objective_status(gs, 0)["progress"])
+	t.check(Campaign.warden_notice(gs, 1)["text"].begins_with("The Chained One attacks Captain Cassius Varn when your next turn begins. Your officers call the fight: "), "his own side panel rates the fight for the hero on the Forge")
+	t.check(str(Campaign.warden_notice(gs, 0)) == str({"text": "The Chained One attacks Red at the Great Forge when their next turn begins. If they beat it, they complete the story objective.", "bad": true}), "and what is coming and what is at stake, as a warning")
+	gs.end_turn()
+	var heard := Campaign.take_cards(gs, 0)
+	t.check(heard.size() == 1 and heard[0]["title"] == "It wakes" and heard[0]["text"].contains("da tin 'umie's woke up"), "the other player is told in their own voice when their turn begins")
+	t.check(heard.size() == 1 and heard[0]["footer"] == "The Chained One attacks Red when their next turn begins. If they beat it, they complete the story objective, unless you take the place from them first.", "with what is at stake")
+	# It comes when his turn begins and beats him: he falls, and the Forge is nobody's again.
+	Campaign.warden_resolver = _warden_fight(false, true)
+	gs.end_turn()
+	Campaign.warden_resolver = Callable()
+	t.check(not varn["alive"] and int(forge["owner"]) == -1 and Campaign.warden_alive(c) and not c["objective"]["done"], "a beaten hero loses the Forge, and the Chained One waits as before")
+	t.check(c["warden"]["fights"] == 1 and c["warden"]["fell"] == 0 and c["players"][0]["deaths"] == 1, "the campaign hero's fall is counted")
+	var cards := Campaign.take_cards(gs, 1)
+	t.check(cards.size() == 2 and cards[0].has("battle") and cards[0].has("result") and cards[0]["title"] == "The Chained One" and cards[0]["text"] == "The Chained One has come for the Great Forge. It attacks Captain Cassius Varn.", "the fight itself is the first card, for the UI to play")
+	t.check(cards.size() == 2 and not cards[1].has("battle") and cards[1]["text"].contains("The company could not hold the hall"), "then his own side tells the defeat")
+	t.check(cards.size() == 2 and cards[1]["footer"] == "Captain Cassius Varn has fallen and can be revived for free in a stronghold. The Great Forge is nobody's again, and the Chained One waits there as before.", "and says where that leaves him")
+	t.check(not gs.take_news(1).any(func(n): return String(n).contains("Chained One")), "the loser's news does not repeat what the fight and the card have shown")
+	t.check(gs.take_news(0).has("The Chained One has beaten Captain Cassius Varn of Red at the Great Forge. The place is nobody's again."), "and so has the other player")
+	t.check(Campaign.objective_status(gs, 1)["progress"] == "You do not hold it." and Campaign.warden_notice(gs, 1)["text"] == "The Chained One waits in the Great Forge.", "the side panel is back where it was")
+	# The Warboss takes it next. His army wins, and he falls in the last of it.
+	gs.end_turn()
+	grukk["pos"] = forge["pos"]
+	grukk["army"] = [{"unit": "boyz", "count": 100}, {"unit": "nobz", "count": 30}]
+	ev = gs._visit(grukk, forge)
+	t.check(_story(ev).size() == 1 and _story(ev)[0]["text"].contains("Da tin 'umie's real") and _wake(ev).size() == 1, "whoever comes next finds it waiting, and wakes it again")
+	gs.end_turn()
+	var heard2 := Campaign.take_cards(gs, 1)
+	t.check(heard2.size() == 1 and heard2[0]["title"] == "It wakes" and heard2[0]["text"].contains("The Orks hold the Great Forge"), "the first holder is told in turn")
+	var prom: int = gs.player(0)["res"]["prom"]
+	Campaign.warden_resolver = _warden_fight(true, true)
+	gs.end_turn()
+	Campaign.warden_resolver = Callable()
+	t.check(not Campaign.warden_alive(c) and c["warden"]["fights"] == 2 and c["warden"]["fell"] == 1, "the Chained One is destroyed")
+	t.check(not grukk["alive"] and grukk["army"].is_empty() and c["players"][1]["deaths"] == 1, "the Warboss fell in the fight his army won, and its survivors scatter")
+	t.check(int(forge["owner"]) == 0 and c["objective"]["done"] and c["objective"]["by"] == 0 and c["players"][1]["legends"] == ["writ"], "the Forge is still his: the objective is complete and the Legend his")
+	t.check(int(gs.daily_income(0)["prom"]) == 2 + 3 and gs.player(0)["res"]["prom"] == prom + 5, "the Legend pays 2 Promethium a day on top of the Forge's 3, from that morning on")
+	var won := Campaign.take_cards(gs, 0)
+	t.check(won.size() == 2 and won[0].has("battle") and won[1]["title"] == "Light the Great Forge" and won[1]["text"].contains("It got da Boss right at da end") and not won[1]["text"].contains("pulled da lid off"), "the winner reads the victory as it went: the Boss fell")
+	t.check(won.size() == 2 and won[1]["footer"] == "Legend gained: Da Big Tap. You receive 2 Promethium every day, in this chapter and every later one.", "with the Legend under it")
+	t.check(gs.take_news(0).has("Warboss Grukk Skullsmasha fell in the fight with the Chained One, and without a commander the survivors scatter. Warboss Grukk Skullsmasha can be revived for free in a stronghold."), "the news says what the fight did not show: where that leaves the Warboss")
+	t.check(Campaign.warden_notice(gs, 0).is_empty() and Campaign.objective_status(gs, 1)["progress"] == "Completed by Blue.", "nothing waits in the Forge any more")
+	gs.end_turn()
+	var lost := Campaign.take_cards(gs, 1)
+	t.check(lost.size() == 1 and lost[0]["text"].contains("The Orks have taken the Great Forge and destroyed what was chained in it") and lost[0]["footer"] == "Blue has completed the story objective.", "the other player reads their loss")
+	# After that the Forge is a site like any other.
+	t.check(gs.revive_hero(gs.towns_of(1)[0], varn) == "", "the Captain is revived at home")
+	varn["pos"] = forge["pos"]
+	ev = gs._visit(varn, forge)
+	t.check(int(forge["owner"]) == 1 and _story(ev).is_empty() and _wake(ev).is_empty(), "once it is destroyed, taking the Forge wakes nothing")
+	gs.end_turn()
+	gs.end_turn()
+	t.check(varn["alive"] and int(forge["owner"]) == 1 and c["warden"]["fights"] == 2, "and nothing attacks its holder")
+
+	# A hero who walks off leaves the Forge to it. One who stays and wins reads how it ended.
+	var gs2 := start_at(3, "sororitas", "chaos", 32)
+	var c2: Dictionary = gs2.data["campaign"]
+	var vorkan := campaign_hero(gs2, 0)
+	var aurelia := campaign_hero(gs2, 1)
+	var forge2: Dictionary = objects_of(gs2, "great_forge")[0]
+	for seat in 2:
+		Campaign.take_cards(gs2, seat)
+	gs2.end_turn()
+	var camp: Vector2i = aurelia["pos"]
+	aurelia["pos"] = forge2["pos"]
+	t.check(_story(gs2._visit(aurelia, forge2))[0]["text"].contains("it is awake"), "the Canoness finds it in its chains")
+	aurelia["pos"] = camp
+	t.check(str(Campaign.warden_notice(gs2, 1)) == str({"text": "No hero stands at the Great Forge: the Chained One takes it back when your next turn begins.", "bad": true}), "a Forge without a hero on it is flagged in the side panel")
+	gs2.end_turn()
+	var woke := Campaign.take_cards(gs2, 0)
+	t.check(woke.size() == 1 and woke[0]["text"].contains("the thing in it has woken") and woke[0]["text"].contains("My lord stood listening"), "the Chaos player hears it wake, with the paragraph for a Lord who is still a man")
+	gs2.end_turn()
+	t.check(int(forge2["owner"]) == -1 and Campaign.warden_alive(c2) and c2["warden"]["fights"] == 0 and aurelia["alive"], "with no hero on the Forge the Chained One takes it back without a fight")
+	t.check(gs2.take_news(1).any(func(n): return String(n).begins_with("No hero stood at the Great Forge when the Chained One came.")) and Campaign.take_cards(gs2, 1).is_empty(), "and its owner is told")
+	aurelia["pos"] = forge2["pos"]
+	aurelia["army"] = [{"unit": "battle_sisters", "count": 200}]
+	ev = gs2._visit(aurelia, forge2)
+	t.check(_story(ev).is_empty() and _wake(ev).size() == 1, "coming back, she is told the place once and warned every time")
+	var xp: int = aurelia["xp"]
+	gs2.end_turn()
+	t.check(Campaign.take_cards(gs2, 0).is_empty(), "the other player is not told twice")
+	Campaign.warden_resolver = _warden_fight(true, false)
+	gs2.end_turn()
+	Campaign.warden_resolver = Callable()
+	t.check(aurelia["alive"] and str(aurelia["army"]) == str([{"unit": "battle_sisters", "count": 100}]) and aurelia["xp"] == xp + 900 and c2["warden"]["fell"] == -1, "a hero who wins keeps the survivors and gains the experience")
+	t.check(c2["objective"]["done"] and c2["players"][0]["legends"] == ["boots", "hymn", "hand", "writ"] and not Campaign.warden_alive(c2), "and has lit the Great Forge")
+	t.check(gs2.take_news(1).is_empty(), "her news is empty: the fight was shown to her")
+	var won2 := Campaign.take_cards(gs2, 1)
+	t.check(won2.size() == 2 and won2[1]["text"].contains("laid her hand on the plate") and not won2[1]["text"].contains("carried from the hall on a shield"), "she reads the ending for a Canoness who stood")
+	t.check(won2.size() == 2 and won2[1]["text"].contains("She had the Penitent brought into the hall") and won2[1]["text"].contains("a combat blade of the Astartes"), "with the paragraphs for the Legend she holds and for this enemy")
+	t.check(won2.size() == 2 and won2[1]["footer"].begins_with("Legend gained: The Forge Writ."), "and the Legend by her own faction's name")
+	gs2.end_turn()
+	var lost2 := Campaign.take_cards(gs2, 0)
+	t.check(lost2.size() == 1 and lost2[0]["text"].contains("I have burned it") and lost2[0]["text"].contains("He said that he had not meant them"), "the Chaos player reads the loss")
+	aurelia["pos"] = camp
+	vorkan["pos"] = forge2["pos"]
+	ev = gs2._visit(vorkan, forge2)
+	t.check(_story(ev).size() == 1 and _story(ev)[0]["text"].contains("The thing itself lies before the hearth, dead") and _story(ev)[0]["text"].contains("It was relieved, then.") and _wake(ev).is_empty(), "whoever takes the Forge first after that finds the wreck")
+
+	# Only the campaign hero's fall is told and counted, and the real battle rules decide.
+	var gs3 := start_at(3, "orks", "space_marines", 33)
+	var c3: Dictionary = gs3.data["campaign"]
+	var varn3 := campaign_hero(gs3, 0)
+	var forge3: Dictionary = objects_of(gs3, "great_forge")[0]
+	var town3: Dictionary = gs3.towns_of(0)[0]
+	Campaign.take_cards(gs3, 0)
+	varn3["pos"] = forge3["pos"] + Vector2i(-1, 0)
+	gs3.player(0)["res"]["req"] = 20000
+	t.check(gs3.hire_hero(town3, "librarian") == "", "a Librarian is hired")
+	var ezekar: Dictionary = gs3.heroes_of(0)[-1]
+	ezekar["pos"] = forge3["pos"]
+	gs3._visit(ezekar, forge3)
+	gs3.end_turn()
+	Campaign.warden_resolver = _warden_fight(false, true)
+	gs3.end_turn()
+	Campaign.warden_resolver = Callable()
+	var cards3 := Campaign.take_cards(gs3, 0)
+	t.check(not ezekar["alive"] and int(forge3["owner"]) == -1 and cards3.size() == 1 and cards3[0].has("battle"), "another hero's defeat is shown as a fight, and the story does not tell it of the campaign hero")
+	t.check(c3["players"][1]["deaths"] == 0 and c3["warden"]["fell"] == -1 and c3["warden"]["fights"] == 1, "nor is it counted as his fall")
+	t.check(gs3.take_news(0).has("Librarian Ezekar has fallen and can be revived for free in a stronghold. The Great Forge is nobody's again, and the Chained One waits there as before."), "the news says where that leaves him, since no card does")
+	var fought: int = gs3.data["battles"]
+	varn3["pos"] = forge3["pos"]
+	varn3["army"] = []
+	gs3._visit(varn3, forge3)
+	var alone := Campaign.warden_forecast(gs3, varn3)
+	t.check(alone["odds"] == 0.0 and alone["word"] == "Deadly" and Campaign.warden_notice(gs3, 0)["bad"], "a hero alone is told that the fight is deadly")
+	t.check(gs3.data["battles"] == fought, "a forecast is not a battle")
+	gs3.end_turn()
+	gs3.end_turn()
+	t.check(not varn3["alive"] and int(forge3["owner"]) == -1 and Campaign.warden_alive(c3) and c3["players"][1]["deaths"] == 1 and c3["warden"]["fell"] == 1, "and by the battle rules a hero alone falls")
+	t.check(Campaign.take_cards(gs3, 0).size() == 2, "this time his side tells it")
+	t.check(gs3.revive_hero(town3, varn3) == "", "he is revived")
+	varn3["pos"] = forge3["pos"]
+	varn3["army"] = [{"unit": "terminators", "count": 3000}]
+	gs3._visit(varn3, forge3)
+	# Whether a hero of level 1 lives through it is a matter of balance, and not tested here.
+	var strong := Campaign.warden_forecast(gs3, varn3)
+	t.check(strong["losses"] < 0.5 and strong["odds"] >= alone["odds"], "a great army is forecast to lose little of itself (%.2f)" % strong["losses"])
+	gs3.end_turn()
+	gs3.end_turn()
+	t.check(not Campaign.warden_alive(c3) and c3["objective"]["done"] and c3["objective"]["by"] == 0, "and by the battle rules a great army destroys the Chained One")
+	t.check((c3["warden"]["fell"] == 1) == (not varn3["alive"]) and c3["players"][1]["deaths"] == (1 if varn3["alive"] else 2), "whether the Captain fell in it is noted for the story")
+	t.check(Campaign.take_cards(gs3, 0)[-1]["text"].contains("Brother, you are relieved. The post is ours."), "either way his brother is relieved")
+	return true
+
+
+## Chapter 4's walls. Each stronghold stands in a compound with two gates, and the Great
+## Forge in a hall with a door on each side. A quarter of the Turned at a gate or a door
+## follow a Chaos Lord who beats them, and a quarter of the Feral Orks of a scrap gate
+## follow a Warboss.
+func the_forge_doors() -> bool:
+	var gs := start_at(3, "chaos", "orks", 34)
+	var vorkan := campaign_hero(gs, 1)
+	var home: Vector2i = gs.towns_of(1)[0]["pos"]
+	var enemy: Vector2i = gs.towns_of(0)[0]["pos"]
+	var forge: Vector2i = objects_of(gs, "great_forge")[0]["pos"]
+	t.check(objects_of(gs, "works_gate").size() == 2 and objects_of(gs, "scrap_gate").size() == 2 and objects_of(gs, "forge_door").size() == 2, "each compound has two gates, and the hall of the Forge two doors")
+	t.check(gs.find_path(vorkan, forge).is_empty() and gs.find_path(vorkan, enemy).is_empty(), "on day 1 no way leads to the Great Forge or to the enemy")
+	var door := _nearest(gs, "forge_door", home)
+	t.check(gs.find_path(vorkan, door["pos"]).is_empty(), "nor to a door of the hall")
+	_purge(_nearest(gs, "works_gate", home))
+	t.check(not gs.find_path(vorkan, door["pos"]).is_empty() and gs.find_path(vorkan, forge).is_empty() and gs.find_path(vorkan, enemy).is_empty(), "the works gate opens the floor of the manufactorum: the doors can be reached, the hall and the enemy's compound cannot")
+	_purge(door)
+	t.check(not gs.find_path(vorkan, forge).is_empty() and gs.find_path(vorkan, enemy).is_empty(), "a door opens the hall")
+	_purge(_nearest(gs, "works_gate", enemy))
+	var path := gs.find_path(vorkan, enemy)
+	t.check(not path.is_empty() and not path["path"].has(forge), "the enemy's own gate opens their compound")
+	var gs1 := start_at(3, "chaos", "orks", 34)
+	var v1 := campaign_hero(gs1, 1)
+	_purge(_nearest(gs1, "scrap_gate", home))
+	t.check(gs1.find_path(v1, enemy).is_empty() and gs1.find_path(v1, forge).is_empty() and not gs1.find_path(v1, _nearest(gs1, "works_gate", enemy)["pos"]).is_empty(), "the side gate leads round by the yard to the enemy's works gate, and no further")
+	var ork1 := campaign_hero(gs1, 0)
+	var told := _story(_win_lair(gs1, ork1, objects_of(gs1, "forge_door")[0]))
+	t.check(told.size() == 1 and told[0]["title"] == "Forge Door" and told[0]["text"].contains("Da 'umie said: orders") and not ork1["army"].any(func(s): return s["unit"] == "cultists"), "the keepers of a door follow no Warboss, and he has his own telling of them")
+
+	var gs2 := start_at(3, "chaos", "orks", 35)
+	var c: Dictionary = gs2.data["campaign"]
+	var grukk := campaign_hero(gs2, 0)
+	var lord := campaign_hero(gs2, 1)
+	var doors := objects_of(gs2, "forge_door")
+	t.check(doors[0]["guards"].size() == 4 and str(doors[0]["guards"]) == str(doors[1]["guards"]), "both doors are kept alike")
+	var ev := _story(_win_lair(gs2, lord, doors[0]))
+	t.check(ev.size() == 2 and ev[0]["title"] == "Forge Door" and ev[0]["text"].contains("the best-made cult") and ev[0]["text"].contains("The same iron."), "the first door beaten is told")
+	t.check(ev.size() == 2 and ev[1]["text"].contains("whether the order still stands") and ev[1]["text"].contains("Joined Chaos Lord Vorkan the Unbound: 17 Cultists, 4 Chaos Space Marines, 1 Havoc, 1 Possessed."), "a quarter of its keepers follow the Chaos Lord (%s)" % (ev[1]["text"].right(90) if ev.size() == 2 else ""))
+	ev = _story(_win_lair(gs2, lord, doors[1]))
+	t.check(ev.size() == 1 and ev[0]["text"].contains("More of the door-keepers") and ev[0]["text"].contains("he always remembers to tell them"), "the second door is not told again, and those who join have their next line")
+	ev = _story(_win_lair(gs2, lord, objects_of(gs2, "works_gate")[0]))
+	t.check(ev.size() == 1 and ev[0]["title"] == "Works Gate" and ev[0]["text"].contains("The garrison's deserters have been praying") and ev[0]["text"].contains("17 Cultists, 4 Chaos Space Marines, 1 Havoc."), "a works gate tells the story of the Turned, and a quarter of it joins")
+	t.check(_story(_win_lair(gs2, lord, objects_of(gs2, "scrap_gate")[0])).is_empty() and not lord["army"].any(func(s): return s["unit"] == "gretchin"), "Feral Orks follow no Chaos Lord")
+	ev = _story(_win_lair(gs2, grukk, objects_of(gs2, "scrap_gate")[1]))
+	t.check(ev.size() == 1 and ev[0]["title"] == "Scrap Gate" and ev[0]["text"].contains("Joined Warboss Grukk Skullsmasha: 17 Gretchin, 7 Boyz, 1 Nobz."), "a quarter of a scrap gate joins a Warboss (%s)" % (ev[0]["text"].right(70) if ev.size() == 1 else ""))
+	t.check(_story(_win_lair(gs2, grukk, objects_of(gs2, "works_gate")[1])).is_empty() and not grukk["army"].any(func(s): return s["unit"] == "cultists"), "the Turned follow no Warboss")
+	t.check(not c["objective"]["done"] and Campaign.warden_alive(c), "beating doors is not the objective")
+	return true
+
+
 ## The story follows a Chaos Lord who becomes a Chaos Spawn, from the moment it happens.
 func the_story_follows_a_spawn() -> bool:
 	var gs := start_at(1, "chaos", "space_marines", 21)
@@ -867,7 +1144,7 @@ func the_story_follows_a_spawn() -> bool:
 	return true
 
 
-## Chapter-to-chapter rules, over the first three chapters.
+## Chapter-to-chapter rules, over the first four chapters.
 func carry_over_between_chapters() -> bool:
 	var gs := Campaign.start(players("chaos", "space_marines"), 10)
 	var c: Dictionary = gs.data["campaign"]
@@ -922,6 +1199,16 @@ func carry_over_between_chapters() -> bool:
 	t.check(c3["players"][0]["legends"] == ["boots", second_legend, third_legend] and c3["players"][1]["legends"].is_empty(), "the third chapter's Legend joins the others")
 	Campaign._give_legend(c3, 0, "boots")
 	t.check(c3["players"][0]["legends"].size() == 3, "a Legend is never held twice")
+	# The fourth chapter: the other player moves first again, and its warden starts fresh.
+	var gs4 := Campaign.next_chapter(c3, 13)
+	var c4: Dictionary = gs4.data["campaign"]
+	var v4 := campaign_hero(gs4, Campaign.seat_of(c4, 0))
+	t.check(c4["chapter"] == 3 and c4["seats"] == [1, 0] and gs4.data["level_cap"] == 15 and v4["army"].size() == 3, "the fourth chapter seats the other player first, with its own level cap and escort")
+	t.check(not c3.has("warden") and Campaign.warden_alive(c4) and c4["warden"]["fights"] == 0, "a chapter's warden belongs to that chapter alone")
+	Campaign.chapter_finished(gs4, Campaign.seat_of(c4, 0))
+	t.check(c4["players"][0]["legends"] == ["boots", second_legend, third_legend, "writ"], "the fourth chapter's Legend joins the others")
+	t.check(str(Campaign.daily_gifts(gs4, Campaign.seat_of(c4, 0))) == str({"req": 0, "prom": 2, "relics": 0}) and int(Campaign.daily_gifts(gs4, Campaign.seat_of(c4, 1))["prom"]) == 0, "whoever holds the Writ is paid 2 Promethium a day, and nobody else")
+	t.check(int(gs4.daily_income(Campaign.seat_of(c4, 0))["prom"]) == int(gs4.daily_income(Campaign.seat_of(c4, 1))["prom"]) + 2 and Campaign.legend_name("writ", "chaos") == "The Tithe of Cinders", "it is part of the day's income, which the top bar shows")
 	return true
 
 

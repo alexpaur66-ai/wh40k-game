@@ -2,8 +2,9 @@ extends RefCounted
 ## The campaign's part of the UI smoke test: set-up screen, chapter card, story cards,
 ## the side panel, the chronicle, a completed objective, the end of a chapter, the next
 ## chapter with the heroes carried over, leaving and continuing, the second chapter's
-## dark days, the third chapter's Sanctorum taken and the other player warned, and the
-## campaign's end.
+## dark days, the third chapter's Sanctorum taken and the other player warned, the fourth
+## chapter's Great Forge taken and the Chained One's attack played when the next turn
+## begins, and the campaign's end.
 ## Run by tests/ui_smoke.gd as its last part; `t` is that script, which has the helpers.
 
 var t
@@ -30,9 +31,9 @@ func run(smoke) -> void:
 	var real_total: int = Campaign.data["chapters_total"]
 	Campaign.save_path = "user://test_campaign_ui.tres"
 	_remove_save()
-	# Exactly the first three chapters for this run, however many the game has.
+	# Exactly the first four chapters for this run, however many the game has.
 	var chapters: Array = Campaign.data["chapters"]
-	chapters.resize(3)
+	chapters.resize(4)
 	var done = await _play()
 	t._check(done == true, "the campaign part ran to its end")
 	t._check(_errors.count == 0, "no script errors in the campaign part (%d)" % _errors.count)
@@ -268,11 +269,100 @@ func _play() -> bool:
 	t._check(t._find_label(main, "Hold the Sanctorum. You do not hold it. Turns held: 0 of 3. Red holds it and completes the objective in 3 turns."), "and their side panel keeps the clock")
 	await t._shot_as("campaign_sanctorum_clock")
 
+	# --- The fourth chapter: the Great Forge, and what is chained in it ---
+	await _take_last_stronghold(gs, 0)
+	t._check(_find_rich(main, "Next: Chapter Four"), "the third chapter's result names the fourth")
+	_press_exact("Continue")
+	await t._until(func(): return t._has_button("Begin the chapter"), 120)
+	gs = main.gs
+	c = gs.data["campaign"]
+	t._check(int(c["chapter"]) == 3 and _find_rich(main, "Light the Great Forge") and _find_rich(main, "Special rule: The Chained One"), "the fourth chapter's card states its objective and its special rule")
+	await t._shot_as("campaign_chapter_four")
+	t._press("Begin the chapter")
+	await t._frames(5)
+	t._check(gs.player(0)["faction"] == "chaos", "the other player moves first in the fourth chapter")
+	t._press("Begin turn")
+	await t._frames(5)
+	while _press_exact("Continue"):
+		await t._frames(5)
+	vorkan = gs.hero_by_id(int(c["hero_ids"][0]))
+	t._check(t._find_label(main, "Light the Great Forge. You do not hold it.") and t._find_label(main, "The Chained One waits in the Great Forge. For %s, your officers call the fight: " % vorkan["name"]),
+		"the side panel shows the objective, and rates the selected hero against the Chained One")
+	t._check(_on_screen("Chronicle") and _on_screen("Great Forge"), "and fits the window")
+	await t._shot_as("campaign_chapter_four_map")
+	# At the chapter's level cap, so that the fight brings no level-up to choose, and with
+	# an army that destroys the Chained One for certain.
+	vorkan["level"] = 15
+	vorkan["xp"] = HeroStats.xp_for_level(16) - 1
+	vorkan["army"] = [{"unit": "chaos_marines", "count": 300}, {"unit": "possessed", "count": 60}, {"unit": "helbrute", "count": 20}]
+	var forge: Dictionary = gs.data["objects"].filter(func(o): return o["type"] == "great_forge")[0]
+	_stand_next_to(gs, vorkan, forge["pos"])
+	main._select_hero(vorkan["id"], true)
+	main._move_selected([forge["pos"]])
+	await t._frames(5)
+	t._check(_find_rich(main, "raises your banner over the Great Forge") and _press_exact("Continue"), "the Great Forge is captured")
+	await t._frames(5)
+	t._check(_find_rich(main, "three words long"), "what the player finds there is told in their own voice")
+	await t._shot_as("campaign_forge_taken")
+	_press_exact("Continue")
+	await t._frames(5)
+	t._check(t._find_label(main, "The Chained One") and _find_rich(main, "The Chained One wakes. When your next turn begins it attacks %s at the Great Forge." % vorkan["name"]), "then the player is told that the Chained One wakes and whom it attacks")
+	await t._shot_as("campaign_chained_one_wakes")
+	_press_exact("Continue")
+	await t._until(func(): return not main.busy, 120)
+	t._check(t._find_label(main, "Light the Great Forge. You hold it.") and t._find_label(main, "The Chained One attacks %s when your next turn begins. Your officers call the fight: " % vorkan["name"]),
+		"the side panel says who holds the Forge, and rates the fight that is coming")
+	await t._shot_as("campaign_forge_held")
+	await _next_turn()
+	t._check(_find_rich(main, "Record of the Librarius") and not _find_rich(main, "three words long"), "the other player reads their own opening first")
+	_press_exact("Continue")
+	await t._frames(5)
+	t._check(t._find_label(main, "It wakes") and _find_rich(main, "The Chained One attacks Blue when their next turn begins. If they beat it, they complete the story objective, unless you take the place from them first."),
+		"then they are told that the Forge is taken, and what happens next")
+	await t._shot_as("campaign_it_wakes")
+	_press_exact("Continue")
+	await t._frames(5)
+	t._check(t._find_label(main, "Light the Great Forge. You do not hold it. Blue holds it.") and t._find_label(main, "The Chained One attacks Blue at the Great Forge when their next turn begins. If they beat it, they complete the story objective."),
+		"and their side panel keeps it in view")
+	await t._shot_as("campaign_forge_theirs")
+	# The Chained One attacks when the turn of the Forge's owner begins: said in a line,
+	# played as a battle, and then told by the player's own narrator.
+	await _next_turn()
+	t._check(_find_rich(main, "The Chained One has come for the Great Forge. It attacks %s." % vorkan["name"]) and t._has_button("To battle"), "when the owner's turn begins, the Chained One's attack is announced")
+	t._check(not main.map_view.visible, "before the map is shown")
+	await t._shot_as("campaign_chained_one_comes")
+	t._press("To battle")
+	await t._until(func(): return t._find_label(main, "Round"), 300)
+	await t._frames(20)
+	await t._shot_as("campaign_chained_one_battle")
+	await t._until(func(): return t._has_button("Continue  [Space]"), 6000)
+	await t._frames(10)
+	await t._shot_as("campaign_chained_one_summary")
+	t._check(t._press("Continue  [Space]"), "the fight is played to its casualty summary")
+	await t._frames(8)
+	t._check(not Campaign.warden_alive(c) and c["objective"]["done"], "the Chained One is destroyed, and with it the objective is done")
+	t._check(t._find_label(main, "Light the Great Forge") and _find_rich(main, "It came at the dead hour") and _find_rich(main, "Legend gained: The Tithe of Cinders"), "then the player's narrator tells it, and the Legend is theirs")
+	await t._shot_as("campaign_forge_lit")
+	_press_exact("Continue")
+	await t._frames(5)
+	while _press_exact("Continue"):  # news, only if the Chaos Lord fell in the fight his army won
+		await t._frames(5)
+	t._check(main.map_view.visible and main.modal_count == 0 and t._find_label(main, "Light the Great Forge. Completed by Blue.") and t._find_label(main, "The Tithe of Cinders") and not t._find_label(main, "The Chained One"),
+		"the map opens: the side panel shows the objective done and the Legend, and the Chained One no more")
+	t._check(t._find_label(main, "10 (+5)"), "and the top bar counts the Legend's 2 Promethium a day with the Forge's 3")
+	await t._shot_as("campaign_forge_lit_map")
+	await _next_turn()
+	t._check(_find_rich(main, "destroyed what was chained in it"), "the other player is told that the Forge is lit, in their own voice")
+	await t._shot_as("campaign_forge_lost")
+	while _press_exact("Continue"):
+		await t._frames(5)
+	t._check(main.modal_count == 0 and t._find_label(main, "Light the Great Forge. Completed by Blue."), "and their side panel says who did it")
+
 	# --- The last chapter this build has: to be continued ---
 	await _take_last_stronghold(gs, 0)
 	_press_exact("Continue")
 	await t._frames(8)
-	t._check(t._find_label(main, "To be continued") and _find_rich(main, "Chapter 4: The Cinder Forges"), "after the last chapter in the build, the campaign waits for the next one")
+	t._check(t._find_label(main, "To be continued") and _find_rich(main, "Chapter 5: The Sleeping Ancient"), "after the last chapter in the build, the campaign waits for the next one")
 	await t._shot_as("campaign_to_be_continued")
 	t._press("Main menu")
 	await t._frames(5)
@@ -288,14 +378,14 @@ func _play() -> bool:
 	t._check(main.modal_count == 0 and main.overlay.get_child_count() == title_layers, "the title screen is not stacked twice")
 
 	# --- The same save, in a game whose last chapter this was: the campaign ends ---
-	Campaign.data["chapters_total"] = 3
+	Campaign.data["chapters_total"] = 4
 	t._press("The campaign")
 	await t._frames(5)
 	t._press("Continue the campaign")
 	await t._frames(8)
 	while _press_exact("Continue"):  # the two endings, once they are written
 		await t._frames(5)
-	t._check(t._find_label(main, "The Crusade of Embers is over") and _find_rich(main, "3 chapters won"), "after the last chapter the campaign is over, with its summary")
+	t._check(t._find_label(main, "The Crusade of Embers is over") and _find_rich(main, "4 chapters won"), "after the last chapter the campaign is over, with its summary")
 	await t._shot_as("campaign_over")
 	t._press("Main menu")
 	await t._frames(5)

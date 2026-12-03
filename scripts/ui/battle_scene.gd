@@ -120,7 +120,8 @@ func setup(b: Dictionary, r: Dictionary, viewer: String) -> void:
 	_build_header()
 	_build_footer()
 
-	_big_title = _outlined_label(String(b.get("title", _default_title())), 54, UIKit.PARCHMENT)
+	var big := String(b.get("title", _default_title()))
+	_big_title = _outlined_label(big, _fitting_size(big, 54, 1340.0), UIKit.PARCHMENT)
 	_big_title.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_big_title.position = Vector2(-700, -50)
 	_big_title.size = Vector2(1400, 100)
@@ -139,6 +140,15 @@ func setup(b: Dictionary, r: Dictionary, viewer: String) -> void:
 
 func _default_title() -> String:
 	return {"lair": "Assault on the lair", "siege": "Siege of the stronghold"}.get(String(battle.get("context", "field")), "Battle in the field")
+
+
+## The largest font size, from `size` down, at which `text` in the display font is no
+## wider than `width`. The full names of two campaign heroes make a long title.
+func _fitting_size(text: String, size: int, width: float) -> int:
+	var font := UIKit.display_font()
+	while size > 14 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+		size -= 1
+	return size
 
 
 func _outlined_label(text: String, size: int, col: Color) -> Label:
@@ -198,7 +208,8 @@ func _build_header() -> void:
 	row.add_child(left)
 	var mid := UIKit.vbox(0)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_label = UIKit.label(String(battle.get("title", _default_title())), 24, UIKit.GOLD)
+	var title := String(battle.get("title", _default_title()))
+	_title_label = UIKit.label(title, _fitting_size(title, 24, get_viewport_rect().size.x - 2.0 * 380.0 - 96.0), UIKit.GOLD)
 	_title_label.add_theme_font_override("font", UIKit.display_font())
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_label.clip_text = true
@@ -236,7 +247,7 @@ func _side_title(side: String) -> Control:
 		var r := Art.rect(em, Vector2(48, 48))
 		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		h.add_child(r)
-	var who := "Neutral guards"
+	var who := String(b.get("name", "Neutral guards"))  # a side that is no player may have a name of its own
 	if int(b["player"]) >= 0 and fid != "":
 		who = GameData.factions[fid]["name"]
 	var l := UIKit.label(("Attacker · " if side == "attacker" else "Defender · ") + who, 20, UIKit.GOLD)

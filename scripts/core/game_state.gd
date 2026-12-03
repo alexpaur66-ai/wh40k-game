@@ -227,7 +227,7 @@ func begin_turn() -> void:
 
 
 func daily_income(player_index: int) -> Dictionary:
-	var inc := {"req": 0, "prom": 0, "relics": 0}
+	var inc: Dictionary = Campaign.daily_gifts(self, player_index)  # all 0 outside a campaign
 	for t in towns_of(player_index):
 		inc["req"] += int(GameData.world["town_income"])
 		for b in t["buildings"]:

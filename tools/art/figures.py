@@ -432,6 +432,8 @@ def walker(cv, cx, base, H, rng, style="dread"):
     """Dreadnought / Helbrute / Deff Dread / Killa Kan style walking machine."""
     if style == "penitent":
         return penitent_engine(cv, cx, base, H, rng)
+    if style == "chained":
+        return chained_one(cv, cx, base, H, rng)
     u = H / 100.0
 
     def P(x, y):
@@ -681,3 +683,86 @@ def penitent_engine(cv, cx, base, H, rng):
     for k in range(3):
         c = P(-17 + k * 16, -44)
         cv.poly([c, (c[0] + 3 * u, c[1]), (c[0] + 2 * u, c[1] + 12 * u), (c[0] - 1 * u, c[1] + 11 * u)], P_PARCH)
+
+
+def _chain(cv, a, b, u, sag=0.0, link=3.2):
+    """A hanging chain from a to b: oval links along a curve that sags in the middle."""
+    n = max(3, int(math.hypot(b[0] - a[0], b[1] - a[1]) / (link * 1.5 * u)))
+    for k in range(n + 1):
+        t = k / n
+        x = a[0] + (b[0] - a[0]) * t
+        y = a[1] + (b[1] - a[1]) * t + math.sin(t * math.pi) * sag * u
+        w, h = (link, link * 0.62) if k % 2 == 0 else (link * 0.62, link)
+        cv.ellipse([x - w * u, y - h * u, x + w * u, y + h * u], P_METAL)
+
+
+def chained_one(cv, cx, base, H, rng):
+    """A walking shell far too big for the one inside it: plates of forge-iron hung on a
+    frame that was never finished, a helm sunk in the chest, a furnace where the belly
+    should be, and the broken chains of three centuries on its wrists and collar."""
+    u = H / 100.0
+
+    def P(x, y):
+        return _pt(cx, base, u, x, y)
+
+    # legs: wide apart, pistons showing
+    for sx in (-1, 1):
+        hip = P(sx * 18, -44)
+        knee = P(sx * 30, -24)
+        foot = P(sx * 26, -2)
+        _limb(cv, hip, knee, 17 * u, P_METAL)
+        _limb(cv, knee, foot, 16 * u, P_ARMOUR)
+        cv.detail([P(sx * 20, -40), P(sx * 30, -26)])
+        cv.poly([P(sx * 26 - 16, -7), P(sx * 26 + 16, -7), P(sx * 26 + 19, 2), P(sx * 26 - 19, 2)], P_DARK)
+    # the frame: hunched, wider at the shoulders, plates that do not meet
+    cv.poly([P(-40, -100), P(38, -104), P(46, -70), P(30, -40), P(-30, -40), P(-46, -68)], P_METAL)
+    cv.poly([P(-38, -98), P(-8, -101), P(-10, -62), P(-42, -66)], P_ARMOUR)
+    cv.poly([P(4, -102), P(36, -102), P(44, -70), P(8, -64)], P_ARMOUR)
+    cv.poly([P(-36, -60), P(-12, -58), P(-14, -42), P(-28, -42)], P_ARMOUR)
+    cv.poly([P(12, -60), P(40, -64), P(30, -42), P(14, -42)], P_ARMOUR)
+    for x, y in ((-34, -94), (-14, -96), (10, -98), (32, -98), (-36, -70), (38, -74), (-30, -46), (26, -46)):
+        cv.ellipse([*P(x - 1.6, y - 1.6), *P(x + 1.6, y + 1.6)], P_TRIM, outline=False)
+    # the furnace in the belly, behind bars
+    cv.poly([P(-12, -60), P(12, -62), P(12, -42), P(-12, -42)], P_FIRE, outline=False)
+    for k in range(4):
+        cv.line([P(-9 + k * 6, -61), P(-9 + k * 6, -42)], P_DARK, 1.8 * u, outline=False)
+    cv.glow_dot(P(0, -52), 6 * u)
+    # the helm, sunk into the chest and held by a collar
+    head = P(-1, -84)
+    cv.ellipse([head[0] - 9 * u, head[1] - 10 * u, head[0] + 9 * u, head[1] + 9 * u], P_TRIM)
+    cv.poly([P(-7, -82), P(5, -82), P(4, -74), P(-6, -74)], P_DARK)
+    cv.glow_dot(P(-4, -85), 1.6 * u)
+    cv.glow_dot(P(3, -85), 1.6 * u)
+    cv.poly([P(-14, -74), P(12, -75), P(13, -70), P(-15, -69)], P_DARK)
+    # stacks on the back
+    for x, top in ((-30, -128), (-18, -120), (26, -124)):
+        cv.poly([P(x - 4, -100), P(x + 4, -100), P(x + 3.4, top), P(x - 3.4, top)], P_DARK)
+        cv.glow_dot(P(x, top - 2), 2.6 * u)
+    # arms: one down with its fist on the ground, one raised
+    for sx in (-1, 1):
+        sh = P(sx * 46, -90)
+        cv.ellipse([sh[0] - 17 * u, sh[1] - 15 * u, sh[0] + 17 * u, sh[1] + 15 * u], P_ARMOUR)
+        cv.detail([(sh[0] - 12 * u, sh[1] + 2 * u), (sh[0] + 12 * u, sh[1] - 2 * u)])
+    el_l, fist_l = P(-60, -56), P(-58, -22)
+    _limb(cv, P(-48, -84), el_l, 15 * u, P_METAL)
+    _limb(cv, el_l, fist_l, 16 * u, P_ARMOUR)
+    cv.ellipse([fist_l[0] - 13 * u, fist_l[1] - 12 * u, fist_l[0] + 13 * u, fist_l[1] + 13 * u], P_ARMOUR)
+    for k in range(3):
+        cv.detail([(fist_l[0] - 10 * u + k * 8 * u, fist_l[1] + 2 * u), (fist_l[0] - 10 * u + k * 8 * u, fist_l[1] + 12 * u)])
+    el_r, fist_r = P(66, -104), P(58, -134)
+    _limb(cv, P(50, -92), el_r, 15 * u, P_METAL)
+    _limb(cv, el_r, fist_r, 16 * u, P_ARMOUR)
+    cv.ellipse([fist_r[0] - 13 * u, fist_r[1] - 13 * u, fist_r[0] + 13 * u, fist_r[1] + 12 * u], P_ARMOUR)
+    # manacles, and what is left of the chains
+    for c in (P(-59, -38), P(62, -118)):
+        cv.poly([(c[0] - 10 * u, c[1] - 4 * u), (c[0] + 10 * u, c[1] - 4 * u), (c[0] + 10 * u, c[1] + 4 * u), (c[0] - 10 * u, c[1] + 4 * u)], P_DARK)
+    _chain(cv, P(-66, -36), P(-84, 0), u, sag=4)
+    _chain(cv, P(68, -116), P(88, -70), u, sag=10)
+    _chain(cv, P(88, -70), P(80, -30), u, sag=-4)
+    _chain(cv, P(14, -72), P(24, -8), u, sag=6, link=2.6)
+    _chain(cv, P(-14, -72), P(-40, -8), u, sag=-6, link=2.6)
+    # old seals, burnt to rags
+    for k in range(3):
+        c = P(-34 + k * 9, -40)
+        cv.poly([c, (c[0] + 3 * u, c[1]), (c[0] + 2 * u + rng.uniform(-1, 1) * u, c[1] + 11 * u), (c[0] - 1 * u, c[1] + 9 * u)], P_PARCH)
+

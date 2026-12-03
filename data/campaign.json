@@ -90,6 +90,12 @@
 			"texts": {"sororitas": "Every army your campaign hero leads has +4% healing per battle round and takes 15% less psychic damage."},
 			"effects": {"hero_defense": 3, "hero_hp_pct": 15},
 			"faction_effects": {"sororitas": {"heal_pct": 4, "psy_resist_pct": 15}}
+		},
+		"writ": {
+			"name": "The Forge Writ",
+			"names": {"space_marines": "The Forge-Master's Seal", "orks": "Da Big Tap", "chaos": "The Tithe of Cinders"},
+			"text": "You receive 2 Promethium every day, in this chapter and every later one.",
+			"daily": {"prom": 2}
 		}
 	},
 	"units": {
@@ -97,7 +103,8 @@
 		"choir_wardens": {"name": "Ash Choir Wardens", "sfx": "lasgun", "faction": "neutral", "tier": 1, "attack": 5, "defense": 4, "hp": 12, "damage": [2, 4], "speed": 5, "ranged": true, "growth": 0, "cost": {}, "xp": 12},
 		"choir_cantors": {"name": "Ash Choir Cantors", "sfx": "flamer", "faction": "neutral", "tier": 2, "attack": 10, "defense": 8, "hp": 30, "damage": [5, 9], "speed": 6, "ranged": false, "growth": 0, "cost": {}, "xp": 30},
 		"repentia": {"name": "Sisters Repentia", "sfx": "chainsword", "faction": "neutral", "tier": 2, "attack": 13, "defense": 4, "hp": 26, "damage": [7, 12], "speed": 7, "ranged": false, "growth": 0, "cost": {}, "xp": 30},
-		"penitent_engine": {"name": "Penitent Engines", "sfx": "flamer", "faction": "neutral", "tier": 3, "attack": 17, "defense": 10, "hp": 80, "damage": [15, 23], "speed": 7, "ranged": false, "growth": 0, "cost": {}, "xp": 80}
+		"penitent_engine": {"name": "Penitent Engines", "sfx": "flamer", "faction": "neutral", "tier": 3, "attack": 17, "defense": 10, "hp": 80, "damage": [15, 23], "speed": 7, "ranged": false, "growth": 0, "cost": {}, "xp": 80},
+		"chained_one": {"name": "Chained One", "sfx": "stomp", "faction": "neutral", "tier": 4, "attack": 150, "defense": 3, "hp": 16000, "damage": [34, 46], "speed": 5, "ranged": false, "growth": 0, "cost": {}, "xp": 6000}
 	},
 	"objects": {
 		"pilgrims_gate": {"kind": "site", "name": "Pilgrim's Gate", "title": "The Pilgrim's Gate", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
@@ -114,7 +121,13 @@
 		"penitent_gate": {"kind": "lair", "name": "Penitent Gate", "text": "A great gate of the Sanctorum. The Penitent hold it and open it to nobody. Defeat them to enter the courtyard of the Sanctorum. Beaten by a Sororitas hero, a quarter of them follow her.", "join": {"faction": "sororitas", "pct": 25}},
 		"penitent_postern": {"kind": "lair", "name": "Penitent Postern", "text": "A postern in the Sanctorum's wall, held by the Penitent. Defeat them to pass to the other half of the valley. Beaten by a Sororitas hero, a quarter of them follow her.", "join": {"faction": "sororitas", "pct": 25}, "story_as": "penitent_gate"},
 		"field_of_staves": {"kind": "site", "name": "Field of Staves", "title": "The Field of Staves", "income": {"req": 300}, "text": "Pilgrims' offerings. Capture for +300 Requisition per day."},
-		"last_well": {"kind": "site", "name": "Last Well", "title": "The Last Well", "income": {"req": 300}, "text": "Pilgrims' offerings. Capture for +300 Requisition per day."}
+		"last_well": {"kind": "site", "name": "Last Well", "title": "The Last Well", "income": {"req": 300}, "text": "Pilgrims' offerings. Capture for +300 Requisition per day."},
+		"great_forge": {"kind": "site", "name": "Great Forge", "title": "The Great Forge", "income": {"prom": 3}, "text": "The heart of the forge-hive. Capture for +3 Promethium per day. The Chained One attacks whoever takes it."},
+		"forge_door": {"kind": "lair", "name": "Forge Door", "text": "A door of the Great Forge, kept by the Turned who pray to what is chained inside. Defeat them to enter the hall. Beaten by a Chaos Lord, a quarter of them follow him.", "join": {"faction": "chaos", "pct": 25}},
+		"works_gate": {"kind": "lair", "name": "Works Gate", "text": "The gate between a compound and the floor of the manufactorum, on the road to the Great Forge. Deserters of the garrison hold it. Defeat them to open it. Beaten by a Chaos Lord, a quarter of them follow him.", "join": {"faction": "chaos", "pct": 25}, "story_as": "turned_den"},
+		"scrap_gate": {"kind": "lair", "name": "Scrap Gate", "text": "The side gate of a compound, walled up with wrecks by Feral Orks. Defeat them to open it. Beaten by a Warboss, a quarter of them join him.", "join": {"faction": "orks", "pct": 25}, "story_as": "feral_camp"},
+		"muster_square": {"kind": "site", "name": "Muster Square", "title": "The Muster Square", "income": {"req": 300}, "text": "Salvage. Capture for +300 Requisition per day."},
+		"iron_graves": {"kind": "site", "name": "Iron Graves", "title": "The Iron Graves", "income": {"req": 300}, "text": "Salvage. Capture for +300 Requisition per day."}
 	},
 	"chapters": [
 		{
@@ -170,6 +183,30 @@
 				"legend": "hand"
 			},
 			"events": [{"id": "enemy_inside", "on": "enemy_holds"}]
+		},
+		{
+			"id": "cinder_forges",
+			"title": "The Cinder Forges",
+			"map": "cindrael_4_cinder_forges",
+			"level_cap": 15,
+			"escort": {"value": 4600, "shares": [0.45, 0.3, 0.25]},
+			"objective": {
+				"type": "hold",
+				"sites": ["great_forge"],
+				"turns": 1,
+				"title": "Light the Great Forge",
+				"text": "Take the Great Forge and still own it when your next turn begins. The Chained One attacks at that moment: keep a hero on the Forge with an army that can beat it.",
+				"legend": "writ"
+			},
+			"rules": {
+				"warden": {
+					"name": "The Chained One",
+					"site": "great_forge",
+					"guards": [["chained_one", 1]],
+					"text": "It is chained in the Great Forge and wakes when the Forge is taken. When the turn of the Forge's owner begins, it attacks the hero who stands there. If the hero is beaten, or no hero stands there, the Forge is nobody's again and the Chained One waits for the next comer, as strong as before. Once it is destroyed it does not come back. It is a fight for an army: a hero who meets it with few troops will fall."
+				}
+			},
+			"events": [{"id": "it_wakes", "on": "enemy_holds"}]
 		}
 	]
 }

@@ -9,8 +9,9 @@ class_name Campaign
 ## is not part of a campaign has no "campaign" key and none of this does anything.
 ##
 ## A chapter can have one standing rule that darkens some of its days ("gloom": the
-## Vigil of chapter 2, the storm of chapter 6) and timed story events; see gloom() and
-## _run_events().
+## Vigil of chapter 2, the storm of chapter 6), a warden bound to a site that attacks
+## whoever takes it (the Chained One of chapter 4) and timed story events; see gloom(),
+## warden() and _run_events().
 ##
 ## Players are counted in two ways. A "campaign player" (cp) is 0 or 1 for the whole
 ## campaign. A "seat" is the player index inside the current chapter's GameState. The
@@ -30,6 +31,11 @@ static var texts: Dictionary = {}
 ## The campaign's own save, written by the UI whenever a turn begins. Tests point it elsewhere.
 static var save_path := "user://campaign_save.tres"
 static var _loaded := false
+## Forecasts of the warden's fight, see warden_forecast().
+static var _forecasts: Dictionary = {}
+## Settles the warden's fight when it is set: a Callable(battle) that returns a battle
+## result. Left empty, the quick-battle rules settle it. Tests decide a fight with it.
+static var warden_resolver: Callable = Callable()
 
 
 static func ensure_loaded() -> void:
@@ -137,6 +143,9 @@ static func _start_chapter(c: Dictionary, seed: int = 0) -> GameState:
 	c["objective"] = {"done": false, "by": -1, "hold": [0, 0]}
 	c["cards"] = [[], []]
 	c["seen"] = {}
+	c.erase("warden")
+	if not warden(c).is_empty():
+		c["warden"] = {"alive": true, "fights": 0, "fell": -1}
 	gs.data["campaign"] = c
 	gs.data["level_cap"] = int(ch.get("level_cap", 0))
 	for cp in 2:
@@ -265,13 +274,13 @@ static func turn_beginning(gs: GameState) -> void:
 	var seat := gs.current_index()
 	_note_spawn(gs, false)
 	_refresh_effects(gs)
+	_warden_strikes(gs, seat)
 	_check_hold(gs, seat)
-	_daily_gifts(gs, seat)
 	_run_events(gs, seat)
 
 
 ## A hero has just captured a site. Returns events for the UI.
-static func site_captured(gs: GameState, _hero: Dictionary, obj: Dictionary) -> Array:
+static func site_captured(gs: GameState, hero: Dictionary, obj: Dictionary) -> Array:
 	if not gs.data.has("campaign"):
 		return []
 	var c: Dictionary = gs.data["campaign"]
@@ -295,6 +304,12 @@ static func site_captured(gs: GameState, _hero: Dictionary, obj: Dictionary) -> 
 	if first != null and not c["seen"].has(first_key):
 		c["seen"][first_key] = true
 		events.append(_story_event(c, cp, title, first))
+	# Taking the warden's site wakes it: say what follows, every time.
+	if warden_alive(c) and String(warden(c)["site"]) == String(obj["type"]):
+		var w := warden(c)
+		events.append({"type": "message", "title": String(w["name"]),
+			"text": "%s wakes. When your next turn begins it attacks %s at the %s. As the army stands, your officers call that fight: [b]%s[/b].\n\nIf no hero of yours stands at the %s then, it is nobody's again." % [
+				w["name"], hero["name"], def["name"], warden_forecast(gs, hero)["word"], def["name"]]})
 	return events
 
 
@@ -323,7 +338,7 @@ static func battle_finished(gs: GameState, battle: Dictionary, result: Dictionar
 			place["owner"] = -1
 			_refresh_effects(gs)  # a chapter's rule may spare whoever holds the objective's sites
 			var place_def := GameData.object_def(place["type"])
-			var beaten := "%s was beaten on the %s" % [battle["defender"]["hero"]["name"], place_def["name"]]
+			var beaten := "%s was beaten at the %s" % [battle["defender"]["hero"]["name"], place_def["name"]]
 			events.append({"type": "message", "title": String(place_def.get("title", place_def["name"])),
 				"text": "%s, and the banner of %s has come down. The place is nobody's until a hero walks in." % [beaten, gs.player(loser)["name"]]})
 			gs._news(loser, "%s. Your banner there has come down, and the place is nobody's until a hero walks in." % beaten)
@@ -355,8 +370,7 @@ static func battle_finished(gs: GameState, battle: Dictionary, result: Dictionar
 		for st in battle["defender"]["stacks"]:
 			var n := int(st["count"]) * int(def["join"]["pct"]) / 100
 			if n > 0 and gs.add_stack(hero["army"], st["unit"], n):
-				var unit_name := String(GameData.unit(st["unit"])["name"])
-				joined.append("%d %s" % [n, unit_name.trim_suffix("s") if n == 1 else unit_name])
+				joined.append(_count_name(n, String(st["unit"])))
 		if not joined.is_empty():
 			var lines: Array = texts.get("joins", {}).get(story_type, {}).get(faction, [])
 			var footer := "Joined %s: %s." % [hero["name"], ", ".join(joined)]
@@ -509,7 +523,9 @@ static func objective_status(gs: GameState, seat: int) -> Dictionary:
 		if int(ob.get("turns", 1)) > 1:
 			progress += " Turns held: %d of %d." % [st["hold"][seat], ob["turns"]]
 		var theirs := hold_turns_left(gs, 1 - seat)
-		if theirs > 0:
+		if theirs > 0 and warden_alive(c):
+			progress += " %s holds it." % gs.player(1 - seat)["name"]  # warden_notice() says what follows
+		elif theirs > 0:
 			progress += " %s holds %s and completes the objective %s." % [gs.player(1 - seat)["name"], "it" if held[1] == 1 else "them all", _in_turns(theirs)]
 	return {"title": ob["title"], "text": ob["text"], "progress": progress, "done": st["done"], "by": int(st["by"]), "places": places}
 
@@ -636,7 +652,8 @@ static func effects_text(effects: Dictionary) -> String:
 ## each player as a card when their turn begins:
 ## {"id", "on": "gloom" (the first darkened day), "day" (from day "day" on) or
 ## "enemy_holds" (the other player owns every site of a "hold" objective that is still open;
-## the card then also says how many turns are left to take one back)}.
+## the card then also says how many turns are left to take one back, or that the chapter's
+## warden is about to attack them)}.
 ## Their texts are chapter_texts()["events"][id] = {"title", "texts": {faction: text}}.
 static func _run_events(gs: GameState, seat: int) -> void:
 	var c: Dictionary = gs.data["campaign"]
@@ -654,7 +671,10 @@ static func _run_events(gs: GameState, seat: int) -> void:
 			"enemy_holds":
 				var left := hold_turns_left(gs, 1 - seat)
 				due = left > 0
-				footer = "%s completes the story objective %s, unless you take it back." % [gs.player(1 - seat)["name"], _in_turns(left)]
+				if warden_alive(c):
+					footer = "%s attacks %s when their next turn begins. If they beat it, they complete the story objective, unless you take the place from them first." % [warden(c)["name"], gs.player(1 - seat)["name"]]
+				else:
+					footer = "%s completes the story objective %s, unless you take it back." % [gs.player(1 - seat)["name"], _in_turns(left)]
 		if not due:
 			continue
 		c["seen"][key] = true
@@ -684,13 +704,20 @@ static func _in_turns(n: int) -> String:
 	return "when their next turn begins" if n <= 1 else "in %d turns" % n
 
 
-static func _daily_gifts(gs: GameState, seat: int) -> void:
+## What the Legends of the campaign player in `seat` pay every day ("daily" in a Legend's
+## definition: the Forge Writ), as {"req", "prom", "relics"}; all 0 in a game that is no
+## campaign. GameState.daily_income() starts from it, so it is paid with the day's income,
+## from the morning the Legend is won, and the top bar counts it.
+static func daily_gifts(gs: GameState, seat: int) -> Dictionary:
+	var out := {"req": 0, "prom": 0, "relics": 0}
+	if not gs.data.has("campaign"):
+		return out
 	var c: Dictionary = gs.data["campaign"]
-	var p: Dictionary = c["players"][cp_of(c, seat)]
-	for legend_id in p["legends"]:
+	for legend_id in c["players"][cp_of(c, seat)]["legends"]:
 		var daily: Dictionary = data["legends"][legend_id].get("daily", {})
 		for k in daily:
-			gs.player(seat)["res"][k] = int(gs.player(seat)["res"].get(k, 0)) + int(daily[k])
+			out[k] = int(out.get(k, 0)) + int(daily[k])
+	return out
 
 
 ## Legends held by the campaign player in this seat, as [{"id", "name", "text"}].
@@ -703,9 +730,189 @@ static func legends_of(gs: GameState, seat: int) -> Array:
 	return out
 
 
+# --- The warden ---------------------------------------------------------------------
+
+## The chapter's warden, or {} if it has none: a guardian bound to one site, which wakes
+## when the site is taken and attacks its owner when their turn begins (the Chained One of
+## chapter 4): {"name", "site": object type, "guards": [[unit, count], ...], "text"}.
+## The fight is settled by the quick-battle rules at that moment, with the warden as the
+## attacker and the hero who stands on the site as the defender. A hero who wins has
+## destroyed the warden for good. A beaten hero, or a site with no hero on it, loses the
+## site, and the warden waits for the next comer as strong as before.
+## Its state is c["warden"] = {"alive", "fights": how often it has fought, "fell": the
+## campaign player whose campaign hero fell in its last fight, or -1}. Texts can ask about
+## it with the conditions "warden" (true while it is not destroyed) and "fell" (true if
+## the reader's own campaign hero fell in that last fight).
+static func warden(c: Dictionary) -> Dictionary:
+	return chapter_def(c).get("rules", {}).get("warden", {})
+
+
+## True while the chapter has a warden that nobody has destroyed.
+static func warden_alive(c: Dictionary) -> bool:
+	return not warden(c).is_empty() and bool(c.get("warden", {}).get("alive", false))
+
+
+static func _warden_site(gs: GameState) -> Variant:
+	var type := String(warden(gs.data["campaign"]).get("site", ""))
+	for o in gs.data["objects"]:
+		if o["type"] == type:
+			return o
+	return null
+
+
+## The battle the warden fights against `hero` (docs/battle-interface.md): the warden
+## attacks without a hero of its own, `hero` defends with the army it leads.
+static func warden_battle(gs: GameState, hero: Dictionary, preview := false) -> Dictionary:
+	var w := warden(gs.data["campaign"])
+	if not preview:
+		gs.data["battles"] += 1
+	var stacks: Array = []
+	for g in w["guards"]:
+		stacks.append({"unit": String(g[0]), "count": int(g[1])})
+	return {
+		"context": "field",
+		"seed": hash([gs.data["seed"], int(gs.data["battles"]) + (1 if preview else 0)]),
+		"title": "%s against %s" % [w["name"], hero["name"]],
+		"target_pos": hero["pos"],
+		"attacker_hero_id": -1,
+		"defender_hero_id": hero["id"],
+		"attacker": {"player": -1, "name": String(w["name"]), "hero": null, "stacks": stacks, "defense_bonus": 0},
+		"defender": {"player": hero["owner"], "hero": hero.duplicate(true), "stacks": hero["army"].duplicate(true), "defense_bonus": 0},
+	}
+
+
+## How `hero` would fare if the warden attacked now, from a few quick battles that change
+## nothing: {"odds": share of them in which the warden is destroyed and the hero lives,
+## "word": the same as a threat word, "losses": average share of the hero's troops lost}.
+## Kept until the army or the hero's numbers change, because the side panel asks often.
+static func warden_forecast(gs: GameState, hero: Dictionary, sims := 9) -> Dictionary:
+	var battle := warden_battle(gs, hero, true)
+	var key := hash([battle["attacker"]["stacks"], battle["defender"]["stacks"], HeroStats.compute(hero), sims])
+	if _forecasts.has(key):
+		return _forecasts[key]
+	var resolver := AutoResolver.new()
+	var safe := 0
+	var lost := 0.0
+	var start := 0
+	for st in battle["defender"]["stacks"]:
+		start += int(st["count"])
+	for i in sims:
+		var b := battle.duplicate(true)
+		b["seed"] = hash([key, i])
+		var r := resolver.resolve_now(b)
+		if r["winner"] == "defender" and r["defender"]["hero_alive"]:
+			safe += 1
+		var left := 0
+		for st in r["defender"]["stacks"]:
+			left += int(st["count"])
+		lost += 1.0 - float(left) / float(start) if start > 0 else 0.0
+	var odds := float(safe) / float(maxi(sims, 1))
+	if _forecasts.size() > 256:
+		_forecasts.clear()
+	_forecasts[key] = {"odds": odds, "word": GameState.threat_word(odds), "losses": lost / float(maxi(sims, 1))}
+	return _forecasts[key]
+
+
+## Called when a turn begins, before the story objective is counted.
+static func _warden_strikes(gs: GameState, seat: int) -> void:
+	var c: Dictionary = gs.data["campaign"]
+	if not warden_alive(c):
+		return
+	var site = _warden_site(gs)
+	if site == null or int(site["owner"]) != seat:
+		return
+	var w := warden(c)
+	var place := String(GameData.object_def(site["type"])["name"])
+	var hero = gs.hero_at(site["pos"])
+	if hero == null or int(hero["owner"]) != seat:
+		site["owner"] = -1
+		_refresh_effects(gs)
+		gs._news(seat, "No hero stood at the %s when %s came. Your banner there is down, and the place is nobody's again." % [place, _within(String(w["name"]))])
+		gs._news(1 - seat, "%s has taken the %s back from %s. It is nobody's again." % [w["name"], place, gs.player(seat)["name"]])
+		return
+	var battle := warden_battle(gs, hero)
+	var result: Dictionary = warden_resolver.call(battle) if warden_resolver.is_valid() else AutoResolver.new().resolve_now(battle)
+	c["warden"]["fights"] = int(c["warden"].get("fights", 0)) + 1
+	var cp := cp_of(c, seat)
+	var who := String(hero["name"])
+	hero["army"] = gs._survivors(result["defender"]["stacks"])
+	var fell: bool = not result["defender"]["hero_alive"]
+	# The story is told about the campaign hero: only that hero's fall is counted and told.
+	var leads: bool = int(hero["id"]) == int(c["hero_ids"][seat])
+	c["warden"]["fell"] = cp if fell and leads else -1
+	if fell:
+		if leads:
+			c["players"][cp]["deaths"] += 1
+		gs._kill_hero(hero)
+	# The fight itself comes first on the player's screen, then what their side makes of it.
+	# Their news holds only what the fight and the cards after it do not show.
+	_queue(c, seat, {"title": String(w["name"]), "by": "", "footer": "", "battle": battle, "result": result,
+		"text": "%s has come for the %s. It attacks %s." % [w["name"], place, who]})
+	if result["winner"] == "defender":
+		c["warden"]["alive"] = false
+		if fell:
+			gs._news(seat, "%s fell in the fight with %s, and without a commander the survivors scatter. %s can be revived for free in a stronghold." % [who, _within(String(w["name"])), who])
+		else:
+			for e in gs.grant_xp(hero, int(result["defender"]["kills_xp"])):
+				if e["type"] == "message":
+					gs._news(seat, e["text"])
+			_note_spawn(gs, false)  # that experience may have made a Spawn of a Chaos Lord
+		gs._news(1 - seat, "%s attacked %s of %s at the %s and was destroyed." % [w["name"], who, gs.player(seat)["name"], place])
+	else:
+		site["owner"] = -1
+		var footer := "%s has fallen and can be revived for free in a stronghold. The %s is nobody's again, and %s waits there as before." % [who, place, _within(String(w["name"]))]
+		var value = chapter_texts(c).get("warden_won", {}).get(c["players"][cp]["faction"])
+		if value != null and leads:
+			_queue(c, seat, _story_card(c, cp, String(w["name"]), value, footer))
+		else:
+			gs._news(seat, footer)
+		gs._news(1 - seat, "%s has beaten %s of %s at the %s. The place is nobody's again." % [w["name"], who, gs.player(seat)["name"], place])
+	_refresh_effects(gs)
+
+
+## One line for the HUD about the chapter's warden, or {} if there is none or it is
+## destroyed: {"text", "bad": true when it warns this seat: its hero is likely to lose the
+## fight, no hero of its own stands on the site, or the other player holds it}. `hero_id`
+## is the hero the player has selected: while nobody holds the site, its chances are rated.
+static func warden_notice(gs: GameState, seat: int, hero_id := -1) -> Dictionary:
+	var c: Dictionary = gs.data["campaign"]
+	var site = _warden_site(gs) if warden_alive(c) else null
+	if site == null:
+		return {}
+	var w := warden(c)
+	var place := String(GameData.object_def(site["type"])["name"])
+	var owner := int(site["owner"])
+	if owner == seat:
+		var holder = gs.hero_at(site["pos"])
+		if holder == null or int(holder["owner"]) != seat:
+			return {"text": "No hero stands at the %s: %s takes it back when your next turn begins." % [place, _within(String(w["name"]))], "bad": true}
+		var fc := warden_forecast(gs, holder)
+		return {"text": "%s attacks %s when your next turn begins. Your officers call the fight: %s." % [w["name"], holder["name"], fc["word"]], "bad": float(fc["odds"]) < 0.4}
+	if owner >= 0:
+		var prize := "they complete the story objective" if hold_turns_left(gs, owner) == 1 else "the place stays theirs"
+		return {"text": "%s attacks %s at the %s when their next turn begins. If they beat it, %s." % [w["name"], gs.player(owner)["name"], place, prize], "bad": true}
+	var hero = gs.hero_by_id(hero_id) if hero_id >= 0 else null
+	if hero == null or not hero["alive"] or int(hero["owner"]) != seat:
+		return {"text": "%s waits in the %s." % [w["name"], place], "bad": false}
+	return {"text": "%s waits in the %s. For %s, your officers call the fight: %s." % [w["name"], place, hero["name"], warden_forecast(gs, hero)["word"]], "bad": false}
+
+
+## A name as it reads inside a sentence: "The Chained One" becomes "the Chained One".
+static func _within(text: String) -> String:
+	return "the " + text.substr(4) if text.begins_with("The ") else text
+
+
+## "7 Sisters Repentia", "1 Penitent Engine".
+static func _count_name(n: int, unit_id: String) -> String:
+	var unit_name := String(GameData.unit(unit_id)["name"])
+	return "%d %s" % [n, unit_name.trim_suffix("s") if n == 1 else unit_name]
+
+
 # --- Story cards --------------------------------------------------------------------
 
 ## Returns and clears the cards waiting for `seat`: [{"title", "by", "text", "footer"}].
+## A card with "battle" and "result" is a fight that was settled when the turn began (the
+## chapter's warden): the UI plays it instead of showing a text.
 static func take_cards(gs: GameState, seat: int) -> Array:
 	var c: Dictionary = gs.data["campaign"]
 	var out: Array = c["cards"][seat].duplicate()
@@ -721,6 +928,7 @@ static func chapter_card(gs: GameState) -> Dictionary:
 	var ch := chapter_def(c)
 	var sc := chapter_texts(c)
 	var ob: Dictionary = ch.get("objective", {})
+	var rule := gloom(c) if not gloom(c).is_empty() else warden(c)
 	return {
 		"heading": chapter_heading(c),
 		"epigraph": sc.get("epigraph", ""),
@@ -729,8 +937,8 @@ static func chapter_card(gs: GameState) -> Dictionary:
 		"objective_title": ob.get("title", ""),
 		"objective_text": ob.get("text", ""),
 		"legend": legend_name(ob["legend"], "") if ob.has("legend") else "",
-		"rule_name": String(gloom(c).get("name", "")),
-		"rule_text": String(gloom(c).get("text", "")),
+		"rule_name": String(rule.get("name", "")),
+		"rule_text": String(rule.get("text", "")),
 		"level_cap": int(ch.get("level_cap", 0)),
 		"first": String(gs.player(0)["name"]),
 	}
@@ -854,6 +1062,10 @@ static func conditions_hold(c: Dictionary, cp: int, cond: Dictionary) -> bool:
 				ok = _is_spawn(me) == bool(want)
 			"enemy_spawn":
 				ok = _is_spawn(foe) == bool(want)
+			"warden":
+				ok = warden_alive(c) == bool(want)
+			"fell":
+				ok = (int(c.get("warden", {}).get("fell", -1)) == cp) == bool(want)
 			_:
 				push_error("Campaign: unknown text condition '%s'" % key)
 				ok = false

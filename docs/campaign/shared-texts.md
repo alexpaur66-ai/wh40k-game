@@ -6,7 +6,7 @@
 
 Shown to the player whose hero the survivors join. The game picks the next unused line each time.
 
-### Feral Ork Camp joining the Orks
+### Feral Ork Camp or Scrap Gate joining the Orks
 
 *As told by Nizzit, da Boss's banner-waver*
 
@@ -14,7 +14,7 @@ Shown to the player whose hero the survivors join. The game picks the next unuse
 2. Dis lot 'ad a boss of dere own. Now dey've got ours.
 3. More wild boyz. Dey fight wiv bones an' rocks, an' dey fink a shoota is a kind of club. Da Boss sez dat's fine. A club's a club.
 
-### Den of the Turned joining the Chaos Space Marines
+### Den of the Turned or Works Gate joining the Chaos Space Marines
 
 *From the grimoire of Ahzrael*
 
@@ -43,6 +43,15 @@ Shown to the player whose hero the survivors join. The game picks the next unuse
 1. The Penitent who lived laid their eviscerators at the Canoness's feet and asked only where the enemy stands thickest. She did not absolve them; that is not yet hers to give. She gave them a place in the line, in front of it.
 2. More of the mission have come out to the Order, their Engines walking behind them like mourners. They do not ask for their names. They ask to be spent well, and the Canoness has promised it.
 3. These asked the Canoness whether the Order had sent her to end them. She answered that it had sent her to judge, and that she has not finished. They follow her now, at the distance their oath requires.
+
+### Forge Door joining the Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+1. The keepers of the door who lived asked one thing only: whether the order still stands. I told them that it stands, and that it has changed hands. It is a long time since I was given anything so useful as men who wait to be told.
+2. *Only if the Chaos Lord has not become a Chaos Spawn:* More of the door-keepers. They take post wherever my lord halts, facing outward, and they have to be told that they may sit. I notice that he always remembers to tell them.
+
+   *Only if the Chaos Lord has become a Chaos Spawn:* More of the door-keepers. They have taken post in a ring about the thing on the chain, facing outward. It has never suffered a guard before. It suffers this one.
 
 ## When the Chaos Lord becomes a Chaos Spawn
 

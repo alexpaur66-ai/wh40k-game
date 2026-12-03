@@ -1,5 +1,5 @@
 {
-	"_comment": "Story texts of the campaign. A text is a string, or a list of paragraphs; a paragraph is a string or {\"if\": {...}, \"text\": \"...\"} shown only when every condition holds. Conditions: enemy / sub / enemy_sub (an id or a list of ids), absent / present (a faction id), holds / enemy_holds (a Legend id), won_last (true or false), min_level, min_deaths, spawn / enemy_spawn (true once this player's, or the other player's, Chaos Lord has become a Chaos Spawn; every Chaos text in which the Lord acts or speaks has a twin for it). 'spawndom' is told to the Chaos player once, at the moment it happens. Placeholders: {hero} {companion} {sub} {enemy_sub} {foe} {Foe} {foe_leader} {Foe_leader} {enemy_hero} {god}. Everything here is our own story; docs/campaign/ has the briefs that say which parts rest on published lore. Render the readable version with tools/campaign/render_script.py.",
+	"_comment": "Story texts of the campaign. A text is a string, or a list of paragraphs; a paragraph is a string or {\"if\": {...}, \"text\": \"...\"} shown only when every condition holds. Conditions: enemy / sub / enemy_sub (an id or a list of ids), absent / present (a faction id), holds / enemy_holds (a Legend id), won_last (true or false), min_level, min_deaths, spawn / enemy_spawn (true once this player's, or the other player's, Chaos Lord has become a Chaos Spawn; every Chaos text in which the Lord acts or speaks has a twin for it), warden (true while the chapter's warden is not destroyed), fell (true if this player's campaign hero fell in the warden's last fight). 'spawndom' is told to the Chaos player once, at the moment it happens. Placeholders: {hero} {companion} {sub} {enemy_sub} {foe} {Foe} {foe_leader} {Foe_leader} {enemy_hero} {god}. Everything here is our own story; docs/campaign/ has the briefs that say which parts rest on published lore. Render the readable version with tools/campaign/render_script.py.",
 	"spawndom": {
 		"title": "Paid in full",
 		"text": "I have seen the gods pay a champion in full before, and I know the signs: the gifts come faster than the flesh can hold them. Today the last of them came. What stands where my lord {hero} stood has his strength several times over, and nothing else of him that I can find. I put the chain on it with my own hands, where the warband could see whose hands they were. He never trusted me, and he was right, and it did not help him."
@@ -35,6 +35,15 @@
 				"The Penitent who lived laid their eviscerators at the Canoness's feet and asked only where the enemy stands thickest. She did not absolve them; that is not yet hers to give. She gave them a place in the line, in front of it.",
 				"More of the mission have come out to the Order, their Engines walking behind them like mourners. They do not ask for their names. They ask to be spent well, and the Canoness has promised it.",
 				"These asked the Canoness whether the Order had sent her to end them. She answered that it had sent her to judge, and that she has not finished. They follow her now, at the distance their oath requires."
+			]
+		},
+		"forge_door": {
+			"chaos": [
+				"The keepers of the door who lived asked one thing only: whether the order still stands. I told them that it stands, and that it has changed hands. It is a long time since I was given anything so useful as men who wait to be told.",
+				[
+					{"if": {"spawn": false}, "text": "More of the door-keepers. They take post wherever my lord halts, facing outward, and they have to be told that they may sit. I notice that he always remembers to tell them."},
+					{"if": {"spawn": true}, "text": "More of the door-keepers. They have taken post in a ring about the thing on the chain, facing outward. It has never suffered a guard before. It suffers this one."}
+				]
 			]
 		}
 	},
@@ -328,6 +337,180 @@
 							"{Foe} are inside the Sanctorum. Its doors will cost them three days, as they would have cost me three nights. After that my key is in other hands, or under other boots.",
 							{"if": {"spawn": false}, "text": "My lord took the news more quietly than I liked. He asked by which gate they had gone in, and nodded at the answer, as though he had always thought that one the weakest."},
 							{"if": {"spawn": true}, "text": "The thing on the chain knew before the scouts did. I found it at the end of its iron, facing the shrine, and the iron was humming."}
+						]
+					}
+				}
+			}
+		},
+		"cinder_forges": {
+			"epigraph": "Hold until relieved.",
+			"epigraph_source": "Cut with a blade into the west door of the Great Forge, Cindrael",
+			"situation": "From the valley of the Sanctorum the ore road runs south, past the burning fields, to the forge-hive of Cindrael, which is dead. Its manufactorum still stands, compound by compound and gate by gate, held by deserters of the old garrison and by feral Orks, and its wells still pump. In the Great Forge at the middle of it something is kept in chains. The deserters pray to it.",
+			"opening": {
+				"sororitas": [
+					{"if": {"won_last": true}, "text": "The valley of the Sanctorum is the Order's, and the fortress of {foe} there is taken. The Canoness gave the mission's dead one day of offices, and then she turned the column south, down the ore road. She did not look back at the wall. This record believes that she did not trust herself to."},
+					{"if": {"won_last": false}, "text": "The Order's fortress before the Sanctorum fell to {foe}, and the Sisters left the valley by the ore road, southward. The Canoness walked the first day on foot, among the wounded. She has said nothing of the defeat. She has asked twice how much promethium the Order has left."},
+					"The ore road ends at the forge-hive of Cindrael, and the hive is dead: its spires stand without one light, and the wind in them can be heard from the road. Beneath them the manufactorum is whole, and its wells still pump, though nobody is left to tend them. The Order's flamers are all but dry. Whatever else this place is, the Canoness has said, it is where the fire comes from.",
+					"The works are held by what is left of the world's garrison, and by the greenskin vermin that have bred in the wreck-yards. Prisoners of the garrison say that their regiment keeps the doors of the Great Forge for something chained inside it, which speaks. They call it the last of the iron saints.",
+					"The Dogmata asked one of them whether it speaks of the Emperor. He said that it gives one order, the same every day, and that one order is more than the Emperor has sent this world since the sky broke. The Canoness has lately seen what her own Order seals in iron, and why. She has said that she will look at this one before anybody calls it saint or daemon.",
+					{"if": {"holds": "hand"}, "text": "The Penitent of the mission walk ahead of the column, as their oath requires, and their eldest asked leave to open the first gate of the works. The Canoness refused her. She said that she had not carried their oath out of the Sanctorum to spend it on a wall, and that there is something in this place she wishes them to see."},
+					{"if": {"enemy_holds": "hand"}, "text": "The Hand of the saint is in this field, in the keeping of {foe}. Each evening the Canoness asks the scouts one thing before any other: where it is. She has not said what she means to do on the evening when the answer is near enough."},
+					{"if": {"enemy": "space_marines"}, "text": "The Astartes are in the works as well. Their dead held this hive three centuries ago, and their Captain goes through it like a man through his father's house, reading every wall. The Canoness has forbidden the Sisters to fire on them first. She has not forbidden them to be first at the Forge."},
+					{"if": {"enemy": "space_marines", "holds": "hand"}, "text": "Their Captain came himself for the casket that his dead left beside the Hand: on foot, to the Order's picket line, without his helm. The Canoness heard him to the end. She answered that she would hear him again at the Great Forge, when she has seen what his Chapter left in it."},
+					{"if": {"enemy": "orks"}, "text": "The greenskins are here for the iron. Their engine-makers go from wreck to wreck like Sisters at the stations of a shrine, and what they touch moves again. The Canoness has said that she would sooner see the Great Forge cold for ever than hot for them."},
+					{"if": {"enemy": "chaos"}, "text": "The heretics were in the works before us, by ways that are on no chart the Order holds. The deserters kneel when the heretics' banner passes, and then they do not open their gates to it. The Canoness finds the second thing worth more thought than the first."}
+				],
+				"space_marines": [
+					{"if": {"won_last": true}, "text": "Record of the Librarius, {sub}. The valley of the Sanctorum is secured. The company has marched south by the ore road to the forge-hive, where the first of its orders is to be carried out. No brother of this Chapter has seen that hive since 712.M41."},
+					{"if": {"won_last": false}, "text": "Record of the Librarius, {sub}. The valley of the Sanctorum is lost to {foe}. The company withdrew south by the ore road, and the Captain has had the movement entered as an advance, since it brings the company to the place where the first of its orders is to be carried out. Annotation, Ezekar: he is correct. It is also the first jest I have known him to make."},
+					"The forge-hive is dead: there is no power in the spires and no movement on any level above the works. The manufactorum beneath is intact, compound by compound, and its promethium wells are pumping with nobody at the valves. Deserters of the garrison regiment and feral Orks hold the works between them. The sanctum of the Ancient lies somewhere beneath all of it.",
+					"Prisoners say that the deserters keep the doors of the Great Forge for a thing they dug out of the sealed hall after the Rift opened. They call it the last of the iron saints. It gives them one order, each day the same: hold until relieved. Annotation, Ezekar: that is not a prayer. It is an order as this Chapter gives it to a brother who is posted alone, word for word, and something in that hall learned it from us.",
+					{"if": {"holds": "hand"}, "text": "Annotation, Ezekar: the parchment in the casket reads: For the Captain who comes. We hold. The thing in the Great Forge says: hold until relieved. I do not offer this to the Captain as chance, and he has not asked me to."},
+					{"if": {"holds": "hymn"}, "text": "Annotation, Ezekar: I have gone back to the Choir's verse. The ninety-fourth name is Brother Dacien, of the tenth squad, which was Sergeant Hael's: who burned at the Great Forge, and was laid in iron. I had taken \"laid in iron\" for a pilgrim's way of saying buried."},
+					{"if": {"enemy": "sororitas"}, "text": "The {enemy_sub} are in the works. Their flamers want promethium and the wells have it; on that reckoning they will take the wells and leave the hall alone. Annotation, Ezekar: I would not rely on it. Their Canoness has made a habit of going to look at whatever this world prays to."},
+					{"if": {"enemy": "sororitas", "enemy_holds": "hand"}, "text": "The Sororitas hold the casket that Sergeant Hael left for this company. The Captain went to their picket line for it himself, on foot and without his helm. Their Canoness said that she would hear him again at the Great Forge. Annotation, Ezekar: he came back without the casket and without anger, and I do not know which surprised the sergeants more."},
+					{"if": {"enemy": "orks"}, "text": "The Orks' Meks are raising the wrecks of the old Waaagh! in the west yards. Some they cannot raise: those have one hole each, of lascannon bore, through the driver's station. The count stands at two hundred and eleven. One gunner did that. The Captain has had the count entered against the name of Brother Ancient Thaddeon, provisionally."},
+					{"if": {"enemy": "chaos"}, "text": "The traitors entered the works two days ahead of the company. Scouts have found the way they used: a slag conduit that is on no chart of the hive, shored with hull plate of this Chapter's pattern. Annotation, Ezekar: the lost company cut it during the siege, to bring out its wounded. The Captain asked who could have told the traitors of it. I said that the dead tell nobody, and he has not asked me a second question."}
+				],
+				"orks": [
+					{"if": {"won_last": true}, "text": "We did {foe}'s fort up by da prayin' place, an' dere wasn't much in it. Da Boss didn't stop to look. 'E'd seen smoke down souf, great big black lots of it. 'E sez where dere's smoke dere's a fight, an' where dere ain't a fight 'e'll bring one."},
+					{"if": {"won_last": false}, "text": "{Foe} did our fort up by da prayin' place. Da Boss didn't say nuffink for a whole day, which was da worst day I ever 'ad. Den da Meks told 'im about da scrap down souf, a whole dead 'umie city of it, an' 'e got up. I fink da Meks saved a lot of lives dat day. Mostly mine."},
+					"Dis is da best place I ever seen. It's all sheds an' chimneys an' pipes, an' in between dere's scrap, 'eaps of it, right up to da sky. I never seen a Mek run before. Dere's big tanks of burny juice as well, an' dey're still fillin' up all by demselves.",
+					"Dere's wild boyz livin' in da wrecks an' soldier 'umies in da sheds, an' all of 'em stay away from da big shed in da middle. Dere's a tin 'umie in dere as big as a Dread, wiv a fire in its belly, all chained up. It don't never sleep, an' it shouts da same fing all day. Da Boss sez it's 'is. 'E ain't seen it yet, but 'e sez dat don't matter.",
+					"{companion}'s 'ead 'as started glowin'. Green, a bit more every night, an' da ladz can see to play dice by 'im. 'E sez da fizz is back, louder dan before, an' it's comin' from furver souf. 'E's put da bucket back on, but you can see it round da edges.",
+					{"if": {"holds": "hand"}, "text": "It goes out when da Boss walks past, 'cos of da 'and on 'is shoulder. Glow, no glow, glow. Da ladz fink it's da funniest fing dey ever seen. {companion} don't."},
+					{"if": {"enemy": "sororitas"}, "text": "Da singin' ladies is 'ere for da burny juice, 'cos dere burnas is nearly empty. Da Boss sez dat's da first fing dey ever wanted wot 'e understands. 'E still ain't lettin' 'em 'ave it."},
+					{"if": {"enemy": "space_marines"}, "text": "Da beakies is 'ere, an' dey keep lookin' at da floor. Da wild boyz sez dere's anuvver tin 'umie down under da city, a proper big one, wot shot all da old Waaagh!'s stompy fings, one 'ole each. Da Boss went an' looked at da 'oles. Den 'e said da beakies can 'ave wot's left of it when 'e's done."},
+					{"if": {"enemy": "chaos"}, "text": "Da spiky 'umies just walked in froo da pipes, like dey lived 'ere once. Da soldier 'umies all get down on dere knees when da spiky banner goes by, an' den dey shut da gate on it anyway. Da Boss laughed so 'ard 'e 'ad to sit down."}
+				],
+				"chaos": [
+					{"if": {"won_last": true, "spawn": false}, "text": "The valley of the saint is ours, and my lord did not stay in it one night. He took the ore road south at dusk, at the head of the column. For the first time on this world he did not ask me the way."},
+					{"if": {"won_last": false, "spawn": false}, "text": "We have lost the valley of the saint to {foe}. My lord gave the order to march south before the rearguard was in, and he has not once looked back. This is the first defeat that has seemed to lighten him."},
+					{"if": {"won_last": true, "spawn": true}, "text": "The valley of the saint is ours. The thing on the chain did not stay to feed. It turned south and pulled, and I found that I could follow it or let go of the chain. The warband saw me choose."},
+					{"if": {"won_last": false, "spawn": true}, "text": "We have lost the valley of the saint to {foe}. I meant to lead the warband east into the ash, to mend. The thing on the chain pulled south until the links sang, and it would not be turned. We have gone south."},
+					{"if": {"spawn": false}, "text": "The forge-hive of Cindrael is a corpse, and my lord knows it as a man knows a corpse he once dined with. He named its gates to me before they came in sight. He brought us in by a slag conduit that is on no chart, cut during a siege, he said, to carry out the wounded. Then he looked at me to see whether I had been listening."},
+					{"if": {"spawn": true}, "text": "The forge-hive of Cindrael is a corpse, and the thing on the chain knows it as a hound knows the house where it was whelped. It stopped before each gate before the gate came in sight. It brought us in by a slag conduit that is on no chart. The warband asks me what it is doing, and I tell them that it is hunting."},
+					{"if": {"spawn": false}, "text": "My lord means to raise an engine here and walk it south to the Spire. Such an engine wants three makers at one anvil: a sorcerer to open the way, an apostle to bind what comes, and a smith who knows the Warp to build its house. I reminded him that he has brought one of the three. He answered that the Forge would supply the rest, as it has before."},
+					{"if": {"spawn": true}, "text": "My lord meant to raise an engine in this place and walk it south to the Spire, and I mean to do it for him. Such an engine wants three makers at one anvil: a sorcerer, an apostle and a smith who knows the Warp. I am one of the three. I am told that this Forge has managed without the others once before."},
+					"The garrison's deserters dug their god out of the sealed Forge when nothing else on this world would answer them. It is a war-machine of the Astartes' kind with a living thing shut up in it, held by four chains, and each day it gives them one order. I have seen such engines made, and I know what they cost. I did not make this one, and I should like to know who did.",
+					{"if": {"holds": "hand", "spawn": false}, "text": "My lord carries the caged Hand, and he sets it down outside any hall he means to enter. I asked him why. He said that there are places in this hive where he does not wish to be warded."},
+					{"if": {"holds": "hand", "spawn": true}, "text": "The caged Hand hangs at the collar of the thing on the chain, and before every gate of this hive the beast paws at it, to have it off. I have tightened the strap. I do not care to learn what it wishes to meet unwarded."},
+					{"if": {"enemy": "sororitas"}, "text": "The corpse-god's daughters are here for fuel, and they are nearly out of it. Their Canoness will take the wells and then, I think, she will go and look at what is in the Forge. She looks before she lights the match. I have marked her for it."},
+					{"if": {"enemy": "space_marines", "spawn": false}, "text": "The loyalists go through the works reading every wall, like heirs reading a will. My lord asked a prisoner today whether the thing in the Forge still gives its order. When the man said that it does, he asked me to forget that also. My list of things forgotten grows long."},
+					{"if": {"enemy": "space_marines", "spawn": true}, "text": "The loyalists go through the works reading every wall, like heirs reading a will. The thing on the chain has not eaten since we came in. At night it faces the Great Forge and does not lie down. I think that it is standing a watch."},
+					{"if": {"enemy": "orks"}, "text": "The greenskins have come for the scrap, and their witch burns brighter with every mile he is carried towards the Spire. I asked three of them, separately, what they suppose is in the Great Forge. They gave three different answers, and all three were short."}
+				]
+			},
+			"objective_won": {
+				"sororitas": [
+					"It came at the turn of the watch, dragging its four chains: a walking shell of the Astartes' kind, built wrong and grown worse since, with a fire in it and a man. It spoke as it killed, in a voice like a furnace door, the same three words. It took the Order until dawn to bring it down before the hearth.",
+					{"if": {"fell": false}, "text": "When it could no longer rise, the Canoness went to it and laid her hand on the plate behind which the man lies. It asked her whether it was relieved. She told it that she could not relieve it, not being of its Chapter, but that the hive had been held; and then it was still. She has ruled that it was neither saint nor daemon. She has ruled that it was a sentry."},
+					{"if": {"fell": true}, "text": "The Canoness was struck down in the last hour and carried from the hall on a shield; Hospitaller {companion} says that she will live. Her first question, when she could speak, was whether anybody had asked the thing what it was waiting for. Nobody had. She has ordered that the wreck is not to be burned until she can stand before it."},
+					"The Great Forge is lit, by the Order's hand and for the Order's fire. At the master valve lay the last forge-master of Cindrael, with his seal in his hand and a writ beneath it, giving the wells of the hive into the keeping of whoever should hold the Forge in the Emperor's name. The Canoness has taken up both. The deserters' shrine she has left to the Dogmata, who asked for it.",
+					{"if": {"holds": "hand"}, "text": "She had the Penitent brought into the hall to look at the wreck. Their eldest looked a long time. She said that the mission had passed sentence on itself and thought that the hardest road, and that here was one who had only been told to stay. Then she asked that the mission be given the keeping of the Forge's doors."},
+					{"if": {"enemy": "space_marines"}, "text": "Under the soot on its shoulder is the badge of the {enemy_sub}. The Canoness had the wreck covered with the Order's own banner. She has sent word to their Captain that one of his dead lies in the Great Forge, and that the Order will keep the hall until he comes."},
+					{"if": {"enemy": "chaos"}, "text": "Beneath the words on the west door lay the blade that cut them: a combat blade of the Astartes, its edge ruined. The Canoness has kept it. She says that whoever left it there will come back for it, and that she means to be the one he finds."}
+				],
+				"space_marines": [
+					"Contact at the turn of the watch: one walker of Dreadnought pattern, irregular in build and heavily altered since, trailing four chains. It answered no hail and no code. It fought as this Chapter teaches a brother to hold a room alone, and it was destroyed before the hearth after forty minutes. Throughout the engagement it transmitted three words, on a frequency this Chapter gave up three centuries ago: hold until relieved.",
+					{"if": {"fell": false}, "text": "Annotation, Ezekar: under the soot the shell bears our badge and a name: Dacien, tenth squad. When he could no longer rise, the Captain knelt before him and said: \"Brother, you are relieved. The post is ours.\" He did not speak again. He went like a man lying down."},
+					{"if": {"fell": true}, "text": "Annotation, Ezekar: under the soot the shell bears our badge and a name: Dacien, tenth squad. The Captain was struck down in the last minutes and is with the Apothecary, and so the words fell to me: \"Brother, you are relieved. The post is ours.\" I am not a Captain, and I do not know whether he could tell. He went quietly."},
+					"Annotation, Ezekar: the shell was built in this forge by the hive's adepts, not by ours, and they could give him iron but not sleep: the one stasis vault on this world was sealed with the Ancient inside it. He has been awake since 712.M41. The rivets of his chains are of this Chapter's pattern and were driven cold, by a hand in power armour, and the order on the door was cut with one of our own blades, in 942.M41. The Captain asked who was left on this world in that year to give Brother Dacien an order. I could give him one name: Sergeant Hael, of the same squad, who sent the lost company's last signal.",
+					{"if": {"holds": "hand"}, "text": "Annotation, Ezekar: the parchment in the casket says: We hold. I had read \"we\" as the company. By then it was two brothers, and this was one of them."},
+					"The Great Forge is relit and the wells are under guard. The forge-master's seal was found with his remains at the master valve, and it is in the Chapter's keeping. The Captain has amended the roll of the lost company in his own hand. Against the name of Brother Dacien it now reads: relieved, and the year."
+				],
+				"orks": [
+					"Da tin 'umie came for us first fing, draggin' its chains, an' it was a proper fight. It stamped one mob flat an' frew anuvver one froo a wall, an' it never stopped shoutin' its fing. Da Boss was grinnin' da 'ole time. I ain't seen 'im dat 'appy since we landed.",
+					{"if": {"fell": false}, "text": "When it went down, da Boss climbed on top an' pulled da lid off, an' dere's a little 'umie inside, all wires. It said its fing one more time, quiet, like it was askin'. Da Boss don't talk 'umie. 'E said \"yeah\" anyway, an' it stopped. 'E sez nobody's 'avin' its 'ead, an' nobody's asked 'im why."},
+					{"if": {"fell": true}, "text": "It got da Boss right at da end, wiv da chain, an' 'e went froo a wall an' didn't get up. Da ladz finished it off, 'cos nobody wanted to be da one to tell 'im dey 'adn't. Da Dok sez 'e'll be fine, 'e's just flat. When 'e woke up 'e said \"is it dead\", an' den 'e said \"good fight\", an' den 'e went back to sleep."},
+					"Da Meks got da big fire goin' again, an' now all da burny juice in da 'ole place comes out of one big tap. Da Boss took da wheel off it an' wears it round 'is neck on a chain, so it's 'is tap. Da Meks is buildin' somefing in da big shed, an' dey won't say wot. It's got legs.",
+					{"if": {"holds": "hand"}, "text": "Every time da tin 'umie swung at da Boss, it went a bit slow, like it was finkin' about it. {companion} sez dat's da 'and. Da Boss sez it's 'cos it was scared of 'im. Nobody's arguin'."},
+					{"if": {"enemy": "space_marines"}, "text": "Da beakies came an' looked at it from a long way off, an' one of 'em took 'is 'at off. Da Boss sez if it was one of deirs, dey should've come an' got it sooner."}
+				],
+				"chaos": [
+					"It came at the dead hour, trailing four broken chains, and it killed as a furnace kills, without choosing. It is a loyalist war-shell, badly made and long since claimed by the Warp, and through the whole of the fight it spoke its one order, as a man tells beads. It took the warband until dawn to pull it down.",
+					{"if": {"spawn": false, "fell": false}, "text": "When it lay before the hearth it turned what it has for a face towards my lord, and said one word that was not its order: \"Sergeant.\" My lord took off his helm. He said: \"You are relieved, brother,\" and he put his blade through the plate over its heart and held it there until the fire went out. The warband thinks that he was gloating. I was near enough to see his face."},
+					{"if": {"spawn": false, "fell": true}, "text": "It struck my lord down in the last minute, and we dug him living out of the slag. While it died it said one word that was not its order, towards the place where he lay: \"Sergeant.\" It said it until the fire went out. I have told him that it only repeated its order, and I do not believe that he believed me."},
+					{"if": {"spawn": true, "fell": false}, "text": "When it lay before the hearth it turned what it has for a face towards the thing on the chain, and said one word that was not its order: \"Sergeant.\" The thing on the chain went to it, laid its whole weight upon the plate over its heart, and stayed so until the fire went out. I had not seen it be gentle. I had not known that it could."},
+					{"if": {"spawn": true, "fell": true}, "text": "It struck down the thing on the chain in the last minute, and while it died it said one word that was not its order, towards the place where the beast lay: \"Sergeant.\" The beast lives; such things are hard to end. But it will not leave the hall. It lies where the other was chained."},
+					"The Great Forge is lit, and its wells pay us the tithe of cinders that they paid the Throne. I have gone over the wreck with care. No sorcerer made this thing, no apostle and no smith of the Warp. Grief made it, and three hundred years, and one order that nobody came to lift. I should very much like to learn the method.",
+					{"if": {"spawn": false}, "text": "The order on the west door was cut with a loyalist combat blade, and the blade still lay beneath it, its edge ruined. My lord picked it up and tried the edge with his thumb, as a man does who expects to find a thing as he left it. Then he put it in his belt, where an empty sheath has hung all the years that I have known him."},
+					{"if": {"spawn": true}, "text": "The order on the west door was cut with a loyalist combat blade, and the blade still lay beneath it, its edge ruined. The thing on the chain took it up by the hilt, with a care that I have not seen in it since it changed. It cannot use a blade. It will not be parted from this one."}
+				]
+			},
+			"objective_lost": {
+				"sororitas": "{Foe} have lit the Great Forge, and its wells pump for them now. The thing in the chains is destroyed. The Canoness asked only whether anybody had heard it speak before the end, and what it said. This record enters the answer as it was brought: that nobody stayed to listen.",
+				"space_marines": "{Foe} have taken the Great Forge and destroyed what was chained in it. For a day and a night before it was destroyed it transmitted three words, on a frequency of this Chapter: hold until relieved. The Librarius has logged the transmission as a brother's, pending proof. The Captain asked one question, which is not entered: how this company came to arrive second.",
+				"orks": "{Foe} got da big shed an' did da tin 'umie. Da Boss ain't narked about da burny juice. 'E's narked about da fight, 'cos dat one was 'is, 'e'd picked it out special. I been under da wagon since breakfast.",
+				"chaos": [
+					"{Foe} have lit the Great Forge and destroyed what was chained in it. I had hoped to study the thing alive, and I had drawn up a list of questions. It was a long list, and I have burned it.",
+					{"if": {"spawn": false}, "text": "My lord asked whether anyone had been with it at the end. I said: its killers. He said that he had not meant them."},
+					{"if": {"spawn": true}, "text": "The thing on the chain knew the hour. It gave one cry, towards the Forge, and afterwards it lay down in the road, and I could not move it until morning."}
+				]
+			},
+			"warden_won": {
+				"sororitas": "The Canoness was struck down before the hearth, and of those who stood with her none walked out. Hospitaller {companion} went into the hall for her when the thing had turned away, and says that she will mend. It did not follow them. It went back to its place, knelt, and took up its order again. The Dogmata calls that the proof of a daemon; the Canoness, when she could speak, called it the proof of a sentry.",
+				"space_marines": "The company could not hold the hall. The Captain fell before the hearth; the Apothecary brought him out, and reports that he will fight again. The walker did not pursue beyond the doors. It returned to its station and resumed transmitting. Annotation, Ezekar: it held that hall as this Chapter teaches a brother to hold a room alone, and I could not have faulted one line of it.",
+				"orks": "Da tin 'umie won. It 'it da Boss so 'ard 'e went froo da wall an' landed outside, an' dere ain't much left of da ladz wot went in wiv 'im. Den it went an' sat back down by its fireplace an' started shoutin' again, like nuffink 'ad 'appened. Da Boss woke up laughin'. 'E sez dat's da best fing on dis 'ole rock, an' 'e's goin' back.",
+				"chaos": [
+					"The thing in the Forge has beaten us, and I have learned something by it. It does not fight as a daemon fights. It fights like a drill-book, wall by wall, and at the doors it stopped as though it had come to the end of a tether, and went back to its hearth.",
+					{"if": {"spawn": false}, "text": "My lord was carried out alive. When he could speak, he laughed, and said that one of them at least had done as he was told."},
+					{"if": {"spawn": true}, "text": "The thing on the chain was dragged out alive. All night it crawled back towards the Forge, and in the end I had it staked. It makes a sound that it has never made before."}
+				]
+			},
+			"sites": {
+				"muster_square": "The parade square of the regiment that garrisoned this world. Its last order of the day is still pinned to the board, under glass: all companies to stand down from the walls and assemble before the Great Forge, without arms, to hear the word. Below the Colonel's name someone has added a line by hand: \"It answered us. Nothing else did.\"",
+				"iron_graves": "The wrecks of the Waaagh! that broke on this hive three centuries ago, rusted where they stopped: wagons, walkers, a Stompa down on its knees. Each has one hole in it, the width of a man's arm, burned clean through where its driver sat."
+			},
+			"first_clear": {
+				"forge_door": {
+					"sororitas": "The door was held by deserters of the garrison, in ranks, by their old drill, and among them stood armoured traitors of the Legions, who kept the same ranks. None of them ran. Their Colonel wore his oath of service on a cord about his neck, with the Emperor's name scratched out of it and two words written in: who answers. The Dogmata asks what manner of saint is kept by such a guard. The Canoness has said that she will ask it.",
+					"space_marines": "Forge Door carried. The defenders were deserters of the garrison regiment and renegade Astartes of no warband we can name, in one line and under one discipline, and none withdrew. Their Colonel, dying, asked whether we were the relief. The Captain told him that we were, and he said: \"Then tell it. It asks every day.\"",
+					"orks": "Da soldier 'umies at da big shed's door 'ad spiky beakies standin' wiv 'em, an' none of 'em ran, not even at da end. Da Boss asked one of 'em wot's in da shed dat's worf all dat. Da 'umie said: orders. Da Boss sez dat's a rubbish fing to keep in a shed.",
+					"chaos": [
+						"The doors of the Great Forge are kept by the best-made cult I have met on any world, and I must record that I had no hand in it. The deserters stand in ranks, and beside them stand brothers of the Legions: renegades who came here to carry the engine off, and stayed to stand its watch. A god who asks only that men stay where they are put will never lack for worshippers among soldiers.",
+						{"if": {"spawn": false}, "text": "They knew my lord's armour for what it is, and for a moment they grounded their arms. One of them said: \"The same iron.\" Then they remembered their order, and we had to kill them for it."},
+						{"if": {"spawn": true}, "text": "They looked at the thing on my chain, and one of the deserters wept. I asked him afterwards what he had seen. He said that he had not known there were two."}
+					]
+				}
+			},
+			"first_capture": {
+				"great_forge": {
+					"sororitas": [
+						"The Great Forge is one hall, and its hearth is cold. The deserters' candles stand in thousands up to the doors, and not one stands a step inside. On the west door, cut into the iron by a hand larger than a man's, are three words: hold until relieved.",
+						{"if": {"warden": true}, "text": "Before the hearth kneels an engine of war with four chains upon it, and it is awake. It spoke its three words to us once, as a sentry challenges. Then it began to rise. The Dogmata judges that it will be among us by morning."},
+						{"if": {"warden": false}, "text": "Before the hearth lies the wreck of an engine of war, in four chains. {Foe} were here before us, and it is dead. The Canoness asked who among the prisoners had heard it speak. All of them had, every day of their service, and not one could tell her whom it was waiting for."}
+					],
+					"space_marines": [
+						"The Great Forge is secured: one hall, one hearth, cold. On the west door an order has been cut into the iron, at the height a brother would cut it, and beneath it a year: HOLD UNTIL RELIEVED. 942.M41.",
+						{"if": {"warden": true}, "text": "Before the hearth kneels a walker of Dreadnought pattern, irregular in build, with four chains on it. It is active, and it is rising. It challenged once, on a Chapter frequency that has been out of use for three centuries. Annotation, Ezekar: the challenge is correct in every particular. The countersign to it was retired before I was born, and the Librarius did not keep it."},
+						{"if": {"warden": false}, "text": "Before the hearth lies the wreck of a walker of Dreadnought pattern, destroyed by {foe}. Under the soot it bears this Chapter's badge and a name: Dacien, tenth squad. The Captain gave the words of relief over the wreck, as they are given at a post that has been held. Annotation, Ezekar: there was nobody left in it to hear them. He gave them all the same."}
+					],
+					"orks": [
+						"We're in da big shed. It's da biggest room I ever been in, wiv a fireplace you could park da Boss's wagon in, an' 'umie writin' cut in da door. Da Meks sez dat's good steel, dat door, an' dey're 'avin' it.",
+						{"if": {"warden": true}, "text": "Da tin 'umie's real, an' it's bigger dan dey said. It looked right at da Boss an' shouted its fing, an' den it started gettin' up, slow. Da Boss sez nobody's to touch it till it's on its feet, 'cos dat's cheatin'. I ain't sleepin' tonight."},
+						{"if": {"warden": false}, "text": "Da tin 'umie's 'ere, but it's in bits. {Foe} did it before we got 'ere. Da Boss kicked it. Not 'ard, though."}
+					],
+					"chaos": [
+						"The Great Forge is ours: one hall, one cold hearth, and a floor that the deserters would not tread upon. Their god's scripture is cut into the west door, and it is three words long. I have founded cults upon less, but never one that lasted.",
+						{"if": {"warden": true, "spawn": false}, "text": "It kneels before the hearth in four chains, and it is awake. My lord did not look at its face. He looked at the rivets that close the chains, each in its turn, as a man checks work that he did long ago and in haste. It has begun to rise."},
+						{"if": {"warden": true, "spawn": true}, "text": "It kneels before the hearth in four chains, and it is awake. The thing on my chain went as near to it as the links allow, and the two looked at one another: the chained and the chained. Then it began to rise, and mine rose with it."},
+						{"if": {"warden": false, "spawn": false}, "text": "The thing itself lies before the hearth, dead: {foe} were here before us. My lord knelt by the wreck and put his hand flat on the plate over its heart. He said: \"It was relieved, then.\" I do not know whom he was asking."},
+						{"if": {"warden": false, "spawn": true}, "text": "The thing itself lies before the hearth, dead: {foe} were here before us. The thing on the chain lay down against the wreck and would not be moved. It took four of us and the goad to bring it away."}
+					]
+				}
+			},
+			"events": {
+				"it_wakes": {
+					"title": "It wakes",
+					"texts": {
+						"sororitas": "{Foe} hold the Great Forge, and the thing in it has woken. Its voice carries across the whole works tonight like a bell: three words, over and over. The Canoness listened from the wall until the Sisters grew uneasy. She said that somebody ought to answer it, and that {foe} would not think to.",
+						"space_marines": "{Foe} hold the Great Forge, and what is chained there has begun to transmit: three words, on a frequency this Chapter gave up three centuries ago. Annotation, Ezekar: I answered on that frequency with every code the Librarius has kept from that time. It stopped, once, for the space of a breath. It has been listening for one voice for a very long time, and mine is not it.",
+						"orks": "{Foe} is in da big shed, an' da tin 'umie's woke up. You can 'ear it shoutin' right across da scrap. Da Boss is stood on a wagon listenin', an' 'e's bent da rail. 'E sez dat's 'is fight dey're 'avin'.",
+						"chaos": [
+							"{Foe} hold the Great Forge, and the thing in it has woken. Its order can be heard across the whole of the works: three words, in a voice like iron being drawn.",
+							{"if": {"spawn": false}, "text": "My lord stood listening with his back to me. His lips were moving, a half-beat ahead of it, as a man's do who taught another the words."},
+							{"if": {"spawn": true}, "text": "At the first word the thing on the chain lifted its head. It has held it so ever since, turned towards the Forge, as a hound does that hears a voice it knew."}
 						]
 					}
 				}

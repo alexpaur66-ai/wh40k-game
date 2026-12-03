@@ -12,8 +12,14 @@ extends SceneTree
 ## Each cell reads "wins% / army lost% / hero falls%". The army lost is counted by what the
 ## troops cost, not by heads: a faction of cheap troops loses many heads for little worth.
 ## When the hero falls the whole army counts as lost, because its survivors scatter.
+##
+## A chapter's warden (Campaign.warden: the Chained One of chapter 4) comes last. It attacks
+## and the hero defends, and two more armies are tried against it: "+ week 4" (a fourth week
+## of every unit) and "hero alone" (the hero of week 3 without troops).
 
 const SIMS := 60
+const LABELS := ["escort", "+ week 1", "+ week 2", "+ week 3"]
+const WARDEN_LABELS := ["escort", "+ week 1", "+ week 2", "+ week 3", "+ week 4", "hero alone"]
 
 
 func _initialize() -> void:
@@ -31,6 +37,7 @@ func _initialize() -> void:
 	print("- **+ week 2**: two levels higher, with a second week of those and one week of the first tier 3 unit;")
 	print("- **+ week 3**: three levels higher, with a third week of those, a second week of tier 3 and one week of the first tier 4 unit.\n")
 	print("Each cell reads: battles won %% / army lost %% / hero falls %%, over %d quick battles. The army lost is counted by what the troops cost in Requisition, not by heads, so that factions with cheap and with costly troops can be compared. A battle in which the hero falls counts as the whole army lost, even if it is won: the survivors scatter without a commander.\n" % SIMS)
+	print("A chapter's warden is listed last. It is the one who attacks, and the hero defends the place. Two more armies are tried against it: **+ week 4**, with a fourth week of every unit, and **hero alone**, the hero of week 3 without any troops.\n")
 	for ci in Campaign.chapter_count():
 		if only >= 0 and ci != only:
 			continue
@@ -79,6 +86,25 @@ func _initialize() -> void:
 			var veteran: Dictionary = grown.duplicate(true)
 			_raise(gs, veteran, start_level + 3)
 			stages.append([army.duplicate(true), veteran])
+			if not Campaign.warden(c).is_empty():
+				var w := Campaign.warden(c)
+				var parts: Array = []
+				for g in w["guards"]:
+					parts.append("%d %s" % [g[1], GameData.unit(g[0])["name"]])
+				if not rows.has("warden"):
+					rows["warden"] = {"name": "%s (%s), who attacks the hero at the %s" % [w["name"], ", ".join(parts), GameData.object_def(w["site"])["name"]], "cells": {}, "labels": WARDEN_LABELS}
+				var tried: Array = stages.duplicate()
+				var full: Array = army.duplicate(true)
+				for unit_id in [units[0], other_t1, units[1], units[2], units[3]]:
+					gs.add_stack(full, unit_id, int(GameData.unit(unit_id)["growth"]))
+				tried.append([full, veteran])
+				tried.append([[], veteran])
+				var cells: Array = []
+				for st in tried:
+					var h: Dictionary = st[1].duplicate(true)
+					h["army"] = st[0].duplicate(true)
+					cells.append(_cell(Campaign.warden_battle(gs, h, true), "defender"))
+				rows["warden"]["cells"][f] = cells
 			for o in gs.data["objects"]:
 				if not o.has("guards") or o["guards"].is_empty():
 					continue
@@ -95,14 +121,16 @@ func _initialize() -> void:
 				for st in stages:
 					var h: Dictionary = st[1].duplicate(true)
 					h["army"] = st[0].duplicate(true)
-					cells.append(_cell(gs, h, o))
+					cells.append(_cell(gs._lair_battle(h, o, true), "attacker"))
 				rows[key]["cells"][f] = cells
-		var labels := ["escort", "+ week 1", "+ week 2", "+ week 3"]
+		if rows.has("warden"):
+			order.append("warden")
 		for key in order:
+			var labels: Array = rows[key].get("labels", LABELS)
 			for si in labels.size():
 				var line := "| %s | %s |" % [rows[key]["name"] if si == 0 else "", labels[si]]
 				for f in factions:
-					line += " %s |" % rows[key]["cells"].get(f, ["", "", "", ""])[si]
+					line += " %s |" % rows[key]["cells"].get(f, ["", "", "", "", "", ""])[si]
 				print(line)
 		print("")
 	quit(0)
@@ -115,10 +143,10 @@ func _raise(gs: GameState, hero: Dictionary, level: int) -> void:
 		gs.choose_skill(hero, 0)
 
 
-func _cell(gs: GameState, hero: Dictionary, obj: Dictionary) -> String:
-	var battle := gs._lair_battle(hero, obj, true)
+## How the hero's side (`side`: "attacker" at a lair, "defender" against a warden) fares in `battle`.
+func _cell(battle: Dictionary, side: String) -> String:
 	var resolver := AutoResolver.new()
-	var start := _worth(battle["attacker"]["stacks"])
+	var start := _worth(battle[side]["stacks"])
 	var win := 0
 	var falls := 0
 	var lost := 0.0
@@ -126,13 +154,13 @@ func _cell(gs: GameState, hero: Dictionary, obj: Dictionary) -> String:
 		var b := battle.duplicate(true)
 		b["seed"] = hash([11, i])
 		var r := resolver.resolve_now(b)
-		if r["winner"] == "attacker":
+		if r["winner"] == side:
 			win += 1
-		if not r["attacker"]["hero_alive"]:
+		if not r[side]["hero_alive"]:
 			falls += 1
 			lost += 1.0  # the survivors scatter
 		else:
-			lost += 1.0 - float(_worth(r["attacker"]["stacks"])) / float(maxi(start, 1))
+			lost += 1.0 - float(_worth(r[side]["stacks"])) / float(maxi(start, 1))
 	var n := float(SIMS)
 	return "%d / %d / %d" % [roundi(win / n * 100.0), roundi(lost / n * 100.0), roundi(falls / n * 100.0)]
 

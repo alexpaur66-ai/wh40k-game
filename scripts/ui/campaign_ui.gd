@@ -53,7 +53,12 @@ static func turn_cards(main: Node) -> void:
 	var seat := gs.current_index()
 	var faction := String(gs.player(seat)["faction"])
 	for card in Campaign.take_cards(gs, seat):
-		await show_card(main, card, faction)
+		if card.has("battle"):
+			# A fight that was settled when the turn began: said in a line, then played.
+			await main.dialog(String(card["title"]), "[center][font_size=18]%s[/font_size][/center]" % String(card["text"]), ["To battle"], 620, true, 0, null, Art.tex("screens", "faction_" + faction))
+			await main._present_battle(card["battle"], card["result"])
+		else:
+			await show_card(main, card, faction)
 
 
 ## One story card, full screen, over the art of the faction that tells it.
@@ -227,6 +232,14 @@ static func side_block(main: Node, body: VBoxContainer) -> void:
 		body.add_child(note)
 	if main.map_view != null:
 		main.map_view.modulate = DARK_TINT if gloom.get("dark", false) else Color.WHITE
+	# The chapter's warden (the Chained One): whom it attacks next, and how that fight looks.
+	var warden := Campaign.warden_notice(gs, seat, int(main.map_view.selected_hero_id) if main.map_view != null else -1)
+	if not warden.is_empty():
+		var wnote := UIKit.label(String(warden["text"]), 14, UIKit.BAD if warden["bad"] else UIKit.DIM)
+		wnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		wnote.tooltip_text = String(Campaign.warden(c).get("text", ""))
+		wnote.mouse_filter = Control.MOUSE_FILTER_PASS
+		body.add_child(wnote)
 	var cap: int = gs.data.get("level_cap", 0)
 	if cap > 0:
 		body.add_child(UIKit.label("Heroes can rise to level %d in this chapter." % cap, 14, UIKit.DIM))

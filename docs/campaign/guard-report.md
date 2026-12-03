@@ -10,6 +10,8 @@ Made by `tools/campaign/guard_report.gd`. For every guarded place on each campai
 
 Each cell reads: battles won % / army lost % / hero falls %, over 60 quick battles. The army lost is counted by what the troops cost in Requisition, not by heads, so that factions with cheap and with costly troops can be compared. A battle in which the hero falls counts as the whole army lost, even if it is won: the survivors scatter without a commander.
 
+A chapter's warden is listed last. It is the one who attacks, and the hero defends the place. Two more armies are tried against it: **+ week 4**, with a fourth week of every unit, and **hero alone**, the hero of week 3 without any troops.
+
 ## Chapter 1: Landfall (heroes start at level 1)
 
 | Guarded place | Army | Adepta Sororitas | Space Marines | Orks | Chaos Space Marines |
@@ -96,4 +98,43 @@ Each cell reads: battles won % / army lost % / hero falls %, over 60 quick battl
 |  | + week 1 | 100 / 46 / 0 | 100 / 14 / 0 | 100 / 32 / 0 | 100 / 30 / 0 |
 |  | + week 2 | 100 / 18 / 0 | 100 / 6 / 0 | 100 / 17 / 0 | 100 / 7 / 0 |
 |  | + week 3 | 100 / 7 / 0 | 100 / 3 / 0 | 100 / 10 / 0 | 100 / 3 / 0 |
+
+## Chapter 4: The Cinder Forges (heroes start at level 12)
+
+| Guarded place | Army | Adepta Sororitas | Space Marines | Orks | Chaos Space Marines |
+|---|---|---|---|---|---|
+| Forge Door (70 Cultists, 18 Chaos Space Marines, 6 Havocs, 4 Possessed) | escort | 100 / 99 / 0 | 98 / 81 / 2 | 100 / 91 / 0 | 100 / 49 / 0 |
+|  | + week 1 | 100 / 92 / 0 | 100 / 40 / 0 | 100 / 70 / 0 | 100 / 32 / 0 |
+|  | + week 2 | 100 / 44 / 0 | 100 / 15 / 0 | 100 / 34 / 0 | 100 / 16 / 0 |
+|  | + week 3 | 100 / 21 / 0 | 100 / 5 / 0 | 100 / 23 / 0 | 100 / 9 / 0 |
+| Works Gate (70 Cultists, 16 Chaos Space Marines, 5 Havocs) | escort | 100 / 93 / 0 | 100 / 43 / 0 | 100 / 58 / 0 | 100 / 28 / 0 |
+|  | + week 1 | 100 / 52 / 0 | 100 / 18 / 0 | 100 / 36 / 0 | 100 / 17 / 0 |
+|  | + week 2 | 100 / 24 / 0 | 100 / 8 / 0 | 100 / 22 / 0 | 100 / 8 / 0 |
+|  | + week 3 | 100 / 11 / 0 | 100 / 3 / 0 | 100 / 14 / 0 | 100 / 5 / 0 |
+| Scrap Gate (70 Gretchin, 30 Boyz, 6 Nobz) | escort | 100 / 67 / 0 | 100 / 44 / 0 | 100 / 60 / 0 | 100 / 32 / 0 |
+|  | + week 1 | 100 / 43 / 0 | 100 / 17 / 0 | 100 / 39 / 0 | 100 / 23 / 0 |
+|  | + week 2 | 100 / 21 / 0 | 100 / 7 / 0 | 100 / 27 / 0 | 100 / 12 / 0 |
+|  | + week 3 | 100 / 12 / 0 | 100 / 2 / 0 | 100 / 16 / 0 | 100 / 8 / 0 |
+| Feral Ork Camp (50 Gretchin, 18 Boyz) | escort | 100 / 12 / 0 | 100 / 4 / 0 | 100 / 12 / 0 | 100 / 10 / 0 |
+|  | + week 1 | 100 / 8 / 0 | 100 / 2 / 0 | 100 / 10 / 0 | 100 / 9 / 0 |
+|  | + week 2 | 100 / 4 / 0 | 100 / 1 / 0 | 100 / 8 / 0 | 100 / 4 / 0 |
+|  | + week 3 | 100 / 1 / 0 | 100 / 0 / 0 | 100 / 6 / 0 | 100 / 3 / 0 |
+| Den of the Turned (50 Cultists, 9 Chaos Space Marines) | escort | 100 / 27 / 0 | 100 / 8 / 0 | 100 / 17 / 0 | 100 / 4 / 0 |
+|  | + week 1 | 100 / 13 / 0 | 100 / 4 / 0 | 100 / 15 / 0 | 100 / 5 / 0 |
+|  | + week 2 | 100 / 4 / 0 | 100 / 2 / 0 | 100 / 10 / 0 | 100 / 2 / 0 |
+|  | + week 3 | 100 / 2 / 0 | 100 / 1 / 0 | 100 / 6 / 0 | 100 / 1 / 0 |
+| Feral Ork Camp (80 Gretchin, 36 Boyz, 9 Nobz) | escort | 100 / 85 / 0 | 100 / 78 / 0 | 100 / 80 / 0 | 100 / 46 / 0 |
+|  | + week 1 | 100 / 64 / 0 | 100 / 30 / 0 | 100 / 56 / 0 | 100 / 29 / 0 |
+|  | + week 2 | 100 / 35 / 0 | 100 / 12 / 0 | 100 / 36 / 0 | 100 / 18 / 0 |
+|  | + week 3 | 100 / 15 / 0 | 100 / 4 / 0 | 100 / 24 / 0 | 100 / 11 / 0 |
+| Den of the Turned (80 Cultists, 16 Chaos Space Marines, 6 Havocs) | escort | 100 / 96 / 0 | 100 / 50 / 0 | 100 / 66 / 0 | 100 / 32 / 0 |
+|  | + week 1 | 100 / 60 / 0 | 100 / 20 / 0 | 100 / 38 / 0 | 100 / 21 / 0 |
+|  | + week 2 | 100 / 25 / 0 | 100 / 8 / 0 | 100 / 23 / 0 | 100 / 9 / 0 |
+|  | + week 3 | 100 / 12 / 0 | 100 / 3 / 0 | 100 / 16 / 0 | 100 / 5 / 0 |
+| The Chained One (1 Chained One), who attacks the hero at the Great Forge | escort | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
+|  | + week 1 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
+|  | + week 2 | 53 / 98 / 92 | 0 / 100 / 100 | 100 / 96 / 92 | 85 / 100 / 98 |
+|  | + week 3 | 100 / 33 / 0 | 100 / 100 / 100 | 100 / 29 / 0 | 100 / 54 / 0 |
+|  | + week 4 | 100 / 18 / 0 | 100 / 34 / 20 | 100 / 20 / 0 | 100 / 32 / 0 |
+|  | hero alone | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
 

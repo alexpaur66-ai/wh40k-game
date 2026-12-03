@@ -373,7 +373,83 @@ def sanctorum():
     return out
 
 
-MAPS = {"cindrael_1_landfall": landfall, "cindrael_2_ash_choirs": ash_choirs, "cindrael_3_sanctorum": sanctorum}
+def cinder_forges():
+    """Chapter 4. The floor of the dead forge-hive. Each stronghold stands in a walled compound
+    with two ways out: the works gate, on the road to the Great Forge, and a side gate into the
+    yard behind it. Beyond the gates the manufactorum is open ground that both players share,
+    with the wells that still pump. The Great Forge stands in the middle: a hall of four cells
+    ringed by furnace stacks, with a door on each side, and the Chained One inside it."""
+    m = Map("cindrael_4_cinder_forges", "The Cinder Forges",
+            "The floor of the dead forge-hive. Its wells still pump, its fields still burn, and in the Great Forge something is chained.",
+            34, 22, seed=4004, ruins=0.15, hills=0.03)
+    town = (4, 16)
+    works_gate, side_gate = (10, 14), (5, 9)    # their twins: (23, 7) and (28, 12)
+    door = (15, 10)                             # the west door of the hall; its twin, the east door, is (18, 11)
+    forge = (17, 11)                            # the hall is (16, 10), (17, 10), (16, 11) and this cell
+    # The compound: a wall along row 9 from the west edge and down column 10 to the south edge.
+    m.cells([(c, 9) for c in range(0, 11)], "#")
+    m.cells([(10, r) for r in range(10, 22)], "#")
+    # The hall of the Great Forge: four cells ringed by furnace stacks, open only at the two doors.
+    m.cells([(16, 9), (15, 9), (15, 11), (17, 9)], "#")
+    m.cells([(16, 10), (17, 10)], "=")
+    # Slag channels: burning sludge that cuts the floor into yards, and buttresses by the hall.
+    m.cells([(13, 4), (13, 5), (14, 5), (14, 6), (12, 17), (12, 18), (13, 18), (13, 19)], "~")
+    m.cells([(14, 8), (13, 12), (14, 12)], "#")
+    m.cells([(0, 0), (1, 0), (0, 1), (7, 0), (8, 0), (0, 21), (1, 21)], "#")
+    # Open ground before the gates and the doors.
+    m.cells([(11, 14), (11, 13), (11, 15), (9, 14), (5, 8), (4, 8), (5, 10), (4, 10), (14, 10), (14, 9), (14, 11)], ".")
+    # Roads: stronghold to the works gate and on to the west door; stronghold to the side gate;
+    # the yard road north from the side gate and east along the top of the floor.
+    m.road((5, 16), (9, 14), (11, 14), (14, 11), (14, 10))
+    m.road((4, 15), (4, 11), (5, 10))
+    m.road((5, 8), (6, 5), (9, 3), (15, 2), (20, 4), (22, 7))
+    m.add("town", town)
+    m.add("great_forge", forge, mirrored=False)
+    m.add("forge_door", door, guards=[["cultists", 70], ["chaos_marines", 18], ["havocs", 6], ["possessed", 4]], loot={"req": 3000, "prom": 4, "relics": 1})
+    m.add("works_gate", works_gate, guards=[["cultists", 70], ["chaos_marines", 16], ["havocs", 5]], loot={"req": 2500, "prom": 2})
+    m.add("scrap_gate", side_gate, guards=[["gretchin", 70], ["boyz", 30], ["nobz", 6]], loot={"req": 2000, "relics": 1})
+    m.add("muster_square", (12, 8), mirrored=False)
+    m.add("iron_graves", m.mirror(12, 8), mirrored=False)
+    # The compound.
+    m.add("manufactorum", (1, 18))
+    m.add("refinery", (7, 19))
+    m.add("feral_camp", (8, 12), guards=[["gretchin", 50], ["boyz", 18]], loot={"req": 1500})
+    m.add("turned_den", (1, 12), guards=[["cultists", 50], ["chaos_marines", 9]], loot={"req": 1500, "prom": 2})
+    m.add("cache", (0, 20), loot={"req": 2000})
+    m.add("cache", (8, 17), loot={"prom": 4})
+    m.add("cache", (2, 14), loot={"relics": 1})
+    m.add("memorial", (7, 21))
+    # The yard behind the side gate.
+    m.add("reliquary", (2, 5))
+    m.add("refinery", (8, 6))
+    m.add("waystone", (1, 2))
+    m.add("feral_camp", (10, 1), guards=[["gretchin", 80], ["boyz", 36], ["nobz", 9]], loot={"prom": 5, "relics": 1})
+    m.add("cache", (4, 1), loot={"req": 2500})
+    m.add("cache", (11, 6), loot={"relics": 1})
+    # The floor before the works gate.
+    m.add("refinery", (13, 15))
+    m.add("manufactorum", (14, 19))
+    m.add("turned_den", (15, 16), guards=[["cultists", 80], ["chaos_marines", 16], ["havocs", 6]], loot={"req": 3000, "prom": 3})
+    m.add("cache", (12, 21), loot={"prom": 4})
+    m.add("cache", (12, 11), loot={"req": 2000})
+    out = m.finish(report=["great_forge", "forge_door", "works_gate", "scrap_gate", "muster_square", "iron_graves"])
+    # Nobody leaves a compound, or enters one, except through its two gates.
+    gates = {tuple(o["pos"]) for o in m.objects if o["type"] in ("works_gate", "scrap_gate")}
+    towns = [tuple(o["pos"]) for o in m.objects if o["type"] == "town"]
+    for own in towns:
+        seen, todo = {own}, [own]
+        while todo:
+            cur = todo.pop()
+            for n in m.neighbors(*cur):
+                if n not in seen and n not in gates and m.passable(n):
+                    seen.add(n)
+                    todo.append(n)
+        assert tuple(forge) not in seen and all(t in seen for t in towns if t == own) and not any(t in seen for t in towns if t != own), "%s: a compound leaks" % m.id
+    return out
+
+
+MAPS = {"cindrael_1_landfall": landfall, "cindrael_2_ash_choirs": ash_choirs, "cindrael_3_sanctorum": sanctorum,
+        "cindrael_4_cinder_forges": cinder_forges}
 
 if __name__ == "__main__":
     for map_id in (sys.argv[1:] or MAPS.keys()):

@@ -344,6 +344,15 @@
    "note": ""
   },
   {
+   "file": "objects/forge_door.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/genestealer_lair.png",
    "prompt_id": "O-GSLAIR",
    "size": [
@@ -362,6 +371,15 @@
    "note": ""
   },
   {
+   "file": "objects/great_forge.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/hab_outbreak.png",
    "prompt_id": "O-PLAGUEPIT",
    "size": [
@@ -372,6 +390,15 @@
   },
   {
    "file": "objects/hymnal_wall.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/iron_graves.png",
    "prompt_id": null,
    "size": [
     128,
@@ -418,6 +445,15 @@
   {
    "file": "objects/memorial.png",
    "prompt_id": "O-MEMORIAL",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/muster_square.png",
+   "prompt_id": null,
    "size": [
     128,
     128
@@ -488,6 +524,15 @@
    "note": ""
   },
   {
+   "file": "objects/scrap_gate.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/turned_den.png",
    "prompt_id": null,
    "size": [
@@ -499,6 +544,15 @@
   {
    "file": "objects/waystone.png",
    "prompt_id": "O-WAYSTONE",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/works_gate.png",
+   "prompt_id": null,
    "size": [
     128,
     128
@@ -841,6 +895,15 @@
   {
    "file": "units/celestian_sacresants.png",
    "prompt_id": "U-celestian_sacresants",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/chained_one.png",
+   "prompt_id": "U-chained_one",
    "size": [
     256,
     320
