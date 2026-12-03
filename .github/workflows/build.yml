@@ -61,6 +61,11 @@ jobs:
       - name: UI smoke test
         run: ~/godot/godot --headless --path . -s res://tests/ui_smoke.gd
 
+      - name: Computer player tests
+        run: |
+          ~/godot/godot --headless --path . -s res://tests/ai_tests.gd
+          ~/godot/godot --headless --path . -s res://tests/ai_smoke.gd
+
       - name: Export Windows build
         run: |
           mkdir -p build/windows
