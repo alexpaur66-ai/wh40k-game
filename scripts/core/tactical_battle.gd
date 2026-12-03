@@ -551,10 +551,16 @@ func _begin_round() -> void:
 		# Nobody can finish it: the side with more health left holds the field.
 		round_no -= 1
 		var w := "attacker" if _hp_fraction("attacker") > _hp_fraction("defender") else "defender"
+		var gone: Array = []
 		for u in sides[other(w)]:
+			if u["total_hp"] > 0:
+				gone.append(u["index"])
 			u["total_hp"] = 0
 			u["count"] = 0
 			_occ.erase(u["cell"])
+		log_lines.append("After %d rounds neither side can finish it: the %s holds the field and the %s is routed." % [round_no, w, other(w)])
+		# Without this a replay would leave the beaten army standing.
+		events.append({"t": "rout", "side": other(w), "slots": gone})
 		_finish(w)
 		return
 	log_lines.append("— Round %d —" % round_no)

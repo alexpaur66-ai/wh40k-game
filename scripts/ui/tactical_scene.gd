@@ -613,7 +613,10 @@ func play() -> void:
 			result = tb.result()
 	_fast = false
 	if not _aborted:
-		_sync_from_rules()
+		if _replay:
+			_sync_from_result()
+		else:
+			_sync_from_rules()
 		_refresh_log()
 		await _outcome()
 	done.emit()
@@ -1160,6 +1163,8 @@ func _show(evs: Array) -> void:
 				await _anim_heal(e)
 			"power":
 				await _anim_power(e)
+			"rout":
+				await _anim_rout(e)
 			"wait":
 				await _anim_note(e, "Waits", UIKit.PARCHMENT)
 			"defend":
@@ -1431,6 +1436,43 @@ func _anim_power(e: Dictionary) -> void:
 			if left <= 0 and t.alive:
 				_fall(t, _fast)
 	await _wait(0.45)
+
+
+## The round limit is reached and the side with less left quits the field.
+func _anim_rout(e: Dictionary) -> void:
+	var any := false
+	for slot in e.get("slots", []):
+		var t := _tok(e["side"], slot)
+		if t == null or not t.alive:
+			continue
+		any = true
+		if not _fast:
+			_fx.float_text(t.pos + Vector2(0, -_hex * 1.2), "Routed", UIKit.BAD, maxf(0.5, _dt(1.0)), 19, HORIZONTAL_ALIGNMENT_CENTER, 20.0)
+		t.hp_now = 0
+		_fall(t, _fast)
+	if any and not _fast:
+		_round_label.text = "The field is lost"
+		await _wait(0.8)
+
+
+## A replay has no rules to ask, so before the outcome its tokens are set to the
+## result's numbers: whatever the events showed, the banner and the field agree.
+func _sync_from_result() -> void:
+	for side in ["attacker", "defender"]:
+		var r: Dictionary = result.get(side, {})
+		var stacks: Array = r.get("stacks", [])
+		for i in stacks.size():
+			var t := _tok(side, i)
+			if t == null:
+				continue
+			var n := int(stacks[i]["count"])
+			if n <= 0 and t.alive:
+				_fall(t, true)
+			elif n > 0:
+				t.count = n
+		var hero_tok := _tok(side, -1)
+		if hero_tok != null and hero_tok.alive and r.has("hero_alive") and not r["hero_alive"]:
+			_fall(hero_tok, true)
 
 
 func _tracer_color(t: Tok) -> Color:

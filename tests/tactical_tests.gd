@@ -24,6 +24,7 @@ func _initialize() -> void:
 		"test_result_fits_the_contract",
 		"test_events_replay_to_the_result",
 		"test_same_seed_same_battle",
+		"test_round_limit_routs_the_weaker_side",
 		"test_siege_wall",
 		"test_lair_without_a_hero",
 		"test_ai_gives_legal_orders_and_finishes",
@@ -448,6 +449,9 @@ func test_events_replay_to_the_result() -> void:
 				"heal":
 					for slot in e["left"]:
 						count["%s:%d" % [e["side"], int(slot)]] = int(e["left"][slot])
+				"rout":
+					for slot in e["slots"]:
+						count["%s:%d" % [e["side"], int(slot)]] = 0
 		for side in ["attacker", "defender"]:
 			for i in r[side]["stacks"].size():
 				check(count["%s:%d" % [side, i]] == int(r[side]["stacks"][i]["count"]), "seed %d: the replay ends at the result's count for %s stack %d" % [seed, side, i])
@@ -457,6 +461,41 @@ func test_events_replay_to_the_result() -> void:
 			if count[key] > 0:
 				check(not seen.has(cell[key]), "seed %d: survivors stand on different hexes" % seed)
 				seen[cell[key]] = true
+
+
+## At the round limit the side with less health left is wiped out. The events must say
+## so, or a replay would leave the beaten army standing under a DEFEAT banner.
+func test_round_limit_routs_the_weaker_side() -> void:
+	var b := battle_of([{"unit": "terminators", "count": 5}, {"unit": "scouts", "count": 10}], [{"unit": "boyz", "count": 10}], Balance.typical_hero("captain", 2))
+	var tb := TacticalBattle.new(b)
+	tb._rules = tb._rules.duplicate()
+	tb._rules["max_rounds"] = 2
+	# One shot so the two sides are not level, then everybody holds until the limit.
+	var scouts := stack(tb, "attacker", "scouts")
+	var boyz := stack(tb, "defender", "boyz")
+	bring_up(tb, scouts)
+	tb.act({"type": "shoot", "target": boyz["uid"]})
+	check(int(boyz["total_hp"]) > 0 and int(boyz["total_hp"]) < int(boyz["start_hp"]), "the defenders are hurt but stand")
+	var guard := 0
+	while not tb.over and guard < 100:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(tb.over and tb.round_no == 2, "the battle stops at the round limit")
+	var r := tb.result()
+	check(r["winner"] == "attacker", "the side with more health left holds the field")
+	_check_result(b, r, "round limit")
+	var routs: Array = r["events"].filter(func(e): return e["t"] == "rout")
+	check(routs.size() == 1 and routs[0]["side"] == "defender" and routs[0]["slots"] == [0], "a rout event names the stacks that quit the field")
+	check(r["events"][-1]["t"] == "end" and r["events"][-2]["t"] == "rout", "the rout comes just before the end")
+	check(r["log"].any(func(l): return "routed" in l), "and the log says so")
+	# Replayed from its events, the beaten side ends at zero.
+	var left := int(b["defender"]["stacks"][0]["count"])
+	for e in r["events"]:
+		if e["t"] in ["hit", "back", "psy"] and e["to_side"] == "defender" and int(e["to"]) == 0:
+			left = int(e["left"])
+		elif e["t"] == "rout" and e["side"] == "defender" and 0 in e["slots"]:
+			left = 0
+	check(left == int(r["defender"]["stacks"][0]["count"]) and left == 0, "the replay ends with the routed stack gone")
 
 
 func test_same_seed_same_battle() -> void:

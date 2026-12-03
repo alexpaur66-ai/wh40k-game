@@ -64,6 +64,7 @@ A played battle (`"tactical": true`) uses the same events plus these, and its re
   {"t": "deploy", "cols", "rows", "obstacles": [{"cell": Vector2i, "kind": String}], "units": [{"side", "slot", "cell": Vector2i}]}   # always first
   {"t": "move", "side", "slot", "from": Vector2i, "path": [Vector2i, ...], "jump": bool}
   {"t": "wait" | "defend", "side", "slot"}
+  {"t": "rout", "side", "slots": [slot, ...]}   # round limit reached: these units of the beaten side quit the field (count 0)
   "hit" may carry "weak": true (long range, or a shooter hand to hand) or "charge": true
   {"t": "power", ...}                  # a hero power from the spell rules (decision 0008)
 ```
