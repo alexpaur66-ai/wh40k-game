@@ -69,15 +69,15 @@
    "guards": [
     [
      "choir_pilgrims",
-     30
+     50
     ],
     [
      "choir_wardens",
-     14
+     24
     ]
    ],
    "loot": {
-    "req": 1500,
+    "req": 2000,
     "relics": 1
    }
   },
@@ -90,15 +90,15 @@
    "guards": [
     [
      "choir_pilgrims",
-     30
+     50
     ],
     [
      "choir_wardens",
-     14
+     24
     ]
    ],
    "loot": {
-    "req": 1500,
+    "req": 2000,
     "relics": 1
    }
   },

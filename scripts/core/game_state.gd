@@ -212,6 +212,7 @@ func is_game_over() -> bool:
 
 ## Starts the current player's turn: income, fresh movement, and fog update.
 func begin_turn() -> void:
+	Campaign.turn_beginning(self)
 	var pi := current_index()
 	var p := current_player()
 	var income := daily_income(pi)
@@ -448,6 +449,7 @@ func _visit(hero: Dictionary, obj: Dictionary) -> Array:
 			if obj["owner"] != hero["owner"]:
 				obj["owner"] = hero["owner"]
 				events.append(_msg(def["name"], "%s raises your banner over the %s. %s" % [hero["name"], def["name"], def["text"]]))
+				events.append_array(Campaign.site_captured(self, hero, obj))
 		"shrine":
 			if obj["visited"].has(hero["id"]):
 				events.append(_msg(def["name"], "%s has already drawn strength here." % hero["name"]))
@@ -691,6 +693,7 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 				_news(defender["owner"], e["text"])
 			else:
 				events.append(e)
+	events.append_array(Campaign.battle_finished(self, battle, result))
 	_report_to_defender(battle, result, defender, town)
 	_check_elimination(events)
 	return events
@@ -791,6 +794,10 @@ func _check_elimination(events: Array) -> void:
 
 ## Adds experience, queues level-ups and prepares a skill offer. Returns events.
 func grant_xp(hero: Dictionary, xp: int) -> Array:
+	# A campaign chapter caps hero levels: experience stops just short of the next level.
+	var cap: int = data.get("level_cap", 0)
+	if cap > 0:
+		xp = mini(xp, HeroStats.xp_for_level(cap + 1) - 1 - int(hero["xp"]))
 	if xp <= 0:
 		return []
 	var before: int = HeroStats.level_for_xp(hero["xp"])
@@ -969,6 +976,7 @@ func hire_hero(town: Dictionary, class_id: String) -> String:
 	town["hired_today"] = true
 	var hero := _create_hero(town["owner"], class_id, town["pos"])
 	hero["move_left"] = 0
+	Campaign.hero_hired(self, hero)
 	return ""
 
 

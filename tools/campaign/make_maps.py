@@ -235,7 +235,7 @@ def landfall():
     m.add("pilgrims_gate", gate, mirrored=False)
     m.add("kneeling_stone", stone, mirrored=False)
     m.add("candle_mile", mile, mirrored=False)
-    m.add("choir_band", choir_gate, guards=[["choir_pilgrims", 30], ["choir_wardens", 14]], loot={"req": 1500, "relics": 1})
+    m.add("choir_band", choir_gate, guards=[["choir_pilgrims", 50], ["choir_wardens", 24]], loot={"req": 2000, "relics": 1})
     m.add("choir_band", (6, 11), guards=[["choir_pilgrims", 18], ["choir_wardens", 6]], loot={"req": 1000})
     m.add("feral_camp", (6, 4), guards=[["gretchin", 16], ["boyz", 4]], loot={"req": 800})
     m.add("turned_den", (1, 10), guards=[["cultists", 20], ["chaos_marines", 2]], loot={"req": 1000, "prom": 2})

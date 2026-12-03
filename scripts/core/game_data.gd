@@ -31,6 +31,7 @@ static func ensure_loaded() -> void:
 	skills = sk["skills"]
 	skill_ranks = sk["ranks"]
 	world = _read("res://data/world.json")
+	Campaign.register(units, world["objects"])
 	subfactions = _read("res://data/subfactions.json")
 	subfactions.erase("_comment")
 	var ti := _read("res://data/titles.json")

@@ -53,11 +53,13 @@ Two forces reach Cindrael within a day of each other and land on the ash plain, 
 
 - **The Pilgrim's Gate** stands at the south-west end of the road, about half a day from the first stronghold and more than a day from the second.
 - **The Kneeling Stone** is its mirror image at the north-east end, close to the second stronghold.
-- **The Candle Mile** is the middle of the road: four road hexes walled in by crags, open only at its two ends, with an Ash Choir band standing in each opening. It is exactly the same distance from both strongholds, and nobody reaches it without beating a Choir band first.
+- **The Candle Mile** is the middle of the road: four road hexes walled in by crags, open only at its two ends, with an Ash Choir band standing in each opening. It is exactly the same distance from both strongholds, and nobody reaches it without beating a Choir band first. Whoever takes it is still shielded on the far side by the other band, until the other player beats that one.
 
 So each player has one shrine on their own doorstep, one to fight the Choir for, and one that has to be taken from under the enemy's walls.
 
 **Neutrals (weak, as the outline asks).** Per side: a Feral Ork camp a few hexes from the stronghold as the easy first fight, a Den of the Turned, a small Choir band on the road, and the larger Choir band at the Candle Mile. Feral Orks join an Ork hero who beats them, and the Turned join a Chaos hero, at half the camp's strength.
+
+The camps and the small band fall to the hero's starting escort. The band at the Candle Mile is the one real fight of the chapter: the escort alone loses to it, and an army with the first week's recruits wins it at a price, which is light for the Sororitas and the Space Marines and heavy for the Orks and Chaos, who do better to wait for a second week. The numbers were set with the game's own battle rules and are listed in `docs/campaign/guard-report.md`.
 
 **Economy.** Per side: one Manufactorum, one Promethium Refinery, one Reliquary, a Battlefield Memorial, and three supply caches.
 
@@ -69,6 +71,7 @@ The map as built, with every object, guard and travel cost, is listed further do
 - **Story objective: hold the pilgrim road.** Own all three road-shrines at the moment your own turn begins. In other words, take the third shrine and keep all three through the other player's turn. The outline says "at the end of a turn"; I moved the check to the start of the holder's next turn so the player who moves second always gets one turn to answer.
 - **Legend: the Ash-walker's Boots.** The campaign hero moves 2 further each day for the rest of the campaign (a little less than the first rank of Logistics, which gives 3). The outline says +1; on this game's movement scale 1 would be invisible. Each faction's version of the story names it differently: the Ash-walker's Boots, the Ash-walker's Itinerary, Da Red Boots, the Restitched Boots.
 - If nobody completes the objective before the chapter ends, the Legend goes to the chapter's winner.
+- Both players see the three shrines on their map from the first day, through the fog. The road is on every chart, and the Candle Mile can be seen from orbit.
 - **Level cap: 6.** The campaign hero cannot rise above level 6 in this chapter.
 
 ## The map as built
@@ -105,17 +108,17 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Manufactorum | 6, 2 |  | Capture for +500 Requisition per day. | 7 / 30 |
 | Battlefield Memorial | 8, 8 |  | Each hero gains 1000 experience, once. | 8 / 21 |
 | Supply Cache | 5, 8 |  | Loot: 3 Promethium. | 8 / 25 |
-| The Pilgrim's Gate | 4, 12 |  | Road-shrine. Capture for +250 Requisition per day. | 9 / 24 |
+| Pilgrim's Gate | 4, 12 |  | Road-shrine. Capture for +250 Requisition per day. | 9 / 24 |
 | Ash Choir Band | 6, 11 | 18 Ash Choir Pilgrims, 6 Ash Choir Wardens | Loot: 1000 Requisition. Pilgrim road-wardens who trust nobody. Defeat them for their offerings. | 9 / 21 |
 | Den of the Turned | 1, 10 | 20 Cultists, 2 Chaos Space Marines | Loot: 1000 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 10 / 31 |
-| Ash Choir Band | 10, 9 | 30 Ash Choir Pilgrims, 14 Ash Choir Wardens | Loot: 1500 Requisition, 1 Relic. Pilgrim road-wardens who trust nobody. Defeat them for their offerings. | 12 / 16 |
-| The Candle Mile | 12, 8 |  | Road-shrine. Capture for +250 Requisition per day. | 14 / 14 |
-| Ash Choir Band | 13, 6 | 30 Ash Choir Pilgrims, 14 Ash Choir Wardens | Loot: 1500 Requisition, 1 Relic. Pilgrim road-wardens who trust nobody. Defeat them for their offerings. | 16 / 12 |
+| Ash Choir Band | 10, 9 | 50 Ash Choir Pilgrims, 24 Ash Choir Wardens | Loot: 2000 Requisition, 1 Relic. Pilgrim road-wardens who trust nobody. Defeat them for their offerings. | 12 / 16 |
+| Candle Mile | 12, 8 |  | Road-shrine. Capture for +250 Requisition per day. | 14 / 14 |
+| Ash Choir Band | 13, 6 | 50 Ash Choir Pilgrims, 24 Ash Choir Wardens | Loot: 2000 Requisition, 1 Relic. Pilgrim road-wardens who trust nobody. Defeat them for their offerings. | 16 / 12 |
 | Supply Cache | 9, 14 |  | Loot: 1 Relic. | 16 / 25 |
 | Reliquary | 10, 1 |  | Capture for +1 Relic per day. | 19 / 24 |
 | Ash Choir Band | 17, 4 | 18 Ash Choir Pilgrims, 6 Ash Choir Wardens | Loot: 1000 Requisition. Pilgrim road-wardens who trust nobody. Defeat them for their offerings. | 21 / 9 |
 | Battlefield Memorial | 15, 7 |  | Each hero gains 1000 experience, once. | 21 / 8 |
-| The Kneeling Stone | 19, 3 |  | Road-shrine. Capture for +250 Requisition per day. | 24 / 9 |
+| Kneeling Stone | 19, 3 |  | Road-shrine. Capture for +250 Requisition per day. | 24 / 9 |
 | Reliquary | 13, 14 |  | Capture for +1 Relic per day. | 24 / 19 |
 | Supply Cache | 18, 7 |  | Loot: 3 Promethium. | 25 / 8 |
 | Supply Cache | 14, 1 |  | Loot: 1 Relic. | 25 / 16 |
@@ -252,11 +255,11 @@ All three road-shrines are in enemy hands. {Foe} now control the pilgrim road an
 
 ### Named sites (shown once, to whoever captures the site first)
 
-**The Pilgrim's Gate.** Carved over the arch: HERE THE ROAD BEGINS. LEAVE WHAT YOU OWN. Beneath it lies what was left: coins, rings, a child's toy, an officer's laspistol, all under the same ash.
+**Pilgrim's Gate.** Carved over the arch: HERE THE ROAD BEGINS. LEAVE WHAT YOU OWN. Beneath it lies what was left: coins, rings, a child's toy, an officer's laspistol, all under the same ash.
 
-**The Candle Mile.** A mile of road with a niche every ten paces, and in every niche the stump of a candle. Someone still lights them. From orbit it is the only straight line on Cindrael.
+**Candle Mile.** A mile of road with a niche every ten paces, and in every niche the stump of a candle. Someone still lights them. From orbit it is the only straight line on Cindrael.
 
-**The Kneeling Stone.** A slab worn into two hollows by two thousand years of knees. The inscription says that Saint Ilsabet knelt here once, on her way north, and never knelt again.
+**Kneeling Stone.** A slab worn into two hollows by two thousand years of knees. The inscription says that Saint Ilsabet knelt here once, on her way north, and never knelt again.
 
 ### First Ash Choir Band beaten (shown once per player)
 

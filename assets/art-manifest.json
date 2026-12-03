@@ -299,6 +299,33 @@
    "note": ""
   },
   {
+   "file": "objects/candle_mile.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/choir_band.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/feral_camp.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/genestealer_lair.png",
    "prompt_id": "O-GSLAIR",
    "size": [
@@ -310,6 +337,15 @@
   {
    "file": "objects/hab_outbreak.png",
    "prompt_id": "O-PLAGUEPIT",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/kneeling_stone.png",
+   "prompt_id": null,
    "size": [
     128,
     128
@@ -344,6 +380,15 @@
    "note": ""
   },
   {
+   "file": "objects/pilgrims_gate.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/refinery.png",
    "prompt_id": "O-REFINE",
    "size": [
@@ -355,6 +400,15 @@
   {
    "file": "objects/reliquary.png",
    "prompt_id": "O-RELIQ",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/turned_den.png",
+   "prompt_id": null,
    "size": [
     128,
     128
@@ -715,6 +769,24 @@
   {
    "file": "units/chaos_marines.png",
    "prompt_id": "U-chaos_marines",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/choir_pilgrims.png",
+   "prompt_id": "U-choir_pilgrims",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/choir_wardens.png",
+   "prompt_id": "U-choir_wardens",
    "size": [
     256,
     320

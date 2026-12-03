@@ -1,0 +1,242 @@
+class_name CampaignUI
+## What the campaign adds to the screens: story cards, the chapter card, the end of a
+## chapter, the chronicle and the campaign lines of the side panel. main.gd calls in here
+## at a handful of points; the rules are in scripts/core/campaign.gd.
+##
+## Every function takes `main`, the game's main node, and uses its dialog().
+
+const CARD_WIDTH := 780
+const TITLE_ART := "title"
+
+
+static func open_setup(main: Node) -> void:
+	CampaignScreen.open(main)
+
+
+## Starts playing `gs`, a chapter that has just been created: the chapter card for both
+## players, then the first handover.
+static func begin_chapter(main: Node, gs: GameState) -> void:
+	main.gs = gs
+	main._enter_game()
+	main.map_view.visible = false
+	main.hud.visible = false
+	Audio.stop_music()
+	Audio.sting("new_week")
+	await main.dialog(Campaign.chapter_heading(gs.data["campaign"]), chapter_bbcode(gs), ["Begin the chapter"], CARD_WIDTH, true, 0, null, Art.tex("screens", TITLE_ART))
+	if main.gs == gs:
+		main.show_handover(false)
+
+
+## Carries on with a loaded campaign save: in the middle of a chapter, or between two.
+static func resume(main: Node, gs: GameState) -> void:
+	var c: Dictionary = gs.data["campaign"]
+	if not gs.is_game_over():
+		main.gs = gs
+		main._enter_game()
+		main.show_handover(false)
+		return
+	if not Campaign.chapter_recorded(c):
+		Campaign.chapter_finished(gs, int(gs.data["winner"]))
+	await _between_chapters(main, c)
+
+
+## Called when a turn is handed over, after "Begin turn": saves the campaign and shows
+## the story cards waiting for the player whose turn begins. Does nothing in other games.
+static func turn_cards(main: Node) -> void:
+	var gs: GameState = main.gs
+	if not Campaign.active(gs):
+		return
+	# Saved before the cards are taken, so a reloaded game shows them again.
+	gs.save_to(Campaign.save_path)
+	var seat := gs.current_index()
+	var faction := String(gs.player(seat)["faction"])
+	for card in Campaign.take_cards(gs, seat):
+		await show_card(main, card, faction)
+
+
+## One story card, full screen, over the art of the faction that tells it.
+static func show_card(main: Node, card: Dictionary, faction: String) -> void:
+	await main.dialog(String(card["title"]), "[font_size=18]%s[/font_size]" % Campaign.card_bbcode(card), ["Continue"], CARD_WIDTH, true, 0, null, Art.tex("screens", "faction_" + faction))
+
+
+## Called instead of the ordinary victory screen when a campaign chapter has a winner.
+static func chapter_over(main: Node, winner_seat: int) -> void:
+	var gs: GameState = main.gs
+	var c: Dictionary = gs.data["campaign"]
+	var result := Campaign.chapter_finished(gs, winner_seat)
+	gs.save_to(Campaign.save_path)
+	Audio.stop_music()
+	Audio.sting("victory")
+	var art := Art.tex("screens", "faction_" + String(c["players"][result["winner"]]["faction"]))
+	await main.dialog(Campaign.chapter_heading(c), result_bbcode(gs, result), ["Continue"], 720, true, 0, null, art)
+	await _between_chapters(main, c)
+
+
+## After a recorded chapter: the endings, the next chapter, or a note that the next
+## chapter is not in this build. Leaves the finished game either way.
+static func _between_chapters(main: Node, c: Dictionary) -> void:
+	main.gs = null
+	main._teardown_game()
+	if Campaign.is_last_chapter(c):
+		for card in Campaign.ending_cards(c):
+			await show_card(main, card, String(c["players"][card["cp"]]["faction"]))
+		var w: Dictionary = c["players"][int(c["results"][-1]["winner"])]
+		var text := "[center][font_size=28]%s[/font_size]\nleading the %s, has won the campaign.\n\n%s[/center]" % [w["name"], GameData.factions[w["faction"]]["name"], summary_bbcode(c)]
+		await main.dialog("The %s is over" % Campaign.data["title"], text, ["Main menu"], 720, true, 0, null, Art.tex("screens", TITLE_ART))
+		_to_menu(main)
+	elif Campaign.has_next_chapter(c):
+		# Whatever led here (a march, a battle) is still unwinding with the finished game,
+		# so the next chapter starts once that is done.
+		begin_chapter.call_deferred(main, Campaign.next_chapter(c))
+	else:
+		var text := "[center]%s\n\nThe next chapter, [color=#d4a64a]%s[/color], is not in this build of the game yet.\n\nYour campaign is saved. When the chapter is there, choose \"Continue the campaign\" and it carries on from here with both heroes as they are now.[/center]" % [
+			summary_bbcode(c), next_title(c)]
+		await main.dialog("To be continued", text, ["Main menu"], 720, true, 0, null, Art.tex("screens", TITLE_ART))
+		_to_menu(main)
+
+
+static func _to_menu(main: Node) -> void:
+	if main.setup_root == null or not is_instance_valid(main.setup_root):
+		main.show_setup()
+
+
+## Name of the chapter after the one this campaign is in, from the outline's chapter list.
+static func next_title(c: Dictionary) -> String:
+	var titles: Array = Campaign.data.get("chapter_titles", [])
+	var i := int(c["chapter"]) + 1
+	return "Chapter %d: %s" % [i + 1, titles[i]] if i < titles.size() else "chapter %d" % (i + 1)
+
+
+# --- Texts for the cards -------------------------------------------------------------
+
+static func chapter_bbcode(gs: GameState) -> String:
+	var card := Campaign.chapter_card(gs)
+	var parts: Array = []
+	if card["epigraph"] != "":
+		parts.append("[center][i]\"%s\"[/i]\n[color=#9a917f]%s[/color][/center]" % [card["epigraph"], card["epigraph_source"]])
+	if card["situation"] != "":
+		parts.append(String(card["situation"]))
+	var rules: Array = ["[color=#d4a64a]To win the chapter:[/color] take the enemy's last stronghold."]
+	if card["objective_title"] != "":
+		var line := "[color=#d4a64a]Story objective: %s.[/color] %s" % [card["objective_title"], card["objective_text"]]
+		if card["legend"] != "":
+			line += " The first to do it wins this chapter's Legend, [color=#d4a64a]%s[/color], which their hero keeps for the rest of the campaign. If nobody does, the Legend goes to the chapter's winner." % card["legend"]
+		rules.append(line)
+	parts.append_array(rules)
+	var last := "%s moves first." % card["first"]
+	if int(card["level_cap"]) > 0:
+		last = "Heroes can rise to level %d in this chapter. %s" % [card["level_cap"], last]
+	parts.append("[color=#9a917f]%s[/color]" % last)
+	return "[font_size=18]%s[/font_size]" % "\n\n".join(parts)
+
+
+## The card both players see when a chapter is won. `result` is what
+## Campaign.chapter_finished() returned.
+static func result_bbcode(gs: GameState, result: Dictionary) -> String:
+	var c: Dictionary = gs.data["campaign"]
+	var w: Dictionary = c["players"][result["winner"]]
+	var lines: Array = []
+	lines.append("[font_size=28]%s[/font_size]\nleading the %s, has taken the enemy's last stronghold on day %d." % [w["name"], GameData.factions[w["faction"]]["name"], gs.data["day"]])
+	if String(result["legend"]) != "":
+		var holder: Dictionary = c["players"][result["legend_by"]]
+		var legend := Campaign.legend_name(String(result["legend"]), String(holder["faction"]))
+		var ob: Dictionary = Campaign.chapter_def(c).get("objective", {})
+		if result["by_default"]:
+			lines.append("Nobody completed the story objective (%s), so the chapter's Legend goes to the victor: [color=#d4a64a]%s[/color]." % [String(ob.get("title", "")).to_lower(), legend])
+		else:
+			lines.append("%s completed the story objective and keeps the chapter's Legend: [color=#d4a64a]%s[/color]." % [holder["name"], legend])
+	var heroes: Array = []
+	for cp in 2:
+		var p: Dictionary = c["players"][cp]
+		heroes.append("%s: level %d" % [p["hero"].get("name", p["hero_name"]), int(p["hero"].get("level", 1))])
+	lines.append("[color=#9a917f]%s[/color]" % "   ·   ".join(heroes))
+	if not Campaign.is_last_chapter(c) and Campaign.has_next_chapter(c):
+		lines.append("Next: %s. Both heroes keep their level, skills and Legends. Armies and resources start afresh." % Campaign.heading_of(int(c["chapter"]) + 1))
+	return "[center]%s[/center]" % "\n\n".join(lines)
+
+
+## The campaign so far: chapters won and Legends held.
+static func summary_bbcode(c: Dictionary) -> String:
+	var lines: Array = []
+	for cp in 2:
+		var p: Dictionary = c["players"][cp]
+		var legends: Array = []
+		for legend_id in p["legends"]:
+			legends.append(Campaign.legend_name(String(legend_id), String(p["faction"])))
+		lines.append("[b]%s[/b] (%s): %d chapter%s won, %s at level %d%s" % [p["name"], GameData.factions[p["faction"]]["name"], p["wins"], "" if int(p["wins"]) == 1 else "s",
+			p["hero"].get("name", p["hero_name"]), int(p["hero"].get("level", 1)), "\nLegends: " + ", ".join(legends) if not legends.is_empty() else ""])
+	return "\n\n".join(lines)
+
+
+# --- Side panel and chronicle --------------------------------------------------------
+
+## The campaign's lines at the top of the side panel: chapter, objective, level cap, Legends.
+static func side_block(main: Node, body: VBoxContainer) -> void:
+	var gs: GameState = main.gs
+	if not Campaign.active(gs):
+		return
+	var c: Dictionary = gs.data["campaign"]
+	var seat := gs.current_index()
+	var head := UIKit.hbox(8)
+	var heading := UIKit.title(Campaign.chapter_heading(c), 17)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(heading)
+	var chronicle := UIKit.button("Chronicle", func(): show_chronicle(main), "Read again what your side has been told so far.")
+	chronicle.focus_mode = Control.FOCUS_NONE
+	head.add_child(chronicle)
+	body.add_child(head)
+	var ob := Campaign.objective_status(gs, seat)
+	if not ob.is_empty():
+		var mine: bool = ob["done"] and int(ob["by"]) == seat
+		var line := UIKit.label("%s. %s" % [ob["title"], ob["progress"]], 15, UIKit.GOOD if mine else (UIKit.DIM if ob["done"] else UIKit.PARCHMENT))
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.tooltip_text = String(ob["text"])
+		line.mouse_filter = Control.MOUSE_FILTER_PASS
+		body.add_child(line)
+		if not ob["done"] and not ob["places"].is_empty():
+			# Each place in the colour of who holds it; a click shows it on the map.
+			var places := HFlowContainer.new()
+			places.add_theme_constant_override("h_separation", 6)
+			places.add_theme_constant_override("v_separation", 4)
+			for place in ob["places"]:
+				var owner: int = place["owner"]
+				var b := UIKit.button(String(place["name"]), func(): main.show_place(place["pos"]), "Yours." if owner == seat else ("Nobody holds it." if owner < 0 else "Held by %s." % gs.player(owner)["name"]))
+				b.focus_mode = Control.FOCUS_NONE
+				b.add_theme_font_size_override("font_size", 14)
+				b.add_theme_color_override("font_color", UIKit.GOOD if owner == seat else (UIKit.DIM if owner < 0 else UIKit.BAD))
+				places.add_child(b)
+			body.add_child(places)
+	var cap: int = gs.data.get("level_cap", 0)
+	if cap > 0:
+		body.add_child(UIKit.label("Heroes can rise to level %d in this chapter." % cap, 14, UIKit.DIM))
+	var legends := Campaign.legends_of(gs, seat)
+	if not legends.is_empty():
+		var chips := HFlowContainer.new()
+		chips.add_theme_constant_override("h_separation", 6)
+		chips.add_theme_constant_override("v_separation", 6)
+		for l in legends:
+			chips.add_child(UIKit.chip(String(l["name"]), "Legend. " + String(l["text"])))
+		body.add_child(chips)
+	body.add_child(HSeparator.new())
+
+
+## Everything the current player's side has been told, newest chapter last.
+static func show_chronicle(main: Node) -> void:
+	var gs: GameState = main.gs
+	if main.busy or main.modal_count > 0 or not Campaign.active(gs):
+		return
+	var seat := gs.current_index()
+	var parts: Array = []
+	var chapter := -1
+	for entry in Campaign.journal_of(gs, seat):
+		if int(entry["chapter"]) != chapter:
+			chapter = int(entry["chapter"])
+			parts.append("[center][font_size=22][color=#d4a64a]%s[/color][/font_size][/center]" % Campaign.heading_of(chapter))
+		var by := "[color=#9a917f][i]%s[/i][/color]\n" % entry["by"] if String(entry["by"]) != "" else ""
+		# The opening carries the chapter's own heading, which is already above it.
+		var title := "[color=#d4a64a]%s[/color]\n" % entry["title"] if String(entry["title"]) != Campaign.heading_of(chapter) else ""
+		parts.append("%s%s%s" % [title, by, entry["text"]])
+	if parts.is_empty():
+		parts.append("Nothing has been written yet.")
+	var who: Dictionary = gs.data["campaign"]["players"][Campaign.cp_of(gs.data["campaign"], seat)]
+	await main.dialog("Chronicle: %s" % Campaign.data["factions"][who["faction"]]["arc"], "\n\n".join(parts), ["Close"], CARD_WIDTH, false, 520)

@@ -8,6 +8,9 @@ the same path replaces the code-made one in the game (scripts/ui/art.gd).
 Seeded and deterministic. Run from the repo root:
     python3 tools/art/make_art.py [kind ...]     kinds: units heroes objects strongholds
                                                   terrain emblems screens ui
+    python3 tools/art/make_art.py units/choir_pilgrims objects/null_spire
+                                                  only these images (units and objects)
+A run that makes only some images updates just their entries in the manifest.
 """
 import json
 import math
@@ -26,7 +29,11 @@ from artlib import (P_ARMOUR, P_CLOTH, P_DARK, P_FIRE, P_GLOW, P_HAIR,  # noqa: 
 
 OUT = "assets/gen"
 MANIFEST = []
-ONLY = set(sys.argv[1:])
+ONLY = {a.split("/")[0] for a in sys.argv[1:]}
+ONLY_IDS = {}   # kind -> ids, for arguments like units/choir_pilgrims
+for _a in sys.argv[1:]:
+    if "/" in _a:
+        ONLY_IDS.setdefault(_a.split("/")[0], set()).add(_a.split("/")[1])
 DATA = {k: json.load(open(f"data/{k}.json")) for k in ("units", "factions", "heroes", "world")}
 
 
@@ -98,6 +105,9 @@ UNITS = {
     "plague_zombies": ("zombie", "mob", dict(torso_w=10, hip_w=8, leg_w=6, arm_w=5, head="zombie", head_r=6.5, hunch=0.7, torso_part=P_CLOTH, arm_part=P_SKIN, leg_part=P_CLOTH, arm_pose="reach", weapon="none", seals=False, belt=False, lean=0.3)),
     "genestealers": ("genestealer", "mob", dict(torso_w=13, hip_w=9, leg_w=7, arm_w=6, head="stealer", head_r=7, hunch=1.0, torso_part=P_ARMOUR, arm_part=P_SKIN, leg_part=P_SKIN, arm_pose="reach", weapon="bone_claws", extra_arms=1, seals=False, belt=False, lean=0.6)),
     "necron_warriors": ("necron", "squad", dict(torso_w=11, hip_w=8, leg_w=4.5, arm_w=4, head="necron", head_r=6.5, torso_part=P_ARMOUR, arm_part=P_ARMOUR, leg_part=P_METAL, weapon="gauss", seals=False, belt=False)),
+    # Campaign neutrals (data/campaign.json)
+    "choir_pilgrims": ("ash_choir", "mob", dict(torso_w=11, hip_w=9, leg_w=6, arm_w=5, head="bare", head_r=6, hood=True, hood_part=P_PARCH, torso_part=P_PARCH, leg_part=P_CLOTH, arm_part=P_PARCH, robe=True, weapon="censer", arm_pose="raise", belt=False)),
+    "choir_wardens": ("ash_choir", "squad3", dict(torso_w=12, hip_w=10, leg_w=7, arm_w=6, pauldron=5, head="bare", head_r=6.5, hood=True, hood_part=P_CLOTH, cloak=True, cloak_part=P_PARCH, torso_part=P_ARMOUR, weapon="lasgun", weapon_scale=1.2)),
 }
 
 HEROES = {
@@ -397,6 +407,105 @@ def obj_hab(cv, W, rng):
         cv.glow_dot(P(rng.uniform(-50, 40), -30 - rng.uniform(0, 60)), W * 0.014)
 
 
+def obj_pilgrims_gate(cv, W, rng):
+    P = _P(W)
+    for x in (-62, 36):
+        cv.poly([P(x, 0), P(x + 26, 0), P(x + 23, -118), P(x + 3, -118)], P_ARMOUR)
+        cv.detail([P(x + 4, -40), P(x + 22, -40)])
+        cv.detail([P(x + 4, -80), P(x + 22, -80)])
+    cv.poly([P(-72, -118), P(72, -118), P(60, -146), P(0, -176), P(-60, -146)], P_ARMOUR)
+    cv.line([P(-64, -122), P(64, -122)], P_TRIM, W * 0.02)
+    cv.poly([P(-36, 0), P(36, 0), P(36, -96), P(0, -116), P(-36, -96)], P_DARK)
+    c = P(0, -146)
+    cv.ellipse([c[0] - W * 0.035, c[1] - W * 0.035, c[0] + W * 0.035, c[1] + W * 0.035], P_TRIM)
+    for x in (-22, -6, 12, 26):
+        cv.poly([P(x - 2, -2), P(x + 2, -2), P(x + 2, -14), P(x - 2, -14)], P_PARCH)
+        cv.glow_dot(P(x, -18), W * 0.012)
+
+
+def obj_candle_mile(cv, W, rng):
+    P = _P(W)
+    cv.poly([P(-88, 0), P(88, 0), P(88, -64), P(-88, -64)], P_ARMOUR)
+    cv.poly([P(-92, -64), P(92, -64), P(86, -78), P(-86, -78)], P_METAL)
+    for k in range(5):
+        x = -68 + k * 34
+        cv.poly([P(x - 11, -8), P(x + 11, -8), P(x + 11, -44), P(x, -56), P(x - 11, -44)], P_DARK)
+        cv.poly([P(x - 2, -10), P(x + 2, -10), P(x + 2, -26), P(x - 2, -26)], P_PARCH)
+        cv.glow_dot(P(x, -31), W * 0.016)
+    cv.detail([P(-88, -4), P(88, -4)])
+
+
+def obj_kneeling_stone(cv, W, rng):
+    P = _P(W)
+    cv.poly([P(-18, -20), P(18, -20), P(13, -128), P(0, -150), P(-13, -128)], P_ARMOUR)
+    for k in range(4):
+        cv.detail([P(-10, -44 - k * 20), P(10, -44 - k * 20)])
+    c = P(0, -150)
+    cv.ellipse([c[0] - W * 0.055, c[1] - W * 0.055, c[0] + W * 0.055, c[1] + W * 0.055], P_TRIM)
+    cv.glow_dot(c, W * 0.02)
+    cv.poly([P(-76, 0), P(76, 0), P(60, -26), P(-60, -26)], P_METAL)
+    for x in (-30, 30):
+        cv.ellipse([*P(x - 17, -24), *P(x + 17, -10)], P_DARK)
+    for x in (-66, 62):
+        cv.poly([P(x - 2, -2), P(x + 2, -2), P(x + 2, -16), P(x - 2, -16)], P_PARCH)
+        cv.glow_dot(P(x, -20), W * 0.012)
+
+
+def obj_choir_band(cv, W, rng):
+    P = _P(W)
+    # two pilgrim tents, a banner and a watch-fire
+    cv.poly([P(-84, 0), P(-14, 0), P(-48, -78)], P_PARCH)
+    cv.poly([P(-56, 0), P(-42, 0), P(-48, -40)], P_DARK)
+    cv.poly([P(6, 0), P(80, 0), P(42, -66)], P_CLOTH)
+    cv.poly([P(36, 0), P(50, 0), P(42, -34)], P_DARK)
+    cv.line([P(-4, 0), P(-4, -170)], P_METAL, W * 0.014)
+    cv.poly([P(-4, -168), P(40, -160), P(34, -112), P(18, -122), P(-4, -110)], P_PARCH)
+    c = P(16, -140)
+    cv.ellipse([c[0] - W * 0.03, c[1] - W * 0.03, c[0] + W * 0.03, c[1] + W * 0.03], P_TRIM)
+    cv.poly([P(-12, 0), P(8, 0), P(4, -14), P(-8, -14)], P_METAL)
+    cv.poly([P(-8, -14), P(4, -14), P(-2, -40)], P_FIRE, outline=False)
+    cv.glow_dot(P(-2, -22), W * 0.03)
+
+
+def obj_feral_camp(cv, W, rng):
+    P = _P(W)
+    # scrap hut, a tusked totem and a cook-fire
+    cv.poly([P(-80, 0), P(-6, 0), P(-12, -58), P(-44, -84), P(-78, -52)], P_ARMOUR)
+    cv.poly([P(-52, 0), P(-30, 0), P(-30, -36), P(-52, -36)], P_DARK)
+    cv.detail([P(-76, -30), P(-10, -34)])
+    cv.poly([P(24, 0), P(44, 0), P(42, -150), P(26, -150)], P_METAL)
+    for k in range(3):
+        cv.poly([P(14 + k * 4, -60 - k * 26), P(54 - k * 4, -66 - k * 26), P(52 - k * 4, -52 - k * 26), P(16 + k * 4, -46 - k * 26)], P_CLOTH if k % 2 else P_TRIM)
+    c = P(34, -160)
+    cv.ellipse([c[0] - W * 0.07, c[1] - W * 0.06, c[0] + W * 0.07, c[1] + W * 0.06], P_SKIN)
+    cv.poly([P(20, -150), P(27, -150), P(22, -174)], P_PARCH)
+    cv.poly([P(41, -150), P(48, -150), P(46, -174)], P_PARCH)
+    cv.glow_dot(P(28, -164), W * 0.012)
+    cv.glow_dot(P(40, -164), W * 0.012)
+    cv.poly([P(60, 0), P(84, 0), P(72, -34)], P_FIRE, outline=False)
+    cv.glow_dot(P(72, -14), W * 0.03)
+
+
+def obj_turned_den(cv, W, rng):
+    P = _P(W)
+    # a broken bunker of the old garrison under an eight-pointed star
+    cv.poly([P(-84, 0), P(84, 0), P(74, -52), P(30, -70), P(10, -50), P(-30, -74), P(-76, -48)], P_ARMOUR)
+    cv.poly([P(-22, 0), P(22, 0), P(22, -38), P(-22, -38)], P_DARK)
+    cv.detail([P(-80, -24), P(80, -24)])
+    cv.line([P(0, -60), P(0, -176)], P_METAL, W * 0.014)
+    c = P(0, -150)
+    for k in range(8):
+        a = k * math.pi / 4
+        r = (34 if k % 2 == 0 else 24) * W / 200.0
+        cv.line([c, (c[0] + math.cos(a) * r, c[1] + math.sin(a) * r)], P_TRIM, W * 0.016)
+    cv.ellipse([c[0] - W * 0.035, c[1] - W * 0.035, c[0] + W * 0.035, c[1] + W * 0.035], P_CLOTH)
+    cv.glow_dot(c, W * 0.02)
+    cv.glow_dot(P(0, -18), W * 0.03)
+    for x in (-56, 54):
+        cv.poly([P(x - 5, -50), P(x + 5, -50), P(x + 3, -96), P(x - 3, -96)], P_METAL)
+        cv.glow_dot(P(x, -100), W * 0.012)
+
+
 OBJECTS = {
     "manufactorum": (obj_manufactorum, "neutral_imperial", "O-MANU", None),
     "refinery": (obj_refinery, "neutral_imperial", "O-REFINE", None),
@@ -408,9 +517,20 @@ OBJECTS = {
     "hab_outbreak": (obj_hab, "zombie", "O-PLAGUEPIT", None),
     "genestealer_lair": (obj_gslair, "genestealer", "O-GSLAIR", None),
     "necron_tomb": (obj_tomb, "necron", "O-TOMB", None),
+    # Campaign sites and camps (data/campaign.json). No painted prompt yet.
+    "pilgrims_gate": (obj_pilgrims_gate, "neutral_imperial", None, "#ffd27a"),
+    "candle_mile": (obj_candle_mile, "neutral_imperial", None, "#ffd27a"),
+    "kneeling_stone": (obj_kneeling_stone, "neutral_imperial", None, "#ffd27a"),
+    "choir_band": (obj_choir_band, "ash_choir", None, "#ffb040"),
+    "feral_camp": (obj_feral_camp, "orks", None, None),
+    "turned_den": (obj_turned_den, "chaos", None, None),
 }
 A.FACTION_PARTS["neutral_imperial"] = {**A.FACTION_PARTS["space_marines"], P_ARMOUR: "#4a4440", P_METAL: "#5e5650"}
 A.FACTION_RIM["neutral_imperial"] = "#ff9a40"
+# The Ash Choirs: pilgrims in ash-grey robes by candlelight.
+A.FACTION_PARTS["ash_choir"] = {P_ARMOUR: "#6e685e", P_TRIM: "#c9a24a", P_CLOTH: "#5a5148", P_SKIN: "#b89a84", P_METAL: "#5a5650", P_GLOW: "#ffd27a", P_HAIR: "#cfcac0", P_DARK: "#0d0c0b", P_PARCH: "#cfc6b0", P_FIRE: "#ffb040"}
+A.FACTION_RIM["ash_choir"] = "#ffb060"
+A.FACTION_SKY["ash_choir"] = ("#1a1410", "#b8642a")
 
 
 def stronghold(cv, W, rng, fac):
@@ -743,8 +863,11 @@ def save_jpg(img, kind, name, prompt_id, note=""):
 
 def main():
     want = lambda k: not ONLY or k in ONLY  # noqa: E731
+    one = lambda k, i: not ONLY_IDS.get(k) or i in ONLY_IDS[k]  # noqa: E731
     if want("units"):
         for uid in UNITS:
+            if not one("units", uid):
+                continue
             make_unit(uid)
             print("unit", uid)
     if want("heroes"):
@@ -753,6 +876,8 @@ def main():
             print("hero", cid)
     if want("objects"):
         for oid, (fn, pal, pid, glow) in OBJECTS.items():
+            if not one("objects", oid):
+                continue
             save(prop_render(fn, 128, pal, A.FACTION_RIM.get(pal, "#ff9a40"), rng_for("obj-" + oid), glow), "objects", oid, pid)
             print("object", oid)
     if want("strongholds"):
@@ -782,11 +907,15 @@ def main():
         for fac in EMBLEMS:
             save_jpg(screen("faction", fac, "f-" + fac), "screens", "faction_" + fac, "S-BATTLE-" + fac, "faction backdrop: handover, stronghold")
         print("screens")
-    if not ONLY:
-        write_manifest()
+    write_manifest()
 
 
 def write_manifest():
+    if ONLY:
+        # A partial run keeps every other entry as it was.
+        made = {m["file"] for m in MANIFEST}
+        with open("assets/art-manifest.json") as f:
+            MANIFEST.extend(m for m in json.load(f)["images"] if m["file"] not in made)
     MANIFEST.sort(key=lambda m: m["file"])
     with open("assets/art-manifest.json", "w") as f:
         json.dump({

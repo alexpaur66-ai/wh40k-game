@@ -321,7 +321,7 @@ def main():
     print("wrote %d files, about %d words" % (len(written), words))
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
-        for path in written + ["docs/campaign/README.md"]:
+        for path in written + ["docs/campaign/README.md", "docs/campaign/guard-report.md"]:
             if os.path.exists(path):
                 shutil.copy(path, os.path.join(out_dir, os.path.basename(path)))
         print("copied to %s" % out_dir)

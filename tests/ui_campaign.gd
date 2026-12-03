@@ -1,0 +1,290 @@
+extends RefCounted
+## The campaign's part of the UI smoke test: set-up screen, chapter card, story cards,
+## the side panel, the chronicle, a completed objective, the end of a chapter, the next
+## chapter with the heroes carried over, leaving and continuing, and the campaign's end.
+## Run by tests/ui_smoke.gd as its last part; `t` is that script, which has the helpers.
+
+var t
+var main: Node
+var _errors := ErrorCounter.new()
+
+
+## Counts script errors so the run fails on them (Godot only prints them).
+class ErrorCounter:
+	extends Logger
+	var count := 0
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_SCRIPT:
+			count += 1
+
+
+func run(smoke) -> void:
+	t = smoke
+	main = t.main
+	OS.add_logger(_errors)
+	var real_path := Campaign.save_path
+	var real_chapters: Array = Campaign.data["chapters"].duplicate()
+	var real_total: int = Campaign.data["chapters_total"]
+	Campaign.save_path = "user://test_campaign_ui.tres"
+	_remove_save()
+	# Exactly two chapters for this run, whatever the game has: the second is the real one
+	# if it exists, otherwise chapter 1 again.
+	var chapters: Array = Campaign.data["chapters"]
+	chapters.resize(mini(chapters.size(), 2))
+	if chapters.size() < 2:
+		chapters.append(chapters[0].duplicate(true))
+	var done = await _play()
+	t._check(done == true, "the campaign part ran to its end")
+	t._check(_errors.count == 0, "no script errors in the campaign part (%d)" % _errors.count)
+	Campaign.data["chapters"] = real_chapters
+	Campaign.data["chapters_total"] = real_total
+	_remove_save()
+	Campaign.save_path = real_path
+	OS.remove_logger(_errors)
+
+
+func _remove_save() -> void:
+	if FileAccess.file_exists(Campaign.save_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Campaign.save_path))
+
+
+func _play() -> bool:
+	# Back to the title screen from whatever the smoke test left open.
+	if main.gs != null:
+		main._on_main_menu()
+		await t._frames(3)
+		t._check(t._press("Leave"), "leave the game the smoke test played")
+		await t._frames(5)
+	var title_layers: int = main.overlay.get_child_count()
+
+	# --- The set-up screen ---
+	t._check(t._press("The campaign"), "the title menu offers the campaign")
+	await t._frames(5)
+	var screen := _screen()
+	t._check(screen != null, "the campaign screen opens")
+	t._check(not t._has_button("Continue the campaign"), "nothing to continue before a campaign was started")
+	screen._rows[1]["faction"].select(1)
+	screen._rows[1]["faction"].item_selected.emit(1)
+	await t._frames(2)
+	t._check(not t._has_button("Begin the campaign") and t._find_label(screen, "two different factions"), "the same faction twice is refused, with the reason")
+	screen._rows[1]["faction"].select(3)
+	screen._rows[1]["faction"].item_selected.emit(3)
+	screen._rows[0]["name"].text = "Red"
+	screen._rows[1]["name"].text = "Blue"
+	await t._frames(2)
+	await t._shot_as("campaign_setup")
+	t._check(t._press("Begin the campaign"), "the campaign begins")
+	await t._frames(5)
+
+	# --- Chapter card, handover, opening ---
+	t._check(t._find_label(main, "Chapter One: Landfall") and t._has_button("Begin the chapter"), "the chapter card is shown to both players")
+	t._check(_find_rich(main, "Story objective"), "the chapter card states the objective")
+	await t._shot_as("campaign_chapter_card")
+	t._press("Begin the chapter")
+	await t._frames(5)
+	var gs: GameState = main.gs
+	t._check(gs != null and Campaign.active(gs), "a campaign game is running")
+	var c: Dictionary = gs.data["campaign"]
+	t._check(t._press("Begin turn"), "the first handover")
+	await t._frames(5)
+	t._check(_find_rich(main, "Record of the Librarius") and _find_rich(main, "Heretic Astartes"), "the first player reads their own opening, with the paragraph about this enemy")
+	t._check(not main.map_view.visible, "the map stays hidden while the story card is up")
+	await t._shot_as("campaign_opening")
+	t._check(_press_exact("Continue"), "the opening closes")
+	await t._frames(5)
+	t._check(main.map_view.visible and main.modal_count == 0, "then the map opens")
+	t._check(FileAccess.file_exists(Campaign.save_path), "the campaign saved itself when the turn began")
+	t._check(t._find_label(main, "Hold the pilgrim road. You hold 0 of 3.") and t._has_button("Chronicle"), "the side panel shows the chapter's objective")
+	await t._shot_as("campaign_map")
+	var camera_before: Vector2 = main.camera.position
+	t._check(t._press("Kneeling Stone") and main.camera.position.distance_to(camera_before) > 200.0, "a click on one of the objective's places shows it on the map")
+	await t._frames(20)
+	await t._shot_as("campaign_far_shrine")
+
+	# --- A named site tells its line; the chronicle keeps it ---
+	var varn: Dictionary = gs.hero_by_id(int(c["hero_ids"][0]))
+	t._check(varn["name"] == "Captain Cassius Varn", "the campaign hero has his story name")
+	var gate: Dictionary = gs.data["objects"].filter(func(o): return o["type"] == "pilgrims_gate")[0]
+	_stand_next_to(gs, varn, gate["pos"])
+	main._select_hero(varn["id"], true)
+	main._move_selected([gate["pos"]])
+	await t._frames(5)
+	t._check(t._find_label(main, "Pilgrim's Gate") and _press_exact("Continue"), "the shrine is captured")
+	await t._frames(5)
+	t._check(_find_rich(main, "HERE THE ROAD BEGINS"), "the shrine's inscription is shown")
+	await t._shot_as("campaign_site")
+	_press_exact("Continue")
+	await t._until(func(): return not main.busy, 120)
+	t._check(t._find_label(main, "You hold 1 of 3."), "the side panel counts the shrine")
+	t._check(t._press("Chronicle"), "the chronicle opens")
+	await t._frames(5)
+	t._check(_find_rich(main, "Record of the Librarius") and _find_rich(main, "HERE THE ROAD BEGINS"), "the chronicle holds what this player has read")
+	await t._shot_as("campaign_chronicle")
+	t._press("Close")
+	await t._frames(3)
+
+	# --- The other player's turn, then the objective is completed ---
+	for o in gs.data["objects"]:
+		if Campaign.chapter_def(c)["objective"]["sites"].has(o["type"]):
+			o["owner"] = 0
+	main._end_turn()
+	await t._frames(5)
+	t._press("Begin turn")
+	await t._frames(5)
+	t._check(_find_rich(main, "I promised my lord") and not _find_rich(main, "Record of the Librarius"), "the second player reads their own opening, not the first player's")
+	await t._shot_as("campaign_opening_2")
+	_press_exact("Continue")
+	await t._frames(5)
+	main._end_turn()
+	await t._frames(5)
+	t._press("Begin turn")
+	await t._frames(5)
+	t._check(t._find_label(main, "Hold the pilgrim road") and _find_rich(main, "Legend gained: The Ash-walker's Itinerary"), "holding the road through the enemy's turn wins the Legend")
+	await t._shot_as("campaign_objective")
+	_press_exact("Continue")
+	await t._frames(5)
+	t._check(c["objective"]["done"] and t._find_label(main, "The Ash-walker's Itinerary"), "the side panel shows the Legend")
+	t._check(HeroStats.compute(varn)["move"] == int(GameData.world["hero_move"]) + 2, "and the hero has its effect")
+	await t._shot_as("campaign_legend")
+
+	# --- The chapter is won; the next one begins with the heroes carried over ---
+	varn["level"] = 4
+	varn["xp"] = HeroStats.xp_for_level(4)
+	await _take_last_stronghold(gs, 0)
+	t._check(t._find_label(main, "Chapter One: Landfall") and _find_rich(main, "has taken the enemy's last stronghold"), "the chapter's result is shown")
+	t._check(_find_rich(main, "Next: Chapter Two"), "and names the next chapter")
+	await t._shot_as("campaign_chapter_won")
+	_press_exact("Continue")
+	await t._until(func(): return t._has_button("Begin the chapter"), 120)
+	t._check(main.gs != null and main.gs != gs and int(main.gs.data["campaign"]["chapter"]) == 1, "the next chapter is a new game")
+	gs = main.gs
+	c = gs.data["campaign"]
+	await t._shot_as("campaign_chapter_two")
+	t._press("Begin the chapter")
+	await t._frames(5)
+	t._check(gs.player(0)["faction"] == "chaos" and _find_rich(main, "Blue"), "the other player moves first in the second chapter")
+	t._press("Begin turn")
+	await t._frames(5)
+	while _press_exact("Continue"):
+		await t._frames(5)
+	t._check(main.map_view.visible and main.modal_count == 0, "the second chapter is being played")
+	varn = gs.hero_by_id(int(c["hero_ids"][Campaign.seat_of(c, 0)]))
+	t._check(varn["level"] == 4 and varn["name"] == "Captain Cassius Varn" and HeroStats.compute(varn)["move"] == int(GameData.world["hero_move"]) + 2, "the hero comes back with his level and his Legend")
+
+	# --- Leaving and continuing ---
+	main._on_main_menu()
+	await t._frames(3)
+	t._check(_find_rich(main, "saved when this turn began"), "leaving a campaign says what is kept")
+	t._press("Leave")
+	await t._frames(5)
+	t._check(main.gs == null, "back at the title screen")
+	t._press("The campaign")
+	await t._frames(5)
+	t._check(t._press("Continue the campaign"), "the saved campaign can be continued")
+	await t._frames(5)
+	t._check(main.gs != null and int(main.gs.data["campaign"]["chapter"]) == 1 and int(main.gs.data["day"]) == 1, "it continues in the second chapter")
+	gs = main.gs
+	c = gs.data["campaign"]
+	t._press("Begin turn")
+	await t._frames(5)
+	t._check(t._find_label(main, Campaign.heading_of(1)), "the cards of the saved turn are shown again")
+	while _press_exact("Continue"):
+		await t._frames(5)
+	t._check(main.map_view.visible and main.modal_count == 0, "and the game carries on")
+
+	# --- The last chapter this build has: to be continued ---
+	await _take_last_stronghold(gs, 0)
+	_press_exact("Continue")
+	await t._frames(8)
+	t._check(t._find_label(main, "To be continued") and _find_rich(main, "Chapter 3: The Sanctorum of Saint Ilsabet"), "after the last chapter in the build, the campaign waits for the next one")
+	await t._shot_as("campaign_to_be_continued")
+	t._press("Main menu")
+	await t._frames(5)
+	t._check(main.gs == null and main.modal_count == 0, "and returns to the title screen")
+	t._check(main.overlay.get_child_count() == title_layers, "with nothing left open (%d layers, %d before)" % [main.overlay.get_child_count(), title_layers])
+	t._press("The campaign")
+	await t._frames(5)
+	t._check(t._press("Continue the campaign"), "a campaign saved between two chapters can be continued")
+	await t._frames(8)
+	t._check(t._find_label(main, "To be continued"), "and says again that it waits")
+	t._press("Main menu")
+	await t._frames(5)
+	t._check(main.modal_count == 0 and main.overlay.get_child_count() == title_layers, "the title screen is not stacked twice")
+
+	# --- The same save, in a game whose last chapter this was: the campaign ends ---
+	Campaign.data["chapters_total"] = 2
+	t._press("The campaign")
+	await t._frames(5)
+	t._press("Continue the campaign")
+	await t._frames(8)
+	while _press_exact("Continue"):  # the two endings, once they are written
+		await t._frames(5)
+	t._check(t._find_label(main, "The Crusade of Embers is over") and _find_rich(main, "2 chapters won"), "after the last chapter the campaign is over, with its summary")
+	await t._shot_as("campaign_over")
+	t._press("Main menu")
+	await t._frames(5)
+	t._check(main.gs == null and main.modal_count == 0, "and the title screen is back")
+	return true
+
+
+func _screen() -> CampaignScreen:
+	for n in main.overlay.get_children():
+		if n is CampaignScreen:
+			return n
+	return null
+
+
+## Puts `hero` on a free cell beside `target` with movement to spare.
+func _stand_next_to(gs: GameState, hero: Dictionary, target: Vector2i) -> void:
+	var free: Array = Hex.neighbors(target).filter(func(n): return gs.in_bounds(n) and gs.move_cost(n) > 0 and not gs._is_stop(n))
+	hero["pos"] = free[0]
+	hero["move_left"] = 12
+
+
+## The campaign hero of `seat` walks into the other player's undefended last stronghold;
+## clicks through the news until the chapter's result is up.
+func _take_last_stronghold(gs: GameState, cp: int) -> void:
+	var c: Dictionary = gs.data["campaign"]
+	var seat := Campaign.seat_of(c, cp)
+	if gs.current_index() != seat:
+		main._end_turn()
+		await t._frames(5)
+		t._press("Begin turn")
+		await t._frames(5)
+		while _press_exact("Continue"):
+			await t._frames(5)
+	var hero: Dictionary = gs.hero_by_id(int(c["hero_ids"][seat]))
+	var town: Dictionary = gs.towns_of(1 - seat)[0]
+	for h in gs.heroes_of(1 - seat):
+		if h["pos"] == town["pos"]:
+			h["pos"] = Hex.neighbors(town["pos"]).filter(func(n): return gs.in_bounds(n) and gs.move_cost(n) > 0 and not gs._is_stop(n))[-1]
+	town["garrison"] = []
+	_stand_next_to(gs, hero, town["pos"])
+	main._select_hero(hero["id"], true)
+	main._move_selected([town["pos"]])
+	await t._frames(5)
+	t._check(_press_exact("Continue"), "the stronghold is taken")
+	await t._frames(5)
+	t._check(_press_exact("Continue"), "the other player is eliminated")
+	await t._frames(8)
+
+
+## Presses the button with exactly this text ("Continue" alone, not "Continue saved game").
+func _press_exact(text: String) -> bool:
+	var all: Array = []
+	t._buttons(t.root, all)
+	for b in all:
+		if b.text == text:
+			b.pressed.emit()
+			return true
+	return false
+
+
+func _find_rich(node: Node, text: String) -> bool:
+	if node is RichTextLabel and node.is_visible_in_tree() and text in node.get_parsed_text():
+		return true
+	for ch in node.get_children():
+		if _find_rich(ch, text):
+			return true
+	return false

@@ -3,6 +3,7 @@
 	"title": "Crusade of Embers",
 	"world": "Cindrael",
 	"chapters_total": 7,
+	"chapter_titles": ["Landfall", "The Ash Choirs", "The Sanctorum of Saint Ilsabet", "The Cinder Forges", "The Sleeping Ancient", "The Black Hour", "Crusade of Embers"],
 	"factions": {
 		"sororitas": {
 			"arc": "The Pilgrimage of Embers",
@@ -72,7 +73,7 @@
 		"boots": {
 			"name": "The Ash-walker's Boots",
 			"names": {"space_marines": "The Ash-walker's Itinerary", "orks": "Da Red Boots", "chaos": "The Restitched Boots"},
-			"text": "The campaign hero moves +2 further each day.",
+			"text": "Your campaign hero has 2 more movement each day.",
 			"effects": {"move": 2}
 		}
 	},
@@ -81,9 +82,9 @@
 		"choir_wardens": {"name": "Ash Choir Wardens", "sfx": "lasgun", "faction": "neutral", "tier": 1, "attack": 5, "defense": 4, "hp": 12, "damage": [2, 4], "speed": 5, "ranged": true, "growth": 0, "cost": {}, "xp": 12}
 	},
 	"objects": {
-		"pilgrims_gate": {"kind": "site", "name": "The Pilgrim's Gate", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
-		"candle_mile": {"kind": "site", "name": "The Candle Mile", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
-		"kneeling_stone": {"kind": "site", "name": "The Kneeling Stone", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
+		"pilgrims_gate": {"kind": "site", "name": "Pilgrim's Gate", "title": "The Pilgrim's Gate", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
+		"candle_mile": {"kind": "site", "name": "Candle Mile", "title": "The Candle Mile", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
+		"kneeling_stone": {"kind": "site", "name": "Kneeling Stone", "title": "The Kneeling Stone", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
 		"choir_band": {"kind": "lair", "name": "Ash Choir Band", "text": "Pilgrim road-wardens who trust nobody. Defeat them for their offerings."},
 		"feral_camp": {"kind": "lair", "name": "Feral Ork Camp", "text": "Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him.", "join": {"faction": "orks", "pct": 50}},
 		"turned_den": {"kind": "lair", "name": "Den of the Turned", "text": "Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him.", "join": {"faction": "chaos", "pct": 50}}

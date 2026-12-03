@@ -49,11 +49,13 @@ Two forces reach Cindrael within a day of each other and land on the ash plain, 
 
 - **The Pilgrim's Gate** stands at the south-west end of the road, about half a day from the first stronghold and more than a day from the second.
 - **The Kneeling Stone** is its mirror image at the north-east end, close to the second stronghold.
-- **The Candle Mile** is the middle of the road: four road hexes walled in by crags, open only at its two ends, with an Ash Choir band standing in each opening. It is exactly the same distance from both strongholds, and nobody reaches it without beating a Choir band first.
+- **The Candle Mile** is the middle of the road: four road hexes walled in by crags, open only at its two ends, with an Ash Choir band standing in each opening. It is exactly the same distance from both strongholds, and nobody reaches it without beating a Choir band first. Whoever takes it is still shielded on the far side by the other band, until the other player beats that one.
 
 So each player has one shrine on their own doorstep, one to fight the Choir for, and one that has to be taken from under the enemy's walls.
 
 **Neutrals (weak, as the outline asks).** Per side: a Feral Ork camp a few hexes from the stronghold as the easy first fight, a Den of the Turned, a small Choir band on the road, and the larger Choir band at the Candle Mile. Feral Orks join an Ork hero who beats them, and the Turned join a Chaos hero, at half the camp's strength.
+
+The camps and the small band fall to the hero's starting escort. The band at the Candle Mile is the one real fight of the chapter: the escort alone loses to it, and an army with the first week's recruits wins it at a price, which is light for the Sororitas and the Space Marines and heavy for the Orks and Chaos, who do better to wait for a second week. The numbers were set with the game's own battle rules and are listed in `docs/campaign/guard-report.md`.
 
 **Economy.** Per side: one Manufactorum, one Promethium Refinery, one Reliquary, a Battlefield Memorial, and three supply caches.
 
@@ -65,4 +67,5 @@ The map as built, with every object, guard and travel cost, is listed further do
 - **Story objective: hold the pilgrim road.** Own all three road-shrines at the moment your own turn begins. In other words, take the third shrine and keep all three through the other player's turn. The outline says "at the end of a turn"; I moved the check to the start of the holder's next turn so the player who moves second always gets one turn to answer.
 - **Legend: the Ash-walker's Boots.** The campaign hero moves 2 further each day for the rest of the campaign (a little less than the first rank of Logistics, which gives 3). The outline says +1; on this game's movement scale 1 would be invisible. Each faction's version of the story names it differently: the Ash-walker's Boots, the Ash-walker's Itinerary, Da Red Boots, the Restitched Boots.
 - If nobody completes the objective before the chapter ends, the Legend goes to the chapter's winner.
+- Both players see the three shrines on their map from the first day, through the fog. The road is on every chart, and the Candle Mile can be seen from orbit.
 - **Level cap: 6.** The campaign hero cannot rise above level 6 in this chapter.
