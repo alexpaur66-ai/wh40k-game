@@ -102,6 +102,20 @@
 			"names": {"sororitas": "The Warden of the Seed", "space_marines": "Brother Ancient Thaddeon", "orks": "Da Tin Boss", "chaos": "The Unsleeping"},
 			"text": "The Ancient fights in your campaign hero's army: one war machine, worth about two Dreadnoughts in a fight. He joins at once, and again at the start of every later chapter, even if he was destroyed in the last one.",
 			"unit": {"orks": "ancient_ork", "chaos": "ancient_chaos", "default": "ancient"}
+		},
+		"shard": {
+			"name": "The Null Shard",
+			"names": {"space_marines": "The Beacon Shard", "orks": "Gork's Toenail", "chaos": "The Black Tooth"},
+			"text": "Every army your campaign hero leads takes 40% less psychic damage.",
+			"texts": {
+				"orks": "Every army your campaign hero leads takes 20% less psychic damage, and the hero unleashes a warp blast every battle round, which grows with level.",
+				"chaos": "Every army your campaign hero leads takes 20% less psychic damage, and the hero unleashes a warp blast every battle round, which grows with level."
+			},
+			"effects": {"psy_resist_pct": 40},
+			"faction_effects": {
+				"orks": {"psy_resist_pct": 20, "psy_damage": 40, "psy_per_level": 6},
+				"chaos": {"psy_resist_pct": 20, "psy_damage": 40, "psy_per_level": 6}
+			}
 		}
 	},
 	"units": {
@@ -145,7 +159,11 @@
 		"sergeants_post": {"kind": "site", "name": "Sergeant's Post", "title": "The Sergeant's Post", "income": {"relics": 1}, "text": "Relics of the lost company. Capture for +1 Relic per day."},
 		"hall_of_slabs": {"kind": "site", "name": "Hall of Slabs", "title": "The Hall of Slabs", "income": {"relics": 1}, "text": "Relics of the lost company. Capture for +1 Relic per day."},
 		"sluice_gate": {"kind": "lair", "name": "Sluice Gate", "text": "The gate on the stair between a hall and its cistern, held by cultists of the under-hive and the renegade Astartes who lead them. Defeat them to open it. Beaten by a Chaos Lord, a quarter of them follow him.", "join": {"faction": "chaos", "pct": 25}},
-		"sump_tribe": {"kind": "lair", "name": "Sump Tribe", "text": "Feral Orks of the deep levels, camped across the low road. Defeat them to open it. Beaten by a Warboss, a quarter of them join him.", "join": {"faction": "orks", "pct": 25}}
+		"sump_tribe": {"kind": "lair", "name": "Sump Tribe", "text": "Feral Orks of the deep levels, camped across the low road. Defeat them to open it. Beaten by a Warboss, a quarter of them join him.", "join": {"faction": "orks", "pct": 25}},
+		"null_spire": {"kind": "site", "name": "Null Spire", "title": "The Null Spire", "income": {"relics": 1}, "text": "The black needle at the pole. Capture for +1 Relic per day. The Pall does not hinder whoever owns it."},
+		"ring_wardens": {"kind": "lair", "name": "Ring Wardens", "text": "Wardens of the Ash Choir close this gap in the ring of standing stones about the Null Spire, so that nothing breaks the song inside. Defeat them to pass. Beaten by a Sororitas or Chaos hero, a quarter of them follow the victor.", "join": {"factions": ["sororitas", "chaos"], "pct": 25}},
+		"standing_choir": {"kind": "site", "name": "Standing Choir", "title": "The Standing Choir", "income": {"req": 300}, "text": "What was left at the pole. Capture for +300 Requisition per day."},
+		"long_trace": {"kind": "site", "name": "Long Trace", "title": "The Long Trace", "income": {"req": 300}, "text": "What was left at the pole. Capture for +300 Requisition per day."}
 	},
 	"chapters": [
 		{
@@ -240,6 +258,36 @@
 				"legend": "ancient"
 			},
 			"events": [{"id": "the_challenge", "on": "day", "day": 3}]
+		},
+		{
+			"id": "black_hour",
+			"title": "The Black Hour",
+			"map": "cindrael_6_black_hour",
+			"level_cap": 21,
+			"escort": {"value": 6200, "shares": [0.45, 0.3, 0.25]},
+			"objective": {
+				"type": "hold",
+				"sites": ["null_spire"],
+				"turns": 3,
+				"from_day": 15,
+				"title": "Hold the Null Spire",
+				"text": "Own the Null Spire when your turn begins, three turns in a row, once the Black Hour has fallen on day 15. Until then, owning it only spares you the Pall.",
+				"legend": "shard"
+			},
+			"rules": {
+				"gloom": {
+					"name": "The Pall",
+					"effects": {"move": -3, "sight": -1},
+					"deepens": [8, 15],
+					"spares": "holder",
+					"until": "objective",
+					"text": "The storm of the pole lies over every day: heroes move 3 less and see 1 less. From day 8 it is 6 and 2 less, and from day 15, when the Black Hour falls, 9 and 3 less. Whoever owns the Null Spire is spared. The Pall lifts for everybody when the story objective is completed."
+				}
+			},
+			"events": [
+				{"id": "the_hour", "on": "day", "day": 15, "footer": "The Black Hour has fallen. The Pall is at its deepest, and from today the turns that the Null Spire is held are counted."},
+				{"id": "they_hold_the_spire", "on": "enemy_holds"}
+			]
 		}
 	]
 }

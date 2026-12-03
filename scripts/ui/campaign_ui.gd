@@ -14,8 +14,10 @@ const NEWS_FONT := 17
 ## the dialog and its buttons stay inside a window 900 high.
 const PAGE_HEIGHT := 700.0
 const TITLE_ART := "title"
-## The map's colour on a day when the chapter's gloom lies over the player.
+## The map's colour on a day when the chapter's gloom lies over the player, and at the
+## deepest of a gloom that deepens step by step (the storm of chapter 6).
 const DARK_TINT := Color(0.56, 0.54, 0.70)
+const DEEP_TINT := Color(0.40, 0.38, 0.56)
 
 static var _tags: RegEx   # matches a BBCode tag
 
@@ -303,7 +305,8 @@ static func side_block(main: Node, body: VBoxContainer) -> void:
 		note.mouse_filter = Control.MOUSE_FILTER_PASS
 		body.add_child(note)
 	if main.map_view != null:
-		main.map_view.modulate = DARK_TINT if gloom.get("dark", false) else Color.WHITE
+		var deepest: Color = DARK_TINT if Campaign.gloom(c).get("deepens", []).is_empty() else DEEP_TINT
+		main.map_view.modulate = Color.WHITE.lerp(deepest, float(gloom.get("shade", 0.0))) if gloom.get("dark", false) else Color.WHITE
 	# The chapter's warden (the Chained One): whom it attacks next, and how that fight looks.
 	var warden := Campaign.warden_notice(gs, seat, int(main.map_view.selected_hero_id) if main.map_view != null else -1)
 	if not warden.is_empty():

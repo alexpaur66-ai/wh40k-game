@@ -533,8 +533,100 @@ def sleeping_ancient():
     return out
 
 
+def hex_distance(a, b):
+    ax, ay, az = _cube(*a)
+    bx, by, bz = _cube(*b)
+    return max(abs(ax - bx), abs(ay - by), abs(az - bz))
+
+
+def black_hour():
+    """Chapter 6. The southern pole: an open plain of ash and broken blackstone, the first map
+    on which nothing but distance and the storm stands between the two strongholds. The Null
+    Spire stands in the middle, in a court of ten cells walled by a ring of standing stones,
+    with a gap on each side that the wardens of the Ash Choir hold. Round the ring lie the
+    remains of a wider one, and between the two stand the Standing Choir and the Long Trace.
+    A causeway runs from each stronghold to its gap and on to the Spire."""
+    m = Map("cindrael_6_black_hour", "The Black Hour",
+            "The southern pole of Cindrael. Open ground, a storm that thickens by the week, and in the middle of it the Null Spire in its ring of stones.",
+            36, 24, seed=6006, ruins=0.13, hills=0.05)
+    town = (4, 19)
+    centres = ((17, 11), (18, 12))
+    spire = (18, 12)                            # its twin cell (17, 11) stays empty
+    gap = (15, 11)                              # the west gap; its twin, the east gap, is (20, 12)
+    choir = (17, 8)                             # the Standing Choir; the Long Trace is its twin, (18, 15)
+    ring = lambda cell: min(hex_distance(cell, x) for x in centres)
+    half = [(c, r) for r in range(m.h) for c in range(m.w) if r * m.w + c < (m.w * m.h) // 2]
+    # The court and its wall: every cell next to one of the two middle cells is court, and
+    # every cell next to the court is standing stone, except the two gaps.
+    for cell in half:
+        d = ring(cell)
+        if d <= 1:
+            m.put(cell[0], cell[1], ".")
+        elif d == 2 and cell != gap:
+            m.put(cell[0], cell[1], "#")
+        elif d in (3, 4):
+            m.put(cell[0], cell[1], "r" if m.rng.random() < 0.22 else ".")
+    # The wider ring, five cells out: broken, so that it reads as a henge and stops nobody.
+    for cell in half:
+        if ring(cell) == 5 and (cell[0] * 2 + cell[1]) % 4 in (0, 1):
+            m.put(cell[0], cell[1], "#")
+    # Crags at the edges of the plain and rifts of burning sludge in the wilds.
+    m.cells([(0, 10), (1, 10), (0, 11), (9, 0), (10, 0), (10, 1), (0, 23), (1, 23), (11, 22), (11, 23), (12, 23)], "#")
+    m.cells([(6, 7), (7, 7), (7, 8), (12, 3), (13, 3), (13, 4), (9, 19), (10, 19)], "~")
+    # The causeway: the ash has buried most of it. It shows only from the wider ring to
+    # the gap, through it and across the court.
+    m.road((10, 14), (11, 13), (14, 11), gap, (16, 11), (17, 11))
+    # The survey track from the south edge to the Long Trace (mirrored: the pilgrims' path
+    # from the north edge to the Standing Choir).
+    m.road((20, 23), (19, 19), (18, 16))
+    m.add("town", town)
+    m.add("null_spire", spire, mirrored=False)
+    m.add("ring_wardens", gap, guards=[["choir_pilgrims", 150], ["choir_wardens", 110], ["choir_cantors", 40]], loot={"req": 4000, "relics": 2})
+    m.add("standing_choir", choir, mirrored=False)
+    m.add("long_trace", m.mirror(*choir), mirrored=False)
+    # The landing ground.
+    m.add("manufactorum", (1, 21))
+    m.add("refinery", (8, 21))
+    m.add("feral_camp", (8, 18), guards=[["gretchin", 70], ["boyz", 26]], loot={"req": 2000})
+    m.add("turned_den", (1, 16), guards=[["cultists", 70], ["chaos_marines", 13]], loot={"req": 2000, "prom": 2})
+    m.add("cache", (0, 20), loot={"req": 2000})
+    m.add("cache", (6, 22), loot={"prom": 4})
+    m.add("cache", (2, 13), loot={"relics": 1})
+    m.add("memorial", (7, 14))
+    # The wilds to the north of it (their twins: the wilds south of the other landing ground).
+    m.add("reliquary", (2, 3))
+    m.add("manufactorum", (8, 2))
+    m.add("refinery", (1, 7))
+    m.add("waystone", (11, 6))
+    m.add("feral_camp", (5, 3), guards=[["gretchin", 110], ["boyz", 50], ["nobz", 14]], loot={"prom": 5, "relics": 2})
+    m.add("turned_den", (9, 8), guards=[["cultists", 100], ["chaos_marines", 22], ["havocs", 8], ["possessed", 5]], loot={"req": 3500, "prom": 3})
+    m.add("cache", (0, 0), loot={"relics": 1})
+    m.add("cache", (5, 9), loot={"req": 2500})
+    m.add("cache", (14, 1), loot={"prom": 4})
+    # Between the landing ground and the rings.
+    m.add("refinery", (10, 16))
+    m.add("feral_camp", (14, 18), guards=[["gretchin", 90], ["boyz", 40], ["nobz", 10]], loot={"req": 2500, "relics": 1})
+    m.add("cache", (13, 21), loot={"req": 2500})
+    m.add("cache", (12, 10), loot={"req": 2000})
+    out = m.finish(report=["null_spire", "ring_wardens", "standing_choir", "long_trace"])
+    # Nobody reaches the Spire except through one of the two gaps.
+    gaps = {tuple(o["pos"]) for o in m.objects if o["type"] == "ring_wardens"}
+    towns = [tuple(o["pos"]) for o in m.objects if o["type"] == "town"]
+    seen, todo = {towns[0]}, [towns[0]]
+    while todo:
+        cur = todo.pop()
+        for n in m.neighbors(*cur):
+            if n not in seen and n not in gaps and m.passable(n):
+                seen.add(n)
+                todo.append(n)
+    assert tuple(spire) not in seen and towns[1] in seen, "%s: the ring leaks, or the plain is closed" % m.id
+    assert all(tuple(o["pos"]) in seen for o in m.objects if o["type"] in ("standing_choir", "long_trace")), "%s: a named place is shut in" % m.id
+    return out
+
+
 MAPS = {"cindrael_1_landfall": landfall, "cindrael_2_ash_choirs": ash_choirs, "cindrael_3_sanctorum": sanctorum,
-        "cindrael_4_cinder_forges": cinder_forges, "cindrael_5_sleeping_ancient": sleeping_ancient}
+        "cindrael_4_cinder_forges": cinder_forges, "cindrael_5_sleeping_ancient": sleeping_ancient,
+        "cindrael_6_black_hour": black_hour}
 
 if __name__ == "__main__":
     for map_id in (sys.argv[1:] or MAPS.keys()):

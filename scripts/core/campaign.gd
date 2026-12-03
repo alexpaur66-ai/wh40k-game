@@ -284,6 +284,7 @@ static func turn_beginning(gs: GameState) -> void:
 	_refresh_effects(gs)
 	_warden_strikes(gs, seat)
 	_check_hold(gs, seat)
+	_gloom_deepens(gs, seat)
 	_run_events(gs, seat)
 
 
@@ -532,13 +533,15 @@ static func _complete_objective(gs: GameState, seat: int, hero = null) -> Dictio
 		if where != "":
 			footer += " " + where
 	_refresh_effects(gs)  # the new Legend, and a chapter rule that spares the winner
+	# A special rule that ends with the objective: both cards say so.
+	var lifted := "%s has lifted." % String(gloom(c).get("name", "The dark")) if gloom_lifted(c) else ""
 	var sc := chapter_texts(c)
 	var other := 1 - cp
 	if sc.get("objective_lost", {}).has(c["players"][other]["faction"]):
 		_queue(c, seat_of(c, other), _story_card(c, other, String(ob["title"]), sc["objective_lost"][c["players"][other]["faction"]],
-			"%s has completed the story objective." % c["players"][cp]["name"]))
+			("%s has completed the story objective. %s" % [c["players"][cp]["name"], lifted]).strip_edges()))
 	var won = sc.get("objective_won", {}).get(c["players"][cp]["faction"], "")
-	return _story_card(c, cp, String(ob["title"]), won, footer)
+	return _story_card(c, cp, String(ob["title"]), won, ("%s %s" % [footer, lifted]).strip_edges())
 
 
 ## What the objective asks and how far `seat` has got, for the HUD:
@@ -563,7 +566,9 @@ static func objective_status(gs: GameState, seat: int) -> Dictionary:
 	elif ob["type"] == "hold":
 		var held := sites_held(gs, seat)
 		progress = "You hold %d of %d." % [held[0], held[1]] if held[1] > 1 else ("You hold it." if held[0] == 1 else "You do not hold it.")
-		if int(ob.get("turns", 1)) > 1:
+		if int(gs.data["day"]) < int(ob.get("from_day", 1)):
+			progress += " The count begins on day %d." % int(ob["from_day"])
+		elif int(ob.get("turns", 1)) > 1:
 			progress += " Turns held: %d of %d." % [st["hold"][seat], ob["turns"]]
 		var theirs := hold_turns_left(gs, 1 - seat)
 		if theirs > 0 and warden_alive(c):
@@ -677,25 +682,55 @@ static func _refresh_effects(gs: GameState) -> void:
 ## What the chapter's special rules do to every hero of `seat` today (same keys as skills).
 static func chapter_modifiers(gs: GameState, seat: int) -> Dictionary:
 	if gloom_today(gs) and not gloom_spares(gs, seat):
-		return gloom(gs.data["campaign"]).get("effects", {})
+		return gloom_effects(gs)
 	return {}
 
 
 ## The chapter's rule that darkens some of its days, or {} if it has none:
 ## {"name", "every": N (days N, 2N, ... are dark; left out, every day is), "effects"
-## (same keys as skills, for every hero), "spares": "winner" (whoever completed the story
-## objective) or "holder" (whoever owns all its sites right now), "text"}.
+## (same keys as skills, for every hero), "deepens": [days] (from each of these days on
+## the effects count once more: twice from the first, three times from the second),
+## "until": "objective" (it lifts for everybody when the story objective is completed),
+## "spares": "winner" (whoever completed the story objective) or "holder" (whoever owns
+## all its sites right now), "text"}.
 static func gloom(c: Dictionary) -> Dictionary:
 	return chapter_def(c).get("rules", {}).get("gloom", {})
 
 
 ## True if the chapter's gloom lies over `day` (today if left out).
 static func gloom_today(gs: GameState, day := -1) -> bool:
-	var g := gloom(gs.data["campaign"])
-	if g.is_empty():
+	var c: Dictionary = gs.data["campaign"]
+	var g := gloom(c)
+	if g.is_empty() or gloom_lifted(c):
 		return false
 	var d: int = int(gs.data["day"]) if day < 0 else day
 	return d % maxi(int(g.get("every", 1)), 1) == 0
+
+
+## True if the chapter has a gloom that ends with the story objective, and it has ended.
+static func gloom_lifted(c: Dictionary) -> bool:
+	return String(gloom(c).get("until", "")) == "objective" and bool(c["objective"]["done"])
+
+
+## How deep the gloom is on `day` (today if left out): 1, and one more for each day of
+## its "deepens" that has come.
+static func gloom_depth(gs: GameState, day := -1) -> int:
+	var d: int = int(gs.data["day"]) if day < 0 else day
+	var depth := 1
+	for from in gloom(gs.data["campaign"]).get("deepens", []):
+		if d >= int(from):
+			depth += 1
+	return depth
+
+
+## What the gloom does on `day` (today if left out): its "effects", times its depth.
+static func gloom_effects(gs: GameState, day := -1) -> Dictionary:
+	var base: Dictionary = gloom(gs.data["campaign"]).get("effects", {})
+	var depth := gloom_depth(gs, day)
+	var out := {}
+	for key in base:
+		out[key] = int(base[key]) * depth
+	return out
 
 
 ## True if the gloom does not touch this seat's heroes.
@@ -711,20 +746,62 @@ static func gloom_spares(gs: GameState, seat: int) -> bool:
 
 
 ## One line for the HUD about the chapter's gloom, or {} if it has none:
-## {"text", "dark": true while it lies over this seat's heroes today}.
+## {"text", "dark": true while it lies over this seat's heroes today, "shade": how dark,
+## from 0 to 1 (a gloom that deepens is at 1 only at its deepest)}.
 static func gloom_notice(gs: GameState, seat: int) -> Dictionary:
-	var g := gloom(gs.data["campaign"])
+	var c: Dictionary = gs.data["campaign"]
+	var g := gloom(c)
 	if g.is_empty():
 		return {}
 	var gname := String(g.get("name", "The dark"))
+	if gloom_lifted(c):
+		return {"text": "%s has lifted." % gname, "dark": false, "shade": 0.0}
+	var day := int(gs.data["day"])
+	# A gloom that deepens says when: the spared player is told as well, because the
+	# place that spares them can be lost.
+	var deeper := ""
+	for from in g.get("deepens", []):
+		if int(from) > day:
+			deeper = " It deepens %s." % _in_days(int(from) - day)
+			break
 	if gloom_spares(gs, seat):
-		return {"text": "%s does not hinder you." % gname, "dark": false}
+		var why := ""
+		if String(g.get("spares", "")) == "holder":
+			var names: Array = []
+			for type in chapter_def(c).get("objective", {}).get("sites", []):
+				names.append("the " + String(GameData.object_def(type)["name"]))
+			why = " while you hold %s" % " and ".join(names)
+		return {"text": "%s does not hinder you%s.%s" % [gname, why, deeper], "dark": false, "shade": 0.0}
 	if gloom_today(gs):
-		return {"text": "%s is today: %s." % [gname, effects_text(g.get("effects", {}))], "dark": true}
+		var shade := float(gloom_depth(gs)) / float(g.get("deepens", []).size() + 1)
+		if int(g.get("every", 1)) <= 1:  # it lies over every day
+			return {"text": "%s: %s.%s" % [gname, effects_text(gloom_effects(gs)), deeper], "dark": true, "shade": shade}
+		return {"text": "%s is today: %s." % [gname, effects_text(gloom_effects(gs))], "dark": true, "shade": shade}
 	var wait := 1
-	while not gloom_today(gs, int(gs.data["day"]) + wait):
+	while not gloom_today(gs, day + wait):
 		wait += 1
-	return {"text": "%s comes %s." % [gname, "tomorrow" if wait == 1 else "in %d days" % wait], "dark": false}
+	return {"text": "%s comes %s." % [gname, _in_days(wait)], "dark": false, "shade": 0.0}
+
+
+static func _in_days(n: int) -> String:
+	return "tomorrow" if n <= 1 else "in %d days" % n
+
+
+## Tells a player, once for each step, that the chapter's gloom has deepened.
+static func _gloom_deepens(gs: GameState, seat: int) -> void:
+	var c: Dictionary = gs.data["campaign"]
+	var depth := gloom_depth(gs)
+	if depth <= 1 or not gloom_today(gs):
+		return
+	var key := "gloom_depth:%d:%d" % [seat, depth]
+	if c["seen"].has(key):
+		return
+	c["seen"][key] = true
+	var gname := String(gloom(c).get("name", "The dark"))
+	if gloom_spares(gs, seat):
+		gs._news(seat, "%s has deepened. It does not hinder you. Everybody else: %s." % [gname, effects_text(gloom_effects(gs))])
+	else:
+		gs._news(seat, "%s has deepened: %s." % [gname, effects_text(gloom_effects(gs))])
 
 
 ## "heroes move 6 less and see 2 less" for a rule's effects.
@@ -740,9 +817,10 @@ static func effects_text(effects: Dictionary) -> String:
 ## Story events of the chapter (its "events" in data/campaign.json), each shown once to
 ## each player as a card when their turn begins:
 ## {"id", "on": "gloom" (the first darkened day), "day" (from day "day" on) or
-## "enemy_holds" (the other player owns every site of a "hold" objective that is still open;
-## the card then also says how many turns are left to take one back, or that the chapter's
-## warden is about to attack them)}.
+## "enemy_holds" (the other player owns every site of a "hold" objective that is still open
+## and is being counted; the card then also says how many turns are left to take one back,
+## or that the chapter's warden is about to attack them), "footer" (a line of rules under
+## the text, for the other kinds)}.
 ## Their texts are chapter_texts()["events"][id] = {"title", "texts": {faction: text}}.
 static func _run_events(gs: GameState, seat: int) -> void:
 	var c: Dictionary = gs.data["campaign"]
@@ -751,7 +829,7 @@ static func _run_events(gs: GameState, seat: int) -> void:
 		if c["seen"].has(key):
 			continue
 		var due := false
-		var footer := ""
+		var footer := String(ev.get("footer", ""))
 		match String(ev.get("on", "")):
 			"gloom":
 				due = gloom_today(gs)
@@ -775,9 +853,10 @@ static func _run_events(gs: GameState, seat: int) -> void:
 
 
 ## How many more of its own turns `seat` has to begin as the owner of every site of the
-## chapter's "hold" objective to complete it; 0 if it does not own them all, or the
-## objective is of another kind or already done. The other player has that many turns,
-## the one being played included, to take a site back.
+## chapter's "hold" objective to complete it; 0 if it does not own them all, the objective
+## is of another kind or already done, or its count has not begun (the objective's
+## "from_day"). The other player has that many turns, the one being played included, to
+## take a site back.
 static func hold_turns_left(gs: GameState, seat: int) -> int:
 	var c: Dictionary = gs.data["campaign"]
 	var ob: Dictionary = chapter_def(c).get("objective", {})
@@ -786,6 +865,8 @@ static func hold_turns_left(gs: GameState, seat: int) -> int:
 	var held := sites_held(gs, seat)
 	if held[1] == 0 or held[0] < held[1]:
 		return 0
+	if int(gs.data["day"]) < int(ob.get("from_day", 1)):
+		return 0  # nothing is counted yet
 	return maxi(int(ob.get("turns", 1)) - int(c["objective"]["hold"][seat]), 1)
 
 

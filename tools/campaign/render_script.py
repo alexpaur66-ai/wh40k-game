@@ -445,7 +445,10 @@ def event_when(ch, ev, where):
             return ""
         return "Shown once to each player, when their turn begins on the first day of %s (day %d)." % (rule["name"], rule.get("every", 1))
     if ev.get("on") == "day":
-        return "Shown once to each player, when their first turn on or after day %d begins." % ev.get("day", 1)
+        when = "Shown once to each player, when their first turn on or after day %d begins." % ev.get("day", 1)
+        if ev.get("footer"):
+            when += " A line under the card says: \"%s\"" % ev["footer"]
+        return when
     if ev.get("on") == "enemy_holds":
         ob = ch.get("objective", {})
         if ob.get("type") != "hold":
@@ -455,6 +458,9 @@ def event_when(ch, ev, where):
         warden = ch.get("rules", {}).get("warden")
         if warden:
             return "Shown once to each player, when their turn begins and the other player owns %s. A line under the card says that %s attacks the other player when their next turn begins, and that they complete the story objective if they beat it." % (place, within(warden["name"]))
+        if ob.get("from_day"):
+            # Before that day nothing is counted, so there is nothing yet to warn of.
+            return "Shown once to each player, when their turn begins on or after day %d and the other player owns %s. A line under the card says how many turns are left to take it back." % (ob["from_day"], place)
         return "Shown once to each player, when their turn begins and the other player owns %s. A line under the card says how many turns are left to take it back." % place
     problems.append("%s: event %r has an unknown trigger %r" % (where, ev["id"], ev.get("on")))
     return ""

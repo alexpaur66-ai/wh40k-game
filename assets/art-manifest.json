@@ -452,6 +452,15 @@
    "note": ""
   },
   {
+   "file": "objects/long_trace.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/manufactorum.png",
    "prompt_id": "O-MANU",
    "size": [
@@ -481,6 +490,15 @@
   {
    "file": "objects/necron_tomb.png",
    "prompt_id": "O-TOMB",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/null_spire.png",
+   "prompt_id": null,
    "size": [
     128,
     128
@@ -533,6 +551,15 @@
    "note": ""
   },
   {
+   "file": "objects/ring_wardens.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/sanctorum.png",
    "prompt_id": null,
    "size": [
@@ -570,6 +597,15 @@
   },
   {
    "file": "objects/sluice_gate.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/standing_choir.png",
    "prompt_id": null,
    "size": [
     128,

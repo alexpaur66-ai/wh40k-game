@@ -381,6 +381,7 @@ func _refresh_side() -> void:
 	for hero in gs.heroes_of(gs.current_index()):
 		var b := _hud_button("%s · L%d · %d move" % [hero["name"], hero["level"], hero["move_left"]], _select_hero.bind(hero["id"], true))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # a long name wraps, and cannot widen the panel past the window
 		hero_body.add_child(b)
 	hero_body.add_child(UIKit.label("Your strongholds", 16, UIKit.GOLD))
 	for t in gs.towns_of(gs.current_index()):
@@ -426,7 +427,8 @@ func _hero_details(h: Dictionary) -> void:
 	if hs["heal_pct"] > 0:
 		extra.append("Heals [b]%d%%[/b] of losses a round" % hs["heal_pct"])
 	if hs["psy_resist_pct"] > 0:
-		extra.append("Shield of Faith: [b]%d%%[/b] less warp damage" % hs["psy_resist_pct"])
+		# "Shield of Faith" is the Sisters' own; another hero has a ward only from a Legend.
+		extra.append("%s: [b]%d%%[/b] less warp damage" % ["Shield of Faith" if cls["faction"] == "sororitas" else "Warded", hs["psy_resist_pct"]])
 	if hs["army_attack"] != 0 or hs["army_defense"] != 0:
 		extra.append("Army: %+d attack, %+d defence" % [hs["army_attack"], hs["army_defense"]])
 	if not extra.is_empty():

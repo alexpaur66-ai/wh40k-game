@@ -5,7 +5,8 @@ extends RefCounted
 ## dark days, the third chapter's Sanctorum taken and the other player warned, the fourth
 ## chapter's Great Forge taken and the Chained One's attack played when the next turn
 ## begins, the fifth chapter's long cards told in pages, its stair lost and then taken and
-## the Ancient in the army, and the campaign's end.
+## the Ancient in the army, the sixth chapter's storm at its three depths, its Spire held
+## through the Black Hour, and the campaign's end.
 ## Run by tests/ui_smoke.gd as its last part; `t` is that script, which has the helpers.
 
 var t
@@ -32,9 +33,9 @@ func run(smoke) -> void:
 	var real_total: int = Campaign.data["chapters_total"]
 	Campaign.save_path = "user://test_campaign_ui.tres"
 	_remove_save()
-	# Exactly the first five chapters for this run, however many the game has.
+	# Exactly the first six chapters for this run, however many the game has.
 	var chapters: Array = Campaign.data["chapters"]
-	chapters.resize(5)
+	chapters.resize(6)
 	var done = await _play()
 	t._check(done == true, "the campaign part ran to its end")
 	t._check(_errors.count == 0, "no script errors in the campaign part (%d)" % _errors.count)
@@ -495,11 +496,137 @@ func _play() -> bool:
 	while await _continue():
 		await t._frames(5)
 
+	# --- The sixth chapter: the storm over the pole, and the Spire held through the Black Hour ---
+	await _take_last_stronghold(gs, 0)
+	t._check(_find_rich(main, "Next: Chapter Six"), "the fifth chapter's result names the sixth")
+	await _continue()
+	await t._until(func(): return t._has_button("Begin the chapter"), 120)
+	gs = main.gs
+	c = gs.data["campaign"]
+	t._check(int(c["chapter"]) == 5 and _find_rich(main, "Story objective: Hold the Null Spire") and _find_rich(main, "The Null Shard") and _find_rich(main, "Special rule: The Pall"), "the sixth chapter's card states its objective, its Legend and its special rule")
+	t._check(_on_screen("Begin the chapter"), "and fits the window")
+	await t._shot_as("campaign_chapter_six")
+	t._press("Begin the chapter")
+	await t._frames(5)
+	t._check(gs.player(0)["faction"] == "chaos", "the other player moves first in the sixth chapter")
+	t._press("Begin turn")
+	await t._frames(5)
+	t._check(_find_rich(main, "From the grimoire of Ahzrael") and _find_rich(main, "We have lost the under-hive of Cindrael") and _dialog_fits(), "the first player reads their own opening, which knows how the last chapter ended")
+	await t._shot_as("campaign_chapter_six_opening")
+	while await _continue():
+		await t._frames(5)
+	# Day 1: the Pall lies on everybody, a third as dark as it will get.
+	vorkan = gs.hero_by_id(int(c["hero_ids"][0]))
+	var slowed: int = HeroStats.compute(vorkan)["move"]
+	t._check(main.map_view.visible and main.modal_count == 0 and t._find_label(main, "Hold the Null Spire. You do not hold it. The count begins on day 15.") and t._find_label(main, "The Pall: heroes move 3 less and see 1 less. It deepens in 7 days."),
+		"the side panel shows the objective, the day from which it is counted, and the storm")
+	t._check(_on_screen("Chronicle") and _on_screen("Null Spire") and _side_fits(), "and fits the window, with a hero of a long name and a high level in its list")
+	t._check(main.map_view.modulate.is_equal_approx(_storm(1)), "the map is drawn a third of the way into the storm's dark")
+	await t._shot_as("campaign_pall_one")
+	t._check(t._press("Null Spire"), "its button shows the Spire on the map")
+	await t._frames(20)
+	await t._shot_as("campaign_pall_one_spire")
+	# The Chaos Lord takes the Spire, and the storm lets him be.
+	var spire: Dictionary = gs.data["objects"].filter(func(o): return o["type"] == "null_spire")[0]
+	_stand_next_to(gs, vorkan, spire["pos"])
+	main._select_hero(vorkan["id"], true)
+	main._move_selected([spire["pos"]])
+	await t._frames(5)
+	t._check(_find_rich(main, "raises your banner over the Null Spire") and await _continue(), "the Null Spire is captured")
+	await t._frames(5)
+	t._check(t._find_label(main, "The Null Spire") and _find_rich(main, "It is tired.") and _dialog_fits(), "what the player finds there is told in their own voice")
+	await t._shot_as("campaign_spire_taken")
+	await _continue()
+	await t._until(func(): return not main.busy, 120)
+	t._check(t._find_label(main, "Hold the Null Spire. You hold it. The count begins on day 15.") and t._find_label(main, "The Pall does not hinder you while you hold the Null Spire. It deepens in 7 days."), "the side panel says who holds it, and that the storm spares them")
+	t._check(main.map_view.modulate == Color.WHITE and HeroStats.compute(vorkan)["move"] == slowed + 3, "the map is drawn in full light, and the hero is slowed no longer")
+	await t._shot_as("campaign_spire_held")
+	await _next_turn()
+	t._check(_find_rich(main, "Record of the Librarius") and not _find_rich(main, "From the grimoire of Ahzrael"), "the other player reads their own opening")
+	t._check(await _continue(), "which closes")
+	await t._frames(5)
+	t._check(main.map_view.visible and main.modal_count == 0, "and nothing else is told: before the Hour, a Spire in the enemy's hands starts no clock")
+	t._check(t._find_label(main, "Hold the Null Spire. You do not hold it. The count begins on day 15.") and main.map_view.modulate.is_equal_approx(_storm(1)), "their side panel says so, and their map lies under the storm")
+
+	# Day 8: the storm is twice as deep, and each player is told what that means for them.
+	await _play_to(gs, 7, 1)
+	while await _continue():
+		await t._frames(5)
+	t._check(t._find_label(main, "The Pall: heroes move 3 less and see 1 less. It deepens tomorrow."), "the day before the storm deepens, the side panel says so")
+	await _play_to(gs, 8, 0)
+	t._check(_told("The Pall has deepened. It does not hinder you. Everybody else: heroes move 6 less and see 2 less."), "on day 8 the Spire's owner is told what the storm spares them")
+	while await _continue():
+		await t._frames(5)
+	t._check(main.map_view.modulate == Color.WHITE and t._find_label(main, "The Pall does not hinder you while you hold the Null Spire. It deepens in 7 days."), "and their map stays light")
+	await _play_to(gs, 8, 1)
+	t._check(_told("The Pall has deepened: heroes move 6 less and see 2 less."), "everybody else is told what it costs them")
+	while await _continue():
+		await t._frames(5)
+	t._check(t._find_label(main, "The Pall: heroes move 6 less and see 2 less. It deepens in 7 days.") and main.map_view.modulate.is_equal_approx(_storm(2)), "and their map is darker")
+	await t._shot_as("campaign_pall_two")
+	t._press("Null Spire")
+	await t._frames(20)
+	await t._shot_as("campaign_pall_two_spire")
+
+	# Day 15: the Black Hour. Both are told, the count begins, and whoever lacks the Spire is warned.
+	await _play_to(gs, 15, 0)
+	t._check(t._find_label(main, "The ringing stops") and _find_rich(main, "the Eighth Hour is begun") and not main.map_view.visible, "on day 15 the Hour is told, in the player's own voice, before the map opens")
+	await _last_page()
+	t._check(_find_rich(main, "The Black Hour has fallen. The Pall is at its deepest, and from today the turns that the Null Spire is held are counted.") and _dialog_fits(), "with what it means for the rules")
+	await t._shot_as("campaign_ringing_stops")
+	while await _continue():
+		await t._frames(5)
+	t._check(main.modal_count == 0 and t._find_label(main, "Hold the Null Spire. You hold it. Turns held: 1 of 3.") and t._find_label(main, "The Pall does not hinder you while you hold the Null Spire.") and main.map_view.modulate == Color.WHITE,
+		"for the Spire's owner the count has begun, and the storm still spares them")
+	await _play_to(gs, 15, 1)
+	t._check(t._find_label(main, "The ringing stops") and _find_rich(main, "The eighth interval has begun") and not _find_rich(main, "the Eighth Hour is begun"), "the other player reads their own telling of the Hour")
+	await t._shot_as("campaign_ringing_stops_2")
+	await _continue()
+	await t._frames(5)
+	t._check(t._find_label(main, "They hold the Spire") and _find_rich(main, "The Captain has ordered the advance.") and _find_rich(main, "Blue completes the story objective in 2 turns, unless you take it back."), "then they are warned that the Spire is held, with the turns they have")
+	await t._shot_as("campaign_they_hold_the_spire")
+	await _continue()
+	await t._frames(5)
+	t._check(_told("The Pall has deepened: heroes move 9 less and see 3 less."), "and that the storm is at its deepest")
+	while await _continue():
+		await t._frames(5)
+	t._check(main.modal_count == 0 and t._find_label(main, "Hold the Null Spire. You do not hold it. Turns held: 0 of 3. Blue holds it and completes the objective in 2 turns.") and t._find_label(main, "The Pall: heroes move 9 less and see 3 less."),
+		"their side panel keeps the clock")
+	t._check(_on_screen("Chronicle") and _side_fits(), "and still fits the window")
+	t._check(main.map_view.modulate.is_equal_approx(CampaignUI.DEEP_TINT), "and their map is as dark as the storm gets")
+	await t._shot_as("campaign_pall_three")
+	t._press("Null Spire")
+	await t._frames(20)
+	await t._shot_as("campaign_pall_three_spire")
+
+	# Day 17: three turns held. The Legend is won, the storm breaks, and the other side tells it their way.
+	await _play_to(gs, 17, 0)
+	t._check(c["objective"]["done"] and t._find_label(main, "Hold the Null Spire") and _find_rich(main, "on the third the rite was made"), "after three turns of the Hour the objective is won, and the player's narrator tells it")
+	await t._shot_as("campaign_spire_won")
+	await _last_page()
+	t._check(_find_rich(main, "Legend gained: The Black Tooth.") and _find_rich(main, "The Pall has lifted.") and _dialog_fits(), "under the last page stand the Legend, in the name this side gives it, and the end of the storm")
+	await t._shot_as("campaign_spire_won_2")
+	while await _continue():
+		await t._frames(5)
+	t._check(main.modal_count == 0 and t._find_label(main, "Hold the Null Spire. Completed by Blue.") and t._find_label(main, "The Black Tooth") and t._find_label(main, "The Pall has lifted."), "the side panel shows the objective done and the Legend, and that the storm is over")
+	t._check(main.map_view.modulate == Color.WHITE and HeroStats.compute(vorkan)["move"] == slowed + 3, "and the map is light")
+	t._check(_find_rich(main, "Warp blast %d a round" % HeroStats.compute(vorkan)["psy_damage"]) and _find_rich(main, "Warded: 20% less warp damage"), "the hero's panel shows what the Legend does for him, and does not call a Chaos Lord's ward a Shield of Faith")
+	await t._shot_as("campaign_spire_won_map")
+	await _play_to(gs, 17, 1)
+	t._check(t._find_label(main, "Hold the Null Spire") and _find_rich(main, "The traitors have held the Spire through three turns of the interval") and not _find_rich(main, "the rite was made"), "the other player is told that the Spire is answered, in their own voice")
+	await _last_page()
+	t._check(_find_rich(main, "What did you say to it?") and _find_rich(main, "Blue has completed the story objective. The Pall has lifted.") and _dialog_fits(), "with what they asked the enemy that night, who completed the objective, and the end of the storm")
+	await t._shot_as("campaign_spire_lost")
+	while await _continue():
+		await t._frames(5)
+	t._check(main.modal_count == 0 and main.map_view.modulate == Color.WHITE and t._find_label(main, "Hold the Null Spire. Completed by Blue.") and t._find_label(main, "The Pall has lifted."), "and their map is light again")
+	await t._shot_as("campaign_pall_lifted")
+
 	# --- The last chapter this build has: to be continued ---
 	await _take_last_stronghold(gs, 0)
 	await _continue()
 	await t._frames(8)
-	t._check(t._find_label(main, "To be continued") and _find_rich(main, "Chapter 6: The Black Hour"), "after the last chapter in the build, the campaign waits for the next one")
+	t._check(t._find_label(main, "To be continued") and _find_rich(main, "Chapter 7: Crusade of Embers"), "after the last chapter in the build, the campaign waits for the next one")
 	await t._shot_as("campaign_to_be_continued")
 	t._press("Main menu")
 	await t._frames(5)
@@ -515,14 +642,14 @@ func _play() -> bool:
 	t._check(main.modal_count == 0 and main.overlay.get_child_count() == title_layers, "the title screen is not stacked twice")
 
 	# --- The same save, in a game whose last chapter this was: the campaign ends ---
-	Campaign.data["chapters_total"] = 5
+	Campaign.data["chapters_total"] = 6
 	t._press("The campaign")
 	await t._frames(5)
 	t._press("Continue the campaign")
 	await t._frames(8)
 	while await _continue():  # the two endings, once they are written
 		await t._frames(5)
-	t._check(t._find_label(main, "The Crusade of Embers is over") and _find_rich(main, "5 chapters won"), "after the last chapter the campaign is over, with its summary")
+	t._check(t._find_label(main, "The Crusade of Embers is over") and _find_rich(main, "6 chapters won"), "after the last chapter the campaign is over, with its summary")
 	await t._shot_as("campaign_over")
 	t._press("Main menu")
 	await t._frames(5)
@@ -543,6 +670,34 @@ func _next_turn() -> void:
 	await t._frames(5)
 	t._press("Begin turn")
 	await t._frames(5)
+
+
+## Ends turns through the UI, closing whatever each of them begins with, until the turn of
+## `seat` on `day` has begun. What that turn begins with is left up.
+func _play_to(gs: GameState, day: int, seat: int) -> void:
+	for _i in 80:
+		if main.gs != gs or (int(gs.data["day"]) == day and gs.current_index() == seat):
+			return
+		while await _continue():
+			await t._frames(5)
+		await _next_turn()
+	t._check(false, "day %d, seat %d is reached (it is day %d, seat %d)" % [day, seat, int(gs.data["day"]), gs.current_index()])
+
+
+## The map's colour under the sixth chapter's storm at this depth, of three.
+func _storm(depth: int) -> Color:
+	return Color.WHITE.lerp(CampaignUI.DEEP_TINT, depth / 3.0)
+
+
+## True if the dialog that is up says this.
+func _told(text: String) -> bool:
+	return main.modal_count > 0 and _find_rich(main.overlay, text)
+
+
+## Turns a paged card to its last page, where its footer stands.
+func _last_page() -> void:
+	while _press_exact("Read on"):
+		await t._frames(3)
 
 
 ## Puts `hero` on a free cell beside `target` with movement to spare.
@@ -578,6 +733,13 @@ func _take_last_stronghold(gs: GameState, cp: int) -> void:
 	await t._frames(5)
 	t._check(await _continue(), "the other player is eliminated")
 	await t._frames(8)
+
+
+## True if the side panel lies wholly inside the window: a line in it that cannot wrap
+## would push it out over the window's edge.
+func _side_fits() -> bool:
+	var side: Control = main.hero_body.get_parent().get_parent()
+	return main.get_viewport().get_visible_rect().encloses(side.get_global_rect())
 
 
 ## True if the button with exactly this text lies wholly inside the window.

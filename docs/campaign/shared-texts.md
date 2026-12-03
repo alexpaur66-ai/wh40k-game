@@ -69,6 +69,20 @@ Shown to the player whose hero the survivors join. The game picks the next unuse
 1. Da sump boyz wot's left asked if da Boss is goin' up to da Tin Boss's door. 'E said yeah. Dey all cheered, an' den dey asked if dey can come an' all, 'cos nobody's ever come back from dere, an' dey want to see why.
 2. More sump boyz. Dey paint a tin 'umie on dere shields, an' dey 'it da shield before a fight for luck. Da Boss sez dey can keep da shields. 'E sez da luck's 'is now.
 
+### Ring Wardens joining the Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+1. The wardens who lived asked the Canoness one thing: whether the ring will be kept. She answered that she has not yet ruled. They have fallen in behind the Order all the same, and they sing the offices with the Sisters, a half-tone under them.
+2. More wardens of the ring. They would not swear to the Order, and the Canoness did not ask it of them. They have sworn to stand wherever she stands at the Hour, and she has accepted that.
+
+### Ring Wardens joining the Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+1. The wardens who lived have fallen in with the choir that I am making. They asked whether the ring will be kept through the Hour, and I told them, truthfully, that it will. They did not ask what the note will be when the Hour ends.
+2. More wardens of the ring. A pilgrim who has stood a year in the ash to hold one note will stand anywhere, for anybody who promises that the note matters. I have promised.
+
 ## When the Chaos Lord becomes a Chaos Spawn
 
 A Chaos hero may be turned into a Chaos Spawn by any level-up. If it happens to the campaign hero, the Chaos player reads this once, at that moment. From then on every Chaos text in which the Lord acts or speaks is replaced by its twin (the lines marked *Only if the Chaos Lord has become a Chaos Spawn*).

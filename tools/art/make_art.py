@@ -1043,6 +1043,98 @@ def obj_sump_tribe(cv, W, rng):
     cv.glow_dot(P(43, 6), W * 0.014)
 
 
+def _robed(cv, P, x, y, k, robe, head=None):
+    """A standing pilgrim seen from the front: a robe to the ground and a hooded head."""
+    w, h = 7.5 * k, 34 * k
+    cv.poly([P(x - w, y), P(x + w, y), P(x + w * 0.62, y - h), P(x - w * 0.62, y - h)], robe)
+    cv.ellipse([*P(x - 5 * k, y - h - 8.5 * k), *P(x + 5 * k, y - h + 1.5 * k)], robe if head is None else head)
+
+
+def obj_null_spire(cv, W, rng):
+    P = _P(W)
+    # the needle at the pole: black stone without a seam and with no ash on it, standing stones
+    # about it, and at its foot seven splinters of itself in a row, each longer than the last
+    cv.ellipse([*P(-98, -12), *P(98, 10)], P_ARMOUR)
+    for x, h, w in ((-78, 44, 9), (-44, 30, 7), (50, 34, 8), (80, 48, 9)):
+        cv.poly([P(x - w, -14), P(x + w, -14), P(x + w * 0.7, -14 - h), P(x - w * 0.2, -20 - h), P(x - w * 0.8, -14 - h)], P_METAL)
+    cv.poly([P(-15, -4), P(15, -4), P(5.5, -150), P(0, -199), P(-5.5, -150)], P_DARK)
+    cv.detail([P(-6.5, -12), P(-1.6, -182)])
+    cv.glow_dot(P(0, -197), W * 0.009)
+    for x, h, w in ((-90, 58, 11), (-58, 40, 9), (90, 52, 10)):
+        cv.poly([P(x - w, 4), P(x + w, 4), P(x + w * 0.75, 4 - h), P(x + w * 0.1, -3 - h), P(x - w * 0.8, 6 - h)], P_ARMOUR)
+        cv.detail([P(x - w * 0.4, -2), P(x - w * 0.2, 12 - h)])
+    for k in range(7):
+        x = 22 + k * 7.4
+        h = 7 + k * 3.6
+        cv.poly([P(x - 2.3, 6), P(x + 2.3, 6), P(x + 0.5, 6 - h), P(x - 0.5, 6 - h)], P_DARK)
+
+
+def obj_ring_wardens(cv, W, rng):
+    P = _P(W)
+    # a gap in the ring of standing stones, closed by wardens of the Choir shoulder to shoulder,
+    # a light in every hand, and a cantor's lantern on its staff above them
+    for sx in (-1, 1):
+        cv.poly([P(sx * 98, 0), P(sx * 60, 0), P(sx * 64, -118), P(sx * 78, -150), P(sx * 94, -124)], P_ARMOUR)
+        cv.detail([P(sx * 90, -30), P(sx * 68, -44)])
+        cv.detail([P(sx * 92, -84), P(sx * 68, -96)])
+    for k in range(5):
+        _robed(cv, P, -40 + k * 20, -12, 1.0, P_CLOTH, P_SKIN)
+    cv.line([P(0, -44), P(0, -152)], P_METAL, W * 0.012)
+    cv.poly([P(-8, -152), P(8, -152), P(6, -168), P(-6, -168)], P_METAL)
+    cv.glow_dot(P(0, -160), W * 0.026)
+    for k in range(6):
+        x = -50 + k * 20
+        _robed(cv, P, x, 4, 1.12, P_PARCH if k % 2 else P_CLOTH, P_SKIN)
+        cv.glow_dot(P(x + 6, -22), W * 0.010)
+
+
+def obj_standing_choir(cv, W, rng):
+    P = _P(W)
+    # the pilgrims of the pole: rank behind rank of the dead, upright and cased in ash, with
+    # what was offered to them at their feet, and in front one rank that is still breathing
+    for row, (y, k, n) in enumerate(((-70, 0.72, 8), (-46, 0.86, 7), (-22, 1.0, 6))):
+        for j in range(n):
+            x = (j - (n - 1) / 2.0) * 25.0 * k
+            _robed(cv, P, x, y, k, P_PARCH if (row + j) % 2 == 0 else P_HAIR)
+            if (row + j) % 3 == 0:
+                cv.ellipse([*P(x - 2.4, y - 1), *P(x + 2.4, y + 3)], P_TRIM, outline=False)
+    for j in range(5):
+        x = -54 + j * 27
+        _robed(cv, P, x, 6, 1.18, P_CLOTH, P_SKIN)
+        cv.glow_dot(P(x + 7, -24), W * 0.012)
+
+
+def obj_long_trace(cv, W, rng):
+    P = _P(W)
+    # the hive's survey station at the pole: a blockhouse with a mast of vanes and a dish, and
+    # under its raised shutter the instrument, a drum of parchment with the Spire's note drawn
+    # along it as one line, which breaks seven times, each gap wider than the last
+    cv.poly([P(-92, 0), P(92, 0), P(92, -72), P(76, -90), P(-76, -90), P(-92, -72)], P_ARMOUR)
+    cv.detail([P(-90, -36), P(-54, -36)])
+    cv.detail([P(54, -36), P(90, -36)])
+    cv.line([P(-62, -90), P(-62, -188)], P_METAL, W * 0.014)
+    for y, half in ((-178, 22), (-154, 16), (-130, 10)):
+        cv.poly([P(-62 - half, y), P(-62 + half, y), P(-62 + half, y - 5), P(-62 - half, y - 5)], P_METAL)
+    cv.glow_dot(P(-62, -192), W * 0.012)
+    cv.line([P(58, -90), P(58, -104)], P_METAL, W * 0.014)
+    cv.ellipse([*P(34, -140), *P(82, -100)], P_METAL)
+    cv.ellipse([*P(41, -134), *P(75, -106)], P_DARK)
+    cv.poly([P(-48, -6), P(48, -6), P(48, -68), P(-48, -68)], P_DARK)
+    cv.poly([P(-50, -68), P(50, -68), P(56, -79), P(-56, -79)], P_METAL)
+    cv.poly([P(-38, -20), P(38, -20), P(38, -54), P(-38, -54)], P_PARCH)
+    for x in (-38, 38):
+        cv.ellipse([*P(x - 5, -54), *P(x + 5, -20)], P_PARCH)
+    x = -35.0
+    for gap in (0, 1.4, 2.0, 2.6, 3.2, 4.0, 4.8, 5.8):
+        x += gap
+        length = 12 if gap == 0 else 4.6
+        cv.detail([P(x, -37), P(x + length, -37)], max(3, W // 150))
+        x += length
+    cv.line([P(31, -64), P(35, -39)], P_METAL, W * 0.008, outline=False)
+    cv.glow_dot(P(0, -62), W * 0.012)
+    cv.poly([P(-98, 0), P(98, 0), P(104, 8), P(-104, 8)], P_ARMOUR)
+
+
 OBJECTS = {
     "manufactorum": (obj_manufactorum, "neutral_imperial", "O-MANU", None),
     "refinery": (obj_refinery, "neutral_imperial", "O-REFINE", None),
@@ -1082,6 +1174,10 @@ OBJECTS = {
     "hall_of_slabs": (obj_hall_of_slabs, "sanctum", None, "#9fd8ff"),
     "sluice_gate": (obj_sluice_gate, "chaos", None, None),
     "sump_tribe": (obj_sump_tribe, "orks", None, None),
+    "null_spire": (obj_null_spire, "pole", None, "#cfe0ff"),
+    "ring_wardens": (obj_ring_wardens, "ash_choir", None, "#ffb040"),
+    "standing_choir": (obj_standing_choir, "ash_choir", None, "#ffd27a"),
+    "long_trace": (obj_long_trace, "neutral_imperial", None, "#ffd27a"),
 }
 A.FACTION_PARTS["neutral_imperial"] = {**A.FACTION_PARTS["space_marines"], P_ARMOUR: "#4a4440", P_METAL: "#5e5650"}
 A.FACTION_RIM["neutral_imperial"] = "#ff9a40"
@@ -1098,6 +1194,9 @@ A.FACTION_SKY["chained"] = ("#1c0e08", "#d0601c")
 # the Ancient keeps the cold light whoever leads him, with Ork paint or a Chaos sky around him.
 A.FACTION_PARTS["sanctum"] = {P_ARMOUR: "#46525e", P_TRIM: "#b08a3a", P_CLOTH: "#6a1c18", P_SKIN: "#8a8a84", P_METAL: "#66727e", P_GLOW: "#8fd8ff", P_HAIR: "#2a2a2a", P_DARK: "#0a0b0d", P_PARCH: "#d8cfb4", P_FIRE: "#9fdcff"}
 A.FACTION_RIM["sanctum"] = "#9fd0ff"
+# The pole: ash-grey standing stones under the Pall, and a black stone on which no ash lies.
+A.FACTION_PARTS["pole"] = {P_ARMOUR: "#5c5c62", P_TRIM: "#8a8f9a", P_CLOTH: "#5a5148", P_SKIN: "#b89a84", P_METAL: "#46474e", P_GLOW: "#cfe0ff", P_HAIR: "#cfcac0", P_DARK: "#08080c", P_PARCH: "#cfc6b0", P_FIRE: "#cfe0ff"}
+A.FACTION_RIM["pole"] = "#b4c4e6"
 A.FACTION_SKY["sanctum"] = ("#0c1218", "#3a6a8a")
 A.FACTION_PARTS["sanctum_guns"] = {**A.FACTION_PARTS["sanctum"], P_GLOW: "#ff3a20"}
 A.FACTION_RIM["sanctum_guns"] = A.FACTION_RIM["sanctum"]

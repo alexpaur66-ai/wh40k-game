@@ -28,6 +28,8 @@ const TESTS := [
 	"the_sleeping_ancient",
 	"the_ancient_joins",
 	"the_under_hive",
+	"the_black_hour",
+	"the_ring_of_stones",
 	"the_story_follows_a_spawn",
 	"carry_over_between_chapters",
 	"save_and_load",
@@ -545,11 +547,11 @@ func the_vigil() -> bool:
 	var sight: int = HeroStats.compute(grukk)["sight"]
 	t.check(HeroStats.compute(aurelia)["move"] == move + 2, "the Canoness wears the boots she won in chapter 1")
 	t.check(Campaign.take_cards(gs, 0).size() == 1 and Campaign.take_cards(gs, 1).size() == 1, "each player has an opening waiting")
-	t.check(not Campaign.gloom_today(gs) and Campaign.gloom_notice(gs, 0) == {"text": "The Vigil comes in 2 days.", "dark": false}, "day 1 is an ordinary day, and the Vigil is announced")
+	t.check(not Campaign.gloom_today(gs) and Campaign.gloom_notice(gs, 0) == {"text": "The Vigil comes in 2 days.", "dark": false, "shade": 0.0}, "day 1 is an ordinary day, and the Vigil is announced")
 	play_to(gs, 2, 0)
 	t.check(Campaign.gloom_notice(gs, 0)["text"] == "The Vigil comes tomorrow." and HeroStats.compute(grukk)["move"] == move, "day 2 is ordinary too")
 	play_to(gs, 3, 0)
-	t.check(Campaign.gloom_today(gs) and Campaign.gloom_notice(gs, 0) == {"text": "The Vigil is today: heroes move 6 less and see 2 less.", "dark": true}, "day 3 is the Vigil")
+	t.check(Campaign.gloom_today(gs) and Campaign.gloom_notice(gs, 0) == {"text": "The Vigil is today: heroes move 6 less and see 2 less.", "dark": true, "shade": 1.0}, "day 3 is the Vigil")
 	t.check(HeroStats.compute(grukk)["move"] == move - 6 and grukk["move_left"] == move - 6 and HeroStats.compute(grukk)["sight"] == sight - 2, "in the Vigil a hero moves 6 less and sees 2 less")
 	var told := Campaign.take_cards(gs, 0)
 	t.check(told.size() == 1 and told[0]["title"] == "The Vigil" and told[0]["text"].contains("Skabgob"), "the first Vigil is told in the player's own voice")
@@ -569,7 +571,7 @@ func the_vigil() -> bool:
 	t.check(c["objective"]["done"] and Campaign.gloom_spares(gs, 0) and not Campaign.gloom_spares(gs, 1), "the winner of the story objective is spared")
 	t.check(HeroStats.compute(grukk)["move"] == move and HeroStats.compute(grukk)["sight"] == sight and HeroStats.compute(aurelia)["move"] == move + 2 - 6, "at once, and only the winner")
 	t.check(HeroStats.compute(gs.heroes_of(0)[-1])["move"] == move, "with every hero of that player")
-	t.check(Campaign.gloom_notice(gs, 0) == {"text": "The Vigil does not hinder you.", "dark": false} and Campaign.gloom_notice(gs, 1)["dark"], "the side panel says so")
+	t.check(Campaign.gloom_notice(gs, 0) == {"text": "The Vigil does not hinder you.", "dark": false, "shade": 0.0} and Campaign.gloom_notice(gs, 1)["dark"], "the side panel says so")
 	play_to(gs, 9, 0)
 	t.check(Campaign.gloom_today(gs) and grukk["move_left"] == move and HeroStats.compute(aurelia)["move"] == move + 2 - 6, "and stays spared on the next Vigil")
 	var plain := GameState.new_game("ember_reach", players(), 16)
@@ -1381,6 +1383,195 @@ func the_under_hive() -> bool:
 	return true
 
 
+## Chapter 6's rule and its objective. The Pall lies on every day and deepens on days 8
+## and 15; whoever owns the Null Spire is spared, at once and only while they own it. The
+## turns the Spire is held are counted from day 15, when both players are told that the
+## ringing has stopped. Three of them complete the objective, give the Null Shard and lift
+## the Pall for everybody.
+func the_black_hour() -> bool:
+	var gs := start_at(5, "space_marines", "orks", 51)
+	var c: Dictionary = gs.data["campaign"]
+	t.check(Campaign.chapter_def(c)["id"] == "black_hour" and c["seats"] == [1, 0], "the sixth chapter is The Black Hour, and the other player moves first")
+	var card := Campaign.chapter_card(gs)
+	t.check(card["objective_title"] == "Hold the Null Spire" and card["legend"] == "The Null Shard" and card["level_cap"] == 21, "the chapter card states the objective, the Legend and the level cap")
+	t.check(card["rule_name"] == "The Pall" and card["rule_text"].contains("From day 8") and card["objective_text"].contains("day 15"), "and the storm, and the day from which the Spire counts")
+	for seat in 2:
+		t.check(Campaign.take_cards(gs, seat).size() == 1, "seat %d has an opening waiting" % seat)
+	var grukk := campaign_hero(gs, 0)
+	var varn := campaign_hero(gs, 1)
+	var spire: Dictionary = objects_of(gs, "null_spire")[0]
+	t.check(gs.player(0)["explored"].has(spire["pos"]) and gs.player(1)["explored"].has(spire["pos"]), "both players know where the Spire is")
+
+	# Day 1: the Pall lies on everybody, and nothing is counted yet.
+	var slow: int = HeroStats.compute(grukk)["move"]
+	var dim: int = HeroStats.compute(grukk)["sight"]
+	var varn_slow: int = HeroStats.compute(varn)["move"]
+	t.check(Campaign.gloom_today(gs) and Campaign.gloom_depth(gs) == 1 and str(Campaign.gloom_effects(gs)) == str({"move": -3, "sight": -1}), "the Pall lies on the first day, as on every day")
+	var notice := Campaign.gloom_notice(gs, 0)
+	t.check(notice["text"] == "The Pall: heroes move 3 less and see 1 less. It deepens in 7 days." and notice["dark"] and is_equal_approx(notice["shade"], 1.0 / 3.0), "the side panel says what it does and when it deepens (%s)" % notice["text"])
+	t.check(grukk["move_left"] == slow and Campaign.objective_status(gs, 0)["progress"] == "You do not hold it. The count begins on day 15." and Campaign.hold_turns_left(gs, 0) == 0, "and that the Spire is not counted yet (%s)" % Campaign.objective_status(gs, 0)["progress"])
+
+	# The Warboss takes the Spire: the Pall spares him at once, with every hero he has.
+	grukk["pos"] = Vector2i(0, 0)
+	var ev := _story(gs._visit(grukk, spire))
+	t.check(ev.size() == 1 and ev[0]["title"] == "The Null Spire" and ev[0]["text"].contains("some of 'is teef fell out"), "the first sight of the Spire is told in the player's own voice")
+	t.check(int(spire["owner"]) == 0 and Campaign.gloom_spares(gs, 0) and not Campaign.gloom_spares(gs, 1), "whoever owns the Spire is spared the Pall")
+	t.check(HeroStats.compute(grukk)["move"] == slow + 3 and HeroStats.compute(grukk)["sight"] == dim + 1 and HeroStats.compute(varn)["move"] == varn_slow, "at once, and nobody else")
+	gs.player(0)["res"]["req"] = 20000
+	t.check(gs.hire_hero(gs.towns_of(0)[0], "weirdboy") == "" and HeroStats.compute(gs.heroes_of(0)[-1])["move"] == slow + 3, "with every hero of that player")
+	t.check(Campaign.gloom_notice(gs, 0) == {"text": "The Pall does not hinder you while you hold the Null Spire. It deepens in 7 days.", "dark": false, "shade": 0.0}, "the side panel says why, and still says when the storm deepens (%s)" % Campaign.gloom_notice(gs, 0)["text"])
+	t.check(Campaign.objective_status(gs, 0)["progress"] == "You hold it. The count begins on day 15." and Campaign.hold_turns_left(gs, 0) == 0, "owning it before the Hour starts no clock")
+	gs.end_turn()
+	t.check(Campaign.take_cards(gs, 1).is_empty() and Campaign.objective_status(gs, 1)["progress"] == "You do not hold it. The count begins on day 15.", "and the other player gets no warning yet")
+	t.check(Campaign.objective_status(gs, 1)["places"][0]["owner"] == 0, "though their side panel shows whose it is")
+
+	# Day 8: the Pall is twice as deep. The owner of the Spire is told what he is spared.
+	play_to(gs, 7, 1)
+	t.check(Campaign.gloom_depth(gs) == 1 and Campaign.gloom_notice(gs, 1)["text"] == "The Pall: heroes move 3 less and see 1 less. It deepens tomorrow.", "the day before it deepens, the side panel says so")
+	play_to(gs, 8, 0)
+	t.check(Campaign.gloom_depth(gs) == 2 and c["objective"]["hold"][0] == 0 and grukk["move_left"] == slow + 3, "from day 8 the Pall is twice as deep, and the Spire's owner is still spared and still not counted")
+	t.check(gs.take_news(0).has("The Pall has deepened. It does not hinder you. Everybody else: heroes move 6 less and see 2 less."), "the owner of the Spire is told what he is spared")
+	play_to(gs, 8, 1)
+	t.check(gs.take_news(1).has("The Pall has deepened: heroes move 6 less and see 2 less.") and varn["move_left"] == varn_slow - 3, "everybody else moves 6 less and is told so")
+	notice = Campaign.gloom_notice(gs, 1)
+	t.check(notice["text"] == "The Pall: heroes move 6 less and see 2 less. It deepens in 7 days." and is_equal_approx(notice["shade"], 2.0 / 3.0), "and the map is drawn darker (%s)" % notice["text"])
+	# The Captain takes the Spire from him: the storm changes sides, at its present depth.
+	ev = _story(gs._visit(varn, spire))
+	t.check(ev.size() == 1 and ev[0]["text"].contains("stacked, and not laid") and int(spire["owner"]) == 1, "whoever takes the Spire reads their own first sight of it")
+	t.check(HeroStats.compute(varn)["move"] == varn_slow + 3 and HeroStats.compute(grukk)["move"] == slow - 3 and HeroStats.compute(grukk)["sight"] == dim - 1, "the Pall spares the new owner and falls on the old one")
+	play_to(gs, 9, 0)
+	t.check(not gs.take_news(0).any(func(n): return String(n).contains("deepened")), "a step of the storm is told once to each player")
+
+	# Day 15: the Black Hour. Both players are told, the Pall is at its deepest, and the count begins.
+	play_to(gs, 14, 1)
+	t.check(c["objective"]["hold"][1] == 0 and Campaign.hold_turns_left(gs, 1) == 0 and Campaign.take_cards(gs, 0).is_empty(), "nothing is counted before the Hour, however long the Spire is held")
+	play_to(gs, 15, 0)
+	var told := Campaign.take_cards(gs, 0)
+	t.check(told.size() == 2 and told[0]["title"] == "The ringing stops" and told[0]["text"].contains("Gork 'oldin' 'is breff") and told[0]["footer"] == "The Black Hour has fallen. The Pall is at its deepest, and from today the turns that the Null Spire is held are counted.", "on day 15 the Hour falls, and the player is told in their own voice, with what it means")
+	t.check(told.size() == 2 and told[1]["title"] == "They hold the Spire" and told[1]["text"].contains("is stood in Gork's footprint") and told[1]["footer"] == "Red completes the story objective in 3 turns, unless you take it back.", "and now the player who does not hold the Spire is warned, with the turns they have")
+	t.check(Campaign.gloom_depth(gs) == 3 and HeroStats.compute(grukk)["move"] == slow - 6 and HeroStats.compute(grukk)["sight"] == dim - 2 and gs.take_news(0).has("The Pall has deepened: heroes move 9 less and see 3 less."), "the Pall is three times as deep")
+	t.check(Campaign.gloom_notice(gs, 0) == {"text": "The Pall: heroes move 9 less and see 3 less.", "dark": true, "shade": 1.0}, "which is its deepest (%s)" % Campaign.gloom_notice(gs, 0)["text"])
+	t.check(Campaign.objective_status(gs, 0)["progress"] == "You do not hold it. Turns held: 0 of 3. Red holds it and completes the objective in 3 turns.", "the side panel keeps the clock (%s)" % Campaign.objective_status(gs, 0)["progress"])
+	play_to(gs, 15, 1)
+	told = Campaign.take_cards(gs, 1)
+	t.check(told.size() == 1 and told[0]["title"] == "The ringing stops" and told[0]["text"].contains("The post to the south has stopped challenging"), "the holder hears the Hour too, with the paragraph for the Ancient who marches with him")
+	t.check(c["objective"]["hold"][1] == 1 and Campaign.objective_status(gs, 1)["progress"] == "You hold it. Turns held: 1 of 3.", "and his first turn of the Hour is counted")
+	gs.end_turn()
+	t.check(Campaign.take_cards(gs, 0).is_empty() and Campaign.objective_status(gs, 0)["progress"].ends_with("completes the objective in 2 turns."), "the warning comes once, and the clock runs on")
+	gs.end_turn()
+	gs.end_turn()
+	t.check(c["objective"]["hold"][1] == 2 and Campaign.objective_status(gs, 0)["progress"].ends_with("completes the objective when their next turn begins."), "the last turn is named as the last")
+	var resist: int = HeroStats.compute(varn)["psy_resist_pct"]
+	gs.end_turn()
+	t.check(int(gs.data["day"]) == 17 and c["objective"]["done"] and c["objective"]["by"] == 1 and c["players"][0]["legends"][-1] == "shard", "three turns of the Hour begun as the Spire's owner complete the objective and give the Legend")
+	var won := Campaign.take_cards(gs, 1)
+	t.check(won.size() == 1 and won[0]["title"] == "Hold the Null Spire" and won[0]["text"].contains("The Spire is not to be destroyed.") and won[0]["text"].contains("That he was heard, Captain.") and won[0]["text"].contains("the word was \"ME\""), "the winner reads the answer that his faction gave, by what he holds and whom he faced")
+	t.check(won.size() == 1 and won[0]["footer"] == "Legend gained: The Beacon Shard. Every army your campaign hero leads takes 40% less psychic damage. The Pall has lifted.", "with the Legend under it, and the end of the storm (%s)" % (won[0]["footer"] if won.size() == 1 else ""))
+	t.check(HeroStats.compute(varn)["psy_resist_pct"] == resist + 40, "the Shard wards his army against psychic damage")
+	t.check(not Campaign.gloom_today(gs) and Campaign.gloom_notice(gs, 0) == {"text": "The Pall has lifted.", "dark": false, "shade": 0.0} and Campaign.gloom_notice(gs, 1)["text"] == "The Pall has lifted.", "and the Pall lifts for everybody")
+	t.check(HeroStats.compute(grukk)["move"] == slow + 3 and HeroStats.compute(grukk)["sight"] == dim + 1 and HeroStats.compute(varn)["move"] == varn_slow + 3, "at once")
+	t.check(Campaign.objective_status(gs, 1)["progress"] == "Completed by Red." and Campaign.hold_turns_left(gs, 1) == 0, "and the clock stops")
+	gs.end_turn()
+	var lost := Campaign.take_cards(gs, 0)
+	t.check(lost.size() == 1 and lost[0]["text"].contains("It's da beakies wot got it.") and lost[0]["footer"] == "Red has completed the story objective. The Pall has lifted.", "the other player reads their loss in their own voice, and that the storm is over")
+	t.check(grukk["move_left"] == slow + 3 and not gs.take_news(0).any(func(n): return String(n).contains("deepened")), "and moves freely again")
+
+	# Whoever moves first and holds the Spire when the Hour falls leaves the other player one turn less.
+	var gs2 := start_at(5, "sororitas", "chaos", 52)
+	var c2: Dictionary = gs2.data["campaign"]
+	var vorkan := campaign_hero(gs2, 0)
+	for seat in 2:
+		Campaign.take_cards(gs2, seat)
+	ev = _story(gs2._visit(vorkan, objects_of(gs2, "null_spire")[0]))
+	t.check(ev.size() == 1 and ev[0]["text"].contains("for it is itself the door") and ev[0]["text"].contains("It is tired."), "the Chaos player reads what the Lord said of the Spire")
+	play_to(gs2, 14, 0)
+	t.check(c2["objective"]["hold"][0] == 0, "fourteen days of holding the Spire count for nothing")
+	play_to(gs2, 15, 0)
+	t.check(c2["objective"]["hold"][0] == 1 and Campaign.take_cards(gs2, 0).size() == 1, "the fifteenth is the first that counts")
+	play_to(gs2, 15, 1)
+	told = Campaign.take_cards(gs2, 1)
+	t.check(told.size() == 2 and told[1]["title"] == "They hold the Spire" and told[1]["text"].contains("The Dogmata was armed before her.") and told[1]["footer"] == "Blue completes the story objective in 2 turns, unless you take it back.", "the second player to move has two turns to take it back")
+	var before := HeroStats.compute(vorkan)
+	play_to(gs2, 17, 0)
+	var after := HeroStats.compute(vorkan)
+	t.check(c2["objective"]["done"] and c2["objective"]["by"] == 0 and c2["players"][1]["legends"] == ["shard"], "the first player to move completes it when day 17 begins")
+	t.check(after["psy_resist_pct"] == before["psy_resist_pct"] + 20 and after["psy_damage"] == before["psy_damage"] + 40 + 6 * int(vorkan["level"]), "for Chaos and the Orks the Shard wards less, and the hero unleashes a warp blast that grows with level")
+	won = Campaign.take_cards(gs2, 0)
+	t.check(won.size() == 1 and won[0]["text"].contains("the rite was made") and won[0]["text"].contains("I have named it the Black Tooth") and won[0]["footer"].begins_with("Legend gained: The Black Tooth. Every army your campaign hero leads takes 20% less psychic damage, and the hero unleashes a warp blast"), "the Chaos player reads the rite, and the Legend by its own name")
+	t.check(Campaign.legend_name("shard", "sororitas") == "The Null Shard" and Campaign.legend_name("shard", "orks") == "Gork's Toenail" and str(Campaign.legend_effects("shard", "orks")) == str(Campaign.legend_effects("shard", "chaos")), "each faction names the Shard its own way, and it does the same for the Orks as for Chaos")
+	play_to(gs2, 17, 1)
+	lost = Campaign.take_cards(gs2, 1)
+	t.check(lost.size() == 1 and lost[0]["text"].contains("nobody at the pole is singing the Fede") and lost[0]["text"].contains("whatever the Spire has ceased to hold, the Hand is holding"), "the Sororitas player reads their loss, and what the Hand does now")
+
+	# The Spire is lost with the hero who is beaten on it, and the storm comes back with the loss.
+	var gs3 := start_at(5, "sororitas", "chaos", 53)
+	var lord := campaign_hero(gs3, 0)
+	var aurelia := campaign_hero(gs3, 1)
+	var spire3: Dictionary = objects_of(gs3, "null_spire")[0]
+	var beside: Vector2i = Hex.neighbors(spire3["pos"]).filter(func(n): return gs3.move_cost(n) > 0 and not gs3._is_stop(n))[0]
+	lord["pos"] = spire3["pos"]
+	gs3._visit(lord, spire3)
+	gs3.player(0)["res"]["req"] = 20000
+	t.check(gs3.hire_hero(gs3.towns_of(0)[0], "sorcerer") == "", "a Sorcerer is hired")
+	var ahzrael: Dictionary = gs3.heroes_of(0)[-1]
+	var spared: int = HeroStats.compute(ahzrael)["move"]
+	gs3.end_turn()
+	aurelia["pos"] = beside
+	var battle := gs3._field_battle(aurelia, lord)
+	gs3.finish_battle(battle, _decided(battle, true))
+	t.check(not lord["alive"] and int(spire3["owner"]) == -1 and not Campaign.gloom_spares(gs3, 0) and HeroStats.compute(ahzrael)["move"] == spared - 3, "a Spire whose defender is beaten is nobody's, and the Pall falls on its old owner at once")
+	return true
+
+
+## Chapter 6's ground: an open plain with the Null Spire at its middle, inside a ring of
+## standing stones with two gaps, each held by Ring Wardens. Nothing else bars the way
+## between the strongholds: the storm is the wall. A quarter of the wardens of a gap follow
+## a Sororitas or Chaos hero who beats them.
+func the_ring_of_stones() -> bool:
+	var gs := start_at(5, "orks", "sororitas", 54)
+	var aurelia := campaign_hero(gs, 0)
+	var home: Vector2i = gs.towns_of(0)[0]["pos"]
+	var enemy: Vector2i = gs.towns_of(1)[0]["pos"]
+	var spire: Dictionary = objects_of(gs, "null_spire")[0]
+	var choir: Dictionary = objects_of(gs, "standing_choir")[0]
+	var trace: Dictionary = objects_of(gs, "long_trace")[0]
+	t.check(objects_of(gs, "ring_wardens").size() == 2 and gs.find_path(aurelia, spire["pos"]).is_empty(), "on day 1 no way leads to the Spire: both gaps in the stones are held")
+	t.check(not gs.find_path(aurelia, enemy).is_empty(), "the plain itself is open, from stronghold to stronghold")
+	t.check(not gs.find_path(aurelia, choir["pos"]).is_empty() and not gs.find_path(aurelia, trace["pos"]).is_empty(), "the Standing Choir and the Long Trace lie outside the stones")
+	var gap := _nearest(gs, "ring_wardens", home)
+	var far_gap := _nearest(gs, "ring_wardens", enemy)
+	t.check(gap != far_gap and not gs.find_path(aurelia, gap["pos"]).is_empty() and not gs.find_path(aurelia, far_gap["pos"]).is_empty(), "each stronghold has its own gap, and both can be reached")
+	var quarter: Array = gap["guards"].map(func(st): return int(st["count"]) * 25 / 100)
+	var told := _story(_win_lair(gs, aurelia, gap))
+	t.check(told.size() == 2 and told[0]["title"] == "Ring Wardens" and told[0]["text"].contains("the Choir did right to hold it against her"), "the first gap taken is told in the player's own voice")
+	t.check(told.size() == 2 and told[1]["text"].contains("whether the ring will be kept") and told[1]["text"].contains("Joined Canoness Aurelia: %d Ash Choir Pilgrims, %d Ash Choir Wardens, %d Ash Choir Cantors." % quarter), "and a quarter of its wardens follow a Canoness (%s)" % (told[1]["text"].right(90) if told.size() == 2 else ""))
+	t.check(not gs.find_path(aurelia, spire["pos"]).is_empty(), "one gap opens the way to the Spire")
+	# The two named places: each tells its inscription once, to whoever comes first.
+	var income: int = gs.daily_income(0)["req"]
+	told = _story(gs._visit(aurelia, choir))
+	t.check(told.size() == 1 and told[0]["title"] == "The Standing Choir" and told[0]["text"].contains("The eighth ring is breathing."), "the Standing Choir tells what stands there")
+	t.check(int(gs.daily_income(0)["req"]) == income + 300, "and pays its owner")
+	gs.end_turn()
+	var grukk := campaign_hero(gs, 1)
+	income = gs.daily_income(1)["req"]
+	told = _story(gs._visit(grukk, trace))
+	t.check(told.size() == 1 and told[0]["title"] == "The Long Trace" and told[0]["text"].contains("If the series holds, the eighth does not close."), "the Long Trace tells what its instrument drew")
+	t.check(int(gs.daily_income(1)["req"]) == income + 300, "and pays the same")
+	t.check(_story(gs._visit(grukk, choir)).is_empty(), "a place taken from the other player is not told again")
+	# Wardens follow no Warboss, and he has his own telling of them.
+	told = _story(_win_lair(gs, grukk, far_gap))
+	t.check(told.size() == 1 and told[0]["text"].contains("da best 'umies on dis rock at standin' still") and not grukk["army"].any(func(st): return String(st["unit"]).begins_with("choir_")), "wardens of the ring follow no Warboss")
+	# A Chaos Lord takes a quarter with him, and the second gap he breaks is not told again.
+	var gs2 := start_at(5, "space_marines", "chaos", 55)
+	var vorkan := campaign_hero(gs2, 0)
+	var gaps := objects_of(gs2, "ring_wardens")
+	told = _story(_win_lair(gs2, vorkan, gaps[0]))
+	t.check(told.size() == 2 and told[0]["text"].contains("as one teaches birds") and told[0]["text"].contains("it is longer than I think") and told[1]["text"].contains("They did not ask what the note will be when the Hour ends."), "a Chaos Lord takes his quarter, and the sorcerer says what for")
+	told = _story(_win_lair(gs2, vorkan, gaps[1]))
+	t.check(told.size() == 1 and told[0]["text"].contains("I have promised.") and vorkan["army"].any(func(st): return st["unit"] == "choir_cantors"), "the second gap is not told again, and those who join have their next line")
+	return true
+
+
 ## The story follows a Chaos Lord who becomes a Chaos Spawn, from the moment it happens.
 func the_story_follows_a_spawn() -> bool:
 	var gs := start_at(1, "chaos", "space_marines", 21)
@@ -1416,7 +1607,7 @@ func the_story_follows_a_spawn() -> bool:
 	return true
 
 
-## Chapter-to-chapter rules, over the first five chapters.
+## Chapter-to-chapter rules, over the first six chapters.
 func carry_over_between_chapters() -> bool:
 	var gs := Campaign.start(players("chaos", "space_marines"), 10)
 	var c: Dictionary = gs.data["campaign"]
@@ -1490,6 +1681,17 @@ func carry_over_between_chapters() -> bool:
 	t.check(Campaign.conditions_hold(c5, 0, {"nobody_did": "cinder_forges", "holds": "writ"}) and Campaign.conditions_hold(c5, 1, {"nobody_did": "cinder_forges"}), "the record still says that nobody lit the Great Forge, though its Legend has a holder")
 	Campaign.chapter_finished(gs5, Campaign.seat_of(c5, 0))
 	t.check(c5["players"][0]["legends"] == ["boots", second_legend, third_legend, "writ", "ancient"] and c5["results"][-1]["by_default"], "the fifth chapter's Legend joins the others")
+	# The sixth chapter: the other player moves first again, the Ancient marches with his
+	# holder, and the storm begins at its first depth.
+	var gs6 := Campaign.next_chapter(c5, 15)
+	var c6: Dictionary = gs6.data["campaign"]
+	var v6 := campaign_hero(gs6, Campaign.seat_of(c6, 0))
+	t.check(c6["chapter"] == 5 and c6["seats"] == [1, 0] and gs6.data["level_cap"] == 21, "the sixth chapter seats the other player first, with its own level cap")
+	t.check(v6["army"].size() == 4 and v6["army"][-1]["unit"] == "ancient_chaos" and c6["owed"].is_empty(), "its escort has the Legend of the fifth chapter beside it")
+	t.check(Campaign.gloom_depth(gs6) == 1 and not Campaign.gloom_lifted(c6) and not Campaign.gloom_spares(gs6, 0) and not Campaign.gloom_spares(gs6, 1), "its storm begins at its first depth and spares nobody")
+	Campaign.chapter_finished(gs6, Campaign.seat_of(c6, 0))
+	t.check(c6["players"][0]["legends"] == ["boots", second_legend, third_legend, "writ", "ancient", "shard"] and c6["results"][-1]["by_default"], "the sixth chapter's Legend joins the others")
+	t.check(not Campaign.gloom_lifted(c6), "a storm that nobody ended has not lifted")
 	return true
 
 
