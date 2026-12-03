@@ -3,7 +3,7 @@
 	"classes": {
 		"canoness": {"name": "Canoness", "sfx": "blade", "faction": "sororitas", "role": "warrior",
 			"base": {"attack": 9, "defense": 7, "hp": 125, "damage": [9, 13], "speed": 6},
-			"per_level": {"attack": 2, "defense": 3, "hp": 25, "damage": 2},
+			"per_level": {"attack": 3, "defense": 3, "hp": 28, "damage": 2},
 			"skills": ["close_combat", "fortitude", "command", "acts_of_faith", "logistics", "requisition"],
 			"starting_skill": "close_combat",
 			"names": ["Aurelia", "Veridyan", "Seraphine", "Lucia", "Ephrael", "Morvenna"]},

@@ -44,6 +44,13 @@ func _initialize() -> void:
 		"test_save_load_roundtrip",
 		"test_random_full_games",
 		"test_factions_trade_fairly",
+		"test_power_and_artifact_data",
+		"test_powers_learned_and_points",
+		"test_powers_in_battle",
+		"test_map_powers",
+		"test_artifacts",
+		"test_subfaction_packages",
+		"test_save_upgrade_adds_powers",
 	]
 	for t in tests:
 		_current = t
@@ -812,10 +819,7 @@ func test_hire_and_revive() -> void:
 
 
 func _known_effect(key: String) -> bool:
-	for sid in GameData.skills:
-		if GameData.skills[sid]["effects"].has(key):
-			return true
-	return false
+	return HeroStats.EFFECT_KEYS.has(key)
 
 
 func test_chaos_gifts_and_spawn() -> void:
@@ -1010,3 +1014,443 @@ func test_factions_trade_fairly() -> void:
 	check(AutoResolver.damage_multiplier(20, 10) == 2.0 and AutoResolver.damage_multiplier(5, 50) == 0.25, "attack/defence ratio, clamped")
 	var r := Balance.fight(null, [{"unit": "boyz", "count": 20}], null, [{"unit": "tactical_marines", "count": 10}], 3)
 	check(r["log"].any(func(l): return "strike back" in l), "melee attacks draw return fire")
+
+
+# --- Powers, artifacts and sub-faction packages --------------------------------
+
+func test_power_and_artifact_data() -> void:
+	var types := ["blast", "buff", "curse", "heal", "march", "teleport"]
+	var levels := {}
+	for pid in GameData.powers:
+		var p: Dictionary = GameData.powers[pid]
+		check(GameData.disciplines.has(p["discipline"]), "power %s has a discipline" % pid)
+		check(int(p["level"]) >= 1 and int(p["level"]) <= 4, "power %s has level 1-4" % pid)
+		check(types.has(p["effect"]["type"]), "power %s effect type is known" % pid)
+		check(p["use"] == ("map" if p["effect"]["type"] in ["march", "teleport"] else "battle"), "power %s use matches its effect" % pid)
+		check(["canon", "unverified", "invented"].has(p["lore"]), "power %s says where its name comes from" % pid)
+		check(Art.icon("power_" + String(p["effect"]["type"])) is Texture2D, "power %s has an icon" % pid)
+		if p.has("subfaction"):
+			var found := false
+			for fid in GameData.subfactions:
+				if GameData.subfactions[fid].has(p["subfaction"]):
+					found = GameData.subfactions[fid][p["subfaction"]].get("power", "") == pid
+			check(found, "signature power %s is named by its sub-faction" % pid)
+		else:
+			levels["%s/%d" % [p["discipline"], int(p["level"])]] = true
+	for did in GameData.disciplines:
+		var d: Dictionary = GameData.disciplines[did]
+		check(GameData.skills.has(d["skill"]), "discipline %s is driven by a skill" % did)
+		var starter: Dictionary = GameData.powers.get(d["starter"], {})
+		check(not starter.is_empty() and starter["discipline"] == did and int(starter["level"]) == 1 and starter["use"] == "battle", "discipline %s starts with a level 1 battle power" % did)
+		for c in d["classes"]:
+			check(GameData.hero_classes.has(c) and GameData.hero_classes[c]["skills"].has(d["skill"]), "class %s can learn %s" % [c, d["skill"]])
+		for level in range(1, 5):
+			check(levels.has("%s/%d" % [did, level]), "discipline %s has a power of level %d" % [did, level])
+	for cid in GameData.hero_classes:
+		check(GameData.class_discipline(cid) != "" or GameData.hero_classes[cid]["skills"].is_empty(), "class %s has a discipline" % cid)
+	var slots := ["weapon", "armour", "standard", "wargear"]
+	var per_faction := {}
+	for aid in GameData.artifacts:
+		var a: Dictionary = GameData.artifacts[aid]
+		check(slots.has(a["slot"]), "artifact %s slot" % aid)
+		check(GameData.artifact_rules["rarity_names"].has(a["rarity"]), "artifact %s rarity" % aid)
+		check(Art.icon("relic_" + String(a["icon"])) is Texture2D, "artifact %s has an icon" % aid)
+		check(["canon", "unverified", "invented"].has(a["lore"]), "artifact %s says where its name comes from" % aid)
+		for k in a["effects"]:
+			check(_known_effect(k), "artifact %s effect %s is used by HeroStats" % [aid, k])
+		for f in a["who"]:
+			check(f == "any" or GameData.factions.has(f), "artifact %s user %s" % [aid, f])
+			per_faction["%s/%s" % [f, a["rarity"]]] = true
+	for fid in GameData.factions:
+		for rarity in GameData.artifact_rules["rarity_names"]:
+			check(per_faction.has("%s/%s" % [fid, rarity]) or per_faction.has("any/%s" % rarity), "%s can find a %s artifact" % [fid, rarity])
+		for sid in GameData.subfaction_ids(fid):
+			var sub := GameData.subfaction(fid, sid)
+			for u in sub.get("units", {}):
+				check(GameData.units.has(u) and GameData.unit(u)["faction"] == fid, "%s favours its own unit %s" % [sid, u])
+			for u in sub.get("growth", {}):
+				check(GameData.units.has(u) and GameData.unit(u)["faction"] == fid, "%s grows its own unit %s" % [sid, u])
+			check(not sub.has("power") or GameData.powers[sub["power"]].get("subfaction", "") == sid, "%s signature power exists" % sid)
+	for bid in GameData.world["buildings"]:
+		for f in GameData.building(bid).get("faction_names", {}):
+			check(GameData.factions.has(f), "building %s is named for faction %s" % [bid, f])
+	check(GameData.building_name("dwelling_2", "orks") == "Da Mob Hut" and GameData.building_name("dwelling_2") == "Barracks", "buildings carry faction names")
+
+
+func test_powers_learned_and_points() -> void:
+	var gs := GameState.new_game("ember_reach", [
+		{"name": "A", "faction": "space_marines", "hero_class": "librarian", "subfaction": "blood_angels"},
+		{"name": "B", "faction": "sororitas", "hero_class": "canoness"}], 9)
+	var lib: Dictionary = gs.heroes_of(0)[0]
+	var can: Dictionary = gs.heroes_of(1)[0]
+	var pool: Dictionary = GameData.power_rules["pool"]
+	check(Powers.discipline_id(lib) == "librarius" and lib["powers"] == ["smite"], "a new Librarian knows Smite")
+	check(Powers.max_points(lib) == int(pool["by_rank"][0]) + 1 and lib["pp"] == Powers.max_points(lib), "pool comes from rank and level, and starts full")
+	check(Powers.rank(can) == 0 and Powers.max_level(can) == 1 and can["powers"] == ["divine_guidance"], "a Canoness without the skill still has her level 1 Act of Faith")
+	check(Powers.max_points(can) == int(pool["base"]) + 1, "untrained pool is small")
+	check(Powers.cost("smite") == int(GameData.power_rules["costs"][0]) and Powers.cost("vortex_of_doom") == int(GameData.power_rules["costs"][3]), "cost follows the power's level")
+	# Studying: the hall teaches levels 1-2, but only what the rank allows.
+	var town: Dictionary = gs.towns_of(0)[0]
+	check(lib["pos"] == town["pos"] and gs.hall_level(town, lib) == 0, "no hall yet")
+	gs.player(0)["res"] = {"req": 99999, "prom": 99, "relics": 99}
+	check(gs.build(town, "power_hall_1") == "", "Reclusiam built")
+	check(lib["powers"].has("might_of_heroes") and not lib["powers"].has("veil_of_time"), "the hall teaches level 1 at once, level 2 waits for the rank")
+	check(lib["studied"] == 2, "the hero remembers the hall")
+	lib["pp"] = 0
+	lib["offer"] = ["psychic_mastery"]
+	lib["pending_levels"] = 1
+	gs.choose_skill(lib, 0)
+	check(lib["powers"].has("veil_of_time") and lib["powers"].has("null_zone"), "a higher rank opens the studied level 2 powers")
+	check(lib["powers"].has("unleash_rage") and not lib["powers"].has("living_lightning"), "the Blood Angels signature power comes with the rank, other Chapters' never")
+	check(lib["pp"] == int(pool["by_rank"][1]) - int(pool["by_rank"][0]), "new points arrive full when the pool grows")
+	check(not lib["powers"].has("fury_of_the_ancients"), "level 3 needs the greater hall")
+	town["built_today"] = false
+	check(gs.build(town, "power_hall_2") == "" and lib["studied"] == 4, "Librarius built and studied")
+	lib["skills"]["psychic_mastery"] = 4
+	Powers.sync(lib)
+	check(lib["powers"].has("vortex_of_doom") and lib["powers"].has("gate_of_infinity"), "a Master who studied knows the level 4 powers")
+	check(Powers.battle_powers(lib).has("vortex_of_doom") and not Powers.battle_powers(lib).has("gate_of_infinity") and Powers.map_powers(lib) == ["gate_of_infinity"], "battle and map powers are told apart")
+	check(gs.set_power_enabled(lib, "smite", false) == "" and not Powers.battle_powers(lib).has("smite"), "a power can be held back")
+	check(gs.set_power_enabled(lib, "smite", true) == "" and Powers.battle_powers(lib).has("smite"), "and released again")
+	check(gs.set_power_enabled(lib, "frazzle", false) != "", "unknown powers are refused")
+	# A stronghold of another faction teaches nothing.
+	var foreign: Dictionary = gs.towns_of(1)[0]
+	foreign["owner"] = 0
+	foreign["buildings"].append("power_hall_1")
+	check(gs.hall_level(foreign, lib) == 0 and gs.hall_level(town, lib) == 4, "only the hero's own faction teaches")
+	# Points: a share returns each day in the field, all of them at home.
+	lib["pos"] = Vector2i(5, 5)
+	lib["pp"] = 0
+	gs.end_turn()
+	gs.end_turn()
+	check(lib["pp"] == Powers.daily_regen(lib) and lib["pp"] > 0 and lib["pp"] < Powers.max_points(lib), "a quarter of the pool returns per day in the field (%d)" % lib["pp"])
+	lib["pos"] = town["pos"]
+	gs.end_turn()
+	gs.end_turn()
+	check(lib["pp"] == Powers.max_points(lib), "a night at home restores every point")
+
+
+func _side(gs: GameState, hero, stacks: Array, key: String) -> Array:
+	return AutoResolver.new()._build_side({"player": 0, "hero": hero, "stacks": stacks, "defense_bonus": 0}, key)
+
+
+func test_powers_in_battle() -> void:
+	var gs := new_game()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var lib := make_hero(gs, "librarian", 10, {"psychic_mastery": 4}, [])
+	lib["subfaction"] = ""
+	Powers.learn_all(lib)
+	var own := _side(gs, lib, [{"unit": "tactical_marines", "count": 10}], "attacker")
+	var foe_hero := make_hero(gs, "warboss", 10, {"close_combat": 2}, [])
+	foe_hero["subfaction"] = ""
+	foe_hero["powers"] = []
+	var foes := _side(gs, foe_hero, [{"unit": "boyz", "count": 40}, {"unit": "gretchin", "count": 30}], "defender")
+	var me: Dictionary = own[0]
+	check(me["pp"] == Powers.max_points(lib) and me["powers"].has("smite") and not me["powers"].has("gate_of_infinity"), "the hero combatant carries points and battle powers")
+	check(Powers.target_kind("smite") == "enemy" and Powers.target_kind("fury_of_the_ancients") == "enemies" and Powers.target_kind("might_of_heroes") == "ally" and Powers.target_kind("veil_of_time") == "allies", "target kinds")
+	# Blast: full strength on troops, half on a hero.
+	var raw := Powers.strength("smite", me)
+	var fx: Dictionary = GameData.powers["smite"]["effect"]
+	check(raw == int(fx["damage"]) + int(fx["per_level"]) * 10, "blast strength grows with level")
+	var boyz: Dictionary = foes[1]
+	var hp_before: int = boyz["total_hp"]
+	var pp_before: int = me["pp"]
+	var ev := Powers.apply("smite", me, own, foes, boyz, rng)
+	check(ev["t"] == "power" and ev["kind"] == "blast" and ev["targets"].size() == 1 and ev["targets"][0]["dmg"] == raw, "Smite hits the chosen unit at full strength")
+	check(boyz["total_hp"] == hp_before - raw and ev["targets"][0]["left"] == boyz["count"] and ev["targets"][0]["hp"] == boyz["total_hp"], "the event reports what is left")
+	check(me["pp"] == pp_before - Powers.cost("smite") and ev["pp"] == me["pp"] and ev["cost"] == Powers.cost("smite"), "points are spent")
+	var boss: Dictionary = foes[0]
+	var boss_hp: int = boss["total_hp"]
+	Powers.apply("smite", me, own, foes, boss, rng)
+	check(boss_hp - boss["total_hp"] == int(raw / 2), "a hero takes half of a blast")
+	# Protection against powers, and Null Zone stripping it.
+	boyz["resist_pct"] = 40
+	check(Powers.power_damage(boyz, 100) == 60, "resistance turns aside its share")
+	me["pp"] = 99
+	Powers.apply("null_zone", me, own, foes, null, rng)
+	check(boyz["resist_pct"] == 0 and boyz["effects"].has("null_zone") and boyz["vulnerable_pct"] > 0, "Null Zone strips protection and leaves its mark")
+	var vuln: int = boyz["vulnerable_pct"]
+	check(Powers.targets("null_zone", me, own, foes).is_empty(), "a curse does not stack on units that carry it")
+	Powers.apply("null_zone", me, own, foes, null, rng)
+	check(boyz["vulnerable_pct"] == vuln, "casting it again changes nothing")
+	# Buffs act through the shared damage roll.
+	var marines: Dictionary = own[1]
+	var res := AutoResolver.new()
+	var plain := 0
+	var buffed := 0
+	for i in 200:
+		rng.seed = i
+		plain += res._roll_damage(marines, foes[2], rng)
+	Powers.apply("might_of_heroes", me, own, foes, marines, rng)
+	check(marines["dmg_pct"] == 30 and marines["ward_pct"] == 15, "Might of Heroes marks the unit")
+	for i in 200:
+		rng.seed = i
+		buffed += res._roll_damage(marines, foes[2], rng)
+	check(absf(float(buffed) / plain - 1.3) < 0.02, "30%% more damage dealt (%.2f)" % (float(buffed) / plain))
+	var taken_plain := 0
+	var taken_ward := 0
+	for i in 200:
+		rng.seed = i
+		taken_ward += res._roll_damage(foes[1], marines, rng)
+		taken_plain += res._roll_damage(foes[1], own[0], rng)
+	check(Powers.taken_multiplier(marines) < 1.0 and Powers.taken_multiplier(boyz) > 1.0, "wards and curses change the damage taken")
+	# Area blast hits everyone, once-only powers only once, and no points means no cast.
+	var living: int = foes.filter(func(c): return c["total_hp"] > 0).size()
+	check(Powers.apply("fury_of_the_ancients", me, own, foes, null, rng)["targets"].size() == living, "Fury of the Ancients hits every enemy unit")
+	me["pp"] = 2
+	check(Powers.can_cast(me, "smite") != "" and "Warp Charge" in Powers.can_cast(me, "smite"), "too few points is refused with the reason")
+	check(Powers.can_cast(me, "frazzle") != "", "another discipline's power is refused")
+	# Heal with raise: Spirit of the Martyr brings a destroyed squad back.
+	var can := make_hero(gs, "canoness", 10, {"acts_of_faith": 4}, [])
+	can["subfaction"] = ""
+	Powers.learn_all(can)
+	var sisters := _side(gs, can, [{"unit": "battle_sisters", "count": 20}, {"unit": "seraphim", "count": 5}], "attacker")
+	sisters[1]["total_hp"] = 0
+	sisters[1]["count"] = 0
+	sisters[2]["total_hp"] = 100
+	sisters[2]["count"] = 4
+	check(Powers.targets("light_of_the_emperor", sisters[0], sisters, foes) == [sisters[2]], "Light of the Emperor tends only the living wounded")
+	var heal := Powers.apply("spirit_of_the_martyr", sisters[0], sisters, foes, null, rng)
+	check(sisters[1]["count"] > 0 and heal["targets"].any(func(t): return t["raised"] > 0), "Spirit of the Martyr raises the destroyed squad")
+	check(Powers.can_cast(sisters[0], "spirit_of_the_martyr") != "", "once per battle")
+	# The quick battle casts, reports it, and the points stay spent on the map.
+	var a: Dictionary = gs.heroes_of(0)[0]
+	var d: Dictionary = gs.heroes_of(1)[0]
+	a["class_id"] = "librarian"
+	a["skills"] = {"psychic_mastery": 3}
+	a["level"] = 8
+	Powers.learn_all(a)
+	a["army"] = [{"unit": "terminators", "count": 6}]
+	d["army"] = [{"unit": "boyz", "count": 60}]
+	d["pos"] = a["pos"] + Vector2i(1, 0)
+	var b := gs._field_battle(a, d)
+	var r := AutoResolver.new().resolve_now(b)
+	var casts: Array = r["events"].filter(func(e): return e["t"] == "power")
+	check(not casts.is_empty() and casts[0]["side"] == "attacker" and casts[0]["from"] == -1, "the quick battle casts powers (%d casts)" % casts.size())
+	check(r["attacker"].has("hero_pp") and r["attacker"]["hero_pp"] < Powers.max_points(a), "the result reports the points left")
+	# Events with powers still replay to the result counts.
+	var counts := {"attacker": {}, "defender": {}}
+	for side in ["attacker", "defender"]:
+		for i in b[side]["stacks"].size():
+			counts[side][i] = int(b[side]["stacks"][i]["count"])
+	for e in r["events"]:
+		match e["t"]:
+			"hit", "back", "psy":
+				counts[e["to_side"]][e["to"]] = int(e["left"])
+			"heal":
+				for k in e["left"]:
+					counts[e["side"]][k] = int(e["left"][k])
+			"power":
+				for t in e["targets"]:
+					counts[t["side"]][t["slot"]] = int(t["left"])
+	for side in ["attacker", "defender"]:
+		for i in r[side]["stacks"].size():
+			check(counts[side][i] == int(r[side]["stacks"][i]["count"]), "%s stack %d matches after replaying power events" % [side, i])
+	gs.finish_battle(b, r)
+	check(a["pp"] == r["attacker"]["hero_pp"], "points spent in the fight stay spent")
+	# A hero told to hold a power back never casts it.
+	var quiet := Balance.typical_hero("librarian", 8)
+	quiet["powers_off"] = quiet["powers"].duplicate()
+	var rq := battle(quiet, [{"unit": "terminators", "count": 6}], null, [{"unit": "boyz", "count": 60}])
+	check(not rq["events"].any(func(e): return e["t"] == "power") and rq["attacker"]["hero_pp"] == Powers.max_points(quiet), "held-back powers are not cast")
+
+
+func test_map_powers() -> void:
+	var gs := GameState.new_game("ember_reach", [
+		{"name": "A", "faction": "sororitas", "hero_class": "canoness"},
+		{"name": "B", "faction": "space_marines", "hero_class": "librarian"}], 4)
+	var can: Dictionary = gs.heroes_of(0)[0]
+	check(gs.can_cast_map_power(can, "hand_of_the_emperor") != "", "an unknown map power is refused")
+	Powers.sync(can, 2)
+	check(Powers.map_powers(can) == ["hand_of_the_emperor"], "the hall taught Hand of the Emperor")
+	var move_before: int = can["move_left"]
+	var pp_before: int = can["pp"]
+	check(gs.cast_map_power(can, "hand_of_the_emperor") == "", "march power cast")
+	check(can["move_left"] == move_before + int(GameData.powers["hand_of_the_emperor"]["effect"]["move"]) and can["pp"] == pp_before - Powers.cost("hand_of_the_emperor"), "it adds movement and costs points")
+	check("today" in gs.cast_map_power(can, "hand_of_the_emperor"), "once a day")
+	gs.end_turn()
+	var lib: Dictionary = gs.heroes_of(1)[0]
+	lib["skills"]["psychic_mastery"] = 3
+	Powers.learn_all(lib)
+	var cells := gs.map_power_cells(lib, "gate_of_infinity")
+	var reach := int(GameData.powers["gate_of_infinity"]["effect"]["range"])
+	check(not cells.is_empty(), "Gate of Infinity has somewhere to go")
+	var ok := true
+	for c in cells:
+		ok = ok and Hex.distance(lib["pos"], c) <= reach and gs.move_cost(c) > 0 and not gs._is_stop(c) and gs.player(1)["explored"].has(c)
+	check(ok, "only explored open ground within range")
+	var far: Vector2i = gs.heroes_of(0)[0]["pos"]
+	check(gs.cast_map_power(lib, "gate_of_infinity", far) != "" and lib["pp"] == Powers.max_points(lib), "a hex out of reach is refused and costs nothing")
+	var target: Vector2i = cells[cells.size() - 1]
+	var moves: int = lib["move_left"]
+	check(gs.cast_map_power(lib, "gate_of_infinity", target) == "" and lib["pos"] == target and lib["move_left"] == moves, "the hero steps through without spending movement")
+	check(gs.can_cast_map_power(lib, "smite") != "", "battle powers cannot be cast on the map")
+	gs.end_turn()
+	gs.end_turn()
+	check(lib["cast_today"].is_empty(), "a new day frees the map powers again")
+
+
+func test_artifacts() -> void:
+	var gs := GameState.new_game("ember_reach", [
+		{"name": "A", "faction": "space_marines", "hero_class": "captain"},
+		{"name": "B", "faction": "orks", "hero_class": "warboss"}], 21)
+	var cap: Dictionary = gs.heroes_of(0)[0]
+	var boss: Dictionary = gs.heroes_of(1)[0]
+	var before := HeroStats.compute(cap)
+	check(gs.give_artifact(cap, "thunder_hammer") and cap["artifacts"]["weapon"] == "thunder_hammer" and cap["pack"].is_empty(), "a usable relic is worn at once")
+	var after := HeroStats.compute(cap)
+	check(after["attack"] == before["attack"] + int(GameData.artifact("thunder_hammer")["effects"]["hero_attack"]) and after["damage"][1] > before["damage"][1], "it changes the hero's numbers")
+	check(not gs.give_artifact(cap, "power_klaw") and cap["pack"] == ["power_klaw"], "another faction's relic goes into the pack")
+	check("Orks" in gs.equip_artifact(cap, "power_klaw"), "and cannot be worn, with the reason")
+	check(not gs.give_artifact(cap, "force_staff") and "psyker" in gs.equip_artifact(cap, "force_staff"), "psyker relics need a psyker")
+	check(not gs.give_artifact(cap, "power_fist") and cap["pack"].has("power_fist"), "a second weapon waits in the pack")
+	check(gs.equip_artifact(cap, "power_fist") == "" and cap["artifacts"]["weapon"] == "power_fist" and cap["pack"].has("thunder_hammer"), "equipping swaps with what was worn")
+	check(gs.give_artifact(cap, "iron_halo") and gs.give_artifact(cap, "auspex") and cap["artifacts"]["wargear_1"] == "iron_halo" and cap["artifacts"]["wargear_2"] == "auspex", "two wargear slots")
+	check(HeroStats.compute(cap)["ward_pct"] == 15 and HeroStats.compute(cap)["sight"] == before["sight"] + 2, "wargear effects apply")
+	check(gs.unequip_artifact(cap, "wargear_2") == "" and not cap["artifacts"].has("wargear_2") and cap["pack"].has("auspex"), "unequip moves it to the pack")
+	check(gs.unequip_artifact(cap, "wargear_2") != "" and gs.equip_artifact(cap, "chapter_banner") != "", "nothing to take off, nothing to put on")
+	# The ward works in battle.
+	var c := _side(gs, cap, [], "attacker")
+	check(c[0]["ward_pct"] == 15, "the Iron Halo wards the hero in battle")
+	# Lost wargear on the map: taken by the first hero, then gone.
+	var relic = null
+	for o in gs.data["objects"]:
+		if GameData.object_def(o["type"])["kind"] == "artifact":
+			relic = o
+			break
+	check(relic != null and relic.has("artifact"), "the map holds lost wargear")
+	if relic != null:
+		var near: Vector2i = Hex.neighbors(relic["pos"]).filter(func(cell): return gs.move_cost(cell) > 0 and not gs._is_stop(cell))[0]
+		cap["pos"] = near
+		cap["move_left"] = 10
+		var owned := GameState.artifacts_of(cap).size()
+		var res := gs.move_hero(cap, [relic["pos"]])
+		check(res["events"].size() == 1 and res["events"][0].has("artifact") and GameState.artifacts_of(cap).size() == owned + 1, "the hero picks the relic up")
+		var found: String = res["events"][0]["artifact"]
+		var who: Array = GameData.artifact(found)["who"]
+		check(who.has("any") or who.has("space_marines"), "the find is something the finder's faction can use (%s)" % found)
+		check(relic["cleared"] and gs.object_at(relic["pos"]) == null, "the pickup vanishes")
+	# Lairs give a relic to the hero who purges them.
+	var lair = gs.data["objects"].filter(func(o): return o["type"] == "zombie_pit")[0]
+	check(lair.has("artifact"), "the Plague Pit hides a relic")
+	cap["pos"] = Hex.neighbors(lair["pos"]).filter(func(cell): return gs.move_cost(cell) > 0 and not gs._is_stop(cell))[0]
+	cap["move_left"] = 10
+	cap["army"] = [{"unit": "terminators", "count": 12}]
+	var owned2 := GameState.artifacts_of(cap).size()
+	var fight := gs.move_hero(cap, [lair["pos"]])
+	var events := gs.finish_battle(fight["battle"], AutoResolver.new().resolve_now(fight["battle"]))
+	check(GameState.artifacts_of(cap).size() == owned2 + 1 and not lair.has("artifact") and events.any(func(e): return e.has("artifact")), "purging the lair yields its relic")
+	# Trophy: the victor takes the fallen hero's finest relic.
+	gs.give_artifact(boss, "boss_pole")
+	gs.give_artifact(boss, "shokk_attack_gun")
+	boss["army"] = [{"unit": "gretchin", "count": 3}]
+	boss["pos"] = cap["pos"] + Vector2i(1, 0)
+	var duel := gs._field_battle(cap, boss)
+	var result := _result("attacker", [{"unit": "terminators", "count": 12}], true, [{"unit": "gretchin", "count": 0}], false)
+	var spoils := gs.finish_battle(duel, result)
+	check(GameState.artifacts_of(cap).has("shokk_attack_gun") and not GameState.artifacts_of(boss).has("shokk_attack_gun") and GameState.artifacts_of(boss).has("boss_pole"), "the finest relic changes hands, the rest stays")
+	check(spoils.any(func(e): return e.get("title", "") == "Trophy") and gs.take_news(1).any(func(n): return "Shokk Attack Gun" in n), "both players are told")
+	# The Relic Vault sells and buys.
+	var town: Dictionary = gs.towns_of(0)[0]
+	check(gs.buy_artifact(town, cap, 0) != "", "no vault, no trade")
+	gs.player(0)["res"] = {"req": 50000, "prom": 99, "relics": 99}
+	check(gs.build(town, "relic_vault") == "" and gs.vault_stock(town).size() == int(GameData.artifact_rules["market_size"]), "the vault opens with stock")
+	cap["pos"] = Vector2i(5, 5)
+	check(gs.buy_artifact(town, cap, 0) != "", "the hero must stand in the stronghold")
+	cap["pos"] = town["pos"]
+	var item: String = gs.vault_stock(town)[0]
+	var req: int = gs.player(0)["res"]["req"]
+	check(gs.buy_artifact(town, cap, 0) == "" and GameState.artifacts_of(cap).has(item) and gs.player(0)["res"]["req"] == req - GameState.artifact_price(item), "buying pays the price")
+	check(gs.vault_stock(town).size() == int(GameData.artifact_rules["market_size"]) - 1, "and takes it off the shelf")
+	req = gs.player(0)["res"]["req"]
+	check(gs.sell_artifact(town, cap, "power_klaw") == "" and not cap["pack"].has("power_klaw") and gs.player(0)["res"]["req"] == req + GameState.artifact_sale_value("power_klaw"), "selling from the pack pays half")
+	check(gs.sell_artifact(town, cap, "iron_halo") != "", "worn relics must be taken off first")
+	for _d in 14:
+		gs.end_turn()
+	check(gs.vault_stock(town).size() == int(GameData.artifact_rules["market_size"]), "the vault restocks each week")
+	# Narthecium: part of the losses return after a won battle.
+	var medic: Dictionary = gs.heroes_of(0)[0]
+	medic["artifacts"] = {"wargear_1": "narthecium"}
+	medic["army"] = [{"unit": "scouts", "count": 100}]
+	var lair2 = gs.data["objects"].filter(func(o): return o["type"] == "genestealer_lair")[0]
+	medic["pos"] = Hex.neighbors(lair2["pos"]).filter(func(cell): return gs.move_cost(cell) > 0 and not gs._is_stop(cell))[0]
+	var b2 := gs._lair_battle(medic, lair2)
+	gs.finish_battle(b2, _result("attacker", [{"unit": "scouts", "count": 50}], true, [{"unit": "genestealers", "count": 0}], true))
+	check(medic["army"][0]["count"] == 50 + int(50 * int(GameData.artifact("narthecium")["effects"]["raise_pct"]) / 100), "the Narthecium returns its share of the fallen (%d)" % medic["army"][0]["count"])
+	# Save and load keeps relics and powers.
+	var path := "user://test_relics.tres"
+	gs.save_to(path)
+	var loaded := GameState.load_from(path)
+	check(loaded != null and loaded.heroes_of(0)[0]["artifacts"] == medic["artifacts"] and loaded.heroes_of(0)[0]["powers"] == medic["powers"], "relics and powers survive a save")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func test_subfaction_packages() -> void:
+	var gs := GameState.new_game("ember_reach", [
+		{"name": "A", "faction": "orks", "hero_class": "warboss", "subfaction": "goffs"},
+		{"name": "B", "faction": "chaos", "hero_class": "sorcerer", "subfaction": "khorne"}], 3)
+	var boss: Dictionary = gs.heroes_of(0)[0]
+	# Favoured troops: Goff Boyz are tougher, in the hero's army and in a garrison.
+	var plain := AutoResolver.new()._build_side({"player": 0, "hero": null, "stacks": [{"unit": "boyz", "count": 10}], "defense_bonus": 0}, "attacker")
+	var goff := AutoResolver.new()._build_side({"player": 0, "hero": null, "stacks": [{"unit": "boyz", "count": 10}], "defense_bonus": 0, "subfaction": "goffs"}, "attacker")
+	check(goff[0]["hp_each"] > plain[0]["hp_each"] and goff[0]["total_hp"] == goff[0]["hp_each"] * 10, "Goff Boyz have more health")
+	var led := _side(gs, boss, [{"unit": "boyz", "count": 10}, {"unit": "gretchin", "count": 10}], "attacker")
+	check(led[1]["hp_each"] == goff[0]["hp_each"] and led[2]["hp_each"] == int(GameData.unit("gretchin")["hp"]), "the hero's sub-faction favours only its own troops")
+	var town: Dictionary = gs.towns_of(0)[0]
+	var siege := gs._siege_battle(gs.heroes_of(1)[0], town)
+	check(siege["defender"]["subfaction"] == "goffs" and siege["attacker"]["subfaction"] == "khorne", "battles carry each side's sub-faction")
+	# Growth: Goff Boyz muster faster.
+	gs.player(0)["res"] = {"req": 99999, "prom": 99, "relics": 99}
+	gs.build(town, "dwelling_2")
+	var base := int(GameData.unit("boyz")["growth"])
+	check(town["available"]["boyz"] == int(round(base * 1.1)), "favoured troops grow faster (%d from %d)" % [town["available"]["boyz"], base])
+	# Khorne despises sorcery: weaker powers, but protection from them.
+	var sorc: Dictionary = gs.heroes_of(1)[0]
+	var free := sorc.duplicate(true)
+	free["subfaction"] = "undivided"
+	var k: Dictionary = _side(gs, sorc, [], "attacker")[0]
+	var u: Dictionary = _side(gs, free, [], "attacker")[0]
+	check(k["power_pct"] == -30 and Powers.strength("infernal_gaze", k) < Powers.strength("infernal_gaze", u), "a Khornate Sorcerer's powers are weaker")
+	check(k["resist_pct"] == 25 and u["resist_pct"] == 0, "but Khorne's own shrug off sorcery")
+	# Spoils and experience.
+	var loot := GameState.new_game("ember_reach", [
+		{"name": "A", "faction": "orks", "hero_class": "warboss", "subfaction": "deathskulls"},
+		{"name": "B", "faction": "space_marines", "hero_class": "captain", "subfaction": "ultramarines"}], 3)
+	var looter: Dictionary = loot.heroes_of(0)[0]
+	var cache = loot.data["objects"].filter(func(o): return o["type"] == "cache")[0]
+	looter["pos"] = Hex.neighbors(cache["pos"]).filter(func(cell): return loot.move_cost(cell) > 0 and not loot._is_stop(cell))[0]
+	looter["move_left"] = 10
+	var req: int = loot.player(0)["res"]["req"]
+	loot.move_hero(looter, [cache["pos"]])
+	var haul: int = int(cache.get("loot", {"req": 1000}).get("req", 0))
+	check(loot.player(0)["res"]["req"] == req + int(round(haul * 1.4)), "Deathskulls loot 40% more")
+	var ultra: Dictionary = loot.heroes_of(1)[0]
+	loot.grant_xp(ultra, 100)
+	check(ultra["xp"] == 110, "Ultramarines learn 10% faster")
+	# Every sub-faction changes something a player can feel.
+	for fid in GameData.factions:
+		for sid in GameData.subfaction_ids(fid):
+			var sub := GameData.subfaction(fid, sid)
+			check(sub["effects"].size() + sub.get("units", {}).size() + sub.get("growth", {}).size() + (1 if sub.has("power") else 0) >= 2, "%s is more than one small bonus" % sid)
+
+
+func test_save_upgrade_adds_powers() -> void:
+	var path := "user://test_save3.tres"
+	var gs := new_game()
+	var old: Dictionary = gs.data.duplicate(true)
+	old["version"] = 3
+	for h in old["heroes"]:
+		for key in ["powers", "powers_off", "pp", "studied", "cast_today", "artifacts", "pack"]:
+			h.erase(key)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(var_to_str(old))
+	f.close()
+	var loaded := GameState.load_from(path)
+	check(loaded != null and loaded.data["version"] == GameState.SAVE_VERSION, "a version 3 save loads")
+	if loaded != null:
+		var h: Dictionary = loaded.heroes_of(0)[0]
+		check(h["powers"].size() == 1 and h["pp"] == Powers.max_points(h) and h["artifacts"].is_empty() and h["pack"].is_empty(), "its heroes get their first power and a full pool")
+		loaded.end_turn()
+		check(loaded.data["day"] >= 1, "and the game plays on")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
