@@ -345,7 +345,7 @@ static func auto_target(power_id: String, candidates: Array, rng: RandomNumberGe
 			if not heroes.is_empty():
 				return heroes[0]
 			return _most(candidates, func(c): return float(c["hp_each"]))
-	return candidates[rng.randi_range(0, candidates.size() - 1)]
+	return AutoResolver.pick_target(candidates, rng)  # like a blow: troops screen their hero
 
 
 static func _most(list: Array, score: Callable) -> Dictionary:
@@ -364,7 +364,9 @@ static func _most(list: Array, score: Callable) -> Dictionary:
 ## it can cast in health: damage done, health restored, or the damage a lasting effect
 ## adds and saves over the next few rounds, and casts the best one if that beats the
 ## hero's own blow. In a fight that is as good as won it saves its points.
-static func auto_pick(caster: Dictionary, own: Array, foes: Array, rng: RandomNumberGenerator) -> Dictionary:
+## `own_blow` false means the hero has no blow to give this turn, so any power that is
+## worth its points is better than nothing.
+static func auto_pick(caster: Dictionary, own: Array, foes: Array, rng: RandomNumberGenerator, own_blow := true) -> Dictionary:
 	var known: Array = caster.get("powers", [])
 	if known.is_empty() or caster["total_hp"] <= 0:
 		return {}
@@ -377,7 +379,7 @@ static func auto_pick(caster: Dictionary, own: Array, foes: Array, rng: RandomNu
 	if out_now >= foe_hp:
 		return {}  # the enemy falls this round anyway
 	var in_now := _output(foes, own)
-	var blow := _output([caster], foes)
+	var blow := _output([caster], foes) if own_blow else 0.0
 	var best := {}
 	var best_value := blow
 	for id in known:

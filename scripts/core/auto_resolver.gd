@@ -24,6 +24,7 @@ const HERO_KILL_XP_PER_LEVEL := 250
 const PSY_VS_HERO_PCT := 50       # warp blasts deal this share of their damage to a hero
 const HEAL_CAP_BASE := 90 # most health Acts of Faith restore per round:
 const HEAL_CAP_PER_LEVEL := 1 # HEAL_CAP_BASE + HEAL_CAP_PER_LEVEL x the hero's level
+const HERO_CAUTION_PCT := 20  # a hero among its troops strikes only where the return blow costs it at most this share of its health
 
 
 static func damage_multiplier(attack: int, defense: int) -> float:
@@ -50,7 +51,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 			var foe_key := _other(side_key)
 			for c in sides[side_key]:
 				if c["is_hero"] and c["total_hp"] > 0 and c["psy"] > 0 and _alive(sides[foe_key]):
-					var target: Dictionary = _pick_target(sides[foe_key], rng)
+					var target: Dictionary = pick_target(sides[foe_key], rng)
 					# A hero's will turns aside part of the warp (PSY_VS_HERO_PCT).
 					# Shield of Faith and the like ("resist_pct") turn aside part of it.
 					var psy := Powers.power_damage(target, int(c["psy"]), PSY_VS_HERO_PCT)
@@ -62,23 +63,43 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 		for side_key in ["attacker", "defender"]:
 			for c in sides[side_key]:
 				c["retaliated"] = false
+				c["waited"] = false
 				if c["total_hp"] > 0:
 					order.append(c)
 		order.sort_custom(func(a, b): return a["speed"] > b["speed"] or (a["speed"] == b["speed"] and a["tiebreak"] < b["tiebreak"]))
-		for c in order:
+		var turn := 0
+		while turn < order.size():  # a hero that waits joins the end of the order
+			var c: Dictionary = order[turn]
+			turn += 1
 			if c["total_hp"] <= 0:
 				continue
+			var own: Array = sides[c["side"]]
 			var foes: Array = sides[_other(c["side"])]
 			if not _alive(foes):
 				break
+			var target: Dictionary
 			if c["is_hero"]:
-				var pick := Powers.auto_pick(c, sides[c["side"]], foes, rng)
+				# A hero among its troops does not stake its life on one blow (decision 0014).
+				var safe := _safe_targets(c, own, foes)
+				var pick := {} if c["waited"] else Powers.auto_pick(c, own, foes, rng)
+				if pick.is_empty() and safe.is_empty():
+					if not c["waited"]:
+						c["waited"] = true
+						order.append(c)  # let the troops draw the return blows first
+						continue
+					# No blow to give this round: any power worth its points is better.
+					pick = Powers.auto_pick(c, own, foes, rng, false)
+					if pick.is_empty():
+						log.append("%s holds back." % c["name"])
+						continue
 				if not pick.is_empty():
-					var cast := Powers.apply(pick["power"], c, sides[c["side"]], foes, pick["target"], rng)
+					var cast := Powers.apply(pick["power"], c, own, foes, pick["target"], rng)
 					log.append(cast["text"])
 					events.append(cast)
 					continue  # casting takes the hero's turn
-			var target: Dictionary = _pick_target(foes, rng)
+				target = pick_target(safe, rng)
+			else:
+				target = pick_target(foes, rng)
 			var dmg := _roll_damage(c, target, rng)
 			var back := 0
 			if not target["retaliated"] and (not c["ranged"] or target["ranged"]):
@@ -299,9 +320,48 @@ func _side_result(own: Array, enemy: Array) -> Dictionary:
 	return {"stacks": stacks, "hero_alive": hero_alive if has_hero else false, "kills_xp": xp, "hero_pp": hero_pp}
 
 
-func _pick_target(foes: Array, rng: RandomNumberGenerator) -> Dictionary:
+## Whom a blow falls on. Stacks are picked evenly. A hero among its troops is one
+## fighter among many: a blow finds it as often as its share of the health on its side,
+## and never more often than one of the stacks. A hero alone is the only target.
+static func pick_target(foes: Array, rng: RandomNumberGenerator) -> Dictionary:
 	var living: Array = foes.filter(func(c): return c["total_hp"] > 0)
-	return living[rng.randi_range(0, living.size() - 1)]
+	var stacks: Array = living.filter(func(c): return not c["is_hero"])
+	if stacks.is_empty() or stacks.size() == living.size():
+		return living[rng.randi_range(0, living.size() - 1)]
+	var hero: Dictionary = living.filter(func(c): return c["is_hero"])[0]
+	var health := 0.0
+	for c in living:
+		health += float(c["total_hp"])
+	if rng.randf() < minf(float(hero["total_hp"]) / health, 1.0 / living.size()):
+		return hero
+	return stacks[rng.randi_range(0, stacks.size() - 1)]
+
+
+## The living foes a hero may strike. While its troops are the greater part of its
+## force (they have more health left than the hero), only those whose return blow would
+## cost it at most HERO_CAUTION_PCT of the health it has left; a return blow that is
+## spent costs nothing. A hero who is the greater part of its force strikes anyone.
+func _safe_targets(hero: Dictionary, own: Array, foes: Array) -> Array:
+	var living: Array = foes.filter(func(x): return x["total_hp"] > 0)
+	var troops := 0
+	for c in own:
+		if not c["is_hero"]:
+			troops += maxi(0, c["total_hp"])
+	if troops <= int(hero["total_hp"]):
+		return living
+	var limit := HERO_CAUTION_PCT / 100.0 * float(hero["total_hp"])
+	return living.filter(func(x): return return_blow(x, hero) <= limit)
+
+
+## The damage `target` deals on average when it strikes back at `c`: 0 if its return blow
+## is spent this round or `c` shoots from beyond its reach.
+static func return_blow(target: Dictionary, c: Dictionary) -> float:
+	if target["retaliated"] or (c["ranged"] and not target["ranged"]):
+		return 0.0
+	var raw: float = (float(target["damage"][0]) + float(target["damage"][1])) / 2.0 * float(target["count"])
+	raw *= damage_multiplier(target["attack"], c["defense"])
+	raw *= maxf(0.1, (100 + int(target.get("dmg_pct", 0))) / 100.0)
+	return raw * Powers.taken_multiplier(c)
 
 
 func _apply_damage(target: Dictionary, dmg: int) -> int:

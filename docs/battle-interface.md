@@ -68,7 +68,9 @@ Based on the community-documented Heroes 4 rules in `/mnt/project-files/research
 - Damage = rolled base damage × stack size × (attack ÷ defence), with the ratio clamped to 0.25–4.
 - The target strikes back at the same time, once per round, computed from its strength before the hit. Melee attacks draw return fire from anyone; shooters only draw it from other shooters.
 - Heroes fight as their own unit (melee) and can die.
-- Psychic heroes deal their warp blast to a random enemy each round, ignoring defence and return fire.
+- Who is hit (decision 0014): stacks are picked evenly. A hero among its troops is picked as often as its share of the health on its side, and never more often than one stack (`AutoResolver.pick_target(foes, rng)`). A hero alone is the only target.
+- A hero is careful (decision 0014): while its troops have more health left than the hero, it strikes only a target whose return blow costs it at most 20% of the health it has left (`AutoResolver.return_blow(target, hero)`; a spent return blow costs nothing). Otherwise it waits for the end of the round, then uses a power or holds back.
+- Psychic heroes deal their warp blast to an enemy picked like the target of a blow each round, ignoring defence and return fire.
 - Acts of Faith heals each stack by a percentage of its lost health each round.
 - Experience: each killed unit gives its `xp` value; killing a hero gives 250 × their level.
 
@@ -77,7 +79,7 @@ Powers are the game's spells (decision 0008, `data/powers.json`). Their rules li
 
 - `Powers.can_cast(caster, power_id)` returns "" or the reason. `Powers.target_kind(power_id)` is `enemy`, `enemies`, `ally`, `allies` or `self`; `Powers.targets(power_id, caster, own, foes)` lists the legal targets.
 - `Powers.apply(power_id, caster, own, foes, target, rng)` spends the points, changes the combatants and returns the `power` event above.
-- `Powers.auto_pick(caster, own, foes, rng)` is the automatic caster: `{}` or `{"power", "target"}`.
+- `Powers.auto_pick(caster, own, foes, rng, own_blow := true)` is the automatic caster: `{}` or `{"power", "target"}`. Pass `own_blow` false when the hero has no blow to give this turn; any power worth its points is then cast.
 - `Powers.power_damage(target, raw, hero_pct)` is the damage a blast or a warp blast does after the hero's half share, resistance and wards.
 
 Rules a battle mode should keep: casting takes the hero's action for the round in place of its own blow; effects last until the battle ends and the same power never stacks on a unit; a power marked `once` is cast once per battle; the free warp blast and the healing of Acts of Faith are not powers and cost nothing. The hero's points go in as `hero["pp"]` and come out as `result[side]["hero_pp"]`.

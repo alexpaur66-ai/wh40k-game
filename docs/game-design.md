@@ -41,7 +41,7 @@ Every building carries its faction's own name (the Space Marines raise a Company
 When armies meet, the game simulates the fight in rounds from unit stats, the hero's own combat stats, hero skills and faction bonuses, then shows a short battle report (who died, experience gained). Battle resolution sits behind one clean interface so a separate tactical battle mode can replace it later without touching the map game.
 
 ## Heroes (the heart of the game)
-Heroes are the most important piece on the board. They fight in battles themselves, as a unit with their own attack, defence and health, and they can die. A fallen hero can be revived for free in any of your strongholds (one hero per stronghold per day), as in Heroes 4.
+Heroes are the most important piece on the board. They fight in battles themselves, as a unit with their own attack, defence and health, and they can die. In a quick battle the troops screen their hero and a hero among its troops avoids blows that would be answered hard, so a beginner rarely falls in a fight its army wins (decision 0014). A fallen hero can be revived for free in any of your strongholds (one hero per stronghold per day), as in Heroes 4.
 - Experience comes from battles and some map sites. Levels need more experience each time but keep coming, so a veteran hero is a real threat.
 - Each level-up offers a choice of 2 skills. Skills have ranks (Basic, Advanced, Expert, Master), so a hero can specialise deeply.
 - Skill families: Combat (the hero's own fighting power), Command (boosts the army), Faith or Psyker or Waaagh! or Dark Gods (faction powers), Logistics (map movement), Scouting.

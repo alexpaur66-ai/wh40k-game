@@ -4,7 +4,7 @@
 	"skills": {
 		"close_combat": {"name": "Close Combat", "family": "Combat",
 			"text": "The hero fights in the front rank. More attack, health and damage.",
-			"effects": {"hero_attack": [3, 6, 10, 15], "hero_hp_pct": [20, 45, 75, 110], "hero_damage_pct": [10, 25, 45, 70]}},
+			"effects": {"hero_attack": [3, 6, 10, 15], "hero_hp_pct": [20, 45, 75, 110], "hero_damage_pct": [15, 35, 60, 90]}},
 		"fortitude": {"name": "Fortitude", "family": "Combat",
 			"text": "Armour, scars and sheer will. More defence and health.",
 			"effects": {"hero_defense": [3, 6, 10, 15], "hero_hp_pct": [15, 30, 50, 80]}},

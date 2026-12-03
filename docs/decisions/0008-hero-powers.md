@@ -41,6 +41,8 @@ Flat attack and defence bonuses turned out far too strong on cheap troops, becau
 
 Target as in decision 0007: every class between 35 and 65% in every stage.
 
+Decision 0014 changed who is hit in the quick battle later the same day and retuned some of the numbers above. Its table and `docs/skirmish-report.md` are the current ones; this section records the pass as it stood.
+
 ## Names and where they come from
 The rule for this project is no invented facts, so every power carries a `lore` field. **What each power does in this game is our own design in every case.** Only the names are taken from the setting.
 

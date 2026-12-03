@@ -51,6 +51,7 @@ func _initialize() -> void:
 		"test_artifacts",
 		"test_subfaction_packages",
 		"test_save_upgrade_adds_powers",
+		"test_heroes_hold_back",
 	]
 	for t in tests:
 		_current = t
@@ -1456,3 +1457,81 @@ func test_save_upgrade_adds_powers() -> void:
 		loaded.end_turn()
 		check(loaded.data["day"] >= 1, "and the game plays on")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func test_heroes_hold_back() -> void:
+	var gs := new_game()
+	# A new hero and a second-week army against a lair that hits hard: the army wins,
+	# and the hero comes out alive in nearly every one of those wins (decision 0014).
+	var rookie := Balance.typical_hero("captain", 1)
+	var army := [{"unit": "scouts", "count": 30}, {"unit": "tactical_marines", "count": 12}]
+	var lair := [{"unit": "genestealers", "count": 12}]
+	var wins := 0
+	var falls := 0
+	for i in 40:
+		var r := Balance.fight(rookie, army, null, lair, i)
+		if r["winner"] == "attacker":
+			wins += 1
+			if not r["attacker"]["hero_alive"]:
+				falls += 1
+	check(wins == 40 and falls <= 6, "a new hero rarely falls in a battle its army wins (%d falls in %d wins)" % [falls, wins])
+	# Scouts shoot, so the Genestealers' return blow is never spent: a hero with no
+	# power to use instead holds back, and the log says so.
+	var mute := Balance.typical_hero("captain", 1)
+	mute["powers"] = []
+	var quiet: Array = Balance.fight(mute, [{"unit": "scouts", "count": 80}], null, [{"unit": "genestealers", "count": 30}], 1)["log"]
+	check(quiet.any(func(line): return String(line).ends_with("holds back.")), "the log says when a hero holds back")
+
+	# The pick: stacks evenly, the hero by its share of the health on its side.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var side: Array = _side(gs, rookie, [{"unit": "scouts", "count": 30}, {"unit": "tactical_marines", "count": 12}], "attacker")
+	var hero_c: Dictionary = side.filter(func(c): return c["is_hero"])[0]
+	var health := 0.0
+	for c in side:
+		health += float(c["total_hp"])
+	var share: float = float(hero_c["total_hp"]) / health
+	var counts := {}
+	for i in 6000:
+		var t: Dictionary = AutoResolver.pick_target(side, rng)
+		counts[t["name"]] = int(counts.get(t["name"], 0)) + 1
+	var hero_hits: float = float(counts.get(hero_c["name"], 0)) / 6000.0
+	check(share < 0.2 and absf(hero_hits - share) < 0.02, "a hero among its troops is hit by its share of their health (%.2f for %.2f)" % [hero_hits, share])
+	var stack_hits: Array = side.filter(func(c): return not c["is_hero"]).map(func(c): return int(counts.get(c["name"], 0)))
+	check(absi(int(stack_hits[0]) - int(stack_hits[1])) < 300, "the stacks are picked evenly")
+	var giant: Dictionary = hero_c.duplicate()
+	giant["total_hp"] = 100000
+	var third := 0
+	for i in 3000:
+		if AutoResolver.pick_target([giant, side[1], side[2]] if side[0]["is_hero"] else [side[0], side[1], giant], rng)["is_hero"]:
+			third += 1
+	check(absf(third / 3000.0 - 1.0 / 3.0) < 0.04, "but never more often than one of the stacks")
+	for c in side:
+		if not c["is_hero"]:
+			c["total_hp"] = 0
+	check(AutoResolver.pick_target(side, rng)["is_hero"], "a hero alone is the only target")
+
+	# Caution: with troops only cheap or spent return blows are taken; alone, any.
+	var res := AutoResolver.new()
+	var foes: Array = _side(gs, null, [{"unit": "genestealers", "count": 12}, {"unit": "plague_zombies", "count": 1}], "defender")
+	for c in foes:
+		c["retaliated"] = false
+	var own: Array = _side(gs, rookie, [{"unit": "scouts", "count": 30}], "attacker")
+	var me: Dictionary = own.filter(func(c): return c["is_hero"])[0]
+	check(AutoResolver.return_blow(foes[0], me) > 0.2 * me["total_hp"], "twelve Genestealers strike back hard")
+	var safe: Array = res._safe_targets(me, own, foes)
+	check(safe.size() == 1 and safe[0]["unit"] == "plague_zombies", "a careful hero strikes the weak stack only")
+	foes[0]["retaliated"] = true
+	check(res._safe_targets(me, own, foes).size() == 2, "a spent return blow costs nothing")
+	foes[0]["retaliated"] = false
+	check(res._safe_targets(me, [me], foes).size() == 2, "a hero alone strikes anyone")
+	var few: Array = _side(gs, rookie, [{"unit": "scouts", "count": 2}], "attacker")
+	check(res._safe_targets(few.filter(func(c): return c["is_hero"])[0], few, foes).size() == 2, "and so does a hero who is the greater part of its force")
+	# No blow to give: a power worth its points is cast instead of nothing.
+	var veteran := Balance.typical_hero("captain", 10)
+	var vets: Array = _side(gs, veteran, [{"unit": "scouts", "count": 5}], "attacker")
+	var vet: Dictionary = vets.filter(func(c): return c["is_hero"])[0]
+	var weak: Array = _side(gs, null, [{"unit": "plague_zombies", "count": 40}, {"unit": "plague_zombies", "count": 40}], "defender")
+	var with_blow := Powers.auto_pick(vet, vets, weak, rng)
+	var without := Powers.auto_pick(vet, vets, weak, rng, false)
+	check(with_blow.is_empty() and not without.is_empty(), "a hero with no blow to give uses a power it would otherwise save (%s, %s)" % [with_blow.get("power", "-"), without.get("power", "-")])
