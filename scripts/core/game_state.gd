@@ -6,7 +6,7 @@ extends RefCounted
 ## file is just var_to_str(data). Heroes, towns and map objects are Dictionaries and
 ## are referenced by their "id".
 
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const NOWHERE := Vector2i(-1, -1)
 ## Battles kept per player for the "watch the battle" replay at turn start.
 const MAX_REPLAYS := 3
@@ -69,6 +69,11 @@ static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 					obj["guards"].append({"unit": g[0], "count": int(g[1])})
 			if o.has("loot"):
 				obj["loot"] = _int_dict(o["loot"])
+			# A relic waits here: a rarity pool (data/artifacts.json) or one artifact id.
+			var odef: Dictionary = GameData.object_def(o["type"])
+			var relic: String = o.get("artifact", odef.get("artifact", odef.get("pool", "")))
+			if relic != "":
+				obj["artifact"] = relic
 			gs.data["objects"].append(obj)
 	for town in gs.data["towns"]:
 		gs._weekly_growth(town)
@@ -111,8 +116,14 @@ func _create_hero(owner: int, class_id: String, pos: Vector2i) -> Dictionary:
 		"army": [], "alive": true, "bonus": {"attack": 0, "defense": 0}, "visited": [],
 		"pending_levels": 0, "offer": [], "boons": [],
 		"subfaction": data["players"][owner]["subfaction"],
+		# Powers: ids known, ids held back in battle, points left, best hall studied in,
+		# map powers used today. Artifacts: worn by slot, and carried in the pack.
+		"powers": [], "powers_off": [], "pp": 0, "studied": 0, "cast_today": [],
+		"artifacts": {}, "pack": [],
 	}
 	hero["move_left"] = HeroStats.compute(hero)["move"]
+	Powers.sync(hero)
+	hero["pp"] = Powers.max_points(hero)
 	data["heroes"].append(hero)
 	return hero
 
@@ -188,12 +199,17 @@ func town_at(p: Vector2i) -> Variant:
 	return null
 
 
-## Objects that still matter on the map (cleared caches are gone).
+## Objects that still matter on the map (see is_gone).
 func object_at(p: Vector2i) -> Variant:
 	for o in data["objects"]:
-		if o["pos"] == p and not (o["type"] == "cache" and o["cleared"]):
+		if o["pos"] == p and not is_gone(o):
 			return o
 	return null
+
+
+## Caches and relics vanish once taken; everything else stays on the map.
+static func is_gone(obj: Dictionary) -> bool:
+	return obj["cleared"] and GameData.object_def(obj["type"])["kind"] in ["cache", "artifact"]
 
 
 func heroes_of(player_index: int) -> Array:
@@ -219,6 +235,15 @@ func begin_turn() -> void:
 		p["res"][k] = p["res"].get(k, 0) + income[k]
 	for h in heroes_of(pi):
 		h["move_left"] = HeroStats.compute(h)["move"]
+		h["cast_today"] = []
+		# Power points: a share comes back each day, all of them in an own stronghold.
+		var home = town_at(h["pos"])
+		if home != null and home["owner"] == pi:
+			h["pp"] = Powers.max_points(h)
+			for e in study(h, home):
+				_news(pi, e["text"])
+		else:
+			h["pp"] = mini(Powers.max_points(h), Powers.points(h) + Powers.daily_regen(h))
 	for t in towns_of(pi):
 		t["built_today"] = false
 		t["hired_today"] = false
@@ -237,7 +262,10 @@ func daily_income(player_index: int) -> Dictionary:
 			for k in def.get("income", {}):
 				inc[k] += int(def["income"][k])
 	for h in heroes_of(player_index):
-		inc["req"] += HeroStats.compute(h)["income_req"]
+		var hs := HeroStats.compute(h)
+		inc["req"] += hs["income_req"]
+		inc["prom"] += hs["income_prom"]
+		inc["relics"] += hs["income_relics"]
 	return inc
 
 
@@ -271,11 +299,26 @@ func week() -> int:
 func _weekly_growth(town: Dictionary) -> void:
 	for b in town["buildings"]:
 		_grow(town, b)
+	if has_vault(town):
+		_stock_vault(town)
 
 
+## Adds a week's growth for one building. The owner's sub-faction may favour some
+## troops ("growth" in data/subfactions.json, in percent).
 func _grow(town: Dictionary, building_id: String) -> void:
 	for u in GameData.dwelling_units(town["faction"], building_id):
-		town["available"][u] = town["available"].get(u, 0) + int(GameData.unit(u)["growth"])
+		town["available"][u] = town["available"].get(u, 0) + weekly_growth(town, u)
+
+
+## How many of a unit muster in this stronghold each week, with the owner's sub-faction
+## counted in (data/subfactions.json "growth").
+func weekly_growth(town: Dictionary, unit_id: String) -> int:
+	var sub: Dictionary = {}
+	if town["owner"] >= 0:
+		sub = GameData.subfaction(town["faction"], data["players"][town["owner"]].get("subfaction", ""))
+	var growth := float(GameData.unit(unit_id)["growth"])
+	growth *= (100 + int(sub.get("growth", {}).get(unit_id, 0))) / 100.0
+	return int(round(growth))
 
 
 ## Units this town can recruit, lowest tier first.
@@ -430,6 +473,7 @@ func move_hero(hero: Dictionary, path: Array) -> Dictionary:
 			events.append_array(_visit(hero, obj))
 			break
 		if town != null:
+			events.append_array(study(hero, town))
 			break
 	return {"events": events, "battle": null}
 
@@ -463,11 +507,17 @@ func _visit(hero: Dictionary, obj: Dictionary) -> Array:
 		"cache":
 			if not obj["cleared"]:
 				obj["cleared"] = true
-				var loot: Dictionary = obj.get("loot", {"req": 1000})
+				var loot: Dictionary = _spoils(hero, obj.get("loot", {"req": 1000}))
 				_give(hero["owner"], loot)
 				events.append(_msg(def["name"], "%s finds supplies: %s." % [hero["name"], res_text(loot)]))
+		"artifact":
+			if not obj["cleared"]:
+				obj["cleared"] = true
+				events.append(_award_artifact(hero, obj, "%s searches the old battlefield and" % hero["name"]))
 		"lair":
-			pass
+			# A relic left behind when the hero who purged the lair fell in the fight.
+			if obj["cleared"] and obj.has("artifact"):
+				events.append(_award_artifact(hero, obj, "%s searches the purged lair and" % hero["name"]))
 	return events
 
 
@@ -543,8 +593,11 @@ func threat_at(hero: Dictionary, cell: Vector2i) -> Dictionary:
 	if pv["context"] != "lair" and not visible_cells(int(hero["owner"])).has(cell):
 		return {}
 	# Key on what decides the fight, not on where the hero stands or how far it can still go.
+	var foe = pv["defender"]["hero"]
 	var key := hash([pv["context"], pv["attacker"]["stacks"], HeroStats.compute(hero), pv["defender"]["stacks"],
-		HeroStats.compute(pv["defender"]["hero"]) if pv["defender"]["hero"] != null else null, pv["defender"]["defense_bonus"]])
+		HeroStats.compute(foe) if foe != null else null, pv["defender"]["defense_bonus"],
+		_power_state(hero), _power_state(foe) if foe != null else null,
+		pv["attacker"].get("subfaction", ""), pv["defender"].get("subfaction", "")])
 	if not _threat_cache.has(key):
 		if _threat_cache.size() > 256:
 			_threat_cache.clear()
@@ -572,7 +625,8 @@ func _battle_base(context: String, attacker: Dictionary, preview := false) -> Di
 		"context": context,
 		"seed": hash([data["seed"], data["battles"] + (1 if preview else 0)]),
 		"attacker_hero_id": attacker["id"],
-		"attacker": {"player": attacker["owner"], "hero": attacker.duplicate(true), "stacks": attacker["army"].duplicate(true), "defense_bonus": 0},
+		"attacker": {"player": attacker["owner"], "hero": attacker.duplicate(true), "stacks": attacker["army"].duplicate(true), "defense_bonus": 0,
+			"subfaction": attacker.get("subfaction", "")},
 	}
 
 
@@ -581,7 +635,8 @@ func _field_battle(attacker: Dictionary, defender: Dictionary, preview := false)
 	b["defender_hero_id"] = defender["id"]
 	b["target_pos"] = defender["pos"]
 	b["title"] = "%s against %s" % [attacker["name"], defender["name"]]
-	b["defender"] = {"player": defender["owner"], "hero": defender.duplicate(true), "stacks": defender["army"].duplicate(true), "defense_bonus": 0}
+	b["defender"] = {"player": defender["owner"], "hero": defender.duplicate(true), "stacks": defender["army"].duplicate(true), "defense_bonus": 0,
+		"subfaction": defender.get("subfaction", "")}
 	return b
 
 
@@ -602,7 +657,8 @@ func _siege_battle(attacker: Dictionary, town: Dictionary, preview := false) -> 
 	b["town_id"] = town["id"]
 	b["target_pos"] = town["pos"]
 	b["title"] = "Siege of the %s" % town["name"]
-	b["defender"] = {"player": town["owner"], "hero": defender.duplicate(true) if defender != null else null, "stacks": stacks, "defense_bonus": walls}
+	b["defender"] = {"player": town["owner"], "hero": defender.duplicate(true) if defender != null else null, "stacks": stacks, "defense_bonus": walls,
+		"subfaction": player(town["owner"]).get("subfaction", "") if town["owner"] >= 0 else ""}
 	return b
 
 
@@ -635,21 +691,42 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 	if battle.get("defender_hero_id", -1) >= 0:
 		defender = hero_by_id(battle["defender_hero_id"])
 
-	attacker["army"] = _survivors(a_res["stacks"])
+	# Power points spent in the fight stay spent.
+	attacker["pp"] = clampi(int(a_res.get("hero_pp", Powers.points(attacker))), 0, Powers.max_points(attacker))
+	if defender != null:
+		defender["pp"] = clampi(int(d_res.get("hero_pp", Powers.points(defender))), 0, Powers.max_points(defender))
+
+	# A victorious hero with a Narthecium or the like gets part of the losses back.
+	var a_stacks: Array = a_res["stacks"]
+	var d_stacks: Array = d_res["stacks"]
+	var returned := 0
+	if att_won and a_res["hero_alive"]:
+		var back := _return_losses(battle["attacker"]["stacks"], a_stacks, HeroStats.compute(attacker)["raise_pct"])
+		a_stacks = back["stacks"]
+		returned = back["returned"]
+	elif not att_won and defender != null and d_res["hero_alive"]:
+		var back := _return_losses(battle["defender"]["stacks"], d_stacks, HeroStats.compute(defender)["raise_pct"])
+		d_stacks = back["stacks"]
+		if back["returned"] > 0:
+			_news(defender["owner"], "%d of %s's fallen return to the ranks after the battle." % [back["returned"], defender["name"]])
+
+	attacker["army"] = _survivors(a_stacks)
 	match context:
 		"field":
-			defender["army"] = _survivors(d_res["stacks"])
+			defender["army"] = _survivors(d_stacks)
 		"siege":
 			var split: int = battle["defender_hero_stacks"]
-			var all_stacks: Array = d_res["stacks"]
+			var all_stacks: Array = d_stacks
 			if defender != null:
 				defender["army"] = _survivors(all_stacks.slice(0, split))
 			town["garrison"] = _survivors(all_stacks.slice(split))
 		"lair":
-			obj["guards"] = _survivors(d_res["stacks"])
+			obj["guards"] = _survivors(d_stacks)
 
 	var title := "Victory!" if att_won else "Defeat"
 	events.append({"type": "battle_report", "title": title, "battle": battle, "result": result})
+	if returned > 0:
+		events.append(_msg("The wounded return", "%d of the fallen are brought back to the ranks after the battle." % returned))
 
 	var att_left: Array = attacker["army"]
 	if not a_res["hero_alive"]:
@@ -665,6 +742,18 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 			for s in def_left:
 				add_stack(town["garrison"], s["unit"], s["count"])
 		events.append(_msg("Hero slain", "%s has fallen. They can be revived for free in a stronghold." % defender["name"]))
+	# The victor's hero takes the fallen hero's finest relic as a trophy.
+	if defender != null and att_won and a_res["hero_alive"] and not d_res["hero_alive"]:
+		var trophy := _take_trophy(attacker, defender)
+		if trophy != "":
+			events.append({"type": "message", "title": "Trophy", "artifact": trophy, "hero_id": attacker["id"],
+				"text": "%s takes the %s from the fallen %s." % [attacker["name"], GameData.artifact(trophy)["name"], defender["name"]]})
+			_news(defender["owner"], "%s lost the %s to %s." % [defender["name"], GameData.artifact(trophy)["name"], attacker["name"]])
+	elif defender != null and not att_won and d_res["hero_alive"] and not a_res["hero_alive"]:
+		var trophy := _take_trophy(defender, attacker)
+		if trophy != "":
+			events.append(_msg("Relic lost", "%s takes the %s from the fallen %s." % [defender["name"], GameData.artifact(trophy)["name"], attacker["name"]]))
+			_news(defender["owner"], "%s took the %s from the fallen %s." % [defender["name"], GameData.artifact(trophy)["name"], attacker["name"]])
 
 	if att_won:
 		if attacker["alive"]:
@@ -680,9 +769,14 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 				obj["cleared"] = true
 				if attacker["alive"]:
 					attacker["pos"] = obj["pos"]
-				var loot: Dictionary = obj.get("loot", {})
+				var loot: Dictionary = _spoils(attacker, obj.get("loot", {}))
 				_give(attacker["owner"], loot)
 				events.append(_msg(GameData.object_def(obj["type"])["name"], "The lair is purged. Spoils: %s." % res_text(loot)))
+				if obj.has("artifact"):
+					if attacker["alive"]:
+						events.append(_award_artifact(attacker, obj, "Among the dead, %s" % attacker["name"]))
+					else:
+						events.append(_msg(GameData.object_def(obj["type"])["name"], "A relic still lies inside. The next hero to enter may take it."))
 		update_explored(attacker["owner"])
 	elif defender != null and defender["alive"]:
 		for e in grant_xp(defender, d_res["kills_xp"]):
@@ -794,11 +888,13 @@ func grant_xp(hero: Dictionary, xp: int) -> Array:
 	if xp <= 0:
 		return []
 	var before: int = HeroStats.level_for_xp(hero["xp"])
-	hero["xp"] += xp
+	var pool_before := Powers.max_points(hero)
+	hero["xp"] += int(round(xp * (100 + int(HeroStats.compute(hero)["xp_pct"])) / 100.0))
 	var after := HeroStats.level_for_xp(hero["xp"])
 	var events: Array = []
 	if after > before:
 		hero["level"] = after
+		_grow_pool(hero, pool_before)
 		if GameData.hero_classes[hero["class_id"]].get("chaos_boons", false):
 			for _i in after - before:
 				events.append(_roll_chaos_gift(hero))
@@ -825,6 +921,15 @@ func _roll_chaos_gift(hero: Dictionary) -> Dictionary:
 		hero["boons"] = []
 		hero["pending_levels"] = 0
 		hero["offer"] = []
+		# A Spawn has no mind for powers or wargear; what it wore stays in its pack.
+		hero["powers"] = []
+		hero["powers_off"] = []
+		hero["pp"] = 0
+		if not hero.has("pack"):
+			hero["pack"] = []
+		for slot in hero.get("artifacts", {}):
+			hero["pack"].append(hero["artifacts"][slot])
+		hero["artifacts"] = {}
 		return _msg("Spawndom!", "The gifts of the Dark Gods overwhelm %s. Mind and body dissolve into a raging Chaos Spawn: monstrously strong, but it will never learn another skill." % old_name)
 	var ids: Array = GameData.chaos_boons["boons"].keys()
 	var boon: String = ids[rng.randi_range(0, ids.size() - 1)]
@@ -855,7 +960,11 @@ func choose_skill(hero: Dictionary, index: int) -> bool:
 	if hero["offer"].is_empty() or hero["pending_levels"] <= 0:
 		return false
 	var skill: String = hero["offer"][clampi(index, 0, hero["offer"].size() - 1)]
+	var pool_before := Powers.max_points(hero)
 	hero["skills"][skill] = hero["skills"].get(skill, 0) + 1
+	# A higher rank may open powers the hero has already studied, and a bigger pool.
+	Powers.sync(hero)
+	_grow_pool(hero, pool_before)
 	hero["pending_levels"] -= 1
 	hero["offer"] = []
 	if hero["pending_levels"] > 0:
@@ -865,6 +974,371 @@ func choose_skill(hero: Dictionary, index: int) -> bool:
 	return not hero["offer"].is_empty()
 
 
+# --- Powers ------------------------------------------------------------------
+
+## Highest power level this stronghold teaches `hero` (0 = none). Only the owner's
+## heroes of the stronghold's own faction can study there.
+func hall_level(town: Dictionary, hero: Dictionary) -> int:
+	if town["owner"] != hero["owner"] or GameData.hero_classes[hero["class_id"]].get("faction", "") != town["faction"]:
+		return 0
+	var top := 0
+	for b in town["buildings"]:
+		top = maxi(top, int(GameData.building(b).get("teaches", 0)))
+	return top
+
+
+## The hero studies in the stronghold it stands in. Returns message events that name
+## the powers it learned (none if there was nothing new).
+func study(hero: Dictionary, town: Dictionary) -> Array:
+	var level := hall_level(town, hero)
+	var learned := Powers.sync(hero, level)
+	if learned.is_empty():
+		return []
+	var hall := ""
+	for b in town["buildings"]:
+		if level > 0 and int(GameData.building(b).get("teaches", 0)) == level:
+			hall = GameData.building_name(b, town["faction"])
+	var names: Array = learned.map(func(id): return GameData.powers[id]["name"])
+	var where := " studies in the %s and" % hall if hall != "" else ""
+	return [{"type": "message", "title": "New powers", "hero_id": hero["id"], "powers": learned,
+		"text": "%s%s masters %s." % [hero["name"], where, _and_list(names)]}]
+
+
+## Lets the hero use a known battle power or holds it back (the quick battle then never
+## casts it). Returns "" on success or a reason.
+func set_power_enabled(hero: Dictionary, power_id: String, on: bool) -> String:
+	if not Powers.knows(hero, power_id):
+		return "The hero does not know this power."
+	if not hero.has("powers_off"):
+		hero["powers_off"] = []
+	hero["powers_off"].erase(power_id)
+	if not on:
+		hero["powers_off"].append(power_id)
+	return ""
+
+
+## "" if the hero can cast this map power now, otherwise the reason.
+func can_cast_map_power(hero: Dictionary, power_id: String) -> String:
+	if not hero["alive"]:
+		return "The hero has fallen."
+	if not Powers.map_powers(hero).has(power_id):
+		return "The hero cannot use this power on the map."
+	if hero.get("cast_today", []).has(power_id):
+		return "Already used today."
+	if Powers.points(hero) < Powers.cost(power_id):
+		return "Not enough %s." % Powers.points_name(hero)
+	return ""
+
+
+## Hexes a teleport power can take the hero to now: explored open ground within range,
+## with nothing standing on it. Empty for other powers.
+func map_power_cells(hero: Dictionary, power_id: String) -> Array:
+	var fx: Dictionary = GameData.powers[power_id]["effect"]
+	var out: Array = []
+	if fx["type"] != "teleport":
+		return out
+	var explored: Dictionary = data["players"][hero["owner"]]["explored"]
+	var reach := int(fx["range"])
+	var center: Vector2i = hero["pos"]
+	for y in range(center.y - reach, center.y + reach + 1):
+		for x in range(center.x - reach - 1, center.x + reach + 2):
+			var c := Vector2i(x, y)
+			if c == center or not in_bounds(c) or Hex.distance(center, c) > reach:
+				continue
+			if move_cost(c) < 0 or not explored.has(c) or _is_stop(c):
+				continue
+			out.append(c)
+	return out
+
+
+## Casts a map power (each once a day). `target` is the hex for a teleport. Returns ""
+## on success or a reason.
+func cast_map_power(hero: Dictionary, power_id: String, target := NOWHERE) -> String:
+	var err := can_cast_map_power(hero, power_id)
+	if err != "":
+		return err
+	var fx: Dictionary = GameData.powers[power_id]["effect"]
+	match fx["type"]:
+		"march":
+			hero["move_left"] += int(fx["move"])
+		"teleport":
+			if not map_power_cells(hero, power_id).has(target):
+				return "The power cannot reach that hex."
+			hero["pos"] = target
+			update_explored(hero["owner"])
+		_:
+			return "This power is for battles."
+	hero["pp"] = Powers.points(hero) - Powers.cost(power_id)
+	if not hero.has("cast_today"):
+		hero["cast_today"] = []
+	hero["cast_today"].append(power_id)
+	return ""
+
+
+## After the pool grew (level, rank), the new points arrive full.
+func _grow_pool(hero: Dictionary, pool_before: int) -> void:
+	var top := Powers.max_points(hero)
+	hero["pp"] = clampi(int(hero.get("pp", top)) + maxi(0, top - pool_before), 0, top)
+
+
+func _power_state(hero: Dictionary) -> Array:
+	return [Powers.points(hero), hero.get("powers", []), hero.get("powers_off", [])]
+
+
+# --- Artifacts ---------------------------------------------------------------
+
+## "" if the hero can wear the artifact, otherwise the reason.
+static func artifact_problem(hero: Dictionary, artifact_id: String) -> String:
+	var a: Dictionary = GameData.artifact(artifact_id)
+	var cls: Dictionary = GameData.hero_classes[hero["class_id"]]
+	if cls["skills"].is_empty():
+		return "A %s cannot use wargear." % cls["name"]
+	var who: Array = a["who"]
+	if not who.has("any") and not who.has(cls.get("faction", "")):
+		var names: Array = who.map(func(f): return GameData.factions[f]["name"])
+		return "Only %s can use the %s." % [" and ".join(names), a["name"]]
+	if a.get("psyker", false) and not Powers.discipline(hero).get("psychic", false):
+		return "Only a psyker can use the %s." % a["name"]
+	return ""
+
+
+## Hero slots an artifact fits ("wargear" fits either wargear slot).
+static func artifact_slots(artifact_id: String) -> Array:
+	var slot: String = GameData.artifact(artifact_id)["slot"]
+	return ["wargear_1", "wargear_2"] if slot == "wargear" else [slot]
+
+
+## Every artifact the hero has, worn or packed.
+static func artifacts_of(hero: Dictionary) -> Array:
+	var out: Array = hero.get("artifacts", {}).values()
+	out.append_array(hero.get("pack", []))
+	return out
+
+
+## Hands the hero an artifact: worn at once if it can use it and has a free slot,
+## otherwise into the pack. Returns true if it is now worn.
+func give_artifact(hero: Dictionary, artifact_id: String) -> bool:
+	if not hero.has("pack"):
+		hero["pack"] = []
+	if not hero.has("artifacts"):
+		hero["artifacts"] = {}
+	hero["pack"].append(artifact_id)
+	if artifact_problem(hero, artifact_id) != "" or hero["artifacts"].values().has(artifact_id):
+		return false
+	for slot in artifact_slots(artifact_id):
+		if not hero["artifacts"].has(slot):
+			return equip_artifact(hero, artifact_id, slot) == ""
+	return false
+
+
+## Puts on an artifact from the pack. `slot` chooses between the two wargear slots;
+## "" takes a free slot, or swaps with what is worn. Returns "" on success or a reason.
+func equip_artifact(hero: Dictionary, artifact_id: String, slot := "") -> String:
+	if not hero.get("pack", []).has(artifact_id):
+		return "The hero does not carry that."
+	var err := artifact_problem(hero, artifact_id)
+	if err != "":
+		return err
+	if hero["artifacts"].values().has(artifact_id):
+		return "The hero already wears one. A second gives nothing."
+	var slots := artifact_slots(artifact_id)
+	if not slots.has(slot):
+		slot = slots[0]
+		for sl in slots:
+			if not hero["artifacts"].has(sl):
+				slot = sl
+				break
+	hero["pack"].erase(artifact_id)
+	if hero["artifacts"].has(slot):
+		hero["pack"].append(hero["artifacts"][slot])
+	hero["artifacts"][slot] = artifact_id
+	hero["pp"] = Powers.points(hero)
+	# A relic can widen the hero's sight: show the new ground at once.
+	var owner := int(hero.get("owner", -1))
+	if owner >= 0 and owner < data["players"].size():
+		update_explored(owner)
+	return ""
+
+
+## Takes off what is worn in `slot` and puts it in the pack. Returns "" or a reason.
+func unequip_artifact(hero: Dictionary, slot: String) -> String:
+	if not hero.get("artifacts", {}).has(slot):
+		return "Nothing is worn there."
+	hero["pack"].append(hero["artifacts"][slot])
+	hero["artifacts"].erase(slot)
+	hero["pp"] = Powers.points(hero)
+	return ""
+
+
+func has_vault(town: Dictionary) -> bool:
+	for b in town["buildings"]:
+		if GameData.building(b).get("market", false):
+			return true
+	return false
+
+
+## Relics the stronghold's vault offers this week (artifact ids).
+func vault_stock(town: Dictionary) -> Array:
+	if not has_vault(town):
+		return []
+	if not town.has("relic_stock"):
+		town["relic_stock"] = []
+	return town["relic_stock"]
+
+
+static func artifact_price(artifact_id: String) -> int:
+	return int(GameData.artifact(artifact_id)["value"])
+
+
+static func artifact_sale_value(artifact_id: String) -> int:
+	return int(artifact_price(artifact_id) * int(GameData.artifact_rules["sell_pct"]) / 100)
+
+
+func _vault_problem(town: Dictionary, hero: Dictionary) -> String:
+	if not has_vault(town):
+		return "This stronghold has no %s." % GameData.building_name("relic_vault", town["faction"])
+	if hero["owner"] != town["owner"] or not hero["alive"] or hero["pos"] != town["pos"]:
+		return "A hero must stand in the stronghold."
+	return ""
+
+
+## Buys relic number `index` of the vault's stock for the hero standing in the
+## stronghold. Returns "" on success or a reason.
+func buy_artifact(town: Dictionary, hero: Dictionary, index: int) -> String:
+	var err := _vault_problem(town, hero)
+	if err != "":
+		return err
+	var stock: Array = vault_stock(town)
+	if index < 0 or index >= stock.size():
+		return "No such relic."
+	var id: String = stock[index]
+	var cost := {"req": artifact_price(id)}
+	if not can_afford(town["owner"], cost):
+		return "Not enough %s." % GameData.currency(player(town["owner"])["faction"])
+	_pay(town["owner"], cost)
+	stock.remove_at(index)
+	give_artifact(hero, id)
+	return ""
+
+
+## Sells a relic from the hero's pack to the vault. Returns "" on success or a reason.
+func sell_artifact(town: Dictionary, hero: Dictionary, artifact_id: String) -> String:
+	var err := _vault_problem(town, hero)
+	if err != "":
+		return err
+	if not hero.get("pack", []).has(artifact_id):
+		return "The hero does not carry that in the pack."
+	hero["pack"].erase(artifact_id)
+	_give(town["owner"], {"req": artifact_sale_value(artifact_id)})
+	return ""
+
+
+func _stock_vault(town: Dictionary) -> void:
+	var rng := _rng()
+	var stock: Array = []
+	for _i in int(GameData.artifact_rules["market_size"]):
+		stock.append(_pick_artifact(rng, GameData.artifact_rules["market_weights"], town["faction"], stock))
+	town["relic_stock"] = stock
+
+
+## An artifact id for a pool name (data/artifacts.json "pools") that `faction` can use,
+## or `pool` itself when it already is an artifact id.
+func _roll_artifact(pool: String, faction: String, avoid: Array = []) -> String:
+	if GameData.artifacts.has(pool):
+		return pool
+	var pools: Dictionary = GameData.artifact_rules["pools"]
+	return _pick_artifact(_rng(), pools.get(pool, pools["common"]), faction, avoid)
+
+
+func _pick_artifact(rng: RandomNumberGenerator, weights: Dictionary, faction: String, avoid: Array) -> String:
+	var total := 0.0
+	for r in weights:
+		total += float(weights[r])
+	var roll := rng.randf() * total
+	var rarity := ""
+	for r in weights:
+		rarity = r
+		roll -= float(weights[r])
+		if roll < 0.0:
+			break
+	var usable: Array = []
+	for id in GameData.artifacts:
+		var who: Array = GameData.artifacts[id]["who"]
+		if who.has("any") or who.has(faction):
+			usable.append(id)
+	var fits: Array = usable.filter(func(id): return GameData.artifacts[id]["rarity"] == rarity and not avoid.has(id))
+	if fits.is_empty():
+		fits = usable.filter(func(id): return GameData.artifacts[id]["rarity"] == rarity)
+	if fits.is_empty():
+		fits = usable
+	return fits[rng.randi_range(0, fits.size() - 1)]
+
+
+## The hero takes the relic waiting in `obj`. Returns the message event (with
+## "artifact" and "hero_id" so the UI can show the relic).
+func _award_artifact(hero: Dictionary, obj: Dictionary, lead: String) -> Dictionary:
+	var faction: String = GameData.hero_classes[hero["class_id"]].get("faction", "")
+	var id := _roll_artifact(obj["artifact"], faction, artifacts_of(hero))
+	obj.erase("artifact")
+	var worn := give_artifact(hero, id)
+	var a: Dictionary = GameData.artifact(id)
+	var fate := "It is put to use at once." if worn else "It goes into the pack."
+	return {"type": "message", "title": "Relic found", "artifact": id, "hero_id": hero["id"],
+		"text": "%s finds the %s. %s %s" % [lead, a["name"], a["text"], fate]}
+
+
+## The most valuable artifact of `fallen` passes to `victor`. Returns its id or "".
+func _take_trophy(victor: Dictionary, fallen: Dictionary) -> String:
+	var best := ""
+	for id in artifacts_of(fallen):
+		if best == "" or artifact_price(id) > artifact_price(best):
+			best = id
+	if best == "":
+		return ""
+	var worn: Dictionary = fallen.get("artifacts", {})
+	var from_slot := ""
+	for slot in worn:
+		if worn[slot] == best:
+			from_slot = slot
+	if from_slot != "":
+		worn.erase(from_slot)
+	else:
+		fallen["pack"].erase(best)
+	give_artifact(victor, best)
+	return best
+
+
+## Stacks after a share of each stack's losses returns: {"stacks": Array, "returned": int}.
+func _return_losses(start: Array, end: Array, pct: int) -> Dictionary:
+	if pct <= 0:
+		return {"stacks": end, "returned": 0}
+	var out: Array = []
+	var returned := 0
+	for i in end.size():
+		var lost: int = int(start[i]["count"]) - int(end[i]["count"]) if i < start.size() else 0
+		var back := int(floor(maxi(lost, 0) * pct / 100.0))
+		returned += back
+		out.append({"unit": end[i]["unit"], "count": int(end[i]["count"]) + back})
+	return {"stacks": out, "returned": returned}
+
+
+## Spoils after the finder's "loot_pct" (Deathskulls and the like).
+func _spoils(hero: Dictionary, loot: Dictionary) -> Dictionary:
+	var pct: int = HeroStats.compute(hero)["loot_pct"]
+	if pct == 0:
+		return loot
+	var out := {}
+	for k in loot:
+		out[k] = int(round(int(loot[k]) * (100 + pct) / 100.0))
+	return out
+
+
+static func _and_list(names: Array) -> String:
+	if names.size() <= 1:
+		return "".join(names)
+	return ", ".join(names.slice(0, names.size() - 1)) + " and " + names[-1]
+
+
 # --- Towns -------------------------------------------------------------------
 
 func can_build(town: Dictionary, building_id: String) -> String:
@@ -872,7 +1346,7 @@ func can_build(town: Dictionary, building_id: String) -> String:
 	if town["buildings"].has(building_id):
 		return "Already built."
 	if b.has("blocks") and town["buildings"].has(b["blocks"]):
-		return "Ruled out: this stronghold built %s instead." % GameData.building(b["blocks"])["name"]
+		return "Ruled out: this stronghold built the %s instead." % GameData.building_name(b["blocks"], town["faction"])
 	if town["built_today"]:
 		return "Only one building per day."
 	var reqs := GameData.building_requires(building_id)
@@ -881,7 +1355,7 @@ func can_build(town: Dictionary, building_id: String) -> String:
 		var names: Array = []
 		for r in reqs:
 			met = met or town["buildings"].has(r)
-			names.append(GameData.building(r)["name"])
+			names.append(GameData.building_name(r, town["faction"]))
 		if not met:
 			return "Requires %s." % " or ".join(names)
 	if not can_afford(town["owner"], b["cost"]):
@@ -897,6 +1371,13 @@ func build(town: Dictionary, building_id: String) -> String:
 	town["buildings"].append(building_id)
 	town["built_today"] = true
 	_grow(town, building_id)
+	var b := GameData.building(building_id)
+	if b.get("market", false):
+		_stock_vault(town)
+	if b.has("teaches"):
+		var visitor = hero_at(town["pos"])
+		if visitor != null:
+			study(visitor, town)
 	return ""
 
 
@@ -969,6 +1450,8 @@ func hire_hero(town: Dictionary, class_id: String) -> String:
 	town["hired_today"] = true
 	var hero := _create_hero(town["owner"], class_id, town["pos"])
 	hero["move_left"] = 0
+	study(hero, town)
+	hero["pp"] = Powers.max_points(hero)
 	return ""
 
 
@@ -991,6 +1474,8 @@ func revive_hero(town: Dictionary, hero: Dictionary) -> String:
 	hero["alive"] = true
 	hero["pos"] = town["pos"]
 	hero["move_left"] = 0
+	study(hero, town)
+	hero["pp"] = Powers.max_points(hero)
 	return ""
 
 
@@ -1068,6 +1553,20 @@ static func _upgrade(d: Dictionary) -> Dictionary:
 		for p in d["players"]:
 			if not p.has("news"):
 				p["news"] = []
+	if int(d["version"]) < 4:
+		# Version 4 added hero powers and artifacts. Heroes start with what their rank
+		# gives them and a full pool; relics appear only in new games.
+		for h in d["heroes"]:
+			for key in ["powers", "powers_off", "cast_today", "pack"]:
+				if not h.has(key):
+					h[key] = []
+			if not h.has("artifacts"):
+				h["artifacts"] = {}
+			if not h.has("studied"):
+				h["studied"] = 0
+			Powers.sync(h)
+			if not h.has("pp"):
+				h["pp"] = Powers.max_points(h)
 	d["version"] = SAVE_VERSION
 	return d
 

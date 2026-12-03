@@ -32,6 +32,8 @@ const BACK_SCALE := 0.6          # strike-backs run at this share of the time
 const LAST_BLOW_SCALE := 2.0     # the last blow runs at half speed
 const HERO_FALL_PAUSE := 0.8
 const HEAL_TIME := 0.6
+const POWER_CALL := 0.3          # the caster lifts and the power's name rises
+const POWER_TIME := 0.5          # the power lands on its targets
 const END_HOLD := 1.4            # banner before the casualty summary
 const TARGET_SECONDS := 30.0     # long fights ramp up to fit about this
 const MAX_RAMP := 6.0            # fastest automatic speed-up for late rounds
@@ -46,6 +48,8 @@ const HIT_COLOR := Color(1.0, 0.42, 0.32)
 const BACK_COLOR := Color(0.55, 0.8, 1.0)
 const PSY_COLOR := Color(0.62, 0.55, 1.0)
 const HEAL_COLOR := Color(0.75, 0.95, 0.45)
+const BUFF_COLOR := Color(1.0, 0.82, 0.42)
+const CURSE_COLOR := Color(0.72, 0.4, 0.85)
 const WALKERS := ["dreadnought", "deff_dread", "helbrute", "paragon_warsuits", "defiler", "killa_kans"]
 
 ## Speed the player picked last, kept between battles.
@@ -509,6 +513,8 @@ func _plan_ramp() -> void:
 				per_round[-1] += _blow_cost(e)
 			"heal":
 				per_round[-1] += HEAL_TIME
+			"power":
+				per_round[-1] += POWER_CALL + POWER_TIME
 	var fixed := FACE_OFF + END_HOLD + float(per_round[0])
 	var first: float = per_round[1] if per_round.size() > 1 else 0.0
 	_ramp_base = maxf(1.0, first / (TARGET_SECONDS * 0.4))
@@ -560,6 +566,8 @@ func planned_seconds() -> float:
 				t += _blow_cost(e) / m
 			"heal":
 				t += HEAL_TIME / m
+			"power":
+				t += (POWER_CALL + POWER_TIME) / m
 	return t
 
 
@@ -582,6 +590,8 @@ func play() -> void:
 				await _blow(e)
 			"heal":
 				await _heal(e)
+			"power":
+				await _power(e)
 	_ramp = 1.0
 	if not _aborted:
 		_apply_final()
@@ -846,6 +856,105 @@ func _heal(e: Dictionary) -> void:
 			_set_count(c, n)
 		_set_hp(c, frac)
 	await _wait(HEAL_TIME)
+
+
+## A hero's power (see Powers.apply): the caster lifts, the power's name rises over
+## the card, then it lands on every target at once. Blasts fly as bolts and wound,
+## heals mend, blessings glow gold and curses violet.
+func _power(e: Dictionary) -> void:
+	var a = _card(e["side"], e["from"])
+	if a == null:
+		return
+	var kind := String(e["kind"])
+	var col: Color = {"blast": PSY_COLOR, "heal": HEAL_COLOR, "curse": CURSE_COLOR}.get(kind, BUFF_COLOR)
+	var disc: Dictionary = GameData.disciplines.get(String(GameData.powers.get(e["power"], {}).get("discipline", "")), {})
+	var psychic: bool = disc.get("psychic", false)
+	_round_label.text = "%s: %s" % [String(a["name"]), String(e["name"])]
+	var root: Control = a["root"]
+	var glow: ColorRect = a["glow"]
+	glow.color = Color(col, glow.color.a)
+	var lift := _tw()
+	lift.tween_property(root, "position", Vector2(a["home"]) + Vector2(0, -10), _dt(POWER_CALL * 0.5))
+	lift.parallel().tween_property(glow, "color:a", 0.3, _dt(POWER_CALL * 0.5))
+	var cs := CARD * _card_scale
+	_fx.float_text(Vector2(a["home"]) + Vector2(cs.x / 2.0, -10.0 - LANE_H), String(e["name"]), col.lightened(0.25), maxf(0.7, _dt(1.3)), 24, HORIZONTAL_ALIGNMENT_CENTER, 14.0)
+	match kind:
+		"blast":
+			Audio.sfx("warp_blast" if psychic else "explosion")
+		"heal":
+			Audio.sfx("heal")
+		"curse":
+			Audio.sfx("chaos_gift", -6.0)
+		_:
+			Audio.sfx("shrine", -4.0)
+	await _wait(POWER_CALL)
+	if _skip:
+		return
+	if psychic or kind == "blast":
+		var tint := _tw()
+		_tint.color = Color(col, 0.0)
+		tint.tween_property(_tint, "color:a", 0.14, _dt(POWER_TIME * 0.3))
+		tint.tween_property(_tint, "color:a", 0.0, _dt(POWER_TIME * 0.7))
+	var fell := ""
+	var worst := 0.0
+	for t in e["targets"]:
+		var c = _card(t["side"], t["slot"])
+		if c == null:
+			continue
+		var frac := clampf(float(t["hp"]) / maxf(1.0, float(t["hp_max"])), 0.0, 1.0)
+		var left := int(t["left"])
+		match kind:
+			"blast":
+				_fx.bolt(_center(a), _center(c), col, _dt(POWER_TIME * 0.8))
+				_fx.sparks(_center(c), col)
+				worst = maxf(worst, float(c["hp_frac"]) - frac)
+				_flash(c, col)
+				_shake_card(c, 4.0)
+				var label := "-%d" % int(t["dmg"])
+				if int(t["slain"]) > 0 and c["slot"] != -1:
+					label += "  (%d slain)" % int(t["slain"])
+				_number(c, label, PSY_COLOR)
+				_set_hp(c, frac)
+				_set_count(c, left)
+				if left <= 0:
+					Audio.sfx("death_hero" if c["slot"] == -1 else ("death_big" if _is_big(c) else "death"))
+					if c["slot"] == -1:
+						fell = String(c["name"])
+			"heal":
+				var gained := left - int(c["count"])
+				if gained > 0 and c["slot"] != -1:
+					_number(c, "+%d" % gained, HEAL_COLOR)
+				_pulse(c, col)
+				_set_count(c, left)
+				_set_hp(c, frac)
+			_:
+				_pulse(c, col)
+				# A dark pact costs blood: show what its price took.
+				if int(t["dmg"]) > 0:
+					_number(c, "-%d" % int(t["dmg"]), HIT_COLOR)
+					_set_hp(c, frac)
+					_set_count(c, left)
+	if worst >= BIG_HIT:
+		_screen_shake(SHAKE_MAX * clampf(worst * 2.0, 0.35, 1.0))
+	if e.has("backfire"):
+		_number(a, "-%d" % int(e["backfire"]), HIT_COLOR)
+		_flash(a, HIT_COLOR)
+		_set_hp(a, clampf(float(e.get("caster_hp", 0)) / maxf(1.0, float(e.get("caster_hp_max", 1))), 0.0, 1.0))
+	var settle := _tw()
+	settle.tween_property(root, "position", a["home"], _dt(0.15))
+	settle.parallel().tween_property(glow, "color:a", 0.0, _dt(0.3))
+	await _wait(POWER_TIME)
+	if fell != "" and not _skip:
+		_round_label.text = "%s has fallen!" % fell
+		await _wait(HERO_FALL_PAUSE)
+
+
+## A soft glow over a card that fades: a blessing, a curse or mending.
+func _pulse(c: Dictionary, col: Color) -> void:
+	var g: ColorRect = c["glow"]
+	g.color = Color(col, 0.38)
+	var tw := _tw()
+	tw.tween_property(g, "color:a", 0.0, _dt(POWER_TIME * 1.4))
 
 
 ## Make every card match the result exactly (after a skip, or rounding in bars).

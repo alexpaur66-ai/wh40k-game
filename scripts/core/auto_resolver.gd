@@ -3,8 +3,13 @@ extends BattleResolver
 ## Simulates a battle in rounds without player input.
 ##
 ## Each round: psykers unleash warp power, then every hero and stack acts in speed
-## order and hits a random enemy, then Acts of Faith heals. The fight goes on until
-## one side is destroyed. Heroes fight as their own unit and can die.
+## order and hits a random enemy, then Acts of Faith heals. On its turn a hero casts a
+## power instead of striking when Powers.auto_pick finds one worth the points. The fight
+## goes on until one side is destroyed. Heroes fight as their own unit and can die.
+##
+## A played battle (see docs/battle-interface.md) builds its units with _build_side and
+## uses _roll_damage, _apply_damage and _side_result from here, and Powers for casting,
+## so both kinds of battle share one set of numbers.
 ##
 ## Combat math follows Heroes 4 as documented by its community (see
 ## /mnt/project-files/research/heroes4, section 7): damage = rolled base damage x stack
@@ -19,6 +24,7 @@ const HERO_KILL_XP_PER_LEVEL := 250
 const PSY_VS_HERO_PCT := 50       # warp blasts deal this share of their damage to a hero
 const HEAL_CAP_BASE := 90 # most health Acts of Faith restore per round:
 const HEAL_CAP_PER_LEVEL := 1 # HEAL_CAP_BASE + HEAL_CAP_PER_LEVEL x the hero's level
+const HERO_CAUTION_PCT := 20  # a hero among its troops strikes only where the return blow costs it at most this share of its health
 
 
 static func damage_multiplier(attack: int, defense: int) -> float:
@@ -45,11 +51,10 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 			var foe_key := _other(side_key)
 			for c in sides[side_key]:
 				if c["is_hero"] and c["total_hp"] > 0 and c["psy"] > 0 and _alive(sides[foe_key]):
-					var target: Dictionary = _pick_target(sides[foe_key], rng)
+					var target: Dictionary = pick_target(sides[foe_key], rng)
 					# A hero's will turns aside part of the warp (PSY_VS_HERO_PCT).
-					var psy: int = c["psy"] if not target["is_hero"] else int(c["psy"] * PSY_VS_HERO_PCT / 100)
-					# Shield of Faith: the target side's hero may turn aside part of it.
-					psy = int(psy * (100 - int(battle[foe_key].get("_psy_resist", 0))) / 100)
+					# Shield of Faith and the like ("resist_pct") turn aside part of it.
+					var psy := Powers.power_damage(target, int(c["psy"]), PSY_VS_HERO_PCT)
 					var slain := _apply_damage(target, psy)
 					log.append("%s unleashes the warp on %s: %d damage%s." % [c["name"], target["name"], psy, _slain_text(slain, target)])
 					events.append(_event("psy", c, target, psy, slain))
@@ -58,16 +63,43 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 		for side_key in ["attacker", "defender"]:
 			for c in sides[side_key]:
 				c["retaliated"] = false
+				c["waited"] = false
 				if c["total_hp"] > 0:
 					order.append(c)
 		order.sort_custom(func(a, b): return a["speed"] > b["speed"] or (a["speed"] == b["speed"] and a["tiebreak"] < b["tiebreak"]))
-		for c in order:
+		var turn := 0
+		while turn < order.size():  # a hero that waits joins the end of the order
+			var c: Dictionary = order[turn]
+			turn += 1
 			if c["total_hp"] <= 0:
 				continue
+			var own: Array = sides[c["side"]]
 			var foes: Array = sides[_other(c["side"])]
 			if not _alive(foes):
 				break
-			var target: Dictionary = _pick_target(foes, rng)
+			var target: Dictionary
+			if c["is_hero"]:
+				# A hero among its troops does not stake its life on one blow (decision 0014).
+				var safe := _safe_targets(c, own, foes)
+				var pick := {} if c["waited"] else Powers.auto_pick(c, own, foes, rng)
+				if pick.is_empty() and safe.is_empty():
+					if not c["waited"]:
+						c["waited"] = true
+						order.append(c)  # let the troops draw the return blows first
+						continue
+					# No blow to give this round: any power worth its points is better.
+					pick = Powers.auto_pick(c, own, foes, rng, false)
+					if pick.is_empty():
+						log.append("%s holds back." % c["name"])
+						continue
+				if not pick.is_empty():
+					var cast := Powers.apply(pick["power"], c, own, foes, pick["target"], rng)
+					log.append(cast["text"])
+					events.append(cast)
+					continue  # casting takes the hero's turn
+				target = pick_target(safe, rng)
+			else:
+				target = pick_target(foes, rng)
 			var dmg := _roll_damage(c, target, rng)
 			var back := 0
 			if not target["retaliated"] and (not c["ranged"] or target["ranged"]):
@@ -134,7 +166,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 	log.append("%s wins after %d rounds." % [winner.capitalize(), rounds])
 	# Mark the final blow so the presentation can slow it down.
 	for i in range(events.size() - 1, -1, -1):
-		if events[i]["t"] in ["hit", "back", "psy"]:
+		if events[i]["t"] in ["hit", "back", "psy"] or (events[i]["t"] == "power" and events[i]["kind"] == "blast"):
 			events[i]["last"] = true
 			break
 	events.append({"t": "end", "winner": winner})
@@ -160,14 +192,20 @@ func _event(kind: String, from: Dictionary, to: Dictionary, dmg: int, slain: int
 
 
 ## Rolled base damage x stack size x attack/defence ratio. Rolls up to 50 models,
-## then scales, so huge stacks stay cheap to simulate.
+## then scales, so huge stacks stay cheap to simulate. Powers and relics add the
+## attacker's "dmg_pct" and the target's wards and curses on top.
 func _roll_damage(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator) -> int:
 	var raw := 0.0
 	for i in mini(c["count"], 50):
 		raw += rng.randf_range(c["damage"][0], c["damage"][1])
 	if c["count"] > 50:
 		raw *= c["count"] / 50.0
-	return int(maxf(1.0, round(raw * damage_multiplier(c["attack"], target["defense"]))))
+	raw *= damage_multiplier(c["attack"], target["defense"])
+	var bonus: int = c.get("dmg_pct", 0)
+	if bonus != 0:
+		raw *= maxf(0.1, (100 + bonus) / 100.0)
+	raw *= Powers.taken_multiplier(target)
+	return int(maxf(1.0, round(raw)))
 
 
 static func heal_cap(level: int) -> int:
@@ -188,12 +226,26 @@ func _hero_alive(side: Array) -> bool:
 	return false
 
 
+## The units of one side as combatant Dictionaries: the hero first (index -1), then the
+## stacks in input order. Fields: "side", "is_hero", "index", "unit", "name", "attack",
+## "defense", "hp_each", "count", "start_count", "total_hp", "start_hp", "damage",
+## "speed", "psy", "ranged", "level" (hero) or "xp" (stack), "tiebreak"; from powers and
+## relics "dmg_pct", "ward_pct", "vulnerable_pct", "resist_pct" and "effects" (ids of the
+## powers on the unit); and on a hero the fields Powers.arm adds ("pp", "pp_max",
+## "powers", "power_pct", "cast", "discipline").
 func _build_side(side: Dictionary, side_key: String) -> Array:
 	var out: Array = []
 	var hero = side.get("hero")
 	var army_atk := 0
 	var army_def: int = side.get("defense_bonus", 0)
 	var army_spd := 0
+	var army_dmg := 0
+	var army_ward := 0
+	var army_hp := 0
+	var ranged_atk := 0
+	var melee_atk := 0
+	var resist := 0
+	var sub_id: String = side.get("subfaction", "")
 	side["_heal_pct"] = 0
 	side["_psy_resist"] = 0
 	if hero != null:
@@ -201,24 +253,44 @@ func _build_side(side: Dictionary, side_key: String) -> Array:
 		army_atk += hs["army_attack"]
 		army_def += hs["army_defense"]
 		army_spd += hs["army_speed"]
+		army_dmg = hs["army_damage_pct"]
+		army_ward = hs["army_ward_pct"]
+		army_hp = hs["army_hp_pct"]
+		ranged_atk = hs["ranged_attack"]
+		melee_atk = hs["melee_attack"]
+		resist = hs["psy_resist_pct"]
+		if sub_id == "":
+			sub_id = hero.get("subfaction", "")
 		side["_heal_pct"] = hs["heal_pct"]
-		side["_psy_resist"] = hs["psy_resist_pct"]
-		out.append({
+		side["_psy_resist"] = resist
+		var h := {
 			"side": side_key, "is_hero": true, "index": -1, "unit": "",
 			"name": hero["name"], "attack": hs["attack"], "defense": hs["defense"] + side.get("defense_bonus", 0),
 			"hp_each": hs["hp"], "count": 1, "start_count": 1, "total_hp": hs["hp"], "start_hp": hs["hp"],
 			"damage": hs["damage"], "speed": hs["speed"], "psy": hs["psy_damage"], "ranged": false, "level": int(hero["level"]), "tiebreak": out.size(),
-		})
+			"dmg_pct": 0, "ward_pct": hs["ward_pct"], "vulnerable_pct": 0, "resist_pct": resist, "effects": [],
+		}
+		Powers.arm(h, hero)
+		out.append(h)
 	var i := 0
 	for s in side["stacks"]:
 		var u: Dictionary = GameData.unit(s["unit"])
 		var count: int = s["count"]
+		# Favoured troops of the side's sub-faction ("units" in data/subfactions.json).
+		var fav: Dictionary = GameData.subfaction(u["faction"], sub_id).get("units", {}).get(s["unit"], {})
+		var hp_each := int(u["hp"])
+		var hp_pct: int = army_hp + int(fav.get("hp_pct", 0))
+		if hp_pct != 0:
+			hp_each = maxi(1, int(round(hp_each * (100 + hp_pct) / 100.0)))
+		var is_ranged := bool(u["ranged"])
 		out.append({
 			"side": side_key, "is_hero": false, "index": i, "unit": s["unit"],
-			"name": u["name"], "attack": int(u["attack"]) + army_atk, "defense": int(u["defense"]) + army_def,
-			"hp_each": int(u["hp"]), "count": count, "start_count": count, "total_hp": count * int(u["hp"]),
-			"start_hp": count * int(u["hp"]), "damage": u["damage"], "speed": int(u["speed"]) + army_spd, "ranged": bool(u["ranged"]),
+			"name": u["name"], "attack": int(u["attack"]) + army_atk + (ranged_atk if is_ranged else melee_atk) + int(fav.get("attack", 0)),
+			"defense": int(u["defense"]) + army_def + int(fav.get("defense", 0)),
+			"hp_each": hp_each, "count": count, "start_count": count, "total_hp": count * hp_each,
+			"start_hp": count * hp_each, "damage": u["damage"], "speed": int(u["speed"]) + army_spd + int(fav.get("speed", 0)), "ranged": is_ranged,
 			"psy": 0, "xp": int(u["xp"]), "tiebreak": out.size(),
+			"dmg_pct": army_dmg + int(fav.get("damage_pct", 0)), "ward_pct": army_ward, "vulnerable_pct": 0, "resist_pct": resist, "effects": [],
 		})
 		i += 1
 	return out
@@ -228,10 +300,12 @@ func _side_result(own: Array, enemy: Array) -> Dictionary:
 	var stacks: Array = []
 	var hero_alive := true
 	var has_hero := false
+	var hero_pp := 0
 	for c in own:
 		if c["is_hero"]:
 			has_hero = true
 			hero_alive = c["total_hp"] > 0
+			hero_pp = int(c.get("pp", 0))
 		else:
 			stacks.append({"unit": c["unit"], "count": maxi(0, c["count"]) if c["total_hp"] > 0 else 0})
 	var xp := 0
@@ -242,12 +316,52 @@ func _side_result(own: Array, enemy: Array) -> Dictionary:
 		else:
 			var alive: int = c["count"] if c["total_hp"] > 0 else 0
 			xp += (c["start_count"] - alive) * c["xp"]
-	return {"stacks": stacks, "hero_alive": hero_alive if has_hero else false, "kills_xp": xp}
+	# "hero_pp": power points the hero has left; GameState.finish_battle writes it back.
+	return {"stacks": stacks, "hero_alive": hero_alive if has_hero else false, "kills_xp": xp, "hero_pp": hero_pp}
 
 
-func _pick_target(foes: Array, rng: RandomNumberGenerator) -> Dictionary:
+## Whom a blow falls on. Stacks are picked evenly. A hero among its troops is one
+## fighter among many: a blow finds it as often as its share of the health on its side,
+## and never more often than one of the stacks. A hero alone is the only target.
+static func pick_target(foes: Array, rng: RandomNumberGenerator) -> Dictionary:
 	var living: Array = foes.filter(func(c): return c["total_hp"] > 0)
-	return living[rng.randi_range(0, living.size() - 1)]
+	var stacks: Array = living.filter(func(c): return not c["is_hero"])
+	if stacks.is_empty() or stacks.size() == living.size():
+		return living[rng.randi_range(0, living.size() - 1)]
+	var hero: Dictionary = living.filter(func(c): return c["is_hero"])[0]
+	var health := 0.0
+	for c in living:
+		health += float(c["total_hp"])
+	if rng.randf() < minf(float(hero["total_hp"]) / health, 1.0 / living.size()):
+		return hero
+	return stacks[rng.randi_range(0, stacks.size() - 1)]
+
+
+## The living foes a hero may strike. While its troops are the greater part of its
+## force (they have more health left than the hero), only those whose return blow would
+## cost it at most HERO_CAUTION_PCT of the health it has left; a return blow that is
+## spent costs nothing. A hero who is the greater part of its force strikes anyone.
+func _safe_targets(hero: Dictionary, own: Array, foes: Array) -> Array:
+	var living: Array = foes.filter(func(x): return x["total_hp"] > 0)
+	var troops := 0
+	for c in own:
+		if not c["is_hero"]:
+			troops += maxi(0, c["total_hp"])
+	if troops <= int(hero["total_hp"]):
+		return living
+	var limit := HERO_CAUTION_PCT / 100.0 * float(hero["total_hp"])
+	return living.filter(func(x): return return_blow(x, hero) <= limit)
+
+
+## The damage `target` deals on average when it strikes back at `c`: 0 if its return blow
+## is spent this round or `c` shoots from beyond its reach.
+static func return_blow(target: Dictionary, c: Dictionary) -> float:
+	if target["retaliated"] or (c["ranged"] and not target["ranged"]):
+		return 0.0
+	var raw: float = (float(target["damage"][0]) + float(target["damage"][1])) / 2.0 * float(target["count"])
+	raw *= damage_multiplier(target["attack"], c["defense"])
+	raw *= maxf(0.1, (100 + int(target.get("dmg_pct", 0))) / 100.0)
+	return raw * Powers.taken_multiplier(c)
 
 
 func _apply_damage(target: Dictionary, dmg: int) -> int:
