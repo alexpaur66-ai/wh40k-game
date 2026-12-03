@@ -31,7 +31,7 @@ How it is built: `docs/decisions/0013-campaign.md`.
 |---|---|---|---|---|
 | 1 | Landfall | written | built | yes |
 | 2 | The Ash Choirs | written | built | yes |
-| 3 | The Sanctorum of Saint Ilsabet | not yet | not yet | not yet |
+| 3 | The Sanctorum of Saint Ilsabet | written | built | yes |
 | 4 | The Cinder Forges | not yet | not yet | not yet |
 | 5 | The Sleeping Ancient | not yet | not yet | not yet |
 | 6 | The Black Hour | not yet | not yet | not yet |
@@ -52,14 +52,15 @@ These are the readings of the outline the script was written to. Each is a numbe
 
 - **Who gets which opening.** From chapter 2 on, each opening has a paragraph for the player who won the previous chapter (took the last stronghold) and another for the player who lost it.
 - **Story objective and Legend.** The objective is separate from winning the chapter. The first player to complete it gets the chapter's Legend, a relic the campaign hero keeps for the rest of the campaign. If nobody completes it, the chapter's winner takes the Legend, so every Legend always has a holder.
-- **Holding a site** is checked when the holder's own turn begins, so the other player always has one turn to take it back.
+- **Holding a site** is checked when the holder's own turn begins, so the other player always has one turn to take it back. Chapter 3 asks for three such turns in a row; the other player is told on a card when the place is taken, and the side panel counts the turns left for both. A place of the story objective is lost with the hero who is beaten on it: it is nobody's until a hero walks in.
 - **The places of a story objective are on both players' maps from day 1**, seen through the fog. Everything else has to be explored.
 - **The companion** (Amalthea, Ezekar, Wazzdakka, Ahzrael) is not on the map at the start. The first hero of that class a player hires takes the companion's name.
 - **Carry-over.** The campaign hero keeps level, experience, skills, Chaos boons and Legends. Armies, map bonuses and resources do not carry over. A level cap applies inside each chapter: 6, 9, 12, 15, 18, 21, and none in chapter 7.
-- **Escorts of the same worth.** An ordinary game sizes a hero's escort by the weekly growth of the first unit, which makes it worth about 2,200 Requisition for the Sororitas and the Space Marines, about 1,800 for Chaos and about 900 for the Orks. In the campaign every faction's hero starts a chapter with the same worth instead: 2,200 Requisition in chapter 1 and 3,000 in chapter 2, 60% of it in the first unit and 40% in the second. It is one line per chapter in `data/campaign.json` (`escort`); take the line out and the game's own escorts come back.
-- **Camps that join.** Feral Orks join an Ork hero who beats them and the Turned join a Chaos hero, at half the camp's strength. A quarter of the Great Congregation of chapter 2 follows a Sororitas or Chaos hero who beats it. The Space Marines have no such camp; they lose the least against every guard.
+- **Escorts of the same worth.** An ordinary game sizes a hero's escort by the weekly growth of the first unit, which makes it worth about 2,200 Requisition for the Sororitas and the Space Marines, about 1,800 for Chaos and about 900 for the Orks. In the campaign every faction's hero starts a chapter with the same worth instead: 2,200 Requisition in chapter 1 and 3,000 in chapter 2, 60% of it in the first unit and 40% in the second, then 3,800 in chapter 3, split 50, 30 and 20% over the first three units. It is one line per chapter in `data/campaign.json` (`escort`); take the line out and the game's own escorts come back.
+- **Camps that join.** Feral Orks join an Ork hero who beats them and the Turned join a Chaos hero, at half the camp's strength. A quarter of the Great Congregation of chapter 2 follows a Sororitas or Chaos hero who beats it, and a quarter of the Penitent of every beaten gate of chapter 3 follow a Sororitas hero. The Space Marines have no such camp; they lose the least against every guard.
 - **A chapter can have one special rule.** Chapter 2 has the Vigil: every third day is dark, heroes move and see less, and whoever completes the story objective is spared. The chapter card states the rule, the side panel counts down to it, and the map is drawn dark on the day.
-- **Timed story moments.** A chapter can tell each player a text on a given day or on the first day of its special rule (the first Vigil).
+- **Timed story moments.** A chapter can tell each player a text on a given day, on the first day of its special rule (the first Vigil), or when the other player takes the place the story objective asks them to hold ("They are inside").
+- **What a place tells.** A named site shows its inscription once, to whoever captures it first. A site can also have a text in each faction's own voice, shown to each player the first time they capture it (the Sanctorum). The first camp of a kind that a player beats can have one too (the first Choir band, the first Penitent gate).
 - **No catch-up.** The loser of a chapter gets nothing extra. The player who moves first alternates from chapter to chapter.
 - **The campaign's winner** is whoever wins chapter 7. The ending texts also look at who holds the Unburnt Hand, the Ancient and the Null Shard, and at how the campaign went.
 

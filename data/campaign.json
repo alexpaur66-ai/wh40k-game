@@ -82,12 +82,22 @@
 			"names": {"space_marines": "The Verse of the Hundred", "orks": "Da Shoutin' Song", "chaos": "The Turned Hymn"},
 			"text": "Every army your campaign hero leads has +1 attack and +1 defence.",
 			"effects": {"army_attack": 1, "army_defense": 1}
+		},
+		"hand": {
+			"name": "The Unburnt Hand",
+			"names": {"space_marines": "The Fallen Captain's Halo", "orks": "Da 'Ard 'And", "chaos": "The Caged Hand"},
+			"text": "Your campaign hero has +3 defence and 15% more health.",
+			"texts": {"sororitas": "Every army your campaign hero leads has +4% healing per battle round and takes 15% less psychic damage."},
+			"effects": {"hero_defense": 3, "hero_hp_pct": 15},
+			"faction_effects": {"sororitas": {"heal_pct": 4, "psy_resist_pct": 15}}
 		}
 	},
 	"units": {
 		"choir_pilgrims": {"name": "Ash Choir Pilgrims", "sfx": "blade", "faction": "neutral", "tier": 1, "attack": 5, "defense": 3, "hp": 10, "damage": [2, 4], "speed": 6, "ranged": false, "growth": 0, "cost": {}, "xp": 10},
 		"choir_wardens": {"name": "Ash Choir Wardens", "sfx": "lasgun", "faction": "neutral", "tier": 1, "attack": 5, "defense": 4, "hp": 12, "damage": [2, 4], "speed": 5, "ranged": true, "growth": 0, "cost": {}, "xp": 12},
-		"choir_cantors": {"name": "Ash Choir Cantors", "sfx": "flamer", "faction": "neutral", "tier": 2, "attack": 10, "defense": 8, "hp": 30, "damage": [5, 9], "speed": 6, "ranged": false, "growth": 0, "cost": {}, "xp": 30}
+		"choir_cantors": {"name": "Ash Choir Cantors", "sfx": "flamer", "faction": "neutral", "tier": 2, "attack": 10, "defense": 8, "hp": 30, "damage": [5, 9], "speed": 6, "ranged": false, "growth": 0, "cost": {}, "xp": 30},
+		"repentia": {"name": "Sisters Repentia", "sfx": "chainsword", "faction": "neutral", "tier": 2, "attack": 13, "defense": 4, "hp": 26, "damage": [7, 12], "speed": 7, "ranged": false, "growth": 0, "cost": {}, "xp": 30},
+		"penitent_engine": {"name": "Penitent Engines", "sfx": "flamer", "faction": "neutral", "tier": 3, "attack": 17, "defense": 10, "hp": 80, "damage": [15, 23], "speed": 7, "ranged": false, "growth": 0, "cost": {}, "xp": 80}
 	},
 	"objects": {
 		"pilgrims_gate": {"kind": "site", "name": "Pilgrim's Gate", "title": "The Pilgrim's Gate", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
@@ -99,7 +109,12 @@
 		"choir_watch": {"kind": "lair", "name": "Choir Watch", "text": "Wardens of the Ash Choir hold this pass and let nobody through. Defeat them to open it."},
 		"great_congregation": {"kind": "lair", "name": "Great Congregation", "title": "The Great Congregation", "text": "A thousand voices in the Singing Hollow, the only way between the two halves of the ridge country. Beaten by a Sororitas or Chaos hero, a quarter of the congregation follows the victor.", "join": {"factions": ["sororitas", "chaos"], "pct": 25}},
 		"hymnal_wall": {"kind": "site", "name": "Hymnal Wall", "title": "The Hymnal Wall", "income": {"req": 300}, "text": "Pilgrims' offerings. Capture for +300 Requisition per day."},
-		"lantern_stair": {"kind": "site", "name": "Lantern Stair", "title": "The Lantern Stair", "income": {"req": 300}, "text": "Pilgrims' offerings. Capture for +300 Requisition per day."}
+		"lantern_stair": {"kind": "site", "name": "Lantern Stair", "title": "The Lantern Stair", "income": {"req": 300}, "text": "Pilgrims' offerings. Capture for +300 Requisition per day."},
+		"sanctorum": {"kind": "site", "name": "Sanctorum", "title": "The Sanctorum of Saint Ilsabet", "income": {"relics": 1}, "text": "The shrine of the Unburnt Hand. Capture for +1 Relic per day."},
+		"penitent_gate": {"kind": "lair", "name": "Penitent Gate", "text": "A great gate of the Sanctorum. The Penitent hold it and open it to nobody. Defeat them to enter the courtyard of the Sanctorum. Beaten by a Sororitas hero, a quarter of them follow her.", "join": {"faction": "sororitas", "pct": 25}},
+		"penitent_postern": {"kind": "lair", "name": "Penitent Postern", "text": "A postern in the Sanctorum's wall, held by the Penitent. Defeat them to pass to the other half of the valley. Beaten by a Sororitas hero, a quarter of them follow her.", "join": {"faction": "sororitas", "pct": 25}, "story_as": "penitent_gate"},
+		"field_of_staves": {"kind": "site", "name": "Field of Staves", "title": "The Field of Staves", "income": {"req": 300}, "text": "Pilgrims' offerings. Capture for +300 Requisition per day."},
+		"last_well": {"kind": "site", "name": "Last Well", "title": "The Last Well", "income": {"req": 300}, "text": "Pilgrims' offerings. Capture for +300 Requisition per day."}
 	},
 	"chapters": [
 		{
@@ -139,6 +154,22 @@
 				}
 			},
 			"events": [{"id": "vigil", "on": "gloom"}]
+		},
+		{
+			"id": "sanctorum",
+			"title": "The Sanctorum of Saint Ilsabet",
+			"map": "cindrael_3_sanctorum",
+			"level_cap": 12,
+			"escort": {"value": 3800, "shares": [0.5, 0.3, 0.2]},
+			"objective": {
+				"type": "hold",
+				"sites": ["sanctorum"],
+				"turns": 3,
+				"title": "Hold the Sanctorum",
+				"text": "Take the Sanctorum of Saint Ilsabet and still own it when your turn begins, three turns in a row. Each of those days opens one of the three doors of its reliquary.",
+				"legend": "hand"
+			},
+			"events": [{"id": "enemy_inside", "on": "enemy_holds"}]
 		}
 	]
 }

@@ -109,6 +109,8 @@ UNITS = {
     "choir_pilgrims": ("ash_choir", "mob", dict(torso_w=11, hip_w=9, leg_w=6, arm_w=5, head="bare", head_r=6, hood=True, hood_part=P_PARCH, torso_part=P_PARCH, leg_part=P_CLOTH, arm_part=P_PARCH, robe=True, weapon="censer", arm_pose="raise", belt=False)),
     "choir_wardens": ("ash_choir", "squad3", dict(torso_w=12, hip_w=10, leg_w=7, arm_w=6, pauldron=5, head="bare", head_r=6.5, hood=True, hood_part=P_CLOTH, cloak=True, cloak_part=P_PARCH, torso_part=P_ARMOUR, weapon="lasgun", weapon_scale=1.2)),
     "choir_cantors": ("ash_choir", "squad3", dict(torso_w=13, hip_w=11, leg_w=7, arm_w=6, head="bare", head_r=6.5, hood=True, hood_part=P_PARCH, robe=True, cloak=True, cloak_part=P_CLOTH, torso_part=P_PARCH, arm_part=P_PARCH, leg_part=P_CLOTH, weapon="staff", arm_pose="aim", belt=False, front=dict(weapon="censer", arm_pose="raise"))),
+    "repentia": ("penitent", "squad3", dict(torso_w=11.5, hip_w=10, leg_w=7.5, arm_w=6, pauldron=0, head="bare", head_r=6.6, torso_part=P_CLOTH, arm_part=P_SKIN, leg_part=P_SKIN, tabard=True, weapon="chainsword", weapon_scale=1.9, arm_pose="raise", lean=0.35)),
+    "penitent_engine": ("penitent", "walker", {"style": "penitent"}),
 }
 
 HEROES = {
@@ -577,6 +579,105 @@ def obj_lantern_stair(cv, W, rng):
         cv.glow_dot(P(x + 4, y - 31), W * 0.016)
 
 
+def obj_sanctorum(cv, W, rng):
+    P = _P(W)
+    # a domed shrine between two bell towers, three doors, the middle one lit
+    for x in (-88, 60):
+        cv.poly([P(x, 0), P(x + 28, 0), P(x + 26, -132), P(x + 14, -160), P(x + 2, -132)], P_ARMOUR)
+        cv.poly([P(x + 9, -96), P(x + 19, -96), P(x + 19, -116), P(x + 14, -122), P(x + 9, -116)], P_DARK)
+        cv.detail([P(x + 3, -60), P(x + 25, -60)])
+    cv.poly([P(-62, 0), P(62, 0), P(62, -84), P(-62, -84)], P_METAL)
+    cv.poly([P(-66, -84), P(66, -84), P(60, -96), P(-60, -96)], P_ARMOUR)
+    dome = [P(-44, -96)]
+    for k in range(0, 13):
+        a = math.pi - k * math.pi / 12
+        dome.append(P(math.cos(a) * 44, -96 - math.sin(a) * 56))
+    cv.poly(dome, P_TRIM)
+    cv.line([P(0, -152), P(0, -190)], P_METAL, W * 0.014)
+    cv.glow_dot(P(0, -190), W * 0.022)
+    for x, lit in ((-40, False), (0, True), (40, False)):
+        cv.poly([P(x - 12, 0), P(x + 12, 0), P(x + 12, -44), P(x, -58), P(x - 12, -44)], P_FIRE if lit else P_DARK, outline=not lit)
+    cv.glow_dot(P(0, -24), W * 0.04)
+    cv.poly([P(-72, 0), P(72, 0), P(78, 8), P(-78, 8)], P_ARMOUR)
+    for x in (-20, 20):
+        cv.poly([P(x - 2, -2), P(x + 2, -2), P(x + 2, -14), P(x - 2, -14)], P_PARCH)
+        cv.glow_dot(P(x, -18), W * 0.012)
+
+
+def obj_penitent_gate(cv, W, rng):
+    P = _P(W)
+    # a shut and barred gate in a high wall, hung with red rags, a brazier on each side
+    cv.poly([P(-96, 0), P(96, 0), P(96, -128), P(-96, -128)], P_ARMOUR)
+    for k in range(6):
+        x = -96 + k * 34
+        cv.poly([P(x, -128), P(x + 20, -128), P(x + 20, -146), P(x, -146)], P_ARMOUR)
+    cv.detail([P(-94, -44), P(94, -44)])
+    cv.detail([P(-94, -88), P(94, -88)])
+    cv.poly([P(-40, 0), P(40, 0), P(40, -84), P(0, -108), P(-40, -84)], P_METAL)
+    cv.line([P(0, 0), P(0, -104)], P_DARK, W * 0.012)
+    for y in (-26, -58):
+        cv.poly([P(-44, y), P(44, y), P(44, y - 10), P(-44, y - 10)], P_DARK)
+    for x in (-28, 28):
+        cv.poly([P(x - 5, -110), P(x + 5, -110), P(x + 7, -72), P(x + 1, -62), P(x - 6, -74)], P_CLOTH)
+    for x in (-66, 66):
+        cv.poly([P(x - 9, 0), P(x + 9, 0), P(x + 5, -30), P(x - 5, -30)], P_METAL)
+        cv.poly([P(x - 10, -30), P(x + 10, -30), P(x + 7, -40), P(x - 7, -40)], P_DARK)
+        cv.poly([P(x - 7, -40), P(x + 7, -40), P(x + rng.uniform(-3, 3), -70)], P_FIRE, outline=False)
+        cv.glow_dot(P(x, -48), W * 0.03)
+
+
+def obj_penitent_postern(cv, W, rng):
+    P = _P(W)
+    # a narrow iron door at the foot of the wall, between two buttresses, under one lamp
+    cv.poly([P(-96, 0), P(96, 0), P(96, -150), P(-96, -150)], P_ARMOUR)
+    cv.detail([P(-94, -50), P(94, -50)])
+    cv.detail([P(-94, -100), P(94, -100)])
+    for x in (-58, 58):
+        cv.poly([P(x - 16, 0), P(x + 16, 0), P(x + 10, -168), P(x - 10, -168)], P_METAL)
+    cv.poly([P(-18, 0), P(18, 0), P(18, -52), P(0, -66), P(-18, -52)], P_DARK)
+    cv.poly([P(-14, -2), P(14, -2), P(14, -50), P(0, -60), P(-14, -50)], P_METAL)
+    for y in (-16, -36):
+        cv.poly([P(-18, y), P(18, y), P(18, y - 6), P(-18, y - 6)], P_DARK)
+    cv.poly([P(-5, -112), P(5, -112), P(7, -78), P(1, -70), P(-6, -80)], P_CLOTH)
+    cv.poly([P(-6, -84), P(6, -84), P(4, -96), P(-4, -96)], P_TRIM)
+    cv.glow_dot(P(0, -86), W * 0.024)
+
+
+def obj_field_of_staves(cv, W, rng):
+    P = _P(W)
+    # hundreds of pilgrim staves planted in the ground, each with its ribbon
+    cv.poly([P(-92, 0), P(92, 0), P(70, -22), P(-70, -22)], P_ARMOUR)
+    for k in range(13):
+        x = -80 + k * 13.4 + rng.uniform(-3, 3)
+        top = -70 - rng.uniform(0, 70) - (40 if k % 4 == 1 else 0)
+        base = -4 - (k % 3) * 6
+        cv.line([P(x, base), P(x + rng.uniform(-4, 4), top)], P_METAL, W * 0.011)
+        if k % 2 == 0:
+            cv.poly([P(x, top + 6), P(x + 16, top + 12), P(x + 12, top + 22), P(x, top + 18)], P_CLOTH if k % 4 == 0 else P_PARCH)
+        if k % 5 == 2:
+            cv.glow_dot(P(x, top - 3), W * 0.014)
+
+
+def obj_last_well(cv, W, rng):
+    P = _P(W)
+    # a covered well with rows of small cairns behind it
+    for row in range(3):
+        for k in range(6 - row):
+            x = -84 + row * 14 + k * 30
+            y = -44 - row * 22
+            cv.poly([P(x, y), P(x + 14, y), P(x + 7, y - 14)], P_ARMOUR)
+    cv.poly([P(-34, 0), P(34, 0), P(30, -34), P(-30, -34)], P_METAL)
+    cv.detail([P(-32, -16), P(32, -16)])
+    cv.ellipse([*P(-24, -42), *P(24, -28)], P_DARK)
+    for x in (-30, 26):
+        cv.poly([P(x, -30), P(x + 5, -30), P(x + 5, -104), P(x, -104)], P_METAL)
+    cv.poly([P(-44, -104), P(44, -104), P(0, -136)], P_ARMOUR)
+    cv.line([P(0, -104), P(0, -52)], P_DARK, W * 0.008)
+    cv.poly([P(-7, -52), P(7, -52), P(5, -40), P(-5, -40)], P_TRIM)
+    cv.poly([P(52, 0), P(56, 0), P(56, -14), P(52, -14)], P_PARCH)
+    cv.glow_dot(P(54, -18), W * 0.012)
+
+
 OBJECTS = {
     "manufactorum": (obj_manufactorum, "neutral_imperial", "O-MANU", None),
     "refinery": (obj_refinery, "neutral_imperial", "O-REFINE", None),
@@ -599,6 +700,11 @@ OBJECTS = {
     "great_congregation": (obj_great_congregation, "ash_choir", None, "#ffd27a"),
     "hymnal_wall": (obj_hymnal_wall, "neutral_imperial", None, "#ffd27a"),
     "lantern_stair": (obj_lantern_stair, "neutral_imperial", None, "#ffd27a"),
+    "sanctorum": (obj_sanctorum, "neutral_imperial", None, "#ffd27a"),
+    "penitent_gate": (obj_penitent_gate, "penitent", None, "#ffb040"),
+    "penitent_postern": (obj_penitent_postern, "penitent", None, "#ffb040"),
+    "field_of_staves": (obj_field_of_staves, "neutral_imperial", None, "#ffd27a"),
+    "last_well": (obj_last_well, "neutral_imperial", None, "#ffd27a"),
 }
 A.FACTION_PARTS["neutral_imperial"] = {**A.FACTION_PARTS["space_marines"], P_ARMOUR: "#4a4440", P_METAL: "#5e5650"}
 A.FACTION_RIM["neutral_imperial"] = "#ff9a40"
@@ -606,6 +712,10 @@ A.FACTION_RIM["neutral_imperial"] = "#ff9a40"
 A.FACTION_PARTS["ash_choir"] = {P_ARMOUR: "#6e685e", P_TRIM: "#c9a24a", P_CLOTH: "#5a5148", P_SKIN: "#b89a84", P_METAL: "#5a5650", P_GLOW: "#ffd27a", P_HAIR: "#cfcac0", P_DARK: "#0d0c0b", P_PARCH: "#cfc6b0", P_FIRE: "#ffb040"}
 A.FACTION_RIM["ash_choir"] = "#ffb060"
 A.FACTION_SKY["ash_choir"] = ("#1a1410", "#b8642a")
+# The Penitent: bare skin, red rags and black iron.
+A.FACTION_PARTS["penitent"] = {P_ARMOUR: "#3a3634", P_TRIM: "#8a7a5a", P_CLOTH: "#8e1a18", P_SKIN: "#c9a48a", P_METAL: "#55504c", P_GLOW: "#ffb040", P_HAIR: "#5a5048", P_DARK: "#0b0a0a", P_PARCH: "#e6d7b0", P_FIRE: "#ff9a30"}
+A.FACTION_RIM["penitent"] = "#ff9a40"
+A.FACTION_SKY["penitent"] = ("#2a0c08", "#c8501c")
 
 
 def stronghold(cv, W, rng, fac):

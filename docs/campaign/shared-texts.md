@@ -36,6 +36,14 @@ Shown to the player whose hero the survivors join. The game picks the next unuse
 
 1. What is left of the congregation marches with us now, still singing. They have not yet noticed that the names have changed. In time they will, and by then they will not mind.
 
+### Penitent Gate or Penitent Postern joining the Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+1. The Penitent who lived laid their eviscerators at the Canoness's feet and asked only where the enemy stands thickest. She did not absolve them; that is not yet hers to give. She gave them a place in the line, in front of it.
+2. More of the mission have come out to the Order, their Engines walking behind them like mourners. They do not ask for their names. They ask to be spent well, and the Canoness has promised it.
+3. These asked the Canoness whether the Order had sent her to end them. She answered that it had sent her to judge, and that she has not finished. They follow her now, at the distance their oath requires.
+
 ## When the Chaos Lord becomes a Chaos Spawn
 
 A Chaos hero may be turned into a Chaos Spawn by any level-up. If it happens to the campaign hero, the Chaos player reads this once, at that moment. From then on every Chaos text in which the Lord acts or speaks is replaced by its twin (the lines marked *Only if the Chaos Lord has become a Chaos Spawn*).

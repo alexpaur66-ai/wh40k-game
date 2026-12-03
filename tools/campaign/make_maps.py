@@ -305,7 +305,75 @@ def ash_choirs():
     return m.finish(report=["great_congregation", "choir_watch", "hymnal_wall", "lantern_stair", "choir_band"])
 
 
-MAPS = {"cindrael_1_landfall": landfall, "cindrael_2_ash_choirs": ash_choirs}
+def sanctorum():
+    """Chapter 3. The head of the valley. The Sanctorum's wall runs across the whole map, from
+    the north edge to the south edge, and the Sanctorum itself stands in the middle of it: four
+    cells of courtyard ringed by crags, with a great gate on each side. The wall has two more
+    gates, a postern near each end, which lead past the Sanctorum from one half of the valley
+    to the other. The Penitent hold all four; nothing else joins the two halves."""
+    m = Map("cindrael_3_sanctorum", "The Sanctorum of Saint Ilsabet",
+            "The head of the pilgrim road. The Sanctorum's wall closes the valley from cliff to cliff, and the Penitent hold its gates.",
+            30, 20, seed=3003, ruins=0.06, hills=0.09)
+    town = (4, 15)
+    gate, postern = (13, 9), (14, 3)            # their twins: the east gate (16, 10), the south postern (15, 16)
+    shrine = (15, 10)                           # the Sanctorum; the courtyard is (14, 9), (15, 9), (14, 10) and this cell
+    # The wall: column 14 from the north edge down to the Sanctorum (mirrored: column 15 up from
+    # the south edge), and the ring of crags round the courtyard.
+    m.cells([(14, r) for r in range(0, 9)], "#")
+    m.cells([(15, 8), (16, 8), (16, 9)], "#")
+    # Buttresses, so that the Sanctorum reads as a fortress and each gate has one approach.
+    m.cells([(15, 7), (16, 7), (17, 8), (17, 9), (13, 6), (13, 7)], "#")
+    m.cells([(14, 9), (15, 9)], ".")
+    # Cliffs at the head of the valley and seeps of burning promethium.
+    m.cells([(0, 0), (1, 0), (0, 1), (8, 0), (9, 0), (9, 1), (0, 10), (1, 10), (0, 11), (7, 11), (8, 11), (8, 12)], "#")
+    m.cells([(5, 5), (6, 5), (6, 6), (10, 13), (10, 14)], "~")
+    # Open ground before the gates.
+    m.cells([(12, 9), (13, 8), (12, 8), (11, 9), (13, 3), (13, 2), (13, 4), (15, 3), (15, 2), (15, 4)], ".")
+    # Roads: the pilgrim road from the stronghold to the west gate, a track to the south
+    # postern, and the wall road north through the far wing to the north postern.
+    m.road((5, 14), (8, 13), (11, 10), (12, 9))
+    m.road((5, 15), (9, 16), (14, 16))
+    m.road((11, 10), (11, 6), (12, 4), (13, 3))
+    m.add("town", town)
+    m.add("sanctorum", shrine, mirrored=False)
+    m.add("penitent_gate", gate, guards=[["repentia", 28], ["penitent_engine", 7], ["exorcist", 2]], loot={"req": 4000, "relics": 2})
+    m.add("penitent_postern", postern, guards=[["repentia", 22], ["penitent_engine", 5], ["exorcist", 1]], loot={"req": 2500, "prom": 2})
+    m.add("field_of_staves", (10, 8), mirrored=False)
+    m.add("last_well", m.mirror(10, 8), mirrored=False)
+    # The home quarter, south of the pilgrim road.
+    m.add("manufactorum", (1, 17))
+    m.add("refinery", (7, 18))
+    m.add("feral_camp", (9, 15), guards=[["gretchin", 40], ["boyz", 14]], loot={"req": 1500})
+    m.add("turned_den", (2, 12), guards=[["cultists", 44], ["chaos_marines", 7]], loot={"req": 1500, "prom": 2})
+    m.add("cache", (0, 19), loot={"req": 1500})
+    m.add("cache", (12, 18), loot={"prom": 3})
+    m.add("cache", (6, 12), loot={"req": 1500})
+    m.add("memorial", (12, 13))
+    # The far wing, north of it.
+    m.add("reliquary", (2, 3))
+    m.add("manufactorum", (10, 2))
+    m.add("waystone", (4, 8))
+    m.add("feral_camp", (6, 2), guards=[["gretchin", 60], ["boyz", 26], ["nobz", 6]], loot={"prom": 4, "relics": 1})
+    m.add("turned_den", (2, 6), guards=[["cultists", 60], ["chaos_marines", 12], ["havocs", 4]], loot={"req": 3000, "prom": 2})
+    m.add("cache", (12, 0), loot={"relics": 1})
+    m.add("cache", (0, 5), loot={"req": 2000})
+    m.add("cache", (9, 5), loot={"prom": 4})
+    out = m.finish(report=["sanctorum", "penitent_gate", "penitent_postern", "field_of_staves", "last_well"])
+    # Nothing joins the two halves but the four gates.
+    gates = {tuple(o["pos"]) for o in m.objects if o["type"] in ("penitent_gate", "penitent_postern")}
+    towns = [tuple(o["pos"]) for o in m.objects if o["type"] == "town"]
+    seen, todo = {towns[0]}, [towns[0]]
+    while todo:
+        cur = todo.pop()
+        for n in m.neighbors(*cur):
+            if n not in seen and n not in gates and m.passable(n):
+                seen.add(n)
+                todo.append(n)
+    assert towns[1] not in seen and tuple(shrine) not in seen, "%s: the wall leaks" % m.id
+    return out
+
+
+MAPS = {"cindrael_1_landfall": landfall, "cindrael_2_ash_choirs": ash_choirs, "cindrael_3_sanctorum": sanctorum}
 
 if __name__ == "__main__":
     for map_id in (sys.argv[1:] or MAPS.keys()):

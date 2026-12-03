@@ -145,6 +145,8 @@ Two forces make landfall on the ash plain within a day of each other. Between th
 
 **Hold the pilgrim road.** Own all three road-shrines (the Pilgrim's Gate, the Candle Mile and the Kneeling Stone) when your turn begins.
 
+**Legend: The Ash-walker's Boots.** Your campaign hero has 2 more movement each day. It is called The Ash-walker's Itinerary for the Space Marines, Da Red Boots for the Orks, The Restitched Boots for the Chaos Space Marines.
+
 ### Opening (at the start of each player's first turn)
 
 #### Adepta Sororitas

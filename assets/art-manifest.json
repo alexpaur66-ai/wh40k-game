@@ -335,6 +335,15 @@
    "note": ""
   },
   {
+   "file": "objects/field_of_staves.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/genestealer_lair.png",
    "prompt_id": "O-GSLAIR",
    "size": [
@@ -389,6 +398,15 @@
    "note": ""
   },
   {
+   "file": "objects/last_well.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/manufactorum.png",
    "prompt_id": "O-MANU",
    "size": [
@@ -416,6 +434,24 @@
    "note": ""
   },
   {
+   "file": "objects/penitent_gate.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/penitent_postern.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/pilgrims_gate.png",
    "prompt_id": null,
    "size": [
@@ -436,6 +472,15 @@
   {
    "file": "objects/reliquary.png",
    "prompt_id": "O-RELIQ",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/sanctorum.png",
+   "prompt_id": null,
    "size": [
     128,
     128
@@ -1019,6 +1064,15 @@
    "note": ""
   },
   {
+   "file": "units/penitent_engine.png",
+   "prompt_id": "U-penitent_engine",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
    "file": "units/plague_zombies.png",
    "prompt_id": "U-plague_zombies",
    "size": [
@@ -1039,6 +1093,15 @@
   {
    "file": "units/raptors.png",
    "prompt_id": "U-raptors",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/repentia.png",
+   "prompt_id": "U-repentia",
    "size": [
     256,
     320

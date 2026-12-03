@@ -29,6 +29,13 @@
 			"chaos": [
 				"What is left of the congregation marches with us now, still singing. They have not yet noticed that the names have changed. In time they will, and by then they will not mind."
 			]
+		},
+		"penitent_gate": {
+			"sororitas": [
+				"The Penitent who lived laid their eviscerators at the Canoness's feet and asked only where the enemy stands thickest. She did not absolve them; that is not yet hers to give. She gave them a place in the line, in front of it.",
+				"More of the mission have come out to the Order, their Engines walking behind them like mourners. They do not ask for their names. They ask to be spent well, and the Canoness has promised it.",
+				"These asked the Canoness whether the Order had sent her to end them. She answered that it had sent her to judge, and that she has not finished. They follow her now, at the distance their oath requires."
+			]
 		}
 	},
 	"chapters": {
@@ -187,6 +194,140 @@
 						"chaos": [
 							{"if": {"spawn": false}, "text": "The noon went black and the pilgrims walked. Ten thousand steps in the dark behind a candle, to prove that the dark can be crossed: it is the most useful thing a faith ever taught its cattle. They walk singing into my hands. My lord would not come to the wall to watch. He said that he had seen it before; and then, that he had misspoken."},
 							{"if": {"spawn": true}, "text": "The noon went black and the pilgrims walked. Ten thousand steps in the dark behind a candle, to prove that the dark can be crossed: it is the most useful thing a faith ever taught its cattle. They walk singing into my hands. The thing on the chain watched the candles go by and was quiet, for the first time since it changed."}
+						]
+					}
+				}
+			}
+		},
+		"sanctorum": {
+			"epigraph": "What the fire could not take, let no hand give away.",
+			"epigraph_source": "Carved over the third door of the reliquary, Sanctorum of Saint Ilsabet",
+			"situation": "The pilgrim road ends at the Sanctorum of Saint Ilsabet. Its wall closes the head of the valley from cliff to cliff, and every gate of it is held by the Sanctorum's own garrison: Sisters who have taken the oath of the Repentia and open to nobody. Behind three doors lies the Unburnt Hand.",
+			"opening": {
+				"sororitas": [
+					{"if": {"won_last": true}, "text": "The stronghold of {foe} in the ridges was taken and burned, and the passes are the Order's. The Canoness did not stay to see the fires out. The Sanctorum lay four days to the north, and she has been on her way to it, this record believes, since she first read the saint's account as a novice."},
+					{"if": {"won_last": false}, "text": "The Order's fortress in the ridges fell to {foe}, and the Sisters came north out of the passes with what they could carry. On the march the Canoness spoke of it once. She said that the saint, too, came to this place with her back to a wall, and that the wall is still standing."},
+					"The pilgrim road ends at the Sanctorum of Saint Ilsabet. Its wall crosses the head of the valley from cliff to cliff, and there are Exorcists upon it, and they are manned. The Order had believed its mission here dead, with its choir. It is not dead. When the Canoness rode to the gate under the Order's own banner, the wall fired on her.",
+					"Those who hold the Sanctorum are the Sisters of the mission, every one, under the oath of the Repentia: shorn, unarmoured, nameless. No Dogmata condemned them, and no Order received their oath. The Dogmata holds that an oath nobody received is no penance but desertion, and that they are to be put down as apostates. Hospitaller {companion} asks what a mission must have done, to do this to itself. The Canoness has said that she will ask them.",
+					{"if": {"holds": "hymn"}, "text": "Before the gate the Canoness had the Fede sung, with the third verse as the saint's own Order sang it. On the wall the guns fell silent. For the length of that verse nothing on the Sanctorum moved; then one voice up there took it up, alone, and was stopped."},
+					{"if": {"enemy": "space_marines"}, "text": "The Astartes are before the wall as well. Their Captain has sent terms: he requires the Sanctorum's records and what his dead left in its keeping, and will leave the relic to the Order if the Order will leave him the gate. The Canoness answered that the Sanctorum is not hers to divide. She did not say that it is not his to ask."},
+					{"if": {"enemy": "orks"}, "text": "The greenskins are before the wall as well, and the Penitent go out to them gladly. The Canoness watched one such sally from the ridge: forty Sisters without armour into a thousand beasts, and the gate shut behind them. The Dogmata calls it self-murder, and therefore sin. The Canoness asked her what, then, she calls the saint's last day."},
+					{"if": {"enemy": "chaos"}, "text": "The heretics are on the road behind us, coming up it as their kind came two thousand years ago. The Canoness has the saint's account by heart: one squad, one door, nineteen days. She has more than a squad. This record notes that she has also less time, and that the door, this time, is held against her."}
+				],
+				"space_marines": [
+					{"if": {"won_last": true}, "text": "Record of the Librarius, {sub}. The ridge passes are open and the enemy's fortress there is destroyed. The company has advanced four days north along the pilgrim road without contact. The Captain spent them reading every signal this Chapter has received from Cindrael. There is one."},
+					{"if": {"won_last": false}, "text": "Record of the Librarius, {sub}. The fortress in the ridges is lost. The company disengaged north along the pilgrim road; {foe} did not pursue beyond the last pass. The Captain entered the loss in one line. Annotation, Ezekar: what he said to the sergeants afterwards is not entered, and I will not enter it."},
+					"The road ends at the Sanctorum of Saint Ilsabet: a walled shrine that closes the head of the valley, with Exorcist batteries on the wall in working order. The garrison is Adepta Sororitas under the oath of the Repentia. They accept no parley and fire on everything that approaches. Standing orders are to deny the position to the enemy.",
+					"Annotation, Ezekar: the lost company's last signal, in 712.M41, was sent by the astropaths of this shrine. A Sergeant of this Chapter stood inside those walls and spoke it to them. Whatever he left there, the Sisters will have written down; they write everything down. I put this to the Captain, and he has amended the order: the Sanctorum is to be taken, not levelled.",
+					{"if": {"holds": "hymn"}, "text": "Annotation, Ezekar: the Choir's verse gives every brother of the lost company his death but Sergeant Hael. If any record on this world says what became of him, it is in that building."},
+					{"if": {"enemy": "sororitas"}, "text": "The {enemy_sub} are before the wall. The garrison is of their own Order and fires on them as it fires on us, and in two days they have not once returned fire. The Captain sent terms: the records and our dead's deposit to the Chapter, the relic to the Order. Their Canoness replied that the Sanctorum is not hers to divide. Annotation, Ezekar: that was not a refusal, though the Captain has read it as one."},
+					{"if": {"enemy": "orks"}, "text": "The Orks are before the wall in strength. The garrison sallies against them without armour and without hope of return, and the Orks have taken to gathering at the gate each dawn to wait for it. If they take the shrine, they take the batteries with it. The Captain does not intend to face Exorcists crewed by greenskins."},
+					{"if": {"enemy": "chaos"}, "text": "The traitors reached the valley before us and have not assaulted the wall. They are camped in the one fold of dead ground that the batteries cannot reach. It took our own surveyors a day to find it; they had it in an hour. Annotation, Ezekar: the Captain asked how. I said that someone among them has stood on that wall and looked down."}
+				],
+				"orks": [
+					{"if": {"won_last": true}, "text": "We flattened {foe}'s fort up in da rocks, an' da ladz got to keep wot was in it, which was mostly more rocks. Da Boss didn't take nuffink. 'E stood on top of it lookin' norf, where da road goes. When da Boss looks at a fing like dat, dat fing's got about a week."},
+					{"if": {"won_last": false}, "text": "{Foe} did our fort in da rocks. Da Boss walked out of it last, backwards, so 'e could keep lookin' at 'em. 'E ain't said who 'e blames. Everybody's been very 'elpful ever since, an' nobody stands behind 'im."},
+					"Da road stops at a great big 'umie prayin' fort, wiv a wall right across da valley, an' on da wall dere's pipe-organs wot shoot rokkits. Da Meks went all quiet when dey saw 'em. One of 'em cried. Da Boss sez nobody touches da organs till da fightin's done, an' den dey can 'ave one each.",
+					"It's lady 'umies on da wall, but not like da singin' ones. Dese got no armour an' no 'air, an' choppas as big as dey are, an' when dey see you dey open da gate an' come runnin'. Da ladz fink it's a trick. Da Boss watched 'em come an' said it ain't a trick, it's just 'ow you fight when you've stopped bein' scared of anyfing. 'E said it like 'e was pleased.",
+					"{companion} sez 'is 'ead's gone quiet up 'ere, an' 'e don't like it. 'E sez dere's somefing behind dat wall wot's shushin' da fizz. 'E's taken da bucket off.",
+					{"if": {"holds": "hymn"}, "text": "Da ladz did da shoutin' song at da wall, all of 'em at once. Da bald ladies shouted back. No words in it, just shoutin'. Da Boss let it go on all night, an' in da mornin' 'e said dat was da first time 'umies ever answered 'im proper."},
+					{"if": {"enemy": "sororitas"}, "text": "Da singin' ladies is 'ere too, an' dey won't shoot da bald ones. Da bald ones shoot dem, though. Even a grot can see dat ain't fair. Da Boss sez dat's wot you get for 'avin' rules about who you're allowed to krump."},
+					{"if": {"enemy": "space_marines"}, "text": "Da beakies is 'ere wiv all dere big guns pointed at da wall, only dey ain't shootin'. Dey want somefing out of dere in one piece. Da Boss worked dat out before anybody. 'E sez wotever da beakies want dat bad, 'e wants it more, an' 'e don't even know wot it is yet."},
+					{"if": {"enemy": "chaos"}, "text": "Da spiky 'umies is 'ere, sittin' in a dip where da organs can't reach 'em, waitin' for somebody else to do da gate. Da Boss sez dat's finkin' like grots. I didn't say nuffink. Den 'e sez dey can come an' 'ave da gate any time dey like, 'cos da gate's where {hero}'s goin' to be standin'."}
+				],
+				"chaos": [
+					{"if": {"won_last": true, "spawn": false}, "text": "The ridge country is ours, and the fortress of {foe} is a burnt tooth in it. My lord grows. The gods have marked him again since the plain, and he wears their marks as other men wear rank. I keep a tally of what he has been given, and on another page a tally of what it will cost."},
+					{"if": {"won_last": false, "spawn": false}, "text": "We have lost the ridge country to {foe}. My lord no longer kills the bearers of bad news, which troubles me more than the killing did. He marches at the head of the column, alone, and looks at these hills as a man looks at a house he once lived in."},
+					{"if": {"won_last": true, "spawn": true}, "text": "The ridge country is ours, and the fortress of {foe} is a burnt tooth in it. The victory belongs to the thing on the chain, which won it as a landslide wins. The warband cheers it. I notice that they cheer from a distance, and that they look at me when they have finished."},
+					{"if": {"won_last": false, "spawn": true}, "text": "We have lost the ridge country to {foe}. The thing on the chain does not know that it was beaten. It knows only that the killing stopped, and it mourns that, like a hound at a shut door. I led it north by night, and the warband followed, having nowhere behind them to go back to."},
+					{"if": {"spawn": false}, "text": "The pilgrim road ends at the Sanctorum of the saint they call Ilsabet, and in it, behind three doors, lies her hand, which did not burn. Tonight I told my lord what it is for. The Spire is a lock upon the Warp, and such a lock is turned only by a thing the Warp cannot touch. He asked whether a saint's hand would not sooner burn us both. I said that it certainly would, and that this is what makes it a key."},
+					{"if": {"spawn": true}, "text": "The pilgrim road ends at the Sanctorum of the saint they call Ilsabet, and in it, behind three doors, lies her hand, which did not burn. I have nobody left to tell what it is for, and so I write it here. The Spire is a lock upon the Warp, and such a lock is turned only by a thing the Warp cannot touch. The Hand will burn me when I take it up. That is how I shall know it for the key."},
+					"The shrine is held by Sisters who have condemned themselves: no armour, no names, and a great hunger to die. I had thought despair a door that only we could open. I sent them the offer I sent the pilgrims, and they did not so much as hear it. One cannot tempt those who want nothing but an end; one can only oblige them.",
+					{"if": {"spawn": false}, "text": "My lord pitched our camp in the one fold of ground that their guns cannot reach, and told me that the shrine keeps its astropaths on the third stair. A prisoner has since confirmed it. I have stopped asking him how he knows such things. I have begun writing them down."},
+					{"if": {"spawn": true}, "text": "The thing on the chain led us to the one fold of ground that their guns cannot reach, and lay down in it. Each evening it lifts its head towards the third stair of the shrine, where a prisoner tells me the astropaths were kept, as though it waited to be called. I have stopped being surprised. I have begun writing it down."},
+					{"if": {"holds": "hymn"}, "text": "I set my turned choir to sing before the wall. The penitents shot down the first rank, and the second went on singing, as I have taught them. It has no effect on the garrison. It has a great effect on our own cultists, who had begun to wonder what a faith is worth."},
+					{"if": {"enemy": "sororitas"}, "text": "The corpse-god's daughters stand before the same wall, shut out by their own Sisters, and will not fire on them. Two thousand years ago a warband came up this road to burn a woman in her shrine, and made a saint of her. I have read that account as closely as their Canoness has. The error was the fire. We shall burn nothing here, and carry away one thing."},
+					{"if": {"enemy": "space_marines", "spawn": false}, "text": "The loyalists have their guns laid on the wall and do not fire. They want something out of that shrine whole. When I told my lord so, he said: \"A box. They want a box.\" Then he asked me, quite calmly, to forget that he had spoken, and I gave him my word, which is why it is written here."},
+					{"if": {"enemy": "space_marines", "spawn": true}, "text": "The loyalists have their guns laid on the wall and do not fire. They want something out of that shrine whole. The thing on the chain knows what. Three nights running it has scratched the same shape in the ash: a square, with a seal upon it. I have copied the seal, and it is theirs."},
+					{"if": {"enemy": "orks"}, "text": "The greenskins batter at the wall, the penitents run out to die on them, and both parties seem content with the arrangement. Their witch has gone quiet: the Hand stills him as the Spire stirs him. I find that instructive. If a dead woman's hand can hush the Warp in a beast's skull from behind three doors, it will turn my lock."}
+				]
+			},
+			"objective_won": {
+				"sororitas": [
+					"On the third day the third door opened, and the Canoness went in alone. The Hand lies on bare stone, closed, as it closed two thousand years ago upon the grip of a melta. She has told this record one thing of it: that it is warm.",
+					"Then she had the Penitent brought to the threshold, those that lived, and spoke to them the words with which an Order receives the oath of the Repentia, which nobody had been here to speak. The Dogmata asked whether this was mercy. The Canoness answered that it was the opposite: until today they could not be forgiven, because there was no one to do it. She carries the Hand herself now, and the mission walks before her.",
+					{"if": {"enemy": "space_marines"}, "text": "Beside the Hand stood a casket under the seal of the Astartes, entered in the mission's ledger three centuries ago: to be given to the Captain who comes. The Canoness has had it placed among the Order's baggage. Their Captain will ask for it, and she intends that he shall have to ask."}
+				],
+				"space_marines": [
+					"The third door was opened at dawn. The reliquary holds the relic of the saint, a hand, intact, and beside it a casket bearing the Chapter's seal, unbroken. Contents: the seal-key of the sanctum beneath the forge-hive; the Iron Halo of the Captain who fell there; one strip of parchment. The Captain has taken up the Halo, as the parchment asks. The relic remains in its place, under the company's guard.",
+					"Annotation, Ezekar: the parchment reads: For the Captain who comes. We hold. He read it once and put it inside his gorget. It is not in the manifest, and I have not reminded him. The hand of the saint is warm; I did not touch it, and did not need to."
+				],
+				"orks": [
+					"Da last door came off dis mornin'. All dat for a 'and. One 'and, in a glass box, an' not even a big one. Da ladz was well narked, an' da Meks said dey'd only ever been in it for da doors.",
+					"Da Boss took it out, an' it's warm, like it's still on somebody. 'E looked at it for a long time. Den 'e said whoever she was, she was da 'ardest fing in dis place for two fousand years, an' now 'e is. It's nailed on 'is shoulder plate. Nuffink's 'it 'im proper since, an' {companion} won't stand next to 'im no more, 'cos it makes 'is teef ache."
+				],
+				"chaos": [
+					"On the third night the last ward gave. The Hand lies on bare stone, closed and whole. It burned me to the bone when I lifted it, as I had expected, and I have shut it in a cage of cold iron, where it wards whoever carries the cage. The saint is still defending someone. She was never told whom.",
+					{"if": {"spawn": false}, "text": "Beside it stood a casket under a loyalist seal, three centuries unbroken. My lord broke it as a man opens what is his own. There was a key in it, and a captain's halo, and a strip of parchment, which he read and then held in the lamp until it was gone. I had read it over his arm: For the Captain who comes. He left the rest where it lay, and he carries the cage."},
+					{"if": {"spawn": true}, "text": "Beside it stood a casket under a loyalist seal, three centuries unbroken. The thing on the chain tore it open, took out a strip of parchment in its teeth, and swallowed it. A key and a captain's halo it left where they lay. Then it stretched itself across the threshold of the reliquary, as a hound lies at its master's door, and I hung the cage on its collar where it lay."}
+				]
+			},
+			"objective_lost": {
+				"sororitas": "{Foe} have held the Sanctorum three days, and the third door stands open. The Hand of Saint Ilsabet, which fire could not take, has been taken. The Canoness said the office for the mission's dead, for all of them, by the names they gave up. Then she asked the Dogmata what penance is set for a Canoness who was sent to bring home a saint and watched her carried off. The Dogmata, for once, had no answer ready.",
+				"space_marines": "{Foe} have held the Sanctorum three days. The reliquary is open, and whatever Sergeant Hael left in that shrine for this company is in their hands or in the ash. The Captain has entered: \"Then we go to the Ancient with what we have.\" Annotation, Ezekar: the sanctum under the hive was sealed by our own Techmarines to keep out a Waaagh! for three centuries. If its key was in that shrine, it will not know us from them.",
+				"orks": "{Foe} sat in da prayin' fort for three days an' got da doors open, an' now dey got wotever was down dere. Da Boss asked wot it was. Nobody knew, so 'e asked again, slower. Den somebody said it was a 'and. 'E's been lookin' at 'is own ever since, openin' it an' shuttin' it, an' I don't fink it's 'is 'and 'e's finkin' about.",
+				"chaos": [
+					"{Foe} have held the Sanctorum three days, and the Hand is theirs. So I shall take my key from the living and not from the dead; it is the same key. The Hour is patient, and so, I find, am I.",
+					{"if": {"spawn": false}, "text": "My lord asked whether they had found anything else in the reliquary. I said that I could not know. \"No,\" he said. \"Nor could I.\" He has not slept since."},
+					{"if": {"spawn": true}, "text": "When the third day ended, the thing on the chain howled once, towards the shrine. It is the only sound it has made since it changed that I should call grief."}
+				]
+			},
+			"sites": {
+				"field_of_staves": "Pilgrims' staves, planted upright in the ash before the wall, further than the eye can count them. Each one marks a pilgrim who came to the Sanctorum when the sky broke and was not let in. Some have rotted through. Someone has been replacing them.",
+				"last_well": "The last well on the pilgrim road, in sight of the Sanctorum's wall. Its rim is scored with tallies, one stroke for each day that someone waited before the gate. No row is longer than nineteen."
+			},
+			"first_clear": {
+				"penitent_gate": {
+					"sororitas": "The Penitent at the gate would not yield it, and the Order did not ask them twice. When it was over, the Engine that had held the threshold was cut open and its pilot brought out living. She who was Palatine of this mission has no name now, and would not answer to it. Asked why the gates were shut against the Order, she said: \"They were shut against the faithful. Why should they open for you?\"",
+					"space_marines": "Gate carried: the defenders were Sisters without armour, armed with eviscerators and supported by Penitent Engines, and none withdrew or surrendered. Their gunnery from the wall was excellent; their conduct on foot was not that of soldiers who mean to live. Annotation, Ezekar: I have known a brother seek death after a great failure. I have never known a whole garrison do it, and all on the same day.",
+					"orks": "Da bald ladies at da gate came out all at once, screamin', wiv dere big choppas goin'. Dey cut da front mob right in 'alf, an' da Nob wot was leadin' it as well, so now dere's two of 'im. Da ladz loved it. Da Boss did da big walkin' one wiv da burnas 'imself. After, 'e stood over it a bit an' said dey was da first 'umies on dis rock wot knew 'ow to finish a fight.",
+					"chaos": [
+						"The gate is ours. They died as they wished to, and I could turn none of them, not one, though I walked among the dying and offered each of them the thing she had lost: her name. They turned their faces from me. I have broken cardinals with less.",
+						{"if": {"spawn": false}, "text": "My lord killed the Engine at the threshold and stood a long moment over its pilot. He said: \"She kept the door.\" I could not tell whether it was praise."},
+						{"if": {"spawn": true}, "text": "The thing on the chain killed the Engine at the threshold, and then would not touch its pilot. It sat by her until she died. It has never before left a kill unfinished."}
+					]
+				}
+			},
+			"first_capture": {
+				"sanctorum": {
+					"sororitas": [
+						"The Canoness entered the Sanctorum and found it swept and every lamp trimmed. The mission's record lies open in the chapter house. When the sky broke, it says, the pilgrims of the road came to these walls, more of them than the stores could feed for a day, and the Palatine kept the gates shut for the sake of the Hand. They stayed nineteen days. On the twentieth the road was empty, and the mission judged itself, the Palatine first.",
+						"The reliquary lies behind three doors, and each opens only to a full day's office, said without a break; the saint's Order built it so, against thieves. Not one of the Penitent has passed the first door since the gates were shut. The Canoness began the office within the hour."
+					],
+					"space_marines": [
+						"The Sanctorum is secured, and its ledger is complete to the mission's last day. Entry, 712.M41: received of Sergeant Hael, Adeptus Astartes, one casket under seal, to be given to the Captain who comes. The Sergeant returned in 722.M41 and in every tenth year after it, to have the same signal sent and to ask whether it had been answered. His last visit is entered under 942.M41.",
+						"The casket lies in the reliquary, behind three doors that cannot be forced without bringing down the vault. The Techmarine asks one day for each. Annotation, Ezekar: the ledger records twenty-four signals sent from this shrine. The Librarius holds one. I have counted four times.",
+						{"if": {"holds": "hymn"}, "text": "Annotation, Ezekar: the Choir's verse gives Sergeant Hael no death. It says: who waits. He waited two hundred and thirty years, and then the entries stop."}
+					],
+					"orks": "We're in. It's all clean inside, wiv little fires in cups, an' nobody 'ome. Da fing da bald ladies was guardin' is down some steps behind three doors, an' dey ain't Ork doors: da Meks 'it da first one wiv everyfing dey 'ad, an' all it did was ring. Dey reckon a day a door. Da Boss sat down in da big stone chair to wait, an' told me to get up on da roof wiv da banner so everybody can see whose it is.",
+					"chaos": [
+						"The Sanctorum is ours: swept, lamplit and empty, like a house whose servants have all gone out to die. The Hand lies behind three doors, and each is warded with two thousand years of prayer. I can unpick one such ward in a night, if I am let alone. Three nights, then.",
+						{"if": {"spawn": false}, "text": "My lord will not come down to the reliquary. He walks the wall instead, and he stops, always, at the same embrasure, the one that looks south towards the hive. It is a sentry's habit. He tells me that he was never a sentry here."},
+						{"if": {"spawn": true}, "text": "The thing on the chain will not pass the first door. It has taken a place on the wall, at the embrasure that looks south towards the hive, and from dusk to dawn it does not move from it. I have seen sentries stand so. I have never seen a spawn do it."}
+					]
+				}
+			},
+			"events": {
+				"enemy_inside": {
+					"title": "They are inside",
+					"texts": {
+						"sororitas": "{Foe} are inside the Sanctorum. The three doors of the reliquary will hold them three days, and no longer; after that the Hand is theirs, to carry off or to break. The Canoness heard it without a word and went to arm. This record has seen her angry before. It had not seen her afraid.",
+						"space_marines": "{Foe} have entered the Sanctorum. Three doors stand between them and the reliquary, and the estimate is a day for each. After that the shrine's records, and whatever our dead left in its keeping, are theirs. The Captain has ordered the assault. No annotation.",
+						"orks": "{Foe} got inside da prayin' fort. Dey got three doors to do before dey get to da good bit, an' dat's three days, even for dem. Da Boss didn't shout. 'E just picked up 'is choppa an' started walkin', an' da 'ole Waaagh! 'ad to run to keep up.",
+						"chaos": [
+							"{Foe} are inside the Sanctorum. Its doors will cost them three days, as they would have cost me three nights. After that my key is in other hands, or under other boots.",
+							{"if": {"spawn": false}, "text": "My lord took the news more quietly than I liked. He asked by which gate they had gone in, and nodded at the answer, as though he had always thought that one the weakest."},
+							{"if": {"spawn": true}, "text": "The thing on the chain knew before the scouts did. I found it at the end of its iron, facing the shrine, and the iron was humming."}
 						]
 					}
 				}

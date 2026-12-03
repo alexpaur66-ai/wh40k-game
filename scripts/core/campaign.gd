@@ -277,16 +277,24 @@ static func site_captured(gs: GameState, _hero: Dictionary, obj: Dictionary) -> 
 	var c: Dictionary = gs.data["campaign"]
 	var events := _note_spawn(gs, true)
 	_refresh_effects(gs)  # a chapter's rule may spare whoever holds the objective's sites
+	var seat := gs.current_index()
+	var cp := cp_of(c, seat)
+	var def := GameData.object_def(obj["type"])
+	var title := String(def.get("title", def["name"]))
+	# What is written on the place itself: read once, by whoever comes first.
 	var line = chapter_texts(c).get("sites", {}).get(obj["type"])
 	var key := "site:" + String(obj["type"])
-	if line == null or c["seen"].has(key):
-		return events
-	c["seen"][key] = true
-	var cp := cp_of(c, gs.current_index())
-	var def := GameData.object_def(obj["type"])
-	var card := {"title": String(def.get("title", def["name"])), "by": "", "text": resolve(c, cp, line), "footer": ""}
-	_journal(c, cp, card)
-	events.append(_event(card))
+	if line != null and not c["seen"].has(key):
+		c["seen"][key] = true
+		var card := {"title": title, "by": "", "text": resolve(c, cp, line), "footer": ""}
+		_journal(c, cp, card)
+		events.append(_event(card))
+	# What this player's own narrator makes of it, the first time they take it.
+	var first = chapter_texts(c).get("first_capture", {}).get(obj["type"], {}).get(c["players"][cp]["faction"])
+	var first_key := "capture:%d:%s" % [seat, obj["type"]]
+	if first != null and not c["seen"].has(first_key):
+		c["seen"][first_key] = true
+		events.append(_story_event(c, cp, title, first))
 	return events
 
 
@@ -304,6 +312,21 @@ static func battle_finished(gs: GameState, battle: Dictionary, result: Dictionar
 			var owner: int = c["hero_ids"].find(hero_id)
 			if owner >= 0:
 				c["players"][cp_of(c, owner)]["deaths"] += 1
+	# The banner over a place of the story objective falls with the hero who is beaten on
+	# it. The base game leaves a site with its owner until another hero walks in, which
+	# the victor cannot do on the day of the battle; a place whose defender lies dead on
+	# it would still count as held.
+	if battle["context"] == "field" and result["winner"] == "attacker":
+		var place = gs.object_at(battle["target_pos"])
+		var loser: int = battle["defender"]["player"]
+		if place != null and int(place["owner"]) == loser and chapter_def(c).get("objective", {}).get("sites", []).has(place["type"]):
+			place["owner"] = -1
+			_refresh_effects(gs)  # a chapter's rule may spare whoever holds the objective's sites
+			var place_def := GameData.object_def(place["type"])
+			var beaten := "%s was beaten on the %s" % [battle["defender"]["hero"]["name"], place_def["name"]]
+			events.append({"type": "message", "title": String(place_def.get("title", place_def["name"])),
+				"text": "%s, and the banner of %s has come down. The place is nobody's until a hero walks in." % [beaten, gs.player(loser)["name"]]})
+			gs._news(loser, "%s. Your banner there has come down, and the place is nobody's until a hero walks in." % beaten)
 	if battle["context"] != "lair" or result["winner"] != "attacker":
 		return events
 	var seat: int = battle["attacker"]["player"]
@@ -312,9 +335,11 @@ static func battle_finished(gs: GameState, battle: Dictionary, result: Dictionar
 	var type: String = battle["lair_type"]
 	var def := GameData.object_def(type)
 	var hero = gs.hero_by_id(int(battle["attacker_hero_id"]))
+	# Two kinds of place can tell one story: "story_as" names the kind whose texts this one uses.
+	var story_type := String(def.get("story_as", type))
 
-	var first = chapter_texts(c).get("first_clear", {}).get(type, {}).get(faction)
-	var first_key := "clear:%d:%s" % [seat, type]
+	var first = chapter_texts(c).get("first_clear", {}).get(story_type, {}).get(faction)
+	var first_key := "clear:%d:%s" % [seat, story_type]
 	if first != null and not c["seen"].has(first_key):
 		c["seen"][first_key] = true
 		events.append(_story_event(c, cp, String(def["name"]), first))
@@ -330,14 +355,15 @@ static func battle_finished(gs: GameState, battle: Dictionary, result: Dictionar
 		for st in battle["defender"]["stacks"]:
 			var n := int(st["count"]) * int(def["join"]["pct"]) / 100
 			if n > 0 and gs.add_stack(hero["army"], st["unit"], n):
-				joined.append("%d %s" % [n, GameData.unit(st["unit"])["name"]])
+				var unit_name := String(GameData.unit(st["unit"])["name"])
+				joined.append("%d %s" % [n, unit_name.trim_suffix("s") if n == 1 else unit_name])
 		if not joined.is_empty():
-			var lines: Array = texts.get("joins", {}).get(type, {}).get(faction, [])
+			var lines: Array = texts.get("joins", {}).get(story_type, {}).get(faction, [])
 			var footer := "Joined %s: %s." % [hero["name"], ", ".join(joined)]
 			if lines.is_empty():
 				events.append({"type": "message", "title": def["name"], "text": footer})
 			else:
-				var count_key := "join:" + type
+				var count_key := "join:" + story_type
 				var n_seen: int = c["counters"].get(count_key, 0)
 				c["counters"][count_key] = n_seen + 1
 				events.append(_story_event(c, cp, String(def["name"]), lines[n_seen % lines.size()], footer))
@@ -482,6 +508,9 @@ static func objective_status(gs: GameState, seat: int) -> Dictionary:
 		progress = "You hold %d of %d." % [held[0], held[1]] if held[1] > 1 else ("You hold it." if held[0] == 1 else "You do not hold it.")
 		if int(ob.get("turns", 1)) > 1:
 			progress += " Turns held: %d of %d." % [st["hold"][seat], ob["turns"]]
+		var theirs := hold_turns_left(gs, 1 - seat)
+		if theirs > 0:
+			progress += " %s holds %s and completes the objective %s." % [gs.player(1 - seat)["name"], "it" if held[1] == 1 else "them all", _in_turns(theirs)]
 	return {"title": ob["title"], "text": ob["text"], "progress": progress, "done": st["done"], "by": int(st["by"]), "places": places}
 
 
@@ -603,9 +632,11 @@ static func effects_text(effects: Dictionary) -> String:
 	return "heroes " + " and ".join(parts) if not parts.is_empty() else "no effect"
 
 
-## Timed story events of the chapter (its "events" in data/campaign.json), each shown
-## once to each player as a card when their turn begins:
-## {"id", "on": "gloom" (the first darkened day) or "day" (from day "day" on)}.
+## Story events of the chapter (its "events" in data/campaign.json), each shown once to
+## each player as a card when their turn begins:
+## {"id", "on": "gloom" (the first darkened day), "day" (from day "day" on) or
+## "enemy_holds" (the other player owns every site of a "hold" objective that is still open;
+## the card then also says how many turns are left to take one back)}.
 ## Their texts are chapter_texts()["events"][id] = {"title", "texts": {faction: text}}.
 static func _run_events(gs: GameState, seat: int) -> void:
 	var c: Dictionary = gs.data["campaign"]
@@ -614,11 +645,16 @@ static func _run_events(gs: GameState, seat: int) -> void:
 		if c["seen"].has(key):
 			continue
 		var due := false
+		var footer := ""
 		match String(ev.get("on", "")):
 			"gloom":
 				due = gloom_today(gs)
 			"day":
 				due = int(gs.data["day"]) >= int(ev.get("day", 1))
+			"enemy_holds":
+				var left := hold_turns_left(gs, 1 - seat)
+				due = left > 0
+				footer = "%s completes the story objective %s, unless you take it back." % [gs.player(1 - seat)["name"], _in_turns(left)]
 		if not due:
 			continue
 		c["seen"][key] = true
@@ -626,7 +662,26 @@ static func _run_events(gs: GameState, seat: int) -> void:
 		var cp := cp_of(c, seat)
 		var value = block.get("texts", {}).get(c["players"][cp]["faction"])
 		if value != null:
-			_queue(c, seat, _story_card(c, cp, String(block.get("title", ev["id"])), value))
+			_queue(c, seat, _story_card(c, cp, String(block.get("title", ev["id"])), value, footer))
+
+
+## How many more of its own turns `seat` has to begin as the owner of every site of the
+## chapter's "hold" objective to complete it; 0 if it does not own them all, or the
+## objective is of another kind or already done. The other player has that many turns,
+## the one being played included, to take a site back.
+static func hold_turns_left(gs: GameState, seat: int) -> int:
+	var c: Dictionary = gs.data["campaign"]
+	var ob: Dictionary = chapter_def(c).get("objective", {})
+	if ob.get("type", "") != "hold" or c["objective"]["done"]:
+		return 0
+	var held := sites_held(gs, seat)
+	if held[1] == 0 or held[0] < held[1]:
+		return 0
+	return maxi(int(ob.get("turns", 1)) - int(c["objective"]["hold"][seat]), 1)
+
+
+static func _in_turns(n: int) -> String:
+	return "when their next turn begins" if n <= 1 else "in %d turns" % n
 
 
 static func _daily_gifts(gs: GameState, seat: int) -> void:

@@ -430,6 +430,8 @@ def humanoid(cv, cx, base, H, spec, rng):
 
 def walker(cv, cx, base, H, rng, style="dread"):
     """Dreadnought / Helbrute / Deff Dread / Killa Kan style walking machine."""
+    if style == "penitent":
+        return penitent_engine(cv, cx, base, H, rng)
     u = H / 100.0
 
     def P(x, y):
@@ -618,3 +620,64 @@ def spawn(cv, cx, base, H, rng):
         cv.ellipse([*P(x - 6, y - 3), *P(x + 6, y + 5)], P_DARK)
         for k in range(4):
             cv.poly([P(x - 5 + k * 3, y - 2), P(x - 3.5 + k * 3, y + 2), P(x - 2 + k * 3, y - 2)], P_PARCH, outline=False)
+
+
+def penitent_engine(cv, cx, base, H, rng):
+    """An open frame on two thin legs with its pilot bound upright to the front,
+    a saw on each arm and a flamer under the right one."""
+    u = H / 100.0
+
+    def P(x, y):
+        return _pt(cx, base, u, x, y)
+
+    for sx in (-1, 1):
+        hip = P(sx * 12, -44)
+        knee = P(sx * 24, -28)
+        foot = P(sx * 16, -2)
+        _limb(cv, hip, knee, 9 * u, P_METAL)
+        _limb(cv, knee, foot, 8 * u, P_METAL)
+        cv.poly([P(sx * 16 - 11, -5), P(sx * 16 + 11, -5), P(sx * 16 + 13, 2), P(sx * 16 - 13, 2)], P_DARK)
+    # the frame: a boiler, a cross-beam and an upright
+    cv.poly([P(-20, -84), P(20, -84), P(24, -44), P(-24, -44)], P_ARMOUR)
+    for sx in (-1, 1):
+        st = P(sx * 15, -84)
+        cv.poly([(st[0] - 3 * u, st[1]), (st[0] + 3 * u, st[1]), (st[0] + 3 * u, st[1] - 20 * u), (st[0] - 3 * u, st[1] - 20 * u)], P_DARK)
+        cv.glow_dot((st[0], st[1] - 22 * u), 2.2 * u)
+    cv.poly([P(-36, -80), P(36, -80), P(36, -72), P(-36, -72)], P_METAL)
+    cv.poly([P(-5, -102), P(5, -102), P(5, -40), P(-5, -40)], P_METAL)
+    # the pilot, arms along the beam, eyes bound
+    _limb(cv, P(-6, -72), P(-24, -76), 4.5 * u, P_SKIN)
+    _limb(cv, P(6, -72), P(24, -76), 4.5 * u, P_SKIN)
+    cv.poly([P(-7, -74), P(7, -74), P(5, -52), P(-5, -52)], P_SKIN)
+    cv.poly([P(-6, -58), P(6, -58), P(8, -38), P(1, -34), P(-7, -38)], P_CLOTH)
+    head = P(0, -82)
+    cv.ellipse([head[0] - 5 * u, head[1] - 5.5 * u, head[0] + 5 * u, head[1] + 5.5 * u], P_SKIN)
+    cv.poly([P(-5, -84.5), P(5, -84.5), P(5, -81), P(-5, -81)], P_CLOTH)
+    for k in range(3):
+        a = P(-3 + k * 3, -88)
+        cv.line([a, (a[0] + (k - 1) * 7 * u, a[1] - 13 * u)], P_DARK, 1.2 * u, outline=False)
+    # arms
+    for sx in (-1, 1):
+        sh = P(sx * 36, -76)
+        cv.ellipse([sh[0] - 8 * u, sh[1] - 8 * u, sh[0] + 8 * u, sh[1] + 8 * u], P_ARMOUR)
+        el = P(sx * 42, -56)
+        _limb(cv, sh, el, 8 * u, P_METAL)
+        saw = P(sx * 45, -42)
+        cv.ellipse([saw[0] - 9 * u, saw[1] - 9 * u, saw[0] + 9 * u, saw[1] + 9 * u], P_METAL)
+        for k in range(10):
+            a = k / 10 * math.tau
+            cv.poly([(saw[0] + math.cos(a) * 9 * u, saw[1] + math.sin(a) * 9 * u), (saw[0] + math.cos(a + 0.3) * 12 * u, saw[1] + math.sin(a + 0.3) * 12 * u), (saw[0] + math.cos(a + 0.6) * 9 * u, saw[1] + math.sin(a + 0.6) * 9 * u)], P_METAL, outline=False)
+        cv.glow_dot(saw, 1.8 * u)
+    cv.poly([P(34, -66), P(50, -65), P(50, -59), P(34, -60)], P_DARK)
+    tip = P(50, -62)
+    pts = [tip]
+    for k in range(1, 5):
+        pts.append((tip[0] + k * 5 * u, tip[1] - k * 1.7 * u + rng.uniform(-1.5, 1.5) * u))
+    for k in range(4, 0, -1):
+        pts.append((tip[0] + k * 5 * u, tip[1] + k * 1.7 * u + rng.uniform(-1.5, 1.5) * u))
+    cv.poly(pts, P_FIRE, outline=False)
+    for k in (1, 3):
+        cv.glow_dot((tip[0] + k * 5 * u, tip[1]), (1.6 + k * 0.5) * u)
+    for k in range(3):
+        c = P(-17 + k * 16, -44)
+        cv.poly([c, (c[0] + 3 * u, c[1]), (c[0] + 2 * u, c[1] + 12 * u), (c[0] - 1 * u, c[1] + 11 * u)], P_PARCH)

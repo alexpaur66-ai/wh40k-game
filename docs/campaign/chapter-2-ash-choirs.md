@@ -199,6 +199,8 @@ North of the plain the pilgrim road climbs into the ridge country, and the Ash C
 
 **Face the great congregation.** Defeat the Great Congregation in the Singing Hollow, where the two halves of the ridge country meet.
 
+**Legend: The Right Hymn.** Every army your campaign hero leads has +1 attack and +1 defence. It is called The Verse of the Hundred for the Space Marines, Da Shoutin' Song for the Orks, The Turned Hymn for the Chaos Space Marines.
+
 **Special rule: The Vigil.** Every third day the smoke of the burning fields turns noon to night, and the Ash Choir walks. On that day heroes move 6 less and see 2 less. Whoever completes the story objective is spared from then on.
 
 ### Opening (at the start of each player's first turn)

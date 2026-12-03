@@ -181,14 +181,21 @@ static func side_block(main: Node, body: VBoxContainer) -> void:
 		return
 	var c: Dictionary = gs.data["campaign"]
 	var seat := gs.current_index()
+	# "Chapter Three" beside the Chronicle button, the chapter's name on a line of its own:
+	# a long name wraps there and cannot widen the panel.
+	var words := Campaign.chapter_heading(c).split(": ", true, 1)
 	var head := UIKit.hbox(8)
-	var heading := UIKit.title(Campaign.chapter_heading(c), 17)
+	var heading := UIKit.title(words[0], 17)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(heading)
 	var chronicle := UIKit.button("Chronicle", func(): show_chronicle(main), "Read again what your side has been told so far.")
 	chronicle.focus_mode = Control.FOCUS_NONE
 	head.add_child(chronicle)
 	body.add_child(head)
+	if words.size() > 1:
+		var chapter_name := UIKit.title(words[1], 17)
+		chapter_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(chapter_name)
 	var ob := Campaign.objective_status(gs, seat)
 	if not ob.is_empty():
 		var mine: bool = ob["done"] and int(ob["by"]) == seat

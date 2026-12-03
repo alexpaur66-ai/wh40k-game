@@ -148,7 +148,7 @@ def check_spawn_twins(value, where):
         elif re.search(r"\b[Mm]y lord\b|\{hero\}", text):
             looks.append("%s: %s" % (where, text[:90]))
     for rest, values in seen.items():
-        if sorted(values) != [False, True]:
+        if values.count(True) != values.count(False):   # a text may hold several such pairs
             problems.append("%s: a paragraph with a 'spawn' condition has no twin for the other case (other conditions: %s)" % (where, rest))
 
 
@@ -248,6 +248,9 @@ def render_chapter(n, ch):
     if "objective" in ch:
         lines.append("**%s.** %s" % (ch["objective"]["title"], ch["objective"]["text"]))
         lines.append("")
+        if "legend" in ch["objective"]:
+            lines.append(legend_line(ch["objective"]["legend"]))
+            lines.append("")
     rule = ch.get("rules", {}).get("gloom")
     if rule:
         lines.append("**Special rule: %s.** %s" % (rule["name"], rule["text"]))
@@ -284,9 +287,18 @@ def render_chapter(n, ch):
         if sid not in objects:
             problems.append("%s: first_clear text for unknown object %r" % (where, sid))
             continue
-        lines.append("### First %s beaten (shown once per player)" % objects[sid]["name"])
+        names = [objects[sid]["name"]] + [o["name"] for o in objects.values() if o.get("story_as") == sid]
+        lines.append("### First %s beaten (shown once per player)" % " or ".join(names))
         lines.append("")
         lines.extend(by_faction(block, "%s/first_clear/%s" % (where, sid)))
+        lines.append("")
+    for sid, block in sc.get("first_capture", {}).items():
+        if sid not in objects or objects[sid]["kind"] != "site":
+            problems.append("%s: first_capture text for %r, which is not a site" % (where, sid))
+            continue
+        lines.append("### %s taken (shown once per player, the first time they capture it)" % objects[sid].get("title", objects[sid]["name"]))
+        lines.append("")
+        lines.extend(by_faction(block, "%s/first_capture/%s" % (where, sid)))
         lines.append("")
     triggers = {e["id"]: e for e in ch.get("events", [])}
     for key in triggers:
@@ -305,6 +317,27 @@ def render_chapter(n, ch):
     return "\n".join(lines) + "\n"
 
 
+def legend_line(lid):
+    """The chapter's Legend: its name and effect, and what each faction calls it."""
+    if lid not in campaign["legends"]:
+        problems.append("unknown Legend id %r" % lid)
+        return ""
+    legend = campaign["legends"][lid]
+    line = "**Legend: %s.** %s" % (legend["name"], legend["text"])
+    for fid, text in legend.get("texts", {}).items():
+        line += " For the %s instead: %s" % (faction_name(fid), text)
+    names = ["%s for the %s" % (name, faction_name(fid)) for fid, name in legend.get("names", {}).items()]
+    if names:
+        line += " It is called %s." % ", ".join(names)
+    for table in ("names", "texts", "faction_effects"):
+        for fid in legend.get(table, {}):
+            if fid not in FACTIONS:
+                problems.append("legend %s: unknown faction %r in %s" % (lid, fid, table))
+    if set(legend.get("texts", {})) != set(legend.get("faction_effects", {})):
+        problems.append("legend %s: a faction with its own effects needs its own text, and the other way round" % lid)
+    return line
+
+
 def event_when(ch, ev, where):
     """When the game shows a timed event, in words."""
     if ev.get("on") == "gloom":
@@ -315,6 +348,13 @@ def event_when(ch, ev, where):
         return "Shown once to each player, when their turn begins on the first day of %s (day %d)." % (rule["name"], rule.get("every", 1))
     if ev.get("on") == "day":
         return "Shown once to each player, when their first turn on or after day %d begins." % ev.get("day", 1)
+    if ev.get("on") == "enemy_holds":
+        ob = ch.get("objective", {})
+        if ob.get("type") != "hold":
+            problems.append("%s: event %r waits for the other player to hold the objective's sites, and the chapter has none to hold" % (where, ev["id"]))
+            return ""
+        return "Shown once to each player, when their turn begins and the other player owns %s. A line under the card says how many turns are left to take it back." % (
+            "the " + objects[ob["sites"][0]]["name"] if len(ob["sites"]) == 1 else "every site of the story objective")
     problems.append("%s: event %r has an unknown trigger %r" % (where, ev["id"], ev.get("on")))
     return ""
 
@@ -325,6 +365,11 @@ def render_shared():
     lines.append("")
     lines.append("Shown to the player whose hero the survivors join. The game picks the next unused line each time.")
     lines.append("")
+    for oid, d in objects.items():
+        if "join" in d and d.get("story_as", oid) not in script.get("joins", {}):
+            problems.append("joins: %s joins a hero and has no lines" % oid)
+        if "story_as" in d and d["story_as"] not in objects:
+            problems.append("%s: tells the story of an unknown object %r" % (oid, d["story_as"]))
     for oid, block in script.get("joins", {}).items():
         if oid not in objects:
             problems.append("joins: unknown object %r" % oid)
@@ -337,7 +382,8 @@ def render_shared():
         for fid, texts in block.items():
             if fid not in joiners:
                 problems.append("joins: lines for %s joining the %s, which the rules do not allow" % (oid, faction_name(fid)))
-            lines.append("### %s joining the %s" % (objects[oid]["name"], faction_name(fid)))
+            names = [objects[oid]["name"]] + [o["name"] for o in objects.values() if o.get("story_as") == oid]
+            lines.append("### %s joining the %s" % (" or ".join(names), faction_name(fid)))
             lines.append("")
             lines.append("*%s*" % campaign["factions"][fid]["narrator"])
             lines.append("")
@@ -391,10 +437,10 @@ def main():
     with open("docs/campaign/shared-texts.md", "w") as f:
         f.write(render_shared())
     written.append("docs/campaign/shared-texts.md")
-    for lid, legend in campaign["legends"].items():
-        for fid in legend.get("names", {}):
-            if fid not in FACTIONS:
-                problems.append("legend %s: unknown faction %r" % (lid, fid))
+    used = [ch.get("objective", {}).get("legend") for ch in campaign["chapters"]]
+    for lid in campaign["legends"]:
+        if lid not in used:
+            legend_line(lid)  # checked even while no chapter gives it yet
     words = 0
     for path in written:
         words += len(open(path).read().split())
