@@ -860,13 +860,13 @@ func _cast_map_power(hero_id: int, power_id: String) -> void:
 
 func _aim_at(c: Vector2i) -> void:
 	var h = gs.hero_by_id(aiming["hero_id"])
-	var power_id: String = aiming["power"]
-	aiming = {}
-	if h == null:
-		return
-	if not map_view.reach.has(c):
+	# A click beside the marked hexes cancels; _stop_aiming needs `aiming` to still
+	# name the hero, so that it can put the hero's own reach back.
+	if h == null or not map_view.reach.has(c):
 		_stop_aiming()
 		return
+	var power_id: String = aiming["power"]
+	aiming = {}
 	_after_map_power(h, power_id, gs.cast_map_power(h, power_id, c))
 	camera.position = map_view.cell_center(h["pos"]) + _field_offset()
 	_clamp_camera()

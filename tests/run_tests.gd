@@ -1306,8 +1306,10 @@ func test_artifacts() -> void:
 	check(not gs.give_artifact(cap, "force_staff") and "psyker" in gs.equip_artifact(cap, "force_staff"), "psyker relics need a psyker")
 	check(not gs.give_artifact(cap, "power_fist") and cap["pack"].has("power_fist"), "a second weapon waits in the pack")
 	check(gs.equip_artifact(cap, "power_fist") == "" and cap["artifacts"]["weapon"] == "power_fist" and cap["pack"].has("thunder_hammer"), "equipping swaps with what was worn")
+	var seen_before: int = gs.data["players"][0]["explored"].size()
 	check(gs.give_artifact(cap, "iron_halo") and gs.give_artifact(cap, "auspex") and cap["artifacts"]["wargear_1"] == "iron_halo" and cap["artifacts"]["wargear_2"] == "auspex", "two wargear slots")
 	check(HeroStats.compute(cap)["ward_pct"] == 15 and HeroStats.compute(cap)["sight"] == before["sight"] + 2, "wargear effects apply")
+	check(gs.data["players"][0]["explored"].size() > seen_before, "an Auspex shows the wider ground at once")
 	check(gs.unequip_artifact(cap, "wargear_2") == "" and not cap["artifacts"].has("wargear_2") and cap["pack"].has("auspex"), "unequip moves it to the pack")
 	check(gs.unequip_artifact(cap, "wargear_2") != "" and gs.equip_artifact(cap, "chapter_banner") != "", "nothing to take off, nothing to put on")
 	# The ward works in battle.

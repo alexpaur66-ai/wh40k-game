@@ -1153,6 +1153,10 @@ func equip_artifact(hero: Dictionary, artifact_id: String, slot := "") -> String
 		hero["pack"].append(hero["artifacts"][slot])
 	hero["artifacts"][slot] = artifact_id
 	hero["pp"] = Powers.points(hero)
+	# A relic can widen the hero's sight: show the new ground at once.
+	var owner := int(hero.get("owner", -1))
+	if owner >= 0 and owner < data["players"].size():
+		update_explored(owner)
 	return ""
 
 

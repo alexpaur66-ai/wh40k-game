@@ -168,6 +168,13 @@ func _run() -> void:
 	await _frames(3)
 	_check(not main.aiming.is_empty(), "a teleport asks for a hex")
 	await _shot_as("teleport_aim")
+	# A click beside the marked hexes cancels, and the hero's own reach is back.
+	var marked_hash: int = main.map_view.reach.hash()
+	main._on_hex_clicked(lib["pos"])
+	await _frames(2)
+	_check(main.aiming.is_empty() and main.map_view.reach.hash() == gs.reachable(lib).hash() and main.map_view.reach.hash() != marked_hash, "a click off the marked hexes cancels the teleport")
+	_check(_press("Cast Gate of Infinity"), "and it can be aimed again")
+	await _frames(3)
 	var landing: Array = gs.map_power_cells(lib, "gate_of_infinity")
 	var before_pp := Powers.points(lib)
 	main._on_hex_clicked(landing[landing.size() - 1])
