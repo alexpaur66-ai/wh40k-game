@@ -462,9 +462,11 @@ func result() -> Dictionary:
 		"events": events,
 		"tactical": true,
 	}
+	# Power points left (decision 0008). AutoResolver._side_result reports them once the
+	# spell rules are in; until then a hero leaves with what it came with.
 	for side_key in ["attacker", "defender"]:
 		var hero = battle[side_key].get("hero")
-		if hero != null and hero.has("pp"):
+		if not res[side_key].has("hero_pp") and hero != null and hero.has("pp"):
 			res[side_key]["hero_pp"] = int(hero["pp"])
 	return res
 
