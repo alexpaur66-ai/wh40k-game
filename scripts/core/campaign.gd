@@ -141,6 +141,14 @@ static func _start_chapter(c: Dictionary, seed: int = 0) -> GameState:
 			"hero_class": data["factions"][p["faction"]]["hero_class"],
 		}
 	var gs := GameState.new_game(String(ch["map"]), setups, seed)
+	# new_game has begun the first turn already, for a game that was not yet a campaign's
+	# and for heroes as it made them. What that turn paid and showed is taken back here,
+	# and the turn is begun again below for the chapter as it then stands.
+	var first := gs.current_player()
+	var paid := gs.daily_income(gs.current_index())
+	for k in paid:
+		first["res"][k] = int(first["res"].get(k, 0)) - int(paid[k])
+	first["explored"] = {}
 	c["hero_ids"] = [-1, -1]
 	c["objective"] = {"done": false, "by": -1, "hold": [0, 0]}
 	c["cards"] = [[], []]
@@ -171,8 +179,11 @@ static func _start_chapter(c: Dictionary, seed: int = 0) -> GameState:
 		for o in gs.data["objects"]:
 			if objective_places(ch).has(o["type"]):
 				gs._reveal(gs.player(seat)["explored"], o["pos"], 1)
-	# new_game began the first turn before the campaign was attached; begin it again.
-	turn_beginning(gs)
+	# The first turn begins here, with the campaign attached and the heroes as they were
+	# carried over: the day's income counts a Legend that pays and what the hero itself
+	# brings in, and whatever else a day's start does for a hero at home is done for this
+	# hero and not for the new one that new_game made.
+	gs.begin_turn()
 	for h in gs.data["heroes"]:
 		h["move_left"] = HeroStats.compute(h)["move"]
 	return gs
