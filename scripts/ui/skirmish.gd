@@ -1,11 +1,12 @@
 class_name SkirmishScreen
 extends Control
-## Title screen's Skirmish: pick two factions and hero classes, pick a scale, watch the
-## fight. Two clicks from the title screen with the default match-up. Nothing is saved.
+## Title screen's Skirmish: pick two factions and hero classes, say who commands each
+## side (a person or the computer), pick a scale, and fight it out on the battlefield.
+## Two clicks from the title screen with the default match-up. Nothing is saved.
 ## Hook from the title menu: SkirmishScreen.open(main).
 
 var main: Node
-var _pickers: Array = []   # per side: {"faction": OptionButton, "class": OptionButton}
+var _pickers: Array = []   # per side: {"faction", "class", "subfaction", "commander": OptionButton}
 var _factions: Array = []
 var _busy := false
 
@@ -29,13 +30,12 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
-	var panel := UIKit.panel()
+	var panel := UIKit.window("Skirmish")
 	center.add_child(panel)
 	var v := UIKit.vbox(14)
-	v.custom_minimum_size = Vector2(900, 0)
+	v.custom_minimum_size = Vector2(1060, 0)
 	panel.add_child(v)
-	v.add_child(UIKit.title("Skirmish", 34))
-	v.add_child(UIKit.label("A staged battle between any two factions. Nothing is saved.", 17, UIKit.DIM))
+	v.add_child(UIKit.label("A staged battle between any two factions. Command a side yourself, play both sides with a friend, or watch the computer fight. Nothing is saved.", 17, UIKit.DIM))
 	for i in 2:
 		var row := UIKit.hbox(12)
 		row.add_child(UIKit.label("Attacker" if i == 0 else "Defender", 18, UIKit.GOLD))
@@ -51,6 +51,13 @@ func _ready() -> void:
 		var sub := OptionButton.new()
 		sub.custom_minimum_size = Vector2(240, 0)
 		row.add_child(sub)
+		var cmd := OptionButton.new()
+		cmd.custom_minimum_size = Vector2(150, 0)
+		cmd.add_item("Player")
+		cmd.add_item("Computer")
+		cmd.selected = i
+		cmd.tooltip_text = "Who gives this side its orders."
+		row.add_child(cmd)
 		var bonus := UIKit.label("", 16, UIKit.DIM)
 		var show_bonus := func():
 			var fid: String = _factions[fac.selected]
@@ -70,8 +77,8 @@ func _ready() -> void:
 		sub.item_selected.connect(func(_i): show_bonus.call())
 		v.add_child(row)
 		v.add_child(bonus)
-		_pickers.append({"faction": fac, "class": cls, "subfaction": sub})
-	v.add_child(HSeparator.new())
+		_pickers.append({"faction": fac, "class": cls, "subfaction": sub, "commander": cmd})
+	v.add_child(UIKit.rule())
 	v.add_child(UIKit.label("Choose the scale of the battle:", 17))
 	var stages := UIKit.hbox(12)
 	for i in Balance.SKIRMISH_STAGES.size():
@@ -88,6 +95,14 @@ func _ready() -> void:
 	var bottom := UIKit.hbox(12)
 	bottom.add_child(UIKit.button("Back", close))
 	v.add_child(bottom)
+
+
+## Who commands each side: {"attacker": "human" | "ai", "defender": ...}.
+func commanders() -> Dictionary:
+	return {
+		"attacker": "human" if _pickers[0]["commander"].selected == 0 else "ai",
+		"defender": "human" if _pickers[1]["commander"].selected == 0 else "ai",
+	}
 
 
 func sides() -> Array:
@@ -111,13 +126,19 @@ func _fight(stage: int) -> void:
 	var s := sides()
 	while true:
 		var battle := Balance.skirmish(s, stage, randi())
-		var result := AutoResolver.new().resolve_now(battle)
-		var scene := BattleScene.new()
+		var ctl := commanders()
+		var scene := TacticalScene.new()
 		main.overlay.add_child(scene)
-		scene.setup(battle, result, "neutral")
+		var viewer := "neutral"
+		if ctl["attacker"] != ctl["defender"]:
+			viewer = "attacker" if ctl["attacker"] == "human" else "defender"
+		scene.setup(battle, ctl, viewer)
 		scene.time_scale = main.battle_time_scale
 		await scene.play()
+		var result: Dictionary = scene.result
 		scene.queue_free()
+		if result.is_empty():
+			break  # the battle was called off
 		var winner: String = s[0]["name"] if result["winner"] == "attacker" else s[1]["name"]
 		var pick: int = await main.dialog("%s win!" % winner, _summary(battle, result), ["Fight again", "New match-up", "Back to menu"], 640, true)
 		if pick == 0:

@@ -8,32 +8,55 @@ Private hotseat turn-based strategy game in the Warhammer 40,000 setting, inspir
 - `docs/decisions/`: short records of decisions and why (one file per decision).
 
 ## Layout
-- `data/*.json`: all game content (factions, units, hero classes, skills, buildings, map objects). Balance changes go here, not in code.
+- `data/*.json`: all game content (factions, units, hero classes, skills, powers, artifacts, sub-factions, buildings, map objects). Balance changes go here, not in code.
 - `data/maps/*.json`: maps. `tools/make_map.py` generates the symmetric starter map.
-- `scripts/core/`: rules. `GameState` owns all state as plain Dictionaries; no UI code here.
-- `scripts/ui/`: screens built in code (`main.gd` flow, `map_view.gd` drawing, `town_window.gd`, `ui_kit.gd` theme).
-- `tests/run_tests.gd`: rules tests. `tests/ui_smoke.gd`: drives the real UI through a short game. `tests/ui_fuzz.gd`: plays whole games through the UI with random clicks, saves and loads; fails on any script error.
+- The campaign: `scripts/core/campaign.gd` (rules: chapters, hero carry-over, story objectives, Legends, story texts), `data/campaign.json` (its rules data, units and map objects), `data/campaign_script.json` (every story text), `scripts/ui/campaign_ui.gd` and `campaign_screen.gd` (its screens), `tools/campaign/` (map generator, script renderer, guard report). Its rules tests are `tests/campaign_tests.gd`, run by `run_tests.gd` as `test_campaign`; its part of the UI smoke test is `tests/ui_campaign.gd`. `docs/campaign/` holds the briefs and the readable script; start with its README.
+- `scripts/core/`: rules. `GameState` owns all state as plain Dictionaries; no UI code here. `Powers` holds the rules of hero powers for every kind of battle; `HeroStats.EFFECT_KEYS` is the one list of effects that skills, titles, boons, sub-factions and artifacts may use.
+- `scripts/core/ai_player.gd`: the computer player. Its settings are `data/ai.json`; `docs/ai-opponent.md` explains both. `scripts/ui/ai_turn.gd` shows its turn.
+- `scripts/ui/`: screens built in code (`main.gd` flow, `map_view.gd` drawing, `town_window.gd`, `hero_window.gd`, `ui_kit.gd` theme).
+- Battles: `scripts/core/tactical_battle.gd` (rules of the played battle on the hex battlefield), `battle_ai.gd` (commands guards, computer players and automated sides), `tactical_resolver.gd` (plays one with nothing on screen), `auto_resolver.gd` (quick battle, forecasts). `scripts/ui/tactical_scene.gd` is the battlefield screen, `battle_scene.gd` the quick battle's summary. Battlefield numbers: `data/tactics.json`.
+- `tests/run_tests.gd`: rules tests. `tests/tactical_tests.gd`: rules tests for played battles. `tests/ui_tactical.gd`: plays battles through the battlefield screen. `tests/ui_smoke.gd`: drives the real UI through a short game. `tests/ui_fuzz.gd`: plays whole games through the UI with random clicks, saves and loads; fails on any script error.
+- `tests/ai_tests.gd` and `tests/ai_smoke.gd`: the computer player, headless and through the UI.
+- The interface look (decision 0017, `docs/ui-design.md`): `tools/ui/make_ui.py` forges every frame, bar, button, ornament, top-bar icon and faction emblem into `assets/ui/` and writes `scripts/ui/ui_slices.gd`; `scripts/ui/forged_box.gd` draws a piece; `scripts/ui/ui_kit.gd` (UIKit) holds the theme, fonts, colours and one function per piece. Screens use UIKit's pieces, not their own StyleBoxFlat. Never edit `assets/ui/` by hand: change the forge and run it again.
+- Art and animation (decision 0016): `scripts/ui/art.gd` finds a picture by kind and id (painted `assets/art/` first, code-drawn `assets/gen/` as the fallback; for icons and emblems the forged `assets/ui/` comes first). `tools/art/painted.json` says which painting feeds which file; `tools/art/import_painted.py` makes them. `scripts/ui/fx_layer.gd` draws dust, smoke, embers, flashes and fire on the battlefield and the map; `split_art.gd` shows the two armies' paintings when a battle opens.
 
 ## Commands
 ```
 godot --headless --path . --import                          # after adding a class_name script
 godot --headless --path . -s res://tests/run_tests.gd       # rules tests
+godot --headless --path . -s res://tests/tactical_tests.gd  # rules tests for played battles
 godot --headless --path . -s res://tests/ui_smoke.gd        # UI smoke test
+godot --headless --path . -s res://tests/ui_tactical.gd     # plays battles through the battlefield screen (add -- shots=DIR under xvfb for screenshots)
+godot --headless --path . -s res://tests/ai_tests.gd        # computer player: rules tests and whole games
+godot --headless --path . -s res://tests/ai_smoke.gd        # computer player through the UI (takes shots=/dir like ui_smoke)
 godot --headless --path . -s res://tests/ui_fuzz.gd -- games=2   # random full games through the UI with save/load; slow (minutes per game), not in CI
 xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_smoke.gd -- shots=/tmp/shots   # screenshots
 godot --headless --path . --export-release "Windows Desktop" build/windows/CrusadeOfEmbers.exe
+python3 tools/campaign/make_maps.py                         # rebuilds the campaign maps in data/maps/cindrael_*.json
+python3 tools/campaign/render_script.py --out /mnt/project-files/design/campaign   # checks the story texts and writes docs/campaign/chapter-*.md
+godot --headless --path . -s res://tools/campaign/guard_report.gd | grep -v "^Godot Engine" > docs/campaign/guard-report.md   # how hard each campaign map's guards are
 godot --headless --path . -s res://tools/balance_report.gd > docs/balance-report.md   # after any balance change
 godot --headless --path . -s res://tools/tune_costs.gd     # suggests fair unit prices
 godot --headless --path . -s res://tools/tune_costs.gd -- alt   # fair prices for the alternate dwelling units
-godot --headless --path . -s res://tools/skirmish_report.gd | grep -v "^Godot Engine" > docs/skirmish-report.md   # hero class match-ups in the Skirmish stages
+godot --headless --path . -s res://tools/ai_report.gd | grep -v "^Godot Engine" > docs/ai-report.md   # computer against computer, every faction pairing; after changing data/ai.json or ai_player.gd
+godot --headless --path . -s res://tools/skirmish_report.gd | grep -v "^Godot Engine" > docs/skirmish-report.md   # hero class match-ups in the Skirmish stages; "-- brief n=100 stage=2" prints one stage's class averages quickly
+godot --headless --path . -s res://tools/tactical_report.gd | grep -v "^Godot Engine" > docs/tactical-report.md   # the same match-ups played on the battlefield by the battle AI, beside the quick battle; add -- range_full=5 (any rule in data/tactics.json) to try a value
+godot --headless --path . -s res://tools/power_report.gd | grep -v "^Godot Engine" > docs/power-report.md   # what each class's powers are worth; add "-- base" for the class table with powers held back
+python3 tools/art/make_art.py relics    # relic and power icons after adding an "icon" in data/artifacts.json (then --import)
+python3 tools/art/import_painted.py     # Saša's paintings (named by asset id, in /mnt/project-files) to assets/art, per tools/art/painted.json; then --import
+python3 tools/art/import_settings.py    # lossy WebP and mipmaps for assets/art, then --import again (keeps the build small)
+python3 tools/ui/make_ui.py             # forges the interface pieces into assets/ui and writes scripts/ui/ui_slices.gd (needs numpy and Pillow); then --import
 ```
 
 ## Rules for working here
 - Keep game rules in `scripts/core` and keep them headless-testable. UI only calls GameState methods.
-- Add or update a test in `tests/run_tests.gd` for every rules change. Both test scripts must pass before pushing.
+- Add or update a test in `tests/run_tests.gd` for every rules change (`tests/tactical_tests.gd` for the battlefield). All four test scripts in CI must pass before pushing.
+- After changing `data/tactics.json`, the battle AI or battlefield rules, regenerate `docs/tactical-report.md` and read it (decision 0012).
 - After UI changes, take screenshots with the xvfb command and look at them.
 - After changing units, skills or battle math, regenerate `docs/balance-report.md` and keep faction pairs within 90-110% (see `docs/decisions/0002-balancing-pass.md`).
+- After changing `data/campaign.json`, `data/campaign_script.json`, a brief in `docs/campaign/briefs/` or the map tool, run the three campaign commands above and read what they print (see `docs/decisions/0013-campaign.md`). Story texts keep each faction's voice; `docs/campaign/README.md` says how.
 - Save files are `var_to_str(GameState.data)`. Bump `GameState.SAVE_VERSION` when the data shape changes.
 - GDScript gotchas we hit: functions that can return null need `-> Variant`; values read from Dictionaries need explicit types (`var x: float = d["k"]`), because warnings are errors for `:=` on Variants.
-- Lore: use established Warhammer 40,000 names for factions, units and places; invented hero names are fine. Keep the tone grim and epic.
+- After changing powers, hero classes or their skills, regenerate `docs/skirmish-report.md` and keep every class average within 35-65% (decisions 0007 and 0008).
+- Lore: use established Warhammer 40,000 names for factions, units and places; invented hero names are fine. Keep the tone grim and epic. Powers and artifacts carry a `lore` field (`canon`, `unverified`, `invented`): set it honestly, and list the source in decision 0008 or 0009.
 - Work in small PRs. Record notable decisions in `docs/decisions/NNNN-title.md`.

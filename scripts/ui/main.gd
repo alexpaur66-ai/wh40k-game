@@ -7,9 +7,9 @@ const MAP_ID := "ember_reach"
 const STEP_DELAY := 0.06
 const PAN_SPEED := 900.0
 const START_ZOOM := 1.5
-const SIDE_PANEL_W := 372
-const TOP_BAR_H := 54
-const BOTTOM_BAR_H := 62
+const SIDE_PANEL_W := 368
+const TOP_BAR_H := 56
+const BOTTOM_BAR_H := 54
 
 
 class Picker:
@@ -24,18 +24,25 @@ var map_view: MapView
 var camera: Camera2D
 var hud: CanvasLayer
 var overlay: CanvasLayer
-var top_label: RichTextLabel
-var top_emblem: TextureRect
+var top_name: Label
+var top_faction: Label
+var top_day: Label
+var top_pips: HBoxContainer
+var top_medallion: Control
 var res_row: HBoxContainer
 var hero_body: VBoxContainer
 var hover_label: RichTextLabel
 var setup_root: Control
 var town_window: TownWindow
+var hero_window: HeroWindow
+## Set while the player picks a hex for a teleport power: {"hero_id", "power"}.
+var aiming := {}
 
 var busy := false
 var modal_count := 0
 ## Battle playback speed multiplier; tests raise it so battles flash by.
 var battle_time_scale := 1.0
+var _battle_choice := ""   # "play" or "quick": what the attacker picked before the battle now starting
 
 
 func _ready() -> void:
@@ -79,7 +86,7 @@ func show_setup() -> void:
 	setup_root.theme = UIKit.theme()
 	setup_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(setup_root)
-	UIKit.backdrop(setup_root, Art.tex("screens", "title"))
+	UIKit.backdrop(setup_root, Art.tex("screens", "title"), 0.0, true, 0.62)
 	setup_root.add_child(UIKit.ember_layer(60))
 
 	# Left: title and menu.
@@ -87,20 +94,31 @@ func show_setup() -> void:
 	left.anchor_top = 0.0
 	left.anchor_bottom = 1.0
 	left.offset_left = 70
-	left.offset_top = 70
+	left.offset_top = 36
 	left.offset_right = 640
 	left.offset_bottom = -40
 	setup_root.add_child(left)
+	# The crest over the title, the title and the creed, centred on one another.
+	var head := UIKit.vbox(8)
+	head.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	left.add_child(head)
+	head.add_child(UIKit.ornament("crest", Vector2(260, 100)))
 	var logo := UIKit.title("CRUSADE\nOF EMBERS", 68)
 	logo.add_theme_constant_override("outline_size", 10)
 	logo.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	logo.add_theme_constant_override("line_spacing", -12)
-	left.add_child(logo)
+	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.add_child(logo)
 	var tag := UIKit.label("In the grim darkness of the far future, there is only war.", 20, UIKit.PARCHMENT)
 	tag.add_theme_constant_override("outline_size", 6)
 	tag.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	left.add_child(tag)
-	left.add_child(UIKit.spacer(36))
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.add_child(tag)
+	var div := UIKit.rule()
+	div.custom_minimum_size.x = 280
+	div.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	head.add_child(div)
+	left.add_child(UIKit.spacer(18))
 	var menu := UIKit.vbox(10)
 	menu.custom_minimum_size = Vector2(300, 0)
 	menu.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -109,12 +127,13 @@ func show_setup() -> void:
 	cont.disabled = GameState.save_problem(SAVE_PATH) != ""
 	cont.tooltip_text = "" if not cont.disabled else GameState.save_problem(SAVE_PATH)
 	menu.add_child(UIKit.menu_button(cont))
+	menu.add_child(UIKit.menu_button(UIKit.button("The campaign", func(): CampaignUI.open_setup(self), "Crusade of Embers: linked chapters for two players, each with one hero who grows from chapter to chapter.")))
 	menu.add_child(UIKit.menu_button(UIKit.button("Skirmish: a quick battle", _open_skirmish, "Pick two armies and watch them fight.")))
 	menu.add_child(UIKit.menu_button(UIKit.button("Sound and music", _open_settings)))
 	menu.add_child(UIKit.menu_button(UIKit.button("Quit", func(): get_tree().quit())))
 
-	# Right: the new-game panel.
-	var panel := UIKit.panel()
+	# Right: the new-game window.
+	var panel := UIKit.window("A new crusade")
 	panel.anchor_left = 1.0
 	panel.anchor_right = 1.0
 	panel.anchor_top = 0.5
@@ -127,7 +146,6 @@ func show_setup() -> void:
 	setup_root.add_child(panel)
 	var v := UIKit.vbox(10)
 	panel.add_child(v)
-	v.add_child(UIKit.title("A new crusade", 30))
 	var map := GameData.load_map(MAP_ID)
 	v.add_child(UIKit.label("%s. %s" % [map["name"], map["description"]], 16, UIKit.DIM))
 	v.add_child(UIKit.rule())
@@ -149,11 +167,22 @@ func show_setup() -> void:
 		em.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		em.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		top.add_child(em)
-		top.add_child(UIKit.label("Player %d" % (i + 1), 20, UIKit.GOLD))
+		var seat := UIKit.caps("Player %d" % (i + 1), 16, UIKit.GOLD)
+		seat.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(seat)
 		var name_edit := LineEdit.new()
 		name_edit.text = ["Player 1", "Player 2"][i]
 		name_edit.custom_minimum_size = Vector2(170, 0)
 		top.add_child(name_edit)
+		# Who plays this side: a person at this PC, or the computer at a difficulty level.
+		var who := OptionButton.new()
+		who.add_item("Human")
+		for lid: String in AIPlayer.level_ids():
+			who.add_item("Computer: %s" % AIPlayer.level(lid)["name"])
+			who.set_item_tooltip(who.item_count - 1, String(AIPlayer.level(lid).get("text", "")))
+		who.custom_minimum_size = Vector2(190, 0)
+		who.tooltip_text = "A person at this PC, or the computer."
+		top.add_child(who)
 		var picks := UIKit.hbox(8)
 		col.add_child(picks)
 		var fac := OptionButton.new()
@@ -176,6 +205,8 @@ func show_setup() -> void:
 			var fid: String = factions[fac.selected]
 			var sd := GameData.subfaction(fid, GameData.subfaction_ids(fid)[sub.selected])
 			sub_text.text = "%s: %s" % [sd["bonus"], sd["text"]]
+			if who.selected > 0:
+				sub_text.text += "\nComputer: %s" % String(AIPlayer.level(AIPlayer.level_ids()[who.selected - 1]).get("text", ""))
 		var show_pic := func():
 			var fid: String = factions[fac.selected]
 			var cid: String = GameData.factions[fid]["hero_classes"][maxi(cls.selected, 0)]
@@ -183,6 +214,7 @@ func show_setup() -> void:
 			var card := UIKit.portrait_card(Art.hero(cid), "", GameData.hero_classes[cid]["name"], Vector2(96, 120), true)
 			pic_holder.add_child(card)
 			em.texture = Art.emblem(fid)
+			seat.add_theme_color_override("font_color", UIKit.faction_text(fid))
 		var fill_choices := func():
 			var fid: String = factions[fac.selected]
 			cls.clear()
@@ -197,14 +229,25 @@ func show_setup() -> void:
 		fac.item_selected.connect(func(_i): fill_choices.call())
 		cls.item_selected.connect(func(_i): show_pic.call())
 		sub.item_selected.connect(func(_i): show_bonus.call())
+		who.item_selected.connect(func(_i): show_bonus.call())
 		v.add_child(row)
 		if i == 0:
 			v.add_child(UIKit.rule())
-		rows.append({"name": name_edit, "faction": fac, "class": cls, "subfaction": sub})
+		rows.append({"name": name_edit, "faction": fac, "class": cls, "subfaction": sub, "who": who})
 
 	v.add_child(UIKit.rule())
-	v.add_child(UIKit.label("Hotseat: take turns at this PC. The map hides between turns.", 16, UIKit.DIM))
+	v.add_child(UIKit.label("Hotseat: take turns at this PC. The map hides between turns. Against the computer it stays open.", 16, UIKit.DIM))
 	var begin := UIKit.button("Begin the Crusade", func(): _start_new(rows, factions))
+	# Someone has to be at the keyboard.
+	var check_humans := func():
+		var humans := 0
+		for r in rows:
+			if r["who"].selected == 0:
+				humans += 1
+		begin.disabled = humans == 0
+		begin.tooltip_text = "At least one player must be human." if humans == 0 else ""
+	for r in rows:
+		r["who"].item_selected.connect(func(_i): check_humans.call())
 	UIKit.make_primary(begin)
 	begin.size_flags_horizontal = Control.SIZE_SHRINK_END
 	v.add_child(begin)
@@ -226,11 +269,16 @@ func _start_new(rows: Array, factions: Array) -> void:
 	var setups: Array = []
 	for r in rows:
 		var fid: String = factions[r["faction"].selected]
+		var sub_id: String = GameData.subfaction_ids(fid)[r["subfaction"].selected]
+		var player_name: String = r["name"].text.strip_edges()
+		if r["who"].selected > 0 and (player_name == "" or player_name.begins_with("Player ")):
+			player_name = String(GameData.subfaction(fid, sub_id)["name"])   # a computer goes by its colours
 		setups.append({
-			"name": r["name"].text.strip_edges() if r["name"].text.strip_edges() != "" else "Commander",
+			"name": player_name if player_name != "" else "Commander",
 			"faction": fid,
 			"hero_class": GameData.factions[fid]["hero_classes"][r["class"].selected],
 			"subfaction": GameData.subfaction_ids(fid)[r["subfaction"].selected],
+			"ai": "" if r["who"].selected <= 0 else String(AIPlayer.level_ids()[r["who"].selected - 1]),
 		})
 	gs = GameState.new_game(MAP_ID, setups)
 	_enter_game()
@@ -247,7 +295,9 @@ func _enter_game() -> void:
 	map_view.gs = gs
 	add_child(map_view)
 	map_view.hex_clicked.connect(_on_hex_clicked)
-	map_view.hex_right_clicked.connect(func(_c): _clear_path())
+	map_view.hex_right_clicked.connect(func(_c):
+		_stop_aiming()
+		_clear_path())
 	map_view.hex_hovered.connect(_on_hex_hovered)
 	camera = Camera2D.new()
 	camera.zoom = Vector2(START_ZOOM, START_ZOOM)
@@ -265,10 +315,12 @@ func _teardown_game() -> void:
 	map_view = null
 	camera = null
 	hud = null
+	aiming = {}
 	_close_town()
+	_close_hero()
 	for c in overlay.get_children():
-		if c is BattleScene:
-			c.abort()  # ends its play() at once; _present_battle then frees it
+		if c is BattleScene or c is TacticalScene:
+			c.abort()  # ends its play() at once; whoever opened it then frees it
 
 
 func _build_hud() -> void:
@@ -281,37 +333,23 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(root)
 
-	var top := UIKit.panel()
-	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.offset_bottom = 54
-	root.add_child(top)
-	var top_row := UIKit.hbox(10)
-	top.add_child(top_row)
-	top_emblem = TextureRect.new()
-	top_emblem.custom_minimum_size = Vector2(32, 32)
-	top_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	top_emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	top_row.add_child(top_emblem)
-	top_label = UIKit.rich("")
-	top_label.custom_minimum_size = Vector2(420, 0)
-	top_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	top_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top_row.add_child(top_label)
-	res_row = UIKit.hbox(22)
-	res_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_row.add_child(res_row)
-	top_row.add_child(_hud_button("Save", _on_save))
-	top_row.add_child(_hud_button("Load", _on_load))
-	top_row.add_child(_hud_button("Main menu", _on_main_menu))
+	# The map sits in a gilt frame between the bars and the hero panel.
+	var frame := UIKit.overlay_frame("frame_map")
+	frame.offset_top = TOP_BAR_H - 8
+	frame.offset_bottom = -BOTTOM_BAR_H + 8
+	frame.offset_right = -SIDE_PANEL_W + 8
+	root.add_child(frame)
 
-	var side := UIKit.panel()
+	# The hero panel on the right, under a gilt crest.
+	var side := PanelContainer.new()
+	side.add_theme_stylebox_override("panel", UIKit.piece("frame_panel", Color.WHITE, [22, 54, 14, 16]))
 	side.anchor_left = 1.0
 	side.anchor_right = 1.0
 	side.anchor_bottom = 1.0
 	side.offset_left = -SIDE_PANEL_W
-	side.offset_right = -6
-	side.offset_top = 60
-	side.offset_bottom = -64
+	side.offset_right = 0
+	side.offset_top = TOP_BAR_H + 4
+	side.offset_bottom = -BOTTOM_BAR_H + 2
 	root.add_child(side)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -319,27 +357,84 @@ func _build_hud() -> void:
 	hero_body = UIKit.vbox(6)
 	hero_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(hero_body)
+	var crest := UIKit.ornament("crest", Vector2(260, 100))
+	crest.anchor_left = 1.0
+	crest.anchor_right = 1.0
+	crest.offset_left = -SIDE_PANEL_W + 54
+	crest.offset_right = crest.offset_left + 260
+	crest.offset_top = TOP_BAR_H - 20
+	crest.offset_bottom = crest.offset_top + 100
+	root.add_child(crest)
 
-	var bottom := UIKit.panel()
-	bottom.anchor_top = 1.0
-	bottom.anchor_bottom = 1.0
-	bottom.anchor_right = 1.0
-	bottom.offset_top = -58
-	bottom.offset_bottom = -4
-	bottom.offset_left = 6
-	bottom.offset_right = -6
+	# Top bar: whose turn, the treasury, the day, and the game's round buttons.
+	var top := Panel.new()
+	top.add_theme_stylebox_override("panel", UIKit.piece("bar_top"))
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.offset_top = 0
+	top.offset_bottom = TOP_BAR_H
+	root.add_child(top)
+	var row := UIKit.hbox(10)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 90
+	row.offset_right = -12
+	row.offset_top = 4
+	row.offset_bottom = -4
+	top.add_child(row)
+	var names := UIKit.vbox(0)
+	names.custom_minimum_size.x = 136
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_name = UIKit.outline(UIKit.caps("", 16), 4)
+	names.add_child(top_name)
+	top_faction = UIKit.label("", 15, UIKit.DIM)
+	names.add_child(top_faction)
+	row.add_child(names)
+	res_row = UIKit.hbox(10)
+	row.add_child(res_row)
+	row.add_child(_expander())
+	var day := UIKit.hbox(10)
+	day.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top_day = UIKit.outline(UIKit.caps("", 16, UIKit.GOLD), 4)
+	day.add_child(top_day)
+	top_pips = UIKit.hbox(0)
+	top_pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	day.add_child(top_pips)
+	row.add_child(day)
+	row.add_child(_expander())
+	var rounds := UIKit.hbox(4)
+	rounds.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rounds.add_child(UIKit.round_button("save", "Save the game", _on_save))
+	rounds.add_child(UIKit.round_button("load", "Load the saved game", _on_load))
+	rounds.add_child(UIKit.round_button("settings", "Sound and music", _open_settings))
+	rounds.add_child(UIKit.round_button("menu", "Main menu", _on_main_menu))
+	row.add_child(rounds)
+	# The faction's medallion hangs over the bar's left end.
+	top_medallion = Control.new()
+	top_medallion.position = Vector2(8, 3)
+	top_medallion.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(top_medallion)
+
+	# Bottom bar: what the mouse is over, and the turn's buttons.
+	var bottom := Panel.new()
+	bottom.add_theme_stylebox_override("panel", UIKit.piece("bar_bottom"))
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_top = -BOTTOM_BAR_H
+	bottom.offset_bottom = 0
 	root.add_child(bottom)
 	var brow := UIKit.hbox(10)
+	brow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	brow.offset_left = 28
+	brow.offset_right = -16
+	brow.offset_top = 4
+	brow.offset_bottom = -4
 	bottom.add_child(brow)
 	hover_label = UIKit.rich("")
 	hover_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hover_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hover_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	brow.add_child(hover_label)
-	brow.add_child(_hud_button("Next hero [Tab]", _next_hero))
-	brow.add_child(_hud_button("Stronghold [T]", _open_first_town))
-	var end_btn := _hud_button("End turn [E]", _end_turn)
-	end_btn.add_theme_color_override("font_color", UIKit.GOLD)
-	brow.add_child(end_btn)
+	brow.add_child(_bar_button("Next hero [Tab]", "next_hero", _next_hero))
+	brow.add_child(_bar_button("Stronghold [T]", "stronghold", _open_first_town))
+	brow.add_child(UIKit.make_primary(_bar_button("End turn [E]", "end_turn", _end_turn)))
 
 
 ## Map-screen buttons never keep keyboard focus. A focused button would swallow Space
@@ -350,37 +445,64 @@ func _hud_button(text: String, on_press: Callable) -> Button:
 	return b
 
 
+## A bottom-bar button with its forged icon.
+func _bar_button(text: String, icon_id: String, on_press: Callable) -> Button:
+	var b := _hud_button(text, on_press)
+	b.icon = Art.icon(icon_id)
+	b.custom_minimum_size = Vector2(190, 0)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return b
+
+
+## Takes up the free width of a row, to push what follows to its end.
+func _expander() -> Control:
+	var c := Control.new()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
 func refresh_hud() -> void:
 	if gs == null or hud == null:
 		return
+	if AIPlayer.is_ai(gs, gs.current_index()):
+		return  # the bars keep showing the person's side while the computer moves
 	var p := gs.current_player()
 	var inc := gs.daily_income(gs.current_index())
-	var fcol := UIKit.hex_color(GameData.faction_color(p["faction"]).lightened(0.25))
-	top_label.text = "[b][color=%s]%s[/color][/b] · %s      Day %d, Week %d" % [fcol, p["name"], GameData.factions[p["faction"]]["name"], gs.data["day"], gs.week()]
+	top_name.text = String(p["name"])
+	top_name.add_theme_color_override("font_color", UIKit.faction_text(p["faction"]))
+	top_faction.text = String(GameData.factions[p["faction"]]["name"])
+	var day := int(gs.data["day"])
+	top_day.text = "Day %d · Week %d" % [day, gs.week()]
+	UIKit.clear(top_pips)
+	top_pips.add_child(UIKit.pips((day - 1) % 7 + 1))
+	UIKit.clear(top_medallion)
+	top_medallion.add_child(UIKit.medallion(Art.emblem(p["faction"]), 70))
 	UIKit.clear(res_row)
 	var cur := GameData.currency(p["faction"])
-	res_row.add_child(UIKit.icon_label("req", "%d (+%d)" % [p["res"]["req"], inc["req"]], 18, UIKit.PARCHMENT, cur))
-	res_row.add_child(UIKit.icon_label("prom", "%d (+%d)" % [p["res"]["prom"], inc["prom"]], 18, UIKit.PARCHMENT, "Promethium"))
-	res_row.add_child(UIKit.icon_label("relics", "%d (+%d)" % [p["res"]["relics"], inc["relics"]], 18, UIKit.PARCHMENT, "Relics"))
-	top_emblem.texture = Art.emblem(p["faction"])
+	res_row.add_child(UIKit.res_well("req", p["res"]["req"], inc["req"], cur))
+	res_row.add_child(UIKit.res_well("prom", p["res"]["prom"], inc["prom"], "Promethium"))
+	res_row.add_child(UIKit.res_well("relics", p["res"]["relics"], inc["relics"], "Relics"))
 	_refresh_side()
 	map_view.invalidate()
 
 
 func _refresh_side() -> void:
 	UIKit.clear(hero_body)
+	CampaignUI.side_block(self, hero_body)
 	var h = gs.hero_by_id(map_view.selected_hero_id)
 	if h != null and h["alive"] and h["owner"] == gs.current_index():
 		_hero_details(h)
 	else:
 		hero_body.add_child(UIKit.label("Select a hero on the map.", 15, UIKit.DIM))
-	hero_body.add_child(HSeparator.new())
-	hero_body.add_child(UIKit.label("Your heroes", 16, UIKit.GOLD))
+	hero_body.add_child(UIKit.rule())
+	hero_body.add_child(UIKit.heading("Your heroes"))
 	for hero in gs.heroes_of(gs.current_index()):
 		var b := _hud_button("%s · L%d · %d move" % [hero["name"], hero["level"], hero["move_left"]], _select_hero.bind(hero["id"], true))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # a long name wraps, and cannot widen the panel past the window
 		hero_body.add_child(b)
-	hero_body.add_child(UIKit.label("Your strongholds", 16, UIKit.GOLD))
+	hero_body.add_child(UIKit.heading("Your strongholds"))
 	for t in gs.towns_of(gs.current_index()):
 		var b := _hud_button(t["name"], _open_town.bind(t["id"]))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -392,7 +514,7 @@ func _hero_details(h: Dictionary) -> void:
 	var hs := HeroStats.compute(h)
 	var head := UIKit.hbox(10)
 	hero_body.add_child(head)
-	head.add_child(UIKit.portrait_card(Art.hero(h["class_id"]), "", cls["name"], Vector2(132, 165), true))
+	head.add_child(UIKit.portrait_card(Art.hero_of(h), "", cls["name"], Vector2(132, 165), true))
 	var info := UIKit.vbox(3)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(info)
@@ -410,6 +532,11 @@ func _hero_details(h: Dictionary) -> void:
 	var prev_xp := HeroStats.xp_for_level(h["level"])
 	info.add_child(UIKit.bar(float(h["xp"] - prev_xp) / maxf(1.0, next_xp - prev_xp), UIKit.GOLD, "XP %d / %d" % [h["xp"], next_xp]))
 	info.add_child(UIKit.icon_label("move", "%d / %d" % [h["move_left"], hs["move"]], 16, UIKit.PARCHMENT, "Movement left today"))
+	var disc := Powers.discipline(h)
+	if not disc.is_empty():
+		var pool := UIKit.bar(float(Powers.points(h)) / maxf(1.0, Powers.max_points(h)), Color(String(disc["color"])).darkened(0.4), "%s %d / %d" % [disc["points"], Powers.points(h), Powers.max_points(h)])
+		pool.tooltip_text = "%s: spent on the powers of %s. +%d each morning in the field, all of it in your own stronghold." % [disc["points"], disc["name"], Powers.daily_regen(h)]
+		info.add_child(pool)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 14)
@@ -418,15 +545,7 @@ func _hero_details(h: Dictionary) -> void:
 	grid.add_child(UIKit.icon_label("health", str(hs["hp"]), 17, UIKit.PARCHMENT, "Health"))
 	grid.add_child(UIKit.icon_label("damage", "%d-%d" % [hs["damage"][0], hs["damage"][1]], 17, UIKit.PARCHMENT, "Damage"))
 	hero_body.add_child(grid)
-	var extra: Array = []
-	if hs["psy_damage"] > 0:
-		extra.append("Warp blast [b]%d[/b] a round" % hs["psy_damage"])
-	if hs["heal_pct"] > 0:
-		extra.append("Heals [b]%d%%[/b] of losses a round" % hs["heal_pct"])
-	if hs["psy_resist_pct"] > 0:
-		extra.append("Shield of Faith: [b]%d%%[/b] less warp damage" % hs["psy_resist_pct"])
-	if hs["army_attack"] != 0 or hs["army_defense"] != 0:
-		extra.append("Army: %+d attack, %+d defence" % [hs["army_attack"], hs["army_defense"]])
+	var extra := HeroWindow.bonus_lines(hs)
 	if not extra.is_empty():
 		hero_body.add_child(UIKit.rich("\n".join(extra)))
 	var sd := GameData.subfaction(cls["faction"], h.get("subfaction", ""))
@@ -441,13 +560,13 @@ func _hero_details(h: Dictionary) -> void:
 		sp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hero_body.add_child(sp)
 	if not h.get("boons", []).is_empty():
-		hero_body.add_child(UIKit.label("Gifts of the Dark Gods", 17, UIKit.GOLD))
+		hero_body.add_child(UIKit.heading("Gifts of the Dark Gods"))
 		var counts := {}
 		for b in h["boons"]:
 			counts[b] = counts.get(b, 0) + 1
 		for b in counts:
 			hero_body.add_child(UIKit.label("%s%s" % [GameData.chaos_boons["boons"][b]["name"], " ×%d" % counts[b] if counts[b] > 1 else ""], 16))
-	hero_body.add_child(UIKit.label("Skills", 17, UIKit.GOLD))
+	hero_body.add_child(UIKit.heading("Skills"))
 	var chips := HFlowContainer.new()
 	chips.add_theme_constant_override("h_separation", 6)
 	chips.add_theme_constant_override("v_separation", 6)
@@ -455,7 +574,12 @@ func _hero_details(h: Dictionary) -> void:
 		var sk: Dictionary = GameData.skills[sid]
 		chips.add_child(UIKit.chip("%s %s" % [sk["name"], "●".repeat(int(h["skills"][sid]))], sk["text"] + "\nRank: " + GameData.skill_ranks[h["skills"][sid] - 1]))
 	hero_body.add_child(chips)
-	hero_body.add_child(UIKit.label("Army", 17, UIKit.GOLD))
+	_hero_powers(h)
+	_hero_relics(h)
+	var hero_btn := _hud_button("Hero screen [H]", _open_hero.bind(h["id"]))
+	hero_btn.icon = Art.icon("hero")
+	hero_body.add_child(hero_btn)
+	hero_body.add_child(UIKit.heading("Army"))
 	if h["army"].is_empty():
 		hero_body.add_child(UIKit.label("Travelling alone.", 16, UIKit.DIM))
 	else:
@@ -466,34 +590,151 @@ func _hero_details(h: Dictionary) -> void:
 		for st in h["army"]:
 			var u := GameData.unit(st["unit"])
 			var tip := "%s\nAttack %d  Defence %d  Health %d\nDamage %d-%d  Speed %d%s" % [u["name"], u["attack"], u["defense"], u["hp"], u["damage"][0], u["damage"][1], u["speed"], "  Ranged" if u["ranged"] else ""]
-			cards.add_child(UIKit.portrait_card(Art.unit(st["unit"]), str(st["count"]), tip, Vector2(76, 95)))
+			cards.add_child(UIKit.portrait_card(Art.unit(st["unit"]), str(st["count"]), tip, Vector2(74, 93)))
 		hero_body.add_child(cards)
 	var town = gs.town_at(h["pos"])
 	if town != null and town["owner"] == h["owner"]:
-		hero_body.add_child(_hud_button("Enter stronghold", _open_town.bind(town["id"])))
+		var enter := _hud_button("Enter stronghold", _open_town.bind(town["id"]))
+		enter.icon = Art.icon("stronghold")
+		hero_body.add_child(enter)
+
+
+## Hero panel: the powers the hero knows as small tiles, and a button for each map
+## power it can cast today.
+func _hero_powers(h: Dictionary) -> void:
+	var disc := Powers.discipline(h)
+	if disc.is_empty():
+		return
+	hero_body.add_child(UIKit.heading(disc["name"]))
+	var tiles := HFlowContainer.new()
+	tiles.add_theme_constant_override("h_separation", 5)
+	tiles.add_theme_constant_override("v_separation", 5)
+	for id in Powers.usable(h, "battle") + Powers.usable(h, "map"):
+		var tile := UIKit.power_tile(id, 40, Powers.is_on(h, id))
+		tiles.add_child(tile)
+	hero_body.add_child(tiles)
+	for id in Powers.map_powers(h):
+		var err := gs.can_cast_map_power(h, id)
+		var b := _hud_button("Cast %s (%d)" % [GameData.powers[id]["name"], Powers.cost(id)], _cast_map_power.bind(h["id"], id))
+		b.tooltip_text = UIKit.power_tooltip(id) + ("\n" + err if err != "" else "")
+		b.disabled = err != ""
+		hero_body.add_child(b)
+
+
+## Hero panel: the five relic slots, and how many spares are in the pack.
+func _hero_relics(h: Dictionary) -> void:
+	if GameData.hero_classes[h["class_id"]]["skills"].is_empty():
+		return  # a Chaos Spawn wears nothing
+	hero_body.add_child(UIKit.heading("Relics"))
+	var rules: Dictionary = GameData.artifact_rules
+	var row := UIKit.hbox(5)
+	var worn: Dictionary = h.get("artifacts", {})
+	for slot in rules["slots"]:
+		row.add_child(UIKit.relic_tile(worn.get(slot, ""), 46, "Empty %s slot" % String(rules["slot_names"][slot]).to_lower()))
+	var spare: int = h.get("pack", []).size()
+	if spare > 0:
+		var l := UIKit.label("+%d in pack" % spare, 15, UIKit.DIM)
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(l)
+	hero_body.add_child(row)
 
 
 # --- Turn flow ---------------------------------------------------------------
 
 func show_handover(new_week: bool) -> void:
 	_close_town()
+	_close_hero()
+	_stop_aiming()
 	_clear_path()
+	if AIPlayer.is_ai(gs, gs.current_index()):
+		AITurn.run(self)   # plays the computer's turn, then comes back here for the next player
+		return
+	# One person against the computer: nobody to hide the map from.
+	var solo: bool = AIPlayer.humans(gs).size() == 1 and gs.data["players"].size() > 1
+	if solo and not new_week and int(gs.data["day"]) > 1:
+		_begin_turn()
+		return
 	map_view.visible = false
 	hud.visible = false
 	var p := gs.current_player()
-	var col := UIKit.hex_color(GameData.faction_color(p["faction"]).lightened(0.3))
-	var text := "[center][font_size=20]Day %d · Week %d[/font_size]\n\n[font_size=34][color=%s]%s[/color][/font_size]\n%s\n\n%s[/center]" % [
-		gs.data["day"], gs.week(), col, p["name"], GameData.factions[p["faction"]]["name"],
-		"[color=#d4a64a]A new week: fresh recruits have mustered.[/color]" if new_week else "Other players, look away."]
 	Audio.stop_music()
 	Audio.sting("new_week" if new_week else "handover")
-	var em := TextureRect.new()
-	em.texture = Art.emblem(p["faction"])
-	em.custom_minimum_size = Vector2(0, 150)
-	em.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	em.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	await dialog("", text, ["Begin turn"], 620, true, 0, em, Art.tex("screens", "faction_" + String(p["faction"])))
+	var line := "A new week: fresh recruits have mustered." if new_week else ("The crusade begins." if solo else "Other players, look away.")
+	await _handover_card(p, line, Art.tex("screens", "faction_" + String(p["faction"])))
+	_begin_turn()
+
+
+## The turn handover: a sheet of parchment over the faction's painting, sealed with the
+## faction's medallion, saying the day and whose turn it is. Begin turn closes it.
+func _handover_card(p: Dictionary, line: String, bg: Texture2D) -> void:
+	modal_count += 1
+	var center := _modal_layer(Color(0.03, 0.03, 0.035, 1.0), bg)
+	var sheet := UIKit.parchment()
+	sheet.add_theme_stylebox_override("panel", UIKit.piece("parchment", Color.WHITE, [40, 54, 40, 40]))
+	sheet.custom_minimum_size = Vector2(460, 0)
+	center.add_child(sheet)
+	var v := UIKit.vbox(2)
+	sheet.add_child(v)
+	var ink := UIKit.PARCHMENT_INK
+	var day := UIKit.caps("Day %d · Week %d" % [gs.data["day"], gs.week()], 16, ink)
+	day.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(day)
+	v.add_child(UIKit.spacer(8))
+	var who := UIKit.rich("[center][b]%s[/b]\n[font_size=19][color=%s]%s[/color][/font_size][/center]" % [
+		p["name"], UIKit.hex_color(Color("#5a4026")), GameData.factions[p["faction"]]["name"]])
+	who.add_theme_color_override("default_color", ink)
+	who.add_theme_font_override("bold_font", UIKit.caps_font(3))
+	who.add_theme_font_size_override("bold_font_size", 32)
+	who.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(who)
+	var div := UIKit.rule()
+	div.custom_minimum_size.x = 340
+	div.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(UIKit.spacer(8))
+	v.add_child(div)
+	v.add_child(UIKit.spacer(6))
+	var say := UIKit.label(line, 19, ink)
+	say.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(say)
+	v.add_child(UIKit.spacer(18))
+	var picker := Picker.new()
+	var begin := UIKit.make_primary(UIKit.button("Begin turn", func(): picker.picked.emit(0)))
+	begin.custom_minimum_size.x = 200
+	begin.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(begin)
+	begin.call_deferred("grab_focus")
+	# The medallion over the top edge, a purity seal hanging from the bottom.
+	var hang := Control.new()
+	hang.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheet.add_child(hang)
+	var med := UIKit.medallion(Art.emblem(p["faction"]), 76)
+	med.anchor_left = 0.5
+	med.anchor_right = 0.5
+	med.offset_left = -38
+	med.offset_right = 38
+	med.offset_top = -54 - 38
+	med.offset_bottom = med.offset_top + 76
+	hang.add_child(med)
+	var seal := UIKit.ornament("purity_seal", Vector2(110, 170))
+	seal.anchor_left = 1.0
+	seal.anchor_right = 1.0
+	seal.anchor_top = 1.0
+	seal.anchor_bottom = 1.0
+	seal.offset_right = 6
+	seal.offset_left = 6 - 110
+	seal.offset_bottom = 40 + 112
+	seal.offset_top = seal.offset_bottom - 170
+	hang.add_child(seal)
+	await picker.picked
+	center.get_parent().queue_free()
+	modal_count -= 1
+
+
+## Opens the map for the person whose turn it is and tells them what happened meanwhile.
+func _begin_turn() -> void:
 	map_view.viewer = gs.current_index()
+	await CampaignUI.turn_cards(self)  # the campaign's story cards, before the map opens
 	_play_map_music()
 	map_view.visible = true
 	hud.visible = true
@@ -512,7 +753,8 @@ func show_handover(new_week: bool) -> void:
 		var opts := ["Continue"] if replays.is_empty() else ["Watch the battle" if replays.size() == 1 else "Watch the battles", "Continue"]
 		if await dialog("While you were away", "\n\n".join(news), opts, 620) == 0 and not replays.is_empty():
 			for rp in replays:
-				await _present_battle(rp["battle"], rp["result"])  # ends on its own casualty summary
+				var side := "attacker" if int(rp["battle"]["attacker"]["player"]) == gs.current_index() else "defender"
+				await _present_battle(rp["battle"], rp["result"], side)  # ends on its own casualty summary
 	await _resolve_pending_level_ups()
 
 
@@ -571,10 +813,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				_next_hero()
 			KEY_T:
 				_open_first_town()
+			KEY_H:
+				_open_hero(map_view.selected_hero_id)
 			KEY_SPACE:
 				if not map_view.path_preview.is_empty():
 					_move_selected(map_view.path_preview.duplicate())
 			KEY_ESCAPE:
+				_stop_aiming()
 				_clear_path()
 
 
@@ -597,6 +842,14 @@ func _follow_hero(h: Dictionary) -> void:
 		_clamp_camera()
 
 
+## Centres the open field on a map cell.
+func show_place(cell: Vector2i) -> void:
+	if camera == null or map_view == null or busy or modal_count > 0:
+		return
+	camera.position = map_view.cell_center(cell) + _field_offset()
+	_clamp_camera()
+
+
 ## The camera may travel until any map edge or corner sits in the middle of the
 ## open field (the shroud continues past the map), but no further.
 func _clamp_camera() -> void:
@@ -607,6 +860,9 @@ func _clamp_camera() -> void:
 
 func _on_hex_clicked(c: Vector2i) -> void:
 	if busy or modal_count > 0 or gs.is_game_over():
+		return
+	if not aiming.is_empty():
+		_aim_at(c)
 		return
 	var pi := gs.current_index()
 	var h = gs.hero_at(c)
@@ -640,6 +896,10 @@ func _on_hex_clicked(c: Vector2i) -> void:
 
 func _on_hex_hovered(c: Vector2i) -> void:
 	if gs == null or hover_label == null:
+		return
+	if not aiming.is_empty():
+		var ok: bool = map_view.reach.has(c)
+		hover_label.text = "[color=#d4a64a]%s[/color]: %s   ·   Right-click or Esc to cancel." % [GameData.powers[aiming["power"]]["name"], "click to arrive here" if ok else "pick a marked hex"]
 		return
 	hover_label.text = _describe(c)
 
@@ -687,6 +947,7 @@ func _describe(c: Vector2i) -> String:
 
 
 func _select_hero(id: int, center: bool) -> void:
+	aiming = {}
 	map_view.selected_hero_id = id
 	Audio.sfx("hero_select")
 	_clear_path()
@@ -771,41 +1032,205 @@ func _move_selected(path: Array) -> void:
 	refresh_hud()
 
 
+# --- Map powers --------------------------------------------------------------
+
+## Casts a map power for the hero. A march power works at once; a teleport first asks
+## for a hex: the legal ones are outlined like the hero's reach.
+func _cast_map_power(hero_id: int, power_id: String) -> void:
+	var h = gs.hero_by_id(hero_id)
+	if h == null or busy or modal_count > 0 or gs.is_game_over():
+		return
+	var err := gs.can_cast_map_power(h, power_id)
+	if err == "" and GameData.powers[power_id]["effect"]["type"] == "teleport":
+		var cells := gs.map_power_cells(h, power_id)
+		if cells.is_empty():
+			err = "There is no open ground in reach."
+		else:
+			_clear_path()
+			aiming = {"hero_id": hero_id, "power": power_id}
+			var marked := {}
+			for c in cells:
+				marked[c] = 0
+			map_view.reach = marked
+			hover_label.text = "[color=#d4a64a]%s[/color]: pick a marked hex.   ·   Right-click or Esc to cancel." % GameData.powers[power_id]["name"]
+			return
+	if err == "":
+		err = gs.cast_map_power(h, power_id)
+	_after_map_power(h, power_id, err)
+
+
+func _aim_at(c: Vector2i) -> void:
+	var h = gs.hero_by_id(aiming["hero_id"])
+	# A click beside the marked hexes cancels; _stop_aiming needs `aiming` to still
+	# name the hero, so that it can put the hero's own reach back.
+	if h == null or not map_view.reach.has(c):
+		_stop_aiming()
+		return
+	var power_id: String = aiming["power"]
+	aiming = {}
+	_after_map_power(h, power_id, gs.cast_map_power(h, power_id, c))
+	camera.position = map_view.cell_center(h["pos"]) + _field_offset()
+	_clamp_camera()
+
+
+func _after_map_power(h: Dictionary, power_id: String, err: String) -> void:
+	if err != "":
+		Audio.sfx("ui_deny")
+		hover_label.text = "[color=#d65a4a]%s[/color]" % err
+	else:
+		Audio.sfx("warp_blast" if Powers.discipline(h).get("psychic", false) else "shrine", -4.0)
+		hover_label.text = "[color=#d4a64a]%s[/color] casts %s." % [h["name"], GameData.powers[power_id]["name"]]
+	_clear_path()
+	map_view.reach = gs.reachable(h)
+	refresh_hud()
+
+
+## Leaves teleport aiming without casting.
+func _stop_aiming() -> void:
+	if aiming.is_empty() or gs == null or map_view == null:
+		aiming = {}
+		return
+	var h = gs.hero_by_id(aiming["hero_id"])
+	aiming = {}
+	map_view.reach = gs.reachable(h) if h != null and h["alive"] else {}
+	hover_label.text = ""
+
+
 # --- Battles and events ------------------------------------------------------
 
-func _run_battle(battle: Dictionary) -> void:
-	var holder: Array = []
-	resolver.finished.connect(func(_b, r): holder.append(r), CONNECT_ONE_SHOT)
-	resolver.start(battle)
-	while holder.is_empty():
-		await get_tree().process_frame
+## Fights a battle that has begun on the map and applies its result. A person on
+## either side can command it on the battlefield (TacticalScene, decision 0012);
+## otherwise, or when the attacking player asked for a quick battle, the resolver fights
+## it at once and the old animated summary shows it. Returns GameState.finish_battle's
+## events; with show == false the caller shows them itself (the computer's turn does).
+func _run_battle(battle: Dictionary, show := true) -> Array:
 	var game := gs
-	await _present_battle(battle, holder[0])
+	var choice := _battle_choice
+	_battle_choice = ""
+	var ctl := await _battle_commanders(battle, choice)
 	if gs == null or gs != game:
-		return  # the game was left or loaded while the battle played
-	var events := gs.finish_battle(battle, holder[0])
+		return []
+	var result := {}
+	if ctl.is_empty():
+		var holder: Array = []
+		resolver.finished.connect(func(_b, r): holder.append(r), CONNECT_ONE_SHOT)
+		resolver.start(battle)
+		while holder.is_empty():
+			await get_tree().process_frame
+		result = holder[0]
+		await _present_battle(battle, result, _person_side(battle))
+	else:
+		result = await _play_battle(battle, ctl)
+	if gs == null or gs != game or result.is_empty():
+		return []  # the game was left or loaded while the battle played
+	var events := gs.finish_battle(battle, result)
 	refresh_hud()
-	await show_events(events)
+	if show:
+		await show_events(events)
+	return events
 
 
-## Full-screen animated replay of a resolved battle, from the current player's side.
-func _present_battle(battle: Dictionary, result: Dictionary) -> void:
-	if not result.has("events"):
-		return
+## True if a person (not the computer, not neutral guards) commands this player.
+func _is_person(player_index: int) -> bool:
+	return player_index >= 0 and String(gs.player(player_index).get("ai", "")) == ""
+
+
+## The side whose eyes the battle is seen through: the attacker if a person attacks,
+## else the defender if a person defends.
+func _person_side(battle: Dictionary) -> String:
+	if _is_person(int(battle["attacker"]["player"])):
+		return "attacker"
+	if _is_person(int(battle["defender"]["player"])):
+		return "defender"
+	return "attacker"
+
+
+## Who gives the orders in a played battle: {"attacker": "human" | "ai", "defender": ...},
+## or {} for a quick battle. The attacking player chose in _confirm_battle; a person
+## who is attacked is asked here whether to take command.
+func _battle_commanders(battle: Dictionary, choice: String) -> Dictionary:
+	var att_person := _is_person(int(battle["attacker"]["player"]))
+	var def_person := _is_person(int(battle["defender"]["player"]))
+	if att_person and choice == "quick":
+		return {}
+	var att_plays := att_person
+	var def_plays := false
+	if def_person:
+		var who: String = gs.player(int(battle["defender"]["player"]))["name"]
+		var foe: String = String(battle["attacker"]["hero"]["name"]) if battle["attacker"]["hero"] != null else "The enemy"
+		var what := "your stronghold" if battle["context"] == "siege" else "your army"
+		if battle["defender"]["hero"] != null:
+			what = "%s and %s" % [battle["defender"]["hero"]["name"], "the garrison" if battle["context"] == "siege" else "their army"]
+		var text := "[center]%s attacks %s.\n[color=#9a917f]%s[/color][/center]" % [foe, what, "Take the mouse to command the defence yourself, or leave it to your officers." if att_plays else "Command the defence yourself, or let it be fought out as a quick battle."]
+		Audio.sfx("battle_horn")
+		var pick := await dialog("%s: to arms!" % who, text, ["Take command", "Let the officers fight" if att_plays else "Quick battle"], 620)
+		def_plays = pick == 0
+	if not att_plays and not def_plays:
+		return {}
+	return {"attacker": "human" if att_plays else "ai", "defender": "human" if def_plays else "ai"}
+
+
+## Opens the battlefield and returns the result once the players have seen the outcome
+## ({} if the game was left meanwhile).
+func _play_battle(battle: Dictionary, ctl: Dictionary) -> Dictionary:
 	modal_count += 1
-	var scene := BattleScene.new()
+	var scene := TacticalScene.new()
+	scene.ground = _battle_ground(battle)
 	overlay.add_child(scene)
-	var viewer := "attacker" if int(battle["attacker"]["player"]) == gs.current_index() else "defender"
-	scene.setup(battle, result, viewer)
+	scene.setup(battle, ctl, "attacker" if ctl["attacker"] == "human" else "defender")
 	scene.time_scale = battle_time_scale
 	await scene.play()
+	var result: Dictionary = scene.result
 	scene.queue_free()
 	modal_count -= 1
-	_play_map_music()
+	if gs != null:
+		_play_map_music()
+	return result
+
+
+## The map terrain where a battle is fought, which the battlefield is painted with
+## ("" lets the battlefield choose).
+func _battle_ground(battle: Dictionary) -> String:
+	if gs == null or not battle.has("target_pos"):
+		return ""
+	var p: Vector2i = battle["target_pos"]
+	return gs.terrain_at(p) if gs.in_bounds(p) else ""
+
+
+## Full-screen animated replay of a fought battle, seen from `viewer`'s side ("" for
+## the current player's): the battlefield for a played battle, the summary scene for a
+## quick one.
+func _present_battle(battle: Dictionary, result: Dictionary, viewer := "") -> void:
+	if not result.has("events"):
+		return
+	if viewer == "":
+		viewer = "attacker" if int(battle["attacker"]["player"]) == gs.current_index() else "defender"
+		if AIPlayer.is_ai(gs, int(battle["attacker"]["player"])):
+			viewer = "defender"   # a person watches the computer's attack from their own side
+	modal_count += 1
+	if result.get("tactical", false):
+		var replay := TacticalScene.new()
+		replay.ground = _battle_ground(battle)
+		overlay.add_child(replay)
+		replay.setup_replay(battle, result, viewer)
+		replay.time_scale = battle_time_scale
+		await replay.play()
+		replay.queue_free()
+	else:
+		var scene := BattleScene.new()
+		overlay.add_child(scene)
+		scene.setup(battle, result, viewer)
+		scene.time_scale = battle_time_scale
+		await scene.play()
+		scene.queue_free()
+	modal_count -= 1
+	if gs != null:
+		_play_map_music()
 
 
 ## "Attack or withdraw?" before a hero steps into a battle. Shows both armies and a
-## threat rating from a few simulated battles. Returns true to attack.
+## threat rating from a few simulated battles. Returns true to attack; _battle_choice
+## then says whether the player commands the battle ("play") or wants it quick.
 func _confirm_battle(h: Dictionary, battle: Dictionary) -> bool:
 	var fc := GameState.battle_forecast(battle)
 	var odds: float = fc["safe"]
@@ -825,9 +1250,10 @@ func _confirm_battle(h: Dictionary, battle: Dictionary) -> bool:
 	row.add_child(vs)
 	row.add_child(_army_column("Enemy", battle["defender"], false))
 	Audio.sfx("battle_horn")
-	var text := "[center][font_size=24]Threat: [b][color=%s]%s[/color][/b][/font_size]\n%s\n[color=#9a917f]The battle is fought out automatically. Withdraw to keep your movement.[/color][/center]" % [UIKit.hex_color(col), word, "  ".join(notes)]
-	var pick := await dialog(where + "?", text, ["Attack!", "Withdraw"], 760, false, 0, row)
-	return pick == 0
+	var text := "[center][font_size=24]Threat: [b][color=%s]%s[/color][/b][/font_size]\n%s\n[color=#9a917f]Attack to command the battle yourself, or let your officers fight a quick battle. Withdraw to keep your movement.[/color][/center]" % [UIKit.hex_color(col), word, "  ".join(notes)]
+	var pick := await dialog(where + "?", text, ["Attack!", "Quick battle", "Withdraw"], 760, false, 0, row)
+	_battle_choice = ["play", "quick", ""][pick]
+	return pick <= 1
 
 
 func _army_column(title: String, side: Dictionary, exact: bool) -> Control:
@@ -846,7 +1272,7 @@ func _army_column(title: String, side: Dictionary, exact: bool) -> Control:
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	if side["hero"] != null:
-		grid.add_child(UIKit.portrait_card(Art.hero(side["hero"]["class_id"]), "L%d" % int(side["hero"]["level"]), String(side["hero"]["name"]), Vector2(74, 92), true))
+		grid.add_child(UIKit.portrait_card(Art.hero_of(side["hero"]), "L%d" % int(side["hero"]["level"]), String(side["hero"]["name"]), Vector2(74, 92), true))
 	for st in side["stacks"]:
 		var u := GameData.unit(st["unit"])
 		var n: String = str(st["count"]) if exact else UIKit.size_word(int(st["count"]))
@@ -862,7 +1288,12 @@ func show_events(events: Array) -> void:
 		match e["type"]:
 			"message":
 				Audio.message_cue(String(e["title"]))
-				await dialog(e["title"], e["text"], ["Continue"])
+				if e.get("story", false):
+					await CampaignUI.show_news(self, e)
+				else:
+					if e.has("artifact") or e.has("powers"):
+						Audio.sfx("pickup" if e.has("artifact") else "shrine")
+					await dialog(e["title"], e["text"], ["Continue"], 560, false, 0, _message_art(e))
 			"battle_report":
 				await _battle_report(e)
 			"level_up":
@@ -873,6 +1304,21 @@ func show_events(events: Array) -> void:
 				await _game_over(e["winner"])
 				return
 		refresh_hud()
+
+
+## The picture row for a message about a relic or newly learned powers (else null).
+func _message_art(e: Dictionary) -> Control:
+	var row := UIKit.hbox(8)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	if e.has("artifact") and GameData.artifacts.has(e["artifact"]):
+		row.add_child(UIKit.relic_tile(e["artifact"], 84))
+	for id in e.get("powers", []):
+		if GameData.powers.has(id):
+			row.add_child(UIKit.power_tile(id, 56))
+	if row.get_child_count() == 0:
+		row.free()
+		return null
+	return row
 
 
 func _battle_report(e: Dictionary) -> void:
@@ -915,7 +1361,7 @@ func _report_side(b: Dictionary, r: Dictionary, won: bool) -> Control:
 	row.add_theme_constant_override("v_separation", 6)
 	if b["hero"] != null:
 		var hv := UIKit.vbox(2)
-		var hc := UIKit.portrait_card(Art.hero(b["hero"]["class_id"]), "L%d" % b["hero"]["level"], b["hero"]["name"], Vector2(76, 95), true)
+		var hc := UIKit.portrait_card(Art.hero_of(b["hero"]), "L%d" % b["hero"]["level"], b["hero"]["name"], Vector2(76, 95), true)
 		if not r["hero_alive"]:
 			hc.modulate = Color(0.55, 0.4, 0.4)
 		hv.add_child(hc)
@@ -952,7 +1398,7 @@ func _resolve_level_ups(h: Dictionary) -> void:
 	while h["alive"] and h["pending_levels"] > 0 and not h["offer"].is_empty():
 		var options: Array = []
 		var extra := UIKit.hbox(14)
-		extra.add_child(UIKit.portrait_card(Art.hero(h["class_id"]), "L%d" % h["level"], h["name"], Vector2(132, 165), true))
+		extra.add_child(UIKit.portrait_card(Art.hero_of(h), "L%d" % h["level"], h["name"], Vector2(132, 165), true))
 		var cards := UIKit.vbox(8)
 		cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		extra.add_child(cards)
@@ -967,14 +1413,10 @@ func _resolve_level_ups(h: Dictionary) -> void:
 			var tt := HeroStats.title(trial)
 			if not tt.is_empty() and tt["id"] != HeroStats.title(h).get("id", ""):
 				text += "\n[color=#8fc26a]Earns the title %s: %s.[/color]" % [tt["name"], tt["bonus"]]
-			var card := PanelContainer.new()
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = Color(0.07, 0.06, 0.05, 0.9)
-			sb.border_color = UIKit.PANEL_EDGE
-			sb.set_border_width_all(1)
-			sb.set_corner_radius_all(4)
-			sb.set_content_margin_all(8)
-			card.add_theme_stylebox_override("panel", sb)
+			var disc := Powers.discipline(h)
+			if not disc.is_empty() and disc["skill"] == sid:
+				text += "\n[color=#8fc26a]Opens level %d powers of %s and holds %d %s (now %d).[/color]" % [next_rank, disc["name"], Powers.max_points(trial), disc["points"], Powers.max_points(h)]
+			var card := UIKit.card([12, 9, 12, 10])
 			card.add_child(UIKit.rich(text))
 			cards.add_child(card)
 		Audio.sting("level_up")
@@ -989,10 +1431,13 @@ func _resolve_level_ups(h: Dictionary) -> void:
 
 
 func _game_over(winner: int) -> void:
+	if Campaign.active(gs):
+		await CampaignUI.chapter_over(self, winner)  # leaves this game; may start the next chapter
+		return
 	var p := gs.player(winner)
 	Audio.stop_music()
 	Audio.sting("victory")
-	await dialog("Victory", "[center][font_size=28]%s[/font_size]\nleading the %s, has conquered the %s.\n\nDay %d.[/center]" % [p["name"], GameData.factions[p["faction"]]["name"], gs.data["map_name"], gs.data["day"]], ["Main menu"], 600, true)
+	await dialog("Defeat" if AIPlayer.is_ai(gs, winner) else "Victory", "[center][font_size=28]%s[/font_size]\nleading the %s, has conquered %s.\n\nDay %d.[/center]" % [p["name"], GameData.factions[p["faction"]]["name"], gs.data["map_name"], gs.data["day"]], ["Main menu"], 600, true)
 	gs = null
 	show_setup()
 
@@ -1013,9 +1458,12 @@ func _open_town(id: int) -> void:
 	var town = gs.town_by_id(id)
 	if town == null or town["owner"] != gs.current_index():
 		return
+	_stop_aiming()
 	var center := _modal_layer(Color(0, 0, 0, 0.6), Art.tex("screens", "faction_" + String(town["faction"])))
 	town_window = TownWindow.new()
 	center.add_child(town_window)
+	town_window.ask = func(title: String, text: String, options: Array, extra: Control) -> int:
+		return await dialog(title, text, options, 640, false, 0, extra)
 	town_window.setup(gs, town)
 	modal_count += 1
 	town_window.changed.connect(refresh_hud)
@@ -1035,6 +1483,42 @@ func _close_town() -> void:
 			map_view.reach = gs.reachable(h)
 		refresh_hud()
 		_resolve_pending_level_ups()
+
+
+# --- Hero screen -------------------------------------------------------------
+
+func _open_hero(id: int) -> void:
+	if busy or modal_count > 0 or gs == null or hero_window != null:
+		return
+	var h = gs.hero_by_id(id)
+	if h == null or not h["alive"] or h["owner"] != gs.current_index():
+		return
+	_stop_aiming()
+	Audio.sfx("ui_open")
+	var center := _modal_layer(Color(0, 0, 0, 0.6), Art.tex("screens", "faction_" + String(gs.current_player()["faction"])))
+	hero_window = HeroWindow.new()
+	center.add_child(hero_window)
+	hero_window.setup(gs, h)
+	modal_count += 1
+	hero_window.changed.connect(refresh_hud)
+	hero_window.closed.connect(_close_hero)
+	hero_window.cast_requested.connect(func(power_id: String):
+		_close_hero()
+		_cast_map_power(id, power_id))
+
+
+func _close_hero() -> void:
+	if hero_window == null or not is_instance_valid(hero_window):
+		hero_window = null
+		return
+	hero_window.get_parent().get_parent().queue_free()
+	hero_window = null
+	modal_count = maxi(0, modal_count - 1)
+	if gs != null and map_view != null:
+		var h = gs.hero_by_id(map_view.selected_hero_id)
+		if h != null and h["alive"]:
+			map_view.reach = gs.reachable(h)
+		refresh_hud()
 
 
 # --- Save / load / menu ------------------------------------------------------
@@ -1067,7 +1551,10 @@ func _on_load() -> void:
 func _on_main_menu() -> void:
 	if busy or modal_count > 0:
 		return
-	var pick := await dialog("Main menu", "Leave this game? Unsaved progress is lost.", ["Stay", "Leave"])
+	var warning := "Leave this game? Unsaved progress is lost."
+	if Campaign.active(gs):
+		warning = "Leave the campaign? It was saved when this turn began; what has been done since is lost."
+	var pick := await dialog("Main menu", warning, ["Stay", "Leave"])
 	if pick == 1:
 		gs = null
 		show_setup()
@@ -1110,13 +1597,11 @@ func _modal_layer(dim_color: Color, bg: Texture2D) -> CenterContainer:
 func dialog(title: String, bbcode: String, options: Array, width := 560, opaque := false, scroll_height := 0, extra: Control = null, bg: Texture2D = null) -> int:
 	modal_count += 1
 	var center := _modal_layer(Color(0.03, 0.03, 0.035, 1.0) if opaque else Color(0, 0, 0, 0.5), bg)
-	var panel := UIKit.panel()
+	var panel := UIKit.window(title)
 	center.add_child(panel)
 	var v := UIKit.vbox(10)
 	v.custom_minimum_size = Vector2(width, 0)
 	panel.add_child(v)
-	if title != "":
-		v.add_child(UIKit.title(title, 24))
 	if extra != null:
 		v.add_child(extra)
 	v.add_child(UIKit.rich(bbcode, scroll_height))

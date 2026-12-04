@@ -2,11 +2,17 @@ class_name Art
 ## Looks up images by kind and id. Hand-made or AI-painted art in
 ## res://assets/art/<kind>/<id>.png wins; otherwise the procedural art made by
 ## tools/art/make_art.py in res://assets/gen/<kind>/<id>.png is used. Returns null
-## when neither exists, so callers can fall back to drawing in code.
+## when neither exists, so callers can fall back to drawing in code. Interface icons
+## and faction emblems come first from the UI forge (res://assets/ui/<kind>/<id>.png,
+## tools/ui/make_ui.py), so they match the frames around them (decision 0017).
 ##
 ## Kinds and ids follow /mnt/project-files/design/art-audio/art-audio-direction.md §5:
 ## terrain/<terrain name>, units/<unit id>, heroes/<class id>, objects/<object id>,
 ## strongholds/<faction>_token, emblems/<faction>, screens/<name>, ui/<name>.
+
+const _FIRES := preload("res://scripts/ui/art_anchors.gd")
+## Kinds the UI forge makes (assets/ui/<kind>/).
+const _FORGED := ["icons", "emblems"]
 
 static var _cache := {}
 
@@ -16,7 +22,10 @@ static func tex(kind: String, id: String) -> Texture2D:
 	if _cache.has(key):
 		return _cache[key]
 	var t: Texture2D = null
-	for root in ["res://assets/art/", "res://assets/gen/"]:
+	var roots := ["res://assets/art/", "res://assets/gen/"]
+	if kind in _FORGED:
+		roots.push_front("res://assets/ui/")
+	for root: String in roots:
 		for ext in [".png", ".webp", ".jpg", ".jpeg"]:
 			var p: String = root + key + ext
 			if ResourceLoader.exists(p):
@@ -44,6 +53,29 @@ static func medallion(class_id: String) -> Texture2D:
 	return tex("heroes", class_id + "_medallion")
 
 
+## One hero's portrait. A class with more than one painting (heroes/<class>_02, _03 ...)
+## gives each hero one of them for life, picked by the hero's name.
+static func hero_of(h: Dictionary) -> Texture2D:
+	return tex("heroes", _hero_key(h))
+
+
+## One hero's round medallion for the map, matching hero_of().
+static func medallion_of(h: Dictionary) -> Texture2D:
+	var t := tex("heroes", _hero_key(h) + "_medallion")
+	return t if t != null else medallion(String(h["class_id"]))
+
+
+static func _hero_key(h: Dictionary) -> String:
+	var cid := String(h["class_id"])
+	var n := 1
+	while tex("heroes", "%s_%02d" % [cid, n + 1]) != null:
+		n += 1
+	if n == 1:
+		return cid
+	var pick := absi(hash(String(h.get("name", "")))) % n
+	return cid if pick == 0 else "%s_%02d" % [cid, pick + 1]
+
+
 static func icon(id: String) -> Texture2D:
 	return tex("icons", id)
 
@@ -55,6 +87,14 @@ static func terrain(code: String, variant: int) -> Texture2D:
 	if t == null:
 		t = tex("terrain", "%s_01" % names.get(code, "ash_plains"))
 	return t
+
+
+## Where fires burn on a painted cut-out ("objects/<id>", "strongholds/<faction>_token"):
+## [x, y, r] in 0..1 of the image (r as a share of its width), from
+## scripts/ui/art_anchors.gd (written by tools/art/import_painted.py); empty for other art.
+static func anchors(key: String) -> Array:
+	var out: Array = _FIRES.FIRES.get(key, [])
+	return out
 
 
 ## A TextureRect sized to `size`, keeping the aspect ratio and cropping to fill.

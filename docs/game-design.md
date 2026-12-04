@@ -17,7 +17,9 @@ Each faction has 1 stronghold type, 2 hero classes, and 4 unit tiers in the alph
 
 **Pick one of two dwellings** (as in Heroes 4): every tier has two units. The Muster Hall recruits both tier 1 units. For tiers 2 to 4 each stronghold has two dwellings, and building one rules out the other for good, so each player shapes their army (for example Space Marines choose Tactical Marines or Assault Intercessors, Terminators or Hellblasters, a Dreadnought or a Land Raider). Both choices of a tier are priced to be worth the same; they differ in style (shooting or melee, few and tough or many and cheap). The full lists are `units` and `alt_units` in `data/factions.json`.
 
-**Sub-factions:** at setup each player also picks a Sororitas Order, Space Marine Chapter, Ork clan or Chaos patron god, which gives all their heroes one small bonus (for example Space Wolves: heroes +3 attack, +10% health; Bad Moons: +400 Requisition per hero per day). The full list is in `data/subfactions.json`.
+Every building carries its faction's own name (the Space Marines raise a Company Barracks or an Assault Cloister, the Orks Da Mob Hut or a Burna Works), and the stronghold screen shows each tier's two dwellings side by side with their troops before the player chooses.
+
+**Sub-factions:** at setup each player also picks a Sororitas Order, Space Marine Chapter, Ork clan or Chaos patron god. Each is a package that shapes the whole side: bonuses for every hero, favoured troops that fight better, troops that muster faster, and for some a signature power (for example Blood Angels: army +1 attack, close-combat troops +2 more, and Librarians learn Unleash Rage; Deathskulls: 40% more spoils, better Killa Kans and Deff Dreads). The 20 packages are in `data/subfactions.json` (decision 0011).
 
 ## The map
 - Hex grid, one shared map, fog of war per player.
@@ -35,16 +37,18 @@ Each faction has 1 stronghold type, 2 hero classes, and 4 unit tiers in the alph
 3. Move heroes, capture sites, fight.
 4. End turn; screen hides the map and passes to the other player.
 
-## Battles (alpha: auto-resolve)
-When armies meet, the game simulates the fight in rounds from unit stats, the hero's own combat stats, hero skills and faction bonuses, then shows a short battle report (who died, experience gained). Battle resolution sits behind one clean interface so a separate tactical battle mode can replace it later without touching the map game.
+## Battles (played on a battlefield, quick battle as an option)
+When armies meet, the player chooses. **Attack!** opens a hex battlefield in the manner of Heroes 4: every stack and the hero act in speed order and move, charge, shoot, use the hero's power, wait or defend; the side can be handed to its officers with Automate at any time. **Quick battle** simulates the fight at once from the same numbers (unit stats, the hero's own combat stats, hero skills and faction bonuses). Either way a short battle report follows (who died, experience gained). Both ways sit behind one result contract (`docs/battle-interface.md`), so the map game does not care how a battle was fought. See decision 0012.
 
 ## Heroes (the heart of the game)
-Heroes are the most important piece on the board. They fight in battles themselves, as a unit with their own attack, defence and health, and they can die. A fallen hero can be revived for free in any of your strongholds (one hero per stronghold per day), as in Heroes 4.
+Heroes are the most important piece on the board. They fight in battles themselves, as a unit with their own attack, defence and health, and they can die. In a quick battle the troops screen their hero and a hero among its troops avoids blows that would be answered hard, so a beginner rarely falls in a fight its army wins (decision 0014). A fallen hero can be revived for free in any of your strongholds (one hero per stronghold per day), as in Heroes 4.
 - Experience comes from battles and some map sites. Levels need more experience each time but keep coming, so a veteran hero is a real threat.
 - Each level-up offers a choice of 2 skills. Skills have ranks (Basic, Advanced, Expert, Master), so a hero can specialise deeply.
 - Skill families: Combat (the hero's own fighting power), Command (boosts the army), Faith or Psyker or Waaagh! or Dark Gods (faction powers), Logistics (map movement), Scouting.
 - A fully grown hero with a matching army should be able to beat a much bigger army led by a weak hero, and a master combat hero can win fights almost alone.
 - **Advanced titles** (as in Heroes 4's advanced classes): when two of a hero's skills reach Advanced, the hero earns a canon title with one bonus, for example Chapter Champion (Close Combat + Fortitude: hero +5 attack), Missionary (Acts of Faith + Logistics: +4 movement), Speedboss, Warphead, Exalted Champion or Dark Apostle. The top titles, Chapter Master and Ork Warlord, need both skills at Expert. A hero holds one title at a time: the pair with the highest ranks. The level-up screen says when a choice earns one. The full list is in `data/titles.json`.
+- **Powers** (the game's spells, decision 0008): every hero class has one discipline of powers, driven by one of its skills: Acts of Faith, Librarius, Rites of Battle, Power of the Waaagh!, Da Boss's Orders, Dark Hereticus or Dark Pacts. The skill's rank opens stronger powers and a bigger pool of points (Faith, Warp Charge, Command, Waaagh! Energy, Favour). A hero starts with one power and studies the rest in its stronghold's shrines. Most powers are cast in battle, in place of the hero's own blow; a few move the hero on the map. A master caster turns a battle a beginner would lose.
+- **Relics** (decision 0009): a hero wears a weapon, an armour, a standard and two pieces of wargear, and carries spares in a pack. Relics lie on old battlefields and in lairs, are taken from beaten heroes and are sold at a Relic Vault.
 - An army has 7 slots: the hero plus up to 6 unit stacks. (Heroes 4 also let several heroes share one army; that comes after the alpha.)
 - **Chaos heroes** (Chaos Lord, Sorcerer) receive a random Gift of the Dark Gods on every level-up (+attack, +defence, +health, +damage, +movement or +army attack). Each level-up also carries a 3% chance that the gifts overwhelm them and they become a **Chaos Spawn**: much tougher in a fight and still growing, but they lose their skills and never learn another.
 
@@ -58,7 +62,7 @@ Capture the enemy's last stronghold. (Alpha: each side has one stronghold, so ta
 - Windows .exe built automatically.
 
 ## Not in the alpha
-Tactical battles, AI opponent, campaigns, real art, sound, online play.
+AI opponent, campaigns, real art, sound, online play.
 
 ## Decided for after the alpha (Saša, 30 Oct 2026)
 - Keep 4 skill ranks (Basic to Master) for the alpha; add more ranks after it.
@@ -66,3 +70,6 @@ Tactical battles, AI opponent, campaigns, real art, sound, online play.
 - Heroes 4 style "pick one of two" dwellings for tiers 2 to 4 in strongholds. (Built early, 31 Oct 2026, in its own pull request; see above.)
 - Several heroes travelling in one army (7 slots including heroes).
 - A balancing pass using the Heroes 4 research in `/mnt/project-files/research/`, after the first play-test.
+
+## The campaign (begun 3 Dec 2026)
+"Crusade of Embers": seven linked chapters for two players on the shrine world Cindrael. Each player leads one hero through all of them; the hero keeps level, skills and the Legends won, while armies and resources start afresh in every chapter. Each side reads the story in its own faction's voice. The outline and Saša's choices are in `/mnt/project-files/design/campaign-outline.md`, the script and map briefs in `docs/campaign/`, and how it is built in `docs/decisions/0013-campaign.md`.

@@ -1,0 +1,621 @@
+{
+ "id": "cindrael_2_ash_choirs",
+ "name": "The Ash Choirs",
+ "description": "The ridge country north of the ash plain. The Ash Choir holds every pass, and the two halves of the land meet only in the Singing Hollow.",
+ "width": 30,
+ "height": 20,
+ "rows": [
+  ".......r...r..rr##....r.r.....",
+  "......r....hh.r.##.....r.....r",
+  "....~~...........#............",
+  ".....~.h.....h...#..r........h",
+  ".r..........h====.======....r.",
+  ".....h..=====....#...rhr=...hh",
+  "r.....===...==.h##r..rh..=...h",
+  "....r=...hr..=..##..r...=....h",
+  "rh.hh=.....~h.=..###...hr=....",
+  "##..=r..####.#.##########.####",
+  "####.##########.#.####..r=..##",
+  "....=rh...###..=.h~.....=hh.hr",
+  "h....=...r..##..=..rh...=r....",
+  "h...=..hr..r##h.==...===.....r",
+  "hh...=rhr...#....=====..h.....",
+  ".r....======.====h..........r.",
+  "h........r..#...h.....h.~.....",
+  "............#...........~~....",
+  "r.....r.....##.r.hh....r......",
+  ".....r.r....##rr..r...r......."
+ ],
+ "objects": [
+  {
+   "type": "town",
+   "pos": [
+    5,
+    15
+   ],
+   "player": 0
+  },
+  {
+   "type": "town",
+   "pos": [
+    24,
+    4
+   ],
+   "player": 1
+  },
+  {
+   "type": "choir_watch",
+   "pos": [
+    4,
+    10
+   ],
+   "guards": [
+    [
+     "choir_pilgrims",
+     40
+    ],
+    [
+     "choir_wardens",
+     30
+    ],
+    [
+     "choir_cantors",
+     6
+    ]
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "choir_watch",
+   "pos": [
+    25,
+    9
+   ],
+   "guards": [
+    [
+     "choir_pilgrims",
+     40
+    ],
+    [
+     "choir_wardens",
+     30
+    ],
+    [
+     "choir_cantors",
+     6
+    ]
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "choir_watch",
+   "pos": [
+    12,
+    15
+   ],
+   "guards": [
+    [
+     "choir_pilgrims",
+     70
+    ],
+    [
+     "choir_wardens",
+     50
+    ],
+    [
+     "choir_cantors",
+     16
+    ]
+   ],
+   "loot": {
+    "req": 3000,
+    "relics": 1
+   }
+  },
+  {
+   "type": "choir_watch",
+   "pos": [
+    17,
+    4
+   ],
+   "guards": [
+    [
+     "choir_pilgrims",
+     70
+    ],
+    [
+     "choir_wardens",
+     50
+    ],
+    [
+     "choir_cantors",
+     16
+    ]
+   ],
+   "loot": {
+    "req": 3000,
+    "relics": 1
+   }
+  },
+  {
+   "type": "great_congregation",
+   "pos": [
+    15,
+    10
+   ],
+   "guards": [
+    [
+     "choir_pilgrims",
+     100
+    ],
+    [
+     "choir_wardens",
+     60
+    ],
+    [
+     "choir_cantors",
+     22
+    ]
+   ],
+   "loot": {
+    "req": 5000,
+    "prom": 4,
+    "relics": 2
+   }
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    9,
+    18
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    20,
+    1
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    1,
+    12
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    28,
+    7
+   ]
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    9,
+    13
+   ],
+   "guards": [
+    [
+     "gretchin",
+     30
+    ],
+    [
+     "boyz",
+     10
+    ]
+   ],
+   "loot": {
+    "req": 1200
+   }
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    20,
+    6
+   ],
+   "guards": [
+    [
+     "gretchin",
+     30
+    ],
+    [
+     "boyz",
+     10
+    ]
+   ],
+   "loot": {
+    "req": 1200
+   }
+  },
+  {
+   "type": "turned_den",
+   "pos": [
+    1,
+    18
+   ],
+   "guards": [
+    [
+     "cultists",
+     36
+    ],
+    [
+     "chaos_marines",
+     5
+    ]
+   ],
+   "loot": {
+    "req": 1500,
+    "prom": 2
+   }
+  },
+  {
+   "type": "turned_den",
+   "pos": [
+    28,
+    1
+   ],
+   "guards": [
+    [
+     "cultists",
+     36
+    ],
+    [
+     "chaos_marines",
+     5
+    ]
+   ],
+   "loot": {
+    "req": 1500,
+    "prom": 2
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    11,
+    19
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    18,
+    0
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    0,
+    15
+   ],
+   "loot": {
+    "prom": 3
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    29,
+    4
+   ],
+   "loot": {
+    "prom": 3
+   }
+  },
+  {
+   "type": "hymnal_wall",
+   "pos": [
+    8,
+    3
+   ]
+  },
+  {
+   "type": "lantern_stair",
+   "pos": [
+    21,
+    16
+   ]
+  },
+  {
+   "type": "choir_band",
+   "pos": [
+    9,
+    6
+   ],
+   "guards": [
+    [
+     "choir_pilgrims",
+     50
+    ],
+    [
+     "choir_wardens",
+     30
+    ],
+    [
+     "choir_cantors",
+     8
+    ]
+   ],
+   "loot": {
+    "req": 2000,
+    "relics": 1
+   }
+  },
+  {
+   "type": "choir_band",
+   "pos": [
+    20,
+    13
+   ],
+   "guards": [
+    [
+     "choir_pilgrims",
+     50
+    ],
+    [
+     "choir_wardens",
+     30
+    ],
+    [
+     "choir_cantors",
+     8
+    ]
+   ],
+   "loot": {
+    "req": 2000,
+    "relics": 1
+   }
+  },
+  {
+   "type": "reliquary",
+   "pos": [
+    2,
+    2
+   ]
+  },
+  {
+   "type": "reliquary",
+   "pos": [
+    27,
+    17
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    14,
+    2
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    15,
+    17
+   ]
+  },
+  {
+   "type": "memorial",
+   "pos": [
+    9,
+    8
+   ]
+  },
+  {
+   "type": "memorial",
+   "pos": [
+    20,
+    11
+   ]
+  },
+  {
+   "type": "waystone",
+   "pos": [
+    0,
+    6
+   ]
+  },
+  {
+   "type": "waystone",
+   "pos": [
+    29,
+    13
+   ]
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    12,
+    1
+   ],
+   "guards": [
+    [
+     "gretchin",
+     50
+    ],
+    [
+     "boyz",
+     20
+    ],
+    [
+     "nobz",
+     4
+    ]
+   ],
+   "loot": {
+    "prom": 4,
+    "relics": 1
+   }
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    17,
+    18
+   ],
+   "guards": [
+    [
+     "gretchin",
+     50
+    ],
+    [
+     "boyz",
+     20
+    ],
+    [
+     "nobz",
+     4
+    ]
+   ],
+   "loot": {
+    "prom": 4,
+    "relics": 1
+   }
+  },
+  {
+   "type": "turned_den",
+   "pos": [
+    2,
+    6
+   ],
+   "guards": [
+    [
+     "cultists",
+     50
+    ],
+    [
+     "chaos_marines",
+     10
+    ],
+    [
+     "havocs",
+     3
+    ]
+   ],
+   "loot": {
+    "req": 2500,
+    "prom": 2
+   }
+  },
+  {
+   "type": "turned_den",
+   "pos": [
+    27,
+    13
+   ],
+   "guards": [
+    [
+     "cultists",
+     50
+    ],
+    [
+     "chaos_marines",
+     10
+    ],
+    [
+     "havocs",
+     3
+    ]
+   ],
+   "loot": {
+    "req": 2500,
+    "prom": 2
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    0,
+    0
+   ],
+   "loot": {
+    "relics": 1
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    29,
+    19
+   ],
+   "loot": {
+    "relics": 1
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    6,
+    0
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    23,
+    19
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    15,
+    7
+   ],
+   "loot": {
+    "prom": 4
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    14,
+    12
+   ],
+   "loot": {
+    "prom": 4
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    5,
+    4
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    24,
+    15
+   ],
+   "loot": {
+    "req": 1500
+   }
+  }
+ ]
+}

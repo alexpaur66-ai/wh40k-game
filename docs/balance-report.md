@@ -104,34 +104,34 @@ Largest army of Genestealers (in Requisition value) a typical hero beats alone i
 
 | Class | Level 1 | Level 5 | Level 10 | Level 15 | Level 20 |
 |---|---|---|---|---|---|
-| Canoness | 830 | 7067 | 18835 | 30358 | 37316 |
-| Hospitaller | 598 | 2758 | 9948 | 18359 | 22912 |
-| Captain | 830 | 7067 | 19311 | 26757 | 33959 |
-| Librarian | 830 | 6359 | 16674 | 24108 | 29638 |
-| Warboss | 598 | 4199 | 10668 | 21472 | 29150 |
-| Weirdboy | 598 | 4431 | 10437 | 20031 | 26037 |
-| Chaos Lord | 830 | 5871 | 17150 | 32275 | 41149 |
-| Sorcerer | 830 | 5871 | 13549 | 26037 | 32995 |
+| Canoness | 1074 | 8032 | 21228 | 32519 | 40429 |
+| Hospitaller | 598 | 3234 | 8752 | 17395 | 22912 |
+| Captain | 830 | 7788 | 20996 | 28674 | 36352 |
+| Librarian | 830 | 6115 | 19555 | 30834 | 37792 |
+| Warboss | 598 | 4675 | 11877 | 23632 | 31799 |
+| Weirdboy | 598 | 3710 | 10913 | 22192 | 29394 |
+| Chaos Lord | 830 | 5871 | 20751 | 33239 | 42358 |
+| Sorcerer | 830 | 5151 | 15478 | 31311 | 39709 |
 
 ## 4. Lairs
 
-Win rate of a faction's starting hero and army, then the same with a week-2 army (starting army plus tiers 1-2 worth 6,000), attacking each lair on The Ember Reach.
+Win rate of a faction's starting hero and army, then the same with a week-2 army (starting army plus tiers 1-2 worth 6,000), attacking each lair on The Ember Reach. The last column is the share of the week-2 victories in which the level 1 hero falls (a dash where there are too few victories to say); it should stay low (decision 0014).
 
-| Faction | Lair | Day 1 army | Week 2 army |
-|---|---|---|---|
-| Adepta Sororitas | Infested Hab-Block | 100% | 100% |
-| Adepta Sororitas | Plague Pit | 100% | 100% |
-| Adepta Sororitas | Genestealer Lair | 0% | 100% |
-| Adepta Sororitas | Necron Tomb | 0% | 0% |
-| Space Marines | Infested Hab-Block | 100% | 100% |
-| Space Marines | Plague Pit | 100% | 100% |
-| Space Marines | Genestealer Lair | 0% | 100% |
-| Space Marines | Necron Tomb | 0% | 0% |
-| Orks | Infested Hab-Block | 100% | 100% |
-| Orks | Plague Pit | 100% | 100% |
-| Orks | Genestealer Lair | 0% | 100% |
-| Orks | Necron Tomb | 0% | 2% |
-| Chaos Space Marines | Infested Hab-Block | 100% | 100% |
-| Chaos Space Marines | Plague Pit | 100% | 100% |
-| Chaos Space Marines | Genestealer Lair | 0% | 100% |
-| Chaos Space Marines | Necron Tomb | 0% | 0% |
+| Faction | Lair | Day 1 army | Week 2 army | Hero falls in a week 2 win |
+|---|---|---|---|---|
+| Adepta Sororitas | Infested Hab-Block | 100% | 100% | 0% |
+| Adepta Sororitas | Plague Pit | 100% | 100% | 0% |
+| Adepta Sororitas | Genestealer Lair | 10% | 100% | 6% |
+| Adepta Sororitas | Necron Tomb | 0% | 0% | – |
+| Space Marines | Infested Hab-Block | 100% | 100% | 0% |
+| Space Marines | Plague Pit | 100% | 100% | 0% |
+| Space Marines | Genestealer Lair | 4% | 100% | 6% |
+| Space Marines | Necron Tomb | 0% | 0% | – |
+| Orks | Infested Hab-Block | 100% | 100% | 0% |
+| Orks | Plague Pit | 100% | 100% | 0% |
+| Orks | Genestealer Lair | 0% | 100% | 4% |
+| Orks | Necron Tomb | 0% | 2% | – |
+| Chaos Space Marines | Infested Hab-Block | 100% | 100% | 0% |
+| Chaos Space Marines | Plague Pit | 100% | 100% | 0% |
+| Chaos Space Marines | Genestealer Lair | 0% | 100% | 4% |
+| Chaos Space Marines | Necron Tomb | 0% | 0% | – |

@@ -1,0 +1,2308 @@
+class_name TacticalScene
+extends Control
+## A battle played by hand on the hex battlefield, in the manner of Heroes 4
+## (docs/decisions/0012). The rules live in TacticalBattle; this screen shows them and
+## takes the orders.
+##
+##   var scene := TacticalScene.new()
+##   overlay.add_child(scene)
+##   scene.setup(battle, {"attacker": "human", "defender": "ai"}, "attacker")
+##   await scene.play()          # returns once the player has pressed Continue
+##   scene.result                # the docs/battle-interface.md result
+##
+## control[side] is "human" (orders come from the mouse and keys) or "ai" (BattleAI
+## commands). With two humans the players take the mouse in turn, as in hotseat Heroes.
+## Automate hands the side whose turn it is to the battle AI and can be taken back.
+## viewer is "attacker", "defender" or "neutral" and only words the end banner.
+##
+## setup_replay(battle, result, viewer) plays a finished battle back from its events
+## instead (the defender's "Watch the battle").
+##
+## Orders: click a lit hex to move, an enemy to shoot or charge (the hex you charge from
+## follows the mouse), W to wait, D to defend, C for the hero's power, A to automate.
+
+signal done
+signal _picked(action: Dictionary)
+
+# --- Pacing (seconds at 1x) ------------------------------------------------------
+const FACE_OFF := 1.2
+const STEP := 0.085              # one hex of walking
+const WIND_UP := 0.10
+const DELIVERY_MELEE := 0.18
+const DELIVERY_RANGED := 0.16
+const DELIVERY_PSY := 0.26
+const RESULT := 0.30
+const HITSTOP := 0.05
+const BIG_HIT := 0.3
+const SHAKE_MAX := 8.0
+const BACK_SCALE := 0.7
+const LAST_BLOW_SCALE := 1.8
+const HERO_FALL_PAUSE := 0.7
+const HEAL_TIME := 0.5
+const AI_PAUSE := 0.28           # a beat before the computer acts, so the eye can follow
+const NOTE_TIME := 0.22          # "Waits", "Holds"
+const END_HOLD := 1.2
+
+const HEADER_H := 58.0
+const BOTTOM_H := 118.0
+const SIDE_W := 196.0
+## The forged icon on each order button.
+const ORDER_ICONS := {"wait": "wait", "defend": "defend", "cast": "power", "auto": "automate", "finish": "end_turn", "skip": "next_hero", "speed": "speed"}
+
+const HIT_COLOR := Color(1.0, 0.42, 0.32)
+const BACK_COLOR := Color(0.55, 0.8, 1.0)
+const PSY_COLOR := Color(0.62, 0.55, 1.0)
+const HEAL_COLOR := Color(0.75, 0.95, 0.45)
+const REACH_COLOR := Color(0.83, 0.65, 0.29)
+const WALKERS := ["dreadnought", "deff_dread", "helbrute", "paragon_warsuits", "defiler", "killa_kans"]
+## Steel, not flesh: hits on these throw sparks instead of blood.
+const MACHINES := ["dreadnought", "deff_dread", "helbrute", "paragon_warsuits", "defiler", "killa_kans", "exorcist", "necron_warriors"]
+## How each terrain's painting is darkened to sit under the figures.
+const GROUND_TINT := {
+	".": Color(0.76, 0.72, 0.66), "=": Color(0.68, 0.64, 0.6), "r": Color(0.84, 0.8, 0.76),
+	"h": Color(0.68, 0.62, 0.56), "#": Color(0.94, 0.9, 0.86), "~": Color(0.62, 0.64, 0.54),
+}
+
+## Speed the player picked last, kept between battles.
+static var remembered_speed := 1.0
+static var _vignette: GradientTexture2D
+
+var battle: Dictionary
+var result: Dictionary = {}
+var tb: TacticalBattle
+## The map terrain the battle is fought on ("." ash plains, "=" road, "r" ruins, "h" hills,
+## "#" crags, "~" sludge); "" lets the seed pick. A siege fights on the road before the
+## walls and a lair in the ruins, whatever this says.
+var ground := ""
+var control := {"attacker": "human", "defender": "ai"}
+var viewer_side := "attacker"
+var time_scale := 1.0
+
+var _replay := false
+var _auto := {"attacker": false, "defender": false}
+var _toks := {}                  # "side:slot" -> Tok
+var _obstacles := {}             # Vector2i -> kind
+var _stains: Array = []          # where stacks fell
+var _cols := 13
+var _rows := 9
+var _hex := 50.0                 # hex size (centre to corner)
+var _origin := Vector2.ZERO      # stage position of hex (0, 0)'s centre
+var _view := Vector2(1600, 900)
+var _speed := 1.0
+var _fast := false               # skip animation (Finish now, Skip, abort)
+var _finish_now := false
+var _aborted := false
+var _closed := false
+var _ended := false
+var _awaiting := false
+var _casting := ""               # power id while the player picks its target
+var _hover := Vector2i(-1, -1)
+var _mouse := Vector2.ZERO
+var _reach := {}
+var _plan := {}                  # what a click on the hovered hex would do
+var _active_key := ""
+var _t := 0.0
+var _tweens: Array = []
+var _round_n := 0
+
+var _stage: Control
+var _backdrop: Control
+var _grid: Layer
+var _unit_layer: Layer
+var _tint: ColorRect
+var _fx: BattleScene.BattleFx
+var _vfx: FxLayer                # dust, flashes, smoke and fire over the tokens
+var _intro: SplitArt             # the two armies' paintings before battle is joined
+var _outro: TextureRect          # the winner's painting behind the banner
+var _ember_t := 0.0
+var _title_label: Label
+var _round_label: Label
+var _big_title: Label
+var _banner: Label
+var _order_box: VBoxContainer
+var _active_card: HBoxContainer
+var _hover_card: HBoxContainer
+var _message: RichTextLabel
+var _buttons := {}
+var _orders_box: VBoxContainer
+var _continue_row: HBoxContainer
+var _log_box: RichTextLabel
+var _log_shown := 0
+
+
+## One stack or hero on the field. Plain data; the unit layer draws it.
+class Tok:
+	extends RefCounted
+	var key := ""
+	var side := ""
+	var slot := 0
+	var name := ""
+	var unit_id := ""
+	var is_hero := false
+	var tex: Texture2D
+	var cell := Vector2i.ZERO
+	var pos := Vector2.ZERO       # the hex centre it stands on, in stage pixels
+	var offset := Vector2.ZERO    # lunges and shakes
+	var lift := 0.0               # wind-up and jump height
+	var count := 0
+	var start := 1
+	var hp_frac := 1.0
+	var hp_now := 0
+	var alive := true
+	var alpha := 1.0
+	var tilt := 0.0
+	var flash := 0.0
+	var flash_col := Color.WHITE
+	var defending := false
+	var big := false
+	var sfx := "blade"
+	var phase := 0.0              # where in its idle breathing this token is
+	var burn := 0.0               # 0..1: how far a fallen stack has charred to black
+	var lean := 0.0               # forward lean while striking, in radians
+
+
+## A canvas that hands its drawing and input to the scene.
+class Layer:
+	extends Control
+	var painter: Callable
+	var on_input: Callable
+
+	func _draw() -> void:
+		if painter.is_valid():
+			painter.call(self)
+
+	func _gui_input(event: InputEvent) -> void:
+		if on_input.is_valid():
+			on_input.call(event)
+
+
+# --- Setting up ------------------------------------------------------------------
+
+## A battle to be played. ctl: {"attacker": "human" | "ai", "defender": ...}.
+func setup(b: Dictionary, ctl: Dictionary, viewer: String) -> void:
+	battle = b
+	control = {"attacker": String(ctl.get("attacker", "human")), "defender": String(ctl.get("defender", "ai"))}
+	viewer_side = viewer
+	tb = TacticalBattle.new(b)
+	_cols = tb.cols
+	_rows = tb.rows
+	_build()
+
+
+## A finished played battle to watch again, from its events.
+func setup_replay(b: Dictionary, r: Dictionary, viewer: String) -> void:
+	battle = b
+	result = r
+	viewer_side = viewer
+	control = {"attacker": "ai", "defender": "ai"}
+	_replay = true
+	for e in r.get("events", []):
+		if e["t"] == "deploy":
+			_cols = int(e["cols"])
+			_rows = int(e["rows"])
+			break
+	_build()
+
+
+func _build() -> void:
+	GameData.ensure_loaded()
+	_speed = remembered_speed
+	theme = UIKit.theme()
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	if is_inside_tree():
+		_view = get_viewport_rect().size
+	_layout()
+
+	var bg := ColorRect.new()
+	bg.color = Color(0.035, 0.028, 0.022)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+
+	_stage = Control.new()
+	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_stage)
+	_backdrop = _make_backdrop()
+	_stage.add_child(_backdrop)
+	_grid = Layer.new()
+	_grid.painter = _paint_grid
+	_grid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_grid.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED   # obstacles are filled with painted ground
+	_grid.modulate.a = 0.0
+	_stage.add_child(_grid)
+	_unit_layer = Layer.new()
+	_unit_layer.painter = _paint_units
+	_unit_layer.on_input = _on_field_input
+	_unit_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_unit_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	_unit_layer.mouse_exited.connect(func(): _set_hover(Vector2i(-1, -1)))
+	_stage.add_child(_unit_layer)
+	_vfx = FxLayer.new()
+	_stage.add_child(_vfx)
+	_tint = ColorRect.new()
+	_tint.color = Color(PSY_COLOR, 0.0)
+	_tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(_tint)
+	_fx = BattleScene.BattleFx.new()
+	_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(_fx)
+
+	_build_header()
+	_build_order_column()
+	_build_command_column()
+	_build_bottom()
+
+	_big_title = _outlined_label(String(battle.get("title", _default_title())), 54, UIKit.PARCHMENT)
+	_big_title.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_big_title.position = Vector2(-700, -50)
+	_big_title.size = Vector2(1400, 100)
+	_big_title.modulate.a = 0.0
+	add_child(_big_title)
+	_banner = _outlined_label("", 84, UIKit.GOLD)
+	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_banner.position = Vector2(-600, -70)
+	_banner.size = Vector2(1200, 140)
+	_banner.modulate.a = 0.0
+	add_child(_banner)
+
+
+## The largest hex size that fits the field between the header, the two side columns
+## and the bottom bar of the real window.
+func _layout() -> void:
+	var avail := Rect2(SIDE_W + 8.0, HEADER_H + 8.0, _view.x - 2.0 * SIDE_W - 16.0, _view.y - HEADER_H - BOTTOM_H - 16.0)
+	var by_w := avail.size.x / (Hex.SQRT3 * (_cols + 0.5))
+	var by_h := avail.size.y / (1.5 * (_rows - 1) + 2.0)
+	_hex = floorf(minf(by_w, by_h))
+	var field := Vector2(Hex.SQRT3 * _hex * (_cols + 0.5), _hex * (1.5 * (_rows - 1) + 2.0))
+	_origin = avail.position + (avail.size - field) / 2.0 + Vector2(Hex.SQRT3 * _hex / 2.0, _hex)
+	# Figures stand taller than their hex: leave the top row headroom under the header.
+	_origin.y += minf(_hex * 0.3, maxf(0.0, (avail.size.y - field.y) / 2.0 + _hex * 0.3))
+
+
+func _cell_pos(c: Vector2i) -> Vector2:
+	return _origin + Hex.to_pixel(c, _hex)
+
+
+func _cell_at(p: Vector2) -> Vector2i:
+	return Hex.from_pixel(p - _origin, _hex)
+
+
+func _in_field(c: Vector2i) -> bool:
+	return c.x >= 0 and c.y >= 0 and c.x < _cols and c.y < _rows
+
+
+func _default_title() -> String:
+	return {"lair": "Assault on the lair", "siege": "Siege of the stronghold"}.get(String(battle.get("context", "field")), "Battle in the field")
+
+
+func _outlined_label(text: String, size: int, col: Color) -> Label:
+	var l := UIKit.label(text, size, col)
+	l.add_theme_font_override("font", UIKit.display_font())
+	l.add_theme_constant_override("outline_size", maxi(6, size / 6))
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func _make_backdrop() -> Control:
+	var ctx := String(battle.get("context", "field"))
+	var art: Texture2D = null
+	if battle.has("lair_type"):
+		art = Art.tex("screens", "battle_lair_" + String(battle["lair_type"]))
+	if art == null:
+		art = Art.tex("screens", "battle_" + ctx)
+	if art == null:
+		art = Art.tex("screens", "battle_field")
+	var holder := Control.new()
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if art != null:
+		var tr := Art.rect(art, Vector2.ZERO)
+		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.modulate = Color(0.92, 0.88, 0.84)
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(tr)
+	else:
+		var glow := BattleScene.EmberGround.new()
+		glow.context = ctx
+		glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(glow)
+	if Art.terrain(_ground_code(), 1) != null:
+		var ground_layer := Layer.new()
+		ground_layer.painter = _paint_ground
+		ground_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ground_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(ground_layer)
+	holder.modulate.a = 0.0
+	return holder
+
+
+## The terrain the field is painted with: the map's own ground where the battle is
+## fought (a siege fights on the stronghold's paving, a lair among ruins when the map
+## does not say); a skirmish picks one by its seed.
+func _ground_code() -> String:
+	var ctx := String(battle.get("context", "field"))
+	if ctx == "siege":
+		return "="
+	if ctx == "lair":
+		return "r"
+	if ground != "":
+		return ground
+	var pick := [".", ".", "h", "#", "r"]
+	return pick[absi(hash(battle.get("seed", 0))) % pick.size()]
+
+
+## The hex field's bounds on the stage.
+func _field_rect() -> Rect2:
+	var tl := _origin - Vector2(Hex.SQRT3 * _hex / 2.0, _hex)
+	return Rect2(tl, Vector2(Hex.SQRT3 * _hex * (_cols + 0.5), _hex * (1.5 * (_rows - 1) + 2.0)))
+
+
+## The painted ground under the field: the terrain's painting, darkened, broken up with
+## shadow so its tiling does not show, and fading into the dark at the edges.
+func _paint_ground(ci: Control) -> void:
+	var tex := Art.terrain(_ground_code(), 1)
+	if tex == null:
+		return
+	var area := Rect2(Vector2(SIDE_W - 24.0, HEADER_H - 24.0), _view - Vector2(2.0 * SIDE_W - 48.0, HEADER_H + BOTTOM_H - 48.0))
+	var ts := clampf(_hex * 7.5, 260.0, 512.0)
+	var tint: Color = GROUND_TINT.get(_ground_code(), GROUND_TINT["."])
+	var y := area.position.y
+	while y < area.end.y:
+		var hgt := minf(ts, area.end.y - y)
+		var x := area.position.x
+		while x < area.end.x:
+			var w := minf(ts, area.end.x - x)
+			ci.draw_texture_rect_region(tex, Rect2(x, y, w, hgt), Rect2(Vector2.ZERO, tex.get_size() * Vector2(w / ts, hgt / ts)), tint)
+			x += ts
+		y += ts
+	var soft := FxLayer.soft_tex()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([battle.get("seed", 0), "ground"])
+	for i in 16:
+		var p := area.position + Vector2(rng.randf(), rng.randf()) * area.size
+		var r := _hex * rng.randf_range(1.6, 3.6)
+		ci.draw_texture_rect(soft, Rect2(p - Vector2(r, r * 0.7), Vector2(r, r * 0.7) * 2.0), false, Color(0.02, 0.015, 0.01, rng.randf_range(0.18, 0.4)))
+	for i in 5:
+		var p := area.position + Vector2(rng.randf(), rng.randf()) * area.size
+		var r := _hex * rng.randf_range(2.0, 3.5)
+		ci.draw_texture_rect(soft, Rect2(p - Vector2(r, r * 0.7), Vector2(r, r * 0.7) * 2.0), false, Color(1.0, 0.5, 0.2, 0.05))
+	ci.draw_texture_rect(_vignette_tex(), area, false, Color(0.035, 0.028, 0.022))
+
+
+## Clear in the middle, dark at the rim: laid over the ground so it fades into the night.
+static func _vignette_tex() -> Texture2D:
+	if _vignette == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.62, 0.9, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0.95)])
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		t.width = 128
+		t.height = 128
+		_vignette = t
+	return _vignette
+
+
+func _build_header() -> void:
+	var top := Panel.new()
+	top.add_theme_stylebox_override("panel", UIKit.piece("bar_top"))
+	top.position = Vector2.ZERO
+	top.size = Vector2(_view.x, HEADER_H)
+	add_child(top)
+	var row := UIKit.hbox(16)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 90
+	row.offset_right = -90
+	row.offset_top = 4
+	row.offset_bottom = -6
+	top.add_child(row)
+	var left := _side_title("attacker")
+	left.custom_minimum_size.x = 380
+	row.add_child(left)
+	var mid := UIKit.hbox(16)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	_title_label = UIKit.outline(UIKit.label(String(battle.get("title", _default_title())), 22, UIKit.GOLD), 4)
+	_title_label.add_theme_font_override("font", UIKit.display_spaced(1))
+	_title_label.clip_text = false
+	_title_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mid.add_child(_title_label)
+	_round_label = UIKit.outline(UIKit.caps("", 16, UIKit.PARCHMENT), 4)
+	_round_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mid.add_child(_round_label)
+	row.add_child(mid)
+	var right := _side_title("defender")
+	right.custom_minimum_size.x = 380
+	row.add_child(right)
+	# Each side's medallion over its end of the bar.
+	for side in ["attacker", "defender"]:
+		var fid := _faction_of(side)
+		if fid == "":
+			continue
+		var med := UIKit.medallion(Art.emblem(fid), 70)
+		med.position = Vector2(8, 3) if side == "attacker" else Vector2(_view.x - 78, 3)
+		top.add_child(med)
+
+
+## "Attacker" over the side's name in its colour; the defender's reads from the right.
+func _side_title(side: String) -> Control:
+	var v := UIKit.vbox(0)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var role := UIKit.outline(UIKit.caps("Attacker" if side == "attacker" else "Defender", 13, UIKit.DIM), 3)
+	v.add_child(role)
+	var l := UIKit.label(_side_name(side), 18, _side_color(side).lightened(0.35))
+	l.add_theme_font_override("font", UIKit.display_spaced(1))
+	l.clip_text = true
+	l.custom_minimum_size.x = 360
+	v.add_child(l)
+	if side == "defender":
+		role.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return v
+
+
+func _side_name(side: String) -> String:
+	var b: Dictionary = battle[side]
+	if String(b.get("name", "")) != "":
+		return String(b["name"])
+	var fid := _faction_of(side)
+	if int(b["player"]) < 0 or fid == "":
+		return "Neutral guards"
+	return String(GameData.factions[fid]["name"])
+
+
+func _faction_of(side: String) -> String:
+	var b: Dictionary = battle[side]
+	if b["hero"] != null:
+		return String(GameData.hero_classes[b["hero"]["class_id"]]["faction"])
+	for s in b["stacks"]:
+		var f := String(GameData.unit(s["unit"])["faction"])
+		return f if GameData.factions.has(f) else ""
+	return ""
+
+
+## Each side's colour on the field: its faction colour, and a bone grey for guards or
+## for a defender of the attacker's own faction, so the two never look alike.
+func _side_color(side: String) -> Color:
+	var fid := _faction_of(side)
+	if fid == "" or (side == "defender" and fid == _faction_of("attacker")):
+		return Color(0.62, 0.58, 0.5)
+	return GameData.faction_color(fid).lightened(0.15)
+
+
+func _build_order_column() -> void:
+	var p := UIKit.panel()
+	p.position = Vector2(4, HEADER_H + 6)
+	p.size = Vector2(SIDE_W - 8, _view.y - HEADER_H - BOTTOM_H - 12)
+	add_child(p)
+	var v := UIKit.vbox(6)
+	p.add_child(v)
+	v.add_child(UIKit.heading("Order", 15))
+	_order_box = UIKit.vbox(5)
+	_order_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_order_box.clip_contents = true
+	v.add_child(_order_box)
+
+
+func _build_command_column() -> void:
+	var p := UIKit.panel()
+	p.position = Vector2(_view.x - SIDE_W + 4, HEADER_H + 6)
+	p.size = Vector2(SIDE_W - 8, _view.y - HEADER_H - BOTTOM_H - 12)
+	add_child(p)
+	var v := UIKit.vbox(10)
+	p.add_child(v)
+	v.add_child(UIKit.heading("Orders", 15))
+	# The orders and their dividers, hidden together when the battle is over.
+	_orders_box = UIKit.vbox(10)
+	v.add_child(_orders_box)
+	if not _replay:
+		_add_button(_orders_box, "wait", "Wait  [W]", _on_wait, "Act later this round, after everyone else.")
+		_add_button(_orders_box, "defend", "Defend  [D]", _on_defend, "Hold this ground: more defence until its next turn.")
+		_add_button(_orders_box, "cast", "Power  [C]", _on_cast, "The hero's battle power.")
+		_orders_box.add_child(UIKit.rule())
+		_add_button(_orders_box, "auto", "Automate  [A]", _on_automate, "Let your officers fight this battle for you. Press again to take command back.")
+		_add_button(_orders_box, "finish", "Finish now", _on_finish_now, "Fight the rest of the battle at once.")
+	else:
+		_add_button(_orders_box, "skip", "Skip  [Space]", _on_skip, "Jump to the end of the battle.")
+	_add_button(_orders_box, "speed", "Speed %d×" % int(_speed), _cycle_speed, "How fast the battle plays.")
+	_orders_box.add_child(UIKit.rule())
+	_log_box = UIKit.rich("", 60)
+	_log_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_log_box.scroll_following = true
+	_log_box.add_theme_font_size_override("normal_font_size", 14)
+	_log_box.add_theme_font_size_override("bold_font_size", 14)
+	_log_box.add_theme_color_override("default_color", UIKit.DIM.lightened(0.2))
+	_log_box.tooltip_text = "What has happened so far. Scroll to read back."
+	v.add_child(_log_box)
+	v.add_child(UIKit.rule())
+	var help := UIKit.label("Lit hexes: move there.\nEnemy: shoot or charge.\nThe hex you charge from follows the mouse." if not _replay else "A battle fought while you were away.", 14, UIKit.DIM)
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(help)
+
+
+func _add_button(parent: Control, id: String, text: String, on_press: Callable, tip: String) -> void:
+	var b := UIKit.icon_button(text, ORDER_ICONS.get(id, ""), on_press, tip)
+	b.focus_mode = Control.FOCUS_NONE
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(0, 40)
+	parent.add_child(b)
+	_buttons[id] = b
+
+
+func _build_bottom() -> void:
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", UIKit.piece("bar_bottom"))
+	p.position = Vector2(0, _view.y - BOTTOM_H + 2)
+	p.size = Vector2(_view.x, BOTTOM_H - 2)
+	add_child(p)
+	var row := UIKit.hbox(12)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 16
+	row.offset_right = -16
+	row.offset_top = 8
+	row.offset_bottom = -8
+	p.add_child(row)
+	_active_card = UIKit.hbox(10)
+	_active_card.custom_minimum_size = Vector2(470, 0)
+	row.add_child(_active_card)
+	var mid := UIKit.vbox(2)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	_message = UIKit.rich("")
+	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_message.fit_content = true
+	_message.scroll_active = false
+	_message.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.add_child(_message)
+	_continue_row = UIKit.hbox(10)
+	_continue_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	mid.add_child(_continue_row)
+	row.add_child(mid)
+	_hover_card = UIKit.hbox(10)
+	_hover_card.custom_minimum_size = Vector2(470, 0)
+	_hover_card.alignment = BoxContainer.ALIGNMENT_END
+	row.add_child(_hover_card)
+
+
+# --- Tokens ----------------------------------------------------------------------
+
+func _key(side: String, slot: int) -> String:
+	return "%s:%d" % [side, slot]
+
+
+func _tok(side, slot) -> Tok:
+	return _toks.get(_key(String(side), int(slot)))
+
+
+func _tok_of(u: Dictionary) -> Tok:
+	return _toks.get(_key(String(u["side"]), int(u["index"])))
+
+
+func _make_tokens(deploy: Dictionary) -> void:
+	_obstacles.clear()
+	for o in deploy.get("obstacles", []):
+		_obstacles[o["cell"]] = String(o["kind"])
+	for d in deploy["units"]:
+		var side := String(d["side"])
+		var slot := int(d["slot"])
+		var b: Dictionary = battle[side]
+		var t := Tok.new()
+		t.key = _key(side, slot)
+		t.side = side
+		t.slot = slot
+		t.cell = d["cell"]
+		t.pos = _cell_pos(t.cell)
+		if slot == -1:
+			var hero: Dictionary = b["hero"]
+			t.is_hero = true
+			t.name = String(hero["name"])
+			t.count = 1
+			t.tex = Art.hero_of(hero)
+			t.sfx = String(GameData.hero_classes[hero["class_id"]].get("sfx", "chainsword"))
+			t.hp_now = int(HeroStats.compute(hero)["hp"])
+		else:
+			var st: Dictionary = b["stacks"][slot]
+			var u: Dictionary = GameData.unit(st["unit"])
+			t.unit_id = String(st["unit"])
+			t.name = String(u["name"])
+			t.count = int(st["count"])
+			t.tex = Art.unit(t.unit_id)
+			t.big = int(u["tier"]) >= 4
+			t.sfx = String(u.get("sfx", "bolter" if u["ranged"] else "blade"))
+		t.start = maxi(t.count, 1)
+		t.phase = randf() * TAU
+		_toks[t.key] = t
+	_grid.queue_redraw()
+	_light_obstacles()
+
+
+func _sync_from_rules() -> void:
+	if tb == null:
+		return
+	for u in tb.units:
+		var t := _tok_of(u)
+		if t == null:
+			continue
+		t.count = int(u["count"]) if u["total_hp"] > 0 else 0
+		t.hp_frac = clampf(float(u["total_hp"]) / maxf(1.0, float(u["start_hp"])), 0.0, 1.0)
+		t.hp_now = maxi(0, int(u["total_hp"]))
+		t.cell = u["cell"]
+		t.pos = _cell_pos(t.cell)
+		t.offset = Vector2.ZERO
+		t.lift = 0.0
+		t.defending = bool(u["defending"])
+		if u["total_hp"] <= 0 and t.alive:
+			_fall(t, true)
+
+
+# --- Who commands ------------------------------------------------------------------
+
+func _is_ai_turn(u: Dictionary) -> bool:
+	var side := String(u["side"])
+	return control[side] != "human" or _auto[side]
+
+
+func _humans_in_command() -> bool:
+	for side in ["attacker", "defender"]:
+		if control[side] == "human" and not _auto[side]:
+			return true
+	return false
+
+
+func _two_humans() -> bool:
+	return control["attacker"] == "human" and control["defender"] == "human"
+
+
+# --- The battle loop ---------------------------------------------------------------
+
+## Plays the battle to its end, waits for Continue, then emits `done`. Await it.
+func play() -> void:
+	await _face_off()
+	if _replay:
+		for e in result.get("events", []):
+			if _aborted:
+				break
+			await _show([e])
+	else:
+		await _show(tb.take_events())
+		while not tb.over and not _aborted:
+			var u := tb.active()
+			_begin_turn(u)
+			var action := {}
+			if _finish_now:
+				_fast = true
+				tb.auto_finish()
+				await _show(tb.take_events())
+				break
+			if _is_ai_turn(u):
+				await _wait(AI_PAUSE)
+				if _aborted:
+					break
+				if _finish_now or not _is_ai_turn(u):
+					continue  # the player pressed Finish now or took command back
+				action = BattleAI.choose(tb, u)
+			else:
+				action = await _player_action()
+				if _aborted:
+					break
+				if String(action.get("type", "")) == "_again":
+					continue
+			_end_turn_ui()
+			var why := tb.act(action)
+			if why != "":
+				_say("[color=#d65a4a]%s[/color]" % why)
+				Audio.sfx("ui_deny")
+				continue
+			await _show(tb.take_events())
+			_refresh_log()
+		if not _aborted:
+			result = tb.result()
+	_fast = false
+	if not _aborted:
+		if _replay:
+			_sync_from_result()
+		else:
+			_sync_from_rules()
+		_refresh_log()
+		await _outcome()
+	done.emit()
+
+
+func _player_action() -> Dictionary:
+	_awaiting = true
+	_refresh_plan()
+	var a: Dictionary = await _picked
+	_awaiting = false
+	_casting = ""
+	return a
+
+
+func _pick(a: Dictionary) -> void:
+	if _awaiting:
+		_picked.emit(a)
+
+
+func _begin_turn(u: Dictionary) -> void:
+	var t := _tok_of(u)
+	_active_key = t.key if t != null else ""
+	if t != null:
+		t.defending = false
+	_reach = {} if _is_ai_turn(u) else tb.reach(u)
+	_casting = ""
+	_refresh_order()
+	_refresh_cards()
+	_refresh_buttons()
+	var who := ""
+	if _two_humans() and not _is_ai_turn(u):
+		who = "%s commands. " % _side_name(String(u["side"]))
+	if _is_ai_turn(u):
+		_say("[color=#9a917f]%s: %s acts…[/color]" % [_side_name(String(u["side"])), u["name"]])
+	elif u["ranged"] and tb.can_shoot(u):
+		_say("%s[b]%s[/b]: click an enemy to shoot, or a lit hex to move." % [who, u["name"]])
+	elif u["ranged"]:
+		_say("%s[b]%s[/b]: the enemy is too close to shoot. Fight hand to hand, or move away." % [who, u["name"]])
+	elif _free_blast(u) != "":
+		_say("%s[b]%s[/b]: click an enemy to strike with the mind, one in reach to charge, or a lit hex to move." % [who, u["name"]])
+	else:
+		_say("%s[b]%s[/b]: click a lit hex to move, or an enemy in reach to charge." % [who, u["name"]])
+	_refresh_plan()
+
+
+func _end_turn_ui() -> void:
+	_reach = {}
+	_plan = {}
+	_casting = ""
+
+
+## Adds what happened since the last call to the battle log beside the field.
+func _refresh_log() -> void:
+	if _log_box == null:
+		return
+	var lines: Array = tb.log_lines if tb != null else result.get("log", [])
+	while _log_shown < lines.size():
+		var line := String(lines[_log_shown])
+		_log_shown += 1
+		if line.begins_with("—"):
+			_log_box.append_text("[center][color=#d4a64a]%s[/color][/center]\n" % line.replace("—", "").strip_edges())
+		else:
+			_log_box.append_text(line.strip_edges() + "\n")
+
+
+func _say(bbcode: String) -> void:
+	if _message != null:
+		_message.text = "[center]%s[/center]" % bbcode
+
+
+# --- Orders from the player --------------------------------------------------------
+
+func _on_wait() -> void:
+	_pick({"type": "wait"})
+
+
+func _on_defend() -> void:
+	_pick({"type": "defend"})
+
+
+func _on_cast() -> void:
+	if not _awaiting or tb == null:
+		return
+	var u := tb.active()
+	var abs := tb.abilities(u)
+	if abs.is_empty():
+		return
+	if _casting != "":
+		_casting = ""
+		_begin_turn(u)
+		return
+	_casting = String(abs[0]["id"])
+	_say("[color=#b9a6ff][b]%s[/b][/color]: click an enemy. %s  [color=#9a917f](C or Esc to cancel)[/color]" % [abs[0]["name"], abs[0]["text"]])
+	_refresh_plan()
+
+
+## Automate hands a side to its officers (the battle AI); pressed again it gives the
+## command back. It acts on the side whose unit is up; while a side nobody at the table
+## commands is acting, it acts on every side a person owns.
+func _on_automate() -> void:
+	if tb == null or tb.over:
+		return
+	var side := _automate_side()
+	if side != "":
+		_auto[side] = not _auto[side]
+	else:
+		var hand_over := _humans_in_command()
+		for s in ["attacker", "defender"]:
+			if control[s] == "human":
+				_auto[s] = hand_over
+	if _humans_in_command():
+		_finish_now = false
+	_refresh_buttons()
+	_pick({"type": "_again"})
+
+
+## The side the Automate button speaks for right now ("" for all the players' sides).
+func _automate_side() -> String:
+	var u := tb.active() if tb != null else {}
+	if not u.is_empty() and control[String(u["side"])] == "human":
+		return String(u["side"])
+	return ""
+
+
+func _on_finish_now() -> void:
+	if tb == null or tb.over or _humans_in_command():
+		return
+	_finish_now = true
+	_fast = true
+	_pick({"type": "_again"})
+
+
+func _on_skip() -> void:
+	_fast = true
+	_kill_tweens()
+
+
+func _cycle_speed() -> void:
+	_speed = {1.0: 2.0, 2.0: 4.0, 4.0: 1.0}.get(_speed, 1.0)
+	remembered_speed = _speed
+	(_buttons["speed"] as Button).text = "Speed %d×" % int(_speed)
+
+
+func _refresh_buttons() -> void:
+	if _replay or tb == null:
+		return
+	var u := tb.active()
+	var mine := not u.is_empty() and not _is_ai_turn(u)
+	(_buttons["wait"] as Button).disabled = not mine or bool(u.get("waited", false))
+	(_buttons["defend"] as Button).disabled = not mine
+	var cast: Button = _buttons["cast"]
+	var abs: Array = tb.abilities(u) if mine else []
+	cast.disabled = abs.is_empty()
+	cast.text = "%s  [C]" % String(abs[0]["name"]) if not abs.is_empty() else "Power  [C]"
+	cast.tooltip_text = String(abs[0]["text"]) if not abs.is_empty() else "Only a hero with a battle power can use this."
+	var auto: Button = _buttons["auto"]
+	var side := _automate_side()
+	var handed_over: bool = _auto[side] if side != "" else not _humans_in_command()
+	auto.text = "Take command  [A]" if handed_over else "Automate  [A]"
+	auto.visible = control["attacker"] == "human" or control["defender"] == "human"
+	(_buttons["finish"] as Button).visible = not _humans_in_command()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	var handled := true
+	if _ended:
+		if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
+			_close()
+	elif _replay:
+		if event.keycode in [KEY_SPACE, KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER]:
+			_on_skip()
+	else:
+		match event.keycode:
+			KEY_W:
+				_on_wait()
+			KEY_D:
+				_on_defend()
+			KEY_C:
+				_on_cast()
+			KEY_A:
+				_on_automate()
+			KEY_ESCAPE:
+				if _casting != "":
+					_on_cast()
+			_:
+				handled = false
+	if handled:
+		get_viewport().set_input_as_handled()
+
+
+func _on_field_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_mouse = event.position
+		_set_hover(_cell_at(event.position))
+		if _plan.get("kind", "") == "attack":
+			_refresh_plan()  # the hex to charge from follows the mouse inside the target's hex
+	elif event is InputEventMouseButton and event.pressed:
+		_mouse = event.position
+		_set_hover(_cell_at(event.position))
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if _ended:
+				return
+			if _replay:
+				_on_skip()
+			else:
+				click_cell(_hover)
+		elif event.button_index == MOUSE_BUTTON_RIGHT and _casting != "":
+			_on_cast()
+		_unit_layer.accept_event()
+
+
+func _set_hover(c: Vector2i) -> void:
+	if not _in_field(c):
+		c = Vector2i(-1, -1)
+	if c == _hover:
+		return
+	_hover = c
+	_refresh_plan()
+	_refresh_hover_card()
+
+
+## Gives the order a click on `cell` means for the unit whose turn it is. Public so
+## tests can play a battle without a mouse.
+func click_cell(cell: Vector2i) -> void:
+	if not _awaiting:
+		return
+	_hover = cell
+	_refresh_plan()
+	match String(_plan.get("kind", "")):
+		"move":
+			_pick({"type": "move", "to": cell})
+		"shoot":
+			_pick({"type": "shoot", "target": _plan["target"]})
+		"attack":
+			_pick({"type": "attack", "target": _plan["target"], "from": _plan["from"]})
+		"cast":
+			_pick({"type": "cast", "power": _plan["power"], "target": _plan["target"]})
+		_:
+			if String(_plan.get("why", "")) != "":
+				_say("[color=#d65a4a]%s[/color]" % String(_plan["why"]))
+				Audio.sfx("ui_deny")
+
+
+## Works out what a click on the hovered hex would do, for the highlight, the forecast
+## and the click itself: {"kind": "move" | "shoot" | "attack" | "cast" | "", ...}.
+func _refresh_plan() -> void:
+	_work_out_plan()
+	if _unit_layer == null:
+		return
+	var shape := Control.CURSOR_ARROW
+	match String(_plan.get("kind", "")):
+		"move", "attack":
+			shape = Control.CURSOR_POINTING_HAND
+		"shoot", "cast":
+			shape = Control.CURSOR_CROSS
+		_:
+			if _plan.has("why"):
+				shape = Control.CURSOR_FORBIDDEN
+	_unit_layer.mouse_default_cursor_shape = shape
+
+
+func _work_out_plan() -> void:
+	_plan = {}
+	if not _awaiting or tb == null or tb.over or not _in_field(_hover):
+		return
+	var u := tb.active()
+	if u.is_empty():
+		return
+	var target := tb.unit_at(_hover)
+	if _casting != "":
+		if not target.is_empty() and target["side"] != u["side"]:
+			var dmg := tb.power_damage(u, _casting, target)
+			_plan = {"kind": "cast", "power": _casting, "target": target["uid"], "text": "%d damage, %s\nNo blow in return" % [dmg, _slain_words(target, dmg, dmg)]}
+		else:
+			_plan = {"kind": "", "why": "Pick an enemy for the power."}
+		return
+	if target.is_empty():
+		if _reach.has(_hover):
+			_plan = {"kind": "move", "path": tb.path_to(u, _hover, _reach)}
+		elif _obstacles.has(_hover):
+			_plan = {"kind": "", "why": "%s blocks the way." % _obstacle_name(String(_obstacles[_hover]))}
+		else:
+			_plan = {"kind": "", "why": "It cannot get there this turn."}
+		return
+	if target["side"] == u["side"]:
+		return
+	if tb.can_shoot(u):
+		var fc := tb.forecast(u, target, true, u["cell"])
+		_plan = {"kind": "shoot", "target": target["uid"], "text": _forecast_words(fc, target, true)}
+		return
+	var cells := tb.melee_cells(u, target, _reach)
+	var blast := _free_blast(u)
+	if cells.is_empty():
+		if blast != "":
+			# A psyker out of sword's reach strikes with the mind.
+			var pd := tb.power_damage(u, blast, target)
+			_plan = {"kind": "cast", "power": blast, "target": target["uid"], "text": "%d damage, %s\nNo blow in return" % [pd, _slain_words(target, pd, pd)]}
+			return
+		_plan = {"kind": "", "why": "Out of reach this turn." if not u["ranged"] else "The enemy is too close to shoot, and that one is out of reach."}
+		return
+	# Charge from the reachable neighbour of the target nearest to the mouse.
+	var from: Vector2i = cells[0]
+	var best := INF
+	for c in cells:
+		var d := _mouse.distance_squared_to(_cell_pos(c))
+		if c == u["cell"]:
+			d -= _hex * _hex * 0.6  # staying put is the easy default
+		if d < best:
+			best = d
+			from = c
+	var fc2 := tb.forecast(u, target, false, from)
+	var path: Array = tb.path_to(u, from, _reach) if from != u["cell"] else []
+	var words := _forecast_words(fc2, target, false)
+	if blast != "":
+		words += "\n[C] to use the power instead"
+	_plan = {"kind": "attack", "target": target["uid"], "from": from, "path": path, "text": words}
+
+
+## The power a hero falls back on when a click on an enemy cannot be a shot or a charge:
+## one that costs nothing and strikes a single enemy ("" if it has none).
+func _free_blast(u: Dictionary) -> String:
+	for ab in tb.abilities(u):
+		if String(ab["target"]) == "enemy" and int(ab.get("cost", 0)) == 0:
+			return String(ab["id"])
+	return ""
+
+
+func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool) -> String:
+	var s := "%s damage, %s" % [_range_words(int(fc["min"]), int(fc["max"])), _slain_words(target, int(fc["min"]), int(fc["max"]))]
+	var mult: float = fc["mult"]
+	if mult < 1.0:
+		s += "\n%d%%: %s" % [int(round(mult * 100.0)), "long range" if ranged else "shooters fight poorly up close"]
+	elif mult > 1.0:
+		s += "\nCharge: +%d%%" % int(round((mult - 1.0) * 100.0))
+	if fc["back"]:
+		s += "\n%s: %s" % ["Fires back" if ranged else "Strikes back", _range_words(int(fc["back_min"]), int(fc["back_max"]))]
+	else:
+		s += "\nNo blow in return"
+	return s
+
+
+func _range_words(lo: int, hi: int) -> String:
+	return str(lo) if lo == hi else "%d-%d" % [lo, hi]
+
+
+func _slain_words(target: Dictionary, lo: int, hi: int) -> String:
+	if target["is_hero"]:
+		return "would fell the hero" if lo >= int(target["total_hp"]) else ("may fell the hero" if hi >= int(target["total_hp"]) else "hero stands")
+	var a := tb._slain_by(target, lo)
+	var b := tb._slain_by(target, hi)
+	return "%s slain" % _range_words(a, b)
+
+
+func _obstacle_name(kind: String) -> String:
+	return {"rubble": "Rubble", "crater": "A crater", "wreck": "A wreck", "ruin": "A ruin", "bones": "A heap of bones", "wall": "The wall"}.get(kind, "Something")
+
+
+# --- Side panels -------------------------------------------------------------------
+
+func _refresh_order() -> void:
+	if _order_box == null or tb == null:
+		return
+	UIKit.clear(_order_box)
+	var room := int((_order_box.size.y if _order_box.size.y > 10.0 else _view.y - HEADER_H - BOTTOM_H - 70.0) / 62.0)
+	var order := tb.turn_order(maxi(4, room))
+	var first := true
+	for id in order:
+		if int(id) < 0:
+			_order_box.add_child(_round_divider(tb.round_no + 1))
+			continue
+		var u := tb.unit(int(id))
+		var t := _tok_of(u)
+		if t == null:
+			continue
+		# Who acts now sits in a gilt card; the rest are a line each with their side's mark.
+		var row := PanelContainer.new()
+		if first:
+			row.add_theme_stylebox_override("panel", UIKit.piece("frame_card", Color.WHITE, [8, 4, 6, 4]))
+		else:
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0, 0, 0, 0)
+			sb.content_margin_left = 9
+			sb.content_margin_right = 6
+			sb.content_margin_top = 3
+			sb.content_margin_bottom = 3
+			row.add_theme_stylebox_override("panel", sb)
+		var h := UIKit.hbox(8)
+		row.add_child(h)
+		var mark := ColorRect.new()
+		mark.color = _side_color(t.side)
+		mark.custom_minimum_size = Vector2(3, 34)
+		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(mark)
+		if t.tex != null:
+			var pic := Control.new()
+			pic.custom_minimum_size = Vector2(36, 45)
+			var r := Art.rect(t.tex, Vector2.ZERO)
+			r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			r.offset_left = 3
+			r.offset_top = 3
+			r.offset_right = -3
+			r.offset_bottom = -3
+			r.flip_h = t.side == "defender"
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			pic.add_child(r)
+			pic.add_child(UIKit.overlay_frame("frame_unit"))
+			h.add_child(pic)
+		var txt := UIKit.vbox(0)
+		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		txt.alignment = BoxContainer.ALIGNMENT_CENTER
+		var nm := UIKit.label(t.name, 15, UIKit.GOLD if first else UIKit.PARCHMENT)
+		nm.clip_text = true
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		txt.add_child(nm)
+		txt.add_child(UIKit.label("Hero" if t.is_hero else "× %d" % int(u["count"]), 14, UIKit.DIM))
+		h.add_child(txt)
+		_order_box.add_child(row)
+		first = false
+
+
+## "Round 2" between two thin lines, where the next round starts in the order.
+func _round_divider(n: int) -> Control:
+	var h := UIKit.hbox(8)
+	for i in 3:
+		if i == 1:
+			h.add_child(UIKit.label("Round %d" % n, 14, UIKit.DIM))
+			continue
+		var line := ColorRect.new()
+		line.color = UIKit.PANEL_EDGE
+		line.custom_minimum_size = Vector2(0, 1)
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(line)
+	return h
+
+
+func _refresh_cards() -> void:
+	if _active_card == null:
+		return
+	UIKit.clear(_active_card)
+	if tb != null and not tb.active().is_empty():
+		_fill_card(_active_card, tb.active(), true)
+	_refresh_hover_card()
+
+
+func _refresh_hover_card() -> void:
+	if _hover_card == null:
+		return
+	UIKit.clear(_hover_card)
+	if tb == null or not _in_field(_hover):
+		return
+	var u := tb.unit_at(_hover)
+	if not u.is_empty() and (tb.active().is_empty() or u["uid"] != tb.active()["uid"]):
+		_fill_card(_hover_card, u, false)
+
+
+## Portrait, name and numbers of one unit, for the bottom bar.
+func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
+	var t := _tok_of(u)
+	var pic := UIKit.portrait_card(t.tex if t != null else null, "", String(u["name"]), Vector2(76, 95), bool(u["is_hero"]))
+	var v := UIKit.vbox(2)
+	var head := UIKit.hbox(8)
+	var nm := UIKit.label(String(u["name"]) if u["is_hero"] else "%d %s" % [int(u["count"]), u["name"]], 19, _side_color(String(u["side"])).lightened(0.4))
+	# A hero's name in the display face; a stack's count and name in the caps face, since
+	# numbers never go in the display face (its 1 reads as I).
+	nm.add_theme_font_override("font", UIKit.display_spaced(1) if u["is_hero"] else UIKit.caps_font(1))
+	head.add_child(nm)
+	if acting:
+		head.add_child(UIKit.label("acts now", 15, UIKit.GOLD))
+	v.add_child(head)
+	var stats := UIKit.hbox(12)
+	stats.add_child(UIKit.icon_label("attack", str(int(u["attack"])), 17, UIKit.PARCHMENT, "Attack"))
+	stats.add_child(UIKit.icon_label("defense", str(tb._defense_of(u)), 17, UIKit.GOOD if u["defending"] else UIKit.PARCHMENT, "Defence"))
+	stats.add_child(UIKit.icon_label("damage", "%d-%d" % [int(u["damage"][0]), int(u["damage"][1])], 17, UIKit.PARCHMENT, "Damage of each one"))
+	var hp_text := "%d / %d" % [int(u["total_hp"]), int(u["start_hp"])] if u["is_hero"] else "%d each" % int(u["hp_each"])
+	stats.add_child(UIKit.icon_label("health", hp_text, 17, UIKit.PARCHMENT, "Health"))
+	stats.add_child(UIKit.icon_label("speed", str(int(u["speed"])), 17, UIKit.PARCHMENT, "Speed: acts earlier, moves this many hexes"))
+	v.add_child(stats)
+	var notes: Array = []
+	if u["ranged"]:
+		notes.append("Shooter")
+	for tr in u.get("traits", []):
+		notes.append(String(TacticalBattle.trait_info(String(tr))["name"]))
+	if int(u.get("psy", 0)) > 0:
+		notes.append("Warp blast %d" % int(u["psy"]))
+	if u["defending"]:
+		notes.append("Defending")
+	if u["retaliated"]:
+		notes.append("Has struck back this round")
+	var nl := UIKit.label(" · ".join(notes), 15, UIKit.DIM)
+	nl.clip_text = true
+	nl.custom_minimum_size.x = 370
+	v.add_child(nl)
+	if box == _hover_card:
+		box.add_child(v)
+		box.add_child(pic)
+	else:
+		box.add_child(pic)
+		box.add_child(v)
+
+
+# --- Playback ----------------------------------------------------------------------
+
+func _tw() -> Tween:
+	var tw := create_tween()
+	_tweens.append(tw)
+	if _tweens.size() > 64:
+		_tweens = _tweens.filter(func(t): return t != null and t.is_valid())
+	return tw
+
+
+func _kill_tweens() -> void:
+	for tw in _tweens:
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_tweens.clear()
+	if _stage != null:
+		_stage.position = Vector2.ZERO
+		_tint.color.a = 0.0
+		_big_title.modulate.a = 0.0
+		_backdrop.modulate.a = 1.0
+		_grid.modulate.a = 1.0
+	if _vfx != null:
+		_vfx.clear()
+	if _intro != null:
+		_intro.queue_free()
+		_intro = null
+	for k in _toks:
+		var t: Tok = _toks[k]
+		t.offset = Vector2.ZERO
+		t.lift = 0.0
+		t.lean = 0.0
+		t.flash = 0.0
+		t.pos = _cell_pos(t.cell)
+		if not t.alive:
+			t.alpha = 0.0
+
+
+func _dt(sec: float) -> float:
+	return sec / (_speed * time_scale)
+
+
+func _wait(sec: float) -> void:
+	if _fast or _aborted or sec <= 0.0:
+		return
+	await get_tree().create_timer(_dt(sec)).timeout
+
+
+func _face_off() -> void:
+	Audio.music("battle")
+	Audio.sfx("battle_horn")
+	Audio.sfx("battle_start", -4.0)
+	_round_label.text = "Battle is joined"
+	var left := SplitArt.side_art(battle, "attacker", _faction_of("attacker"))
+	var right := SplitArt.side_art(battle, "defender", _faction_of("defender"))
+	if not _fast and (left != null or right != null):
+		await _play_intro(left, right)
+		return
+	var tw := _tw()
+	tw.tween_property(_backdrop, "modulate:a", 1.0, _dt(0.5))
+	tw.parallel().tween_property(_grid, "modulate:a", 1.0, _dt(0.7))
+	var tt := _tw()
+	tt.tween_property(_big_title, "modulate:a", 1.0, _dt(0.3))
+	tt.tween_interval(_dt(0.5))
+	tt.tween_property(_big_title, "modulate:a", 0.0, _dt(0.3))
+	await _wait(0.25)
+
+
+## Before battle is joined each army's painting sweeps in from its own side; they meet
+## on a burning seam under the battle's name, then part to show the field.
+func _play_intro(left: Texture2D, right: Texture2D) -> void:
+	_intro = SplitArt.new()
+	_intro.left_tex = left
+	_intro.right_tex = right
+	_intro.k = 0.0
+	_intro.names = [[_side_name("attacker"), _hero_line("attacker"), _side_color("attacker")],
+		[_side_name("defender"), _hero_line("defender"), _side_color("defender")]]
+	add_child(_intro)
+	move_child(_intro, _big_title.get_index())
+	var zoom := _tw()
+	zoom.tween_property(_intro, "zoom", 1.0, _dt(2.2))
+	var tw := _tw()
+	tw.tween_property(_intro, "k", 1.0, _dt(0.45)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await _wait(0.45)
+	if _intro == null:
+		return
+	Audio.sfx("stomp", -4.0)
+	_screen_shake(SHAKE_MAX * 0.6)
+	var seam := _tw()
+	seam.tween_property(_intro, "seam", 1.0, _dt(0.08))
+	seam.tween_property(_intro, "seam", 0.55, _dt(0.4))
+	var tt := _tw()
+	tt.tween_property(_big_title, "modulate:a", 1.0, _dt(0.25))
+	# The field is made ready behind the paintings.
+	_backdrop.modulate.a = 1.0
+	_grid.modulate.a = 1.0
+	await _wait(0.85)
+	if _intro == null:
+		return
+	var out := _tw()
+	out.tween_property(_intro, "k", 0.0, _dt(0.45)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	out.parallel().tween_property(_intro, "seam", 0.0, _dt(0.2))
+	out.parallel().tween_property(_big_title, "modulate:a", 0.0, _dt(0.3))
+	await _wait(0.45)
+	if _intro != null:
+		_intro.queue_free()
+		_intro = null
+
+
+## "Led by Captain Varn" under a side's name; nothing for guards.
+func _hero_line(side: String) -> String:
+	var b: Dictionary = battle[side]
+	if b["hero"] != null:
+		return "Led by %s" % String(b["hero"]["name"])
+	return ""
+
+
+## Animates a list of battle events, updating the tokens as it goes.
+func _show(evs: Array) -> void:
+	for e in evs:
+		if _aborted:
+			return
+		match String(e["t"]):
+			"deploy":
+				_make_tokens(e)
+				await _march_in()
+			"round":
+				_round_n = int(e["n"])
+				_round_label.text = "Round %d" % _round_n
+				if _round_n > 1:
+					await _wait(0.18)
+			"move":
+				await _anim_move(e)
+			"hit", "back", "psy":
+				await _anim_blow(e)
+			"heal":
+				await _anim_heal(e)
+			"power":
+				await _anim_power(e)
+			"rout":
+				await _anim_rout(e)
+			"wait":
+				await _anim_note(e, "Waits", UIKit.PARCHMENT)
+			"defend":
+				var t := _tok(e["side"], e["slot"])
+				if t != null:
+					t.defending = true
+					if not _fast:
+						_vfx.aura(_chest(t), UIKit.GOOD, 0.8, _dt(0.55))
+				await _anim_note(e, "Holds", UIKit.GOOD)
+
+
+func _march_in() -> void:
+	if _fast:
+		return
+	var k := 0
+	for key in _toks:
+		var t: Tok = _toks[key]
+		t.offset = Vector2(-_view.x * 0.3 if t.side == "attacker" else _view.x * 0.3, 0)
+		t.alpha = 0.0
+		var tw := _tw()
+		tw.tween_interval(_dt(0.1 + 0.04 * (k % 7)))
+		tw.tween_property(t, "offset", Vector2.ZERO, _dt(0.55)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(t, "alpha", 1.0, _dt(0.35))
+		tw.tween_callback(func(): _vfx.dust(_foot(t), 1.3 if t.big else 0.9))
+		k += 1
+	await _wait(FACE_OFF)
+	for key in _toks:
+		var t: Tok = _toks[key]
+		t.offset = Vector2.ZERO
+		t.alpha = 1.0 if t.alive else 0.0
+
+
+func _anim_move(e: Dictionary) -> void:
+	var t := _tok(e["side"], e["slot"])
+	if t == null:
+		return
+	_active_key = t.key
+	t.defending = false
+	var path: Array = e["path"]
+	if path.is_empty():
+		return
+	if not _fast:
+		if e.get("jump", false):
+			var to := _cell_pos(path[-1])
+			var dur := clampf(t.pos.distance_to(to) / 900.0, 0.28, 0.6)
+			Audio.sfx("march", -4.0, 0.2)
+			_vfx.dust(_foot(t), 1.5)
+			_vfx.embers(_foot(t), 6, 14.0, Color(1.0, 0.7, 0.35))
+			var tw := _tw()
+			tw.tween_property(t, "pos", to, _dt(dur)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			var up := _tw()
+			up.tween_property(t, "lift", _hex * 1.3, _dt(dur * 0.5)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			up.tween_property(t, "lift", 0.0, _dt(dur * 0.5)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			await _wait(dur)
+			if not _fast:
+				Audio.sfx("stomp", -8.0)
+				_vfx.dust(to + Vector2(0, _hex * 0.52), 1.7)
+		else:
+			var heavy := t.unit_id in WALKERS
+			var i := 0
+			for c in path:
+				if _fast:
+					break
+				if i % 2 == 0:
+					Audio.sfx("stomp" if heavy else "march", -9.0 if heavy else -11.0)
+				var tw := _tw()
+				tw.tween_property(t, "pos", _cell_pos(c), _dt(STEP))
+				var bob := _tw()
+				bob.tween_property(t, "lift", _hex * (0.05 if heavy else 0.1), _dt(STEP * 0.5)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+				bob.tween_property(t, "lift", 0.0, _dt(STEP * 0.5)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+				if heavy or i % 2 == 1:
+					_vfx.dust(_foot(t), 1.1 if heavy else 0.6)
+				await _wait(STEP)
+				i += 1
+	t.cell = path[-1]
+	t.pos = _cell_pos(t.cell)
+	t.lift = 0.0
+
+
+func _anim_note(e: Dictionary, text: String, col: Color) -> void:
+	var t := _tok(e["side"], e["slot"])
+	if t == null or _fast:
+		return
+	_active_key = t.key
+	_float_text(t.pos + Vector2(0, -_hex * 1.15), text, col, maxf(0.45, _dt(0.8)), 18, HORIZONTAL_ALIGNMENT_CENTER, 18.0)
+	await _wait(NOTE_TIME)
+
+
+func _anim_blow(e: Dictionary) -> void:
+	var a := _tok(e["side"], e["from"])
+	var t := _tok(e["to_side"], e["to"])
+	if a == null or t == null:
+		return
+	var kind := String(e["t"])
+	var is_back := kind == "back"
+	var hp_max := maxf(1.0, float(e.get("hp_max", 1)))
+	var before := t.hp_frac
+	var after := clampf(float(e.get("hp", 0)) / hp_max, 0.0, 1.0)
+	if not is_back:
+		_active_key = a.key
+		a.defending = false
+	if _fast:
+		_apply_blow(t, e, after)
+		return
+	var is_last: bool = e.get("last", false)
+	var scale := (BACK_SCALE if is_back else 1.0) * (LAST_BLOW_SCALE if is_last else 1.0)
+	var ranged: bool = e.get("ranged", false)
+	var from_c := _chest(a)
+	var to_c := _chest(t)
+	var dir := (t.pos - a.pos).normalized()
+	if dir == Vector2.ZERO:
+		dir = Vector2.RIGHT if a.side == "attacker" else Vector2.LEFT
+	var lean := 0.13 * signf(dir.x) if absf(dir.x) > 0.2 else 0.0
+	var col := PSY_COLOR if kind == "psy" else (BACK_COLOR if is_back else _tracer_color(a))
+
+	# Wind-up: the striker rises and draws back.
+	var wind := _tw()
+	wind.tween_property(a, "lift", _hex * 0.14, _dt(WIND_UP * scale))
+	wind.parallel().tween_property(a, "lean", -lean * 0.5, _dt(WIND_UP * scale))
+	if kind == "psy":
+		_vfx.aura(from_c, PSY_COLOR, 0.8, _dt(0.5))
+	await _wait(WIND_UP * scale)
+
+	# Delivery.
+	if kind == "psy":
+		Audio.sfx("warp_blast")
+		_fx.bolt(from_c, to_c, PSY_COLOR, _dt(DELIVERY_PSY * scale * 1.2))
+		var tint := _tw()
+		tint.tween_property(_tint, "color:a", 0.16, _dt(DELIVERY_PSY * scale * 0.4))
+		tint.tween_property(_tint, "color:a", 0.0, _dt(DELIVERY_PSY * scale))
+		await _wait(DELIVERY_PSY * scale)
+	elif ranged:
+		Audio.sfx(a.sfx, -3.0 if is_back else 0.0)
+		var muzzle := from_c + dir * _card_size().x * 0.55
+		if a.sfx in ["flamer", "burna"]:
+			_vfx.flame(muzzle, to_c, _dt(DELIVERY_RANGED * scale * 2.2))
+		else:
+			_vfx.muzzle(muzzle, dir, col.lightened(0.25), 1.3 if a.big else 1.0)
+			_fx.tracer(muzzle, to_c, col, _dt(DELIVERY_RANGED * scale * 1.4), 2.0 if is_back else 3.5)
+			if a.big and not is_back:
+				_fx.tracer(muzzle + Vector2(0, 8), to_c + Vector2(0, 8), col, _dt(DELIVERY_RANGED * scale * 1.6), 2.5)
+		var kick := _tw()
+		kick.tween_property(a, "offset", -dir * _hex * 0.08, _dt(0.04))
+		kick.tween_property(a, "offset", Vector2.ZERO, _dt(0.16)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		await _wait(DELIVERY_RANGED * scale)
+	else:
+		var lunge := _tw()
+		lunge.tween_property(a, "offset", dir * _hex * (0.45 if is_back else 0.7), _dt(DELIVERY_MELEE * scale)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		lunge.parallel().tween_property(a, "lean", lean, _dt(DELIVERY_MELEE * scale * 0.6))
+		if a.unit_id in WALKERS:
+			Audio.sfx("stomp", -2.0)
+		Audio.sfx(a.sfx, -3.0 if is_back else 0.0)
+		_vfx.dust(_foot(a), 0.8)
+		await _wait(DELIVERY_MELEE * scale)
+		_vfx.slash(to_c - dir * _hex * 0.25, dir, Color(1.0, 0.92, 0.75), 1.3 if a.big else 1.0)
+		var back := _tw()
+		back.tween_property(a, "offset", Vector2.ZERO, _dt(DELIVERY_MELEE * scale)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	var settle := _tw()
+	settle.tween_property(a, "lift", 0.0, _dt(0.15))
+	settle.parallel().tween_property(a, "lean", 0.0, _dt(0.2))
+
+	# Impact: flesh bleeds, steel sparks, big guns burst.
+	var share := clampf(before - after, 0.0, 1.0)
+	var dead := int(e["left"]) <= 0
+	var big := share >= BIG_HIT or dead
+	var steel := t.unit_id in MACHINES
+	var hit_at := to_c + Vector2(randf_range(-10, 10), randf_range(-14, 8))
+	_vfx.impact(hit_at, col, 0.8 + share * 0.8, not steel and kind != "psy")
+	if kind == "psy":
+		_vfx.aura(to_c, PSY_COLOR, 0.9, _dt(0.5))
+	elif ranged and a.big and not is_back and not (a.sfx in ["flamer", "burna"]):
+		_vfx.blast(hit_at, 0.55 + share * 0.6)
+	Audio.sfx("hit_armour" if (t.is_hero or t.big) and Audio.has_sfx("hit_armour") else "hit_flesh", -8.0 if is_back else -5.0)
+	t.flash_col = col
+	t.flash = 0.75
+	var fl := _tw()
+	fl.tween_property(t, "flash", 0.0, _dt(0.25))
+	if big:
+		_screen_shake(SHAKE_MAX * clampf(share * 2.0, 0.35, 1.0))
+		await _wait(HITSTOP)
+	_shake_tok(t, 3.0 + 6.0 * share, dir)
+
+	# Result: the number rises, the count ticks down, the bar drops.
+	var label := "-%d" % int(e["dmg"])
+	if int(e["slain"]) > 0 and not t.is_hero:
+		label += "  (%d slain)" % int(e["slain"])
+	_float_text(t.pos + Vector2(0, -_hex * (1.25 if not is_back else 1.0)), label, BACK_COLOR if is_back else HIT_COLOR, maxf(0.5, _dt(1.1)), 21, HORIZONTAL_ALIGNMENT_CENTER, 26.0)
+	if e.get("charge", false):
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Charge!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	_apply_blow(t, e, after)
+	await _wait(RESULT * scale)
+	if dead and t.is_hero and not _fast:
+		_round_label.text = "%s has fallen!" % t.name
+		await _wait(HERO_FALL_PAUSE)
+		_round_label.text = "Round %d" % _round_n
+
+
+func _apply_blow(t: Tok, e: Dictionary, after: float) -> void:
+	t.hp_frac = after
+	t.hp_now = maxi(0, int(e.get("hp", 0)))
+	t.count = int(e["left"])
+	if t.count <= 0 and t.alive:
+		_fall(t, _fast)
+
+
+## A stack or hero dies: it tips over, greys out and leaves a mark on its hex.
+func _fall(t: Tok, at_once: bool) -> void:
+	t.alive = false
+	t.hp_frac = 0.0
+	t.count = 0
+	t.defending = false
+	_stains.append(t.cell)
+	if _grid != null:
+		_grid.queue_redraw()
+	if at_once:
+		t.alpha = 0.0
+		return
+	Audio.sfx("death_hero" if t.is_hero else ("death_big" if t.big else "death"))
+	# It chars from the foot up, sinks and tips, and is gone in smoke and embers.
+	var c := _chest(t)
+	if t.unit_id in MACHINES or t.big:
+		_vfx.blast(c, 1.1)
+	_vfx.smoke(_foot(t) - Vector2(0, _hex * 0.2), 1.3 if t.big else 1.0)
+	_vfx.embers(c, 18, _card_size().x * 0.35)
+	var tw := _tw()
+	tw.tween_property(t, "burn", 1.0, _dt(0.6)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(t, "tilt", deg_to_rad(-22.0 if t.side == "attacker" else 22.0), _dt(0.6)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(t, "lift", -_hex * 0.2, _dt(0.65)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(t, "alpha", 0.0, _dt(0.35))
+
+
+func _anim_heal(e: Dictionary) -> void:
+	var hp: Dictionary = e.get("hp", {})
+	var hp_max: Dictionary = e.get("hp_max", {})
+	var any := false
+	for slot in e["left"]:
+		var t := _tok(e["side"], slot)
+		if t == null or not t.alive:
+			continue
+		var n := int(e["left"][slot])
+		var gained := n - t.count
+		var frac := t.hp_frac
+		if hp.has(slot):
+			frac = clampf(float(hp[slot]) / maxf(1.0, float(hp_max.get(slot, 1))), 0.0, 1.0)
+			t.hp_now = int(hp[slot])
+		if gained == 0 and frac <= t.hp_frac + 0.001:
+			continue
+		any = true
+		t.count = n
+		t.hp_frac = frac
+		if _fast:
+			continue
+		if gained > 0:
+			_float_text(t.pos + Vector2(0, -_hex * 1.2), "+%d" % gained, HEAL_COLOR, maxf(0.5, _dt(1.0)), 20, HORIZONTAL_ALIGNMENT_CENTER, 22.0)
+		_vfx.aura(_chest(t), HEAL_COLOR, 0.9, _dt(0.7))
+		t.flash_col = HEAL_COLOR
+		t.flash = 0.5
+		var tw := _tw()
+		tw.tween_property(t, "flash", 0.0, _dt(HEAL_TIME))
+	if any and not _fast:
+		Audio.sfx("heal")
+		await _wait(HEAL_TIME)
+
+
+## A hero's power from the spell rules (scripts/core/powers.gd): a bolt for blasts,
+## a wash of light for blessings, curses and healing, then each target's new numbers.
+func _anim_power(e: Dictionary) -> void:
+	var a := _tok(e["side"], e.get("from", -1))
+	var kind := String(e.get("kind", "blast"))
+	var col := PSY_COLOR if kind in ["blast", "curse"] else HEAL_COLOR
+	if a != null:
+		_active_key = a.key
+		a.defending = false
+	if not _fast:
+		if a != null:
+			_float_text(a.pos + Vector2(0, -_hex * 1.35), String(e.get("name", "")), col.lightened(0.3), maxf(0.6, _dt(1.2)), 19, HORIZONTAL_ALIGNMENT_CENTER, 20.0)
+			_vfx.aura(_chest(a), col, 1.2, _dt(0.8))
+		Audio.sfx("heal" if kind in ["heal", "buff"] else "warp_blast")
+		var tint := _tw()
+		_tint.color = Color(col, 0.0)
+		tint.tween_property(_tint, "color:a", 0.14, _dt(0.12))
+		tint.tween_property(_tint, "color:a", 0.0, _dt(0.3))
+	for tg in e.get("targets", []):
+		var t := _tok(tg["side"], tg["slot"])
+		if t == null:
+			continue
+		if not _fast:
+			if a != null and kind in ["blast", "curse"]:
+				_fx.bolt(_chest(a), _chest(t), col, _dt(0.3))
+			_vfx.aura(_chest(t), col, 0.9, _dt(0.6))
+			t.flash_col = col
+			t.flash = 0.6
+			var tw := _tw()
+			tw.tween_property(t, "flash", 0.0, _dt(0.35))
+			var dmg := int(tg.get("dmg", 0))
+			var healed := int(tg.get("healed", 0))
+			if dmg > 0:
+				var label := "-%d" % dmg
+				if int(tg.get("slain", 0)) > 0 and not t.is_hero:
+					label += "  (%d slain)" % int(tg["slain"])
+				_float_text(t.pos + Vector2(0, -_hex * 1.25), label, HIT_COLOR, maxf(0.5, _dt(1.1)), 21, HORIZONTAL_ALIGNMENT_CENTER, 26.0)
+				_vfx.impact(_chest(t), col, 1.0, false)
+			elif healed > 0:
+				var raised := int(tg.get("raised", 0))
+				_float_text(t.pos + Vector2(0, -_hex * 1.25), "+%d" % raised if raised > 0 else "+%d health" % healed, HEAL_COLOR, maxf(0.5, _dt(1.0)), 20, HORIZONTAL_ALIGNMENT_CENTER, 22.0)
+		if tg.has("left"):
+			var left := int(tg["left"])
+			if tg.has("hp"):
+				t.hp_frac = clampf(float(tg["hp"]) / maxf(1.0, float(tg.get("hp_max", 1))), 0.0, 1.0)
+				t.hp_now = maxi(0, int(tg["hp"]))
+			if left > 0 and not t.alive:
+				t.alive = true
+				t.alpha = 1.0
+				t.tilt = 0.0
+				t.burn = 0.0
+				t.lift = 0.0
+			t.count = left
+			if left <= 0 and t.alive:
+				_fall(t, _fast)
+	await _wait(0.45)
+
+
+## The round limit is reached and the side with less left quits the field.
+func _anim_rout(e: Dictionary) -> void:
+	var any := false
+	for slot in e.get("slots", []):
+		var t := _tok(e["side"], slot)
+		if t == null or not t.alive:
+			continue
+		any = true
+		if not _fast:
+			_float_text(t.pos + Vector2(0, -_hex * 1.2), "Routed", UIKit.BAD, maxf(0.5, _dt(1.0)), 19, HORIZONTAL_ALIGNMENT_CENTER, 20.0)
+		t.hp_now = 0
+		_flee(t)
+	if any and not _fast:
+		_round_label.text = "The field is lost"
+		await _wait(0.8)
+
+
+## A routed stack turns and runs for its own edge of the field.
+func _flee(t: Tok) -> void:
+	t.alive = false
+	t.hp_frac = 0.0
+	t.count = 0
+	t.defending = false
+	if _fast:
+		t.alpha = 0.0
+		return
+	_vfx.dust(_foot(t), 1.2)
+	var away := Vector2(-1.0 if t.side == "attacker" else 1.0, 0.0) * _hex * 3.0
+	var tw := _tw()
+	tw.tween_property(t, "offset", away, _dt(0.7)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(t, "alpha", 0.0, _dt(0.7))
+
+
+## A replay has no rules to ask, so before the outcome its tokens are set to the
+## result's numbers: whatever the events showed, the banner and the field agree.
+func _sync_from_result() -> void:
+	for side in ["attacker", "defender"]:
+		var r: Dictionary = result.get(side, {})
+		var stacks: Array = r.get("stacks", [])
+		for i in stacks.size():
+			var t := _tok(side, i)
+			if t == null:
+				continue
+			var n := int(stacks[i]["count"])
+			if n <= 0 and t.alive:
+				_fall(t, true)
+			elif n > 0:
+				t.count = n
+		var hero_tok := _tok(side, -1)
+		if hero_tok != null and hero_tok.alive and r.has("hero_alive") and not r["hero_alive"]:
+			_fall(hero_tok, true)
+
+
+## Rising words over the field, kept below the header for the top row.
+func _float_text(at: Vector2, text: String, col: Color, dur := 1.0, size := 22, align := HORIZONTAL_ALIGNMENT_CENTER, rise := 10.0) -> void:
+	at.y = maxf(at.y, HEADER_H + size + rise + 6.0)
+	_fx.float_text(at, text, col, dur, size, align, rise)
+
+
+func _tracer_color(t: Tok) -> Color:
+	match t.sfx:
+		"flamer", "burna":
+			return Color(1.0, 0.55, 0.1)
+		"gauss":
+			return Color(0.4, 1.0, 0.5)
+		"lascannon", "plasma", "lasgun":
+			return Color(0.6, 0.85, 1.0)
+	return Color(1.0, 0.82, 0.42)
+
+
+## A struck token is knocked back along `dir`, shudders and settles.
+func _shake_tok(t: Tok, amount: float, dir := Vector2.ZERO) -> void:
+	var tw := _tw()
+	if dir != Vector2.ZERO:
+		tw.tween_property(t, "offset", dir * amount * 1.5, _dt(0.04)).set_ease(Tween.EASE_OUT)
+	for i in 3:
+		var jitter := Vector2(randf_range(-amount, amount), randf_range(-amount, amount) * 0.5) * 0.6
+		tw.tween_property(t, "offset", dir * amount * (0.9 - 0.3 * i) + jitter, _dt(0.035))
+	tw.tween_property(t, "offset", Vector2.ZERO, _dt(0.12)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _screen_shake(amount: float) -> void:
+	var tw := _tw()
+	for i in 4:
+		var f := 1.0 - i / 4.0
+		tw.tween_property(_stage, "position", Vector2(randf_range(-amount, amount), randf_range(-amount, amount)) * f, _dt(0.03))
+	tw.tween_property(_stage, "position", Vector2.ZERO, _dt(0.04))
+
+
+# --- The end -----------------------------------------------------------------------
+
+func _outcome() -> void:
+	_active_key = ""
+	_reach = {}
+	_plan = {}
+	UIKit.clear(_active_card)
+	UIKit.clear(_hover_card)
+	if _order_box != null:
+		UIKit.clear(_order_box)
+	for id in _buttons:
+		(_buttons[id] as Button).visible = false
+	_orders_box.visible = false
+	var winner := String(result.get("winner", "attacker"))
+	var neutral := viewer_side == "neutral" or (_two_humans() and not _replay)
+	var won: bool = winner == viewer_side or neutral
+	_banner.text = "VICTORY" if won else "DEFEAT"
+	if neutral:
+		_banner.text = "%s triumph" % _side_name(winner)
+		_banner.add_theme_font_size_override("font_size", 56)
+	_banner.add_theme_color_override("font_color", UIKit.GOLD if won else UIKit.BAD)
+	_show_winner_art(winner)
+	Audio.stop_music()
+	Audio.sting("win" if won else "lose")
+	_banner.pivot_offset = _banner.size / 2
+	_banner.scale = Vector2(1.4, 1.4)
+	var tw := _tw()
+	tw.tween_property(_banner, "modulate:a", 1.0, _dt(0.4))
+	tw.parallel().tween_property(_banner, "scale", Vector2.ONE, _dt(0.5)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var rounds := int(result.get("rounds", _round_n))
+	_round_label.text = "Over after %d round%s" % [rounds, "" if rounds == 1 else "s"]
+	_say(_losses_line())
+	await _wait(END_HOLD)
+	var cont := UIKit.button("Continue  [Space]", _close)
+	cont.focus_mode = Control.FOCUS_NONE
+	cont.custom_minimum_size = Vector2(220, 42)
+	UIKit.make_primary(cont)
+	_continue_row.add_child(cont)
+	_ended = true
+	while not _closed:
+		await get_tree().process_frame
+
+
+## The winning army's painting rises behind the banner and slowly draws closer.
+func _show_winner_art(winner: String) -> void:
+	var art := SplitArt.side_art(battle, winner, _faction_of(winner))
+	if art == null or _stage == null:
+		return
+	_outro = Art.rect(art, Vector2.ZERO)
+	_outro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_outro.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_outro.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_outro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_outro.modulate = Color(0.78, 0.76, 0.74, 0.0)
+	_outro.pivot_offset = _view / 2.0
+	_stage.add_child(_outro)
+	var tw := _tw()
+	tw.tween_property(_outro, "modulate:a", 0.66, _dt(0.9))
+	tw.parallel().tween_property(_outro, "scale", Vector2(1.06, 1.06), 9.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _losses_line() -> String:
+	var parts: Array = []
+	for side in ["attacker", "defender"]:
+		var lost := 0
+		var had := 0
+		var b: Dictionary = battle[side]
+		var r: Dictionary = result.get(side, {})
+		for i in b["stacks"].size():
+			had += int(b["stacks"][i]["count"])
+			if r.has("stacks"):
+				lost += int(b["stacks"][i]["count"]) - int(r["stacks"][i]["count"])
+		var hero_note := ""
+		if b["hero"] != null and r.has("hero_alive") and not r["hero_alive"]:
+			hero_note = ", and [color=#d65a4a]%s has fallen[/color]" % String(b["hero"]["name"])
+		parts.append("%s lost %d of %d%s" % [_side_name(side), lost, had, hero_note])
+	return ".   ".join(parts) + "."
+
+
+func _close() -> void:
+	_closed = true
+
+
+## Ends the scene at once with no outcome (the game is being left).
+func abort() -> void:
+	_aborted = true
+	_fast = true
+	_kill_tweens()
+	_closed = true
+	if _awaiting:
+		_picked.emit({"type": "_again"})
+
+
+# --- Drawing -----------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	_t += delta
+	if _unit_layer != null:
+		_unit_layer.queue_redraw()
+	if _vfx != null:
+		_vfx.time_scale = _speed * time_scale
+		# Ash and sparks drift over the field, more of them from the fires.
+		_ember_t -= delta
+		if _ember_t <= 0.0 and _grid != null and _grid.modulate.a > 0.5:
+			_ember_t = randf_range(0.1, 0.26)
+			var fires: Array = _vfx.spot_points()
+			if not fires.is_empty() and randf() < 0.4:
+				_vfx.drift(fires[randi() % fires.size()] + Vector2(randf_range(-10, 10), -6.0))
+			else:
+				var f := _field_rect()
+				_vfx.drift(f.position + Vector2(randf(), randf()) * f.size, Color(1.0, 0.5, 0.16) if randf() < 0.75 else Color(0.8, 0.75, 0.7))
+
+
+func _hex_points(center: Vector2, scale := 1.0) -> PackedVector2Array:
+	return Hex.corners(center, _hex * scale)
+
+
+## The board over the painted ground: faint hexes, wreckage, and scorched marks where
+## stacks fell. Redrawn only when it changes.
+func _paint_grid(ci: Control) -> void:
+	var soft := FxLayer.soft_tex()
+	var painted := Art.terrain(_ground_code(), 1) != null
+	if not painted:
+		var f := _field_rect()
+		for i in 4:
+			var g := 24.0 - i * 6.0
+			ci.draw_rect(f.grow(g), Color(0.03, 0.025, 0.02, 0.1))
+	for x in _cols:
+		for y in _rows:
+			var c := Vector2i(x, y)
+			var p := _cell_pos(c)
+			var h := float(absi(hash(c)) % 100) / 100.0
+			var pts := _hex_points(p, 0.97)
+			if painted:
+				ci.draw_colored_polygon(pts, Color(0.0, 0.0, 0.0, 0.02 + 0.05 * h))
+			else:
+				ci.draw_colored_polygon(pts, Color(0.21 + 0.07 * h, 0.165 + 0.05 * h, 0.12 + 0.035 * h, 0.4))
+			pts.append(pts[0])
+			ci.draw_polyline(pts, Color(0.95, 0.82, 0.55, 0.13 if painted else 0.26), 1.0, true)
+	# Where a stack fell the ground is burnt black and bloodied.
+	for c in _stains:
+		var p := _cell_pos(c) + Vector2(0, _hex * 0.2)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([c, "scorch"])
+		ci.draw_texture_rect(soft, Rect2(p - Vector2(_hex * 0.95, _hex * 0.5), Vector2(_hex * 1.9, _hex * 1.0)), false, Color(0.02, 0.015, 0.01, 0.8))
+		for k in 5:
+			var q := p + Vector2(rng.randf_range(-0.5, 0.5) * _hex, rng.randf_range(-0.22, 0.22) * _hex)
+			var r := _hex * rng.randf_range(0.12, 0.26)
+			ci.draw_texture_rect(soft, Rect2(q - Vector2(r, r * 0.6), Vector2(r * 2.0, r * 1.2)), false, Color(0.32, 0.03, 0.02, 0.4))
+	for c in _obstacles:
+		_paint_obstacle(ci, c, String(_obstacles[c]))
+
+
+## A shape filled with a terrain painting laid in stage space, so neighbouring pieces
+## of the same stone line up.
+func _fill_tex(ci: Control, pts: PackedVector2Array, code: String, tint: Color, span := 4.0) -> void:
+	var tex := Art.terrain(code, 1)
+	if tex == null:
+		ci.draw_colored_polygon(pts, Color(tint.r * 0.2, tint.g * 0.18, tint.b * 0.16))
+		return
+	var uvs := PackedVector2Array()
+	for q in pts:
+		uvs.append(q / (_hex * span))
+	ci.draw_colored_polygon(pts, tint, uvs, tex)
+
+
+func _rect_pts(r: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+
+
+func _outline(ci: Control, pts: PackedVector2Array, col: Color, w := 1.5) -> void:
+	var line := pts.duplicate()
+	line.append(pts[0])
+	ci.draw_polyline(line, col, w, true)
+
+
+## Wreckage and walls on the field, painted with the stone of the battle's own ground.
+## Fires in them flicker on the effects layer (_light_obstacles).
+func _paint_obstacle(ci: Control, c: Vector2i, kind: String) -> void:
+	var p := _cell_pos(c)
+	var s := _hex
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([c, kind])
+	var soft := FxLayer.soft_tex()
+	var edge := Color(0.05, 0.04, 0.03, 0.85)
+	# Every obstacle sits in its own shadow.
+	ci.draw_texture_rect(soft, Rect2(p + Vector2(-s * 0.95, -s * 0.35), Vector2(s * 1.9, s * 1.0)), false, Color(0, 0, 0, 0.6))
+	match kind:
+		"wall":
+			var w := s * 1.5
+			var top := p + Vector2(-w / 2.0, -s * 0.95)
+			var body := Rect2(top, Vector2(w, s * 1.55))
+			_fill_tex(ci, _rect_pts(body), "=", Color(0.72, 0.66, 0.6), 2.5)
+			_fill_tex(ci, _rect_pts(Rect2(top, Vector2(w, s * 0.28))), "=", Color(0.9, 0.84, 0.76), 2.5)
+			for i in 3:
+				var merlon := Rect2(top + Vector2(w * (0.04 + 0.34 * i), -s * 0.2), Vector2(w * 0.24, s * 0.22))
+				_fill_tex(ci, _rect_pts(merlon), "=", Color(0.9, 0.84, 0.76), 2.5)
+				ci.draw_rect(merlon, edge, false, 1.2)
+			for i in 3:
+				var yy := top.y + s * (0.5 + 0.34 * i)
+				ci.draw_line(Vector2(top.x, yy), Vector2(top.x + w, yy), Color(0, 0, 0, 0.4), 1.5)
+			_vgrad(ci, Rect2(top + Vector2(0, s * 0.9), Vector2(w, s * 0.65)), Color(0, 0, 0, 0), Color(0, 0, 0, 0.5))
+			ci.draw_rect(body, edge, false, 1.5)
+			ci.draw_circle(p + Vector2(0, -s * 0.2), s * 0.1, Color(1.0, 0.7, 0.3, 0.9))
+		"crater":
+			var rim_w := PackedVector2Array()
+			for k in 20:
+				var q := Vector2.from_angle(TAU * k / 20.0) * s * rng.randf_range(0.68, 0.78)
+				rim_w.append(p + Vector2(q.x, q.y * 0.62))
+			_fill_tex(ci, rim_w, "#", Color(0.85, 0.8, 0.74), 3.0)
+			ci.draw_texture_rect(soft, Rect2(p + Vector2(-s * 0.62, -s * 0.36), Vector2(s * 1.24, s * 0.8)), false, Color(0.0, 0.0, 0.0, 0.95))
+			ci.draw_texture_rect(soft, Rect2(p + Vector2(-s * 0.4, -s * 0.2), Vector2(s * 0.8, s * 0.5)), false, Color(0.0, 0.0, 0.0, 0.9))
+			_outline(ci, rim_w, Color(0.8, 0.7, 0.5, 0.35), 1.2)
+		"wreck":
+			var body := PackedVector2Array([p + Vector2(-s * 0.7, s * 0.3), p + Vector2(-s * 0.55, -s * 0.25), p + Vector2(s * 0.2, -s * 0.45), p + Vector2(s * 0.7, -s * 0.1), p + Vector2(s * 0.62, s * 0.32)])
+			_fill_tex(ci, body, "#", Color(0.62, 0.62, 0.66), 2.0)
+			var hatch := PackedVector2Array([p + Vector2(-s * 0.45, -s * 0.2), p + Vector2(s * 0.2, -s * 0.38), p + Vector2(s * 0.5, -s * 0.1), p + Vector2(-s * 0.2, s * 0.06)])
+			_fill_tex(ci, hatch, "=", Color(0.72, 0.7, 0.68), 1.5)
+			_outline(ci, hatch, Color(0.05, 0.04, 0.03, 0.7), 1.2)
+			_outline(ci, body, Color(0.75, 0.62, 0.4, 0.6), 1.5)
+			ci.draw_line(p + Vector2(s * 0.1, -s * 0.42), p + Vector2(s * 0.75, -s * 0.8), Color(0.12, 0.11, 0.1), 5.0)
+			ci.draw_line(p + Vector2(s * 0.1, -s * 0.42), p + Vector2(s * 0.75, -s * 0.8), Color(0.62, 0.55, 0.42, 0.7), 1.5)
+			_vgrad(ci, Rect2(p + Vector2(-s * 0.7, s * 0.0), Vector2(s * 1.4, s * 0.32)), Color(0, 0, 0, 0), Color(0, 0, 0, 0.45))
+			ci.draw_circle(p + Vector2(-s * 0.2, -s * 0.05), s * 0.08, Color(1.0, 0.7, 0.3, 0.95))
+		"ruin":
+			for i in 3:
+				var x := p.x - s * 0.6 + i * s * 0.45
+				var hgt := s * rng.randf_range(0.6, 1.25)
+				var r := Rect2(Vector2(x, p.y + s * 0.35 - hgt), Vector2(s * 0.34, hgt))
+				var pts := _rect_pts(r)
+				pts[1] += Vector2(0, s * rng.randf_range(0.0, 0.25))   # broken tops
+				_fill_tex(ci, pts, "r", Color(0.95, 0.9, 0.85), 2.0)
+				_vgrad(ci, Rect2(r.position + Vector2(0, r.size.y * 0.5), Vector2(r.size.x, r.size.y * 0.5)), Color(0, 0, 0, 0), Color(0, 0, 0, 0.5))
+				_outline(ci, pts, edge, 1.2)
+				ci.draw_rect(Rect2(Vector2(x + s * 0.1, p.y + s * 0.35 - hgt * 0.7), Vector2(s * 0.12, s * 0.16)), Color(1.0, 0.62, 0.22, 0.75))
+		"bones":
+			for i in 7:
+				var a := rng.randf() * TAU
+				var q := p + Vector2(rng.randf_range(-s * 0.5, s * 0.5), rng.randf_range(-s * 0.25, s * 0.3))
+				ci.draw_line(q, q + Vector2.from_angle(a) * s * 0.3, Color(0.05, 0.04, 0.03, 0.6), 4.0)
+				ci.draw_line(q, q + Vector2.from_angle(a) * s * 0.3, Color(0.8, 0.76, 0.62, 0.9), 2.5)
+			ci.draw_circle(p + Vector2(0, -s * 0.12), s * 0.17, Color(0.82, 0.78, 0.64))
+			ci.draw_circle(p + Vector2(-s * 0.06, -s * 0.14), s * 0.04, Color(0.05, 0.04, 0.03))
+			ci.draw_circle(p + Vector2(s * 0.06, -s * 0.14), s * 0.04, Color(0.05, 0.04, 0.03))
+		_:
+			var rocks: Array = []
+			for i in 5:
+				var q := p + Vector2(rng.randf_range(-s * 0.5, s * 0.5), rng.randf_range(-s * 0.3, s * 0.35))
+				rocks.append([q, s * rng.randf_range(0.18, 0.36)])
+			rocks.sort_custom(func(a, b): return a[0].y < b[0].y)
+			for rk in rocks:
+				var q: Vector2 = rk[0]
+				var r: float = rk[1]
+				# A boulder: dark flanks, and a lit top face set a little higher.
+				var rock := PackedVector2Array()
+				var face := PackedVector2Array()
+				for k in 7:
+					var d := Vector2.from_angle(TAU * k / 7.0 + rng.randf() * 0.5) * r * Vector2(1.0, 0.8) * rng.randf_range(0.75, 1.0)
+					rock.append(q + d)
+					face.append(q + d * 0.62 - Vector2(0, r * 0.38))
+				_fill_tex(ci, rock, "#", Color(0.75, 0.7, 0.66), 1.6)
+				_fill_tex(ci, face, "h", Color(1.0, 0.94, 0.86), 1.6)
+				_vgrad(ci, Rect2(q - Vector2(r, -r * 0.1), Vector2(r * 2.0, r * 0.7)), Color(0, 0, 0, 0), Color(0, 0, 0, 0.5))
+				_outline(ci, rock, edge, 1.2)
+				_outline(ci, face, Color(1.0, 0.9, 0.72, 0.3), 1.0)
+
+
+## Fires that keep burning in the wreckage, on the effects layer.
+func _light_obstacles() -> void:
+	if _vfx == null:
+		return
+	_vfx.clear_spots()
+	for c in _obstacles:
+		var p := _cell_pos(c)
+		match String(_obstacles[c]):
+			"wall":
+				_vfx.spot(p + Vector2(0, -_hex * 0.2), Color(1.0, 0.55, 0.18), _hex * 0.55)
+			"wreck":
+				_vfx.spot(p + Vector2(-_hex * 0.2, -_hex * 0.05), Color(1.0, 0.5, 0.15), _hex * 0.7)
+			"crater":
+				_vfx.spot(p + Vector2(0, _hex * 0.05), Color(1.0, 0.35, 0.1), _hex * 0.45)
+			"ruin":
+				_vfx.spot(p + Vector2(-_hex * 0.1, -_hex * 0.2), Color(1.0, 0.6, 0.22), _hex * 0.5)
+
+
+## A vertical fade between two colours over a rectangle.
+func _vgrad(ci: Control, r: Rect2, top: Color, bottom: Color) -> void:
+	ci.draw_polygon(_rect_pts(r), PackedColorArray([top, top, bottom, bottom]))
+
+
+## Everything that changes from frame to frame: highlights, the planned order, the
+## tokens (back rows first), then their count plates and health bars on top.
+func _paint_units(ci: Control) -> void:
+	var pulse := 0.5 + 0.5 * sin(_t * 4.0)
+	# Where the acting unit can go.
+	if _awaiting and _casting == "":
+		for c in _reach:
+			ci.draw_colored_polygon(_hex_points(_cell_pos(c), 0.93), Color(REACH_COLOR, 0.13))
+	# Enemies the acting unit can strike this turn.
+	if _awaiting and tb != null and not tb.over:
+		var u := tb.active()
+		if not u.is_empty():
+			var shoot := tb.can_shoot(u) and _casting == ""
+			var blast := _free_blast(u) != ""
+			for f in tb.living(TacticalBattle.other(String(u["side"]))):
+				var by_hand := shoot or not tb.melee_cells(u, f, _reach).is_empty()
+				if _casting != "" or by_hand or blast:
+					var pts := _hex_points(_cell_pos(f["cell"]), 0.93)
+					pts.append(pts[0])
+					ci.draw_polyline(pts, Color(PSY_COLOR if (_casting != "" or not by_hand) else UIKit.BAD, 0.45 + 0.3 * pulse), 2.5, true)
+	# The acting unit's hex.
+	var act: Tok = _toks.get(_active_key)
+	if act != null and act.alive and not _ended:
+		var pts := _hex_points(_cell_pos(act.cell), 0.95)
+		ci.draw_colored_polygon(pts, Color(UIKit.GOLD, 0.12 + 0.1 * pulse))
+		pts.append(pts[0])
+		ci.draw_polyline(pts, Color(UIKit.GOLD, 0.7 + 0.3 * pulse), 3.0, true)
+	# The hovered hex and the order a click would give.
+	if _in_field(_hover) and not _ended:
+		var hp := _hex_points(_cell_pos(_hover), 0.95)
+		hp.append(hp[0])
+		ci.draw_polyline(hp, Color(1, 0.95, 0.8, 0.8), 2.0, true)
+	var kind := String(_plan.get("kind", ""))
+	if kind in ["move", "attack"]:
+		var prev: Vector2 = act.pos if act != null else Vector2.ZERO
+		for c in _plan.get("path", []):
+			var q := _cell_pos(c)
+			ci.draw_line(prev, q, Color(UIKit.GOLD, 0.55), 3.0, true)
+			ci.draw_circle(q, 4.5, Color(UIKit.GOLD, 0.9))
+			prev = q
+		if kind == "attack":
+			var from_p := _cell_pos(_plan["from"])
+			var fp := _hex_points(from_p, 0.9)
+			ci.draw_colored_polygon(fp, Color(UIKit.BAD, 0.22))
+			var target: Tok = _tok_of(tb.unit(int(_plan["target"])))
+			if target != null:
+				_arrow(ci, from_p, target.pos, UIKit.BAD)
+	elif kind == "shoot" and act != null:
+		var target: Tok = _tok_of(tb.unit(int(_plan["target"])))
+		if target != null:
+			ci.draw_dashed_line(act.pos + Vector2(0, -_hex * 0.4), target.pos + Vector2(0, -_hex * 0.4), Color(1.0, 0.82, 0.42, 0.75), 2.0, 9.0)
+			ci.draw_arc(target.pos + Vector2(0, -_hex * 0.4), _hex * 0.42, 0.0, TAU, 24, Color(1.0, 0.82, 0.42, 0.9), 2.0, true)
+	elif kind == "cast" and act != null:
+		var target: Tok = _tok_of(tb.unit(int(_plan["target"])))
+		if target != null:
+			ci.draw_arc(target.pos + Vector2(0, -_hex * 0.4), _hex * 0.46, 0.0, TAU, 24, Color(PSY_COLOR, 0.95), 2.5, true)
+
+	var list: Array = _toks.values()
+	list.sort_custom(func(a, b): return a.pos.y + a.offset.y < b.pos.y + b.offset.y or (a.pos.y + a.offset.y == b.pos.y + b.offset.y and a.pos.x < b.pos.x))
+	for t in list:
+		_paint_token(ci, t, t.key == _active_key and not _ended)
+	for t in list:
+		_paint_plate(ci, t)
+	if kind in ["shoot", "attack", "cast"] and _plan.has("text"):
+		_paint_forecast(ci, String(_plan["text"]), kind)
+
+
+func _arrow(ci: Control, from: Vector2, to: Vector2, col: Color) -> void:
+	var dir := (to - from).normalized()
+	var tip := to - dir * _hex * 0.55
+	var base := from + dir * _hex * 0.25
+	ci.draw_line(base, tip, Color(col, 0.9), 4.0, true)
+	var n := Vector2(-dir.y, dir.x)
+	ci.draw_colored_polygon(PackedVector2Array([tip + dir * 12.0, tip + n * 8.0, tip - n * 8.0]), Color(col, 0.95))
+
+
+func _card_size() -> Vector2:
+	var w := _hex * 1.5
+	return Vector2(w, w * 1.25)
+
+
+## Where blows land and auras gather: the middle of the token's painting.
+func _chest(t: Tok) -> Vector2:
+	return t.pos + t.offset + Vector2(0, _hex * 0.56 - 6.0 - t.lift - _card_size().y * 0.5)
+
+
+## Where the token stands on the ground.
+func _foot(t: Tok) -> Vector2:
+	return t.pos + t.offset + Vector2(0, _hex * 0.52)
+
+
+## A token is its painting as a standing card: a shadow and a ring in its side's colour
+## on the ground, the painting breathing and drifting a little in its frame, gold for a
+## hero. A fallen stack chars from the foot up (burn), then fades.
+func _paint_token(ci: Control, t: Tok, acting: bool) -> void:
+	if t.alpha <= 0.01:
+		return
+	var cs := _card_size()
+	var foot := _hex * 0.56
+	var at := t.pos + t.offset
+	var col := _side_color(t.side)
+	var soft := FxLayer.soft_tex()
+	var a := t.alpha
+	# Shadow and ring stay on the ground while the figure lifts; a high jump shrinks the shadow.
+	var ground_p := at + Vector2(0, foot - 4.0)
+	var up := clampf(t.lift / (_hex * 1.3), 0.0, 1.0)
+	var sw := cs.x * (0.8 - 0.3 * up)
+	ci.draw_texture_rect(soft, Rect2(ground_p - Vector2(sw, sw * 0.34), Vector2(sw, sw * 0.34) * 2.0), false, Color(0, 0, 0, 0.75 * a * (1.0 - 0.4 * up)))
+	ci.draw_set_transform(ground_p, 0.0, Vector2(1.0, 0.34))
+	if t.alive:
+		ci.draw_arc(Vector2.ZERO, cs.x * 0.56, 0.0, TAU, 32, Color(col.darkened(0.2), 0.9 * a), 4.0, true)
+		ci.draw_arc(Vector2.ZERO, cs.x * 0.56, 0.0, TAU, 32, Color(col.lightened(0.35), a), 1.5, true)
+	if acting:
+		var pulse := 0.5 + 0.5 * sin(_t * 4.0)
+		ci.draw_arc(Vector2.ZERO, cs.x * (0.68 + 0.04 * pulse), 0.0, TAU, 32, Color(UIKit.GOLD, (0.55 + 0.45 * pulse) * a), 3.0, true)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var pivot := at + Vector2(0, foot - 6.0 - t.lift)
+	if acting:
+		# The one whose turn it is stands in a warm light.
+		var g := cs.x * 1.05
+		var mid := pivot - Vector2(0, cs.y * 0.5)
+		ci.draw_texture_rect(soft, Rect2(mid - Vector2(g, g * 1.15), Vector2(g, g * 1.15) * 2.0), false, Color(1.0, 0.72, 0.3, (0.2 + 0.06 * sin(_t * 4.0)) * a))
+
+	var breath := 1.0 + (0.012 * sin(_t * 1.7 + t.phase) if t.alive else 0.0)
+	var flip := -1.0 if t.side == "defender" else 1.0
+	ci.draw_set_transform(pivot, t.tilt + t.lean, Vector2(flip * breath, breath))
+	var rect := Rect2(Vector2(-cs.x / 2.0, -cs.y), cs)
+	var grey := 1.0 if t.alive else 0.6
+	ci.draw_rect(rect.grow(3.0), Color(0.02, 0.018, 0.015, 0.95 * a))
+	if t.tex != null:
+		# A living painting: the view drifts slowly over the canvas.
+		var ts := t.tex.get_size()
+		var z := 0.92
+		var pan := Vector2(sin(_t * 0.31 + t.phase), cos(_t * 0.23 + t.phase * 1.3)) * ts * (1.0 - z) * 0.5
+		ci.draw_texture_rect_region(t.tex, rect, Rect2(ts * (1.0 - z) / 2.0 + pan, ts * z), Color(grey, grey, grey, a))
+	else:
+		ci.draw_rect(rect, Color(0.12, 0.1, 0.08, a))
+	# Darker toward the foot, so the count reads.
+	_vgrad(ci, Rect2(rect.position + Vector2(0, rect.size.y * 0.58), Vector2(rect.size.x, rect.size.y * 0.42)), Color(0, 0, 0, 0), Color(0, 0, 0, 0.5 * a))
+	if t.burn > 0.0:
+		var h := rect.size.y * t.burn
+		var char_r := Rect2(Vector2(rect.position.x, rect.end.y - h), Vector2(rect.size.x, h))
+		ci.draw_rect(char_r, Color(0.035, 0.025, 0.02, 0.94 * a))
+		_vgrad(ci, Rect2(Vector2(rect.position.x, char_r.position.y - 9.0), Vector2(rect.size.x, 9.0)), Color(1.0, 0.45, 0.1, 0.0), Color(1.0, 0.6, 0.2, 0.95 * a))
+	if t.flash > 0.01:
+		ci.draw_rect(rect, Color(t.flash_col.lightened(0.3), t.flash * 0.8 * a))
+	var frame := UIKit.GOLD if t.is_hero else col.lightened(0.15)
+	if acting:
+		frame = Color(1.0, 0.9, 0.6)
+	ci.draw_rect(rect.grow(1.5), Color(frame, a), false, 2.5 if (t.is_hero or acting) else 1.8)
+	if t.is_hero:
+		ci.draw_rect(rect.grow(-3.5), Color(UIKit.GOLD, 0.5 * a), false, 1.0)
+	_corners(ci, rect.grow(1.5), frame, a, t.is_hero)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if t.tex == null and t.alpha > 0.5:
+		var font := UIKit.display_font()
+		ci.draw_string(font, pivot + Vector2(-cs.x / 2.0, -cs.y * 0.45), t.name.substr(0, 2), HORIZONTAL_ALIGNMENT_CENTER, cs.x, 22, Color(UIKit.GOLD, 0.7))
+
+
+## Brackets on a card's corners; studs on a hero's.
+func _corners(ci: Control, r: Rect2, col: Color, a: float, hero: bool) -> void:
+	var l := minf(r.size.x, r.size.y) * (0.22 if hero else 0.16)
+	var w := 3.0 if hero else 2.2
+	var c := Color(col.lightened(0.3), a)
+	for k in [[r.position, Vector2(1, 1)], [Vector2(r.end.x, r.position.y), Vector2(-1, 1)], [r.end, Vector2(-1, -1)], [Vector2(r.position.x, r.end.y), Vector2(1, -1)]]:
+		var q: Vector2 = k[0]
+		var d: Vector2 = k[1]
+		ci.draw_line(q, q + Vector2(d.x * l, 0), c, w)
+		ci.draw_line(q, q + Vector2(0, d.y * l), c, w)
+		if hero:
+			ci.draw_circle(q, 3.2, Color(UIKit.GOLD.lightened(0.35), a))
+
+
+## Count and health sit on top of every token, so a unit in the row below never hides them.
+func _paint_plate(ci: Control, t: Tok) -> void:
+	if not t.alive or t.alpha < 0.6:
+		return
+	var cs := _card_size()
+	var foot := _hex * 0.56
+	var at := t.pos + t.offset + Vector2(0, -t.lift)
+	var font := UIKit.caps_font(0)  # numbers never in the display face: its 1 reads as I
+	var col := _side_color(t.side)
+	var bar := Rect2(at + Vector2(-cs.x / 2.0, foot - 5.0), Vector2(cs.x, 5.0))
+	ci.draw_rect(bar.grow(1.0), Color(0, 0, 0, 0.85))
+	ci.draw_rect(Rect2(bar.position, Vector2(bar.size.x * t.hp_frac, bar.size.y)), col.lightened(0.25))
+	var text := str(t.hp_now) if t.is_hero else str(t.count)
+	var fs := 17
+	var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var plate := Rect2(at + Vector2(cs.x / 2.0 - tw - 9.0, foot - 30.0), Vector2(tw + 10.0, 22.0))
+	if t.side == "defender":
+		plate.position.x = at.x - cs.x / 2.0 - 1.0
+	ci.draw_rect(plate, Color(0.05, 0.04, 0.035, 0.92))
+	ci.draw_rect(plate, Color(UIKit.GOLD if t.is_hero else col.lightened(0.3), 0.9), false, 1.2)
+	ci.draw_string(font, plate.position + Vector2(5.0, 17.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.GOLD if t.is_hero else Color.WHITE)
+	if t.defending:
+		var icon := Art.icon("defense")
+		var ir := Rect2(at + Vector2(-cs.x / 2.0 - 4.0 if t.side == "attacker" else cs.x / 2.0 - 18.0, foot - cs.y - 8.0), Vector2(22, 22))
+		ci.draw_rect(ir.grow(1.0), Color(0.05, 0.04, 0.035, 0.9))
+		if icon != null:
+			ci.draw_texture_rect(icon, ir, false, UIKit.GOOD.lightened(0.2))
+		else:
+			ci.draw_rect(ir, UIKit.GOOD, false, 2.0)
+
+
+## A small plate by the target saying what the order would do.
+func _paint_forecast(ci: Control, text: String, kind: String) -> void:
+	var font := UIKit.body_font()
+	var lines := text.split("\n")
+	var fs := 17
+	var w := 0.0
+	for l in lines:
+		w = maxf(w, font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+	var head := {"shoot": "Shoot", "attack": "Charge", "cast": "Power"}.get(kind, "") as String
+	var size := Vector2(w + 20.0, 28.0 + lines.size() * 21.0)
+	var at := _cell_pos(_hover) + Vector2(_hex * 0.95, -size.y / 2.0)
+	if at.x + size.x > _view.x - SIDE_W - 6.0:
+		at.x = _cell_pos(_hover).x - _hex * 0.95 - size.x
+	at.y = clampf(at.y, HEADER_H + 4.0, _view.y - BOTTOM_H - size.y - 4.0)
+	ci.draw_rect(Rect2(at, size), Color(0.06, 0.05, 0.04, 0.94))
+	ci.draw_rect(Rect2(at, size), Color(UIKit.GOLD, 0.8), false, 1.5)
+	ci.draw_string(UIKit.display_font(), at + Vector2(10, 20), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.GOLD)
+	var y := 42.0
+	for i in lines.size():
+		ci.draw_string(font, at + Vector2(10, y), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.PARCHMENT if i == 0 else UIKit.DIM.lightened(0.25))
+		y += 21.0
