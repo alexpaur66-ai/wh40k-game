@@ -340,7 +340,7 @@ static func side_block(main: Node, body: VBoxContainer) -> void:
 		for l in legends:
 			chips.add_child(UIKit.chip(String(l["name"]), "Legend. " + String(l["text"])))
 		body.add_child(chips)
-	body.add_child(HSeparator.new())
+	body.add_child(UIKit.rule())
 
 
 ## Everything the current player's side has been told, newest chapter last.

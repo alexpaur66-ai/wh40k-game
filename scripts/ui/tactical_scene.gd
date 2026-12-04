@@ -46,6 +46,8 @@ const END_HOLD := 1.2
 const HEADER_H := 58.0
 const BOTTOM_H := 118.0
 const SIDE_W := 196.0
+## The forged icon on each order button.
+const ORDER_ICONS := {"wait": "wait", "defend": "defend", "cast": "power", "auto": "automate", "finish": "end_turn", "skip": "next_hero", "speed": "speed"}
 
 const HIT_COLOR := Color(1.0, 0.42, 0.32)
 const BACK_COLOR := Color(0.55, 0.8, 1.0)
@@ -122,6 +124,7 @@ var _active_card: HBoxContainer
 var _hover_card: HBoxContainer
 var _message: RichTextLabel
 var _buttons := {}
+var _orders_box: VBoxContainer
 var _continue_row: HBoxContainer
 var _log_box: RichTextLabel
 var _log_shown := 0
@@ -415,48 +418,61 @@ static func _vignette_tex() -> Texture2D:
 
 
 func _build_header() -> void:
-	var top := UIKit.panel()
-	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.offset_bottom = HEADER_H
+	var top := Panel.new()
+	top.add_theme_stylebox_override("panel", UIKit.piece("bar_top"))
+	top.position = Vector2.ZERO
+	top.size = Vector2(_view.x, HEADER_H)
 	add_child(top)
 	var row := UIKit.hbox(16)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 90
+	row.offset_right = -90
+	row.offset_top = 4
+	row.offset_bottom = -6
 	top.add_child(row)
 	var left := _side_title("attacker")
-	left.custom_minimum_size.x = 420
+	left.custom_minimum_size.x = 380
 	row.add_child(left)
-	var mid := UIKit.hbox(14)
+	var mid := UIKit.hbox(16)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
-	_title_label = UIKit.label(String(battle.get("title", _default_title())), 22, UIKit.GOLD)
-	_title_label.add_theme_font_override("font", UIKit.display_font())
+	_title_label = UIKit.outline(UIKit.label(String(battle.get("title", _default_title())), 22, UIKit.GOLD), 4)
+	_title_label.add_theme_font_override("font", UIKit.display_spaced(1))
 	_title_label.clip_text = false
+	_title_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mid.add_child(_title_label)
-	_round_label = UIKit.label("", 18, UIKit.PARCHMENT)
+	_round_label = UIKit.outline(UIKit.caps("", 16, UIKit.PARCHMENT), 4)
+	_round_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mid.add_child(_round_label)
 	row.add_child(mid)
 	var right := _side_title("defender")
-	right.custom_minimum_size.x = 420
+	right.custom_minimum_size.x = 380
 	row.add_child(right)
+	# Each side's medallion over its end of the bar.
+	for side in ["attacker", "defender"]:
+		var fid := _faction_of(side)
+		if fid == "":
+			continue
+		var med := UIKit.medallion(Art.emblem(fid), 70)
+		med.position = Vector2(8, 3) if side == "attacker" else Vector2(_view.x - 78, 3)
+		top.add_child(med)
 
 
+## "Attacker" over the side's name in its colour; the defender's reads from the right.
 func _side_title(side: String) -> Control:
-	var h := UIKit.hbox(10)
-	var fid := _faction_of(side)
-	var em := Art.emblem(fid) if fid != "" else null
-	if em != null:
-		var r := Art.rect(em, Vector2(36, 36))
-		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		h.add_child(r)
-	var l := UIKit.label(("Attacker · " if side == "attacker" else "Defender · ") + _side_name(side), 19, _side_color(side).lightened(0.35))
-	l.add_theme_font_override("font", UIKit.display_font())
+	var v := UIKit.vbox(0)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var role := UIKit.outline(UIKit.caps("Attacker" if side == "attacker" else "Defender", 13, UIKit.DIM), 3)
+	v.add_child(role)
+	var l := UIKit.label(_side_name(side), 18, _side_color(side).lightened(0.35))
+	l.add_theme_font_override("font", UIKit.display_spaced(1))
 	l.clip_text = true
 	l.custom_minimum_size.x = 360
-	h.add_child(l)
+	v.add_child(l)
 	if side == "defender":
-		h.alignment = BoxContainer.ALIGNMENT_END
+		role.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		h.move_child(l, 0)
-	return h
+	return v
 
 
 func _side_name(side: String) -> String:
@@ -493,13 +509,10 @@ func _build_order_column() -> void:
 	p.position = Vector2(4, HEADER_H + 6)
 	p.size = Vector2(SIDE_W - 8, _view.y - HEADER_H - BOTTOM_H - 12)
 	add_child(p)
-	var v := UIKit.vbox(4)
+	var v := UIKit.vbox(6)
 	p.add_child(v)
-	var t := UIKit.title("Order", 18)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(t)
-	v.add_child(UIKit.rule())
-	_order_box = UIKit.vbox(4)
+	v.add_child(UIKit.heading("Order", 15))
+	_order_box = UIKit.vbox(5)
 	_order_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_order_box.clip_contents = true
 	v.add_child(_order_box)
@@ -510,23 +523,23 @@ func _build_command_column() -> void:
 	p.position = Vector2(_view.x - SIDE_W + 4, HEADER_H + 6)
 	p.size = Vector2(SIDE_W - 8, _view.y - HEADER_H - BOTTOM_H - 12)
 	add_child(p)
-	var v := UIKit.vbox(8)
+	var v := UIKit.vbox(10)
 	p.add_child(v)
-	var t := UIKit.title("Orders", 18)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(t)
-	v.add_child(UIKit.rule())
+	v.add_child(UIKit.heading("Orders", 15))
+	# The orders and their dividers, hidden together when the battle is over.
+	_orders_box = UIKit.vbox(10)
+	v.add_child(_orders_box)
 	if not _replay:
-		_add_button(v, "wait", "Wait  [W]", _on_wait, "Act later this round, after everyone else.")
-		_add_button(v, "defend", "Defend  [D]", _on_defend, "Hold this ground: more defence until its next turn.")
-		_add_button(v, "cast", "Power  [C]", _on_cast, "The hero's battle power.")
-		v.add_child(UIKit.rule())
-		_add_button(v, "auto", "Automate  [A]", _on_automate, "Let your officers fight this battle for you. Press again to take command back.")
-		_add_button(v, "finish", "Finish now", _on_finish_now, "Fight the rest of the battle at once.")
+		_add_button(_orders_box, "wait", "Wait  [W]", _on_wait, "Act later this round, after everyone else.")
+		_add_button(_orders_box, "defend", "Defend  [D]", _on_defend, "Hold this ground: more defence until its next turn.")
+		_add_button(_orders_box, "cast", "Power  [C]", _on_cast, "The hero's battle power.")
+		_orders_box.add_child(UIKit.rule())
+		_add_button(_orders_box, "auto", "Automate  [A]", _on_automate, "Let your officers fight this battle for you. Press again to take command back.")
+		_add_button(_orders_box, "finish", "Finish now", _on_finish_now, "Fight the rest of the battle at once.")
 	else:
-		_add_button(v, "skip", "Skip  [Space]", _on_skip, "Jump to the end of the battle.")
-	_add_button(v, "speed", "Speed %d×" % int(_speed), _cycle_speed, "How fast the battle plays.")
-	v.add_child(UIKit.rule())
+		_add_button(_orders_box, "skip", "Skip  [Space]", _on_skip, "Jump to the end of the battle.")
+	_add_button(_orders_box, "speed", "Speed %d×" % int(_speed), _cycle_speed, "How fast the battle plays.")
+	_orders_box.add_child(UIKit.rule())
 	_log_box = UIKit.rich("", 60)
 	_log_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_log_box.scroll_following = true
@@ -542,19 +555,26 @@ func _build_command_column() -> void:
 
 
 func _add_button(parent: Control, id: String, text: String, on_press: Callable, tip: String) -> void:
-	var b := UIKit.button(text, on_press, tip)
+	var b := UIKit.icon_button(text, ORDER_ICONS.get(id, ""), on_press, tip)
 	b.focus_mode = Control.FOCUS_NONE
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size = Vector2(0, 40)
 	parent.add_child(b)
 	_buttons[id] = b
 
 
 func _build_bottom() -> void:
-	var p := UIKit.panel()
-	p.position = Vector2(4, _view.y - BOTTOM_H + 2)
-	p.size = Vector2(_view.x - 8, BOTTOM_H - 6)
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", UIKit.piece("bar_bottom"))
+	p.position = Vector2(0, _view.y - BOTTOM_H + 2)
+	p.size = Vector2(_view.x, BOTTOM_H - 2)
 	add_child(p)
 	var row := UIKit.hbox(12)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 16
+	row.offset_right = -16
+	row.offset_top = 8
+	row.offset_bottom = -8
 	p.add_child(row)
 	_active_card = UIKit.hbox(10)
 	_active_card.custom_minimum_size = Vector2(470, 0)
@@ -1087,39 +1107,72 @@ func _refresh_order() -> void:
 	var first := true
 	for id in order:
 		if int(id) < 0:
-			var sep := UIKit.label("Round %d" % (tb.round_no + 1), 14, UIKit.DIM)
-			sep.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_order_box.add_child(sep)
+			_order_box.add_child(_round_divider(tb.round_no + 1))
 			continue
 		var u := tb.unit(int(id))
 		var t := _tok_of(u)
 		if t == null:
 			continue
+		# Who acts now sits in a gilt card; the rest are a line each with their side's mark.
 		var row := PanelContainer.new()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(_side_color(t.side), 0.22 if not first else 0.4)
-		sb.border_color = UIKit.GOLD if first else Color(_side_color(t.side), 0.7)
-		sb.set_border_width_all(2 if first else 1)
-		sb.border_width_left = 5
-		sb.set_corner_radius_all(3)
-		sb.set_content_margin_all(3)
-		row.add_theme_stylebox_override("panel", sb)
-		var h := UIKit.hbox(6)
+		if first:
+			row.add_theme_stylebox_override("panel", UIKit.piece("frame_card", Color.WHITE, [8, 4, 6, 4]))
+		else:
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0, 0, 0, 0)
+			sb.content_margin_left = 9
+			sb.content_margin_right = 6
+			sb.content_margin_top = 3
+			sb.content_margin_bottom = 3
+			row.add_theme_stylebox_override("panel", sb)
+		var h := UIKit.hbox(8)
 		row.add_child(h)
+		var mark := ColorRect.new()
+		mark.color = _side_color(t.side)
+		mark.custom_minimum_size = Vector2(3, 34)
+		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(mark)
 		if t.tex != null:
-			var pic := Art.rect(t.tex, Vector2(40, 50))
-			pic.flip_h = t.side == "defender"
+			var pic := Control.new()
+			pic.custom_minimum_size = Vector2(36, 45)
+			var r := Art.rect(t.tex, Vector2.ZERO)
+			r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			r.offset_left = 3
+			r.offset_top = 3
+			r.offset_right = -3
+			r.offset_bottom = -3
+			r.flip_h = t.side == "defender"
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			pic.add_child(r)
+			pic.add_child(UIKit.overlay_frame("frame_unit"))
 			h.add_child(pic)
 		var txt := UIKit.vbox(0)
 		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var nm := UIKit.label(t.name, 14, UIKit.PARCHMENT)
+		txt.alignment = BoxContainer.ALIGNMENT_CENTER
+		var nm := UIKit.label(t.name, 15, UIKit.GOLD if first else UIKit.PARCHMENT)
 		nm.clip_text = true
 		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		txt.add_child(nm)
-		txt.add_child(UIKit.label("Hero" if t.is_hero else "× %d" % int(u["count"]), 15, UIKit.GOLD if t.is_hero else Color.WHITE))
+		txt.add_child(UIKit.label("Hero" if t.is_hero else "× %d" % int(u["count"]), 14, UIKit.DIM))
 		h.add_child(txt)
 		_order_box.add_child(row)
 		first = false
+
+
+## "Round 2" between two thin lines, where the next round starts in the order.
+func _round_divider(n: int) -> Control:
+	var h := UIKit.hbox(8)
+	for i in 3:
+		if i == 1:
+			h.add_child(UIKit.label("Round %d" % n, 14, UIKit.DIM))
+			continue
+		var line := ColorRect.new()
+		line.color = UIKit.PANEL_EDGE
+		line.custom_minimum_size = Vector2(0, 1)
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(line)
+	return h
 
 
 func _refresh_cards() -> void:
@@ -1149,7 +1202,9 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 	var v := UIKit.vbox(2)
 	var head := UIKit.hbox(8)
 	var nm := UIKit.label(String(u["name"]) if u["is_hero"] else "%d %s" % [int(u["count"]), u["name"]], 19, _side_color(String(u["side"])).lightened(0.4))
-	nm.add_theme_font_override("font", UIKit.display_font())
+	# A hero's name in the display face; a stack's count and name in the caps face, since
+	# numbers never go in the display face (its 1 reads as I).
+	nm.add_theme_font_override("font", UIKit.display_spaced(1) if u["is_hero"] else UIKit.caps_font(1))
 	head.add_child(nm)
 	if acting:
 		head.add_child(UIKit.label("acts now", 15, UIKit.GOLD))
@@ -1748,6 +1803,7 @@ func _outcome() -> void:
 		UIKit.clear(_order_box)
 	for id in _buttons:
 		(_buttons[id] as Button).visible = false
+	_orders_box.visible = false
 	var winner := String(result.get("winner", "attacker"))
 	var neutral := viewer_side == "neutral" or (_two_humans() and not _replay)
 	var won: bool = winner == viewer_side or neutral
@@ -2205,7 +2261,7 @@ func _paint_plate(ci: Control, t: Tok) -> void:
 	var cs := _card_size()
 	var foot := _hex * 0.56
 	var at := t.pos + t.offset + Vector2(0, -t.lift)
-	var font := UIKit.display_font()
+	var font := UIKit.caps_font(0)  # numbers never in the display face: its 1 reads as I
 	var col := _side_color(t.side)
 	var bar := Rect2(at + Vector2(-cs.x / 2.0, foot - 5.0), Vector2(cs.x, 5.0))
 	ci.draw_rect(bar.grow(1.0), Color(0, 0, 0, 0.85))

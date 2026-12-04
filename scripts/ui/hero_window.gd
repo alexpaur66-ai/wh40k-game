@@ -10,7 +10,6 @@ signal changed
 ## needs a hex picked on the map).
 signal cast_requested(power_id: String)
 
-const CARD_BG := Color(0.07, 0.06, 0.05, 0.92)
 const COL_W := [330, 500, 370]
 
 var gs: GameState
@@ -23,11 +22,12 @@ func setup(state: GameState, h: Dictionary) -> void:
 	gs = state
 	hero = h
 	theme = UIKit.theme()
+	UIKit.dress_window(self, String(hero["name"]))
 	custom_minimum_size = Vector2(1260, 0)
 	var outer := UIKit.vbox(8)
 	add_child(outer)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(1240, 740)
+	scroll.custom_minimum_size = Vector2(1240, 700)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	outer.add_child(scroll)
 	_cols = UIKit.hbox(18)
@@ -37,7 +37,7 @@ func setup(state: GameState, h: Dictionary) -> void:
 	_status = UIKit.label("", 15, UIKit.BAD)
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(_status)
-	footer.add_child(UIKit.button("Close  [Esc]", func(): closed.emit()))
+	footer.add_child(UIKit.icon_button("Close  [Esc]", "close", func(): closed.emit()))
 	outer.add_child(footer)
 	refresh()
 
@@ -67,10 +67,7 @@ func _who_column() -> Control:
 	var info := UIKit.vbox(3)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(info)
-	var nm := UIKit.title(hero["name"], 22)
-	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.add_child(nm)
-	info.add_child(UIKit.label("Level %d %s" % [hero["level"], cls["name"]], 16))
+	info.add_child(UIKit.label("Level %d %s" % [hero["level"], cls["name"]], 19))
 	var ht := HeroStats.title(hero)
 	if not ht.is_empty():
 		var tl := UIKit.label("%s: %s" % [ht["name"], ht["bonus"]], 15, UIKit.GOLD)
@@ -79,6 +76,11 @@ func _who_column() -> Control:
 	var next_xp := HeroStats.xp_for_level(hero["level"] + 1)
 	var prev_xp := HeroStats.xp_for_level(hero["level"])
 	info.add_child(UIKit.bar(float(hero["xp"] - prev_xp) / maxf(1.0, next_xp - prev_xp), UIKit.GOLD, "XP %d / %d" % [hero["xp"], next_xp]))
+	var fid := String(cls.get("faction", ""))
+	if GameData.factions.has(fid):
+		var fl := UIKit.caps(String(GameData.factions[fid]["name"]), 14, UIKit.faction_text(fid))
+		info.add_child(UIKit.spacer(4))
+		info.add_child(fl)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 22)
@@ -175,13 +177,11 @@ func _powers_column() -> Control:
 	var v := _column(1)
 	var disc := Powers.discipline(hero)
 	if disc.is_empty():
-		v.add_child(UIKit.title("Powers", 22))
+		v.add_child(UIKit.heading("Powers", 17))
 		v.add_child(UIKit.label("This hero has no powers.", 15, UIKit.DIM))
 		return v
 	var col := Color(String(disc.get("color", "#d4a64a")))
-	var head := UIKit.title(disc["name"], 22)
-	head.add_theme_color_override("font_color", col.lightened(0.15))
-	v.add_child(head)
+	v.add_child(UIKit.heading(disc["name"], 17))
 	var dt := UIKit.label(disc["text"], 15, UIKit.DIM)
 	dt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(dt)
@@ -199,7 +199,10 @@ func _powers_column() -> Control:
 		var p: Dictionary = GameData.powers[id]
 		if int(p["level"]) != level:
 			level = int(p["level"])
-			v.add_child(_heading("Level %d  ·  %d %s each" % [level, Powers.cost(id), pname]))
+			var lv := UIKit.label("Level %d  ·  %d %s each" % [level, Powers.cost(id), pname], 15, UIKit.GOLD)
+			lv.add_theme_font_override("font", UIKit.caps_font(0))
+			v.add_child(UIKit.spacer(2))
+			v.add_child(lv)
 		v.add_child(_power_row(id))
 	return v
 
@@ -207,21 +210,23 @@ func _powers_column() -> Control:
 func _power_row(id: String) -> Control:
 	var p: Dictionary = GameData.powers[id]
 	var known := Powers.knows(hero, id) and int(p["level"]) <= Powers.max_level(hero)
-	var card := _card(UIKit.PANEL_EDGE if known else UIKit.PANEL_EDGE.darkened(0.45))
-	var row := UIKit.hbox(8)
+	var card := _card()
+	var row := UIKit.hbox(12)
 	card.add_child(row)
-	row.add_child(UIKit.power_tile(id, 44, known))
+	row.add_child(UIKit.power_tile(id, 48, known))
 	var mid := UIKit.vbox(0)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(mid)
 	var kind: String = "Map power" if p["use"] == "map" else "Battle power"
-	mid.add_child(UIKit.label("%s  ·  %s" % [p["name"], kind], 16, UIKit.PARCHMENT if known else UIKit.DIM))
-	var t := UIKit.label(p["text"], 14, UIKit.DIM)
+	var nm := UIKit.label("%s  ·  %s" % [p["name"], kind], 17, UIKit.PARCHMENT if known else UIKit.DIM)
+	nm.add_theme_font_override("font", UIKit.caps_font(0))
+	mid.add_child(nm)
+	var t := UIKit.label(p["text"], 15, UIKit.DIM)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size = Vector2(250, 0)
 	mid.add_child(t)
 	if not known:
-		var why := UIKit.label(_why_unknown(id), 14, UIKit.GOLD.darkened(0.15))
+		var why := UIKit.label(_why_unknown(id), 15, UIKit.GOLD.darkened(0.3))
 		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		mid.add_child(why)
 	elif p["use"] == "map":
@@ -260,13 +265,13 @@ func _why_unknown(id: String) -> String:
 
 func _relics_column() -> Control:
 	var v := _column(2)
-	v.add_child(UIKit.title("Relics", 22))
+	v.add_child(UIKit.heading("Relics", 17))
 	var rules: Dictionary = GameData.artifact_rules
 	var worn: Dictionary = hero.get("artifacts", {})
 	for slot in rules["slots"]:
 		var id: String = worn.get(slot, "")
-		var card := _card(UIKit.PANEL_EDGE if id != "" else UIKit.PANEL_EDGE.darkened(0.45))
-		var row := UIKit.hbox(8)
+		var card := _card()
+		var row := UIKit.hbox(10)
 		card.add_child(row)
 		row.add_child(UIKit.relic_tile(id, 52, "Empty %s slot" % String(rules["slot_names"][slot]).to_lower()))
 		var mid := UIKit.vbox(0)
@@ -295,8 +300,8 @@ func _relics_column() -> Control:
 		v.add_child(hint)
 	for id in pack:
 		var a: Dictionary = GameData.artifact(id)
-		var card := _card(UIKit.PANEL_EDGE)
-		var row := UIKit.hbox(8)
+		var card := _card()
+		var row := UIKit.hbox(10)
 		card.add_child(row)
 		row.add_child(UIKit.relic_tile(id, 52))
 		var mid := UIKit.vbox(0)
@@ -350,21 +355,13 @@ func _column(index: int) -> VBoxContainer:
 
 func _heading(text: String) -> Control:
 	var v := UIKit.vbox(2)
-	v.add_child(UIKit.spacer(4))
-	v.add_child(UIKit.label(text, 17, UIKit.GOLD))
-	v.add_child(UIKit.rule())
+	v.add_child(UIKit.spacer(6))
+	v.add_child(UIKit.heading(text))
 	return v
 
 
-func _card(edge: Color) -> PanelContainer:
-	var p := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = CARD_BG
-	sb.border_color = edge
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(4)
-	sb.set_content_margin_all(6)
-	p.add_theme_stylebox_override("panel", sb)
+func _card() -> PanelContainer:
+	var p := UIKit.card([12, 10, 12, 10])
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	return p
 

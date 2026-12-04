@@ -766,7 +766,6 @@ class MapOverlay:
 		var gs := map.gs
 		var col := GameData.faction_color(gs.player(h["owner"])["faction"])
 		var r := MapView.HERO_SIZE / 2
-		var font := map._font
 		draw_circle(c + Vector2(2, 4), r + 3, Color(0, 0, 0, 0.5))
 		draw_circle(c, r + 3, col.lightened(0.15))
 		var med := Art.medallion_of(h)
@@ -779,7 +778,7 @@ class MapOverlay:
 		var bp := c + Vector2(r * 0.8, -r * 0.8)
 		draw_circle(bp, 9, Color(0.08, 0.06, 0.05))
 		draw_arc(bp, 9, 0, TAU, 20, UIKit.GOLD, 1.2, true)
-		draw_string(font, bp + Vector2(-10, 4.5), str(h["level"]), HORIZONTAL_ALIGNMENT_CENTER, 20, 12, UIKit.GOLD)
+		draw_string(UIKit.caps_font(0), bp + Vector2(-10, 4.5), str(h["level"]), HORIZONTAL_ALIGNMENT_CENTER, 20, 13, UIKit.GOLD)
 		if h["owner"] == map.viewer:
 			var frac: float = float(h["move_left"]) / maxf(1.0, HeroStats.compute(h)["move"])
 			draw_rect(Rect2(c + Vector2(-r, r + 6), Vector2(r * 2, 5)), Color(0, 0, 0, 0.7))

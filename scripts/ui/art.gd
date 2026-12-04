@@ -2,13 +2,17 @@ class_name Art
 ## Looks up images by kind and id. Hand-made or AI-painted art in
 ## res://assets/art/<kind>/<id>.png wins; otherwise the procedural art made by
 ## tools/art/make_art.py in res://assets/gen/<kind>/<id>.png is used. Returns null
-## when neither exists, so callers can fall back to drawing in code.
+## when neither exists, so callers can fall back to drawing in code. Interface icons
+## and faction emblems come first from the UI forge (res://assets/ui/<kind>/<id>.png,
+## tools/ui/make_ui.py), so they match the frames around them (decision 0017).
 ##
 ## Kinds and ids follow /mnt/project-files/design/art-audio/art-audio-direction.md §5:
 ## terrain/<terrain name>, units/<unit id>, heroes/<class id>, objects/<object id>,
 ## strongholds/<faction>_token, emblems/<faction>, screens/<name>, ui/<name>.
 
 const _FIRES := preload("res://scripts/ui/art_anchors.gd")
+## Kinds the UI forge makes (assets/ui/<kind>/).
+const _FORGED := ["icons", "emblems"]
 
 static var _cache := {}
 
@@ -18,7 +22,10 @@ static func tex(kind: String, id: String) -> Texture2D:
 	if _cache.has(key):
 		return _cache[key]
 	var t: Texture2D = null
-	for root in ["res://assets/art/", "res://assets/gen/"]:
+	var roots := ["res://assets/art/", "res://assets/gen/"]
+	if kind in _FORGED:
+		roots.push_front("res://assets/ui/")
+	for root: String in roots:
 		for ext in [".png", ".webp", ".jpg", ".jpeg"]:
 			var p: String = root + key + ext
 			if ResourceLoader.exists(p):
