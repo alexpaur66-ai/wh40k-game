@@ -813,6 +813,11 @@ func grant_xp(hero: Dictionary, xp: int) -> Array:
 	var before: int = HeroStats.level_for_xp(hero["xp"])
 	hero["xp"] += xp
 	var after := HeroStats.level_for_xp(hero["xp"])
+	# The cap is on what the hero ends with. Whatever was added to the award on its way
+	# here (a bonus to experience, say), the hero stops one point short of the next level.
+	if cap > 0 and after > cap:
+		hero["xp"] = HeroStats.xp_for_level(cap + 1) - 1
+		after = cap
 	var events: Array = []
 	if after > before:
 		hero["level"] = after

@@ -383,6 +383,24 @@ func level_cap() -> bool:
 	gs.grant_xp(hero, 999999)
 	t.check(hero["level"] == 6 and hero["xp"] == HeroStats.xp_for_level(7) - 1, "the chapter's level cap stops a hero at level 6 (level %d)" % hero["level"])
 	t.check(gs.grant_xp(hero, 500).is_empty() and hero["level"] == 6, "no experience is gained at the cap")
+	# The cap is on what the hero ends with, whatever its sub-faction or its wargear adds to
+	# an award: in one great award, and in small ones that creep up on the cap.
+	var top := HeroStats.xp_for_level(7) - 1
+	for fid in GameData.faction_ids():
+		var other: String = GameData.faction_ids().filter(func(f): return f != fid)[0]
+		for sub in GameData.subfaction_ids(fid):
+			var who := [{"name": "Red", "faction": fid, "subfaction": sub}, {"name": "Blue", "faction": other}]
+			var once := Campaign.start(who, 6)
+			var h := campaign_hero(once, 0)
+			once.grant_xp(h, 999999)
+			var slow := Campaign.start(who, 6)
+			var h3 := campaign_hero(slow, 0)
+			var worst := 0
+			for i in 400:
+				slow.grant_xp(h3, 97)
+				worst = maxi(worst, int(h3["xp"]))
+			t.check(int(h["level"]) == 6 and int(h["xp"]) == top and int(h3["level"]) == 6 and worst == top,
+				"a hero of the %s (%s) stops at the cap, one point short of level 7 (%d and %d experience, level %d and %d)" % [fid, sub, h["xp"], worst, h["level"], h3["level"]])
 	var free := GameState.new_game("ember_reach", players(), 6)
 	var h2: Dictionary = free.heroes_of(0)[0]
 	free.grant_xp(h2, 999999)
