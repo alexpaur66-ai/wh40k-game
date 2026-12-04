@@ -34,6 +34,7 @@ const TESTS := [
 	"the_endings",
 	"the_story_follows_a_spawn",
 	"carry_over_between_chapters",
+	"the_first_day_of_a_chapter",
 	"save_and_load",
 	"whole_campaign_by_random_play",
 ]
@@ -383,6 +384,24 @@ func level_cap() -> bool:
 	gs.grant_xp(hero, 999999)
 	t.check(hero["level"] == 6 and hero["xp"] == HeroStats.xp_for_level(7) - 1, "the chapter's level cap stops a hero at level 6 (level %d)" % hero["level"])
 	t.check(gs.grant_xp(hero, 500).is_empty() and hero["level"] == 6, "no experience is gained at the cap")
+	# The cap is on what the hero ends with, whatever its sub-faction or its wargear adds to
+	# an award: in one great award, and in small ones that creep up on the cap.
+	var top := HeroStats.xp_for_level(7) - 1
+	for fid in GameData.faction_ids():
+		var other: String = GameData.faction_ids().filter(func(f): return f != fid)[0]
+		for sub in GameData.subfaction_ids(fid):
+			var who := [{"name": "Red", "faction": fid, "subfaction": sub}, {"name": "Blue", "faction": other}]
+			var once := Campaign.start(who, 6)
+			var h := campaign_hero(once, 0)
+			once.grant_xp(h, 999999)
+			var slow := Campaign.start(who, 6)
+			var h3 := campaign_hero(slow, 0)
+			var worst := 0
+			for i in 400:
+				slow.grant_xp(h3, 97)
+				worst = maxi(worst, int(h3["xp"]))
+			t.check(int(h["level"]) == 6 and int(h["xp"]) == top and int(h3["level"]) == 6 and worst == top,
+				"a hero of the %s (%s) stops at the cap, one point short of level 7 (%d and %d experience, level %d and %d)" % [fid, sub, h["xp"], worst, h["level"], h3["level"]])
 	var free := GameState.new_game("ember_reach", players(), 6)
 	var h2: Dictionary = free.heroes_of(0)[0]
 	free.grant_xp(h2, 999999)
@@ -2002,6 +2021,73 @@ func carry_over_between_chapters() -> bool:
 	var endings := Campaign.ending_cards(c7)
 	t.check(endings.size() == 2 and endings[0]["cp"] == 0 and endings[0]["title"] == "The Eighth Hour: Defeat" and endings[0]["by"] == "From the grimoire of Ahzrael" and endings[1]["cp"] == 1 and endings[1]["title"] == "The Debt of the Ancient: Victory", "the loser's ending is told first, and a Spawn's is told by the sorcerer")
 	t.check(endings.size() == 2 and endings[1]["text"].contains("beaten on Cindrael more often than not") and endings[1]["text"].contains("was held open for about the length of a word") and endings[0]["text"].contains("We won more fields on this world than we lost."), "and both endings count the chapters as they were won")
+	return true
+
+
+## A chapter is handed over with its first turn begun for the chapter as it stands: the
+## campaign is attached and both heroes are as they were carried over. The game is set up
+## before either is true, so what its first turn did too early has to be done again.
+func the_first_day_of_a_chapter() -> bool:
+	var purse: Dictionary = GameData.world["start_resources"]
+	# Red wins every chapter and so holds every Legend, the Forge Writ among them from the
+	# fifth chapter on. Both heroes learn to raise tithes, and Red's to see a long way. The
+	# Warboss of the Blood Axes sees further than his stronghold does, until chapter 6's
+	# Pall takes that from him: there a new hero would have seen more than he may.
+	var gs := Campaign.start([{"name": "Red", "faction": "sororitas"}, {"name": "Blue", "faction": "orks", "subfaction": "blood_axes"}], 5)
+	var writ: Array = []
+	var tithes := 0
+	var levels: Array = []
+	for chapter in Campaign.chapter_count():
+		var c: Dictionary = gs.data["campaign"]
+		var places: Array = Campaign.objective_places(Campaign.chapter_def(c))
+		var marked: Array = gs.data["objects"].filter(func(o): return places.has(o["type"]))
+		for turn in 2:
+			var seat := gs.current_index()
+			var who := "chapter %d, the player who moves %s" % [chapter + 1, "first" if turn == 0 else "second"]
+			var p: Dictionary = gs.player(seat)
+			var hero := campaign_hero(gs, seat)
+			var income := gs.daily_income(seat)
+			var want := {}
+			for k in purse:
+				want[k] = int(purse[k]) + int(income.get(k, 0))
+			t.check(p["res"] == want, "%s begins with the starting resources and one day's income as the chapter stands (has %s, the day pays %s)" % [who, str(p["res"]), str(income)])
+			if p["res"] == want and int(Campaign.daily_gifts(gs, seat)["prom"]) == 2:
+				writ.append([chapter + 1, turn])
+			if p["res"] == want and int(HeroStats.compute(hero)["income_req"]) >= 300:
+				tithes += 1
+			var seen := gs.visible_cells(seat)
+			var known: Dictionary = p["explored"]
+			var stray := 0
+			for cell in known:
+				if not seen.has(cell) and not marked.any(func(o): return Hex.distance(o["pos"], cell) <= 1):
+					stray += 1
+			var missing := 0
+			for cell in seen:
+				if not known.has(cell):
+					missing += 1
+			t.check(stray == 0 and missing == 0 and not known.is_empty(), "%s knows what is in sight and the places of the objective, no more and no less (%d too many, %d missing)" % [who, stray, missing])
+			# Whatever a day's start does for a hero has been done: doing it again changes none.
+			var again := GameState.new()
+			again.data = str_to_var(var_to_str(gs.data))
+			var was := var_to_str(again.heroes_of(seat))
+			again.begin_turn()
+			t.check(var_to_str(again.heroes_of(seat)) == was and hero["move_left"] == HeroStats.compute(hero)["move"], "%s has a hero whose day has begun (level %d)" % [who, hero["level"]])
+			if turn == 0:
+				gs.end_turn()
+		if not Campaign.has_next_chapter(c):
+			break
+		# Both heroes end the chapter at its level cap, with the skills named above and
+		# their other choices still to make.
+		for seat in 2:
+			gs.grant_xp(campaign_hero(gs, seat), 999999)
+		campaign_hero(gs, Campaign.seat_of(c, 0))["skills"].merge({"requisition": 2, "scouting": 4}, true)
+		campaign_hero(gs, Campaign.seat_of(c, 1))["skills"].merge({"requisition": 3}, true)
+		levels.append(mini(int(campaign_hero(gs, 0)["level"]), int(campaign_hero(gs, 1)["level"])))
+		Campaign.chapter_finished(gs, Campaign.seat_of(c, 0))
+		gs = Campaign.next_chapter(c, 6 + chapter)
+	t.check(writ == [[5, 0], [6, 1], [7, 0]], "the Forge Writ pays its 2 Promethium on the first day of chapters 5 to 7, whether its holder moves first or second (%s)" % str(writ))
+	t.check(tithes == 12, "from the second chapter on the first day pays what the campaign hero's own skill brings in, to both players (%d of 12 first turns)" % tithes)
+	t.check(levels == [6, 9, 12, 15, 18, 21], "and the heroes whose first days these were had risen to each chapter's cap (%s)" % str(levels))
 	return true
 
 
