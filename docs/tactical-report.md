@@ -6,43 +6,43 @@ Win % of each hero class (row) against the other seven in the Skirmish stages, t
 ## Border clash
 | class | played | quick |
 |---|---|---|
-| canoness | 72 | 37 |
-| hospitaller | 50 | 69 |
-| captain | 31 | 51 |
-| librarian | 49 | 40 |
-| warboss | 45 | 63 |
-| weirdboy | 61 | 53 |
-| chaos_lord | 14 | 43 |
-| sorcerer | 80 | 52 |
+| canoness | 100 | 48 |
+| hospitaller | 38 | 39 |
+| captain | 72 | 45 |
+| librarian | 19 | 62 |
+| warboss | 69 | 46 |
+| weirdboy | 39 | 52 |
+| chaos_lord | 40 | 42 |
+| sorcerer | 18 | 54 |
 
-Played, by faction: Adepta Sororitas 61, Space Marines 40, Orks 53, Chaos Space Marines 47.
+Played, by faction: Adepta Sororitas 69, Space Marines 46, Orks 54, Chaos Space Marines 29.
 
 ## Warzone
 | class | played | quick |
 |---|---|---|
-| canoness | 76 | 61 |
-| hospitaller | 32 | 55 |
-| captain | 80 | 56 |
-| librarian | 37 | 41 |
-| warboss | 23 | 48 |
-| weirdboy | 62 | 33 |
-| chaos_lord | 39 | 58 |
-| sorcerer | 56 | 43 |
+| canoness | 100 | 62 |
+| hospitaller | 0 | 37 |
+| captain | 80 | 39 |
+| librarian | 37 | 39 |
+| warboss | 40 | 42 |
+| weirdboy | 29 | 66 |
+| chaos_lord | 70 | 58 |
+| sorcerer | 42 | 62 |
 
-Played, by faction: Adepta Sororitas 54, Space Marines 59, Orks 43, Chaos Space Marines 48.
+Played, by faction: Adepta Sororitas 50, Space Marines 59, Orks 35, Chaos Space Marines 56.
 
 ## Apocalypse
 | class | played | quick |
 |---|---|---|
-| canoness | 48 | 41 |
-| hospitaller | 40 | 57 |
-| captain | 51 | 55 |
-| librarian | 37 | 37 |
-| warboss | 30 | 50 |
-| weirdboy | 52 | 53 |
-| chaos_lord | 63 | 53 |
-| sorcerer | 84 | 42 |
+| canoness | 89 | 43 |
+| hospitaller | 19 | 46 |
+| captain | 76 | 60 |
+| librarian | 7 | 61 |
+| warboss | 64 | 38 |
+| weirdboy | 38 | 59 |
+| chaos_lord | 76 | 60 |
+| sorcerer | 30 | 44 |
 
-Played, by faction: Adepta Sororitas 44, Space Marines 44, Orks 41, Chaos Space Marines 74.
+Played, by faction: Adepta Sororitas 54, Space Marines 42, Orks 51, Chaos Space Marines 53.
 
-Average length: 11.7 rounds. Average time to resolve one played battle: 60 ms.
+Average length: 10.9 rounds. Average time to resolve one played battle: 64 ms.
