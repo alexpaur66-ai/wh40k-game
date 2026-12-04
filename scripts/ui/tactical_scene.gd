@@ -53,13 +53,24 @@ const PSY_COLOR := Color(0.62, 0.55, 1.0)
 const HEAL_COLOR := Color(0.75, 0.95, 0.45)
 const REACH_COLOR := Color(0.83, 0.65, 0.29)
 const WALKERS := ["dreadnought", "deff_dread", "helbrute", "paragon_warsuits", "defiler", "killa_kans"]
+## Steel, not flesh: hits on these throw sparks instead of blood.
+const MACHINES := ["dreadnought", "deff_dread", "helbrute", "paragon_warsuits", "defiler", "killa_kans", "exorcist", "necron_warriors"]
+## How each terrain's painting is darkened to sit under the figures.
+const GROUND_TINT := {
+	".": Color(0.76, 0.72, 0.66), "=": Color(0.68, 0.64, 0.6), "r": Color(0.84, 0.8, 0.76),
+	"h": Color(0.68, 0.62, 0.56), "#": Color(0.94, 0.9, 0.86), "~": Color(0.62, 0.64, 0.54),
+}
 
 ## Speed the player picked last, kept between battles.
 static var remembered_speed := 1.0
+static var _vignette: GradientTexture2D
 
 var battle: Dictionary
 var result: Dictionary = {}
 var tb: TacticalBattle
+## The map terrain the battle is fought on ("." ash plains, "=" road, "r" ruins, "h" hills,
+## "#" crags, "~" sludge); "" lets the battle's kind pick (a siege fights in the courtyard).
+var ground := ""
 var control := {"attacker": "human", "defender": "ai"}
 var viewer_side := "attacker"
 var time_scale := 1.0
@@ -97,6 +108,10 @@ var _grid: Layer
 var _unit_layer: Layer
 var _tint: ColorRect
 var _fx: BattleScene.BattleFx
+var _vfx: FxLayer                # dust, flashes, smoke and fire over the tokens
+var _intro: SplitArt             # the two armies' paintings before battle is joined
+var _outro: TextureRect          # the winner's painting behind the banner
+var _ember_t := 0.0
 var _title_label: Label
 var _round_label: Label
 var _big_title: Label
@@ -137,6 +152,9 @@ class Tok:
 	var defending := false
 	var big := false
 	var sfx := "blade"
+	var phase := 0.0              # where in its idle breathing this token is
+	var burn := 0.0               # 0..1: how far a fallen stack has charred to black
+	var lean := 0.0               # forward lean while striking, in radians
 
 
 ## A canvas that hands its drawing and input to the scene.
@@ -208,6 +226,7 @@ func _build() -> void:
 	_grid.painter = _paint_grid
 	_grid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_grid.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED   # obstacles are filled with painted ground
 	_grid.modulate.a = 0.0
 	_stage.add_child(_grid)
 	_unit_layer = Layer.new()
@@ -217,6 +236,8 @@ func _build() -> void:
 	_unit_layer.mouse_filter = Control.MOUSE_FILTER_STOP
 	_unit_layer.mouse_exited.connect(func(): _set_hover(Vector2i(-1, -1)))
 	_stage.add_child(_unit_layer)
+	_vfx = FxLayer.new()
+	_stage.add_child(_vfx)
 	_tint = ColorRect.new()
 	_tint.color = Color(PSY_COLOR, 0.0)
 	_tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -312,8 +333,84 @@ func _make_backdrop() -> Control:
 		glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(glow)
+	if Art.terrain(_ground_code(), 1) != null:
+		var ground_layer := Layer.new()
+		ground_layer.painter = _paint_ground
+		ground_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ground_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(ground_layer)
 	holder.modulate.a = 0.0
 	return holder
+
+
+## The terrain the field is painted with: the map's own ground where the battle is
+## fought (a siege fights on the stronghold's paving, a lair among ruins when the map
+## does not say); a skirmish picks one by its seed.
+func _ground_code() -> String:
+	var ctx := String(battle.get("context", "field"))
+	if ctx == "siege":
+		return "="
+	if ground != "":
+		return ground
+	if ctx == "lair":
+		return "r"
+	var pick := [".", ".", "h", "#", "r"]
+	return pick[absi(hash(battle.get("seed", 0))) % pick.size()]
+
+
+## The hex field's bounds on the stage.
+func _field_rect() -> Rect2:
+	var tl := _origin - Vector2(Hex.SQRT3 * _hex / 2.0, _hex)
+	return Rect2(tl, Vector2(Hex.SQRT3 * _hex * (_cols + 0.5), _hex * (1.5 * (_rows - 1) + 2.0)))
+
+
+## The painted ground under the field: the terrain's painting, darkened, broken up with
+## shadow so its tiling does not show, and fading into the dark at the edges.
+func _paint_ground(ci: Control) -> void:
+	var tex := Art.terrain(_ground_code(), 1)
+	if tex == null:
+		return
+	var area := Rect2(Vector2(SIDE_W - 24.0, HEADER_H - 24.0), _view - Vector2(2.0 * SIDE_W - 48.0, HEADER_H + BOTTOM_H - 48.0))
+	var ts := clampf(_hex * 7.5, 260.0, 512.0)
+	var tint: Color = GROUND_TINT.get(_ground_code(), GROUND_TINT["."])
+	var y := area.position.y
+	while y < area.end.y:
+		var hgt := minf(ts, area.end.y - y)
+		var x := area.position.x
+		while x < area.end.x:
+			var w := minf(ts, area.end.x - x)
+			ci.draw_texture_rect_region(tex, Rect2(x, y, w, hgt), Rect2(Vector2.ZERO, tex.get_size() * Vector2(w / ts, hgt / ts)), tint)
+			x += ts
+		y += ts
+	var soft := FxLayer.soft_tex()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([battle.get("seed", 0), "ground"])
+	for i in 16:
+		var p := area.position + Vector2(rng.randf(), rng.randf()) * area.size
+		var r := _hex * rng.randf_range(1.6, 3.6)
+		ci.draw_texture_rect(soft, Rect2(p - Vector2(r, r * 0.7), Vector2(r, r * 0.7) * 2.0), false, Color(0.02, 0.015, 0.01, rng.randf_range(0.18, 0.4)))
+	for i in 5:
+		var p := area.position + Vector2(rng.randf(), rng.randf()) * area.size
+		var r := _hex * rng.randf_range(2.0, 3.5)
+		ci.draw_texture_rect(soft, Rect2(p - Vector2(r, r * 0.7), Vector2(r, r * 0.7) * 2.0), false, Color(1.0, 0.5, 0.2, 0.05))
+	ci.draw_texture_rect(_vignette_tex(), area, false, Color(0.035, 0.028, 0.022))
+
+
+## Clear in the middle, dark at the rim: laid over the ground so it fades into the night.
+static func _vignette_tex() -> Texture2D:
+	if _vignette == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.62, 0.9, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0.95)])
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		t.width = 128
+		t.height = 128
+		_vignette = t
+	return _vignette
 
 
 func _build_header() -> void:
@@ -513,7 +610,7 @@ func _make_tokens(deploy: Dictionary) -> void:
 			t.is_hero = true
 			t.name = String(hero["name"])
 			t.count = 1
-			t.tex = Art.hero(String(hero["class_id"]))
+			t.tex = Art.hero_of(hero)
 			t.sfx = String(GameData.hero_classes[hero["class_id"]].get("sfx", "chainsword"))
 			t.hp_now = int(HeroStats.compute(hero)["hp"])
 		else:
@@ -526,8 +623,10 @@ func _make_tokens(deploy: Dictionary) -> void:
 			t.big = int(u["tier"]) >= 4
 			t.sfx = String(u.get("sfx", "bolter" if u["ranged"] else "blade"))
 		t.start = maxi(t.count, 1)
+		t.phase = randf() * TAU
 		_toks[t.key] = t
 	_grid.queue_redraw()
+	_light_obstacles()
 
 
 func _sync_from_rules() -> void:
@@ -1106,10 +1205,16 @@ func _kill_tweens() -> void:
 		_big_title.modulate.a = 0.0
 		_backdrop.modulate.a = 1.0
 		_grid.modulate.a = 1.0
+	if _vfx != null:
+		_vfx.clear()
+	if _intro != null:
+		_intro.queue_free()
+		_intro = null
 	for k in _toks:
 		var t: Tok = _toks[k]
 		t.offset = Vector2.ZERO
 		t.lift = 0.0
+		t.lean = 0.0
 		t.flash = 0.0
 		t.pos = _cell_pos(t.cell)
 		if not t.alive:
@@ -1131,6 +1236,11 @@ func _face_off() -> void:
 	Audio.sfx("battle_horn")
 	Audio.sfx("battle_start", -4.0)
 	_round_label.text = "Battle is joined"
+	var left := SplitArt.side_art(battle, "attacker", _faction_of("attacker"))
+	var right := SplitArt.side_art(battle, "defender", _faction_of("defender"))
+	if not _fast and (left != null or right != null):
+		await _play_intro(left, right)
+		return
 	var tw := _tw()
 	tw.tween_property(_backdrop, "modulate:a", 1.0, _dt(0.5))
 	tw.parallel().tween_property(_grid, "modulate:a", 1.0, _dt(0.7))
@@ -1139,6 +1249,55 @@ func _face_off() -> void:
 	tt.tween_interval(_dt(0.5))
 	tt.tween_property(_big_title, "modulate:a", 0.0, _dt(0.3))
 	await _wait(0.25)
+
+
+## Before battle is joined each army's painting sweeps in from its own side; they meet
+## on a burning seam under the battle's name, then part to show the field.
+func _play_intro(left: Texture2D, right: Texture2D) -> void:
+	_intro = SplitArt.new()
+	_intro.left_tex = left
+	_intro.right_tex = right
+	_intro.k = 0.0
+	_intro.names = [[_side_name("attacker"), _hero_line("attacker"), _side_color("attacker")],
+		[_side_name("defender"), _hero_line("defender"), _side_color("defender")]]
+	add_child(_intro)
+	move_child(_intro, _big_title.get_index())
+	var zoom := _tw()
+	zoom.tween_property(_intro, "zoom", 1.0, _dt(2.2))
+	var tw := _tw()
+	tw.tween_property(_intro, "k", 1.0, _dt(0.45)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await _wait(0.45)
+	if _intro == null:
+		return
+	Audio.sfx("stomp", -4.0)
+	_screen_shake(SHAKE_MAX * 0.6)
+	var seam := _tw()
+	seam.tween_property(_intro, "seam", 1.0, _dt(0.08))
+	seam.tween_property(_intro, "seam", 0.55, _dt(0.4))
+	var tt := _tw()
+	tt.tween_property(_big_title, "modulate:a", 1.0, _dt(0.25))
+	# The field is made ready behind the paintings.
+	_backdrop.modulate.a = 1.0
+	_grid.modulate.a = 1.0
+	await _wait(0.85)
+	if _intro == null:
+		return
+	var out := _tw()
+	out.tween_property(_intro, "k", 0.0, _dt(0.45)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	out.parallel().tween_property(_intro, "seam", 0.0, _dt(0.2))
+	out.parallel().tween_property(_big_title, "modulate:a", 0.0, _dt(0.3))
+	await _wait(0.45)
+	if _intro != null:
+		_intro.queue_free()
+		_intro = null
+
+
+## "Led by Captain Varn" under a side's name; nothing for guards.
+func _hero_line(side: String) -> String:
+	var b: Dictionary = battle[side]
+	if b["hero"] != null:
+		return "Led by %s" % String(b["hero"]["name"])
+	return ""
 
 
 ## Animates a list of battle events, updating the tokens as it goes.
@@ -1171,6 +1330,8 @@ func _show(evs: Array) -> void:
 				var t := _tok(e["side"], e["slot"])
 				if t != null:
 					t.defending = true
+					if not _fast:
+						_vfx.aura(_chest(t), UIKit.GOOD, 0.8, _dt(0.55))
 				await _anim_note(e, "Holds", UIKit.GOOD)
 
 
@@ -1186,6 +1347,7 @@ func _march_in() -> void:
 		tw.tween_interval(_dt(0.1 + 0.04 * (k % 7)))
 		tw.tween_property(t, "offset", Vector2.ZERO, _dt(0.55)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tw.parallel().tween_property(t, "alpha", 1.0, _dt(0.35))
+		tw.tween_callback(func(): _vfx.dust(_foot(t), 1.3 if t.big else 0.9))
 		k += 1
 	await _wait(FACE_OFF)
 	for key in _toks:
@@ -1208,6 +1370,8 @@ func _anim_move(e: Dictionary) -> void:
 			var to := _cell_pos(path[-1])
 			var dur := clampf(t.pos.distance_to(to) / 900.0, 0.28, 0.6)
 			Audio.sfx("march", -4.0, 0.2)
+			_vfx.dust(_foot(t), 1.5)
+			_vfx.embers(_foot(t), 6, 14.0, Color(1.0, 0.7, 0.35))
 			var tw := _tw()
 			tw.tween_property(t, "pos", to, _dt(dur)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			var up := _tw()
@@ -1216,15 +1380,22 @@ func _anim_move(e: Dictionary) -> void:
 			await _wait(dur)
 			if not _fast:
 				Audio.sfx("stomp", -8.0)
+				_vfx.dust(to + Vector2(0, _hex * 0.52), 1.7)
 		else:
+			var heavy := t.unit_id in WALKERS
 			var i := 0
 			for c in path:
 				if _fast:
 					break
 				if i % 2 == 0:
-					Audio.sfx("stomp" if t.unit_id in WALKERS else "march", -9.0 if t.unit_id in WALKERS else -11.0)
+					Audio.sfx("stomp" if heavy else "march", -9.0 if heavy else -11.0)
 				var tw := _tw()
 				tw.tween_property(t, "pos", _cell_pos(c), _dt(STEP))
+				var bob := _tw()
+				bob.tween_property(t, "lift", _hex * (0.05 if heavy else 0.1), _dt(STEP * 0.5)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+				bob.tween_property(t, "lift", 0.0, _dt(STEP * 0.5)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+				if heavy or i % 2 == 1:
+					_vfx.dust(_foot(t), 1.1 if heavy else 0.6)
 				await _wait(STEP)
 				i += 1
 	t.cell = path[-1]
@@ -1237,7 +1408,7 @@ func _anim_note(e: Dictionary, text: String, col: Color) -> void:
 	if t == null or _fast:
 		return
 	_active_key = t.key
-	_fx.float_text(t.pos + Vector2(0, -_hex * 1.15), text, col, maxf(0.45, _dt(0.8)), 18, HORIZONTAL_ALIGNMENT_CENTER, 18.0)
+	_float_text(t.pos + Vector2(0, -_hex * 1.15), text, col, maxf(0.45, _dt(0.8)), 18, HORIZONTAL_ALIGNMENT_CENTER, 18.0)
 	await _wait(NOTE_TIME)
 
 
@@ -1260,13 +1431,20 @@ func _anim_blow(e: Dictionary) -> void:
 	var is_last: bool = e.get("last", false)
 	var scale := (BACK_SCALE if is_back else 1.0) * (LAST_BLOW_SCALE if is_last else 1.0)
 	var ranged: bool = e.get("ranged", false)
-	var from_c := a.pos + Vector2(0, -_hex * 0.45)
-	var to_c := t.pos + Vector2(0, -_hex * 0.45)
+	var from_c := _chest(a)
+	var to_c := _chest(t)
+	var dir := (t.pos - a.pos).normalized()
+	if dir == Vector2.ZERO:
+		dir = Vector2.RIGHT if a.side == "attacker" else Vector2.LEFT
+	var lean := 0.13 * signf(dir.x) if absf(dir.x) > 0.2 else 0.0
 	var col := PSY_COLOR if kind == "psy" else (BACK_COLOR if is_back else _tracer_color(a))
 
-	# Wind-up: the acting unit rises.
-	var lift := _tw()
-	lift.tween_property(a, "lift", _hex * 0.14, _dt(WIND_UP * scale))
+	# Wind-up: the striker rises and draws back.
+	var wind := _tw()
+	wind.tween_property(a, "lift", _hex * 0.14, _dt(WIND_UP * scale))
+	wind.parallel().tween_property(a, "lean", -lean * 0.5, _dt(WIND_UP * scale))
+	if kind == "psy":
+		_vfx.aura(from_c, PSY_COLOR, 0.8, _dt(0.5))
 	await _wait(WIND_UP * scale)
 
 	# Delivery.
@@ -1279,28 +1457,45 @@ func _anim_blow(e: Dictionary) -> void:
 		await _wait(DELIVERY_PSY * scale)
 	elif ranged:
 		Audio.sfx(a.sfx, -3.0 if is_back else 0.0)
-		_fx.tracer(from_c, to_c, col, _dt(DELIVERY_RANGED * scale * 1.4), 2.0 if is_back else 3.5)
-		if a.big and not is_back:
-			_fx.tracer(from_c + Vector2(0, 8), to_c + Vector2(0, 8), col, _dt(DELIVERY_RANGED * scale * 1.6), 2.5)
+		var muzzle := from_c + dir * _card_size().x * 0.55
+		if a.sfx in ["flamer", "burna"]:
+			_vfx.flame(muzzle, to_c, _dt(DELIVERY_RANGED * scale * 2.2))
+		else:
+			_vfx.muzzle(muzzle, dir, col.lightened(0.25), 1.3 if a.big else 1.0)
+			_fx.tracer(muzzle, to_c, col, _dt(DELIVERY_RANGED * scale * 1.4), 2.0 if is_back else 3.5)
+			if a.big and not is_back:
+				_fx.tracer(muzzle + Vector2(0, 8), to_c + Vector2(0, 8), col, _dt(DELIVERY_RANGED * scale * 1.6), 2.5)
+		var kick := _tw()
+		kick.tween_property(a, "offset", -dir * _hex * 0.08, _dt(0.04))
+		kick.tween_property(a, "offset", Vector2.ZERO, _dt(0.16)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		await _wait(DELIVERY_RANGED * scale)
 	else:
-		var dir: Vector2 = (t.pos - a.pos).normalized()
 		var lunge := _tw()
 		lunge.tween_property(a, "offset", dir * _hex * (0.45 if is_back else 0.7), _dt(DELIVERY_MELEE * scale)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		lunge.parallel().tween_property(a, "lean", lean, _dt(DELIVERY_MELEE * scale * 0.6))
 		if a.unit_id in WALKERS:
 			Audio.sfx("stomp", -2.0)
 		Audio.sfx(a.sfx, -3.0 if is_back else 0.0)
+		_vfx.dust(_foot(a), 0.8)
 		await _wait(DELIVERY_MELEE * scale)
+		_vfx.slash(to_c - dir * _hex * 0.25, dir, Color(1.0, 0.92, 0.75), 1.3 if a.big else 1.0)
 		var back := _tw()
 		back.tween_property(a, "offset", Vector2.ZERO, _dt(DELIVERY_MELEE * scale)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	var settle := _tw()
 	settle.tween_property(a, "lift", 0.0, _dt(0.15))
+	settle.parallel().tween_property(a, "lean", 0.0, _dt(0.2))
 
-	# Impact.
+	# Impact: flesh bleeds, steel sparks, big guns burst.
 	var share := clampf(before - after, 0.0, 1.0)
 	var dead := int(e["left"]) <= 0
 	var big := share >= BIG_HIT or dead
-	_fx.sparks(to_c + Vector2(randf_range(-12, 12), randf_range(-16, 10)), col)
+	var steel := t.unit_id in MACHINES
+	var hit_at := to_c + Vector2(randf_range(-10, 10), randf_range(-14, 8))
+	_vfx.impact(hit_at, col, 0.8 + share * 0.8, not steel and kind != "psy")
+	if kind == "psy":
+		_vfx.aura(to_c, PSY_COLOR, 0.9, _dt(0.5))
+	elif ranged and a.big and not is_back and not (a.sfx in ["flamer", "burna"]):
+		_vfx.blast(hit_at, 0.55 + share * 0.6)
 	Audio.sfx("hit_armour" if (t.is_hero or t.big) and Audio.has_sfx("hit_armour") else "hit_flesh", -8.0 if is_back else -5.0)
 	t.flash_col = col
 	t.flash = 0.75
@@ -1309,15 +1504,15 @@ func _anim_blow(e: Dictionary) -> void:
 	if big:
 		_screen_shake(SHAKE_MAX * clampf(share * 2.0, 0.35, 1.0))
 		await _wait(HITSTOP)
-	_shake_tok(t, 3.0 + 6.0 * share)
+	_shake_tok(t, 3.0 + 6.0 * share, dir)
 
 	# Result: the number rises, the count ticks down, the bar drops.
 	var label := "-%d" % int(e["dmg"])
 	if int(e["slain"]) > 0 and not t.is_hero:
 		label += "  (%d slain)" % int(e["slain"])
-	_fx.float_text(t.pos + Vector2(0, -_hex * (1.25 if not is_back else 1.0)), label, BACK_COLOR if is_back else HIT_COLOR, maxf(0.5, _dt(1.1)), 21, HORIZONTAL_ALIGNMENT_CENTER, 26.0)
+	_float_text(t.pos + Vector2(0, -_hex * (1.25 if not is_back else 1.0)), label, BACK_COLOR if is_back else HIT_COLOR, maxf(0.5, _dt(1.1)), 21, HORIZONTAL_ALIGNMENT_CENTER, 26.0)
 	if e.get("charge", false):
-		_fx.float_text(a.pos + Vector2(0, -_hex * 1.3), "Charge!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Charge!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
 	_apply_blow(t, e, after)
 	await _wait(RESULT * scale)
 	if dead and t.is_hero and not _fast:
@@ -1347,9 +1542,17 @@ func _fall(t: Tok, at_once: bool) -> void:
 		t.alpha = 0.0
 		return
 	Audio.sfx("death_hero" if t.is_hero else ("death_big" if t.big else "death"))
+	# It chars from the foot up, sinks and tips, and is gone in smoke and embers.
+	var c := _chest(t)
+	if t.unit_id in MACHINES or t.big:
+		_vfx.blast(c, 1.1)
+	_vfx.smoke(_foot(t) - Vector2(0, _hex * 0.2), 1.3 if t.big else 1.0)
+	_vfx.embers(c, 18, _card_size().x * 0.35)
 	var tw := _tw()
-	tw.tween_property(t, "tilt", deg_to_rad(-70.0 if t.side == "attacker" else 70.0), _dt(0.35)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(t, "alpha", 0.0, _dt(0.5)).set_delay(_dt(0.1))
+	tw.tween_property(t, "burn", 1.0, _dt(0.6)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(t, "tilt", deg_to_rad(-22.0 if t.side == "attacker" else 22.0), _dt(0.6)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(t, "lift", -_hex * 0.2, _dt(0.65)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(t, "alpha", 0.0, _dt(0.35))
 
 
 func _anim_heal(e: Dictionary) -> void:
@@ -1374,7 +1577,8 @@ func _anim_heal(e: Dictionary) -> void:
 		if _fast:
 			continue
 		if gained > 0:
-			_fx.float_text(t.pos + Vector2(0, -_hex * 1.2), "+%d" % gained, HEAL_COLOR, maxf(0.5, _dt(1.0)), 20, HORIZONTAL_ALIGNMENT_CENTER, 22.0)
+			_float_text(t.pos + Vector2(0, -_hex * 1.2), "+%d" % gained, HEAL_COLOR, maxf(0.5, _dt(1.0)), 20, HORIZONTAL_ALIGNMENT_CENTER, 22.0)
+		_vfx.aura(_chest(t), HEAL_COLOR, 0.9, _dt(0.7))
 		t.flash_col = HEAL_COLOR
 		t.flash = 0.5
 		var tw := _tw()
@@ -1395,7 +1599,8 @@ func _anim_power(e: Dictionary) -> void:
 		a.defending = false
 	if not _fast:
 		if a != null:
-			_fx.float_text(a.pos + Vector2(0, -_hex * 1.35), String(e.get("name", "")), col.lightened(0.3), maxf(0.6, _dt(1.2)), 19, HORIZONTAL_ALIGNMENT_CENTER, 20.0)
+			_float_text(a.pos + Vector2(0, -_hex * 1.35), String(e.get("name", "")), col.lightened(0.3), maxf(0.6, _dt(1.2)), 19, HORIZONTAL_ALIGNMENT_CENTER, 20.0)
+			_vfx.aura(_chest(a), col, 1.2, _dt(0.8))
 		Audio.sfx("heal" if kind in ["heal", "buff"] else "warp_blast")
 		var tint := _tw()
 		_tint.color = Color(col, 0.0)
@@ -1407,7 +1612,8 @@ func _anim_power(e: Dictionary) -> void:
 			continue
 		if not _fast:
 			if a != null and kind in ["blast", "curse"]:
-				_fx.bolt(a.pos + Vector2(0, -_hex * 0.45), t.pos + Vector2(0, -_hex * 0.45), col, _dt(0.3))
+				_fx.bolt(_chest(a), _chest(t), col, _dt(0.3))
+			_vfx.aura(_chest(t), col, 0.9, _dt(0.6))
 			t.flash_col = col
 			t.flash = 0.6
 			var tw := _tw()
@@ -1418,11 +1624,11 @@ func _anim_power(e: Dictionary) -> void:
 				var label := "-%d" % dmg
 				if int(tg.get("slain", 0)) > 0 and not t.is_hero:
 					label += "  (%d slain)" % int(tg["slain"])
-				_fx.float_text(t.pos + Vector2(0, -_hex * 1.25), label, HIT_COLOR, maxf(0.5, _dt(1.1)), 21, HORIZONTAL_ALIGNMENT_CENTER, 26.0)
-				_fx.sparks(t.pos + Vector2(0, -_hex * 0.45), col)
+				_float_text(t.pos + Vector2(0, -_hex * 1.25), label, HIT_COLOR, maxf(0.5, _dt(1.1)), 21, HORIZONTAL_ALIGNMENT_CENTER, 26.0)
+				_vfx.impact(_chest(t), col, 1.0, false)
 			elif healed > 0:
 				var raised := int(tg.get("raised", 0))
-				_fx.float_text(t.pos + Vector2(0, -_hex * 1.25), "+%d" % raised if raised > 0 else "+%d health" % healed, HEAL_COLOR, maxf(0.5, _dt(1.0)), 20, HORIZONTAL_ALIGNMENT_CENTER, 22.0)
+				_float_text(t.pos + Vector2(0, -_hex * 1.25), "+%d" % raised if raised > 0 else "+%d health" % healed, HEAL_COLOR, maxf(0.5, _dt(1.0)), 20, HORIZONTAL_ALIGNMENT_CENTER, 22.0)
 		if tg.has("left"):
 			var left := int(tg["left"])
 			if tg.has("hp"):
@@ -1432,6 +1638,8 @@ func _anim_power(e: Dictionary) -> void:
 				t.alive = true
 				t.alpha = 1.0
 				t.tilt = 0.0
+				t.burn = 0.0
+				t.lift = 0.0
 			t.count = left
 			if left <= 0 and t.alive:
 				_fall(t, _fast)
@@ -1447,12 +1655,28 @@ func _anim_rout(e: Dictionary) -> void:
 			continue
 		any = true
 		if not _fast:
-			_fx.float_text(t.pos + Vector2(0, -_hex * 1.2), "Routed", UIKit.BAD, maxf(0.5, _dt(1.0)), 19, HORIZONTAL_ALIGNMENT_CENTER, 20.0)
+			_float_text(t.pos + Vector2(0, -_hex * 1.2), "Routed", UIKit.BAD, maxf(0.5, _dt(1.0)), 19, HORIZONTAL_ALIGNMENT_CENTER, 20.0)
 		t.hp_now = 0
-		_fall(t, _fast)
+		_flee(t)
 	if any and not _fast:
 		_round_label.text = "The field is lost"
 		await _wait(0.8)
+
+
+## A routed stack turns and runs for its own edge of the field.
+func _flee(t: Tok) -> void:
+	t.alive = false
+	t.hp_frac = 0.0
+	t.count = 0
+	t.defending = false
+	if _fast:
+		t.alpha = 0.0
+		return
+	_vfx.dust(_foot(t), 1.2)
+	var away := Vector2(-1.0 if t.side == "attacker" else 1.0, 0.0) * _hex * 3.0
+	var tw := _tw()
+	tw.tween_property(t, "offset", away, _dt(0.7)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(t, "alpha", 0.0, _dt(0.7))
 
 
 ## A replay has no rules to ask, so before the outcome its tokens are set to the
@@ -1475,6 +1699,12 @@ func _sync_from_result() -> void:
 			_fall(hero_tok, true)
 
 
+## Rising words over the field, kept below the header for the top row.
+func _float_text(at: Vector2, text: String, col: Color, dur := 1.0, size := 22, align := HORIZONTAL_ALIGNMENT_CENTER, rise := 10.0) -> void:
+	at.y = maxf(at.y, HEADER_H + size + rise + 6.0)
+	_fx.float_text(at, text, col, dur, size, align, rise)
+
+
 func _tracer_color(t: Tok) -> Color:
 	match t.sfx:
 		"flamer", "burna":
@@ -1486,11 +1716,15 @@ func _tracer_color(t: Tok) -> Color:
 	return Color(1.0, 0.82, 0.42)
 
 
-func _shake_tok(t: Tok, amount: float) -> void:
+## A struck token is knocked back along `dir`, shudders and settles.
+func _shake_tok(t: Tok, amount: float, dir := Vector2.ZERO) -> void:
 	var tw := _tw()
+	if dir != Vector2.ZERO:
+		tw.tween_property(t, "offset", dir * amount * 1.5, _dt(0.04)).set_ease(Tween.EASE_OUT)
 	for i in 3:
-		tw.tween_property(t, "offset", Vector2(randf_range(-amount, amount), randf_range(-amount, amount) * 0.5), _dt(0.035))
-	tw.tween_property(t, "offset", Vector2.ZERO, _dt(0.06))
+		var jitter := Vector2(randf_range(-amount, amount), randf_range(-amount, amount) * 0.5) * 0.6
+		tw.tween_property(t, "offset", dir * amount * (0.9 - 0.3 * i) + jitter, _dt(0.035))
+	tw.tween_property(t, "offset", Vector2.ZERO, _dt(0.12)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func _screen_shake(amount: float) -> void:
@@ -1521,6 +1755,7 @@ func _outcome() -> void:
 		_banner.text = "%s triumph" % _side_name(winner)
 		_banner.add_theme_font_size_override("font_size", 56)
 	_banner.add_theme_color_override("font_color", UIKit.GOLD if won else UIKit.BAD)
+	_show_winner_art(winner)
 	Audio.stop_music()
 	Audio.sting("win" if won else "lose")
 	_banner.pivot_offset = _banner.size / 2
@@ -1540,6 +1775,24 @@ func _outcome() -> void:
 	_ended = true
 	while not _closed:
 		await get_tree().process_frame
+
+
+## The winning army's painting rises behind the banner and slowly draws closer.
+func _show_winner_art(winner: String) -> void:
+	var art := SplitArt.side_art(battle, winner, _faction_of(winner))
+	if art == null or _stage == null:
+		return
+	_outro = Art.rect(art, Vector2.ZERO)
+	_outro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_outro.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_outro.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_outro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_outro.modulate = Color(0.78, 0.76, 0.74, 0.0)
+	_outro.pivot_offset = _view / 2.0
+	_stage.add_child(_outro)
+	var tw := _tw()
+	tw.tween_property(_outro, "modulate:a", 0.66, _dt(0.9))
+	tw.parallel().tween_property(_outro, "scale", Vector2(1.06, 1.06), 9.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func _losses_line() -> String:
@@ -1580,113 +1833,195 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _unit_layer != null:
 		_unit_layer.queue_redraw()
+	if _vfx != null:
+		_vfx.time_scale = _speed * time_scale
+		# Ash and sparks drift over the field, more of them from the fires.
+		_ember_t -= delta
+		if _ember_t <= 0.0 and _grid != null and _grid.modulate.a > 0.5:
+			_ember_t = randf_range(0.1, 0.26)
+			var fires: Array = _vfx.spot_points()
+			if not fires.is_empty() and randf() < 0.4:
+				_vfx.drift(fires[randi() % fires.size()] + Vector2(randf_range(-10, 10), -6.0))
+			else:
+				var f := _field_rect()
+				_vfx.drift(f.position + Vector2(randf(), randf()) * f.size, Color(1.0, 0.5, 0.16) if randf() < 0.75 else Color(0.8, 0.75, 0.7))
 
 
 func _hex_points(center: Vector2, scale := 1.0) -> PackedVector2Array:
 	return Hex.corners(center, _hex * scale)
 
 
-## The ground: a dark table under the field, the hexes, wreckage, and marks where
+## The board over the painted ground: faint hexes, wreckage, and scorched marks where
 ## stacks fell. Redrawn only when it changes.
 func _paint_grid(ci: Control) -> void:
-	var tl := _origin - Vector2(Hex.SQRT3 * _hex / 2.0, _hex)
-	var size := Vector2(Hex.SQRT3 * _hex * (_cols + 0.5), _hex * (1.5 * (_rows - 1) + 2.0))
-	for i in 4:
-		var g := 24.0 - i * 6.0
-		ci.draw_rect(Rect2(tl - Vector2(g, g), size + Vector2(g, g) * 2.0), Color(0.03, 0.025, 0.02, 0.1))
+	var soft := FxLayer.soft_tex()
+	var painted := Art.terrain(_ground_code(), 1) != null
+	if not painted:
+		var f := _field_rect()
+		for i in 4:
+			var g := 24.0 - i * 6.0
+			ci.draw_rect(f.grow(g), Color(0.03, 0.025, 0.02, 0.1))
 	for x in _cols:
 		for y in _rows:
 			var c := Vector2i(x, y)
 			var p := _cell_pos(c)
-			var h := float(hash(c) % 100) / 100.0
-			var fill := Color(0.21 + 0.07 * h, 0.165 + 0.05 * h, 0.12 + 0.035 * h, 0.4)
-			ci.draw_colored_polygon(_hex_points(p, 0.97), fill)
-			# Scuffs and cracks, so the ground is not a flat board.
-			var rng := RandomNumberGenerator.new()
-			rng.seed = hash([c, 7])
-			for k in 2 + rng.randi() % 3:
-				var q := p + Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.55, 0.55)) * _hex
-				var d := Vector2.from_angle(rng.randf() * TAU) * _hex * rng.randf_range(0.1, 0.28)
-				ci.draw_line(q, q + d, Color(0.05, 0.04, 0.03, 0.3), 1.5, true)
-				if rng.randf() < 0.35:
-					ci.draw_circle(q, _hex * rng.randf_range(0.05, 0.11), Color(0.32, 0.25, 0.17, 0.22))
+			var h := float(absi(hash(c)) % 100) / 100.0
 			var pts := _hex_points(p, 0.97)
+			if painted:
+				ci.draw_colored_polygon(pts, Color(0.0, 0.0, 0.0, 0.02 + 0.05 * h))
+			else:
+				ci.draw_colored_polygon(pts, Color(0.21 + 0.07 * h, 0.165 + 0.05 * h, 0.12 + 0.035 * h, 0.4))
 			pts.append(pts[0])
-			ci.draw_polyline(pts, Color(0.78, 0.62, 0.34, 0.26), 1.2, true)
+			ci.draw_polyline(pts, Color(0.95, 0.82, 0.55, 0.13 if painted else 0.26), 1.0, true)
+	# Where a stack fell the ground is burnt black and bloodied.
 	for c in _stains:
-		var p := _cell_pos(c)
-		ci.draw_set_transform(p + Vector2(0, _hex * 0.2), 0.0, Vector2(1.0, 0.5))
-		ci.draw_circle(Vector2.ZERO, _hex * 0.55, Color(0.25, 0.04, 0.03, 0.35))
-		ci.draw_circle(Vector2(_hex * 0.2, -_hex * 0.1), _hex * 0.3, Color(0.2, 0.03, 0.02, 0.3))
-		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var p := _cell_pos(c) + Vector2(0, _hex * 0.2)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([c, "scorch"])
+		ci.draw_texture_rect(soft, Rect2(p - Vector2(_hex * 0.95, _hex * 0.5), Vector2(_hex * 1.9, _hex * 1.0)), false, Color(0.02, 0.015, 0.01, 0.8))
+		for k in 5:
+			var q := p + Vector2(rng.randf_range(-0.5, 0.5) * _hex, rng.randf_range(-0.22, 0.22) * _hex)
+			var r := _hex * rng.randf_range(0.12, 0.26)
+			ci.draw_texture_rect(soft, Rect2(q - Vector2(r, r * 0.6), Vector2(r * 2.0, r * 1.2)), false, Color(0.32, 0.03, 0.02, 0.4))
 	for c in _obstacles:
 		_paint_obstacle(ci, c, String(_obstacles[c]))
 
 
+## A shape filled with a terrain painting laid in stage space, so neighbouring pieces
+## of the same stone line up.
+func _fill_tex(ci: Control, pts: PackedVector2Array, code: String, tint: Color, span := 4.0) -> void:
+	var tex := Art.terrain(code, 1)
+	if tex == null:
+		ci.draw_colored_polygon(pts, Color(tint.r * 0.2, tint.g * 0.18, tint.b * 0.16))
+		return
+	var uvs := PackedVector2Array()
+	for q in pts:
+		uvs.append(q / (_hex * span))
+	ci.draw_colored_polygon(pts, tint, uvs, tex)
+
+
+func _rect_pts(r: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+
+
+func _outline(ci: Control, pts: PackedVector2Array, col: Color, w := 1.5) -> void:
+	var line := pts.duplicate()
+	line.append(pts[0])
+	ci.draw_polyline(line, col, w, true)
+
+
+## Wreckage and walls on the field, painted with the stone of the battle's own ground.
+## Fires in them flicker on the effects layer (_light_obstacles).
 func _paint_obstacle(ci: Control, c: Vector2i, kind: String) -> void:
 	var p := _cell_pos(c)
 	var s := _hex
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([c, kind])
-	var dark := Color(0.09, 0.08, 0.07)
-	var edge := Color(0.62, 0.5, 0.3, 0.8)
-	ci.draw_colored_polygon(_hex_points(p, 0.97), Color(0.05, 0.04, 0.035, 0.55))
+	var soft := FxLayer.soft_tex()
+	var edge := Color(0.05, 0.04, 0.03, 0.85)
+	# Every obstacle sits in its own shadow.
+	ci.draw_texture_rect(soft, Rect2(p + Vector2(-s * 0.95, -s * 0.35), Vector2(s * 1.9, s * 1.0)), false, Color(0, 0, 0, 0.6))
 	match kind:
 		"wall":
 			var w := s * 1.5
 			var top := p + Vector2(-w / 2.0, -s * 0.95)
-			ci.draw_rect(Rect2(top, Vector2(w, s * 1.55)), Color(0.13, 0.115, 0.1))
-			ci.draw_rect(Rect2(top, Vector2(w, s * 0.28)), Color(0.2, 0.17, 0.14))
+			var body := Rect2(top, Vector2(w, s * 1.55))
+			_fill_tex(ci, _rect_pts(body), "=", Color(0.72, 0.66, 0.6), 2.5)
+			_fill_tex(ci, _rect_pts(Rect2(top, Vector2(w, s * 0.28))), "=", Color(0.9, 0.84, 0.76), 2.5)
 			for i in 3:
-				ci.draw_rect(Rect2(top + Vector2(w * (0.04 + 0.34 * i), -s * 0.2), Vector2(w * 0.24, s * 0.22)), Color(0.2, 0.17, 0.14))
+				var merlon := Rect2(top + Vector2(w * (0.04 + 0.34 * i), -s * 0.2), Vector2(w * 0.24, s * 0.22))
+				_fill_tex(ci, _rect_pts(merlon), "=", Color(0.9, 0.84, 0.76), 2.5)
+				ci.draw_rect(merlon, edge, false, 1.2)
 			for i in 3:
-				var y := top.y + s * (0.5 + 0.34 * i)
-				ci.draw_line(Vector2(top.x, y), Vector2(top.x + w, y), Color(0, 0, 0, 0.45), 1.5)
-			ci.draw_rect(Rect2(top, Vector2(w, s * 1.55)), edge, false, 1.5)
-			ci.draw_circle(p + Vector2(0, -s * 0.2), s * 0.12, Color(1.0, 0.6, 0.2, 0.75))
-			ci.draw_circle(p + Vector2(0, -s * 0.2), s * 0.3, Color(1.0, 0.5, 0.15, 0.12))
+				var yy := top.y + s * (0.5 + 0.34 * i)
+				ci.draw_line(Vector2(top.x, yy), Vector2(top.x + w, yy), Color(0, 0, 0, 0.4), 1.5)
+			_vgrad(ci, Rect2(top + Vector2(0, s * 0.9), Vector2(w, s * 0.65)), Color(0, 0, 0, 0), Color(0, 0, 0, 0.5))
+			ci.draw_rect(body, edge, false, 1.5)
+			ci.draw_circle(p + Vector2(0, -s * 0.2), s * 0.1, Color(1.0, 0.7, 0.3, 0.9))
 		"crater":
-			ci.draw_set_transform(p, 0.0, Vector2(1.0, 0.62))
-			ci.draw_circle(Vector2.ZERO, s * 0.72, Color(0.2, 0.16, 0.12))
-			ci.draw_circle(Vector2(0, s * 0.06), s * 0.56, Color(0.045, 0.035, 0.03))
-			ci.draw_arc(Vector2.ZERO, s * 0.72, 0.0, TAU, 28, edge, 1.5, true)
-			ci.draw_circle(Vector2(0, s * 0.15), s * 0.2, Color(1.0, 0.4, 0.1, 0.18))
-			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var rim_w := PackedVector2Array()
+			for k in 20:
+				var q := Vector2.from_angle(TAU * k / 20.0) * s * rng.randf_range(0.68, 0.78)
+				rim_w.append(p + Vector2(q.x, q.y * 0.62))
+			_fill_tex(ci, rim_w, "#", Color(0.85, 0.8, 0.74), 3.0)
+			ci.draw_texture_rect(soft, Rect2(p + Vector2(-s * 0.62, -s * 0.36), Vector2(s * 1.24, s * 0.8)), false, Color(0.0, 0.0, 0.0, 0.95))
+			ci.draw_texture_rect(soft, Rect2(p + Vector2(-s * 0.4, -s * 0.2), Vector2(s * 0.8, s * 0.5)), false, Color(0.0, 0.0, 0.0, 0.9))
+			_outline(ci, rim_w, Color(0.8, 0.7, 0.5, 0.35), 1.2)
 		"wreck":
 			var body := PackedVector2Array([p + Vector2(-s * 0.7, s * 0.3), p + Vector2(-s * 0.55, -s * 0.25), p + Vector2(s * 0.2, -s * 0.45), p + Vector2(s * 0.7, -s * 0.1), p + Vector2(s * 0.62, s * 0.32)])
-			ci.draw_colored_polygon(body, dark)
-			var line := body.duplicate()
-			line.append(body[0])
-			ci.draw_polyline(line, edge, 1.5, true)
-			ci.draw_line(p + Vector2(s * 0.1, -s * 0.42), p + Vector2(s * 0.75, -s * 0.8), edge, 3.0)
-			ci.draw_circle(p + Vector2(-s * 0.2, -s * 0.05), s * 0.1, Color(1.0, 0.55, 0.15, 0.8))
-			ci.draw_circle(p + Vector2(-s * 0.2, -s * 0.05), s * 0.3, Color(1.0, 0.45, 0.1, 0.14))
+			_fill_tex(ci, body, "#", Color(0.62, 0.62, 0.66), 2.0)
+			var hatch := PackedVector2Array([p + Vector2(-s * 0.45, -s * 0.2), p + Vector2(s * 0.2, -s * 0.38), p + Vector2(s * 0.5, -s * 0.1), p + Vector2(-s * 0.2, s * 0.06)])
+			_fill_tex(ci, hatch, "=", Color(0.72, 0.7, 0.68), 1.5)
+			_outline(ci, hatch, Color(0.05, 0.04, 0.03, 0.7), 1.2)
+			_outline(ci, body, Color(0.75, 0.62, 0.4, 0.6), 1.5)
+			ci.draw_line(p + Vector2(s * 0.1, -s * 0.42), p + Vector2(s * 0.75, -s * 0.8), Color(0.12, 0.11, 0.1), 5.0)
+			ci.draw_line(p + Vector2(s * 0.1, -s * 0.42), p + Vector2(s * 0.75, -s * 0.8), Color(0.62, 0.55, 0.42, 0.7), 1.5)
+			_vgrad(ci, Rect2(p + Vector2(-s * 0.7, s * 0.0), Vector2(s * 1.4, s * 0.32)), Color(0, 0, 0, 0), Color(0, 0, 0, 0.45))
+			ci.draw_circle(p + Vector2(-s * 0.2, -s * 0.05), s * 0.08, Color(1.0, 0.7, 0.3, 0.95))
 		"ruin":
 			for i in 3:
 				var x := p.x - s * 0.6 + i * s * 0.45
-				var hgt := s * rng.randf_range(0.5, 1.2)
-				ci.draw_rect(Rect2(Vector2(x, p.y + s * 0.35 - hgt), Vector2(s * 0.34, hgt)), Color(0.14, 0.12, 0.1))
-				ci.draw_rect(Rect2(Vector2(x, p.y + s * 0.35 - hgt), Vector2(s * 0.34, hgt)), edge, false, 1.2)
-				ci.draw_rect(Rect2(Vector2(x + s * 0.1, p.y + s * 0.35 - hgt * 0.7), Vector2(s * 0.12, s * 0.16)), Color(1.0, 0.6, 0.2, 0.35))
+				var hgt := s * rng.randf_range(0.6, 1.25)
+				var r := Rect2(Vector2(x, p.y + s * 0.35 - hgt), Vector2(s * 0.34, hgt))
+				var pts := _rect_pts(r)
+				pts[1] += Vector2(0, s * rng.randf_range(0.0, 0.25))   # broken tops
+				_fill_tex(ci, pts, "r", Color(0.95, 0.9, 0.85), 2.0)
+				_vgrad(ci, Rect2(r.position + Vector2(0, r.size.y * 0.5), Vector2(r.size.x, r.size.y * 0.5)), Color(0, 0, 0, 0), Color(0, 0, 0, 0.5))
+				_outline(ci, pts, edge, 1.2)
+				ci.draw_rect(Rect2(Vector2(x + s * 0.1, p.y + s * 0.35 - hgt * 0.7), Vector2(s * 0.12, s * 0.16)), Color(1.0, 0.62, 0.22, 0.75))
 		"bones":
 			for i in 7:
 				var a := rng.randf() * TAU
 				var q := p + Vector2(rng.randf_range(-s * 0.5, s * 0.5), rng.randf_range(-s * 0.25, s * 0.3))
-				ci.draw_line(q, q + Vector2.from_angle(a) * s * 0.3, Color(0.8, 0.76, 0.62, 0.85), 2.5)
+				ci.draw_line(q, q + Vector2.from_angle(a) * s * 0.3, Color(0.05, 0.04, 0.03, 0.6), 4.0)
+				ci.draw_line(q, q + Vector2.from_angle(a) * s * 0.3, Color(0.8, 0.76, 0.62, 0.9), 2.5)
 			ci.draw_circle(p + Vector2(0, -s * 0.12), s * 0.17, Color(0.82, 0.78, 0.64))
 			ci.draw_circle(p + Vector2(-s * 0.06, -s * 0.14), s * 0.04, Color(0.05, 0.04, 0.03))
 			ci.draw_circle(p + Vector2(s * 0.06, -s * 0.14), s * 0.04, Color(0.05, 0.04, 0.03))
 		_:
+			var rocks: Array = []
 			for i in 5:
 				var q := p + Vector2(rng.randf_range(-s * 0.5, s * 0.5), rng.randf_range(-s * 0.3, s * 0.35))
-				var r := s * rng.randf_range(0.16, 0.34)
+				rocks.append([q, s * rng.randf_range(0.18, 0.36)])
+			rocks.sort_custom(func(a, b): return a[0].y < b[0].y)
+			for rk in rocks:
+				var q: Vector2 = rk[0]
+				var r: float = rk[1]
+				# A boulder: dark flanks, and a lit top face set a little higher.
 				var rock := PackedVector2Array()
-				for k in 6:
-					rock.append(q + Vector2.from_angle(TAU * k / 6.0 + rng.randf() * 0.5) * r * rng.randf_range(0.7, 1.0))
-				ci.draw_colored_polygon(rock, Color(0.17 + 0.05 * rng.randf(), 0.15, 0.13))
-				var rl := rock.duplicate()
-				rl.append(rock[0])
-				ci.draw_polyline(rl, Color(edge, 0.55), 1.0, true)
+				var face := PackedVector2Array()
+				for k in 7:
+					var d := Vector2.from_angle(TAU * k / 7.0 + rng.randf() * 0.5) * r * Vector2(1.0, 0.8) * rng.randf_range(0.75, 1.0)
+					rock.append(q + d)
+					face.append(q + d * 0.62 - Vector2(0, r * 0.38))
+				_fill_tex(ci, rock, "#", Color(0.75, 0.7, 0.66), 1.6)
+				_fill_tex(ci, face, "h", Color(1.0, 0.94, 0.86), 1.6)
+				_vgrad(ci, Rect2(q - Vector2(r, -r * 0.1), Vector2(r * 2.0, r * 0.7)), Color(0, 0, 0, 0), Color(0, 0, 0, 0.5))
+				_outline(ci, rock, edge, 1.2)
+				_outline(ci, face, Color(1.0, 0.9, 0.72, 0.3), 1.0)
+
+
+## Fires that keep burning in the wreckage, on the effects layer.
+func _light_obstacles() -> void:
+	if _vfx == null:
+		return
+	_vfx.clear_spots()
+	for c in _obstacles:
+		var p := _cell_pos(c)
+		match String(_obstacles[c]):
+			"wall":
+				_vfx.spot(p + Vector2(0, -_hex * 0.2), Color(1.0, 0.55, 0.18), _hex * 0.55)
+			"wreck":
+				_vfx.spot(p + Vector2(-_hex * 0.2, -_hex * 0.05), Color(1.0, 0.5, 0.15), _hex * 0.7)
+			"crater":
+				_vfx.spot(p + Vector2(0, _hex * 0.05), Color(1.0, 0.35, 0.1), _hex * 0.45)
+			"ruin":
+				_vfx.spot(p + Vector2(-_hex * 0.1, -_hex * 0.2), Color(1.0, 0.6, 0.22), _hex * 0.5)
+
+
+## A vertical fade between two colours over a rectangle.
+func _vgrad(ci: Control, r: Rect2, top: Color, bottom: Color) -> void:
+	ci.draw_polygon(_rect_pts(r), PackedColorArray([top, top, bottom, bottom]))
 
 
 ## Everything that changes from frame to frame: highlights, the planned order, the
@@ -1766,10 +2101,23 @@ func _arrow(ci: Control, from: Vector2, to: Vector2, col: Color) -> void:
 
 
 func _card_size() -> Vector2:
-	var w := _hex * 1.4
+	var w := _hex * 1.5
 	return Vector2(w, w * 1.25)
 
 
+## Where blows land and auras gather: the middle of the token's painting.
+func _chest(t: Tok) -> Vector2:
+	return t.pos + t.offset + Vector2(0, _hex * 0.56 - 6.0 - t.lift - _card_size().y * 0.5)
+
+
+## Where the token stands on the ground.
+func _foot(t: Tok) -> Vector2:
+	return t.pos + t.offset + Vector2(0, _hex * 0.52)
+
+
+## A token is its painting as a standing card: a shadow and a ring in its side's colour
+## on the ground, the painting breathing and drifting a little in its frame, gold for a
+## hero. A fallen stack chars from the foot up (burn), then fades.
 func _paint_token(ci: Control, t: Tok, acting: bool) -> void:
 	if t.alpha <= 0.01:
 		return
@@ -1777,36 +2125,76 @@ func _paint_token(ci: Control, t: Tok, acting: bool) -> void:
 	var foot := _hex * 0.56
 	var at := t.pos + t.offset
 	var col := _side_color(t.side)
-	# Shadow and base stay on the ground while the figure lifts.
-	ci.draw_set_transform(at + Vector2(0, foot - 4.0), 0.0, Vector2(1.0, 0.36))
-	ci.draw_circle(Vector2.ZERO, cs.x * 0.62, Color(0, 0, 0, 0.45 * t.alpha))
-	ci.draw_circle(Vector2.ZERO, cs.x * 0.54, Color(col.darkened(0.35), 0.95 * t.alpha))
-	ci.draw_arc(Vector2.ZERO, cs.x * 0.54, 0.0, TAU, 28, Color(col.lightened(0.3), t.alpha), 2.0, true)
+	var soft := FxLayer.soft_tex()
+	var a := t.alpha
+	# Shadow and ring stay on the ground while the figure lifts; a high jump shrinks the shadow.
+	var ground_p := at + Vector2(0, foot - 4.0)
+	var up := clampf(t.lift / (_hex * 1.3), 0.0, 1.0)
+	var sw := cs.x * (0.8 - 0.3 * up)
+	ci.draw_texture_rect(soft, Rect2(ground_p - Vector2(sw, sw * 0.34), Vector2(sw, sw * 0.34) * 2.0), false, Color(0, 0, 0, 0.75 * a * (1.0 - 0.4 * up)))
+	ci.draw_set_transform(ground_p, 0.0, Vector2(1.0, 0.34))
+	if t.alive:
+		ci.draw_arc(Vector2.ZERO, cs.x * 0.56, 0.0, TAU, 32, Color(col.darkened(0.2), 0.9 * a), 4.0, true)
+		ci.draw_arc(Vector2.ZERO, cs.x * 0.56, 0.0, TAU, 32, Color(col.lightened(0.35), a), 1.5, true)
 	if acting:
-		ci.draw_arc(Vector2.ZERO, cs.x * 0.66, 0.0, TAU, 28, Color(UIKit.GOLD, (0.6 + 0.4 * sin(_t * 4.0)) * t.alpha), 3.0, true)
+		var pulse := 0.5 + 0.5 * sin(_t * 4.0)
+		ci.draw_arc(Vector2.ZERO, cs.x * (0.68 + 0.04 * pulse), 0.0, TAU, 32, Color(UIKit.GOLD, (0.55 + 0.45 * pulse) * a), 3.0, true)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
 	var pivot := at + Vector2(0, foot - 6.0 - t.lift)
+	if acting:
+		# The one whose turn it is stands in a warm light.
+		var g := cs.x * 1.05
+		var mid := pivot - Vector2(0, cs.y * 0.5)
+		ci.draw_texture_rect(soft, Rect2(mid - Vector2(g, g * 1.15), Vector2(g, g * 1.15) * 2.0), false, Color(1.0, 0.72, 0.3, (0.2 + 0.06 * sin(_t * 4.0)) * a))
+
+	var breath := 1.0 + (0.012 * sin(_t * 1.7 + t.phase) if t.alive else 0.0)
 	var flip := -1.0 if t.side == "defender" else 1.0
-	ci.draw_set_transform(pivot, t.tilt, Vector2(flip, 1.0))
+	ci.draw_set_transform(pivot, t.tilt + t.lean, Vector2(flip * breath, breath))
 	var rect := Rect2(Vector2(-cs.x / 2.0, -cs.y), cs)
-	var grey := 1.0 if t.alive else 0.45
-	var mod := Color(grey, grey, grey, t.alpha)
-	ci.draw_rect(rect.grow(2.5), Color(0.04, 0.035, 0.03, t.alpha))
+	var grey := 1.0 if t.alive else 0.6
+	ci.draw_rect(rect.grow(3.0), Color(0.02, 0.018, 0.015, 0.95 * a))
 	if t.tex != null:
-		ci.draw_texture_rect(t.tex, rect, false, mod)
+		# A living painting: the view drifts slowly over the canvas.
+		var ts := t.tex.get_size()
+		var z := 0.92
+		var pan := Vector2(sin(_t * 0.31 + t.phase), cos(_t * 0.23 + t.phase * 1.3)) * ts * (1.0 - z) * 0.5
+		ci.draw_texture_rect_region(t.tex, rect, Rect2(ts * (1.0 - z) / 2.0 + pan, ts * z), Color(grey, grey, grey, a))
 	else:
-		ci.draw_rect(rect, Color(0.12, 0.1, 0.08, t.alpha))
+		ci.draw_rect(rect, Color(0.12, 0.1, 0.08, a))
+	# Darker toward the foot, so the count reads.
+	_vgrad(ci, Rect2(rect.position + Vector2(0, rect.size.y * 0.58), Vector2(rect.size.x, rect.size.y * 0.42)), Color(0, 0, 0, 0), Color(0, 0, 0, 0.5 * a))
+	if t.burn > 0.0:
+		var h := rect.size.y * t.burn
+		var char_r := Rect2(Vector2(rect.position.x, rect.end.y - h), Vector2(rect.size.x, h))
+		ci.draw_rect(char_r, Color(0.035, 0.025, 0.02, 0.94 * a))
+		_vgrad(ci, Rect2(Vector2(rect.position.x, char_r.position.y - 9.0), Vector2(rect.size.x, 9.0)), Color(1.0, 0.45, 0.1, 0.0), Color(1.0, 0.6, 0.2, 0.95 * a))
 	if t.flash > 0.01:
-		ci.draw_rect(rect, Color(t.flash_col.lightened(0.3), t.flash * 0.8 * t.alpha))
-	var frame := UIKit.GOLD if t.is_hero else col.lightened(0.2)
+		ci.draw_rect(rect, Color(t.flash_col.lightened(0.3), t.flash * 0.8 * a))
+	var frame := UIKit.GOLD if t.is_hero else col.lightened(0.15)
 	if acting:
 		frame = Color(1.0, 0.9, 0.6)
-	ci.draw_rect(rect.grow(1.5), Color(frame, t.alpha), false, 2.5 if (t.is_hero or acting) else 1.8)
+	ci.draw_rect(rect.grow(1.5), Color(frame, a), false, 2.5 if (t.is_hero or acting) else 1.8)
+	if t.is_hero:
+		ci.draw_rect(rect.grow(-3.5), Color(UIKit.GOLD, 0.5 * a), false, 1.0)
+	_corners(ci, rect.grow(1.5), frame, a, t.is_hero)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if t.tex == null and t.alpha > 0.5:
 		var font := UIKit.display_font()
 		ci.draw_string(font, pivot + Vector2(-cs.x / 2.0, -cs.y * 0.45), t.name.substr(0, 2), HORIZONTAL_ALIGNMENT_CENTER, cs.x, 22, Color(UIKit.GOLD, 0.7))
+
+
+## Brackets on a card's corners; studs on a hero's.
+func _corners(ci: Control, r: Rect2, col: Color, a: float, hero: bool) -> void:
+	var l := minf(r.size.x, r.size.y) * (0.22 if hero else 0.16)
+	var w := 3.0 if hero else 2.2
+	var c := Color(col.lightened(0.3), a)
+	for k in [[r.position, Vector2(1, 1)], [Vector2(r.end.x, r.position.y), Vector2(-1, 1)], [r.end, Vector2(-1, -1)], [Vector2(r.position.x, r.end.y), Vector2(1, -1)]]:
+		var q: Vector2 = k[0]
+		var d: Vector2 = k[1]
+		ci.draw_line(q, q + Vector2(d.x * l, 0), c, w)
+		ci.draw_line(q, q + Vector2(0, d.y * l), c, w)
+		if hero:
+			ci.draw_circle(q, 3.2, Color(UIKit.GOLD.lightened(0.35), a))
 
 
 ## Count and health sit on top of every token, so a unit in the row below never hides them.

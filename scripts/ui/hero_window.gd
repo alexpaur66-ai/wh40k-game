@@ -63,7 +63,7 @@ func _who_column() -> Control:
 	var hs := HeroStats.compute(hero)
 	var head := UIKit.hbox(12)
 	v.add_child(head)
-	head.add_child(UIKit.portrait_card(Art.hero(hero["class_id"]), "L%d" % hero["level"], cls["name"], Vector2(150, 188), true))
+	head.add_child(UIKit.portrait_card(Art.hero_of(hero), "L%d" % hero["level"], cls["name"], Vector2(150, 188), true))
 	var info := UIKit.vbox(3)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(info)

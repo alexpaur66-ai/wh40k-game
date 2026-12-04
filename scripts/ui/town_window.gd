@@ -68,10 +68,17 @@ func refresh() -> void:
 	var cur := GameData.currency(gs.player(town["owner"])["faction"])
 	_req = "Teef" if cur == "Teef" else "Req"
 
-	# Header: emblem, name and flavour, treasury.
-	var em := Art.emblem(town["faction"])
-	if em != null:
-		_header.add_child(Art.rect(em, Vector2(64, 64)))
+	# Header: the stronghold's painting (or the emblem), name and flavour, treasury.
+	var pic := Art.tex("strongholds", String(town["faction"]))
+	if pic != null:
+		var r := Art.rect(pic, Vector2(112, 84))
+		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		r.tooltip_text = String(town["name"])
+		_header.add_child(r)
+	else:
+		var em := Art.emblem(town["faction"])
+		if em != null:
+			_header.add_child(Art.rect(em, Vector2(64, 64)))
 	var names := UIKit.vbox(2)
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	names.add_child(UIKit.title("%s  ·  %s" % [town["name"], faction["name"]], 26))
@@ -320,7 +327,7 @@ func _army_row(heading: String, army: Array, is_garrison: bool, can_move: bool, 
 	v.add_child(UIKit.label(heading, 16, UIKit.PARCHMENT))
 	var row := UIKit.hbox(6)
 	if hero != null:
-		row.add_child(UIKit.portrait_card(Art.hero(hero["class_id"]), "L%d" % hero["level"], hero["name"], ARMY_CARD, true))
+		row.add_child(UIKit.portrait_card(Art.hero_of(hero), "L%d" % hero["level"], hero["name"], ARMY_CARD, true))
 	if army.is_empty():
 		row.add_child(UIKit.label("(empty)", 14, UIKit.DIM))
 	for i in army.size():
@@ -444,7 +451,7 @@ func _hero_section(faction: Dictionary) -> void:
 		var card := _card(Vector2(300, 0), UIKit.BAD.darkened(0.4))
 		var h := UIKit.hbox(8)
 		card.add_child(h)
-		var pc := UIKit.portrait_card(Art.hero(dead["class_id"]), "L%d" % dead["level"], dead["name"], Vector2(96, 120), true)
+		var pc := UIKit.portrait_card(Art.hero_of(dead), "L%d" % dead["level"], dead["name"], Vector2(96, 120), true)
 		pc.modulate = Color(0.6, 0.55, 0.55)
 		h.add_child(pc)
 		var v := UIKit.vbox(4)

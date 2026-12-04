@@ -83,7 +83,7 @@ func show_setup() -> void:
 	setup_root.theme = UIKit.theme()
 	setup_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(setup_root)
-	UIKit.backdrop(setup_root, Art.tex("screens", "title"))
+	UIKit.backdrop(setup_root, Art.tex("screens", "title"), 0.0, true, 0.62)
 	setup_root.add_child(UIKit.ember_layer(60))
 
 	# Left: title and menu.
@@ -432,7 +432,7 @@ func _hero_details(h: Dictionary) -> void:
 	var hs := HeroStats.compute(h)
 	var head := UIKit.hbox(10)
 	hero_body.add_child(head)
-	head.add_child(UIKit.portrait_card(Art.hero(h["class_id"]), "", cls["name"], Vector2(132, 165), true))
+	head.add_child(UIKit.portrait_card(Art.hero_of(h), "", cls["name"], Vector2(132, 165), true))
 	var info := UIKit.vbox(3)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(info)
@@ -1116,7 +1116,7 @@ func _army_column(title: String, side: Dictionary, exact: bool) -> Control:
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	if side["hero"] != null:
-		grid.add_child(UIKit.portrait_card(Art.hero(side["hero"]["class_id"]), "L%d" % int(side["hero"]["level"]), String(side["hero"]["name"]), Vector2(74, 92), true))
+		grid.add_child(UIKit.portrait_card(Art.hero_of(side["hero"]), "L%d" % int(side["hero"]["level"]), String(side["hero"]["name"]), Vector2(74, 92), true))
 	for st in side["stacks"]:
 		var u := GameData.unit(st["unit"])
 		var n: String = str(st["count"]) if exact else UIKit.size_word(int(st["count"]))
@@ -1205,7 +1205,7 @@ func _report_side(b: Dictionary, r: Dictionary, won: bool) -> Control:
 	row.add_theme_constant_override("v_separation", 6)
 	if b["hero"] != null:
 		var hv := UIKit.vbox(2)
-		var hc := UIKit.portrait_card(Art.hero(b["hero"]["class_id"]), "L%d" % b["hero"]["level"], b["hero"]["name"], Vector2(76, 95), true)
+		var hc := UIKit.portrait_card(Art.hero_of(b["hero"]), "L%d" % b["hero"]["level"], b["hero"]["name"], Vector2(76, 95), true)
 		if not r["hero_alive"]:
 			hc.modulate = Color(0.55, 0.4, 0.4)
 		hv.add_child(hc)
@@ -1242,7 +1242,7 @@ func _resolve_level_ups(h: Dictionary) -> void:
 	while h["alive"] and h["pending_levels"] > 0 and not h["offer"].is_empty():
 		var options: Array = []
 		var extra := UIKit.hbox(14)
-		extra.add_child(UIKit.portrait_card(Art.hero(h["class_id"]), "L%d" % h["level"], h["name"], Vector2(132, 165), true))
+		extra.add_child(UIKit.portrait_card(Art.hero_of(h), "L%d" % h["level"], h["name"], Vector2(132, 165), true))
 		var cards := UIKit.vbox(8)
 		cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		extra.add_child(cards)

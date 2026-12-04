@@ -175,7 +175,10 @@ static func menu_button(b: Button) -> Button:
 
 
 ## Full-screen picture behind `parent` (cropped to fill), with a dark fallback.
-static func backdrop(parent: Control, tex: Texture2D, dim := 0.0) -> void:
+## A full-screen painting behind a screen. `drift` lets it draw slowly closer and back,
+## so a screen the player rests on is never quite still; `shade_left` darkens the left
+## side (0..1) where a title and menu stand.
+static func backdrop(parent: Control, tex: Texture2D, dim := 0.0, drift := false, shade_left := 0.0) -> void:
 	var bg := ColorRect.new()
 	bg.color = Color(0.05, 0.045, 0.04)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -187,6 +190,28 @@ static func backdrop(parent: Control, tex: Texture2D, dim := 0.0) -> void:
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		r.modulate = Color(1 - dim, 1 - dim, 1 - dim)
 		parent.add_child(r)
+		if drift:
+			r.resized.connect(func(): r.pivot_offset = r.size / 2.0)
+			var tw := r.create_tween().set_loops()
+			tw.tween_property(r, "scale", Vector2(1.07, 1.07), 28.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tw.parallel().tween_property(r, "position", Vector2(-18, -8), 28.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tw.tween_property(r, "scale", Vector2.ONE, 28.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tw.parallel().tween_property(r, "position", Vector2.ZERO, 28.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if shade_left > 0.0:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.32, 0.62])
+		g.colors = PackedColorArray([Color(0, 0, 0, shade_left), Color(0, 0, 0, shade_left * 0.6), Color(0, 0, 0, 0)])
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.width = 256
+		gt.height = 4
+		var shade := TextureRect.new()
+		shade.texture = gt
+		shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shade.stretch_mode = TextureRect.STRETCH_SCALE
+		shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(shade)
 
 
 static func ember_layer(count := 50) -> Control:
