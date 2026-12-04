@@ -31,6 +31,10 @@ import music  # noqa: E402
 import sfx  # noqa: E402
 
 ONLY = set(sys.argv[1:])
+# Music ids cut from other composers' tracks (import_music.py) are not synthesised
+# over, unless asked for by name.
+_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "music_sources.json")
+IMPORTED = {k for k in json.load(open(_SRC)) if not k.startswith("_")} if os.path.exists(_SRC) else set()
 
 # Loudness targets (integrated LUFS). Loops sit a little under the stings so a
 # sting reads as an event; ambience is far below the music on its own bus anyway.
@@ -40,7 +44,9 @@ AMB_LUFS = -24.0
 
 
 def want(name):
-    return not ONLY or name in ONLY
+    if ONLY:
+        return name in ONLY
+    return name not in IMPORTED
 
 
 def hit_ms(x):
