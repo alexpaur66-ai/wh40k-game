@@ -5,9 +5,17 @@ Date: 2026-12-04
 ## Decision
 
 The game's music moves from code-synthesised tracks to freely licensed tracks by
-other composers (CC BY 3.0 / 4.0, or CC0), one per music id. Saša picked this over
-AI music tools and over more synthesis. Sound effects, ambience and short stings
-stay synthesised for now.
+other composers, one per music id. Saša picked this over AI music tools and over
+more synthesis, then asked Claude to choose the tracks without them.
+
+First set (2026-12-04): fourteen loops and the win/lose stings from Battle for
+Wesnoth's music (GNU GPL v2 or later; one Scott Buckley track under CC BY-SA 4.0),
+picked by the descriptions on wiki.wesnoth.org/Available_Music and Wesnoth's own
+faction themes (Loyalists for Space Marines, Northerners and Frantic for Orks,
+undead and underground tracks for Chaos, Nunc Dimittis for Sororitas). Licence and
+author per file come from Wesnoth's `copyrights.csv`. The cloud session can reach
+GitHub but not OpenGameArt or composers' sites, which is why Wesnoth's repository
+is the source. Sound effects, ambience and the other stings stay synthesised.
 
 - `tools/audio/music_sources.json` lists every outside track: the id it plays as,
   the source file, the cut (start, end, loop or sting) and its credit (title,
@@ -30,6 +38,11 @@ switched off, ElevenMusic gives five free downloads a day.
 
 ## Licence notes
 
+- GPL music: the looped OGG files are distributed under the GPL with the full
+  licence text in `assets/audio/licenses/GPL-2.0.txt` (exported with the game) and a
+  link to each original. The game's own code is a separate work; the music is
+  aggregated with it, not linked.
+- CC BY-SA: our cut of that track stays under CC BY-SA 4.0.
 - No NoDerivatives (ND) licences: cutting a loop is an adaptation. This rules out
   James Kibbie's Bach organ recordings (CC BY-NC-ND), so there is no organ yet.
 - Scott Buckley's tracks are CC BY 4.0 with an extra rule on his site: no

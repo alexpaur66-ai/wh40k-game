@@ -4,7 +4,7 @@ Most files in this folder are synthesised from scratch by `tools/audio/make_audi
 (numpy and scipy; no samples, no downloads, no AI services). Rerunning that script
 gives the same files (it is seeded).
 
-The exception is music by other composers, used under free licences (CC BY or CC0).
+The exception is music by other composers, used under free licences (GNU GPL v2+, CC BY, CC BY-SA or CC0); most of it comes from Battle for Wesnoth. The GPL text is in `licenses/`.
 Every such track is listed in `tools/audio/music_sources.json` and cut in by
 `tools/audio/import_music.py`, which also writes `CREDITS.md` and `music_credits.json`
 here (the in-game Credits panel reads the JSON). Rerunning `make_audio.py` would

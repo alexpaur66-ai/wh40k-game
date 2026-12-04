@@ -31,7 +31,8 @@ Manifest entry (times in seconds; all but file/mode/title/author/licence optiona
                  "title": "...", "author": "...", "licence": "CC BY 4.0",
                  "licence_url": "...", "source": "https://...", "changes": "..."}
 "start"/"end" bound the search: the loop starts within `search` seconds after start
-and ends within `search` seconds before end (default 20 s).
+and ends within `search` seconds before end (default 20 s). Left out, they default to
+the body of the track (a quiet intro and a fade-out are skipped).
 
 Needs numpy, scipy and ffmpeg (same as make_audio.py).
 """
@@ -153,13 +154,28 @@ def seam_report(y):
     return seam / typical
 
 
+def body_bounds(x, drop_db=9.0):
+    """First and last second where the music is within drop_db of its typical level
+    (median of 1 s RMS): skips a quiet intro and a fade-out, so the loop search
+    stays inside the body of the track."""
+    mono = x.mean(axis=1)
+    n = len(mono) // SR
+    rms = np.array([np.sqrt(np.mean(mono[i * SR:(i + 1) * SR] ** 2)) + 1e-9 for i in range(n)])
+    db = 20 * np.log10(rms)
+    ok = np.where(db > np.median(db) - drop_db)[0]
+    if len(ok) == 0:
+        return 0.0, len(mono) / SR
+    return float(ok[0]), float(ok[-1] + 1)
+
+
 def import_one(tid, ent, src_dir, preview):
     x = decode(os.path.join(src_dir, ent["file"]))
     dur = len(x) / SR
     gain = 10 ** (float(ent.get("gain_db", 0)) / 20)
     x = x * gain
-    start = float(ent.get("start", 0.0))
-    end = float(ent.get("end") or dur)
+    b0, b1 = body_bounds(x) if ent.get("mode", "loop") == "loop" else (0.0, dur)
+    start = float(ent["start"]) if "start" in ent else b0
+    end = float(ent["end"]) if ent.get("end") else b1
     end = min(end, dur)
     if ent.get("mode", "loop") == "loop":
         search = float(ent.get("search", 20.0))

@@ -42,9 +42,13 @@ static func bbcode() -> String:
 		var src: String = r.get("source", "")
 		var key: String = "%s|%s" % [title, author]
 		t += "\"%s\" by %s" % [_link(title, src), author]
+		if src.contains("wesnoth"):
+			t += " (from Battle for Wesnoth)"
 		t += ", licensed under %s." % _link(lic, lic_url)
 		t += " [color=#9a917f](%s) %s[/color]\n" % [", ".join(seen[key]), r.get("changes", "")]
 	if not order.is_empty():
+		t += "Music marked (from Battle for Wesnoth) comes from that free, open-source game (wesnoth.org); our thanks to its composers. "
+		t += "The GNU GPL v2 text ships with this game in assets/audio/licenses/GPL-2.0.txt. "
 		t += "Other music was synthesised for this game.\n"
 	t += "\n[color=%s]Sound[/color]\n" % gold
 	t += "Sound effects and ambience were synthesised for this game.\n"

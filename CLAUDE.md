@@ -36,6 +36,6 @@ godot --headless --path . -s res://tools/skirmish_report.gd | grep -v "^Godot En
 - After changing units, skills or battle math, regenerate `docs/balance-report.md` and keep faction pairs within 90-110% (see `docs/decisions/0002-balancing-pass.md`).
 - Save files are `var_to_str(GameState.data)`. Bump `GameState.SAVE_VERSION` when the data shape changes.
 - GDScript gotchas we hit: functions that can return null need `-> Variant`; values read from Dictionaries need explicit types (`var x: float = d["k"]`), because warnings are errors for `:=` on Variants.
-- Music by other composers must be listed in `tools/audio/music_sources.json` with its licence; never use NoDerivatives (ND) licences or ones that forbid shipping the files inside the game (the repo is public).
+- Music by other composers must be listed in `tools/audio/music_sources.json` with its licence; never use NoDerivatives (ND) licences or ones that forbid shipping the files inside the game (the repo is public). The cloud can download from GitHub but not from most music sites.
 - Lore: use established Warhammer 40,000 names for factions, units and places; invented hero names are fine. Keep the tone grim and epic.
 - Work in small PRs. Record notable decisions in `docs/decisions/NNNN-title.md`.
