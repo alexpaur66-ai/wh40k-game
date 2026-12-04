@@ -67,6 +67,11 @@ jobs:
       - name: Battlefield UI test
         run: ~/godot/godot --headless --path . -s res://tests/ui_tactical.gd
 
+      - name: Computer player tests
+        run: |
+          ~/godot/godot --headless --path . -s res://tests/ai_tests.gd
+          ~/godot/godot --headless --path . -s res://tests/ai_smoke.gd
+
       - name: Export Windows build
         run: |
           mkdir -p build/windows
