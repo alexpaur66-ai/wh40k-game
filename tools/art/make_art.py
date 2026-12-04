@@ -7,7 +7,10 @@ the same path replaces the code-made one in the game (scripts/ui/art.gd).
 
 Seeded and deterministic. Run from the repo root:
     python3 tools/art/make_art.py [kind ...]     kinds: units heroes objects strongholds
-                                                  terrain emblems screens ui
+                                                  terrain emblems screens relics ui
+    python3 tools/art/make_art.py units/choir_pilgrims objects/null_spire
+                                                  only these images (units and objects)
+A run that makes only some images updates just their entries in the manifest.
 """
 import json
 import math
@@ -21,12 +24,17 @@ from scipy import ndimage
 sys.path.insert(0, os.path.dirname(__file__))
 import artlib as A  # noqa: E402
 import figures as F  # noqa: E402
+import relic_icons as R  # noqa: E402
 from artlib import (P_ARMOUR, P_CLOTH, P_DARK, P_FIRE, P_GLOW, P_HAIR,  # noqa: E402
                     P_METAL, P_PARCH, P_SKIN, P_TRIM)
 
 OUT = "assets/gen"
 MANIFEST = []
-ONLY = set(sys.argv[1:])
+ONLY = {a.split("/")[0] for a in sys.argv[1:]}
+ONLY_IDS = {}   # kind -> ids, for arguments like units/choir_pilgrims
+for _a in sys.argv[1:]:
+    if "/" in _a:
+        ONLY_IDS.setdefault(_a.split("/")[0], set()).add(_a.split("/")[1])
 DATA = {k: json.load(open(f"data/{k}.json")) for k in ("units", "factions", "heroes", "world")}
 
 
@@ -98,6 +106,19 @@ UNITS = {
     "plague_zombies": ("zombie", "mob", dict(torso_w=10, hip_w=8, leg_w=6, arm_w=5, head="zombie", head_r=6.5, hunch=0.7, torso_part=P_CLOTH, arm_part=P_SKIN, leg_part=P_CLOTH, arm_pose="reach", weapon="none", seals=False, belt=False, lean=0.3)),
     "genestealers": ("genestealer", "mob", dict(torso_w=13, hip_w=9, leg_w=7, arm_w=6, head="stealer", head_r=7, hunch=1.0, torso_part=P_ARMOUR, arm_part=P_SKIN, leg_part=P_SKIN, arm_pose="reach", weapon="bone_claws", extra_arms=1, seals=False, belt=False, lean=0.6)),
     "necron_warriors": ("necron", "squad", dict(torso_w=11, hip_w=8, leg_w=4.5, arm_w=4, head="necron", head_r=6.5, torso_part=P_ARMOUR, arm_part=P_ARMOUR, leg_part=P_METAL, weapon="gauss", seals=False, belt=False)),
+    # Campaign neutrals (data/campaign.json)
+    "choir_pilgrims": ("ash_choir", "mob", dict(torso_w=11, hip_w=9, leg_w=6, arm_w=5, head="bare", head_r=6, hood=True, hood_part=P_PARCH, torso_part=P_PARCH, leg_part=P_CLOTH, arm_part=P_PARCH, robe=True, weapon="censer", arm_pose="raise", belt=False)),
+    "choir_wardens": ("ash_choir", "squad3", dict(torso_w=12, hip_w=10, leg_w=7, arm_w=6, pauldron=5, head="bare", head_r=6.5, hood=True, hood_part=P_CLOTH, cloak=True, cloak_part=P_PARCH, torso_part=P_ARMOUR, weapon="lasgun", weapon_scale=1.2)),
+    "choir_cantors": ("ash_choir", "squad3", dict(torso_w=13, hip_w=11, leg_w=7, arm_w=6, head="bare", head_r=6.5, hood=True, hood_part=P_PARCH, robe=True, cloak=True, cloak_part=P_CLOTH, torso_part=P_PARCH, arm_part=P_PARCH, leg_part=P_CLOTH, weapon="staff", arm_pose="aim", belt=False, front=dict(weapon="censer", arm_pose="raise"))),
+    "repentia": ("penitent", "squad3", dict(torso_w=11.5, hip_w=10, leg_w=7.5, arm_w=6, pauldron=0, head="bare", head_r=6.6, torso_part=P_CLOTH, arm_part=P_SKIN, leg_part=P_SKIN, tabard=True, weapon="chainsword", weapon_scale=1.9, arm_pose="raise", lean=0.35)),
+    "penitent_engine": ("penitent", "walker", {"style": "penitent"}),
+    "chained_one": ("chained", "giant", {"style": "chained"}),
+    "sentry_guns": ("sanctum_guns", "guns", {"style": "sentry"}),
+    "lascannon_turrets": ("sanctum_guns", "guns", {"style": "lascannon"}),
+    "ancient_at_stair": ("sanctum", "ancient", {"style": "ancient"}),
+    "ancient": ("sanctum", "ancient", {"style": "ancient_worn"}),
+    "ancient_ork": ("tin_boss", "ancient", {"style": "tin_boss"}),
+    "ancient_chaos": ("unsleeping", "ancient", {"style": "unsleeping"}),
 }
 
 HEROES = {
@@ -123,6 +144,8 @@ def draw_rig(cv, rig, params, cx, base, H, rng):
         F.humanoid(cv, cx, base, H, p, rng)
     elif rig == "walker":
         F.walker(cv, cx, base, H, rng, params.get("style", "dread"))
+    elif rig == "turret":
+        F.turret(cv, cx, base, H, rng, params.get("style", "sentry"))
     elif rig == "tank":
         F.tank(cv, cx, base, H, rng, params.get("style", "exorcist"))
     elif rig == "defiler":
@@ -142,6 +165,12 @@ def layout(group, W, Hh):
         return [(0.24, 0.78, 0.52, 0.4), (0.56, 0.99, 0.70, 0.0)]
     if group in ("walker", "defiler"):
         return [(0.50, 0.95, 0.70, 0.0)]
+    if group == "giant":   # a walker drawn wider and taller than the others: stand further back
+        return [(0.47, 0.96, 0.54, 0.0)]
+    if group == "ancient":   # as wide again, with a long gun out to the right and a standard above
+        return [(0.41, 0.96, 0.50, 0.0)]
+    if group == "guns":   # a battery of emplaced guns, each much wider than a man
+        return [(0.26, 0.60, 0.26, 0.55), (0.62, 0.75, 0.34, 0.42), (0.40, 0.97, 0.50, 0.0)]
     if group == "tank":
         return [(0.50, 0.92, 0.42, 0.0)]
     return [(0.5, 0.95, 0.7, 0.0)]
@@ -200,7 +229,7 @@ def make_unit(uid):
     glow = np.exp(-(((xx - W * 0.52) / (W * 0.42)) ** 2 + ((yy - Hh * 0.42) / (Hh * 0.36)) ** 2))
     rgb += glow[..., None] * A.hexc(A.FACTION_SKY[pal][1]) * 0.45
     smoke_col = A.hexc(A.FACTION_SKY[pal][0]) * 2.0
-    rig = {"walker": "walker", "tank": "tank", "defiler": "defiler"}.get(group, "h")
+    rig = {"walker": "walker", "giant": "walker", "ancient": "walker", "guns": "turret", "tank": "tank", "defiler": "defiler"}.get(group, "h")
     for (fx, fy, fh, depth) in layout(group, W, Hh):
         p = {k: v for k, v in params.items() if k != "front"}
         if depth == 0.0 and "front" in params:
@@ -397,7 +426,826 @@ def obj_hab(cv, W, rng):
         cv.glow_dot(P(rng.uniform(-50, 40), -30 - rng.uniform(0, 60)), W * 0.014)
 
 
+def obj_lost_wargear(cv, W, rng):
+    """A blade and a torn standard left standing in the rubble."""
+    P = _P(W)
+    cv.poly([P(-70, 0), P(-48, -22), P(-10, -30), P(36, -24), (P(72, 0))], P_DARK)
+    # the standard
+    cv.line([P(26, -10), P(34, -150)], P_METAL, W * 0.022)
+    cv.poly([P(34, -148), P(84, -138), P(78, -112), P(86, -92), P(62, -86), P(54, -70), P(38, -84)], P_CLOTH)
+    cv.detail([P(44, -134), P(50, -90)])
+    cv.detail([P(62, -132), P(66, -96)])
+    # the sword, point down
+    cv.poly([P(-30, -22), P(-22, -22), P(-18, -120), P(-34, -120)], P_METAL)
+    cv.detail([P(-26, -30), P(-26, -116)])
+    cv.poly([P(-52, -120), P(0, -120), P(0, -130), P(-52, -130)], P_TRIM)
+    cv.poly([P(-30, -130), P(-22, -130), P(-22, -160), P(-30, -160)], P_DARK)
+    cv.ellipse([P(-34, -172)[0], P(-34, -172)[1], P(-18, -156)[0], P(-18, -156)[1]], P_TRIM)
+    for (x, y) in ((-26, -100), (-26, -70), (40, -118), (-60, -40), (10, -50)):
+        cv.glow_dot(P(x + rng.uniform(-3, 3), y), W * 0.016)
+
+
+def obj_pilgrims_gate(cv, W, rng):
+    P = _P(W)
+    for x in (-62, 36):
+        cv.poly([P(x, 0), P(x + 26, 0), P(x + 23, -118), P(x + 3, -118)], P_ARMOUR)
+        cv.detail([P(x + 4, -40), P(x + 22, -40)])
+        cv.detail([P(x + 4, -80), P(x + 22, -80)])
+    cv.poly([P(-72, -118), P(72, -118), P(60, -146), P(0, -176), P(-60, -146)], P_ARMOUR)
+    cv.line([P(-64, -122), P(64, -122)], P_TRIM, W * 0.02)
+    cv.poly([P(-36, 0), P(36, 0), P(36, -96), P(0, -116), P(-36, -96)], P_DARK)
+    c = P(0, -146)
+    cv.ellipse([c[0] - W * 0.035, c[1] - W * 0.035, c[0] + W * 0.035, c[1] + W * 0.035], P_TRIM)
+    for x in (-22, -6, 12, 26):
+        cv.poly([P(x - 2, -2), P(x + 2, -2), P(x + 2, -14), P(x - 2, -14)], P_PARCH)
+        cv.glow_dot(P(x, -18), W * 0.012)
+
+
+def obj_candle_mile(cv, W, rng):
+    P = _P(W)
+    cv.poly([P(-88, 0), P(88, 0), P(88, -64), P(-88, -64)], P_ARMOUR)
+    cv.poly([P(-92, -64), P(92, -64), P(86, -78), P(-86, -78)], P_METAL)
+    for k in range(5):
+        x = -68 + k * 34
+        cv.poly([P(x - 11, -8), P(x + 11, -8), P(x + 11, -44), P(x, -56), P(x - 11, -44)], P_DARK)
+        cv.poly([P(x - 2, -10), P(x + 2, -10), P(x + 2, -26), P(x - 2, -26)], P_PARCH)
+        cv.glow_dot(P(x, -31), W * 0.016)
+    cv.detail([P(-88, -4), P(88, -4)])
+
+
+def obj_kneeling_stone(cv, W, rng):
+    P = _P(W)
+    cv.poly([P(-18, -20), P(18, -20), P(13, -128), P(0, -150), P(-13, -128)], P_ARMOUR)
+    for k in range(4):
+        cv.detail([P(-10, -44 - k * 20), P(10, -44 - k * 20)])
+    c = P(0, -150)
+    cv.ellipse([c[0] - W * 0.055, c[1] - W * 0.055, c[0] + W * 0.055, c[1] + W * 0.055], P_TRIM)
+    cv.glow_dot(c, W * 0.02)
+    cv.poly([P(-76, 0), P(76, 0), P(60, -26), P(-60, -26)], P_METAL)
+    for x in (-30, 30):
+        cv.ellipse([*P(x - 17, -24), *P(x + 17, -10)], P_DARK)
+    for x in (-66, 62):
+        cv.poly([P(x - 2, -2), P(x + 2, -2), P(x + 2, -16), P(x - 2, -16)], P_PARCH)
+        cv.glow_dot(P(x, -20), W * 0.012)
+
+
+def obj_choir_band(cv, W, rng):
+    P = _P(W)
+    # two pilgrim tents, a banner and a watch-fire
+    cv.poly([P(-84, 0), P(-14, 0), P(-48, -78)], P_PARCH)
+    cv.poly([P(-56, 0), P(-42, 0), P(-48, -40)], P_DARK)
+    cv.poly([P(6, 0), P(80, 0), P(42, -66)], P_CLOTH)
+    cv.poly([P(36, 0), P(50, 0), P(42, -34)], P_DARK)
+    cv.line([P(-4, 0), P(-4, -170)], P_METAL, W * 0.014)
+    cv.poly([P(-4, -168), P(40, -160), P(34, -112), P(18, -122), P(-4, -110)], P_PARCH)
+    c = P(16, -140)
+    cv.ellipse([c[0] - W * 0.03, c[1] - W * 0.03, c[0] + W * 0.03, c[1] + W * 0.03], P_TRIM)
+    cv.poly([P(-12, 0), P(8, 0), P(4, -14), P(-8, -14)], P_METAL)
+    cv.poly([P(-8, -14), P(4, -14), P(-2, -40)], P_FIRE, outline=False)
+    cv.glow_dot(P(-2, -22), W * 0.03)
+
+
+def obj_feral_camp(cv, W, rng):
+    P = _P(W)
+    # scrap hut, a tusked totem and a cook-fire
+    cv.poly([P(-80, 0), P(-6, 0), P(-12, -58), P(-44, -84), P(-78, -52)], P_ARMOUR)
+    cv.poly([P(-52, 0), P(-30, 0), P(-30, -36), P(-52, -36)], P_DARK)
+    cv.detail([P(-76, -30), P(-10, -34)])
+    cv.poly([P(24, 0), P(44, 0), P(42, -150), P(26, -150)], P_METAL)
+    for k in range(3):
+        cv.poly([P(14 + k * 4, -60 - k * 26), P(54 - k * 4, -66 - k * 26), P(52 - k * 4, -52 - k * 26), P(16 + k * 4, -46 - k * 26)], P_CLOTH if k % 2 else P_TRIM)
+    c = P(34, -160)
+    cv.ellipse([c[0] - W * 0.07, c[1] - W * 0.06, c[0] + W * 0.07, c[1] + W * 0.06], P_SKIN)
+    cv.poly([P(20, -150), P(27, -150), P(22, -174)], P_PARCH)
+    cv.poly([P(41, -150), P(48, -150), P(46, -174)], P_PARCH)
+    cv.glow_dot(P(28, -164), W * 0.012)
+    cv.glow_dot(P(40, -164), W * 0.012)
+    cv.poly([P(60, 0), P(84, 0), P(72, -34)], P_FIRE, outline=False)
+    cv.glow_dot(P(72, -14), W * 0.03)
+
+
+def obj_turned_den(cv, W, rng):
+    P = _P(W)
+    # a broken bunker of the old garrison under an eight-pointed star
+    cv.poly([P(-84, 0), P(84, 0), P(74, -52), P(30, -70), P(10, -50), P(-30, -74), P(-76, -48)], P_ARMOUR)
+    cv.poly([P(-22, 0), P(22, 0), P(22, -38), P(-22, -38)], P_DARK)
+    cv.detail([P(-80, -24), P(80, -24)])
+    cv.line([P(0, -60), P(0, -176)], P_METAL, W * 0.014)
+    c = P(0, -150)
+    for k in range(8):
+        a = k * math.pi / 4
+        r = (34 if k % 2 == 0 else 24) * W / 200.0
+        cv.line([c, (c[0] + math.cos(a) * r, c[1] + math.sin(a) * r)], P_TRIM, W * 0.016)
+    cv.ellipse([c[0] - W * 0.035, c[1] - W * 0.035, c[0] + W * 0.035, c[1] + W * 0.035], P_CLOTH)
+    cv.glow_dot(c, W * 0.02)
+    cv.glow_dot(P(0, -18), W * 0.03)
+    for x in (-56, 54):
+        cv.poly([P(x - 5, -50), P(x + 5, -50), P(x + 3, -96), P(x - 3, -96)], P_METAL)
+        cv.glow_dot(P(x, -100), W * 0.012)
+
+
+def obj_choir_watch(cv, W, rng):
+    P = _P(W)
+    # a pass between two crags, closed by a palisade with a gate and a watch-fire on a pole
+    cv.poly([P(-96, 0), P(-40, 0), P(-48, -70), P(-66, -128), P(-84, -96), P(-96, -40)], P_ARMOUR)
+    cv.poly([P(40, 0), P(96, 0), P(96, -52), P(80, -112), P(60, -134), P(46, -66)], P_ARMOUR)
+    cv.detail([P(-90, -50), P(-56, -64)])
+    cv.detail([P(52, -60), P(90, -70)])
+    for k in range(7):
+        x = -39 + k * 13
+        cv.poly([P(x - 5, 0), P(x + 5, 0), P(x + 5, -52 - (k % 2) * 6), P(x, -62 - (k % 2) * 6), P(x - 5, -52 - (k % 2) * 6)], P_METAL)
+    cv.poly([P(-12, 0), P(12, 0), P(12, -36), P(-12, -36)], P_DARK)
+    cv.line([P(-44, -30), P(44, -30)], P_CLOTH, W * 0.014)
+    cv.line([P(26, -40), P(26, -168)], P_METAL, W * 0.014)
+    cv.poly([P(16, -168), P(36, -168), P(32, -152), P(20, -152)], P_METAL)
+    cv.poly([P(19, -168), P(33, -168), P(26, -198)], P_FIRE, outline=False)
+    cv.glow_dot(P(26, -176), W * 0.034)
+    cv.poly([P(-26, -62), P(-26, -128), P(-58, -120), P(-52, -98), P(-58, -78)], P_PARCH)
+    c = P(-42, -100)
+    cv.ellipse([c[0] - W * 0.026, c[1] - W * 0.026, c[0] + W * 0.026, c[1] + W * 0.026], P_TRIM)
+
+
+def obj_great_congregation(cv, W, rng):
+    P = _P(W)
+    # tiers of an amphitheatre full of candles under one tall standard
+    for k in range(4):
+        y = -k * 26
+        half = 94 - k * 17
+        cv.poly([P(-half, y), P(half, y), P(half - 9, y - 24), P(-half + 9, y - 24)], P_ARMOUR if k % 2 == 0 else P_METAL)
+        n = 9 - k * 2
+        for j in range(n):
+            x = -half + 14 + j * (2 * half - 28) / max(n - 1, 1)
+            cv.poly([P(x - 3, y - 26), P(x + 3, y - 26), P(x + 2, y - 44), P(x - 2, y - 44)], P_PARCH)
+            cv.glow_dot(P(x, y - 49), W * 0.012)
+    cv.line([P(0, -104), P(0, -196)], P_METAL, W * 0.016)
+    cv.poly([P(0, -194), P(46, -186), P(40, -136), P(22, -148), P(0, -134)], P_PARCH)
+    cv.poly([P(0, -194), P(-46, -186), P(-40, -136), P(-22, -148), P(0, -134)], P_PARCH)
+    c = P(0, -166)
+    cv.ellipse([c[0] - W * 0.04, c[1] - W * 0.04, c[0] + W * 0.04, c[1] + W * 0.04], P_TRIM)
+    cv.glow_dot(c, W * 0.022)
+
+
+def obj_hymnal_wall(cv, W, rng):
+    P = _P(W)
+    # a cliff cut smooth and carved from top to bottom, with candles at its foot
+    cv.poly([P(-90, 0), P(90, 0), P(84, -150), P(40, -176), P(-30, -168), P(-86, -140)], P_ARMOUR)
+    cv.poly([P(-70, -8), P(70, -8), P(66, -140), P(-66, -134)], P_METAL)
+    for k in range(9):
+        y = -22 - k * 13
+        x0 = -60 + (k % 3) * 4
+        cv.detail([P(x0, y), P(x0 + 44 + (k * 7) % 30, y)])
+        cv.detail([P(x0 + 56 + (k * 5) % 20, y), P(60 - (k % 2) * 8, y)])
+    for x in (-74, -48, -8, 30, 64):
+        cv.poly([P(x - 2, -2), P(x + 2, -2), P(x + 2, -15), P(x - 2, -15)], P_PARCH)
+        cv.glow_dot(P(x, -19), W * 0.012)
+
+
+def obj_lantern_stair(cv, W, rng):
+    P = _P(W)
+    # a stair cut up a ridge, with an iron lantern at every landing
+    cv.poly([P(-96, 0), P(96, 0), P(96, -160), P(62, -176), P(20, -120), P(-30, -90), P(-70, -40)], P_ARMOUR)
+    steps = [(-78, -4), (-52, -34), (-22, -62), (10, -92), (40, -124), (70, -154)]
+    for i in range(len(steps) - 1):
+        (x0, y0), (x1, y1) = steps[i], steps[i + 1]
+        cv.poly([P(x0, y0), P(x1, y0), P(x1, y1), P(x1 + 10, y1), P(x1 + 10, y0 + 6), P(x0, y0 + 6)], P_METAL)
+    for x, y in steps:
+        cv.line([P(x + 4, y), P(x + 4, y - 26)], P_METAL, W * 0.012)
+        cv.poly([P(x - 1, y - 26), P(x + 9, y - 26), P(x + 7, y - 38), P(x + 1, y - 38)], P_TRIM)
+        cv.glow_dot(P(x + 4, y - 31), W * 0.016)
+
+
+def obj_sanctorum(cv, W, rng):
+    P = _P(W)
+    # a domed shrine between two bell towers, three doors, the middle one lit
+    for x in (-88, 60):
+        cv.poly([P(x, 0), P(x + 28, 0), P(x + 26, -132), P(x + 14, -160), P(x + 2, -132)], P_ARMOUR)
+        cv.poly([P(x + 9, -96), P(x + 19, -96), P(x + 19, -116), P(x + 14, -122), P(x + 9, -116)], P_DARK)
+        cv.detail([P(x + 3, -60), P(x + 25, -60)])
+    cv.poly([P(-62, 0), P(62, 0), P(62, -84), P(-62, -84)], P_METAL)
+    cv.poly([P(-66, -84), P(66, -84), P(60, -96), P(-60, -96)], P_ARMOUR)
+    dome = [P(-44, -96)]
+    for k in range(0, 13):
+        a = math.pi - k * math.pi / 12
+        dome.append(P(math.cos(a) * 44, -96 - math.sin(a) * 56))
+    cv.poly(dome, P_TRIM)
+    cv.line([P(0, -152), P(0, -190)], P_METAL, W * 0.014)
+    cv.glow_dot(P(0, -190), W * 0.022)
+    for x, lit in ((-40, False), (0, True), (40, False)):
+        cv.poly([P(x - 12, 0), P(x + 12, 0), P(x + 12, -44), P(x, -58), P(x - 12, -44)], P_FIRE if lit else P_DARK, outline=not lit)
+    cv.glow_dot(P(0, -24), W * 0.04)
+    cv.poly([P(-72, 0), P(72, 0), P(78, 8), P(-78, 8)], P_ARMOUR)
+    for x in (-20, 20):
+        cv.poly([P(x - 2, -2), P(x + 2, -2), P(x + 2, -14), P(x - 2, -14)], P_PARCH)
+        cv.glow_dot(P(x, -18), W * 0.012)
+
+
+def obj_penitent_gate(cv, W, rng):
+    P = _P(W)
+    # a shut and barred gate in a high wall, hung with red rags, a brazier on each side
+    cv.poly([P(-96, 0), P(96, 0), P(96, -128), P(-96, -128)], P_ARMOUR)
+    for k in range(6):
+        x = -96 + k * 34
+        cv.poly([P(x, -128), P(x + 20, -128), P(x + 20, -146), P(x, -146)], P_ARMOUR)
+    cv.detail([P(-94, -44), P(94, -44)])
+    cv.detail([P(-94, -88), P(94, -88)])
+    cv.poly([P(-40, 0), P(40, 0), P(40, -84), P(0, -108), P(-40, -84)], P_METAL)
+    cv.line([P(0, 0), P(0, -104)], P_DARK, W * 0.012)
+    for y in (-26, -58):
+        cv.poly([P(-44, y), P(44, y), P(44, y - 10), P(-44, y - 10)], P_DARK)
+    for x in (-28, 28):
+        cv.poly([P(x - 5, -110), P(x + 5, -110), P(x + 7, -72), P(x + 1, -62), P(x - 6, -74)], P_CLOTH)
+    for x in (-66, 66):
+        cv.poly([P(x - 9, 0), P(x + 9, 0), P(x + 5, -30), P(x - 5, -30)], P_METAL)
+        cv.poly([P(x - 10, -30), P(x + 10, -30), P(x + 7, -40), P(x - 7, -40)], P_DARK)
+        cv.poly([P(x - 7, -40), P(x + 7, -40), P(x + rng.uniform(-3, 3), -70)], P_FIRE, outline=False)
+        cv.glow_dot(P(x, -48), W * 0.03)
+
+
+def obj_penitent_postern(cv, W, rng):
+    P = _P(W)
+    # a narrow iron door at the foot of the wall, between two buttresses, under one lamp
+    cv.poly([P(-96, 0), P(96, 0), P(96, -150), P(-96, -150)], P_ARMOUR)
+    cv.detail([P(-94, -50), P(94, -50)])
+    cv.detail([P(-94, -100), P(94, -100)])
+    for x in (-58, 58):
+        cv.poly([P(x - 16, 0), P(x + 16, 0), P(x + 10, -168), P(x - 10, -168)], P_METAL)
+    cv.poly([P(-18, 0), P(18, 0), P(18, -52), P(0, -66), P(-18, -52)], P_DARK)
+    cv.poly([P(-14, -2), P(14, -2), P(14, -50), P(0, -60), P(-14, -50)], P_METAL)
+    for y in (-16, -36):
+        cv.poly([P(-18, y), P(18, y), P(18, y - 6), P(-18, y - 6)], P_DARK)
+    cv.poly([P(-5, -112), P(5, -112), P(7, -78), P(1, -70), P(-6, -80)], P_CLOTH)
+    cv.poly([P(-6, -84), P(6, -84), P(4, -96), P(-4, -96)], P_TRIM)
+    cv.glow_dot(P(0, -86), W * 0.024)
+
+
+def obj_field_of_staves(cv, W, rng):
+    P = _P(W)
+    # hundreds of pilgrim staves planted in the ground, each with its ribbon
+    cv.poly([P(-92, 0), P(92, 0), P(70, -22), P(-70, -22)], P_ARMOUR)
+    for k in range(13):
+        x = -80 + k * 13.4 + rng.uniform(-3, 3)
+        top = -70 - rng.uniform(0, 70) - (40 if k % 4 == 1 else 0)
+        base = -4 - (k % 3) * 6
+        cv.line([P(x, base), P(x + rng.uniform(-4, 4), top)], P_METAL, W * 0.011)
+        if k % 2 == 0:
+            cv.poly([P(x, top + 6), P(x + 16, top + 12), P(x + 12, top + 22), P(x, top + 18)], P_CLOTH if k % 4 == 0 else P_PARCH)
+        if k % 5 == 2:
+            cv.glow_dot(P(x, top - 3), W * 0.014)
+
+
+def obj_last_well(cv, W, rng):
+    P = _P(W)
+    # a covered well with rows of small cairns behind it
+    for row in range(3):
+        for k in range(6 - row):
+            x = -84 + row * 14 + k * 30
+            y = -44 - row * 22
+            cv.poly([P(x, y), P(x + 14, y), P(x + 7, y - 14)], P_ARMOUR)
+    cv.poly([P(-34, 0), P(34, 0), P(30, -34), P(-30, -34)], P_METAL)
+    cv.detail([P(-32, -16), P(32, -16)])
+    cv.ellipse([*P(-24, -42), *P(24, -28)], P_DARK)
+    for x in (-30, 26):
+        cv.poly([P(x, -30), P(x + 5, -30), P(x + 5, -104), P(x, -104)], P_METAL)
+    cv.poly([P(-44, -104), P(44, -104), P(0, -136)], P_ARMOUR)
+    cv.line([P(0, -104), P(0, -52)], P_DARK, W * 0.008)
+    cv.poly([P(-7, -52), P(7, -52), P(5, -40), P(-5, -40)], P_TRIM)
+    cv.poly([P(52, 0), P(56, 0), P(56, -14), P(52, -14)], P_PARCH)
+    cv.glow_dot(P(54, -18), W * 0.012)
+
+
+def obj_great_forge(cv, W, rng):
+    P = _P(W)
+    # the blast furnace of a hive: a mouth the height of a hab-block, lit from inside,
+    # with the chains of what is kept there hanging across it
+    cv.poly([P(-96, 0), P(96, 0), P(90, -96), P(60, -128), P(-60, -128), P(-90, -96)], P_ARMOUR)
+    cv.detail([P(-92, -48), P(92, -48)])
+    cv.detail([P(-90, -96), P(90, -96)])
+    for x, top in ((-74, -196), (-46, -170), (52, -184), (78, -160)):
+        cv.poly([P(x - 9, -110), P(x + 9, -110), P(x + 7, top), P(x - 7, top)], P_METAL)
+        cv.poly([P(x - 7, top), P(x + 7, top), P(x + rng.uniform(-4, 4), top - 26)], P_FIRE, outline=False)
+        cv.glow_dot(P(x, top - 6), W * 0.022)
+    mouth = [P(-40, 0)]
+    for k in range(0, 13):
+        a = math.pi - k * math.pi / 12
+        mouth.append(P(math.cos(a) * 40, -58 - math.sin(a) * 44))
+    mouth.append(P(40, 0))
+    cv.poly(mouth, P_FIRE, outline=False)
+    cv.glow_dot(P(0, -40), W * 0.085)
+    for x in (-26, -9, 9, 26):
+        for k in range(9):
+            y = -98 + k * 11
+            if y > -4:
+                break
+            w, h = (3.4, 5.6) if k % 2 == 0 else (5.0, 3.6)
+            cv.ellipse([*P(x - w, y - h), *P(x + w, y + h)], P_DARK, outline=False)
+    cv.poly([P(-52, -110), P(52, -110), P(46, -124), P(-46, -124)], P_TRIM)
+    cv.poly([P(-104, 0), P(104, 0), P(110, 8), P(-110, 8)], P_ARMOUR)
+
+
+def obj_forge_door(cv, W, rng):
+    P = _P(W)
+    # a blast door in the furnace wall, shut, an eight-pointed star daubed across both leaves,
+    # and the candles of those who pray to what is behind it
+    cv.poly([P(-96, 0), P(96, 0), P(96, -150), P(-96, -150)], P_ARMOUR)
+    cv.detail([P(-94, -60), P(94, -60)])
+    cv.detail([P(-94, -112), P(94, -112)])
+    cv.poly([P(-46, 0), P(46, 0), P(46, -112), P(-46, -112)], P_METAL)
+    cv.line([P(0, 0), P(0, -112)], P_DARK, W * 0.012)
+    for y in (-22, -90):
+        cv.poly([P(-50, y), P(50, y), P(50, y - 8), P(-50, y - 8)], P_DARK)
+    c = P(0, -58)
+    for k in range(8):
+        a = k * math.pi / 4
+        r = (30 if k % 2 == 0 else 21) * W / 200.0
+        cv.line([c, (c[0] + math.cos(a) * r, c[1] + math.sin(a) * r)], P_CLOTH, W * 0.016)
+    cv.glow_dot(c, W * 0.018)
+    for x in (-72, 72):
+        cv.poly([P(x - 12, 0), P(x + 12, 0), P(x + 8, -170), P(x - 8, -170)], P_METAL)
+        cv.glow_dot(P(x, -176), W * 0.016)
+    for k in range(9):
+        x = -40 + k * 10 + rng.uniform(-2, 2)
+        hgt = 8 + rng.uniform(0, 10)
+        cv.poly([P(x - 1.6, 4), P(x + 1.6, 4), P(x + 1.6, 4 - hgt), P(x - 1.6, 4 - hgt)], P_PARCH)
+        cv.glow_dot(P(x, 1 - hgt), W * 0.010)
+
+
+def obj_works_gate(cv, W, rng):
+    P = _P(W)
+    # the works gate of a manufactorum compound: two pylons, a lifting gate half down,
+    # sandbags and a heavy gun behind them, the garrison's banner cut to rags
+    for x in (-78, 78):
+        cv.poly([P(x - 16, 0), P(x + 16, 0), P(x + 12, -150), P(x - 12, -150)], P_ARMOUR)
+        cv.detail([P(x - 14, -50), P(x + 14, -50)])
+        cv.detail([P(x - 13, -100), P(x + 13, -100)])
+        cv.glow_dot(P(x, -132), W * 0.016)
+    cv.poly([P(-66, -150), P(66, -150), P(66, -132), P(-66, -132)], P_METAL)
+    cv.poly([P(-62, -132), P(62, -132), P(62, -58), P(-62, -58)], P_METAL)
+    for k in range(7):
+        cv.detail([P(-62 + k * 20.6, -132), P(-62 + k * 20.6, -58)])
+    for k in range(8):
+        cv.poly([P(-60 + k * 16, -58), P(-50 + k * 16, -58), P(-55 + k * 16, -46)], P_TRIM)
+    for row, n in ((0, 6), (1, 5)):
+        for k in range(n):
+            x = -50 + row * 9 + k * 19
+            y = -row * 11
+            cv.ellipse([*P(x - 10, y - 12), *P(x + 10, y)], P_PARCH)
+    cv.poly([P(-8, -22), P(34, -30), P(34, -24), P(-8, -14)], P_DARK)
+    cv.glow_dot(P(36, -27), W * 0.012)
+    cv.line([P(-78, -150), P(-78, -196)], P_METAL, W * 0.012)
+    cv.poly([P(-78, -194), P(-46, -188), P(-52, -176), P(-44, -166), P(-78, -162)], P_CLOTH)
+
+
+def obj_scrap_gate(cv, W, rng):
+    P = _P(W)
+    # a side gate walled up with wrecks: hull plates, a wheel, a tusked skull on a pole
+    cv.poly([P(-96, 0), P(-56, 0), P(-58, -120), P(-96, -120)], P_ARMOUR)
+    cv.poly([P(56, 0), P(96, 0), P(96, -120), P(58, -120)], P_ARMOUR)
+    plates = [(-58, 0, 40, 46, P_METAL), (-22, 0, 44, 38, P_TRIM), (18, 0, 40, 52, P_METAL), (-52, -44, 36, 40, P_TRIM),
+              (-18, -36, 38, 46, P_METAL), (16, -50, 42, 36, P_CLOTH), (-44, -82, 46, 30, P_METAL), (0, -80, 50, 34, P_TRIM)]
+    for x, y, w, h, part in plates:
+        sk = rng.uniform(-5, 5)
+        cv.poly([P(x, y), P(x + w, y + rng.uniform(-3, 3)), P(x + w + sk, y - h), P(x + sk, y - h + rng.uniform(-3, 3))], part)
+        cv.detail([P(x + 4, y - h / 2), P(x + w - 4, y - h / 2 + rng.uniform(-4, 4))])
+    c = P(34, -18)
+    cv.ellipse([c[0] - W * 0.08, c[1] - W * 0.08, c[0] + W * 0.08, c[1] + W * 0.08], P_DARK)
+    cv.ellipse([c[0] - W * 0.035, c[1] - W * 0.035, c[0] + W * 0.035, c[1] + W * 0.035], P_METAL)
+    for k in range(6):
+        x = -50 + k * 20
+        cv.poly([P(x, -112), P(x + 10, -112), P(x + 5, -134 - (k % 2) * 8)], P_METAL)
+    cv.line([P(-8, -110), P(-8, -186)], P_METAL, W * 0.014)
+    s = P(-8, -180)
+    cv.ellipse([s[0] - W * 0.06, s[1] - W * 0.05, s[0] + W * 0.06, s[1] + W * 0.05], P_PARCH)
+    cv.poly([P(-18, -172), P(-13, -172), P(-17, -156)], P_PARCH)
+    cv.poly([P(-3, -172), P(2, -172), P(0, -156)], P_PARCH)
+    cv.glow_dot(P(-13, -183), W * 0.010)
+    cv.glow_dot(P(-3, -183), W * 0.010)
+
+
+def obj_muster_square(cv, W, rng):
+    P = _P(W)
+    # a parade square: flagstones, a bare flagpole, a notice board with one sheet on it,
+    # and the stacked rifles nobody came back for
+    cv.poly([P(-96, 0), P(96, 0), P(70, -34), P(-70, -34)], P_ARMOUR)
+    for k in range(5):
+        cv.detail([P(-92 + k * 46, 0), P(-68 + k * 34, -34)])
+    cv.detail([P(-84, -16), P(84, -16)])
+    cv.line([P(-50, -30), P(-50, -196)], P_METAL, W * 0.014)
+    cv.poly([P(-50, -196), P(-30, -192), P(-36, -184), P(-50, -182)], P_CLOTH)
+    for x in (10, 62):
+        cv.poly([P(x - 3, -30), P(x + 3, -30), P(x + 3, -110), P(x - 3, -110)], P_METAL)
+    cv.poly([P(4, -112), P(68, -112), P(68, -64), P(4, -64)], P_METAL)
+    cv.poly([P(24, -104), P(50, -104), P(50, -72), P(24, -72)], P_PARCH)
+    for k in range(4):
+        cv.detail([P(28, -98 + k * 7), P(46, -98 + k * 7)])
+    cv.glow_dot(P(37, -116), W * 0.012)
+    for k in range(3):
+        x = -20 + k * 3
+        cv.line([P(x - 10 + k * 8, -4), P(-12, -52)], P_DARK, W * 0.008, outline=False)
+
+
+def obj_iron_graves(cv, W, rng):
+    P = _P(W)
+    # the wrecks of an old Waaagh!: walkers and wagons rusted where they stopped,
+    # each with one neat hole in it
+    cv.poly([P(-90, 0), P(-30, 0), P(-28, -54), P(-52, -84), P(-88, -60)], P_METAL)
+    cv.detail([P(-86, -30), P(-30, -34)])
+    cv.ellipse([*P(-62, -52), *P(-52, -42)], P_DARK, outline=False)
+    cv.glow_dot(P(-57, -47), W * 0.008)
+    for sx in (-1, 1):
+        cv.poly([P(-58 + sx * 22, 0), P(-50 + sx * 22, 0), P(-52 + sx * 30, 18), P(-60 + sx * 30, 18)], P_DARK)
+    cv.poly([P(-4, 0), P(84, 0), P(92, -30), P(60, -62), P(10, -56), P(-10, -28)], P_TRIM)
+    cv.detail([P(-6, -28), P(90, -30)])
+    for k in range(3):
+        c = P(10 + k * 30, -2)
+        cv.ellipse([c[0] - W * 0.05, c[1] - W * 0.05, c[0] + W * 0.05, c[1] + W * 0.05], P_DARK)
+    cv.ellipse([*P(38, -46), *P(48, -36)], P_DARK, outline=False)
+    cv.glow_dot(P(43, -41), W * 0.008)
+    cv.poly([P(22, -56), P(34, -58), P(60, -128), P(52, -132)], P_METAL)
+    cv.poly([P(46, -126), P(66, -134), P(70, -120), P(52, -114)], P_METAL)
+    for k in range(4):
+        cv.poly([P(-22 + k * 3, -84 - k * 6), P(-14 + k * 3, -88 - k * 6), P(-20 + k * 3, -100 - k * 6)], P_ARMOUR)
+
+
+def _glow_poly(cv, pts, level=255):
+    """Light as a shape: fills the canvas's glow layer. Level 0 cuts a silhouette out of it."""
+    cv.gd.polygon([tuple(map(float, p)) for p in pts], fill=level)
+
+
+def obj_sanctum_stair(cv, W, rng):
+    P = _P(W)
+    # the head of the sanctum's stair: a portal in a wall of plasteel, steps going down into a
+    # cold light, a gun in an embrasure on each side, and at the foot the one who keeps it
+    cv.poly([P(-98, 0), P(98, 0), P(98, -138), P(72, -164), P(-72, -164), P(-98, -138)], P_ARMOUR)
+    for y in (-46, -100):
+        cv.detail([P(-96, y), P(-54, y)])
+        cv.detail([P(54, y), P(96, y)])
+    for sx in (-1, 1):
+        cv.poly([P(sx * 46 - 8, 0), P(sx * 46 + 8, 0), P(sx * 46 + 7, -126), P(sx * 46 - 7, -126)], P_METAL)
+    cv.poly([P(-60, -126), P(60, -126), P(52, -142), P(-52, -142)], P_TRIM)
+    cv.poly([P(-38, 0), P(38, 0), P(38, -124), P(-38, -124)], P_DARK)
+    _glow_poly(cv, [P(-31, -30), P(31, -30), P(25, -116), P(-25, -116)], 150)
+    for k in range(4):
+        y, half = -2 - k * 8, 36 - k * 3.5
+        cv.poly([P(-half, y), P(half, y), P(half - 1.5, y - 5), P(-half + 1.5, y - 5)], P_METAL)
+    keeper = [[P(-14, -56), P(14, -56), P(16, -90), P(-16, -90)], [P(-11, -34), P(-3, -34), P(-3, -56), P(-11, -56)],
+              [P(3, -34), P(11, -34), P(11, -56), P(3, -56)], [P(14, -82), P(31, -79), P(31, -74), P(14, -75)],
+              [P(-23, -84), P(-15, -84), P(-15, -62), P(-23, -62)]]
+    for part in keeper:
+        _glow_poly(cv, part, 0)
+    cv.glow_dot(P(0, -80), W * 0.008)
+    for sx in (-1, 1):
+        x = sx * 75
+        cv.poly([P(x - 12, -60), P(x + 12, -60), P(x + 10, -76), P(x - 10, -76)], P_DARK)
+        cv.poly([P(x - 2.5, -70), P(x + 2.5, -70), P(x + 3.5 - sx * 7, -50), P(x - 3.5 - sx * 7, -50)], P_METAL)
+        cv.glow_dot(P(x, -83), W * 0.010)
+    c = P(0, -150)
+    for r, part in ((0.058, P_TRIM), (0.036, P_DARK)):
+        cv.ellipse([c[0] - W * r, c[1] - W * r, c[0] + W * r, c[1] + W * r], part)
+    cv.poly([P(-2.5, -159), P(2.5, -159), P(2.5, -141), P(-2.5, -141)], P_TRIM, outline=False)
+    cv.poly([P(-104, 0), P(104, 0), P(110, 8), P(-110, 8)], P_ARMOUR)
+
+
+def obj_gun_gallery(cv, W, rng):
+    P = _P(W)
+    # a gallery of the sanctum's outer works: a shut blast door under two tiers of embrasures,
+    # a barrel and an eye in each, and before it what three centuries of callers left behind
+    cv.poly([P(-98, 0), P(98, 0), P(98, -92), P(-98, -92)], P_ARMOUR)
+    cv.poly([P(-74, -92), P(74, -92), P(66, -146), P(-66, -146)], P_ARMOUR)
+    cv.poly([P(-100, -92), P(100, -92), P(96, -102), P(-96, -102)], P_METAL)
+    cv.poly([P(-70, -146), P(70, -146), P(64, -156), P(-64, -156)], P_METAL)
+    cv.poly([P(-28, 0), P(28, 0), P(28, -74), P(-28, -74)], P_METAL)
+    cv.line([P(0, 0), P(0, -74)], P_DARK, W * 0.010)
+    for y in (-20, -54):
+        cv.poly([P(-30, y), P(30, y), P(30, y - 7), P(-30, y - 7)], P_DARK)
+    for k in range(6):
+        cv.poly([P(-28 + k * 9.4, -74), P(-23 + k * 9.4, -74), P(-19 + k * 9.4, -82), P(-24 + k * 9.4, -82)], P_TRIM, outline=False)
+
+    def gun(x, y):
+        cv.poly([P(x - 12, y), P(x + 12, y), P(x + 10, y - 13), P(x - 10, y - 13)], P_DARK)
+        cv.poly([P(x - 2.5, y - 9), P(x + 2.5, y - 9), P(x + 3.5, y + 9), P(x - 3.5, y + 9)], P_METAL)
+        cv.glow_dot(P(x, y - 19), W * 0.011)
+
+    for x in (-78, -50, 50, 78):
+        gun(x, -56)
+    for x in (-44, 0, 44):
+        gun(x, -112)
+    cv.poly([P(-104, 0), P(104, 0), P(110, 8), P(-110, 8)], P_ARMOUR)
+    for k in range(7):
+        x = -66 + k * 22 + rng.uniform(-5, 5)
+        y = 8 + rng.uniform(-2, 4)
+        cv.line([P(x + 5, y + 2), P(x + 16, y + rng.uniform(-3, 3))], P_PARCH, W * 0.008, outline=False)
+        cv.ellipse([*P(x - 5, y - 5), *P(x + 5, y + 4)], P_PARCH)
+
+
+def obj_sergeants_post(cv, W, rng):
+    P = _P(W)
+    # a guard cell off the vestibule: a low door, one lumen still alight over it, a cot and a
+    # book inside, and every wall covered with a tally of days, in fives
+    cv.poly([P(-88, 0), P(88, 0), P(88, -132), P(70, -150), P(-70, -150), P(-88, -132)], P_ARMOUR)
+    cv.poly([P(-31, 0), P(31, 0), P(31, -92), P(-31, -92)], P_METAL)
+    cv.poly([P(-23, 0), P(23, 0), P(23, -84), P(-23, -84)], P_DARK)
+    cv.poly([P(-21, -20), P(21, -20), P(21, -27), P(-21, -27)], P_METAL)
+    for x in (-17, 17):
+        cv.poly([P(x - 2, 0), P(x + 2, 0), P(x + 2, -20), P(x - 2, -20)], P_METAL)
+    cv.poly([P(-8, -27), P(8, -27), P(8, -33), P(-8, -33)], P_PARCH)
+    cv.poly([P(-9, -100), P(9, -100), P(6, -107), P(-6, -107)], P_METAL)
+    cv.glow_dot(P(0, -99), W * 0.020)
+    for row in range(6):
+        y = -12 - row * 23
+        for col in range(7):
+            x = -83 + col * 25.5 + rng.uniform(-1.5, 1.5)
+            if -42 < x < 34 and y > -116:
+                continue   # the door and its lumen
+            if y < -128 and not -66 < x < 52:
+                continue   # the cut corners of the wall
+            for k in range(4):
+                cv.detail([P(x + k * 4.4, y), P(x + k * 4.4 + rng.uniform(-0.7, 0.7), y - 14)])
+            cv.detail([P(x - 2, y - 3), P(x + 15.5, y - 11)])
+    cv.poly([P(-96, 0), P(96, 0), P(102, 8), P(-102, 8)], P_ARMOUR)
+
+
+def obj_hall_of_slabs(cv, W, rng):
+    P = _P(W)
+    # the dead of the lost company: upright slabs of forge-steel in rows, a name cut on each by
+    # the same hand, and in the last row room left for two
+    cv.poly([P(-84, -62), P(84, -62), P(84, -138), P(66, -154), P(-66, -154), P(-84, -138)], P_ARMOUR)
+    cv.detail([P(-82, -108), P(82, -108)])
+    cv.poly([P(-13, -62), P(13, -62), P(13, -124), P(0, -134), P(-13, -124)], P_DARK)
+    cv.poly([P(-8, -140), P(8, -140), P(5, -146), P(-5, -146)], P_METAL)
+    cv.glow_dot(P(0, -138), W * 0.020)
+
+    def slab(x, y, k):
+        w, h = 9.5 * k, 34 * k
+        cv.poly([P(x - w, y), P(x + w, y), P(x + w, y - h), P(x + w * 0.55, y - h - 5 * k), P(x - w * 0.55, y - h - 5 * k), P(x - w, y - h)], P_METAL)
+        cv.poly([P(x - w, y), P(x + w, y), P(x + w + 1.5, y + 3.5 * k), P(x - w - 1.5, y + 3.5 * k)], P_DARK)
+        for j in range(3):
+            cv.detail([P(x - w * 0.6, y - h + (6 + j * 6) * k), P(x + w * 0.6, y - h + (6 + j * 6) * k)])
+
+    for x in (-74, -37, 0, 37, 74):
+        slab(x, -56, 0.80)
+    for x in (-55.5, -18.5, 18.5, 55.5):
+        slab(x, -28, 0.95)
+    for k, x in enumerate((-74, -37, 0, 37, 74)):
+        if k < 3:
+            slab(x, 4, 1.12)
+        else:
+            cv.poly([P(x - 12, 0), P(x + 12, 0), P(x + 13.5, 8), P(x - 13.5, 8)], P_DARK)
+
+
+def obj_sluice_gate(cv, W, rng):
+    P = _P(W)
+    # the sluice between a hall and its cistern: a round grated gate in a wall of pipes, an
+    # eight-pointed star daubed across it, a watch fire and a rag of a banner, black water under it
+    cv.poly([P(-96, 0), P(96, 0), P(96, -150), P(-96, -150)], P_ARMOUR)
+    for x in (-84, -66, 66, 84):
+        cv.poly([P(x - 6, 0), P(x + 6, 0), P(x + 6, -164), P(x - 6, -164)], P_METAL)
+        for y in (-40, -100, -150):
+            cv.poly([P(x - 8, y), P(x + 8, y), P(x + 8, y - 6), P(x - 8, y - 6)], P_DARK)
+    c = P(0, -78)
+    for r, part in ((0.25, P_METAL), (0.20, P_DARK)):
+        cv.ellipse([c[0] - W * r, c[1] - W * r, c[0] + W * r, c[1] + W * r], part)
+    for k in range(5):
+        x = -28 + k * 14
+        h = math.sqrt(40 * 40 - x * x)
+        cv.line([P(x, -78 - h), P(x, -78 + h)], P_METAL, W * 0.014, outline=False)
+    for k in range(12):
+        a = k * math.tau / 12
+        b = (c[0] + math.cos(a) * W * 0.225, c[1] + math.sin(a) * W * 0.225)
+        cv.ellipse([b[0] - W * 0.011, b[1] - W * 0.011, b[0] + W * 0.011, b[1] + W * 0.011], P_TRIM, outline=False)
+    for k in range(8):
+        a = k * math.pi / 4
+        r = (35 if k % 2 == 0 else 24) * W / 200.0
+        cv.line([c, (c[0] + math.cos(a) * r, c[1] + math.sin(a) * r)], P_CLOTH, W * 0.018)
+    cv.glow_dot(c, W * 0.016)
+    cv.poly([P(-6, -30), P(6, -30), P(9, 4), P(-9, 4)], P_METAL, outline=False)
+    cv.poly([P(-88, 2), P(88, 2), P(100, 14), P(-100, 14)], P_DARK)
+    for x, y, n in ((-56, 7, 26), (-10, 10, 30), (40, 6, 22)):
+        cv.line([P(x, y), P(x + n, y)], P_METAL, W * 0.006, outline=False)
+    cv.poly([P(-58, 4), P(-38, 4), P(-41, -10), P(-55, -10)], P_DARK)
+    cv.poly([P(-55, -10), P(-41, -10), P(-44, -22), P(-48, -15), P(-52, -26)], P_FIRE, outline=False)
+    cv.glow_dot(P(-48, -13), W * 0.016)
+    cv.line([P(48, 4), P(48, -66)], P_METAL, W * 0.012)
+    cv.poly([P(48, -64), P(72, -58), P(65, -47), P(71, -35), P(48, -32)], P_CLOTH)
+
+
+def obj_sump_tribe(cv, W, rng):
+    P = _P(W)
+    # Feral Orks camped in a sump: huts of scrap, a fire, and in the middle their idol of the one
+    # below, a box on two legs with one eye and one gun, the skulls of their chieftains before it
+    cv.poly([P(-98, 0), P(-46, 0), P(-50, -50), P(-74, -72), P(-96, -46)], P_ARMOUR)
+    cv.detail([P(-94, -30), P(-50, -34)])
+    cv.poly([P(-80, 0), P(-62, 0), P(-64, -28), P(-78, -28)], P_DARK)
+    cv.poly([P(-90, -52), P(-66, -58), P(-70, -44), P(-88, -40)], P_METAL)
+    cv.poly([P(50, 0), P(98, 0), P(94, -40), P(72, -60), P(48, -42)], P_ARMOUR)
+    cv.detail([P(52, -26), P(94, -24)])
+    cv.poly([P(66, 0), P(82, 0), P(80, -24), P(68, -24)], P_DARK)
+    cv.line([P(-14, -112), P(-16, -160)], P_METAL, W * 0.012)
+    cv.poly([P(-30, -164), P(-4, -167), P(-2, -146), P(-30, -143)], P_CLOTH)
+    for sx in (-1, 1):
+        cv.poly([P(sx * 12 - 7, 0), P(sx * 12 + 7, 0), P(sx * 11 + 5, -46), P(sx * 11 - 5, -46)], P_ARMOUR)
+        cv.poly([P(sx * 12 - 11, 0), P(sx * 12 + 11, 0), P(sx * 12 + 9, -7), P(sx * 12 - 9, -7)], P_DARK)
+    cv.poly([P(-42, -102), P(-26, -102), P(-26, -84), P(-44, -80)], P_ARMOUR)
+    cv.poly([P(-26, -44), P(26, -46), P(28, -112), P(-28, -108)], P_METAL)
+    cv.detail([P(-26, -72), P(27, -74)])
+    cv.poly([P(-31, -108), P(31, -112), P(35, -123), P(-35, -119)], P_TRIM)
+    cv.ellipse([*P(-9, -101), *P(9, -83)], P_DARK)
+    cv.glow_dot(P(0, -92), W * 0.020)
+    for k in range(5):
+        cv.poly([P(-22 + k * 9, -56), P(-13 + k * 9, -56), P(-17.5 + k * 9, -67)], P_PARCH)
+    cv.poly([P(24, -98), P(78, -107), P(79, -96), P(26, -84)], P_DARK)
+    cv.poly([P(74, -111), P(84, -112), P(85, -92), P(75, -91)], P_METAL)
+    for k in range(7):
+        x = -36 + k * 12
+        cv.ellipse([*P(x - 5, 0), *P(x + 5, 9)], P_PARCH)
+        cv.poly([P(x - 4.5, 8), P(x - 2, 8), P(x - 5, 2)], P_PARCH, outline=False)
+        cv.poly([P(x + 2, 8), P(x + 4.5, 8), P(x + 5, 2)], P_PARCH, outline=False)
+    cv.poly([P(36, 12), P(50, 12), P(46, 0), P(43, 6), P(40, -6)], P_FIRE, outline=False)
+    cv.glow_dot(P(43, 6), W * 0.014)
+
+
+def _robed(cv, P, x, y, k, robe, head=None):
+    """A standing pilgrim seen from the front: a robe to the ground and a hooded head."""
+    w, h = 7.5 * k, 34 * k
+    cv.poly([P(x - w, y), P(x + w, y), P(x + w * 0.62, y - h), P(x - w * 0.62, y - h)], robe)
+    cv.ellipse([*P(x - 5 * k, y - h - 8.5 * k), *P(x + 5 * k, y - h + 1.5 * k)], robe if head is None else head)
+
+
+def obj_null_spire(cv, W, rng):
+    P = _P(W)
+    # the needle at the pole: black stone without a seam and with no ash on it, standing stones
+    # about it, and at its foot seven splinters of itself in a row, each longer than the last
+    cv.ellipse([*P(-98, -12), *P(98, 10)], P_ARMOUR)
+    for x, h, w in ((-78, 44, 9), (-44, 30, 7), (50, 34, 8), (80, 48, 9)):
+        cv.poly([P(x - w, -14), P(x + w, -14), P(x + w * 0.7, -14 - h), P(x - w * 0.2, -20 - h), P(x - w * 0.8, -14 - h)], P_METAL)
+    cv.poly([P(-15, -4), P(15, -4), P(5.5, -150), P(0, -199), P(-5.5, -150)], P_DARK)
+    cv.detail([P(-6.5, -12), P(-1.6, -182)])
+    cv.glow_dot(P(0, -197), W * 0.009)
+    for x, h, w in ((-90, 58, 11), (-58, 40, 9), (90, 52, 10)):
+        cv.poly([P(x - w, 4), P(x + w, 4), P(x + w * 0.75, 4 - h), P(x + w * 0.1, -3 - h), P(x - w * 0.8, 6 - h)], P_ARMOUR)
+        cv.detail([P(x - w * 0.4, -2), P(x - w * 0.2, 12 - h)])
+    for k in range(7):
+        x = 22 + k * 7.4
+        h = 7 + k * 3.6
+        cv.poly([P(x - 2.3, 6), P(x + 2.3, 6), P(x + 0.5, 6 - h), P(x - 0.5, 6 - h)], P_DARK)
+
+
+def obj_ring_wardens(cv, W, rng):
+    P = _P(W)
+    # a gap in the ring of standing stones, closed by wardens of the Choir shoulder to shoulder,
+    # a light in every hand, and a cantor's lantern on its staff above them
+    for sx in (-1, 1):
+        cv.poly([P(sx * 98, 0), P(sx * 60, 0), P(sx * 64, -118), P(sx * 78, -150), P(sx * 94, -124)], P_ARMOUR)
+        cv.detail([P(sx * 90, -30), P(sx * 68, -44)])
+        cv.detail([P(sx * 92, -84), P(sx * 68, -96)])
+    for k in range(5):
+        _robed(cv, P, -40 + k * 20, -12, 1.0, P_CLOTH, P_SKIN)
+    cv.line([P(0, -44), P(0, -152)], P_METAL, W * 0.012)
+    cv.poly([P(-8, -152), P(8, -152), P(6, -168), P(-6, -168)], P_METAL)
+    cv.glow_dot(P(0, -160), W * 0.026)
+    for k in range(6):
+        x = -50 + k * 20
+        _robed(cv, P, x, 4, 1.12, P_PARCH if k % 2 else P_CLOTH, P_SKIN)
+        cv.glow_dot(P(x + 6, -22), W * 0.010)
+
+
+def obj_standing_choir(cv, W, rng):
+    P = _P(W)
+    # the pilgrims of the pole: rank behind rank of the dead, upright and cased in ash, with
+    # what was offered to them at their feet, and in front one rank that is still breathing
+    for row, (y, k, n) in enumerate(((-70, 0.72, 8), (-46, 0.86, 7), (-22, 1.0, 6))):
+        for j in range(n):
+            x = (j - (n - 1) / 2.0) * 25.0 * k
+            _robed(cv, P, x, y, k, P_PARCH if (row + j) % 2 == 0 else P_HAIR)
+            if (row + j) % 3 == 0:
+                cv.ellipse([*P(x - 2.4, y - 1), *P(x + 2.4, y + 3)], P_TRIM, outline=False)
+    for j in range(5):
+        x = -54 + j * 27
+        _robed(cv, P, x, 6, 1.18, P_CLOTH, P_SKIN)
+        cv.glow_dot(P(x + 7, -24), W * 0.012)
+
+
+def obj_long_trace(cv, W, rng):
+    P = _P(W)
+    # the hive's survey station at the pole: a blockhouse with a mast of vanes and a dish, and
+    # under its raised shutter the instrument, a drum of parchment with the Spire's note drawn
+    # along it as one line, which breaks seven times, each gap wider than the last
+    cv.poly([P(-92, 0), P(92, 0), P(92, -72), P(76, -90), P(-76, -90), P(-92, -72)], P_ARMOUR)
+    cv.detail([P(-90, -36), P(-54, -36)])
+    cv.detail([P(54, -36), P(90, -36)])
+    cv.line([P(-62, -90), P(-62, -188)], P_METAL, W * 0.014)
+    for y, half in ((-178, 22), (-154, 16), (-130, 10)):
+        cv.poly([P(-62 - half, y), P(-62 + half, y), P(-62 + half, y - 5), P(-62 - half, y - 5)], P_METAL)
+    cv.glow_dot(P(-62, -192), W * 0.012)
+    cv.line([P(58, -90), P(58, -104)], P_METAL, W * 0.014)
+    cv.ellipse([*P(34, -140), *P(82, -100)], P_METAL)
+    cv.ellipse([*P(41, -134), *P(75, -106)], P_DARK)
+    cv.poly([P(-48, -6), P(48, -6), P(48, -68), P(-48, -68)], P_DARK)
+    cv.poly([P(-50, -68), P(50, -68), P(56, -79), P(-56, -79)], P_METAL)
+    cv.poly([P(-38, -20), P(38, -20), P(38, -54), P(-38, -54)], P_PARCH)
+    for x in (-38, 38):
+        cv.ellipse([*P(x - 5, -54), *P(x + 5, -20)], P_PARCH)
+    x = -35.0
+    for gap in (0, 1.4, 2.0, 2.6, 3.2, 4.0, 4.8, 5.8):
+        x += gap
+        length = 12 if gap == 0 else 4.6
+        cv.detail([P(x, -37), P(x + length, -37)], max(3, W // 150))
+        x += length
+    cv.line([P(31, -64), P(35, -39)], P_METAL, W * 0.008, outline=False)
+    cv.glow_dot(P(0, -62), W * 0.012)
+    cv.poly([P(-98, 0), P(98, 0), P(104, 8), P(-104, 8)], P_ARMOUR)
+
+
+def obj_stair_head(cv, W, rng):
+    P = _P(W)
+    # the head of the sanctum's stair, where it comes up into the hive's northern works: a low
+    # blockhouse, its blast door standing open, steps going down into a cold light, the seal of
+    # the lost company over the lintel, one lumen still alight and the ash drifted against it
+    cv.poly([P(-96, 0), P(96, 0), P(96, -70), P(70, -104), P(-70, -104), P(-96, -70)], P_ARMOUR)
+    cv.detail([P(-94, -38), P(-80, -38)])
+    cv.detail([P(80, -38), P(94, -38)])
+    cv.poly([P(-48, 0), P(48, 0), P(42, -88), P(-42, -88)], P_METAL)
+    cv.poly([P(-36, 0), P(36, 0), P(32, -78), P(-32, -78)], P_DARK)
+    _glow_poly(cv, [P(-22, -40), P(22, -40), P(17, -72), P(-17, -72)], 150)
+    for k in range(5):
+        y, half = -2 - k * 8, 34 - k * 3
+        cv.poly([P(-half, y), P(half, y), P(half - 2, y - 5), P(-half + 2, y - 5)], P_METAL)
+    for sx in (-1, 1):
+        cv.poly([P(sx * 48, 0), P(sx * 76, 10), P(sx * 78, -70), P(sx * 44, -86)], P_METAL)
+        cv.detail([P(sx * 50, -42), P(sx * 75, -32)])
+        cv.detail([P(sx * 62, -4), P(sx * 62, -70)])
+    c = P(0, -122)
+    for r, part in ((0.072, P_TRIM), (0.046, P_DARK)):
+        cv.ellipse([c[0] - W * r, c[1] - W * r, c[0] + W * r, c[1] + W * r], part)
+    cv.poly([P(-3, -133), P(3, -133), P(3, -111), P(-3, -111)], P_TRIM, outline=False)
+    cv.poly([P(-10, -126), P(10, -126), P(10, -120), P(-10, -120)], P_TRIM, outline=False)
+    cv.line([P(88, 0), P(88, -152)], P_METAL, W * 0.012)
+    cv.glow_dot(P(88, -156), W * 0.022)
+    cv.poly([P(-106, 2), P(-58, 2), P(-76, -16), P(-98, -10)], P_PARCH, outline=False)
+    cv.poly([P(-104, 4), P(104, 4), P(110, 12), P(-110, 12)], P_ARMOUR)
+
+
+def obj_garrison_redoubt(cv, W, rng):
+    P = _P(W)
+    # the last redoubt of the garrison regiment, dug across a pass: a rampart of gabions and
+    # sandbags with stakes before it, two heavy guns, a watch fire, and the regiment's colour
+    # with an eight-pointed star daubed where its device was cut out
+    cv.poly([P(-100, 0), P(100, 0), P(88, -46), P(-88, -46)], P_ARMOUR)
+    for k in range(6):
+        x = -86 + k * 29
+        cv.poly([P(x, -46), P(x + 26, -46), P(x + 24, -80), P(x + 2, -80)], P_METAL)
+        cv.detail([P(x + 2, -63), P(x + 24, -63)])
+    for row, n in ((0, 9), (1, 8)):
+        for k in range(n):
+            x = -76 + row * 9 + k * 19
+            y = -80 - row * 10
+            cv.ellipse([*P(x - 10, y - 11), *P(x + 10, y)], P_PARCH)
+    for x in (-50, 34):
+        cv.poly([P(x - 4, -98), P(x + 30, -110), P(x + 30, -103), P(x - 4, -90)], P_DARK)
+        cv.glow_dot(P(x + 32, -107), W * 0.012)
+    for k in range(9):
+        x = -96 + k * 23
+        cv.poly([P(x, 2), P(x + 8, 2), P(x + 15, -30)], P_METAL)
+    cv.line([P(-4, -92), P(-4, -168)], P_METAL, W * 0.014)
+    cv.poly([P(-4, -166), P(50, -160), P(42, -141), P(52, -121), P(-4, -117)], P_CLOTH)
+    c = P(20, -141)
+    for k in range(8):
+        a = k * math.pi / 4
+        r = (14 if k % 2 == 0 else 9) * W / 200.0
+        cv.line([c, (c[0] + math.cos(a) * r, c[1] + math.sin(a) * r)], P_TRIM, W * 0.010, outline=False)
+    cv.poly([P(68, -92), P(86, -92), P(82, -106), P(78, -98), P(74, -114)], P_FIRE, outline=False)
+    cv.glow_dot(P(77, -98), W * 0.02)
+
+
+def obj_feral_stockade(cv, W, rng):
+    P = _P(W)
+    # the biggest of the wild tribes has shut a pass with what the old Waaagh! left: a palisade
+    # of girders and hull plate, a gate with two crossed choppas daubed on it, the skulls of
+    # beaten bosses on poles and a fire behind
+    for k in range(11):
+        x = -104 + k * 19
+        h = 92 + ((k * 37) % 5) * 9
+        part = P_ARMOUR if k % 3 == 0 else P_METAL
+        cv.poly([P(x, 0), P(x + 16, 0), P(x + 14 + rng.uniform(-2, 2), -h), P(x + 8, -h - 15), P(x + 2 + rng.uniform(-2, 2), -h)], part)
+        cv.detail([P(x + 2, -h * 0.5), P(x + 14, -h * 0.5 + rng.uniform(-4, 4))])
+    cv.poly([P(-104, -54), P(104, -60), P(104, -48), P(-104, -42)], P_TRIM)
+    cv.poly([P(-36, 0), P(36, 0), P(36, -80), P(-36, -86)], P_ARMOUR)
+    cv.poly([P(-31, -4), P(31, -4), P(31, -74), P(-31, -80)], P_CLOTH)
+    cv.line([P(-21, -16), P(21, -64)], P_PARCH, W * 0.024)
+    cv.line([P(21, -16), P(-21, -64)], P_PARCH, W * 0.024)
+    for x in (-64, 64):
+        cv.line([P(x, -92), P(x, -150)], P_METAL, W * 0.012)
+        s = P(x, -152)
+        cv.ellipse([s[0] - W * 0.055, s[1] - W * 0.045, s[0] + W * 0.055, s[1] + W * 0.045], P_PARCH)
+        cv.poly([P(x - 9, -144), P(x - 4, -144), P(x - 8, -129)], P_PARCH)
+        cv.poly([P(x + 4, -144), P(x + 9, -144), P(x + 8, -129)], P_PARCH)
+        cv.glow_dot(P(x - 4, -155), W * 0.009)
+        cv.glow_dot(P(x + 4, -155), W * 0.009)
+    cv.poly([P(-7, -86), P(7, -86), P(11, -128), P(1, -112), P(-8, -142)], P_FIRE, outline=False)
+    cv.glow_dot(P(0, -102), W * 0.03)
+
+
 OBJECTS = {
+    "lost_wargear": (obj_lost_wargear, "neutral_imperial", None, "#ffd27a"),
     "manufactorum": (obj_manufactorum, "neutral_imperial", "O-MANU", None),
     "refinery": (obj_refinery, "neutral_imperial", "O-REFINE", None),
     "reliquary": (obj_reliquary, "neutral_imperial", "O-RELIQ", "#ffd27a"),
@@ -408,9 +1256,74 @@ OBJECTS = {
     "hab_outbreak": (obj_hab, "zombie", "O-PLAGUEPIT", None),
     "genestealer_lair": (obj_gslair, "genestealer", "O-GSLAIR", None),
     "necron_tomb": (obj_tomb, "necron", "O-TOMB", None),
+    # Campaign sites and camps (data/campaign.json). No painted prompt yet.
+    "pilgrims_gate": (obj_pilgrims_gate, "neutral_imperial", None, "#ffd27a"),
+    "candle_mile": (obj_candle_mile, "neutral_imperial", None, "#ffd27a"),
+    "kneeling_stone": (obj_kneeling_stone, "neutral_imperial", None, "#ffd27a"),
+    "choir_band": (obj_choir_band, "ash_choir", None, "#ffb040"),
+    "feral_camp": (obj_feral_camp, "orks", None, None),
+    "turned_den": (obj_turned_den, "chaos", None, None),
+    "choir_watch": (obj_choir_watch, "ash_choir", None, "#ffb040"),
+    "great_congregation": (obj_great_congregation, "ash_choir", None, "#ffd27a"),
+    "hymnal_wall": (obj_hymnal_wall, "neutral_imperial", None, "#ffd27a"),
+    "lantern_stair": (obj_lantern_stair, "neutral_imperial", None, "#ffd27a"),
+    "sanctorum": (obj_sanctorum, "neutral_imperial", None, "#ffd27a"),
+    "penitent_gate": (obj_penitent_gate, "penitent", None, "#ffb040"),
+    "penitent_postern": (obj_penitent_postern, "penitent", None, "#ffb040"),
+    "field_of_staves": (obj_field_of_staves, "neutral_imperial", None, "#ffd27a"),
+    "last_well": (obj_last_well, "neutral_imperial", None, "#ffd27a"),
+    "great_forge": (obj_great_forge, "chained", None, "#ff8a30"),
+    "forge_door": (obj_forge_door, "chaos", None, "#ff8a30"),
+    "works_gate": (obj_works_gate, "chaos", None, None),
+    "scrap_gate": (obj_scrap_gate, "orks", None, None),
+    "muster_square": (obj_muster_square, "neutral_imperial", None, "#ffd27a"),
+    "iron_graves": (obj_iron_graves, "orks", None, None),
+    "sanctum_stair": (obj_sanctum_stair, "sanctum", None, "#9fd8ff"),
+    "gun_gallery": (obj_gun_gallery, "sanctum", None, "#ff5a3a"),
+    "sergeants_post": (obj_sergeants_post, "sanctum", None, "#9fd8ff"),
+    "hall_of_slabs": (obj_hall_of_slabs, "sanctum", None, "#9fd8ff"),
+    "sluice_gate": (obj_sluice_gate, "chaos", None, None),
+    "sump_tribe": (obj_sump_tribe, "orks", None, None),
+    "null_spire": (obj_null_spire, "pole", None, "#cfe0ff"),
+    "ring_wardens": (obj_ring_wardens, "ash_choir", None, "#ffb040"),
+    "standing_choir": (obj_standing_choir, "ash_choir", None, "#ffd27a"),
+    "long_trace": (obj_long_trace, "neutral_imperial", None, "#ffd27a"),
+    "stair_head": (obj_stair_head, "sanctum", None, "#9fd8ff"),
+    "garrison_redoubt": (obj_garrison_redoubt, "chaos", None, "#ff8a30"),
+    "feral_stockade": (obj_feral_stockade, "orks", None, "#ff8a30"),
 }
 A.FACTION_PARTS["neutral_imperial"] = {**A.FACTION_PARTS["space_marines"], P_ARMOUR: "#4a4440", P_METAL: "#5e5650"}
 A.FACTION_RIM["neutral_imperial"] = "#ff9a40"
+# The Ash Choirs: pilgrims in ash-grey robes by candlelight.
+A.FACTION_PARTS["ash_choir"] = {P_ARMOUR: "#6e685e", P_TRIM: "#c9a24a", P_CLOTH: "#5a5148", P_SKIN: "#b89a84", P_METAL: "#5a5650", P_GLOW: "#ffd27a", P_HAIR: "#cfcac0", P_DARK: "#0d0c0b", P_PARCH: "#cfc6b0", P_FIRE: "#ffb040"}
+A.FACTION_RIM["ash_choir"] = "#ffb060"
+A.FACTION_SKY["ash_choir"] = ("#1a1410", "#b8642a")
+# The Penitent: bare skin, red rags and black iron.
+A.FACTION_PARTS["chained"] = {P_ARMOUR: "#3b3431", P_TRIM: "#7a4a2a", P_CLOTH: "#5a1c14", P_SKIN: "#8a6a5a", P_METAL: "#5c5450", P_GLOW: "#ff8a30", P_HAIR: "#4a4038", P_DARK: "#0b0a0a", P_PARCH: "#8d8474", P_FIRE: "#ff7a20"}
+A.FACTION_RIM["chained"] = "#ff8a30"
+A.FACTION_SKY["chained"] = ("#1c0e08", "#d0601c")
+
+# The sanctum of the lost company: unpainted plasteel under cold lumens. Its guns have red eyes;
+# the Ancient keeps the cold light whoever leads him, with Ork paint or a Chaos sky around him.
+A.FACTION_PARTS["sanctum"] = {P_ARMOUR: "#46525e", P_TRIM: "#b08a3a", P_CLOTH: "#6a1c18", P_SKIN: "#8a8a84", P_METAL: "#66727e", P_GLOW: "#8fd8ff", P_HAIR: "#2a2a2a", P_DARK: "#0a0b0d", P_PARCH: "#d8cfb4", P_FIRE: "#9fdcff"}
+A.FACTION_RIM["sanctum"] = "#9fd0ff"
+# The pole: ash-grey standing stones under the Pall, and a black stone on which no ash lies.
+A.FACTION_PARTS["pole"] = {P_ARMOUR: "#5c5c62", P_TRIM: "#8a8f9a", P_CLOTH: "#5a5148", P_SKIN: "#b89a84", P_METAL: "#46474e", P_GLOW: "#cfe0ff", P_HAIR: "#cfcac0", P_DARK: "#08080c", P_PARCH: "#cfc6b0", P_FIRE: "#cfe0ff"}
+A.FACTION_RIM["pole"] = "#b4c4e6"
+A.FACTION_SKY["sanctum"] = ("#0c1218", "#3a6a8a")
+A.FACTION_PARTS["sanctum_guns"] = {**A.FACTION_PARTS["sanctum"], P_GLOW: "#ff3a20"}
+A.FACTION_RIM["sanctum_guns"] = A.FACTION_RIM["sanctum"]
+A.FACTION_SKY["sanctum_guns"] = A.FACTION_SKY["sanctum"]
+A.FACTION_PARTS["tin_boss"] = {**A.FACTION_PARTS["sanctum"], P_TRIM: "#d8b832", P_CLOTH: "#a02a1a", P_PARCH: "#c9b98a"}
+A.FACTION_RIM["tin_boss"] = A.FACTION_RIM["orks"]
+A.FACTION_SKY["tin_boss"] = A.FACTION_SKY["orks"]
+A.FACTION_PARTS["unsleeping"] = dict(A.FACTION_PARTS["sanctum"])
+A.FACTION_RIM["unsleeping"] = A.FACTION_RIM["chaos"]
+A.FACTION_SKY["unsleeping"] = A.FACTION_SKY["chaos"]
+
+A.FACTION_PARTS["penitent"] = {P_ARMOUR: "#3a3634", P_TRIM: "#8a7a5a", P_CLOTH: "#8e1a18", P_SKIN: "#c9a48a", P_METAL: "#55504c", P_GLOW: "#ffb040", P_HAIR: "#5a5048", P_DARK: "#0b0a0a", P_PARCH: "#e6d7b0", P_FIRE: "#ff9a30"}
+A.FACTION_RIM["penitent"] = "#ff9a40"
+A.FACTION_SKY["penitent"] = ("#2a0c08", "#c8501c")
 
 
 def stronghold(cv, W, rng, fac):
@@ -743,8 +1656,11 @@ def save_jpg(img, kind, name, prompt_id, note=""):
 
 def main():
     want = lambda k: not ONLY or k in ONLY  # noqa: E731
+    one = lambda k, i: not ONLY_IDS.get(k) or i in ONLY_IDS[k]  # noqa: E731
     if want("units"):
         for uid in UNITS:
+            if not one("units", uid):
+                continue
             make_unit(uid)
             print("unit", uid)
     if want("heroes"):
@@ -753,6 +1669,8 @@ def main():
             print("hero", cid)
     if want("objects"):
         for oid, (fn, pal, pid, glow) in OBJECTS.items():
+            if not one("objects", oid):
+                continue
             save(prop_render(fn, 128, pal, A.FACTION_RIM.get(pal, "#ff9a40"), rng_for("obj-" + oid), glow), "objects", oid, pid)
             print("object", oid)
     if want("strongholds"):
@@ -782,11 +1700,22 @@ def main():
         for fac in EMBLEMS:
             save_jpg(screen("faction", fac, "f-" + fac), "screens", "faction_" + fac, "S-BATTLE-" + fac, "faction backdrop: handover, stronghold")
         print("screens")
-    if not ONLY:
-        write_manifest()
+    if want("relics"):
+        for name, shapes in R.RELICS.items():
+            save(engraved(R.draw(shapes), 96, "#e6c97a"), "icons", "relic_" + name, None, "relic icon; no painted prompt yet")
+        for name, shapes in R.POWERS.items():
+            save(engraved(R.draw(shapes), 96, "#f2ead8"), "icons", "power_" + name, None, "power icon, tinted by discipline in the game; no painted prompt yet")
+        print("relic and power icons")
+    write_manifest()
 
 
 def write_manifest():
+    # A partial run keeps the entries of everything it did not redraw.
+    made = {m["file"] for m in MANIFEST}
+    if ONLY and os.path.exists("assets/art-manifest.json"):
+        for m in json.load(open("assets/art-manifest.json"))["images"]:
+            if m["file"] not in made:
+                MANIFEST.append(m)
     MANIFEST.sort(key=lambda m: m["file"])
     with open("assets/art-manifest.json", "w") as f:
         json.dump({

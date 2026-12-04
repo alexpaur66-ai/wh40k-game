@@ -9,6 +9,9 @@ const GOOD := Color("#8fc26a")
 const PANEL_BG := Color(0.09, 0.08, 0.07, 0.96)
 const PANEL_EDGE := Color("#6b5530")
 
+## Edge colours for relics by rarity.
+const RARITY := {"common": Color("#a89f8a"), "rare": Color("#6ea0e0"), "legendary": Color("#e8a23a")}
+
 static var _theme: Theme
 static var _display: Font
 static var _body: Font
@@ -172,7 +175,10 @@ static func menu_button(b: Button) -> Button:
 
 
 ## Full-screen picture behind `parent` (cropped to fill), with a dark fallback.
-static func backdrop(parent: Control, tex: Texture2D, dim := 0.0) -> void:
+## A full-screen painting behind a screen. `drift` lets it draw slowly closer and back,
+## so a screen the player rests on is never quite still; `shade_left` darkens the left
+## side (0..1) where a title and menu stand.
+static func backdrop(parent: Control, tex: Texture2D, dim := 0.0, drift := false, shade_left := 0.0) -> void:
 	var bg := ColorRect.new()
 	bg.color = Color(0.05, 0.045, 0.04)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -184,6 +190,28 @@ static func backdrop(parent: Control, tex: Texture2D, dim := 0.0) -> void:
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		r.modulate = Color(1 - dim, 1 - dim, 1 - dim)
 		parent.add_child(r)
+		if drift:
+			r.resized.connect(func(): r.pivot_offset = r.size / 2.0)
+			var tw := r.create_tween().set_loops()
+			tw.tween_property(r, "scale", Vector2(1.07, 1.07), 28.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tw.parallel().tween_property(r, "position", Vector2(-18, -8), 28.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tw.tween_property(r, "scale", Vector2.ONE, 28.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tw.parallel().tween_property(r, "position", Vector2.ZERO, 28.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if shade_left > 0.0:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.32, 0.62])
+		g.colors = PackedColorArray([Color(0, 0, 0, shade_left), Color(0, 0, 0, shade_left * 0.6), Color(0, 0, 0, 0)])
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.width = 256
+		gt.height = 4
+		var shade := TextureRect.new()
+		shade.texture = gt
+		shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shade.stretch_mode = TextureRect.STRETCH_SCALE
+		shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(shade)
 
 
 static func ember_layer(count := 50) -> Control:
@@ -263,6 +291,79 @@ static func chip(text: String, tooltip := "") -> Control:
 	p.tooltip_text = tooltip
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	return p
+
+
+## A framed relic picture with its rarity on the edge and the full description as a
+## tooltip. An empty id draws an empty slot with `empty_hint` as its tooltip.
+static func relic_tile(artifact_id: String, size := 56, empty_hint := "") -> Control:
+	var p := PanelContainer.new()
+	var a: Dictionary = GameData.artifact(artifact_id) if artifact_id != "" else {}
+	var edge: Color = RARITY.get(String(a.get("rarity", "")), Color("#4a4032"))
+	var sb := _box(Color(0.06, 0.05, 0.04), edge if not a.is_empty() else Color("#3a3328"), 2, 4)
+	sb.set_content_margin_all(3)
+	p.add_theme_stylebox_override("panel", sb)
+	p.custom_minimum_size = Vector2(size, size)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	p.tooltip_text = relic_tooltip(artifact_id) if not a.is_empty() else empty_hint
+	var tex: Texture2D = Art.icon("relic_" + String(a.get("icon", ""))) if not a.is_empty() else null
+	if tex != null:
+		var r := Art.rect(tex, Vector2(size - 10, size - 10))
+		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(r)
+	elif not a.is_empty():
+		var l := label(String(a["name"]).substr(0, 2), 18, DIM)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		p.add_child(l)
+	return p
+
+
+## Name, slot, rarity, what it does and who can use it.
+static func relic_tooltip(artifact_id: String) -> String:
+	var a: Dictionary = GameData.artifact(artifact_id)
+	if a.is_empty():
+		return ""
+	var rules: Dictionary = GameData.artifact_rules
+	var slot: String = "Wargear" if a["slot"] == "wargear" else String(rules["slot_names"].get(a["slot"], a["slot"]))
+	var lines: Array = [String(a["name"]), "%s · %s" % [slot, rules["rarity_names"].get(a["rarity"], a["rarity"])], String(a["text"])]
+	var who: Array = a["who"]
+	if not who.has("any"):
+		lines.append("Only for: " + ", ".join(who.map(func(f): return String(GameData.factions[f]["name"]))))
+	if a.get("psyker", false):
+		lines.append("Only for psykers.")
+	return "\n".join(lines)
+
+
+## A small framed picture for a hero power, tinted with its discipline's colour.
+static func power_tile(power_id: String, size := 40, known := true) -> Control:
+	var pw: Dictionary = GameData.power(power_id)
+	var disc: Dictionary = GameData.disciplines.get(String(pw.get("discipline", "")), {})
+	var col := Color(String(disc.get("color", "#d4a64a")))
+	var p := PanelContainer.new()
+	var sb := _box(Color(0.06, 0.05, 0.04), col.darkened(0.15) if known else Color("#3a3328"), 2, 4)
+	sb.set_content_margin_all(3)
+	p.add_theme_stylebox_override("panel", sb)
+	p.custom_minimum_size = Vector2(size, size)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	p.tooltip_text = power_tooltip(power_id)
+	var tex := Art.icon("power_" + String(pw.get("effect", {}).get("type", "")))
+	if tex != null:
+		var r := Art.rect(tex, Vector2(size - 10, size - 10))
+		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r.modulate = col.lightened(0.35) if known else Color(0.45, 0.43, 0.4)
+		p.add_child(r)
+	return p
+
+
+## Name, level, cost and what the power does.
+static func power_tooltip(power_id: String) -> String:
+	var pw: Dictionary = GameData.power(power_id)
+	var disc: Dictionary = GameData.disciplines.get(String(pw.get("discipline", "")), {})
+	return "%s\nLevel %d · %d %s · %s\n%s" % [pw["name"], int(pw["level"]), Powers.cost(power_id), disc.get("points", "points"),
+		"on the map" if pw["use"] == "map" else "in battle", pw["text"]]
 
 
 ## Drifting embers over menus and screens.

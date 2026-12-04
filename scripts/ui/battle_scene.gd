@@ -32,6 +32,8 @@ const BACK_SCALE := 0.6          # strike-backs run at this share of the time
 const LAST_BLOW_SCALE := 2.0     # the last blow runs at half speed
 const HERO_FALL_PAUSE := 0.8
 const HEAL_TIME := 0.6
+const POWER_CALL := 0.3          # the caster lifts and the power's name rises
+const POWER_TIME := 0.5          # the power lands on its targets
 const END_HOLD := 1.4            # banner before the casualty summary
 const TARGET_SECONDS := 30.0     # long fights ramp up to fit about this
 const MAX_RAMP := 6.0            # fastest automatic speed-up for late rounds
@@ -46,6 +48,8 @@ const HIT_COLOR := Color(1.0, 0.42, 0.32)
 const BACK_COLOR := Color(0.55, 0.8, 1.0)
 const PSY_COLOR := Color(0.62, 0.55, 1.0)
 const HEAL_COLOR := Color(0.75, 0.95, 0.45)
+const BUFF_COLOR := Color(1.0, 0.82, 0.42)
+const CURSE_COLOR := Color(0.72, 0.4, 0.85)
 const WALKERS := ["dreadnought", "deff_dread", "helbrute", "paragon_warsuits", "defiler", "killa_kans"]
 
 ## Speed the player picked last, kept between battles.
@@ -59,6 +63,7 @@ var time_scale := 1.0
 var _cards := {"attacker": {}, "defender": {}}   # slot -> card Dictionary
 var _stage: Control                               # everything that shakes
 var _backdrop: Control
+var _split: SplitArt                               # the two armies' paintings behind the cards
 var _tint: ColorRect
 var _fx: BattleFx
 var _speed := 1.0
@@ -120,7 +125,8 @@ func setup(b: Dictionary, r: Dictionary, viewer: String) -> void:
 	_build_header()
 	_build_footer()
 
-	_big_title = _outlined_label(String(b.get("title", _default_title())), 54, UIKit.PARCHMENT)
+	var big := String(b.get("title", _default_title()))
+	_big_title = _outlined_label(big, _fitting_size(big, 54, 1340.0), UIKit.PARCHMENT)
 	_big_title.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_big_title.position = Vector2(-700, -50)
 	_big_title.size = Vector2(1400, 100)
@@ -139,6 +145,15 @@ func setup(b: Dictionary, r: Dictionary, viewer: String) -> void:
 
 func _default_title() -> String:
 	return {"lair": "Assault on the lair", "siege": "Siege of the stronghold"}.get(String(battle.get("context", "field")), "Battle in the field")
+
+
+## The largest font size, from `size` down, at which `text` in the display font is no
+## wider than `width`. The full names of two campaign heroes make a long title.
+func _fitting_size(text: String, size: int, width: float) -> int:
+	var font := UIKit.display_font()
+	while size > 14 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+		size -= 1
+	return size
 
 
 func _outlined_label(text: String, size: int, col: Color) -> Label:
@@ -180,6 +195,19 @@ func _make_backdrop() -> Control:
 		glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(glow)
+	# Each army's painting on its own side, darkened so the cards stand out; they sweep
+	# in when battle is joined.
+	var left := SplitArt.side_art(battle, "attacker", _faction_of("attacker"))
+	var right := SplitArt.side_art(battle, "defender", _faction_of("defender"))
+	if left != null and right != null:
+		_split = SplitArt.new()
+		_split.left_tex = left
+		_split.right_tex = right
+		_split.light = 0.5
+		_split.backing = 0.0
+		_split.k = 0.0
+		holder.add_child(_split)
+		holder.add_child(UIKit.ember_layer(40))
 	holder.modulate.a = 0.0
 	return holder
 
@@ -198,7 +226,8 @@ func _build_header() -> void:
 	row.add_child(left)
 	var mid := UIKit.vbox(0)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_label = UIKit.label(String(battle.get("title", _default_title())), 24, UIKit.GOLD)
+	var title := String(battle.get("title", _default_title()))
+	_title_label = UIKit.label(title, _fitting_size(title, 24, get_viewport_rect().size.x - 2.0 * 380.0 - 96.0), UIKit.GOLD)
 	_title_label.add_theme_font_override("font", UIKit.display_font())
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_label.clip_text = true
@@ -236,7 +265,7 @@ func _side_title(side: String) -> Control:
 		var r := Art.rect(em, Vector2(48, 48))
 		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		h.add_child(r)
-	var who := "Neutral guards"
+	var who := String(b.get("name", "Neutral guards"))  # a side that is no player may have a name of its own
 	if int(b["player"]) >= 0 and fid != "":
 		who = GameData.factions[fid]["name"]
 	var l := UIKit.label(("Attacker · " if side == "attacker" else "Defender · ") + who, 20, UIKit.GOLD)
@@ -346,7 +375,7 @@ func _make_card(side: String, slot: int, pos: Vector2) -> Dictionary:
 	if slot == -1:
 		name = String(b["hero"]["name"])
 		count = 1
-		tex = Art.hero(String(b["hero"]["class_id"]))
+		tex = Art.hero_of(b["hero"])
 	else:
 		var s: Dictionary = b["stacks"][slot]
 		unit_id = String(s["unit"])
@@ -463,6 +492,9 @@ func _skip_now() -> void:
 	_tint.color.a = 0.0
 	_big_title.modulate.a = 0.0
 	_backdrop.modulate.a = 1.0
+	if _split != null:
+		_split.k = 1.0
+		_split.seam = 0.3
 	for side in _cards:
 		for slot in _cards[side]:
 			var c: Dictionary = _cards[side][slot]
@@ -509,6 +541,8 @@ func _plan_ramp() -> void:
 				per_round[-1] += _blow_cost(e)
 			"heal":
 				per_round[-1] += HEAL_TIME
+			"power":
+				per_round[-1] += POWER_CALL + POWER_TIME
 	var fixed := FACE_OFF + END_HOLD + float(per_round[0])
 	var first: float = per_round[1] if per_round.size() > 1 else 0.0
 	_ramp_base = maxf(1.0, first / (TARGET_SECONDS * 0.4))
@@ -560,6 +594,8 @@ func planned_seconds() -> float:
 				t += _blow_cost(e) / m
 			"heal":
 				t += HEAL_TIME / m
+			"power":
+				t += (POWER_CALL + POWER_TIME) / m
 	return t
 
 
@@ -582,6 +618,8 @@ func play() -> void:
 				await _blow(e)
 			"heal":
 				await _heal(e)
+			"power":
+				await _power(e)
 	_ramp = 1.0
 	if not _aborted:
 		_apply_final()
@@ -598,6 +636,11 @@ func _face_off() -> void:
 	_round_label.text = "Battle is joined"
 	var tw := _tw()
 	tw.tween_property(_backdrop, "modulate:a", 1.0, _dt(0.5))
+	if _split != null:
+		var sweep := _tw()
+		sweep.tween_property(_split, "k", 1.0, _dt(0.6)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		sweep.tween_property(_split, "seam", 0.9, _dt(0.08))
+		sweep.tween_property(_split, "seam", 0.3, _dt(0.5))
 	var k := 0
 	for side in ["attacker", "defender"]:
 		for slot in _cards[side]:
@@ -846,6 +889,105 @@ func _heal(e: Dictionary) -> void:
 			_set_count(c, n)
 		_set_hp(c, frac)
 	await _wait(HEAL_TIME)
+
+
+## A hero's power (see Powers.apply): the caster lifts, the power's name rises over
+## the card, then it lands on every target at once. Blasts fly as bolts and wound,
+## heals mend, blessings glow gold and curses violet.
+func _power(e: Dictionary) -> void:
+	var a = _card(e["side"], e["from"])
+	if a == null:
+		return
+	var kind := String(e["kind"])
+	var col: Color = {"blast": PSY_COLOR, "heal": HEAL_COLOR, "curse": CURSE_COLOR}.get(kind, BUFF_COLOR)
+	var disc: Dictionary = GameData.disciplines.get(String(GameData.powers.get(e["power"], {}).get("discipline", "")), {})
+	var psychic: bool = disc.get("psychic", false)
+	_round_label.text = "%s: %s" % [String(a["name"]), String(e["name"])]
+	var root: Control = a["root"]
+	var glow: ColorRect = a["glow"]
+	glow.color = Color(col, glow.color.a)
+	var lift := _tw()
+	lift.tween_property(root, "position", Vector2(a["home"]) + Vector2(0, -10), _dt(POWER_CALL * 0.5))
+	lift.parallel().tween_property(glow, "color:a", 0.3, _dt(POWER_CALL * 0.5))
+	var cs := CARD * _card_scale
+	_fx.float_text(Vector2(a["home"]) + Vector2(cs.x / 2.0, -10.0 - LANE_H), String(e["name"]), col.lightened(0.25), maxf(0.7, _dt(1.3)), 24, HORIZONTAL_ALIGNMENT_CENTER, 14.0)
+	match kind:
+		"blast":
+			Audio.sfx("warp_blast" if psychic else "explosion")
+		"heal":
+			Audio.sfx("heal")
+		"curse":
+			Audio.sfx("chaos_gift", -6.0)
+		_:
+			Audio.sfx("shrine", -4.0)
+	await _wait(POWER_CALL)
+	if _skip:
+		return
+	if psychic or kind == "blast":
+		var tint := _tw()
+		_tint.color = Color(col, 0.0)
+		tint.tween_property(_tint, "color:a", 0.14, _dt(POWER_TIME * 0.3))
+		tint.tween_property(_tint, "color:a", 0.0, _dt(POWER_TIME * 0.7))
+	var fell := ""
+	var worst := 0.0
+	for t in e["targets"]:
+		var c = _card(t["side"], t["slot"])
+		if c == null:
+			continue
+		var frac := clampf(float(t["hp"]) / maxf(1.0, float(t["hp_max"])), 0.0, 1.0)
+		var left := int(t["left"])
+		match kind:
+			"blast":
+				_fx.bolt(_center(a), _center(c), col, _dt(POWER_TIME * 0.8))
+				_fx.sparks(_center(c), col)
+				worst = maxf(worst, float(c["hp_frac"]) - frac)
+				_flash(c, col)
+				_shake_card(c, 4.0)
+				var label := "-%d" % int(t["dmg"])
+				if int(t["slain"]) > 0 and c["slot"] != -1:
+					label += "  (%d slain)" % int(t["slain"])
+				_number(c, label, PSY_COLOR)
+				_set_hp(c, frac)
+				_set_count(c, left)
+				if left <= 0:
+					Audio.sfx("death_hero" if c["slot"] == -1 else ("death_big" if _is_big(c) else "death"))
+					if c["slot"] == -1:
+						fell = String(c["name"])
+			"heal":
+				var gained := left - int(c["count"])
+				if gained > 0 and c["slot"] != -1:
+					_number(c, "+%d" % gained, HEAL_COLOR)
+				_pulse(c, col)
+				_set_count(c, left)
+				_set_hp(c, frac)
+			_:
+				_pulse(c, col)
+				# A dark pact costs blood: show what its price took.
+				if int(t["dmg"]) > 0:
+					_number(c, "-%d" % int(t["dmg"]), HIT_COLOR)
+					_set_hp(c, frac)
+					_set_count(c, left)
+	if worst >= BIG_HIT:
+		_screen_shake(SHAKE_MAX * clampf(worst * 2.0, 0.35, 1.0))
+	if e.has("backfire"):
+		_number(a, "-%d" % int(e["backfire"]), HIT_COLOR)
+		_flash(a, HIT_COLOR)
+		_set_hp(a, clampf(float(e.get("caster_hp", 0)) / maxf(1.0, float(e.get("caster_hp_max", 1))), 0.0, 1.0))
+	var settle := _tw()
+	settle.tween_property(root, "position", a["home"], _dt(0.15))
+	settle.parallel().tween_property(glow, "color:a", 0.0, _dt(0.3))
+	await _wait(POWER_TIME)
+	if fell != "" and not _skip:
+		_round_label.text = "%s has fallen!" % fell
+		await _wait(HERO_FALL_PAUSE)
+
+
+## A soft glow over a card that fades: a blessing, a curse or mending.
+func _pulse(c: Dictionary, col: Color) -> void:
+	var g: ColorRect = c["glow"]
+	g.color = Color(col, 0.38)
+	var tw := _tw()
+	tw.tween_property(g, "color:a", 0.0, _dt(POWER_TIME * 1.4))
 
 
 ## Make every card match the result exactly (after a skip, or rounding in bars).

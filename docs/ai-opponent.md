@@ -1,0 +1,118 @@
+# The computer player
+
+A computer can play any side on the adventure map: it explores, takes sites and caches, builds and recruits in its strongholds, levels its heroes, fights, defends its home and storms yours. Pick it per player on the new-game screen ("Human", or "Computer: Easy / Normal / Hard").
+
+- Brain: `scripts/core/ai_player.gd` (`AIPlayer`). Rules only, no screen, so it runs in tests.
+- Settings: `data/ai.json`. Every number below lives there.
+- On screen: `scripts/ui/ai_turn.gd` (`AITurn`).
+- Tests: `tests/ai_tests.gd` (rules and whole games), `tests/ai_smoke.gd` (through the UI).
+- Report: `tools/ai_report.gd` plays every faction pairing and writes `docs/ai-report.md`.
+
+Battles are not its business. It asks `GameState.battle_forecast` how a fight would go and walks into it; how the fight is fought belongs to the battle resolver (see `docs/battle-interface.md`).
+
+## What it is allowed to know
+
+It plays by the player's rules and with the player's knowledge:
+
+- It knows only the land it has explored, and plans marches over that land only.
+- It sees enemy heroes and garrisons only inside its own sight. Before it storms a stronghold it has to march there and look.
+- It judges every fight with the same forecast the "attack or withdraw" window shows a person.
+- It pays for everything. The one thing a level changes outside the rules is income (`income_pct`): Easy gets 75%, Hard 125%, Normal exactly what a person gets.
+
+Two things it knows that a person has to remember or guess: what a cache or a lair holds (it reads the loot), and the exact forecast numbers rather than the word shown to the player.
+
+## How it thinks
+
+Each turn, in this order:
+
+1. **Strongholds.** Revive a fallen hero (free). If an enemy is at the gate: recruit everything and build walls. Otherwise follow the level's `build_order`, saving up to `save_days` for the next entry, and spend the rest on troops, best tier first.
+2. **Main hero.** The hero with the strongest army is the main hero. In its own stronghold it takes the field army and leaves the low tiers on the walls (`field_min_tier`).
+3. **Defence.** If an enemy hero in sight can reach a stronghold within `threat_days` and would take it, one hero is told to hold it: the main hero when it can be there in time, else the strongest that can.
+4. **Every hero, one at a time.** List everything worth doing, give each a worth in Requisition, divide by the march (`worth / (1 + march cost / a day's march)`) and go for the best. After every hex it checks whether something new came into view and thinks again if so.
+
+What goes on the list:
+
+| Target | Worth |
+|---|---|
+| Site (manufactorum, refinery, reliquary) | its income over `horizon_days`; doubled for a resource it has no source of (`scarce_factor`); more if an enemy holds it (`enemy_site_factor`); less the deeper it lies in enemy land (`hold_min`) |
+| Cache | its loot |
+| Shrine | `xp` per point of experience, `stat_point` per point of attack or defence, once per hero |
+| Lair | loot plus experience, minus expected losses; only if the forecast is at least `min_safe_lair` and losses at most `max_losses` |
+| Enemy hero in sight | its army plus `kill_hero` plus `kill_hero_per_level` per level, minus expected losses; only if the forecast is at least `min_safe` |
+| Enemy stronghold | see below |
+| Own stronghold | the troops waiting there (`reinforce_weight`), when they are worth the trip (`reinforce_min`, `reinforce_min_share`) |
+| Edge of the known land | `explore_cell` per hex a step would uncover, `explore_road_bonus` on a road |
+| Something it has no name for | `unknown_object`, once per hero |
+
+Caution (`caution`, off on Easy): a hero that an enemy in sight could catch and beat next turn falls back to a stronghold, and targets inside that enemy's reach count for a quarter (`danger_factor`). The main hero prefers targets within `leash_days` of home (`leash_factor`) until it marches on the enemy.
+
+### Storming a stronghold
+
+- Not before `no_assault_before_day`.
+- An undefended stronghold in sight is simply walked into. A defended one is stormed when the forecast says it wins at least `min_win_assault` of the time. That bar drops by `boldness_per_week` each week after the third, down to `min_win_floor`, so two careful sides do not wait forever.
+- A stronghold out of sight: the main hero marches over for a look once its army is worth `assault_min_value`, and again when the army has grown by a quarter or a week has passed.
+- If the look says "not with this army, but with everything at home it would work", it goes "all in": back home, buy everything, take every stack, march. If that is still not enough when it arrives, it calls the assault off.
+
+### Hero skills
+
+A skill offer is scored by what one more rank adds: each effect times its weight in `skill_weights` (`default`, overridden per hero role: `warrior`, `support`, `psyker`). On Easy, half the choices are random (`random_skill_pct`).
+
+## Settings (`data/ai.json`)
+
+`defaults` is where every level starts, `levels.<id>` what a level changes, `tempers.<faction>` what a faction adds on top of the level's numbers. `order` lists the levels for the setup screen, `default` is used for an unknown level id.
+
+| Key | Meaning |
+|---|---|
+| `name`, `text` | shown on the setup screen |
+| `income_pct` | share of the normal daily income it gets |
+| `max_heroes` | most heroes it will own |
+| `forecast_sims` | simulated battles per forecast; more is steadier and slower |
+| `min_safe` | forecast needed to attack a hero in the field or to step into any fight on the way |
+| `min_safe_lair`, `max_losses` | forecast needed and share of the army it may lose when clearing a lair |
+| `min_win_assault`, `boldness_per_week` | win share needed to storm a stronghold, and how much that drops per week after the third |
+| `no_assault_before_day` | first day it may move against a stronghold |
+| `assault_min_value` | army worth (Requisition) before it marches over for a look |
+| `rest_pct` | chance per hero per day to do nothing |
+| `random_skill_pct` | chance to pick a skill at random |
+| `caution` | whether it flees from stronger heroes in sight |
+| `save_days` | how many days of income it will wait for the next building |
+| `build_order` | what to build, first match first: `tier:N` (a dwelling of that tier), `income`, `defense`, `other` (any building it has no name for), `hero:N` (own N heroes) |
+| `leash_days` | how far (days of marching) the main hero likes to stray from home; 0 = no leash |
+| `field_min_tier` | lowest unit tier the main hero takes along; lower tiers hold the walls |
+
+`values` are the worths in the table above, plus: `loss_weight` (how much a lost soldier counts against a fight), `min_fight_value` (fights worth less are skipped), `kill_army` (share of an enemy army's worth counted as gain), `town`, `last_town` (prize for a stronghold, and for a player's last one), `scout_town` (worth of marching over for a look), `defend`, `retreat` (worth of holding a threatened stronghold and of falling back), `predator_safe` (forecast at which an enemy counts as a danger), `threat_min_win` (win share at which an enemy counts as a threat to a stronghold), `guard_max_share` (largest share of the army left behind as a home guard when no tier rule applies), `hero_level_value` (worth of a hero level when picking the main hero), `unknown_loot` (worth of a loot entry it cannot price).
+
+After changing anything here or in `ai_player.gd`, run `tests/ai_tests.gd` and regenerate `docs/ai-report.md`.
+
+## Teaching it new content
+
+It reads `data/`, so most new content needs nothing:
+
+- **New units, factions, sub-factions, hero classes:** nothing. Unit worth comes from the unit's cost.
+- **New buildings:** dwellings (`tier`), income (`income_req`) and walls (`siege_defense`) are recognised. Anything else is built when the build order reaches `other`. A building the rules refuse for a reason it does not know is set aside for the day.
+- **New skills or effects:** add the effect key to `skill_weights`. Until then each unknown effect counts as `unknown_key`.
+- **New map objects:** a new `kind` is visited once per hero for `unknown_object`. To have it valued properly, add a case to `_object_worth`.
+- **New things a hero can do** (cast a spell on the map, equip an artifact): add them where the hero acts, in `_advance` or `_after_move`, calling the GameState method a person's click would call.
+- **A new difficulty level:** add it to `levels` and `order`. The setup screen lists it by itself.
+
+## For the screen and for other code
+
+```gdscript
+AIPlayer.is_ai(gs, player_index)     # is this player a computer?
+AIPlayer.humans(gs)                  # the living players a person controls
+AIPlayer.play_turn(gs)               # a whole turn, no screen; does not end the turn
+
+var ai := AIPlayer.new(gs, gs.current_index())
+ai.start_turn()
+while true:
+    var step := ai.next_step()       # one hex of marching, or a battle to fight
+    if step.is_empty():
+        break
+    if step["kind"] == "battle":
+        ai.battle_done(step["battle"], resolver.resolve_now(step["battle"]))
+gs.end_turn()
+```
+
+A player is a computer when its dictionary has `"ai"` set to a level id (`""` or no key means a person; old saves load as people). What it remembers between turns is in the player's `"ai_mem"`, so it is saved with the game.
+
+`AITurn.run(main)` plays the turn on the game screen. With one person in the game the map stays open on that person's side, the computer's heroes are shown wherever the person has sight, and an attack on the person is fought on screen through `main._run_battle`, watched from the defender's side. With several people at the PC the map stays hidden and the attack arrives as news and a replay, like another person's attack.

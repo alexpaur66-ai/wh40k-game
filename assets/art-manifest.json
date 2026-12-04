@@ -245,6 +245,60 @@
    "note": ""
   },
   {
+   "file": "icons/power_blast.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "power icon, tinted by discipline in the game; no painted prompt yet"
+  },
+  {
+   "file": "icons/power_buff.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "power icon, tinted by discipline in the game; no painted prompt yet"
+  },
+  {
+   "file": "icons/power_curse.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "power icon, tinted by discipline in the game; no painted prompt yet"
+  },
+  {
+   "file": "icons/power_heal.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "power icon, tinted by discipline in the game; no painted prompt yet"
+  },
+  {
+   "file": "icons/power_march.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "power icon, tinted by discipline in the game; no painted prompt yet"
+  },
+  {
+   "file": "icons/power_teleport.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "power icon, tinted by discipline in the game; no painted prompt yet"
+  },
+  {
    "file": "icons/prom.png",
    "prompt_id": "I-RES",
    "size": [
@@ -252,6 +306,240 @@
     64
    ],
    "note": ""
+  },
+  {
+   "file": "icons/relic_amulet.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_armour.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_axe.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_banner.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_brazier.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_chainsword.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_cloak.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_device.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_eye.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_fist.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_gun.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_halo.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_hammer.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_hood.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_icon.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_klaw.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_mace.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_nails.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_orb.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_pack.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_seal.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_shard.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_shield.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_squig.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_staff.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_sword.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
   },
   {
    "file": "icons/relics.png",
@@ -299,6 +587,78 @@
    "note": ""
   },
   {
+   "file": "objects/candle_mile.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/choir_band.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/choir_watch.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/feral_camp.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/feral_stockade.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/field_of_staves.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/forge_door.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/garrison_redoubt.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/genestealer_lair.png",
    "prompt_id": "O-GSLAIR",
    "size": [
@@ -308,8 +668,107 @@
    "note": ""
   },
   {
+   "file": "objects/great_congregation.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/great_forge.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/gun_gallery.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/hab_outbreak.png",
    "prompt_id": "O-PLAGUEPIT",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/hall_of_slabs.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/hymnal_wall.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/iron_graves.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/kneeling_stone.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/lantern_stair.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/last_well.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/long_trace.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/lost_wargear.png",
+   "prompt_id": null,
    "size": [
     128,
     128
@@ -335,8 +794,53 @@
    "note": ""
   },
   {
+   "file": "objects/muster_square.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/necron_tomb.png",
    "prompt_id": "O-TOMB",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/null_spire.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/penitent_gate.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/penitent_postern.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/pilgrims_gate.png",
+   "prompt_id": null,
    "size": [
     128,
     128
@@ -362,8 +866,107 @@
    "note": ""
   },
   {
+   "file": "objects/ring_wardens.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/sanctorum.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/sanctum_stair.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/scrap_gate.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/sergeants_post.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/sluice_gate.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/stair_head.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/standing_choir.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/sump_tribe.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/turned_den.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/waystone.png",
    "prompt_id": "O-WAYSTONE",
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/works_gate.png",
+   "prompt_id": null,
    "size": [
     128,
     128
@@ -668,6 +1271,42 @@
    "note": "seamless tile"
   },
   {
+   "file": "units/ancient.png",
+   "prompt_id": "U-ancient",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/ancient_at_stair.png",
+   "prompt_id": "U-ancient_at_stair",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/ancient_chaos.png",
+   "prompt_id": "U-ancient_chaos",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/ancient_ork.png",
+   "prompt_id": "U-ancient_ork",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
    "file": "units/assault_intercessors.png",
    "prompt_id": "U-assault_intercessors",
    "size": [
@@ -713,8 +1352,44 @@
    "note": ""
   },
   {
+   "file": "units/chained_one.png",
+   "prompt_id": "U-chained_one",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
    "file": "units/chaos_marines.png",
    "prompt_id": "U-chaos_marines",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/choir_cantors.png",
+   "prompt_id": "U-choir_cantors",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/choir_pilgrims.png",
+   "prompt_id": "U-choir_pilgrims",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/choir_wardens.png",
+   "prompt_id": "U-choir_wardens",
    "size": [
     256,
     320
@@ -857,6 +1532,15 @@
    "note": ""
   },
   {
+   "file": "units/lascannon_turrets.png",
+   "prompt_id": "U-lascannon_turrets",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
    "file": "units/meganobz.png",
    "prompt_id": "U-meganobz",
    "size": [
@@ -902,6 +1586,15 @@
    "note": ""
   },
   {
+   "file": "units/penitent_engine.png",
+   "prompt_id": "U-penitent_engine",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
    "file": "units/plague_zombies.png",
    "prompt_id": "U-plague_zombies",
    "size": [
@@ -929,6 +1622,15 @@
    "note": ""
   },
   {
+   "file": "units/repentia.png",
+   "prompt_id": "U-repentia",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
    "file": "units/retributors.png",
    "prompt_id": "U-retributors",
    "size": [
@@ -940,6 +1642,15 @@
   {
    "file": "units/scouts.png",
    "prompt_id": "U-scouts",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/sentry_guns.png",
+   "prompt_id": "U-sentry_guns",
    "size": [
     256,
     320
