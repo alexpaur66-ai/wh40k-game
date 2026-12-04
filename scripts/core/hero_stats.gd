@@ -19,6 +19,7 @@ static func skill_effects(hero: Dictionary) -> Dictionary:
 	var cls: Dictionary = GameData.hero_classes[hero["class_id"]]
 	_add(total, GameData.subfaction(cls["faction"], hero.get("subfaction", "")).get("effects", {}))
 	_add(total, title(hero).get("effects", {}))
+	_add(total, hero.get("campaign_fx", {}))  # Legends and chapter rules, written by Campaign
 	return total
 
 

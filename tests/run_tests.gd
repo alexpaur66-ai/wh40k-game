@@ -44,6 +44,7 @@ func _initialize() -> void:
 		"test_save_load_roundtrip",
 		"test_random_full_games",
 		"test_factions_trade_fairly",
+		"test_campaign",
 	]
 	for t in tests:
 		_current = t
@@ -1010,3 +1011,12 @@ func test_factions_trade_fairly() -> void:
 	check(AutoResolver.damage_multiplier(20, 10) == 2.0 and AutoResolver.damage_multiplier(5, 50) == 0.25, "attack/defence ratio, clamped")
 	var r := Balance.fight(null, [{"unit": "boyz", "count": 20}], null, [{"unit": "tactical_marines", "count": 10}], 3)
 	check(r["log"].any(func(l): return "strike back" in l), "melee attacks draw return fire")
+
+
+## The campaign has its own file of tests: tests/campaign_tests.gd.
+func test_campaign() -> void:
+	var script = load("res://tests/campaign_tests.gd")
+	var usable: bool = script != null and script.can_instantiate()
+	check(usable, "tests/campaign_tests.gd loads")
+	if usable:
+		script.new().run(self)
