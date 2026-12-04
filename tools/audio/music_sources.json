@@ -1,0 +1,167 @@
+{
+ "_comment": "Music from other people, cut into the game by tools/audio/import_music.py. One entry per music id (title, map_<faction>, town_<faction>, battle, battle_<faction>, stings). Ids not listed here are synthesised by make_audio.py. Every entry needs title, author, licence, licence_url and source; the credits screen and assets/audio/CREDITS.md are generated from them. Tracks so far come from Battle for Wesnoth (github.com/wesnoth/wesnoth); licence and author per file are from its copyrights.csv.",
+ "title": {
+  "file": "weight_of_revenge.ogg",
+  "mode": "loop",
+  "title": "Weight of Revenge",
+  "author": "Doug Kaufman",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/weight_of_revenge.ogg",
+  "min_len": 90
+ },
+ "map_sororitas": {
+  "file": "nunc_dimittis.ogg",
+  "mode": "loop",
+  "title": "Nunc Dimittis",
+  "author": "Jeremy Nicoll",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/nunc_dimittis.ogg",
+  "min_len": 90,
+  "search": 45
+ },
+ "town_sororitas": {
+  "file": "heroes_rite.ogg",
+  "mode": "loop",
+  "title": "Heroes' Rite",
+  "author": "Doug Kaufman",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/heroes_rite.ogg",
+  "min_len": 90
+ },
+ "map_space_marines": {
+  "file": "loyalists.ogg",
+  "mode": "loop",
+  "title": "Loyalists",
+  "author": "Joseph G. Toscano",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/loyalists.ogg",
+  "min_len": 90
+ },
+ "town_space_marines": {
+  "file": "legends_of_the_north.ogg",
+  "mode": "loop",
+  "title": "Legends of the North",
+  "author": "Mattias Westlund",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/legends_of_the_north.ogg",
+  "min_len": 90
+ },
+ "map_orks": {
+  "file": "northerners.ogg",
+  "mode": "loop",
+  "title": "Northerners",
+  "author": "Stephen Rozanc",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/northerners.ogg",
+  "min_len": 90
+ },
+ "town_orks": {
+  "file": "knalgan_theme.ogg",
+  "mode": "loop",
+  "title": "Knalgan Theme",
+  "author": "Ryan Reilly",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/knalgan_theme.ogg",
+  "min_len": 90,
+  "end": 330
+ },
+ "map_chaos": {
+  "file": "into_the_shadows.ogg",
+  "mode": "loop",
+  "title": "Into the Shadows",
+  "author": "Tyler Johnson",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/into_the_shadows.ogg",
+  "min_len": 90
+ },
+ "town_chaos": {
+  "file": "the_deep_path.ogg",
+  "mode": "loop",
+  "title": "The Deep Path",
+  "author": "Gianmarco Leone",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/the_deep_path.ogg",
+  "min_len": 90
+ },
+ "battle": {
+  "file": "battle.ogg",
+  "mode": "loop",
+  "title": "Battle Music",
+  "author": "Aleksi Aubry-Carlson",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/battle.ogg",
+  "min_len": 60
+ },
+ "battle_sororitas": {
+  "file": "the_city_falls.ogg",
+  "mode": "loop",
+  "title": "The City Falls",
+  "author": "Doug Kaufman",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/the_city_falls.ogg",
+  "min_len": 60,
+  "search": 45
+ },
+ "battle_space_marines": {
+  "file": "vengeful.ogg",
+  "mode": "loop",
+  "title": "Vengeful Pursuit",
+  "author": "Jeremy Nicoll",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/vengeful.ogg",
+  "min_len": 60
+ },
+ "battle_orks": {
+  "file": "frantic.ogg",
+  "mode": "loop",
+  "title": "Frantic",
+  "author": "Stephen Rozanc",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/frantic.ogg",
+  "min_len": 60,
+  "search": 30
+ },
+ "battle_chaos": {
+  "file": "juggernaut-louder.ogg",
+  "mode": "loop",
+  "title": "Juggernaut (louder version)",
+  "author": "Scott Buckley",
+  "licence": "CC BY-SA 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/campaigns/Heir_To_The_Throne/music/juggernaut-louder.ogg",
+  "min_len": 60
+ },
+ "win": {
+  "file": "victory.ogg",
+  "mode": "sting",
+  "title": "Victory",
+  "author": "Timothy Pinkham",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/victory.ogg",
+  "fade_out": 0.3
+ },
+ "lose": {
+  "file": "defeat.ogg",
+  "mode": "sting",
+  "title": "Defeat",
+  "author": "Timothy Pinkham",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/defeat.ogg",
+  "fade_out": 0.5
+ }
+}

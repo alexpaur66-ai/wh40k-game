@@ -111,6 +111,7 @@ func show_setup() -> void:
 	menu.add_child(UIKit.menu_button(cont))
 	menu.add_child(UIKit.menu_button(UIKit.button("Skirmish: a quick battle", _open_skirmish, "Pick two armies and watch them fight.")))
 	menu.add_child(UIKit.menu_button(UIKit.button("Sound and music", _open_settings)))
+	menu.add_child(UIKit.menu_button(UIKit.button("Credits", _open_credits)))
 	menu.add_child(UIKit.menu_button(UIKit.button("Quit", func(): get_tree().quit())))
 
 	# Right: the new-game panel.
@@ -214,6 +215,14 @@ func _open_skirmish() -> void:
 	var path := "res://scripts/ui/skirmish.gd"
 	if ResourceLoader.exists(path):
 		load(path).open(self)
+
+
+## Who made the music and what licences it is used under.
+func _open_credits() -> void:
+	if setup_root == null or not is_instance_valid(setup_root):
+		return
+	Audio.sfx("ui_open")
+	setup_root.add_child(load("res://scripts/ui/credits.gd").new())
 
 
 ## Sound settings: the sound panel from the Audio autoload.
