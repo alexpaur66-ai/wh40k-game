@@ -289,7 +289,9 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 
 
 func _span(u: Dictionary, target: Dictionary, mult: float) -> Dictionary:
+	# The same factors as AutoResolver._roll_damage, without the dice.
 	var ratio := AutoResolver.damage_multiplier(int(u["attack"]), _defense_of(target))
+	ratio *= maxf(0.1, (100 + int(u.get("dmg_pct", 0))) / 100.0) * Powers.taken_multiplier(target)
 	var lo := maxi(1, int(round(float(u["damage"][0]) * int(u["count"]) * ratio * mult)))
 	var hi := maxi(1, int(round(float(u["damage"][1]) * int(u["count"]) * ratio * mult)))
 	return {"min": lo, "max": hi, "slain_min": _slain_by(target, lo), "slain_max": _slain_by(target, hi)}
@@ -330,10 +332,10 @@ func abilities(u: Dictionary) -> Array:
 func power_damage(u: Dictionary, power_id: String, target: Dictionary) -> int:
 	if power_id != "warp_blast":
 		return 0
-	var psy := int(int(u["psy"]) * rule("warp_blast_pct", 100) / 100.0)
-	if target["is_hero"]:
-		psy = int(psy * AutoResolver.PSY_VS_HERO_PCT / 100)
-	return int(psy * (100 - int(battle[target["side"]].get("_psy_resist", 0))) / 100)
+	# As in the quick battle (Powers.power_damage): a hero takes part of it, and the
+	# target's protection from powers and its ward each turn aside their share.
+	var raw := int(int(u["psy"]) * rule("warp_blast_pct", 100) / 100.0)
+	return Powers.power_damage(target, raw, AutoResolver.PSY_VS_HERO_PCT)
 
 
 ## Who acts next, as uids: the unit acting now, the rest of this round, then the next
