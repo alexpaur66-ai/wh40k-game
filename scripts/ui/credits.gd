@@ -97,6 +97,14 @@ func _ready() -> void:
 	var close_b := UIKit.button("Close", close)
 	close_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(close_b)
+	# Keyboard focus moves into the panel and stays there: Enter/Space close it
+	# instead of pressing the menu button behind it again.
+	var here := close_b.get_path()
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		close_b.set_focus_neighbor(side, here)
+	close_b.focus_next = here
+	close_b.focus_previous = here
+	close_b.grab_focus.call_deferred()
 
 
 func _unhandled_input(event: InputEvent) -> void:
