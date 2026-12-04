@@ -1,0 +1,3 @@
+{
+ "_comment": "Music from other people, cut into the game by tools/audio/import_music.py. One entry per music id (title, map_<faction>, town_<faction>, battle, battle_<faction>, stings). Ids not listed here are synthesised by make_audio.py. Every entry needs title, author, licence, licence_url and source; the credits screen and assets/audio/CREDITS.md are generated from them."
+}

@@ -22,6 +22,7 @@ godot --headless --path . -s res://tests/ui_smoke.gd        # UI smoke test
 godot --headless --path . -s res://tests/ui_fuzz.gd -- games=2   # random full games through the UI with save/load; slow (minutes per game), not in CI
 xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_smoke.gd -- shots=/tmp/shots   # screenshots
 godot --headless --path . --export-release "Windows Desktop" build/windows/CrusadeOfEmbers.exe
+python3 tools/audio/import_music.py --src DIR     # cut licensed music (tools/audio/music_sources.json) into loops + credits
 godot --headless --path . -s res://tools/balance_report.gd > docs/balance-report.md   # after any balance change
 godot --headless --path . -s res://tools/tune_costs.gd     # suggests fair unit prices
 godot --headless --path . -s res://tools/tune_costs.gd -- alt   # fair prices for the alternate dwelling units
@@ -35,5 +36,6 @@ godot --headless --path . -s res://tools/skirmish_report.gd | grep -v "^Godot En
 - After changing units, skills or battle math, regenerate `docs/balance-report.md` and keep faction pairs within 90-110% (see `docs/decisions/0002-balancing-pass.md`).
 - Save files are `var_to_str(GameState.data)`. Bump `GameState.SAVE_VERSION` when the data shape changes.
 - GDScript gotchas we hit: functions that can return null need `-> Variant`; values read from Dictionaries need explicit types (`var x: float = d["k"]`), because warnings are errors for `:=` on Variants.
+- Music by other composers must be listed in `tools/audio/music_sources.json` with its licence; never use NoDerivatives (ND) licences or ones that forbid shipping the files inside the game (the repo is public).
 - Lore: use established Warhammer 40,000 names for factions, units and places; invented hero names are fine. Keep the tone grim and epic.
 - Work in small PRs. Record notable decisions in `docs/decisions/NNNN-title.md`.

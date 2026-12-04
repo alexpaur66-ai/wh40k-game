@@ -31,6 +31,7 @@ func _initialize() -> void:
 		"test_skirmish_stages",
 		"test_core_assets_load",
 		"test_art_library_complete",
+		"test_music_credits",
 		"test_siege_capture_wins_game",
 		"test_capture_empty_town",
 		"test_fallen_commander_still_wins",
@@ -618,6 +619,36 @@ func test_core_assets_load() -> void:
 	for id in sfx:
 		var path := "res://assets/audio/sfx/%s_01.wav" % id
 		check(ResourceLoader.exists(path) and load(path) is AudioStream, "sound '%s' (used in %s) loads" % [id, sfx[id]])
+
+
+## Every track listed in tools/audio/music_sources.json (music by other people) is
+## shipped, and credited on the credits screen with its title, author and licence.
+func test_music_credits() -> void:
+	var credits: GDScript = load("res://scripts/ui/credits.gd")
+	var rows: Array = credits.call("music_rows")
+	var by_id := {}
+	for r in rows:
+		by_id[String(r.get("id", ""))] = r
+	var man: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tools/audio/music_sources.json"))
+	check(man is Dictionary, "music_sources.json parses")
+	var fac_ids := ["sororitas", "space_marines", "orks", "chaos"]
+	var known := ["title", "battle", "win", "lose", "level_up", "handover", "new_week", "spawn", "victory"]
+	for f in fac_ids:
+		for k in ["map_", "town_", "battle_", "victory_"]:
+			known.append(k + f)
+	for id in (man as Dictionary).keys():
+		if String(id).begins_with("_"):
+			continue
+		check(id in known, "music id %s is one the game plays" % id)
+		check(ResourceLoader.exists("res://assets/audio/music/%s.ogg" % id), "music %s is shipped" % id)
+		check(by_id.has(id), "music %s is in the credits (rerun tools/audio/import_music.py)" % id)
+		if by_id.has(id):
+			for field in ["title", "author", "licence", "licence_url", "source"]:
+				check(String(by_id[id].get(field, "")) != "", "credit for %s has a %s" % [id, field])
+	for id in by_id.keys():
+		check((man as Dictionary).has(id), "credited track %s is still in the manifest" % id)
+	var text: String = credits.call("bbcode")
+	check(text.contains("Music") and text.contains("Games Workshop"), "credits text builds")
 
 
 func test_siege_capture_wins_game() -> void:
