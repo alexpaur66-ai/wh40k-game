@@ -69,7 +69,8 @@ var battle: Dictionary
 var result: Dictionary = {}
 var tb: TacticalBattle
 ## The map terrain the battle is fought on ("." ash plains, "=" road, "r" ruins, "h" hills,
-## "#" crags, "~" sludge); "" lets the battle's kind pick (a siege fights in the courtyard).
+## "#" crags, "~" sludge); "" lets the seed pick. A siege fights on the road before the
+## walls and a lair in the ruins, whatever this says.
 var ground := ""
 var control := {"attacker": "human", "defender": "ai"}
 var viewer_side := "attacker"
@@ -350,10 +351,10 @@ func _ground_code() -> String:
 	var ctx := String(battle.get("context", "field"))
 	if ctx == "siege":
 		return "="
-	if ground != "":
-		return ground
 	if ctx == "lair":
 		return "r"
+	if ground != "":
+		return ground
 	var pick := [".", ".", "h", "#", "r"]
 	return pick[absi(hash(battle.get("seed", 0))) % pick.size()]
 

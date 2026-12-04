@@ -8,9 +8,9 @@ class_name Art
 ## terrain/<terrain name>, units/<unit id>, heroes/<class id>, objects/<object id>,
 ## strongholds/<faction>_token, emblems/<faction>, screens/<name>, ui/<name>.
 
+const _FIRES := preload("res://scripts/ui/art_anchors.gd")
+
 static var _cache := {}
-static var _anchors := {}
-static var _anchors_read := false
 
 
 static func tex(kind: String, id: String) -> Texture2D:
@@ -83,17 +83,10 @@ static func terrain(code: String, variant: int) -> Texture2D:
 
 
 ## Where fires burn on a painted cut-out ("objects/<id>", "strongholds/<faction>_token"):
-## [x, y, r] in 0..1 of the image (r as a share of its width). Written by
-## tools/art/import_painted.py; empty for art without it.
+## [x, y, r] in 0..1 of the image (r as a share of its width), from
+## scripts/ui/art_anchors.gd (written by tools/art/import_painted.py); empty for other art.
 static func anchors(key: String) -> Array:
-	if not _anchors_read:
-		_anchors_read = true
-		var f := FileAccess.open("res://assets/art/anchors.json", FileAccess.READ)
-		if f != null:
-			var d = JSON.parse_string(f.get_as_text())
-			if d is Dictionary:
-				_anchors = d
-	var out: Array = _anchors.get(key, [])
+	var out: Array = _FIRES.FIRES.get(key, [])
 	return out
 
 

@@ -1030,6 +1030,7 @@ func _battle_commanders(battle: Dictionary, choice: String) -> Dictionary:
 func _play_battle(battle: Dictionary, ctl: Dictionary) -> Dictionary:
 	modal_count += 1
 	var scene := TacticalScene.new()
+	scene.ground = _battle_ground(battle)
 	overlay.add_child(scene)
 	scene.setup(battle, ctl, "attacker" if ctl["attacker"] == "human" else "defender")
 	scene.time_scale = battle_time_scale
@@ -1040,6 +1041,15 @@ func _play_battle(battle: Dictionary, ctl: Dictionary) -> Dictionary:
 	if gs != null:
 		_play_map_music()
 	return result
+
+
+## The map terrain where a battle is fought, which the battlefield is painted with
+## ("" lets the battlefield choose).
+func _battle_ground(battle: Dictionary) -> String:
+	if gs == null or not battle.has("target_pos"):
+		return ""
+	var p: Vector2i = battle["target_pos"]
+	return gs.terrain_at(p) if gs.in_bounds(p) else ""
 
 
 ## Full-screen animated replay of a fought battle, seen from `viewer`'s side ("" for
@@ -1055,6 +1065,7 @@ func _present_battle(battle: Dictionary, result: Dictionary, viewer := "") -> vo
 	modal_count += 1
 	if result.get("tactical", false):
 		var replay := TacticalScene.new()
+		replay.ground = _battle_ground(battle)
 		overlay.add_child(replay)
 		replay.setup_replay(battle, result, viewer)
 		replay.time_scale = battle_time_scale

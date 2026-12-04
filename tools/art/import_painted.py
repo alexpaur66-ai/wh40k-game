@@ -26,7 +26,8 @@ What it makes:
   strongholds/<f>.webp        768 x 768 cut-out for the stronghold screen
   terrain/<name>_0N.webp      512 x 512 tiles, three turns of one painting
   screens/<id>.webp           the painting at its own size (about 1672 x 941)
-and assets/art/anchors.json: where flames burn on the cut-outs, for the map's flicker.
+and where flames burn on the cut-outs, for the map's flicker and embers: kept in
+tools/art/anchors.json and written for the game as scripts/ui/art_anchors.gd.
 
 Cut-outs need rembg with the isnet-general-use model (pip install "rembg[cpu]"; the model
 downloads itself on first use, about 180 MB). Everything else needs only Pillow and numpy.
@@ -40,6 +41,8 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TABLE = os.path.join(ROOT, "tools", "art", "painted.json")
+ANCHORS = os.path.join(ROOT, "tools", "art", "anchors.json")
+ANCHORS_GD = os.path.join(ROOT, "scripts", "ui", "art_anchors.gd")
 OUT = os.path.join(ROOT, "assets", "art")
 DEFAULT_SRC = "/mnt/project-files"
 Q_OPAQUE = 90
@@ -283,8 +286,7 @@ def main():
     table = json.load(open(TABLE))
     want_kinds = {a for a in args if "/" not in a}
     want_ids = {a for a in args if "/" in a}
-    anchor_path = os.path.join(OUT, "anchors.json")
-    anchors = json.load(open(anchor_path)) if os.path.exists(anchor_path) else {}
+    anchors = json.load(open(ANCHORS)) if os.path.exists(ANCHORS) else {}
     made = 0
     missing = []
     for kind, entries in table.items():
@@ -308,13 +310,31 @@ def main():
             made += len(files)
             print("%-12s %-22s <- %s" % (kind, eid, os.path.basename(p)))
     if anchors:
-        with open(anchor_path, "w") as f:
+        with open(ANCHORS, "w") as f:
             json.dump(dict(sorted(anchors.items())), f, indent=1)
+        write_anchors_gd(anchors)
     if missing:
         print("not found in %s: %s" % (src, ", ".join(sorted(set(missing)))))
     print("%d files in assets/art" % made)
     if sheet_dir:
         contact_sheets(sheet_dir, table)
+
+
+def write_anchors_gd(anchors):
+    """The anchors as a GDScript constant, so the game needs no data file in its build."""
+    lines = [
+        "## Where fires burn on the painted cut-outs, for the map's flicker and embers:",
+        "## [x, y, r] in 0..1 of the image (r as a share of its width). Art.anchors() reads it.",
+        "## Written by tools/art/import_painted.py from tools/art/anchors.json; do not edit.",
+        "",
+        "const FIRES := {",
+    ]
+    for key in sorted(anchors):
+        pts = ", ".join("[%s, %s, %s]" % (round(float(a[0]), 3), round(float(a[1]), 3), round(float(a[2]), 3)) for a in anchors[key])
+        lines.append('\t"%s": [%s],' % (key, pts))
+    lines.append("}")
+    with open(ANCHORS_GD, "w") as f:
+        f.write("\n".join(lines) + "\n")
 
 
 if __name__ == "__main__":
