@@ -20,6 +20,7 @@ func _initialize() -> void:
 		"test_engaged_shooters",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
+		"test_bonuses_and_wards",
 		"test_illegal_orders_change_nothing",
 		"test_result_fits_the_contract",
 		"test_events_replay_to_the_result",
@@ -362,6 +363,38 @@ func test_hero_power() -> void:
 	check(psyker["acted"], "casting is the hero's turn")
 	bring_up(tb, boyz)
 	check(tb.act({"type": "cast", "power": power, "target": psyker["uid"]}) != "", "troops cannot cast")
+
+
+## Damage bonuses and wards (sub-factions, relics) count in the forecast and in the warp
+## blast exactly as they do in the strike (AutoResolver._roll_damage) and in the quick
+## battle's blast (Powers.power_damage), so the screen and the battle AI see true numbers.
+func test_bonuses_and_wards() -> void:
+	var lib := Balance.typical_hero("librarian", 6)
+	var tb := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 10}], [{"unit": "boyz", "count": 40}], lib, null))
+	clear_obstacles(tb)
+	var marines := stack(tb, "attacker", "tactical_marines")
+	var boyz := stack(tb, "defender", "boyz")
+	var psyker := hero(tb, "attacker")
+	bring_up(tb, marines)
+	var plain := tb.forecast(marines, boyz, true, marines["cell"])
+	marines["dmg_pct"] = 20
+	var harder := tb.forecast(marines, boyz, true, marines["cell"])
+	check(absf(float(harder["max"]) / float(plain["max"]) - 1.2) < 0.03, "a damage bonus shows in the forecast")
+	boyz["ward_pct"] = 25
+	var warded := tb.forecast(marines, boyz, true, marines["cell"])
+	check(absf(float(warded["max"]) / float(harder["max"]) - 0.75) < 0.03, "and so does the target's ward")
+	var hp := int(boyz["total_hp"])
+	check(tb.act({"type": "shoot", "target": boyz["uid"]}) == "", "the marines shoot")
+	var dealt := hp - int(boyz["total_hp"])
+	check(dealt >= int(warded["min"]) and dealt <= int(warded["max"]), "the volley lands inside that forecast (%d in %d-%d)" % [dealt, warded["min"], warded["max"]])
+	# The warp blast: a ward turns aside its share, as in the quick battle.
+	var raw := int(int(psyker["psy"]) * tb.rule("warp_blast_pct", 100) / 100.0)
+	var blast := tb.power_damage(psyker, "warp_blast", boyz)
+	check(blast == Powers.power_damage(boyz, raw, AutoResolver.PSY_VS_HERO_PCT), "the blast follows the quick battle's rule")
+	boyz["ward_pct"] = 0
+	check(blast < tb.power_damage(psyker, "warp_blast", boyz), "a ward softens the warp blast")
+	boyz["resist_pct"] = 50
+	check(tb.power_damage(psyker, "warp_blast", boyz) == int(raw * 50 / 100), "and protection from powers still does")
 
 
 func test_illegal_orders_change_nothing() -> void:

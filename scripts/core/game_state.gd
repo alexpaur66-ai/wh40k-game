@@ -440,7 +440,8 @@ func reachable(hero: Dictionary) -> Dictionary:
 
 
 ## True if a march has to end on this cell. A purged lair is only ruins and stops nobody:
-## once the guards of a pass are beaten, armies walk straight through it.
+## once the guards of a pass are beaten, armies walk straight through it. One that still
+## holds a relic (its purger fell in the fight) is the end of a march until a hero takes it.
 func _is_stop(p: Vector2i) -> bool:
 	if hero_at(p) != null or town_at(p) != null:
 		return true
@@ -449,7 +450,7 @@ func _is_stop(p: Vector2i) -> bool:
 
 
 func _is_ruin(obj: Dictionary) -> bool:
-	return GameData.object_def(obj["type"])["kind"] == "lair" and obj["cleared"]
+	return GameData.object_def(obj["type"])["kind"] == "lair" and obj["cleared"] and not obj.has("artifact")
 
 
 ## Walks `hero` along `path` (from find_path) as far as movement allows.
