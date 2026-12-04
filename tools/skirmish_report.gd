@@ -4,6 +4,7 @@ extends SceneTree
 
 var n := 200
 var brief := false
+var only := -1  # "stage=2" runs the second stage alone
 
 
 func _initialize() -> void:
@@ -13,12 +14,16 @@ func _initialize() -> void:
 			n = int(a.substr(2))
 		if a == "brief":
 			brief = true
+		if a.begins_with("stage="):
+			only = int(a.substr(6)) - 1
 	var classes: Array = []
 	for f in GameData.faction_ids():
 		for c in GameData.factions[f]["hero_classes"]:
 			classes.append([f, c])
 	print("# Skirmish report\n\nWin %% of each hero class (row) against each (column) in the title screen's Skirmish stages, typical build (Balance.typical_hero), each side attacking in half of %d fights. Regenerate with tools/skirmish_report.gd." % n) if not brief else null
 	for stage in Balance.SKIRMISH_STAGES.size():
+		if only >= 0 and stage != only:
+			continue
 		var summary := "%-12s" % Balance.SKIRMISH_STAGES[stage]["name"]
 		var lo := 100
 		var hi := 0

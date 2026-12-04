@@ -87,6 +87,9 @@ objects = [
     {"type": "manufactorum", "pos": [19, 2]},
     {"type": "necron_tomb", "pos": [12, 10], "guards": [["necron_warriors", 22], ["genestealers", 8]], "loot": {"relics": 3, "req": 3000}},
     {"type": "cache", "pos": [15, 7], "loot": {"relics": 1}},
+    # Relics: a common one a short walk from home, a rare one in the contested middle.
+    {"type": "lost_wargear", "pos": [5, 6], "artifact": "common"},
+    {"type": "lost_wargear", "pos": [14, 8], "artifact": "rare"},
 ]
 
 # Roads: from below each town toward the centre and to the side lane.
