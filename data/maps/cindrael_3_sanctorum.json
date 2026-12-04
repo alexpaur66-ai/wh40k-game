@@ -1,0 +1,554 @@
+{
+ "id": "cindrael_3_sanctorum",
+ "name": "The Sanctorum of Saint Ilsabet",
+ "description": "The head of the pilgrim road. The Sanctorum's wall closes the valley from cliff to cliff, and the Penitent hold its gates.",
+ "width": 30,
+ "height": 20,
+ "rows": [
+  "##....r.##..r.#r.....r..r....h",
+  "#.r....h.#...h#..r.r..h.....r.",
+  "..............#...........h.h.",
+  "....hr......==.=======.h......",
+  "..h.....r..r=.#.h.....===.h...",
+  "....h~~.r..=..#.r..~...==.....",
+  "..h...~....=.##....~.===......",
+  "....h.h..r=.h####rr.=#........",
+  ".h.........=..####.==##..h...#",
+  "......r...===...##=h........##",
+  "##........h=##...===...r......",
+  "#...h..##==.####..=.........h.",
+  "........#=.rr####h.=r..h.h....",
+  "......===.~....##.=....~...h..",
+  ".....==...~..r.#..=..r.~~h....",
+  "...h.===.....h.#.=r..r.....h..",
+  "......h.=======.==......rh....",
+  ".h.h...........#..............",
+  ".r.....h..r.r..#h...#.h....r.#",
+  "h....r..r.....r#.r..##.r....##"
+ ],
+ "objects": [
+  {
+   "type": "town",
+   "pos": [
+    4,
+    15
+   ],
+   "player": 0
+  },
+  {
+   "type": "town",
+   "pos": [
+    25,
+    4
+   ],
+   "player": 1
+  },
+  {
+   "type": "sanctorum",
+   "pos": [
+    15,
+    10
+   ]
+  },
+  {
+   "type": "penitent_gate",
+   "pos": [
+    13,
+    9
+   ],
+   "guards": [
+    [
+     "repentia",
+     28
+    ],
+    [
+     "penitent_engine",
+     7
+    ],
+    [
+     "exorcist",
+     2
+    ]
+   ],
+   "loot": {
+    "req": 4000,
+    "relics": 2
+   }
+  },
+  {
+   "type": "penitent_gate",
+   "pos": [
+    16,
+    10
+   ],
+   "guards": [
+    [
+     "repentia",
+     28
+    ],
+    [
+     "penitent_engine",
+     7
+    ],
+    [
+     "exorcist",
+     2
+    ]
+   ],
+   "loot": {
+    "req": 4000,
+    "relics": 2
+   }
+  },
+  {
+   "type": "penitent_postern",
+   "pos": [
+    14,
+    3
+   ],
+   "guards": [
+    [
+     "repentia",
+     22
+    ],
+    [
+     "penitent_engine",
+     5
+    ],
+    [
+     "exorcist",
+     1
+    ]
+   ],
+   "loot": {
+    "req": 2500,
+    "prom": 2
+   }
+  },
+  {
+   "type": "penitent_postern",
+   "pos": [
+    15,
+    16
+   ],
+   "guards": [
+    [
+     "repentia",
+     22
+    ],
+    [
+     "penitent_engine",
+     5
+    ],
+    [
+     "exorcist",
+     1
+    ]
+   ],
+   "loot": {
+    "req": 2500,
+    "prom": 2
+   }
+  },
+  {
+   "type": "field_of_staves",
+   "pos": [
+    10,
+    8
+   ]
+  },
+  {
+   "type": "last_well",
+   "pos": [
+    19,
+    11
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    1,
+    17
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    28,
+    2
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    7,
+    18
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    22,
+    1
+   ]
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    9,
+    15
+   ],
+   "guards": [
+    [
+     "gretchin",
+     40
+    ],
+    [
+     "boyz",
+     14
+    ]
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    20,
+    4
+   ],
+   "guards": [
+    [
+     "gretchin",
+     40
+    ],
+    [
+     "boyz",
+     14
+    ]
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "turned_den",
+   "pos": [
+    2,
+    12
+   ],
+   "guards": [
+    [
+     "cultists",
+     44
+    ],
+    [
+     "chaos_marines",
+     7
+    ]
+   ],
+   "loot": {
+    "req": 1500,
+    "prom": 2
+   }
+  },
+  {
+   "type": "turned_den",
+   "pos": [
+    27,
+    7
+   ],
+   "guards": [
+    [
+     "cultists",
+     44
+    ],
+    [
+     "chaos_marines",
+     7
+    ]
+   ],
+   "loot": {
+    "req": 1500,
+    "prom": 2
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    0,
+    19
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    29,
+    0
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    12,
+    18
+   ],
+   "loot": {
+    "prom": 3
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    17,
+    1
+   ],
+   "loot": {
+    "prom": 3
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    6,
+    12
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    23,
+    7
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "memorial",
+   "pos": [
+    12,
+    13
+   ]
+  },
+  {
+   "type": "memorial",
+   "pos": [
+    17,
+    6
+   ]
+  },
+  {
+   "type": "reliquary",
+   "pos": [
+    2,
+    3
+   ]
+  },
+  {
+   "type": "reliquary",
+   "pos": [
+    27,
+    16
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    10,
+    2
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    19,
+    17
+   ]
+  },
+  {
+   "type": "waystone",
+   "pos": [
+    4,
+    8
+   ]
+  },
+  {
+   "type": "waystone",
+   "pos": [
+    25,
+    11
+   ]
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    6,
+    2
+   ],
+   "guards": [
+    [
+     "gretchin",
+     60
+    ],
+    [
+     "boyz",
+     26
+    ],
+    [
+     "nobz",
+     6
+    ]
+   ],
+   "loot": {
+    "prom": 4,
+    "relics": 1
+   }
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    23,
+    17
+   ],
+   "guards": [
+    [
+     "gretchin",
+     60
+    ],
+    [
+     "boyz",
+     26
+    ],
+    [
+     "nobz",
+     6
+    ]
+   ],
+   "loot": {
+    "prom": 4,
+    "relics": 1
+   }
+  },
+  {
+   "type": "turned_den",
+   "pos": [
+    2,
+    6
+   ],
+   "guards": [
+    [
+     "cultists",
+     60
+    ],
+    [
+     "chaos_marines",
+     12
+    ],
+    [
+     "havocs",
+     4
+    ]
+   ],
+   "loot": {
+    "req": 3000,
+    "prom": 2
+   }
+  },
+  {
+   "type": "turned_den",
+   "pos": [
+    27,
+    13
+   ],
+   "guards": [
+    [
+     "cultists",
+     60
+    ],
+    [
+     "chaos_marines",
+     12
+    ],
+    [
+     "havocs",
+     4
+    ]
+   ],
+   "loot": {
+    "req": 3000,
+    "prom": 2
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    12,
+    0
+   ],
+   "loot": {
+    "relics": 1
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    17,
+    19
+   ],
+   "loot": {
+    "relics": 1
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    0,
+    5
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    29,
+    14
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    9,
+    5
+   ],
+   "loot": {
+    "prom": 4
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    20,
+    14
+   ],
+   "loot": {
+    "prom": 4
+   }
+  }
+ ]
+}

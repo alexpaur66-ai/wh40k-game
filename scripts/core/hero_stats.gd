@@ -42,6 +42,7 @@ static func skill_effects(hero: Dictionary) -> Dictionary:
 	var worn: Dictionary = hero.get("artifacts", {})
 	for slot in worn:
 		_add(total, GameData.artifacts.get(worn[slot], {}).get("effects", {}))
+	_add(total, hero.get("campaign_fx", {}))  # Legends and chapter rules, written by Campaign
 	return total
 
 

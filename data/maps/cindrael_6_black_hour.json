@@ -1,0 +1,634 @@
+{
+ "id": "cindrael_6_black_hour",
+ "name": "The Black Hour",
+ "description": "The southern pole of Cindrael. Open ground, a storm that thickens by the week, and in the middle of it the Null Spire in its ring of stones.",
+ "width": 36,
+ "height": 24,
+ "rows": [
+  "r.r.....r##h...=.......##...r.....##",
+  "......h.h.#....=.....r..#...h.......",
+  "..............r.=r...r.h......r.....",
+  "....h.......~~.=r..r..r..r..rh......",
+  ".....r.......~..=.....r..~~..r...rr.",
+  ".r.h.......r.h..=...r.h..hh.....rrr.",
+  "..h....r....r..#.=.#....r...r.....r.",
+  "r....h~~.rr......=..r.....r...r..rr.",
+  "hr..r..~......#........r...h.h...h..",
+  "...r.r..h..r....###...r..=........r.",
+  "##...h...rr..#r.#..#.rhr==......r...",
+  "#......r...r.=====.#.r==.....rh.....",
+  ".....hr.....==r.#.=====.r...r......#",
+  "...r......==rhr.#..#.r#..rr...h...##",
+  ".r........=..r...###....r..h..r.r...",
+  "..h...h.h...r........#......~..r..rh",
+  ".rr..r...r.....r..=......rr.~~h....r",
+  ".r.....r...r....#.=.#..r....r....h..",
+  ".rrr.....hh..h.r...=..h.r.......h.r.",
+  ".rr...r..~~..r.....=..~.......r.....",
+  "......hr..r..r..r..r=.~~.......h....",
+  ".....r......h.r...r=.r..............",
+  ".......h...#..r.....=....#.h.h......",
+  "##.....r...##.......=...h##r.....r.r"
+ ],
+ "objects": [
+  {
+   "type": "town",
+   "pos": [
+    4,
+    19
+   ],
+   "player": 0
+  },
+  {
+   "type": "town",
+   "pos": [
+    31,
+    4
+   ],
+   "player": 1
+  },
+  {
+   "type": "null_spire",
+   "pos": [
+    18,
+    12
+   ]
+  },
+  {
+   "type": "ring_wardens",
+   "pos": [
+    15,
+    11
+   ],
+   "guards": [
+    [
+     "choir_pilgrims",
+     150
+    ],
+    [
+     "choir_wardens",
+     110
+    ],
+    [
+     "choir_cantors",
+     40
+    ]
+   ],
+   "loot": {
+    "req": 4000,
+    "relics": 2
+   }
+  },
+  {
+   "type": "ring_wardens",
+   "pos": [
+    20,
+    12
+   ],
+   "guards": [
+    [
+     "choir_pilgrims",
+     150
+    ],
+    [
+     "choir_wardens",
+     110
+    ],
+    [
+     "choir_cantors",
+     40
+    ]
+   ],
+   "loot": {
+    "req": 4000,
+    "relics": 2
+   }
+  },
+  {
+   "type": "standing_choir",
+   "pos": [
+    17,
+    8
+   ]
+  },
+  {
+   "type": "long_trace",
+   "pos": [
+    18,
+    15
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    1,
+    21
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    34,
+    2
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    8,
+    21
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    27,
+    2
+   ]
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    8,
+    18
+   ],
+   "guards": [
+    [
+     "gretchin",
+     70
+    ],
+    [
+     "boyz",
+     26
+    ]
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    27,
+    5
+   ],
+   "guards": [
+    [
+     "gretchin",
+     70
+    ],
+    [
+     "boyz",
+     26
+    ]
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "turned_den",
+   "pos": [
+    1,
+    16
+   ],
+   "guards": [
+    [
+     "cultists",
+     70
+    ],
+    [
+     "chaos_marines",
+     13
+    ]
+   ],
+   "loot": {
+    "req": 2000,
+    "prom": 2
+   }
+  },
+  {
+   "type": "turned_den",
+   "pos": [
+    34,
+    7
+   ],
+   "guards": [
+    [
+     "cultists",
+     70
+    ],
+    [
+     "chaos_marines",
+     13
+    ]
+   ],
+   "loot": {
+    "req": 2000,
+    "prom": 2
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    0,
+    20
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    35,
+    3
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    6,
+    22
+   ],
+   "loot": {
+    "prom": 4
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    29,
+    1
+   ],
+   "loot": {
+    "prom": 4
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    2,
+    13
+   ],
+   "loot": {
+    "relics": 1
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    33,
+    10
+   ],
+   "loot": {
+    "relics": 1
+   }
+  },
+  {
+   "type": "memorial",
+   "pos": [
+    7,
+    14
+   ]
+  },
+  {
+   "type": "memorial",
+   "pos": [
+    28,
+    9
+   ]
+  },
+  {
+   "type": "reliquary",
+   "pos": [
+    2,
+    3
+   ]
+  },
+  {
+   "type": "reliquary",
+   "pos": [
+    33,
+    20
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    8,
+    2
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    27,
+    21
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    1,
+    7
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    34,
+    16
+   ]
+  },
+  {
+   "type": "waystone",
+   "pos": [
+    11,
+    6
+   ]
+  },
+  {
+   "type": "waystone",
+   "pos": [
+    24,
+    17
+   ]
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    5,
+    3
+   ],
+   "guards": [
+    [
+     "gretchin",
+     110
+    ],
+    [
+     "boyz",
+     50
+    ],
+    [
+     "nobz",
+     14
+    ]
+   ],
+   "loot": {
+    "prom": 5,
+    "relics": 2
+   }
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    30,
+    20
+   ],
+   "guards": [
+    [
+     "gretchin",
+     110
+    ],
+    [
+     "boyz",
+     50
+    ],
+    [
+     "nobz",
+     14
+    ]
+   ],
+   "loot": {
+    "prom": 5,
+    "relics": 2
+   }
+  },
+  {
+   "type": "turned_den",
+   "pos": [
+    9,
+    8
+   ],
+   "guards": [
+    [
+     "cultists",
+     100
+    ],
+    [
+     "chaos_marines",
+     22
+    ],
+    [
+     "havocs",
+     8
+    ],
+    [
+     "possessed",
+     5
+    ]
+   ],
+   "loot": {
+    "req": 3500,
+    "prom": 3
+   }
+  },
+  {
+   "type": "turned_den",
+   "pos": [
+    26,
+    15
+   ],
+   "guards": [
+    [
+     "cultists",
+     100
+    ],
+    [
+     "chaos_marines",
+     22
+    ],
+    [
+     "havocs",
+     8
+    ],
+    [
+     "possessed",
+     5
+    ]
+   ],
+   "loot": {
+    "req": 3500,
+    "prom": 3
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    0,
+    0
+   ],
+   "loot": {
+    "relics": 1
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    35,
+    23
+   ],
+   "loot": {
+    "relics": 1
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    5,
+    9
+   ],
+   "loot": {
+    "req": 2500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    30,
+    14
+   ],
+   "loot": {
+    "req": 2500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    14,
+    1
+   ],
+   "loot": {
+    "prom": 4
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    21,
+    22
+   ],
+   "loot": {
+    "prom": 4
+   }
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    10,
+    16
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    25,
+    7
+   ]
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    14,
+    18
+   ],
+   "guards": [
+    [
+     "gretchin",
+     90
+    ],
+    [
+     "boyz",
+     40
+    ],
+    [
+     "nobz",
+     10
+    ]
+   ],
+   "loot": {
+    "req": 2500,
+    "relics": 1
+   }
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    21,
+    5
+   ],
+   "guards": [
+    [
+     "gretchin",
+     90
+    ],
+    [
+     "boyz",
+     40
+    ],
+    [
+     "nobz",
+     10
+    ]
+   ],
+   "loot": {
+    "req": 2500,
+    "relics": 1
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    13,
+    21
+   ],
+   "loot": {
+    "req": 2500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    22,
+    2
+   ],
+   "loot": {
+    "req": 2500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    12,
+    10
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    23,
+    13
+   ],
+   "loot": {
+    "req": 2000
+   }
+  }
+ ]
+}

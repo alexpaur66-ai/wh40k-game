@@ -231,6 +231,7 @@ func is_game_over() -> bool:
 
 ## Starts the current player's turn: income, fresh movement, and fog update.
 func begin_turn() -> void:
+	Campaign.turn_beginning(self)
 	var pi := current_index()
 	var p := current_player()
 	var income := daily_income(pi)
@@ -254,7 +255,7 @@ func begin_turn() -> void:
 
 
 func daily_income(player_index: int) -> Dictionary:
-	var inc := {"req": 0, "prom": 0, "relics": 0}
+	var inc: Dictionary = Campaign.daily_gifts(self, player_index)  # all 0 outside a campaign
 	for t in towns_of(player_index):
 		inc["req"] += int(GameData.world["town_income"])
 		for b in t["buildings"]:
@@ -363,7 +364,8 @@ func _reveal(out: Dictionary, center: Vector2i, radius: int) -> void:
 
 ## Cheapest path for `hero` to `target`. Returns {"path": [Vector2i...], "costs": [int...]}
 ## where costs are cumulative. Empty Dictionary if unreachable. Map objects, towns and
-## other heroes can only be the final step, never passed through.
+## other heroes can only be the final step, never passed through; a purged lair is the
+## exception (see _is_stop).
 func find_path(hero: Dictionary, target: Vector2i) -> Dictionary:
 	var start: Vector2i = hero["pos"]
 	if target == start or not in_bounds(target) or move_cost(target) < 0:
@@ -437,8 +439,17 @@ func reachable(hero: Dictionary) -> Dictionary:
 	return dist
 
 
+## True if a march has to end on this cell. A purged lair is only ruins and stops nobody:
+## once the guards of a pass are beaten, armies walk straight through it.
 func _is_stop(p: Vector2i) -> bool:
-	return hero_at(p) != null or town_at(p) != null or object_at(p) != null
+	if hero_at(p) != null or town_at(p) != null:
+		return true
+	var obj = object_at(p)
+	return obj != null and not _is_ruin(obj)
+
+
+func _is_ruin(obj: Dictionary) -> bool:
+	return GameData.object_def(obj["type"])["kind"] == "lair" and obj["cleared"]
 
 
 ## Walks `hero` along `path` (from find_path) as far as movement allows.
@@ -472,7 +483,7 @@ func move_hero(hero: Dictionary, path: Array) -> Dictionary:
 			hero["move_left"] = 0
 			return {"events": events, "battle": _lair_battle(hero, obj)}
 		_step(hero, next, cost)
-		if obj != null:
+		if obj != null and not _is_ruin(obj):
 			events.append_array(_visit(hero, obj))
 			break
 		if town != null:
@@ -495,6 +506,7 @@ func _visit(hero: Dictionary, obj: Dictionary) -> Array:
 			if obj["owner"] != hero["owner"]:
 				obj["owner"] = hero["owner"]
 				events.append(_msg(def["name"], "%s raises your banner over the %s. %s" % [hero["name"], def["name"], def["text"]]))
+				events.append_array(Campaign.site_captured(self, hero, obj))
 		"shrine":
 			if obj["visited"].has(hero["id"]):
 				events.append(_msg(def["name"], "%s has already drawn strength here." % hero["name"]))
@@ -788,6 +800,7 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 				_news(defender["owner"], e["text"])
 			else:
 				events.append(e)
+	events.append_array(Campaign.battle_finished(self, battle, result))
 	_report_to_defender(battle, result, defender, town)
 	_check_elimination(events)
 	return events
@@ -888,6 +901,10 @@ func _check_elimination(events: Array) -> void:
 
 ## Adds experience, queues level-ups and prepares a skill offer. Returns events.
 func grant_xp(hero: Dictionary, xp: int) -> Array:
+	# A campaign chapter caps hero levels: experience stops just short of the next level.
+	var cap: int = data.get("level_cap", 0)
+	if cap > 0:
+		xp = mini(xp, HeroStats.xp_for_level(cap + 1) - 1 - int(hero["xp"]))
 	if xp <= 0:
 		return []
 	var before: int = HeroStats.level_for_xp(hero["xp"])
@@ -1455,6 +1472,7 @@ func hire_hero(town: Dictionary, class_id: String) -> String:
 	hero["move_left"] = 0
 	study(hero, town)
 	hero["pp"] = Powers.max_points(hero)
+	Campaign.hero_hired(self, hero)
 	return ""
 
 
