@@ -1,5 +1,5 @@
 {
-	"_comment": "Terrain, buildings and map objects shared by every map.",
+	"_comment": "Terrain, buildings and map objects shared by every map. A building's 'faction_names' is what each faction calls it (GameData.building_name); these names are our own wording built from lore terms in the research notes. 'teaches' is the highest power level a building teaches visiting heroes; an object's or lair's 'pool' / 'artifact' names a rarity pool in data/artifacts.json.",
 	"terrain": {
 		".": {"name": "Ash Plains", "cost": 2, "color": "#5f5947"},
 		"=": {"name": "Imperial Road", "cost": 1, "color": "#8d7f63"},
@@ -16,15 +16,18 @@
 	"start_resources": {"req": 5000, "prom": 5, "relics": 1},
 	"hire_cost": 2500,
 	"buildings": {
-		"dwelling_1": {"name": "Muster Hall", "text": "Recruits both tier 1 units.", "cost": {}, "tier": 1},
-		"dwelling_2": {"name": "Barracks", "text": "Recruits tier 2 units. Rules out the other tier 2 building.", "cost": {"req": 1500}, "tier": 2, "requires": "dwelling_1", "blocks": "dwelling_2b"},
-		"dwelling_2b": {"name": "Training Cloister", "text": "Recruits tier 2 units. Rules out the other tier 2 building.", "cost": {"req": 1500}, "tier": 2, "alt": true, "requires": "dwelling_1", "blocks": "dwelling_2"},
-		"dwelling_3": {"name": "Armoury", "text": "Recruits tier 3 units. Rules out the other tier 3 building.", "cost": {"req": 3500, "prom": 5}, "tier": 3, "requires": ["dwelling_2", "dwelling_2b"], "blocks": "dwelling_3b"},
-		"dwelling_3b": {"name": "Forge Bay", "text": "Recruits tier 3 units. Rules out the other tier 3 building.", "cost": {"req": 3500, "prom": 5}, "tier": 3, "alt": true, "requires": ["dwelling_2", "dwelling_2b"], "blocks": "dwelling_3"},
-		"dwelling_4": {"name": "Sanctum of Relics", "text": "Recruits tier 4 units. Rules out the other tier 4 building.", "cost": {"req": 7000, "prom": 10, "relics": 4}, "tier": 4, "requires": ["dwelling_3", "dwelling_3b"], "blocks": "dwelling_4b"},
-		"dwelling_4b": {"name": "Hall of Champions", "text": "Recruits tier 4 units. Rules out the other tier 4 building.", "cost": {"req": 7000, "prom": 10, "relics": 4}, "tier": 4, "alt": true, "requires": ["dwelling_3", "dwelling_3b"], "blocks": "dwelling_4"},
-		"treasury": {"name": "Administratum Office", "text": "+500 Requisition per day.", "cost": {"req": 2500}, "income_req": 500},
-		"walls": {"name": "Void-Shielded Walls", "text": "Defenders get +4 defence in sieges.", "cost": {"req": 3000, "prom": 5}, "siege_defense": 4}
+		"dwelling_1": {"name": "Muster Hall", "faction_names": {"sororitas": "Schola Progenium", "space_marines": "Scout Barracks", "orks": "Grot Pens", "chaos": "Cult Shrine"}, "text": "Recruits both tier 1 units.", "cost": {}, "tier": 1},
+		"dwelling_2": {"name": "Barracks", "faction_names": {"sororitas": "Seraphim Aerie", "space_marines": "Company Barracks", "orks": "Da Mob Hut", "chaos": "Legion Barracks"}, "text": "Recruits tier 2 units. Rules out the other tier 2 building.", "cost": {"req": 1500}, "tier": 2, "requires": "dwelling_1", "blocks": "dwelling_2b"},
+		"dwelling_2b": {"name": "Training Cloister", "faction_names": {"sororitas": "Dominion Preceptory", "space_marines": "Assault Cloister", "orks": "Burna Works", "chaos": "Havoc Redoubt"}, "text": "Recruits tier 2 units. Rules out the other tier 2 building.", "cost": {"req": 1500}, "tier": 2, "alt": true, "requires": "dwelling_1", "blocks": "dwelling_2"},
+		"dwelling_3": {"name": "Armoury", "faction_names": {"sororitas": "Battle Sanctum", "space_marines": "Teleportarium", "orks": "Fightin' Pit", "chaos": "Chapel of the Dark Gods"}, "text": "Recruits tier 3 units. Rules out the other tier 3 building.", "cost": {"req": 3500, "prom": 5}, "tier": 3, "requires": ["dwelling_2", "dwelling_2b"], "blocks": "dwelling_3b"},
+		"dwelling_3b": {"name": "Forge Bay", "faction_names": {"sororitas": "Celestian Sanctum", "space_marines": "Chapter Armoury", "orks": "Mek Shop", "chaos": "Chosen Hall"}, "text": "Recruits tier 3 units. Rules out the other tier 3 building.", "cost": {"req": 3500, "prom": 5}, "tier": 3, "alt": true, "requires": ["dwelling_2", "dwelling_2b"], "blocks": "dwelling_3"},
+		"dwelling_4": {"name": "Sanctum of Relics", "faction_names": {"sororitas": "Exorcist Organ-Chapel", "space_marines": "Sanctum of Ancients", "orks": "Mek's Foundry", "chaos": "Helbrute Pit"}, "text": "Recruits tier 4 units. Rules out the other tier 4 building.", "cost": {"req": 7000, "prom": 10, "relics": 4}, "tier": 4, "requires": ["dwelling_3", "dwelling_3b"], "blocks": "dwelling_4b"},
+		"dwelling_4b": {"name": "Hall of Champions", "faction_names": {"sororitas": "Paragon Forge", "space_marines": "Chapter Forge", "orks": "Da Bossbunka", "chaos": "Soul Forge"}, "text": "Recruits tier 4 units. Rules out the other tier 4 building.", "cost": {"req": 7000, "prom": 10, "relics": 4}, "tier": 4, "alt": true, "requires": ["dwelling_3", "dwelling_3b"], "blocks": "dwelling_4"},
+		"treasury": {"name": "Administratum Office", "faction_names": {"orks": "Teef Bank", "chaos": "Slave Pens"}, "text": "+500 Requisition per day.", "cost": {"req": 2500}, "income_req": 500},
+		"walls": {"name": "Void-Shielded Walls", "faction_names": {"orks": "Scrap Ramparts", "chaos": "Noctilith Crown"}, "text": "Defenders get +4 defence in sieges.", "cost": {"req": 3000, "prom": 5}, "siege_defense": 4},
+		"power_hall_1": {"name": "Shrine of Powers", "faction_names": {"sororitas": "Scriptorium", "space_marines": "Reclusiam", "orks": "Weirdboy Tower", "chaos": "Dark Fane"}, "text": "Heroes of this faction who visit learn their powers of levels 1 and 2.", "cost": {"req": 1500}, "teaches": 2},
+		"power_hall_2": {"name": "Great Shrine of Powers", "faction_names": {"sororitas": "Convent-Shrine", "space_marines": "Librarius", "orks": "Idol of Gork", "chaos": "Sorcerer's Spire"}, "text": "Heroes of this faction who visit learn their powers of levels 3 and 4.", "cost": {"req": 4000, "prom": 4, "relics": 3}, "requires": "power_hall_1", "teaches": 4},
+		"relic_vault": {"name": "Relic Vault", "faction_names": {"orks": "Da Loot Pile", "chaos": "Trophy Vault"}, "text": "Sells three relics each week to a hero who stands in the stronghold, and buys relics for half their worth.", "cost": {"req": 2500, "relics": 1}, "market": true}
 	},
 	"objects": {
 		"manufactorum": {"kind": "site", "name": "Manufactorum", "income": {"req": 500}, "text": "Capture for +500 Requisition per day."},
@@ -33,9 +36,10 @@
 		"memorial": {"kind": "shrine", "name": "Battlefield Memorial", "xp": 1000, "text": "Each hero gains 1000 experience, once."},
 		"waystone": {"kind": "shrine", "name": "Ancient Waystone", "bonus": {"attack": 1, "defense": 1}, "text": "Each hero gains +1 attack and defence, once."},
 		"cache": {"kind": "cache", "name": "Supply Cache", "text": "One-time haul of supplies."},
+		"lost_wargear": {"kind": "artifact", "name": "Lost Wargear", "pool": "uncommon", "text": "A relic left on an old battlefield. The first hero to reach it takes it."},
 		"hab_outbreak": {"kind": "lair", "name": "Infested Hab-Block", "text": "A handful of plague zombies. An easy first fight."},
-		"zombie_pit": {"kind": "lair", "name": "Plague Pit", "text": "Guarded. Defeat the guards for loot."},
-		"genestealer_lair": {"kind": "lair", "name": "Genestealer Lair", "text": "Guarded. Defeat the guards for loot."},
-		"necron_tomb": {"kind": "lair", "name": "Necron Tomb", "text": "Guarded. Defeat the guards for loot."}
+		"zombie_pit": {"kind": "lair", "name": "Plague Pit", "artifact": "common", "text": "Guarded. Defeat the guards for loot and a common relic."},
+		"genestealer_lair": {"kind": "lair", "name": "Genestealer Lair", "artifact": "uncommon", "text": "Guarded. Defeat the guards for loot and a relic."},
+		"necron_tomb": {"kind": "lair", "name": "Necron Tomb", "artifact": "great", "text": "Heavily guarded. Defeat the guards for loot and a rare or legendary relic."}
 	}
 }

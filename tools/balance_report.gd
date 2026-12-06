@@ -90,10 +90,10 @@ func _initialize() -> void:
 	out.append("")
 	out.append("## 4. Lairs")
 	out.append("")
-	out.append("Win rate of a faction's starting hero and army, then the same with a week-2 army (starting army plus tiers 1-2 worth 6,000), attacking each lair on The Ember Reach.")
+	out.append("Win rate of a faction's starting hero and army, then the same with a week-2 army (starting army plus tiers 1-2 worth 6,000), attacking each lair on The Ember Reach. The last column is the share of the week-2 victories in which the level 1 hero falls (a dash where there are too few victories to say); it should stay low (decision 0014).")
 	out.append("")
-	out.append("| Faction | Lair | Day 1 army | Week 2 army |")
-	out.append("|---|---|---|---|")
+	out.append("| Faction | Lair | Day 1 army | Week 2 army | Hero falls in a week 2 win |")
+	out.append("|---|---|---|---|---|")
 	var map := GameData.load_map("ember_reach")
 	var seen := {}
 	for f in factions:
@@ -116,12 +116,17 @@ func _initialize() -> void:
 				guards.append({"unit": g[0], "count": int(g[1])})
 			var w1 := 0
 			var w2 := 0
+			var falls := 0
 			for i in SIMS / 4:
 				if Balance.fight(hero, start, null, guards, i)["winner"] == "attacker":
 					w1 += 1
-				if Balance.fight(hero, week2, null, guards, i)["winner"] == "attacker":
+				var r: Dictionary = Balance.fight(hero, week2, null, guards, i)
+				if r["winner"] == "attacker":
 					w2 += 1
-			out.append("| %s | %s | %d%% | %d%% |" % [GameData.factions[f]["name"], GameData.object_def(o["type"])["name"], 100 * w1 / (SIMS / 4), 100 * w2 / (SIMS / 4)])
+					if not r["attacker"]["hero_alive"]:
+						falls += 1
+			var fall_text := "%d%%" % (100 * falls / w2) if w2 >= 10 else "–"  # too few wins to say
+			out.append("| %s | %s | %d%% | %d%% | %s |" % [GameData.factions[f]["name"], GameData.object_def(o["type"])["name"], 100 * w1 / (SIMS / 4), 100 * w2 / (SIMS / 4), fall_text])
 
 	print("\n".join(out))
 	quit(0)

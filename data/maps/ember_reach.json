@@ -342,6 +342,38 @@
    "loot": {
     "relics": 1
    }
+  },
+  {
+   "type": "lost_wargear",
+   "pos": [
+    5,
+    6
+   ],
+   "artifact": "common"
+  },
+  {
+   "type": "lost_wargear",
+   "pos": [
+    22,
+    13
+   ],
+   "artifact": "common"
+  },
+  {
+   "type": "lost_wargear",
+   "pos": [
+    14,
+    8
+   ],
+   "artifact": "rare"
+  },
+  {
+   "type": "lost_wargear",
+   "pos": [
+    13,
+    11
+   ],
+   "artifact": "rare"
   }
  ]
 }
