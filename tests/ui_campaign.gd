@@ -421,7 +421,7 @@ func _play() -> bool:
 	await t._frames(5)
 	t._check(t._find_label(main, "Assault the lair?") and t._has_button("Attack!"), "the assault on the stair is previewed")
 	await t._shot_as("campaign_stair_preview")
-	t._press("Attack!")
+	t._press("Quick battle")   # played battles (decision 0012) have their own tests
 	await t._until(func(): return t._find_label(main, "Round"), 300)
 	await t._frames(20)
 	await t._shot_as("campaign_stair_battle")
@@ -446,7 +446,7 @@ func _play() -> bool:
 	main._select_hero(varn["id"], true)
 	main._move_selected([stair["pos"]])
 	await t._frames(5)
-	t._press("Attack!")
+	t._press("Quick battle")
 	await t._until(func(): return t._has_button("Continue  [Space]"), 6000)
 	await t._frames(10)
 	t._press("Continue  [Space]")
