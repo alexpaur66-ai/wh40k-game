@@ -11,9 +11,11 @@ Private hotseat turn-based strategy game in the Warhammer 40,000 setting, inspir
 - `data/*.json`: all game content (factions, units, hero classes, skills, buildings, map objects). Balance changes go here, not in code.
 - `data/maps/*.json`: maps. `tools/make_map.py` generates the symmetric starter map.
 - `scripts/core/`: rules. `GameState` owns all state as plain Dictionaries; no UI code here.
+- `scripts/core/ai_player.gd`: the computer player. Its settings are `data/ai.json`; `docs/ai-opponent.md` explains both. `scripts/ui/ai_turn.gd` shows its turn.
 - `scripts/ui/`: screens built in code (`main.gd` flow, `map_view.gd` drawing, `town_window.gd`, `ui_kit.gd` theme).
 - Battles: `scripts/core/tactical_battle.gd` (rules of the played battle on the hex battlefield), `battle_ai.gd` (commands guards, computer players and automated sides), `tactical_resolver.gd` (plays one with nothing on screen), `auto_resolver.gd` (quick battle, forecasts). `scripts/ui/tactical_scene.gd` is the battlefield screen, `battle_scene.gd` the quick battle's summary. Battlefield numbers: `data/tactics.json`.
 - `tests/run_tests.gd`: rules tests. `tests/tactical_tests.gd`: rules tests for played battles. `tests/ui_tactical.gd`: plays battles through the battlefield screen. `tests/ui_smoke.gd`: drives the real UI through a short game. `tests/ui_fuzz.gd`: plays whole games through the UI with random clicks, saves and loads; fails on any script error.
+- `tests/ai_tests.gd` and `tests/ai_smoke.gd`: the computer player, headless and through the UI.
 
 ## Commands
 ```
@@ -22,12 +24,15 @@ godot --headless --path . -s res://tests/run_tests.gd       # rules tests
 godot --headless --path . -s res://tests/tactical_tests.gd  # rules tests for played battles
 godot --headless --path . -s res://tests/ui_smoke.gd        # UI smoke test
 godot --headless --path . -s res://tests/ui_tactical.gd     # plays battles through the battlefield screen (add -- shots=DIR under xvfb for screenshots)
+godot --headless --path . -s res://tests/ai_tests.gd        # computer player: rules tests and whole games
+godot --headless --path . -s res://tests/ai_smoke.gd        # computer player through the UI (takes shots=/dir like ui_smoke)
 godot --headless --path . -s res://tests/ui_fuzz.gd -- games=2   # random full games through the UI with save/load; slow (minutes per game), not in CI
 xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_smoke.gd -- shots=/tmp/shots   # screenshots
 godot --headless --path . --export-release "Windows Desktop" build/windows/CrusadeOfEmbers.exe
 godot --headless --path . -s res://tools/balance_report.gd > docs/balance-report.md   # after any balance change
 godot --headless --path . -s res://tools/tune_costs.gd     # suggests fair unit prices
 godot --headless --path . -s res://tools/tune_costs.gd -- alt   # fair prices for the alternate dwelling units
+godot --headless --path . -s res://tools/ai_report.gd | grep -v "^Godot Engine" > docs/ai-report.md   # computer against computer, every faction pairing; after changing data/ai.json or ai_player.gd
 godot --headless --path . -s res://tools/skirmish_report.gd | grep -v "^Godot Engine" > docs/skirmish-report.md   # hero class match-ups in the Skirmish stages
 godot --headless --path . -s res://tools/tactical_report.gd | grep -v "^Godot Engine" > docs/tactical-report.md   # the same match-ups played on the battlefield by the battle AI, beside the quick battle; add -- range_full=5 (any rule in data/tactics.json) to try a value
 ```
