@@ -1,9 +1,22 @@
 # Audio
 
-Every file in this folder is synthesised from scratch by `tools/audio/make_audio.py`
-(numpy and scipy; no samples, no downloads, no AI services). It is original work made
-for this project, so there is no third-party licence or credit to track. Rerunning the
-script gives the same files (it is seeded).
+Most files in this folder are synthesised from scratch by `tools/audio/make_audio.py`
+(numpy and scipy; no samples, no downloads, no AI services). Rerunning that script
+gives the same files (it is seeded).
+
+The exception is music by other composers, used under free licences (GNU GPL v2+, CC BY, CC BY-SA or CC0); most of it comes from Battle for Wesnoth. The GPL text is in `licenses/`.
+Every such track is listed in `tools/audio/music_sources.json` and cut in by
+`tools/audio/import_music.py`, which also writes `CREDITS.md` and `music_credits.json`
+here (the in-game Credits panel reads the JSON). `make_audio.py` skips the ids listed
+there unless you name them. See
+`docs/decisions/0015-licensed-music.md`.
+
+```
+python3 tools/audio/import_music.py --src DIR              # every listed track
+python3 tools/audio/import_music.py --src DIR map_orks     # only these ids
+python3 tools/audio/import_music.py --src DIR --preview /tmp/joins   # also seam previews
+```
+`DIR` holds the downloaded originals (not committed).
 
 ```
 pip install -r tools/requirements.txt      # numpy, scipy (and Pillow for the art tools)

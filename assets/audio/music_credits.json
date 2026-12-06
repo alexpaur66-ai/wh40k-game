@@ -1,0 +1,146 @@
+[
+ {
+  "title": "Battle Music",
+  "author": "Aleksi Aubry-Carlson",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/battle.ogg",
+  "id": "battle",
+  "changes": "Changes: cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Juggernaut (louder version)",
+  "author": "Scott Buckley",
+  "licence": "CC BY-SA 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/campaigns/Heir_To_The_Throne/music/juggernaut-louder.ogg",
+  "id": "battle_chaos",
+  "changes": "Changes: cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Frantic",
+  "author": "Stephen Rozanc",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/frantic.ogg",
+  "id": "battle_orks",
+  "changes": "Changes: cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "The City Falls",
+  "author": "Doug Kaufman",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/the_city_falls.ogg",
+  "id": "battle_sororitas",
+  "changes": "Changes: cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Vengeful Pursuit",
+  "author": "Jeremy Nicoll",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/vengeful.ogg",
+  "id": "battle_space_marines",
+  "changes": "Changes: cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Defeat",
+  "author": "Timothy Pinkham",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/defeat.ogg",
+  "id": "lose",
+  "changes": "Changes: shortened, faded and loudness-levelled."
+ },
+ {
+  "title": "Into the Shadows",
+  "author": "Tyler Johnson",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/into_the_shadows.ogg",
+  "id": "map_chaos",
+  "changes": "Changes: cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Northerners",
+  "author": "Stephen Rozanc",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/northerners.ogg",
+  "id": "map_orks",
+  "changes": "Changes: cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Nunc Dimittis",
+  "author": "Jeremy Nicoll",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/nunc_dimittis.ogg",
+  "id": "map_sororitas",
+  "changes": "Changes: cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Loyalists",
+  "author": "Joseph G. Toscano",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/loyalists.ogg",
+  "id": "map_space_marines",
+  "changes": "Changes: cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Weight of Revenge",
+  "author": "Doug Kaufman",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/weight_of_revenge.ogg",
+  "id": "title",
+  "changes": "Changes: cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "The Deep Path",
+  "author": "Gianmarco Leone",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/the_deep_path.ogg",
+  "id": "town_chaos",
+  "changes": "Changes: cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Knalgan Theme",
+  "author": "Ryan Reilly",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/knalgan_theme.ogg",
+  "id": "town_orks",
+  "changes": "Changes: cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Heroes' Rite",
+  "author": "Doug Kaufman",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/heroes_rite.ogg",
+  "id": "town_sororitas",
+  "changes": "Changes: cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Legends of the North",
+  "author": "Mattias Westlund",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/legends_of_the_north.ogg",
+  "id": "town_space_marines",
+  "changes": "Changes: cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Victory",
+  "author": "Timothy Pinkham",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/core/music/victory.ogg",
+  "id": "win",
+  "changes": "Changes: shortened, faded and loudness-levelled."
+ }
+]

@@ -1,0 +1,118 @@
+extends Control
+## Credits panel, opened from the title screen. Lists every music track that comes
+## from someone else, read from assets/audio/music_credits.json (written by
+## tools/audio/import_music.py from tools/audio/music_sources.json), so the in-game
+## attribution always matches what ships. Esc, Close or a click outside shuts it.
+
+const MUSIC_CREDITS := "res://assets/audio/music_credits.json"
+
+
+## Credited music tracks: [{id, title, author, licence, licence_url, source, changes}].
+## Empty when every track is synthesised (no file, or an empty list).
+static func music_rows() -> Array:
+	if not FileAccess.file_exists(MUSIC_CREDITS):
+		return []
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(MUSIC_CREDITS))
+	return parsed if parsed is Array else []
+
+
+## Credits as BBCode, links as [url] tags.
+static func bbcode() -> String:
+	var gold := "#d4a64a"
+	var t := "[center][font_size=30][color=%s]Crusade of Embers[/color][/font_size]\n" % gold
+	t += "A private, non-commercial fan game made for two players.[/center]\n\n"
+	t += "[color=%s]Music[/color]\n" % gold
+	var rows := music_rows()
+	# One entry per track, even when a track plays in more than one place.
+	var seen := {}
+	var order: Array = []
+	for r in rows:
+		var key: String = "%s|%s" % [r.get("title", ""), r.get("author", "")]
+		if not seen.has(key):
+			seen[key] = []
+			order.append(r)
+		seen[key].append(String(r.get("id", "")).replace("_", " ").capitalize())
+	if order.is_empty():
+		t += "All music was synthesised for this game.\n"
+	for r in order:
+		var title: String = r.get("title", "")
+		var author: String = r.get("author", "")
+		var lic: String = r.get("licence", "")
+		var lic_url: String = r.get("licence_url", "")
+		var src: String = r.get("source", "")
+		var key: String = "%s|%s" % [title, author]
+		t += "\"%s\" by %s" % [_link(title, src), author]
+		if src.contains("wesnoth"):
+			t += " (from Battle for Wesnoth)"
+		t += ", licensed under %s." % _link(lic, lic_url)
+		t += " [color=#9a917f](%s) %s[/color]\n" % [", ".join(seen[key]), r.get("changes", "")]
+	if not order.is_empty():
+		t += "Music marked (from Battle for Wesnoth) comes from that free, open-source game (wesnoth.org); our thanks to its composers. "
+		t += "The GNU GPL v2 text ships with this game in assets/audio/licenses/GPL-2.0.txt. "
+		t += "Other music was synthesised for this game.\n"
+	t += "\n[color=%s]Sound[/color]\n" % gold
+	t += "Sound effects and ambience were synthesised for this game.\n"
+	t += "\n[color=#9a917f]Warhammer 40,000 and its names are trademarks of Games Workshop Limited. "
+	t += "This fan game is not affiliated with or endorsed by Games Workshop.[/color]"
+	return t
+
+
+static func _link(text: String, url: String) -> String:
+	if url.begins_with("https://") or url.begins_with("http://"):
+		return "[url=%s]%s[/url]" % [url, text]
+	return text
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed:
+			close())
+	add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	var panel := UIKit.panel()
+	panel.theme = UIKit.theme()
+	panel.custom_minimum_size = Vector2(760, 0)
+	center.add_child(panel)
+	var box := UIKit.vbox(12)
+	panel.add_child(box)
+	box.add_child(UIKit.title("Credits", 26))
+	var text := RichTextLabel.new()
+	text.bbcode_enabled = true
+	text.fit_content = false
+	text.scroll_active = true
+	text.custom_minimum_size = Vector2(720, 460)
+	text.add_theme_font_size_override("normal_font_size", 17)
+	text.add_theme_color_override("default_color", UIKit.PARCHMENT)
+	text.text = bbcode()
+	text.meta_clicked.connect(func(meta: Variant): OS.shell_open(str(meta)))
+	box.add_child(text)
+	var close_b := UIKit.button("Close", close)
+	close_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(close_b)
+	# Keyboard focus moves into the panel and stays there: Enter/Space close it
+	# instead of pressing the menu button behind it again.
+	var here := close_b.get_path()
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		close_b.set_focus_neighbor(side, here)
+	close_b.focus_next = here
+	close_b.focus_previous = here
+	close_b.grab_focus.call_deferred()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close()
+
+
+func close() -> void:
+	Audio.sfx("ui_close")
+	queue_free()

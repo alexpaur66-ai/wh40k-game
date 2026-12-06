@@ -24,6 +24,11 @@ func _initialize() -> void:
 func _run() -> void:
 	await _frames(5)
 	await _shot_as("setup")
+	_check(_press("Credits"), "credits button")
+	await _frames(3)
+	await _shot_as("credits")
+	_check(_press("Close"), "credits close")
+	await _frames(2)
 	# Skirmish: a staged battle straight from the title screen, then back.
 	main.battle_time_scale = 3.0 if shots_dir != "" else 40.0
 	_check(_press("Skirmish"), "skirmish button")

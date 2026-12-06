@@ -32,6 +32,7 @@ godot --headless --path . -s res://tests/ai_smoke.gd        # computer player th
 godot --headless --path . -s res://tests/ui_fuzz.gd -- games=2   # random full games through the UI with save/load; slow (minutes per game), not in CI
 xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_smoke.gd -- shots=/tmp/shots   # screenshots
 godot --headless --path . --export-release "Windows Desktop" build/windows/CrusadeOfEmbers.exe
+python3 tools/audio/import_music.py --src DIR     # cut licensed music (tools/audio/music_sources.json) into loops + credits
 python3 tools/campaign/make_maps.py                         # rebuilds the campaign maps in data/maps/cindrael_*.json
 python3 tools/campaign/render_script.py --out /mnt/project-files/design/campaign   # checks the story texts and writes docs/campaign/chapter-*.md
 godot --headless --path . -s res://tools/campaign/guard_report.gd | grep -v "^Godot Engine" > docs/campaign/guard-report.md   # how hard each campaign map's guards are
@@ -57,6 +58,7 @@ python3 tools/ui/make_ui.py             # forges the interface pieces into asset
 - After changing `data/campaign.json`, `data/campaign_script.json`, a brief in `docs/campaign/briefs/` or the map tool, run the three campaign commands above and read what they print (see `docs/decisions/0013-campaign.md`). Story texts keep each faction's voice; `docs/campaign/README.md` says how.
 - Save files are `var_to_str(GameState.data)`. Bump `GameState.SAVE_VERSION` when the data shape changes.
 - GDScript gotchas we hit: functions that can return null need `-> Variant`; values read from Dictionaries need explicit types (`var x: float = d["k"]`), because warnings are errors for `:=` on Variants.
+- Music by other composers must be listed in `tools/audio/music_sources.json` with its licence; never use NoDerivatives (ND) licences or ones that forbid shipping the files inside the game (the repo is public). The cloud can download from GitHub but not from most music sites.
 - After changing powers, hero classes or their skills, regenerate `docs/skirmish-report.md` and keep every class average within 35-65% (decisions 0007 and 0008).
 - Lore: use established Warhammer 40,000 names for factions, units and places; invented hero names are fine. Keep the tone grim and epic. Powers and artifacts carry a `lore` field (`canon`, `unverified`, `invented`): set it honestly, and list the source in decision 0008 or 0009.
 - Work in small PRs. Record notable decisions in `docs/decisions/NNNN-title.md`.
