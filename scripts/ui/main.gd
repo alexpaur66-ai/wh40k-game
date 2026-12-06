@@ -113,6 +113,7 @@ func show_setup() -> void:
 	cont.disabled = GameState.save_problem(SAVE_PATH) != ""
 	cont.tooltip_text = "" if not cont.disabled else GameState.save_problem(SAVE_PATH)
 	menu.add_child(UIKit.menu_button(cont))
+	menu.add_child(UIKit.menu_button(UIKit.button("The campaign", func(): CampaignUI.open_setup(self), "Crusade of Embers: linked chapters for two players, each with one hero who grows from chapter to chapter.")))
 	menu.add_child(UIKit.menu_button(UIKit.button("Skirmish: a quick battle", _open_skirmish, "Pick two armies and watch them fight.")))
 	menu.add_child(UIKit.menu_button(UIKit.button("Sound and music", _open_settings)))
 	menu.add_child(UIKit.menu_button(UIKit.button("Credits", _open_credits)))
@@ -415,6 +416,7 @@ func refresh_hud() -> void:
 
 func _refresh_side() -> void:
 	UIKit.clear(hero_body)
+	CampaignUI.side_block(self, hero_body)
 	var h = gs.hero_by_id(map_view.selected_hero_id)
 	if h != null and h["alive"] and h["owner"] == gs.current_index():
 		_hero_details(h)
@@ -425,6 +427,7 @@ func _refresh_side() -> void:
 	for hero in gs.heroes_of(gs.current_index()):
 		var b := _hud_button("%s · L%d · %d move" % [hero["name"], hero["level"], hero["move_left"]], _select_hero.bind(hero["id"], true))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # a long name wraps, and cannot widen the panel past the window
 		hero_body.add_child(b)
 	hero_body.add_child(UIKit.label("Your strongholds", 16, UIKit.GOLD))
 	for t in gs.towns_of(gs.current_index()):
@@ -595,6 +598,7 @@ func show_handover(new_week: bool) -> void:
 ## Opens the map for the person whose turn it is and tells them what happened meanwhile.
 func _begin_turn() -> void:
 	map_view.viewer = gs.current_index()
+	await CampaignUI.turn_cards(self)  # the campaign's story cards, before the map opens
 	_play_map_music()
 	map_view.visible = true
 	hud.visible = true
@@ -700,6 +704,14 @@ func _follow_hero(h: Dictionary) -> void:
 	if not inner.has_point(screen_pos):
 		camera.position = map_view.cell_center(h["pos"]) + _field_offset()
 		_clamp_camera()
+
+
+## Centres the open field on a map cell.
+func show_place(cell: Vector2i) -> void:
+	if camera == null or map_view == null or busy or modal_count > 0:
+		return
+	camera.position = map_view.cell_center(cell) + _field_offset()
+	_clamp_camera()
 
 
 ## The camera may travel until any map edge or corner sits in the middle of the
@@ -1129,9 +1141,12 @@ func show_events(events: Array) -> void:
 		match e["type"]:
 			"message":
 				Audio.message_cue(String(e["title"]))
-				if e.has("artifact") or e.has("powers"):
-					Audio.sfx("pickup" if e.has("artifact") else "shrine")
-				await dialog(e["title"], e["text"], ["Continue"], 560, false, 0, _message_art(e))
+				if e.get("story", false):
+					await CampaignUI.show_news(self, e)
+				else:
+					if e.has("artifact") or e.has("powers"):
+						Audio.sfx("pickup" if e.has("artifact") else "shrine")
+					await dialog(e["title"], e["text"], ["Continue"], 560, false, 0, _message_art(e))
 			"battle_report":
 				await _battle_report(e)
 			"level_up":
@@ -1276,6 +1291,9 @@ func _resolve_level_ups(h: Dictionary) -> void:
 
 
 func _game_over(winner: int) -> void:
+	if Campaign.active(gs):
+		await CampaignUI.chapter_over(self, winner)  # leaves this game; may start the next chapter
+		return
 	var p := gs.player(winner)
 	Audio.stop_music()
 	Audio.sting("victory")
@@ -1393,7 +1411,10 @@ func _on_load() -> void:
 func _on_main_menu() -> void:
 	if busy or modal_count > 0:
 		return
-	var pick := await dialog("Main menu", "Leave this game? Unsaved progress is lost.", ["Stay", "Leave"])
+	var warning := "Leave this game? Unsaved progress is lost."
+	if Campaign.active(gs):
+		warning = "Leave the campaign? It was saved when this turn began; what has been done since is lost."
+	var pick := await dialog("Main menu", warning, ["Stay", "Leave"])
 	if pick == 1:
 		gs = null
 		show_setup()

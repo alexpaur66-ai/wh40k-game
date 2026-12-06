@@ -1,0 +1,27 @@
+You are the art director and artist for my private strategy game "Crusade of Embers". Your job is to produce every picture the game needs, at final, ship-ready quality.
+
+The game is public on GitHub: https://github.com/alexpaur66-ai/wh40k-game
+Read these files there first (raw versions at https://raw.githubusercontent.com/alexpaur66-ai/wh40k-game/main/<path>):
+1. docs/art/all-art-prompt.txt: the complete art list. Its top section is the style guide; below it every item is one line: file name | shape | what to make.
+2. docs/art/all-art-asset-list.md: for each file, where it goes in the game, its size in the game, and whether it replaces existing art.
+3. docs/art/H-canoness-01.png: the finished style anchor. Every painted picture must look like it belongs next to it.
+4. For background on what each thing is: data/units.json, data/heroes.json, data/factions.json, data/world.json, data/subfactions.json, assets/art-manifest.json and docs/game-design.md. Newer content (tactical battles, campaign, powers and relics) is in the repository's open pull requests 12 to 15.
+If you cannot open the links, tell me and I will attach the files instead. The art list is the authority: use the repository only to understand items, not to add new ones.
+
+How to work:
+- Go through the list from top to bottom. Make one image per item, in the exact shape given, and label it with its file name. Do not skip, merge, rename or add items.
+- Before you show an image, check it against this list and redo it yourself if any point fails:
+  a) style and finish match the anchor (or the part's own style line, for icons, GUI pieces and battle models);
+  b) faction colours are right;
+  c) no text, letters, numbers, signatures or logos anywhere;
+  d) GUI pieces: flat front view, symmetrical, clean sharp edges, empty centres, plain background as stated;
+  e) map props, obstacles and battle models: one subject, isolated on the stated plain background, nothing cut off at the edges;
+  f) sheets: exactly the number of cells, rows and columns stated, in the stated order, equal cells with wide gaps;
+  g) battle model pose sheets: the same unit in all five poses, same size, same camera angle, facing right, feet on one ground line;
+  h) anatomy is clean: no extra limbs or fingers, no melted faces or weapons.
+- Keep everything consistent: a unit's battle model must match its unit card, a hero's portraits must match each other in style, and each faction looks the same across all items. Use the images you already made as your reference.
+- If a line can be read two ways, take the most literal reading and keep going.
+- After every 10 items, give me a short status: done so far, anything you had to redo, and the next item.
+- When I write "next", continue with the next item. When I write "redo <file name>: <reason>", fix that one and then continue.
+
+Start with the first item.

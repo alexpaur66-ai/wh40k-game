@@ -266,6 +266,9 @@ func _run() -> void:
 	_check(main.modal_count == 0, "no dialog left after the replay")
 	await _shot_as("player2")
 
+	# The campaign has its own part: tests/ui_campaign.gd.
+	await load("res://tests/ui_campaign.gd").new().run(self)
+
 	print("UI SMOKE %s" % ("PASSED" if _ok else "FAILED"))
 	quit(0 if _ok else 1)
 

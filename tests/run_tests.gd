@@ -53,6 +53,7 @@ func _initialize() -> void:
 		"test_subfaction_packages",
 		"test_save_upgrade_adds_powers",
 		"test_heroes_hold_back",
+		"test_campaign",
 	]
 	for t in tests:
 		_current = t
@@ -1566,3 +1567,12 @@ func test_heroes_hold_back() -> void:
 	var with_blow := Powers.auto_pick(vet, vets, weak, rng)
 	var without := Powers.auto_pick(vet, vets, weak, rng, false)
 	check(with_blow.is_empty() and not without.is_empty(), "a hero with no blow to give uses a power it would otherwise save (%s, %s)" % [with_blow.get("power", "-"), without.get("power", "-")])
+
+
+## The campaign has its own file of tests: tests/campaign_tests.gd.
+func test_campaign() -> void:
+	var script = load("res://tests/campaign_tests.gd")
+	var usable: bool = script != null and script.can_instantiate()
+	check(usable, "tests/campaign_tests.gd loads")
+	if usable:
+		script.new().run(self)
