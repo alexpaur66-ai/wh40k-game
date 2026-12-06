@@ -245,6 +245,60 @@
    "note": ""
   },
   {
+   "file": "icons/power_blast.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "power icon, tinted by discipline in the game; no painted prompt yet"
+  },
+  {
+   "file": "icons/power_buff.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "power icon, tinted by discipline in the game; no painted prompt yet"
+  },
+  {
+   "file": "icons/power_curse.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "power icon, tinted by discipline in the game; no painted prompt yet"
+  },
+  {
+   "file": "icons/power_heal.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "power icon, tinted by discipline in the game; no painted prompt yet"
+  },
+  {
+   "file": "icons/power_march.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "power icon, tinted by discipline in the game; no painted prompt yet"
+  },
+  {
+   "file": "icons/power_teleport.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "power icon, tinted by discipline in the game; no painted prompt yet"
+  },
+  {
    "file": "icons/prom.png",
    "prompt_id": "I-RES",
    "size": [
@@ -252,6 +306,240 @@
     64
    ],
    "note": ""
+  },
+  {
+   "file": "icons/relic_amulet.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_armour.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_axe.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_banner.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_brazier.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_chainsword.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_cloak.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_device.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_eye.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_fist.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_gun.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_halo.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_hammer.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_hood.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_icon.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_klaw.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_mace.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_nails.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_orb.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_pack.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_seal.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_shard.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_shield.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_squig.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_staff.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
+  },
+  {
+   "file": "icons/relic_sword.png",
+   "prompt_id": null,
+   "size": [
+    96,
+    96
+   ],
+   "note": "relic icon; no painted prompt yet"
   },
   {
    "file": "icons/relics.png",
@@ -471,6 +759,15 @@
   },
   {
    "file": "objects/long_trace.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/lost_wargear.png",
    "prompt_id": null,
    "size": [
     128,

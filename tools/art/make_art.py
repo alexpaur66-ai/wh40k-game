@@ -7,7 +7,7 @@ the same path replaces the code-made one in the game (scripts/ui/art.gd).
 
 Seeded and deterministic. Run from the repo root:
     python3 tools/art/make_art.py [kind ...]     kinds: units heroes objects strongholds
-                                                  terrain emblems screens ui
+                                                  terrain emblems screens relics ui
     python3 tools/art/make_art.py units/choir_pilgrims objects/null_spire
                                                   only these images (units and objects)
 A run that makes only some images updates just their entries in the manifest.
@@ -24,6 +24,7 @@ from scipy import ndimage
 sys.path.insert(0, os.path.dirname(__file__))
 import artlib as A  # noqa: E402
 import figures as F  # noqa: E402
+import relic_icons as R  # noqa: E402
 from artlib import (P_ARMOUR, P_CLOTH, P_DARK, P_FIRE, P_GLOW, P_HAIR,  # noqa: E402
                     P_METAL, P_PARCH, P_SKIN, P_TRIM)
 
@@ -423,6 +424,25 @@ def obj_hab(cv, W, rng):
         cv.poly([P(x - 5, 0), P(x + 5, 0), P(x + 3 + rng.uniform(-4, 4), -30), P(x - 3, -28)], P_SKIN)
     for k in range(3):
         cv.glow_dot(P(rng.uniform(-50, 40), -30 - rng.uniform(0, 60)), W * 0.014)
+
+
+def obj_lost_wargear(cv, W, rng):
+    """A blade and a torn standard left standing in the rubble."""
+    P = _P(W)
+    cv.poly([P(-70, 0), P(-48, -22), P(-10, -30), P(36, -24), (P(72, 0))], P_DARK)
+    # the standard
+    cv.line([P(26, -10), P(34, -150)], P_METAL, W * 0.022)
+    cv.poly([P(34, -148), P(84, -138), P(78, -112), P(86, -92), P(62, -86), P(54, -70), P(38, -84)], P_CLOTH)
+    cv.detail([P(44, -134), P(50, -90)])
+    cv.detail([P(62, -132), P(66, -96)])
+    # the sword, point down
+    cv.poly([P(-30, -22), P(-22, -22), P(-18, -120), P(-34, -120)], P_METAL)
+    cv.detail([P(-26, -30), P(-26, -116)])
+    cv.poly([P(-52, -120), P(0, -120), P(0, -130), P(-52, -130)], P_TRIM)
+    cv.poly([P(-30, -130), P(-22, -130), P(-22, -160), P(-30, -160)], P_DARK)
+    cv.ellipse([P(-34, -172)[0], P(-34, -172)[1], P(-18, -156)[0], P(-18, -156)[1]], P_TRIM)
+    for (x, y) in ((-26, -100), (-26, -70), (40, -118), (-60, -40), (10, -50)):
+        cv.glow_dot(P(x + rng.uniform(-3, 3), y), W * 0.016)
 
 
 def obj_pilgrims_gate(cv, W, rng):
@@ -1225,6 +1245,7 @@ def obj_feral_stockade(cv, W, rng):
 
 
 OBJECTS = {
+    "lost_wargear": (obj_lost_wargear, "neutral_imperial", None, "#ffd27a"),
     "manufactorum": (obj_manufactorum, "neutral_imperial", "O-MANU", None),
     "refinery": (obj_refinery, "neutral_imperial", "O-REFINE", None),
     "reliquary": (obj_reliquary, "neutral_imperial", "O-RELIQ", "#ffd27a"),
@@ -1679,15 +1700,22 @@ def main():
         for fac in EMBLEMS:
             save_jpg(screen("faction", fac, "f-" + fac), "screens", "faction_" + fac, "S-BATTLE-" + fac, "faction backdrop: handover, stronghold")
         print("screens")
+    if want("relics"):
+        for name, shapes in R.RELICS.items():
+            save(engraved(R.draw(shapes), 96, "#e6c97a"), "icons", "relic_" + name, None, "relic icon; no painted prompt yet")
+        for name, shapes in R.POWERS.items():
+            save(engraved(R.draw(shapes), 96, "#f2ead8"), "icons", "power_" + name, None, "power icon, tinted by discipline in the game; no painted prompt yet")
+        print("relic and power icons")
     write_manifest()
 
 
 def write_manifest():
-    if ONLY:
-        # A partial run keeps every other entry as it was.
-        made = {m["file"] for m in MANIFEST}
-        with open("assets/art-manifest.json") as f:
-            MANIFEST.extend(m for m in json.load(f)["images"] if m["file"] not in made)
+    # A partial run keeps the entries of everything it did not redraw.
+    made = {m["file"] for m in MANIFEST}
+    if ONLY and os.path.exists("assets/art-manifest.json"):
+        for m in json.load(open("assets/art-manifest.json"))["images"]:
+            if m["file"] not in made:
+                MANIFEST.append(m)
     MANIFEST.sort(key=lambda m: m["file"])
     with open("assets/art-manifest.json", "w") as f:
         json.dump({

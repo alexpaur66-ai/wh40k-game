@@ -3,7 +3,27 @@ class_name HeroStats
 ## Heroes are plain Dictionaries (see GameState.new_hero) so they save trivially.
 
 
-## Sums every effect on the hero: skill ranks, Chaos boons and the owner's sub-faction.
+## Every effect key and what it does. Skills, Chaos boons, sub-factions, titles and
+## artifacts all use these; test_data_references rejects any key that is not listed.
+const EFFECT_KEYS := {
+	"hero_attack": "hero attack", "hero_defense": "hero defence", "hero_hp_pct": "% hero health",
+	"hero_damage_pct": "% hero damage", "hero_speed": "hero speed in battle",
+	"hero_ward_pct": "% less damage taken by the hero",
+	"army_attack": "attack of every stack", "army_defense": "defence of every stack", "army_speed": "speed of every stack",
+	"army_damage_pct": "% damage of every stack", "army_ward_pct": "% less damage taken by every stack",
+	"army_hp_pct": "% health of every stack", "ranged_attack": "attack of shooting stacks", "melee_attack": "attack of close-combat stacks",
+	"heal_pct": "% of wounds healed each battle round", "psy_resist_pct": "% less harm from enemy powers and warp blasts",
+	"psy_damage": "free warp blast each round", "psy_per_level": "warp blast per hero level",
+	"power_points": "size of the power point pool", "power_pct": "% strength of powers",
+	"move": "movement per day", "sight": "sight radius", "income_req": "Requisition per day",
+	"income_prom": "Promethium per day", "income_relics": "Relics per day",
+	"xp_pct": "% experience gained", "loot_pct": "% spoils from caches and lairs",
+	"raise_pct": "% of own losses that return after a won battle",
+}
+
+
+## Sums every effect on the hero: skill ranks, Chaos boons, the owner's sub-faction, the
+## advanced title and the artifacts it wears.
 static func skill_effects(hero: Dictionary) -> Dictionary:
 	GameData.ensure_loaded()
 	var total := {}
@@ -19,6 +39,9 @@ static func skill_effects(hero: Dictionary) -> Dictionary:
 	var cls: Dictionary = GameData.hero_classes[hero["class_id"]]
 	_add(total, GameData.subfaction(cls["faction"], hero.get("subfaction", "")).get("effects", {}))
 	_add(total, title(hero).get("effects", {}))
+	var worn: Dictionary = hero.get("artifacts", {})
+	for slot in worn:
+		_add(total, GameData.artifacts.get(worn[slot], {}).get("effects", {}))
 	_add(total, hero.get("campaign_fx", {}))  # Legends and chapter rules, written by Campaign
 	return total
 
@@ -67,16 +90,29 @@ static func compute(hero: Dictionary) -> Dictionary:
 		"defense": int(base["defense"] + grow["defense"] * lv + fx.get("hero_defense", 0) + bonus.get("defense", 0)),
 		"hp": int(round(hp)),
 		"damage": [int(round(dmg_min)), int(round(dmg_max))],
-		"speed": int(base["speed"]),
+		"speed": int(base["speed"] + fx.get("hero_speed", 0)),
+		"ward_pct": clampi(int(fx.get("hero_ward_pct", 0)), 0, 60),
 		"army_attack": int(fx.get("army_attack", 0)),
 		"army_defense": int(fx.get("army_defense", 0)),
 		"army_speed": int(fx.get("army_speed", 0)),
+		"army_damage_pct": int(fx.get("army_damage_pct", 0)),
+		"army_ward_pct": clampi(int(fx.get("army_ward_pct", 0)), 0, 50),
+		"army_hp_pct": int(fx.get("army_hp_pct", 0)),
+		"ranged_attack": int(fx.get("ranged_attack", 0)),
+		"melee_attack": int(fx.get("melee_attack", 0)),
 		"heal_pct": int(fx.get("heal_pct", 0)),
 		"psy_resist_pct": clampi(int(fx.get("psy_resist_pct", 0)), 0, 90),
 		"psy_damage": psy,
-		"move": int(GameData.world["hero_move"] + fx.get("move", 0)),
+		"power_points": int(fx.get("power_points", 0)),
+		"power_pct": maxi(-90, int(fx.get("power_pct", 0))),
+		"move": maxi(1, int(GameData.world["hero_move"] + fx.get("move", 0))),
 		"sight": int(GameData.world["hero_sight"] + fx.get("sight", 0)),
 		"income_req": int(fx.get("income_req", 0)),
+		"income_prom": int(fx.get("income_prom", 0)),
+		"income_relics": int(fx.get("income_relics", 0)),
+		"xp_pct": int(fx.get("xp_pct", 0)),
+		"loot_pct": int(fx.get("loot_pct", 0)),
+		"raise_pct": clampi(int(fx.get("raise_pct", 0)), 0, 60),
 	}
 
 

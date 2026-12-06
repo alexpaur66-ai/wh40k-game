@@ -88,7 +88,8 @@ static func tie_multiplier(a: String, b: String, budget: float, tiers: Array, n:
 
 
 ## A hero of `class_id` at `level` with a typical build: the class's first two skills
-## raised as far as the level allows (one rank per level, Master at most).
+## raised as far as the level allows (one rank per level, Master at most), knowing every
+## power that build's rank opens.
 static func typical_hero(class_id: String, level: int) -> Dictionary:
 	var cls: Dictionary = GameData.hero_classes[class_id]
 	var skills := {}
@@ -100,12 +101,16 @@ static func typical_hero(class_id: String, level: int) -> Dictionary:
 		skills[pool[i]] = take
 		points -= take
 		i += 1
-	return {
+	var hero := {
 		"id": 0, "owner": 0, "class_id": class_id, "name": cls["name"], "pos": Vector2i.ZERO,
 		"level": level, "xp": HeroStats.xp_for_level(level), "move_left": 0, "skills": skills,
 		"army": [], "alive": true, "bonus": {"attack": 0, "defense": 0}, "visited": [],
 		"pending_levels": 0, "offer": [], "boons": [], "subfaction": "",
+		"powers": [], "powers_off": [], "studied": 0, "cast_today": [], "artifacts": {}, "pack": [],
 	}
+	# Every power the build's rank allows, as if studied at home, and a full pool.
+	Powers.learn_all(hero)
+	return hero
 
 
 ## Largest neutral army (in Requisition value) the hero beats alone in at least half the fights.
@@ -147,6 +152,7 @@ static func skirmish(sides: Array, stage: int, seed: int) -> Dictionary:
 		hero["id"] = i + 1
 		hero["owner"] = i
 		hero["subfaction"] = s.get("subfaction", "")
+		Powers.learn_all(hero)  # again, now that the sub-faction's signature power applies
 		hero["name"] = "%s %s" % [GameData.hero_classes[s["hero_class"]]["name"], GameData.hero_classes[s["hero_class"]]["names"][i]]
 		var stacks := army(String(s["faction"]), float(st["budget"]), st["tiers"])
 		hero["army"] = stacks.duplicate(true)
