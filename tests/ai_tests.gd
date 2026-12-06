@@ -1,0 +1,327 @@
+extends SceneTree
+## Tests of the computer player (scripts/core/ai_player.gd). Run from the repo root:
+##   godot --headless --path . -s res://tests/ai_tests.gd
+## Exits with code 1 if any test fails.
+
+var _failures: Array = []
+var _checks := 0
+var _current := ""
+
+
+func _initialize() -> void:
+	GameData.ensure_loaded()
+	var tests := [
+		"test_settings",
+		"test_computer_flag_and_saves",
+		"test_income_by_level",
+		"test_first_turn_is_legal",
+		"test_first_week_progress",
+		"test_takes_an_empty_stronghold",
+		"test_refuses_a_deadly_fight",
+		"test_comes_home_to_defend",
+		"test_skill_choice",
+		"test_new_content_is_handled",
+		"test_whole_games_every_faction",
+		"test_hard_beats_easy",
+	]
+	for t in tests:
+		_current = t
+		AIPlayer.forget_forecasts()
+		call(t)
+	print("")
+	if _failures.is_empty():
+		print("ALL AI TESTS PASSED (%d checks in %d tests)" % [_checks, tests.size()])
+		quit(0)
+	else:
+		for f in _failures:
+			printerr("FAIL: " + f)
+		printerr("%d failure(s)" % _failures.size())
+		quit(1)
+
+
+func check(cond: bool, what: String) -> void:
+	_checks += 1
+	if not cond:
+		_failures.append("%s: %s" % [_current, what])
+
+
+func new_game(f0 := "space_marines", f1 := "orks", l0 := "normal", l1 := "normal", seed := 1234) -> GameState:
+	return GameState.new_game("ember_reach", [{"name": "Red", "faction": f0, "ai": l0}, {"name": "Blue", "faction": f1, "ai": l1}], seed)
+
+
+func reveal_all(gs: GameState, player: int) -> void:
+	for y in gs.height():
+		for x in gs.width():
+			gs.player(player)["explored"][Vector2i(x, y)] = true
+
+
+## A free cell in open land `far` hexes from `from`.
+func spot_near(gs: GameState, from: Vector2i, far: int) -> Vector2i:
+	for y in gs.height():
+		for x in gs.width():
+			var c := Vector2i(x, y)
+			if Hex.distance(from, c) != far or gs.move_cost(c) < 0:
+				continue
+			if gs.hero_at(c) != null or gs.town_at(c) != null or gs.object_at(c) != null:
+				continue
+			var open := true
+			for n in Hex.neighbors(c):
+				if gs.move_cost(n) < 0 or gs.object_at(n) != null:
+					open = false
+			if open:
+				return c
+	return Vector2i(-1, -1)
+
+
+## Plays computer turns until the game ends or `last_day` has been played. Checks after
+## every turn that the computer broke no rule. Returns the slowest turn in msec.
+func play(gs: GameState, last_day: int, what: String) -> int:
+	var slowest := 0
+	var sound := true
+	while not gs.is_game_over() and int(gs.data["day"]) <= last_day:
+		var pi := gs.current_index()
+		var t0 := Time.get_ticks_msec()
+		var ai := AIPlayer.play_turn(gs)
+		slowest = maxi(slowest, Time.get_ticks_msec() - t0)
+		if gs.current_index() != pi or not ai.is_finished():
+			sound = false
+		var res: Dictionary = gs.player(pi)["res"]
+		for k in res:
+			if int(res[k]) < 0:
+				sound = false
+		if gs.is_game_over():
+			break   # the winning blow may leave a level-up nobody needs to choose
+		for h in gs.heroes_of(pi):
+			if int(h["move_left"]) < 0 or h["army"].size() > int(GameData.world["max_stacks"]) or int(h["pending_levels"]) > 0:
+				sound = false
+		gs.end_turn()
+	check(sound, "%s: no debt, no over-full army, no skill left unchosen, turn left open" % what)
+	return slowest
+
+
+# --- Tests -------------------------------------------------------------------
+
+func test_settings() -> void:
+	var conf := AIPlayer.config()
+	var ids := AIPlayer.level_ids()
+	check(ids.size() >= 2, "at least two difficulty levels")
+	check(ids.has(conf["default"]), "the default level exists")
+	for id: String in ids:
+		var lv := AIPlayer.level(id)
+		check(String(lv.get("name", "")) != "" and String(lv.get("text", "")) != "", "%s has a name and a description" % id)
+		for k in conf["defaults"]:
+			check(lv.has(k), "%s has %s" % [id, k])
+		for want: String in lv["build_order"]:
+			var known: bool = ["income", "defense", "other"].has(want) or want.begins_with("tier:") or want.begins_with("hero:")
+			check(known, "%s: build order entry '%s' is one the code reads" % [id, want])
+	for fid in conf["tempers"]:
+		check(GameData.factions.has(fid), "temper '%s' is a faction" % fid)
+		for k in conf["tempers"][fid]:
+			check(conf["defaults"].has(k), "temper %s.%s changes a real setting" % [fid, k])
+	var plain := AIPlayer.level("normal")
+	var orks := AIPlayer.level("normal", "orks")
+	check(is_equal_approx(float(orks["min_safe"]), float(plain["min_safe"]) + float(conf["tempers"]["orks"]["min_safe"])), "a faction's temper is added to the level")
+	check(AIPlayer.level("no_such_level")["id"] == conf["default"], "an unknown level falls back to the default")
+	check(float(AIPlayer.level("hard")["min_win_assault"]) < float(AIPlayer.level("easy")["min_win_assault"]), "hard dares more than easy")
+
+
+func test_computer_flag_and_saves() -> void:
+	var gs := GameState.new_game("ember_reach", [{"name": "Red", "faction": "space_marines"}, {"name": "Blue", "faction": "orks", "ai": "hard"}], 5)
+	check(not AIPlayer.is_ai(gs, 0) and AIPlayer.is_ai(gs, 1), "only the player set up as a computer is one")
+	check(not AIPlayer.is_ai(gs, -1) and not AIPlayer.is_ai(gs, 7), "the neutral side and unknown players are not computers")
+	check(AIPlayer.humans(gs) == [0], "humans() lists the people")
+	gs.end_turn()
+	AIPlayer.play_turn(gs)   # leaves something in its memory
+	var path := "user://ai_test_save.tres"
+	check(gs.save_to(path) == OK, "a game with a computer player saves")
+	var back := GameState.load_from(path)
+	check(back != null and String(back.player(1)["ai"]) == "hard", "the level survives save and load")
+	check(back.player(1).has("ai_mem"), "and so does what it remembers")
+	# A save from before computer players has no such key: everyone is a person.
+	back.player(1).erase("ai")
+	back.player(1).erase("ai_mem")
+	check(not AIPlayer.is_ai(back, 1) and AIPlayer.humans(back).size() == 2, "a player without the key is a person")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func test_income_by_level() -> void:
+	for pair in [["easy", 75], ["normal", 100], ["hard", 125]]:
+		var gs := new_game("space_marines", "orks", pair[0])
+		var before: int = gs.player(0)["res"]["req"]
+		var income: int = gs.daily_income(0)["req"]
+		AIPlayer.new(gs, 0)._tithe()
+		var extra: int = int(gs.player(0)["res"]["req"]) - before
+		check(extra == int(round(income * (int(pair[1]) - 100) / 100.0)), "%s earns %d%% of the normal income" % pair)
+
+
+func test_first_turn_is_legal() -> void:
+	for fid: String in GameData.faction_ids():
+		var gs := new_game(fid, "orks")
+		var town: Dictionary = gs.towns_of(0)[0]
+		var had: int = town["buildings"].size()
+		var ai := AIPlayer.play_turn(gs)
+		check(gs.current_index() == 0 and int(gs.data["day"]) == 1, "%s: play_turn does not end the turn" % fid)
+		check(town["buildings"].size() == had + 1, "%s builds on day 1" % fid)
+		check(not ai.log.is_empty(), "%s: it says what it did" % fid)
+		var hero: Dictionary = gs.heroes_of(0)[0]
+		check(hero["pos"] != town["pos"], "%s: the hero marches out" % fid)
+		check(int(gs.player(0)["res"]["req"]) >= 0, "%s: no debt" % fid)
+		check(ai.next_step().is_empty(), "%s: asking again after the turn does nothing" % fid)
+
+
+func test_first_week_progress() -> void:
+	for fid: String in GameData.faction_ids():
+		var gs := new_game(fid, fid, "normal", "normal", 77)
+		var seen: int = gs.player(0)["explored"].size()
+		play(gs, 7, fid + " week 1")
+		var sites: int = gs.data["objects"].filter(func(o): return o["owner"] == 0).size()
+		check(sites >= 1, "%s holds a site after a week (has %d)" % [fid, sites])
+		check(gs.player(0)["explored"].size() > seen * 2, "%s explored" % fid)
+		var tiers := 0
+		for town in gs.towns_of(0):
+			for b in town["buildings"]:
+				tiers = maxi(tiers, int(GameData.building(b).get("tier", 0)))
+		check(tiers >= 2, "%s has a second dwelling after a week" % fid)
+
+
+func test_takes_an_empty_stronghold() -> void:
+	for early in [true, false]:
+		var gs := new_game("space_marines", "orks")
+		var hero: Dictionary = gs.heroes_of(0)[0]
+		var prize: Dictionary = gs.towns_of(1)[0]
+		prize["garrison"] = []
+		gs.heroes_of(1)[0]["alive"] = false
+		reveal_all(gs, 0)
+		hero["pos"] = spot_near(gs, prize["pos"], 3)
+		var gate := int(AIPlayer.level("normal", "space_marines")["no_assault_before_day"])
+		gs.data["day"] = 2 if early else gate
+		AIPlayer.play_turn(gs)
+		if early:
+			check(not gs.is_game_over(), "before day %d it leaves the enemy stronghold alone" % gate)
+		else:
+			check(gs.is_game_over() and int(gs.data["winner"]) == 0, "from day %d it walks into an empty stronghold and wins" % gate)
+
+
+func test_refuses_a_deadly_fight() -> void:
+	var gs := new_game("sororitas", "chaos")
+	var hero: Dictionary = gs.heroes_of(0)[0]
+	var foe: Dictionary = gs.heroes_of(1)[0]
+	hero["army"] = [{"unit": hero["army"][0]["unit"], "count": 2}]
+	foe["army"] = [{"unit": foe["army"][0]["unit"], "count": 90}]
+	var before: Array = foe["army"].duplicate(true)
+	reveal_all(gs, 0)
+	foe["pos"] = spot_near(gs, gs.towns_of(0)[0]["pos"], 4)
+	hero["pos"] = spot_near(gs, foe["pos"], 2)
+	AIPlayer.play_turn(gs)
+	check(hero["alive"], "a hero with two soldiers does not attack ninety")
+	check(foe["army"] == before, "and the strong army is untouched")
+
+
+func test_comes_home_to_defend() -> void:
+	var gs := new_game("space_marines", "orks")
+	var hero: Dictionary = gs.heroes_of(0)[0]
+	var foe: Dictionary = gs.heroes_of(1)[0]
+	var home: Dictionary = gs.towns_of(0)[0]
+	reveal_all(gs, 0)
+	hero["army"] = [{"unit": hero["army"][0]["unit"], "count": 40}]
+	foe["army"] = [{"unit": foe["army"][0]["unit"], "count": 40}]
+	home["garrison"] = []
+	hero["pos"] = spot_near(gs, home["pos"], 4)
+	foe["pos"] = spot_near(gs, home["pos"], 3)
+	check(foe["pos"] != hero["pos"] and foe["pos"].x >= 0, "the scene is set")
+	AIPlayer.play_turn(gs)
+	check(hero["pos"] == home["pos"] or not foe["alive"], "with an enemy at the gate, the hero returns to the walls or kills it")
+	check(home["owner"] == 0, "the stronghold is still its own")
+
+
+func test_skill_choice() -> void:
+	var gs := new_game("space_marines", "orks")
+	var hero: Dictionary = gs.heroes_of(0)[0]
+	var ai := AIPlayer.new(gs, 0)
+	var best := ""
+	var best_gain := -INF
+	for sid: String in GameData.skills:
+		var g := ai.skill_gain(hero, sid)
+		check(g > 0.0, "one more rank of %s is worth something (%.1f)" % [sid, g])
+		if g > best_gain:
+			best = sid
+			best_gain = g
+	var other := ""
+	for sid: String in GameData.skills:
+		if sid != best:
+			other = sid
+			break
+	hero["offer"] = [other, best]
+	hero["pending_levels"] = 1
+	check(ai._pick_skill(hero) == 1, "it picks the skill worth more to this hero")
+	# A skill with an effect nobody has taught it still counts for something.
+	GameData.skills["test_mystery"] = {"name": "Mystery", "text": "", "effects": {"never_heard_of": [1, 2, 3, 4]}}
+	check(is_equal_approx(ai.skill_gain(hero, "test_mystery"), float(AIPlayer.config()["skill_weights"]["unknown_key"])), "an unknown effect gets the flat value")
+	GameData.skills.erase("test_mystery")
+	hero["skills"][best] = GameData.skill_ranks.size()
+	check(ai.skill_gain(hero, best) == 0.0, "a skill at its last rank has nothing more to give")
+
+
+func test_new_content_is_handled() -> void:
+	# A kind of map object and a building this code has never heard of.
+	GameData.world["objects"]["test_gate"] = {"kind": "portal", "name": "Strange Gate", "text": ""}
+	GameData.world["buildings"]["test_hall"] = {"name": "Strange Hall", "text": "", "cost": {"req": 100}}
+	var gs := new_game("space_marines", "orks")
+	var home: Dictionary = gs.towns_of(0)[0]
+	var cell := spot_near(gs, home["pos"], 2)
+	var gate := {"id": gs._new_id(), "type": "test_gate", "pos": cell, "owner": -1, "cleared": false, "visited": []}
+	gs.data["objects"].append(gate)
+	gs.update_explored(0)
+	var ai := AIPlayer.play_turn(gs)
+	check(ai.is_finished(), "the turn ends with unknown content on the map")
+	var tried: Dictionary = gs.player(0)["ai_mem"]["tried"]
+	for _d in 14:
+		if not tried.is_empty():
+			break
+		gs.end_turn()
+		gs.end_turn()
+		ai = AIPlayer.play_turn(gs)
+	check(not tried.is_empty(), "a hero visits the unknown object within two weeks")
+	for h in gs.heroes_of(0):
+		if tried.has("%d:%d" % [gate["id"], h["id"]]):
+			check(ai._object_worth(h, gate) == 0.0, "and that hero does not go back")
+	var built := false
+	for _d in 30:
+		gs.end_turn()
+		gs.end_turn()
+		AIPlayer.play_turn(gs)
+		if home["buildings"].has("test_hall") or gs.is_game_over():
+			built = home["buildings"].has("test_hall")
+			break
+	check(built, "an unknown building is built in its turn")
+	GameData.world["objects"].erase("test_gate")
+	GameData.world["buildings"].erase("test_hall")
+
+
+func test_whole_games_every_faction() -> void:
+	var factions := GameData.faction_ids()
+	var decided := 0
+	var slowest := 0
+	for g in factions.size():
+		var gs := new_game(factions[g], factions[(g + 1) % factions.size()], "normal", "normal", 300 + g)
+		slowest = maxi(slowest, play(gs, 90, "%s against %s" % [factions[g], factions[(g + 1) % factions.size()]]))
+		if gs.is_game_over():
+			decided += 1
+		var levels := 0
+		for h in gs.data["heroes"]:
+			levels = maxi(levels, int(h["level"]))
+		check(levels >= 2, "game %d: a hero gained a level" % g)
+	check(decided >= factions.size() - 1, "computer players finish their games (%d of %d decided by day 90)" % [decided, factions.size()])
+	check(slowest < 3000, "no turn takes seconds (slowest %d ms)" % slowest)
+
+
+func test_hard_beats_easy() -> void:
+	# Hard moves second, so going first does not help it.
+	var wins := 0
+	for g in 3:
+		var factions := GameData.faction_ids()
+		var gs := new_game(factions[g], factions[g + 1], "easy", "hard", 500 + g)
+		play(gs, 120, "easy against hard")
+		if gs.is_game_over() and int(gs.data["winner"]) == 1:
+			wins += 1
+	check(wins == 3, "hard wins every game against easy (%d of 3)" % wins)
