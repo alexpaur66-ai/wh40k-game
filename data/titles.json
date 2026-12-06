@@ -3,9 +3,9 @@
 	"min_rank": 2,
 	"titles": {
 		"sororitas": [
-			{"id": "palatine", "name": "Palatine", "skills": ["close_combat", "command"], "bonus": "Army +2 attack", "effects": {"army_attack": 2}},
+			{"id": "palatine", "name": "Palatine", "skills": ["close_combat", "command"], "bonus": "Army +3 attack", "effects": {"army_attack": 3}},
 			{"id": "celestian_superior", "name": "Celestian Superior", "skills": ["close_combat", "fortitude"], "bonus": "Hero +5 attack", "effects": {"hero_attack": 5}},
-			{"id": "canoness_superior", "name": "Canoness Superior", "skills": ["command", "acts_of_faith"], "bonus": "Army +3 defence", "effects": {"army_defense": 3}},
+			{"id": "canoness_superior", "name": "Canoness Superior", "skills": ["command", "acts_of_faith"], "bonus": "Army +2 defence", "effects": {"army_defense": 2}},
 			{"id": "missionary", "name": "Missionary", "skills": ["acts_of_faith", "logistics"], "bonus": "+4 movement", "effects": {"move": 4}}
 		],
 		"space_marines": [

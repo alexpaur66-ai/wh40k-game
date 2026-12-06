@@ -14,6 +14,14 @@ static var subfactions: Dictionary = {}
 static var chaos_boons: Dictionary = {}
 static var titles: Dictionary = {}
 static var title_min_rank := 2
+static var powers: Dictionary = {}
+static var disciplines: Dictionary = {}
+## {"costs": [...], "pool": {...}}
+static var power_rules: Dictionary = {}
+static var artifacts: Dictionary = {}
+## {"slots": [...], "sell_pct": int, "market": {...}, "pools": {...}}
+static var artifact_rules: Dictionary = {}
+static var _class_discipline: Dictionary = {}
 static var _loaded := false
 
 
@@ -36,6 +44,17 @@ static func ensure_loaded() -> void:
 	var ti := _read("res://data/titles.json")
 	titles = ti["titles"]
 	title_min_rank = int(ti["min_rank"])
+	var pw := _read("res://data/powers.json")
+	powers = pw["powers"]
+	disciplines = pw["disciplines"]
+	power_rules = {"costs": pw["costs"], "pool": pw["pool"]}
+	_class_discipline = {}
+	for d in disciplines:
+		for c in disciplines[d]["classes"]:
+			_class_discipline[c] = d
+	var ar := _read("res://data/artifacts.json")
+	artifacts = ar["artifacts"]
+	artifact_rules = ar["rules"]
 	_loaded = true
 
 
@@ -56,6 +75,25 @@ static func subfaction_ids(faction_id: String) -> Array:
 
 static func subfaction(faction_id: String, subfaction_id: String) -> Dictionary:
 	return subfactions.get(faction_id, {}).get(subfaction_id, {})
+
+
+## The discipline (data/powers.json) a hero class draws its powers from, or "" for none.
+static func class_discipline(class_id: String) -> String:
+	return _class_discipline.get(class_id, "")
+
+
+static func power(power_id: String) -> Dictionary:
+	return powers[power_id]
+
+
+static func artifact(artifact_id: String) -> Dictionary:
+	return artifacts[artifact_id]
+
+
+## A building's name as this faction calls it ("faction_names" in data/world.json).
+static func building_name(building_id: String, faction_id := "") -> String:
+	var b := building(building_id)
+	return b.get("faction_names", {}).get(faction_id, b["name"])
 
 
 ## What a faction calls Requisition (Orks pay in Teef).

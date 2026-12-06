@@ -1,0 +1,395 @@
+extends SceneTree
+## Plays battles on the hex battlefield through the real battle screen: one staged
+## fight with a person's orders (given the way the mouse gives them), Automate and
+## Finish now, a two-player fight, a siege, and a replay. Fails on script errors.
+##   Headless (CI):   godot --headless --path . -s res://tests/ui_tactical.gd
+##   Screenshots:     xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_tactical.gd -- shots=/some/dir
+
+## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
+## when a -s script is compiled.
+const SCENE := "res://scripts/ui/tactical_scene.gd"
+
+var main: Node
+var shots_dir := ""
+var _shot := 0
+var _ok := true
+var _errors := ErrorCounter.new()
+
+
+class ErrorCounter:
+	extends Logger
+	var count := 0
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_SCRIPT:
+			count += 1
+
+
+func _initialize() -> void:
+	OS.add_logger(_errors)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("shots="):
+			shots_dir = a.substr(6)
+	if DisplayServer.get_name() == "headless":
+		shots_dir = ""
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await _frames(5)
+	var speed := 3.0 if shots_dir != "" else 40.0
+	var sides := [
+		{"name": "Space Marines", "faction": "space_marines", "hero_class": "librarian", "subfaction": "ultramarines"},
+		{"name": "Orks", "faction": "orks", "hero_class": "warboss", "subfaction": "goffs"},
+	]
+
+	# 1. A person commands the attacker against the battle AI.
+	var battle := Balance.skirmish(sides, 1, 11)
+	var scene: Node = _open(battle, {"attacker": "human", "defender": "ai"}, "attacker", speed)
+	var playing := _start(scene)
+	await _until(func(): return scene._awaiting, 2000)
+	_check(scene._awaiting, "the first unit waits for an order")
+	_check(scene._toks.size() == scene.tb.units.size(), "every stack and hero stands on the field")
+	await _shot_as("tactical_start")
+	# Hover an enemy: the plan and its forecast show.
+	var u: Dictionary = scene.tb.active()
+	var foe: Dictionary = scene.tb.living("defender")[0]
+	scene._mouse = scene._cell_pos(foe["cell"])
+	scene._set_hover(foe["cell"])
+	await _frames(3)
+	_check(String(scene._plan.get("kind", "")) in ["shoot", "attack", "cast"], "hovering an enemy plans a shot, a charge or the hero's power")
+	await _shot_as("tactical_aim")
+	# Play some turns by "clicking" what the battle AI would pick.
+	var orders := 0
+	var shot_move := false
+	var shot_melee := false
+	var shot_cast := false
+	while not scene.tb.over and orders < 14:
+		await _until(func(): return scene._awaiting or scene.tb.over, 4000)
+		if scene.tb.over:
+			break
+		u = scene.tb.active()
+		var a: Dictionary = BattleAI.choose(scene.tb, u)
+		if orders == 1:
+			a = {"type": "wait"} if not u["waited"] else {"type": "defend"}
+		elif orders == 2:
+			a = {"type": "defend"}
+		match String(a["type"]):
+			"move":
+				scene._mouse = scene._cell_pos(a["to"])
+				scene._set_hover(a["to"])
+				if not shot_move:
+					shot_move = true
+					await _frames(2)
+					await _shot_as("tactical_move_plan")
+				scene.click_cell(a["to"])
+			"shoot":
+				scene.click_cell(scene.tb.unit(int(a["target"]))["cell"])
+			"attack":
+				var tc: Vector2i = scene.tb.unit(int(a["target"]))["cell"]
+				scene._mouse = scene._cell_pos(a["from"])
+				scene._hover = Vector2i(-1, -1)
+				scene._set_hover(tc)
+				if not shot_melee:
+					shot_melee = true
+					await _frames(2)
+					await _shot_as("tactical_charge_plan")
+				scene.click_cell(tc)
+			"cast":
+				_check(_press("Warp blast"), "the hero's power button")
+				await _frames(2)
+				var pc: Vector2i = scene.tb.unit(int(a["target"]))["cell"]
+				scene._mouse = scene._cell_pos(pc)
+				scene._set_hover(pc)
+				if not shot_cast:
+					shot_cast = true
+					await _frames(2)
+					await _shot_as("tactical_power")
+				scene.click_cell(pc)
+			"wait":
+				_check(_press("Wait"), "wait button")
+			_:
+				_check(_press("Defend"), "defend button")
+		orders += 1
+		await _frames(2)
+		if orders == 8:
+			await _frames(8)
+			await _shot_as("tactical_fight")
+	_check(orders >= 5, "a person's orders were carried out (%d)" % orders)
+	# Hand the rest to the officers, then end it at once.
+	if not scene.tb.over:
+		await _until(func(): return scene._awaiting or scene.tb.over, 4000)
+		_check(_press("Automate"), "automate button")
+		await _frames(1)
+		_check(_has_button("Take command"), "automate can be taken back")
+		_check(_has_button("Finish now"), "finish now is offered once nobody gives orders")
+		if shots_dir != "":
+			await _frames(30)
+			await _shot_as("tactical_automated")
+		_press("Finish now")
+	await _until(func(): return _has_button("Continue  [Space]"), 6000)
+	await _frames(10)
+	await _shot_as("tactical_outcome")
+	_check(_press("Continue  [Space]"), "the battle ends with Continue")
+	await _until(func(): return playing[0], 600)
+	_check(playing[0], "the battle screen closes")
+	_check(scene.result.has("winner") and scene.result.get("tactical", false), "the played battle returns a result")
+	_check_result(battle, scene.result)
+	var first_result: Dictionary = scene.result
+	scene.queue_free()
+	await _frames(3)
+
+	# 2. The same battle watched again from its events (the defender's replay).
+	var again: Node = load(SCENE).new()
+	main.overlay.add_child(again)
+	again.setup_replay(battle, first_result, "defender")
+	again.time_scale = speed * 3.0
+	var watching := _start(again)
+	await _frames(40)
+	await _shot_as("tactical_replay")
+	_check(_press("Skip"), "replay can be skipped")
+	await _until(func(): return _has_button("Continue  [Space]"), 6000)
+	_check(_press("Continue  [Space]"), "the replay ends with Continue")
+	await _until(func(): return watching[0], 600)
+	for side in ["attacker", "defender"]:
+		for i in first_result[side]["stacks"].size():
+			var tok = again._tok(side, i)
+			_check(tok != null and tok.count == int(first_result[side]["stacks"][i]["count"]), "replay ends at the result's counts (%s %d)" % [side, i])
+	again.queue_free()
+	await _frames(3)
+
+	# 3. Two people at one PC: both sides wait for orders; Automate ends it.
+	battle = Balance.skirmish([sides[1], {"name": "Adepta Sororitas", "faction": "sororitas", "hero_class": "canoness", "subfaction": GameData.subfaction_ids("sororitas")[0]}], 2, 5)
+	scene = _open(battle, {"attacker": "human", "defender": "human"}, "attacker", speed)
+	playing = _start(scene)
+	var seen := {}
+	for i in 12:
+		await _until(func(): return scene._awaiting or scene.tb.over, 4000)
+		if scene.tb.over:
+			break
+		seen[scene.tb.active()["side"]] = true
+		scene._pick(BattleAI.choose(scene.tb, scene.tb.active()))
+		await _frames(2)
+	_check(seen.size() == 2, "both players get to give orders")
+	await _frames(10)
+	await _shot_as("tactical_two_players")
+	for i in 4:
+		await _until(func(): return scene._awaiting or scene.tb.over, 4000)
+		if scene.tb.over or not _has_button("Automate"):
+			break
+		_press("Automate")
+		await _frames(3)
+	_check(scene._auto["attacker"] and scene._auto["defender"], "each player hands over their own side")
+	_check(_press("Finish now"), "finish now once both have")
+	await _until(func(): return _has_button("Continue  [Space]"), 6000)
+	await _shot_as("tactical_two_players_outcome")
+	_check(_press("Continue  [Space]"), "two-player battle ends")
+	await _until(func(): return playing[0], 600)
+	_check(playing[0], "the battle screen closes")
+	_check_result(battle, scene.result)
+	scene.queue_free()
+	await _frames(3)
+
+	# 4. A siege: the wall stands in front of the defenders.
+	var gs := GameState.new_game("ember_reach", [{"name": "Red", "faction": "space_marines"}, {"name": "Blue", "faction": "chaos"}], 77)
+	var hero: Dictionary = gs.heroes_of(0)[0]
+	hero["army"] = [{"unit": "tactical_marines", "count": 12}, {"unit": "assault_intercessors", "count": 10}, {"unit": "scouts", "count": 20}]
+	var town: Dictionary = gs.towns_of(1)[0]
+	town["garrison"] = [{"unit": "cultists", "count": 40}, {"unit": "chaos_marines", "count": 8}, {"unit": "raptors", "count": 12}]
+	battle = gs._siege_battle(hero, town)
+	scene = _open(battle, {"attacker": "human", "defender": "ai"}, "attacker", speed)
+	playing = _start(scene)
+	await _until(func(): return scene._awaiting or scene.tb.over, 4000)
+	var walls := 0
+	for c in scene._obstacles:
+		if scene._obstacles[c] == "wall":
+			walls += 1
+	_check(walls >= 3, "a siege has a wall")
+	await _shot_as("tactical_siege")
+	_press("Automate")
+	await _frames(60)
+	await _shot_as("tactical_siege_fight")
+	_press("Finish now")
+	await _until(func(): return _has_button("Continue  [Space]"), 6000)
+	_check(_press("Continue  [Space]"), "siege ends")
+	await _until(func(): return playing[0], 600)
+	_check(playing[0], "the battle screen closes")
+	_check_result(battle, scene.result)
+	scene.queue_free()
+	await _frames(3)
+
+	# 5. Through the game itself: Attack! opens the battlefield, the attacked player is
+	# asked to take command, the result lands on the map, and the battle can be watched
+	# again at the start of the defender's turn.
+	main.battle_time_scale = speed
+	_check(_press("Begin the Crusade"), "start a game")
+	await _frames(5)
+	_check(_press("Begin turn"), "begin the first turn")
+	await _frames(5)
+	var game: GameState = main.gs
+	var h: Dictionary = game.heroes_of(0)[0]
+	var enemy: Dictionary = game.heroes_of(1)[0]
+	main._select_hero(h["id"], true)
+	var next_to: Array = Hex.neighbors(h["pos"]).filter(func(c): return game.move_cost(c) > 0 and not game._is_stop(c))
+	enemy["pos"] = next_to[0]
+	enemy["army"] = [{"unit": "gretchin", "count": 30}, {"unit": "boyz", "count": 4}]
+	h["army"] = [{"unit": "terminators", "count": 10}, {"unit": "tactical_marines", "count": 8}]
+	h["move_left"] = 10
+	main.map_view.reach = game.reachable(h)
+	main.map_view.invalidate()
+	main._move_selected([enemy["pos"]])
+	await _frames(5)
+	await _shot_as("tactical_attack_or_quick")
+	_check(_has_button("Quick battle") and _has_button("Withdraw"), "quick battle and withdraw are offered beside Attack!")
+	_check(_press("Attack!"), "attack")
+	await _until(func(): return _has_button("Take command"), 300)
+	await _shot_as("tactical_defender_asked")
+	_check(_press("Take command"), "the attacked player is asked to take command")
+	await _until(func(): return _field() != null and _field()._awaiting, 2000)
+	scene = _field()
+	_check(scene != null and scene._two_humans(), "both players command on the battlefield")
+	if scene != null:
+		for i in 6:
+			await _until(func(): return scene._awaiting or scene.tb.over, 4000)
+			if scene.tb.over:
+				break
+			scene._pick(BattleAI.choose(scene.tb, scene.tb.active()))
+			await _frames(2)
+		await _shot_as("tactical_from_the_map")
+		for i in 4:
+			await _until(func(): return scene._awaiting or scene.tb.over, 4000)
+			if scene.tb.over or not _has_button("Automate"):
+				break
+			_press("Automate")
+			await _frames(3)
+		_press("Finish now")
+		await _until(func(): return _has_button("Continue  [Space]"), 6000)
+		_check(_press("Continue  [Space]"), "the map battle ends with Continue")
+		await _until(func(): return _has_button("Show battle log"), 600)
+		_check(_has_button("Show battle log"), "the battle report follows a played battle")
+		for i in 12:
+			# Close the report and whatever follows it (a fallen hero, a level-up).
+			if main.modal_count == 0 and not main.busy:
+				break
+			var all: Array = []
+			_buttons(main.overlay, all)
+			var close: Array = all.filter(func(b): return not b.text.begins_with("Show battle log"))
+			if not close.is_empty():
+				close[0].pressed.emit()
+			await _frames(4)
+		await _until(func(): return not main.busy, 600)
+		_check(not main.busy and main.modal_count == 0, "the game carries on after the battle")
+		_check(h["alive"] != enemy["alive"], "the played battle decided who lives (%s, %s)" % [h["alive"], enemy["alive"]])
+		_check(_field() == null, "the battlefield is gone")
+		# The defender's turn: the news offers the battle again, on the battlefield.
+		if game.current_index() == 0 and not main.gs.is_game_over():
+			main._end_turn()
+			await _frames(5)
+			_check(_press("Begin turn"), "second player's handover")
+			await _frames(5)
+			_check(_press("Watch the battle"), "the defender can watch the played battle")
+			await _until(func(): return _field() != null, 300)
+			await _frames(30)
+			await _shot_as("tactical_watch_again")
+			_check(_field() != null and _field()._replay, "the replay opens on the battlefield")
+			_check(_press("Skip"), "a watched battle can be skipped")
+			await _until(func(): return _has_button("Continue  [Space]"), 6000)
+			_check(_press("Continue  [Space]"), "the watched battle ends")
+			await _frames(5)
+			_check(main.modal_count == 0, "no dialog left after the replay")
+
+	if _errors.count > 0:
+		_ok = false
+		printerr("UI TACTICAL: %d script errors" % _errors.count)
+	print("UI TACTICAL %s" % ("PASSED" if _ok else "FAILED"))
+	quit(0 if _ok else 1)
+
+
+## The battlefield the game itself has opened, if any.
+func _field() -> Node:
+	for c in main.overlay.get_children():
+		var sc: Script = c.get_script()
+		if sc != null and sc.get_global_name() == "TacticalScene" and not c.is_queued_for_deletion():
+			return c
+	return null
+
+
+## Starts the scene's play() without waiting for it; the returned [bool] turns true
+## when the scene has closed.
+func _start(scene: Node) -> Array:
+	var closed := [false]
+	scene.done.connect(func(): closed[0] = true)
+	scene.play.call_deferred()
+	return closed
+
+
+func _open(battle: Dictionary, ctl: Dictionary, viewer: String, speed: float) -> Node:
+	var scene: Node = load(SCENE).new()
+	main.overlay.add_child(scene)
+	scene.setup(battle, ctl, viewer)
+	scene.time_scale = speed
+	return scene
+
+
+## The result must fit docs/battle-interface.md: same stacks in the same order, and
+## the loser wiped out.
+func _check_result(battle: Dictionary, r: Dictionary) -> void:
+	for side in ["attacker", "defender"]:
+		_check(r[side]["stacks"].size() == battle[side]["stacks"].size(), "%s stacks keep their order and number" % side)
+	var loser: String = "defender" if r["winner"] == "attacker" else "attacker"
+	var left := 0
+	for st in r[loser]["stacks"]:
+		left += int(st["count"])
+	_check(left == 0 and not r[loser]["hero_alive"], "the losing side is wiped out")
+
+
+func _check(cond: bool, what: String) -> void:
+	if not cond:
+		_ok = false
+		printerr("UI FAIL: " + what)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _until(cond: Callable, max_frames: int) -> void:
+	for i in max_frames:
+		if cond.call():
+			return
+		await process_frame
+
+
+func _shot_as(name: String) -> void:
+	if shots_dir == "":
+		return
+	await _frames(2)
+	_shot += 1
+	var img := root.get_texture().get_image()
+	img.save_png("%s/%02d_%s.png" % [shots_dir, _shot, name])
+
+
+func _buttons(node: Node, out: Array) -> void:
+	for c in node.get_children():
+		if c is Button and c.is_visible_in_tree() and not c.disabled:
+			out.append(c)
+		_buttons(c, out)
+
+
+func _has_button(prefix: String) -> bool:
+	var all: Array = []
+	_buttons(root, all)
+	return all.any(func(b): return b.text.begins_with(prefix))
+
+
+func _press(prefix: String) -> bool:
+	var all: Array = []
+	_buttons(root, all)
+	for b in all:
+		if b.text.begins_with(prefix):
+			b.pressed.emit()
+			return true
+	return false

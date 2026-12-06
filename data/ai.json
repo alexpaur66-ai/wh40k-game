@@ -1,0 +1,171 @@
+{
+	"_comment": "Settings of the computer player (scripts/core/ai_player.gd). docs/ai-opponent.md explains every key. 'defaults' holds the settings every level starts from, 'levels' what each difficulty changes, 'tempers' what each faction changes on top (added to numbers). 'values' are what things are worth to it, in Requisition.",
+	"order": [
+		"easy",
+		"normal",
+		"hard"
+	],
+	"default": "normal",
+	"defaults": {
+		"income_pct": 100,
+		"max_heroes": 2,
+		"forecast_sims": 9,
+		"min_safe": 0.7,
+		"min_safe_lair": 0.8,
+		"max_losses": 0.4,
+		"min_win_assault": 0.7,
+		"boldness_per_week": 0.03,
+		"no_assault_before_day": 15,
+		"assault_min_value": 5000,
+		"rest_pct": 0,
+		"random_skill_pct": 0,
+		"caution": true,
+		"save_days": 2,
+		"build_order": [
+			"tier:2",
+			"income",
+			"hero:2",
+			"defense",
+			"tier:3",
+			"other",
+			"tier:4",
+			"hero:3"
+		],
+		"leash_days": 1.5,
+		"field_min_tier": 2
+	},
+	"levels": {
+		"easy": {
+			"name": "Easy",
+			"text": "Builds without a plan, takes only fights it is sure to win, keeps a single hero, earns a quarter less and leaves your stronghold alone until week 5.",
+			"income_pct": 75,
+			"max_heroes": 1,
+			"forecast_sims": 5,
+			"min_safe": 0.9,
+			"min_safe_lair": 0.9,
+			"max_losses": 0.25,
+			"min_win_assault": 0.85,
+			"boldness_per_week": 0.0,
+			"no_assault_before_day": 29,
+			"assault_min_value": 9000,
+			"rest_pct": 25,
+			"random_skill_pct": 50,
+			"caution": false,
+			"save_days": 0,
+			"leash_days": 0,
+			"field_min_tier": 1,
+			"build_order": [
+				"tier:2",
+				"income",
+				"tier:3",
+				"other",
+				"tier:4",
+				"defense"
+			]
+		},
+		"normal": {
+			"name": "Normal",
+			"text": "Plays by your rules with your income: two heroes, a steady build order, and an attack on your stronghold from week 3 once it likes its chances."
+		},
+		"hard": {
+			"name": "Hard",
+			"text": "Earns a quarter more, fields up to three heroes, accepts closer fights and may march on your stronghold from week 2.",
+			"income_pct": 125,
+			"max_heroes": 3,
+			"forecast_sims": 15,
+			"min_safe": 0.65,
+			"min_safe_lair": 0.75,
+			"max_losses": 0.45,
+			"min_win_assault": 0.6,
+			"boldness_per_week": 0.04,
+			"no_assault_before_day": 8,
+			"assault_min_value": 3500,
+			"save_days": 3
+		}
+	},
+	"tempers": {
+		"sororitas": {
+			"min_safe": 0.05,
+			"min_win_assault": 0.05
+		},
+		"space_marines": {},
+		"orks": {
+			"min_safe": -0.1,
+			"min_safe_lair": -0.05,
+			"min_win_assault": -0.1,
+			"max_losses": 0.1
+		},
+		"chaos": {
+			"min_safe": -0.05,
+			"min_win_assault": -0.05,
+			"max_losses": 0.05
+		}
+	},
+	"values": {
+		"horizon_days": 7,
+		"enemy_site_factor": 1.3,
+		"scarce_factor": 2.0,
+		"xp": 2.0,
+		"stat_point": 1200,
+		"unknown_object": 1200,
+		"unknown_loot": 800,
+		"explore_cell": 45,
+		"explore_road_bonus": 150,
+		"loss_weight": 1.0,
+		"min_fight_value": 200,
+		"kill_army": 1.0,
+		"kill_hero": 2000,
+		"kill_hero_per_level": 500,
+		"town": 20000,
+		"last_town": 100000,
+		"scout_town": 6000,
+		"min_win_floor": 0.4,
+		"defend": 50000,
+		"retreat": 4000,
+		"reinforce_weight": 0.8,
+		"reinforce_min": 1200,
+		"reinforce_min_share": 0.2,
+		"danger_factor": 0.25,
+		"predator_safe": 0.45,
+		"threat_days": 2,
+		"threat_min_win": 0.15,
+		"guard_max_share": 0.35,
+		"hero_level_value": 1200,
+		"hold_min": 0.35,
+		"leash_factor": 0.4
+	},
+	"skill_weights": {
+		"default": {
+			"hero_attack": 2.0,
+			"hero_defense": 2.0,
+			"hero_hp_pct": 0.5,
+			"hero_damage_pct": 0.5,
+			"army_attack": 9.0,
+			"army_defense": 9.0,
+			"army_speed": 4.0,
+			"heal_pct": 3.5,
+			"psy_resist_pct": 0.3,
+			"psy_damage": 0.3,
+			"psy_per_level": 2.5,
+			"move": 5.0,
+			"sight": 3.0,
+			"income_req": 0.07
+		},
+		"warrior": {
+			"hero_attack": 3.0,
+			"hero_defense": 3.0,
+			"hero_hp_pct": 0.75,
+			"hero_damage_pct": 0.75
+		},
+		"support": {
+			"heal_pct": 5.0,
+			"army_attack": 11.0,
+			"army_defense": 11.0
+		},
+		"psyker": {
+			"psy_damage": 0.45,
+			"psy_per_level": 3.5
+		},
+		"unknown_key": 25.0
+	}
+}
