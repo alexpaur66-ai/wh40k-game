@@ -19,7 +19,9 @@ extends Control
 ## instead (the defender's "Watch the battle").
 ##
 ## Orders: click a lit hex to move, an enemy to shoot or charge (the hex you charge from
-## follows the mouse), W to wait, D to defend, C for the hero's power, A to automate.
+## follows the mouse), W to wait, D to defend, C for the hero's powers, A to automate.
+## A hero's powers are the spell rules' (Powers); C lists them with their cost, and a
+## power aimed at one unit then waits for a click on a friend or a foe.
 
 signal done
 signal _picked(action: Dictionary)
@@ -128,6 +130,7 @@ var _orders_box: VBoxContainer
 var _continue_row: HBoxContainer
 var _log_box: RichTextLabel
 var _log_shown := 0
+var _power_menu: Control
 
 
 ## One stack or hero on the field. Plain data; the unit layer draws it.
@@ -763,6 +766,7 @@ func _begin_turn(u: Dictionary) -> void:
 		t.defending = false
 	_reach = {} if _is_ai_turn(u) else tb.reach(u)
 	_casting = ""
+	_close_power_menu()
 	_refresh_order()
 	_refresh_cards()
 	_refresh_buttons()
@@ -776,7 +780,10 @@ func _begin_turn(u: Dictionary) -> void:
 	elif u["ranged"]:
 		_say("%s[b]%s[/b]: the enemy is too close to shoot. Fight hand to hand, or move away." % [who, u["name"]])
 	elif _free_blast(u) != "":
-		_say("%s[b]%s[/b]: click an enemy to strike with the mind, one in reach to charge, or a lit hex to move." % [who, u["name"]])
+		_say("%s[b]%s[/b]: click an enemy to strike with the mind. The warp blast is free once a round, and the hero still has its turn after it." % [who, u["name"]])
+	elif not tb.abilities(u).is_empty():
+		var spent := "the warp blast is spent for this round. Now " if bool(u.get("blasted", false)) else ""
+		_say("%s[b]%s[/b]: %sclick a lit hex to move, or an enemy in reach to charge.  [color=#9a917f]C: powers.  D: hold.[/color]" % [who, u["name"], spent])
 	else:
 		_say("%s[b]%s[/b]: click a lit hex to move, or an enemy in reach to charge." % [who, u["name"]])
 	_refresh_plan()
@@ -786,6 +793,7 @@ func _end_turn_ui() -> void:
 	_reach = {}
 	_plan = {}
 	_casting = ""
+	_close_power_menu()
 
 
 ## Adds what happened since the last call to the battle log beside the field.
@@ -820,6 +828,9 @@ func _on_defend() -> void:
 func _on_cast() -> void:
 	if not _awaiting or tb == null:
 		return
+	if _power_menu != null:
+		_close_power_menu()
+		return
 	var u := tb.active()
 	var abs := tb.abilities(u)
 	if abs.is_empty():
@@ -828,9 +839,106 @@ func _on_cast() -> void:
 		_casting = ""
 		_begin_turn(u)
 		return
-	_casting = String(abs[0]["id"])
-	_say("[color=#b9a6ff][b]%s[/b][/color]: click an enemy. %s  [color=#9a917f](C or Esc to cancel)[/color]" % [abs[0]["name"], abs[0]["text"]])
-	_refresh_plan()
+	if abs.size() == 1 and int(abs[0]["cost"]) == 0:
+		_choose_power(abs[0])
+	else:
+		_open_power_menu(u, abs)
+
+
+## The hero's powers with their cost; one that cannot be cast now is greyed out and
+## its tooltip says why.
+func _open_power_menu(u: Dictionary, abs: Array) -> void:
+	_close_power_menu()
+	var p := UIKit.panel()
+	var v := UIKit.vbox(6)
+	p.add_child(v)
+	v.add_child(UIKit.title("Powers", 18))
+	var pool := _points_text(u)
+	if pool != "":
+		v.add_child(UIKit.label(pool, 15, UIKit.GOLD))
+	v.add_child(UIKit.rule())
+	for ab in abs:
+		var price := "free" if int(ab["cost"]) == 0 else "%d %s" % [int(ab["cost"]), ab["points"]]
+		var tip := String(ab["text"])
+		if String(ab["why"]) != "":
+			tip += "\n" + String(ab["why"])
+		if ab.get("held", false):
+			tip += "\nHeld back on the hero screen: your officers will not cast it, you can."
+		var b := UIKit.button("%s  ·  %s" % [ab["name"], price], _choose_power.bind(ab), tip)
+		b.focus_mode = Control.FOCUS_NONE
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(320, 40)
+		b.disabled = String(ab["why"]) != ""
+		var row := UIKit.hbox(8)
+		row.add_child(_power_icon(ab, not b.disabled))
+		row.add_child(b)
+		v.add_child(row)
+	v.add_child(UIKit.rule())
+	var cancel := UIKit.button("Cancel  [Esc]", _close_power_menu)
+	cancel.focus_mode = Control.FOCUS_NONE
+	v.add_child(cancel)
+	add_child(p)
+	# Beside the orders column, clear of its buttons.
+	p.position = Vector2(_view.x - SIDE_W - p.get_combined_minimum_size().x - 22.0, HEADER_H + 96.0)
+	_power_menu = p
+
+
+## The picture beside a power on the list. The free warp blast is not one of the spell
+## rules' powers, so it gets the blast picture in the warp's own colour.
+func _power_icon(ab: Dictionary, usable: bool) -> Control:
+	if GameData.powers.has(String(ab["id"])):
+		var tile := UIKit.power_tile(String(ab["id"]), 40, usable)
+		tile.tooltip_text = ""
+		return tile
+	var box := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.05, 0.04)
+	sb.border_color = PSY_COLOR.darkened(0.15) if usable else Color("#3a3328")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(4)
+	sb.set_content_margin_all(3)
+	box.add_theme_stylebox_override("panel", sb)
+	box.custom_minimum_size = Vector2(40, 40)
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var r := Art.rect(Art.icon("power_blast"), Vector2(30, 30))
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.modulate = PSY_COLOR.lightened(0.35) if usable else Color(0.45, 0.43, 0.4)
+	box.add_child(r)
+	return box
+
+
+func _close_power_menu() -> void:
+	if _power_menu != null and is_instance_valid(_power_menu):
+		_power_menu.queue_free()
+	_power_menu = null
+
+
+## A power picked from the list or the button: one aimed at a single unit waits for
+## the click on its target, any other is cast at once.
+func _choose_power(ab: Dictionary) -> void:
+	_close_power_menu()
+	if not _awaiting:
+		return
+	if String(ab["why"]) != "":
+		_say("[color=#d65a4a]%s[/color]" % String(ab["why"]))
+		Audio.sfx("ui_deny")
+		return
+	var aim := String(ab["target"])
+	if aim == "enemy" or aim == "ally":
+		_casting = String(ab["id"])
+		_say("[color=#b9a6ff][b]%s[/b][/color]: click %s. %s  [color=#9a917f](C or Esc to cancel)[/color]" % [ab["name"], "an enemy" if aim == "enemy" else "one of your own units", ab["text"]])
+		_refresh_plan()
+	else:
+		_pick({"type": "cast", "power": String(ab["id"])})
+
+
+## "Faith: 12 of 20" for a hero with a pool of power points, else "".
+func _points_text(u: Dictionary) -> String:
+	if int(u.get("pp_max", 0)) <= 0:
+		return ""
+	var points: String = GameData.disciplines.get(String(u.get("discipline", "")), {}).get("points", "Points")
+	return "%s: %d of %d" % [points, int(u.get("pp", 0)), int(u["pp_max"])]
 
 
 ## Automate hands a side to its officers (the battle AI); pressed again it gives the
@@ -889,9 +997,16 @@ func _refresh_buttons() -> void:
 	(_buttons["defend"] as Button).disabled = not mine
 	var cast: Button = _buttons["cast"]
 	var abs: Array = tb.abilities(u) if mine else []
-	cast.disabled = abs.is_empty()
-	cast.text = "%s  [C]" % String(abs[0]["name"]) if not abs.is_empty() else "Power  [C]"
-	cast.tooltip_text = String(abs[0]["text"]) if not abs.is_empty() else "Only a hero with a battle power can use this."
+	cast.disabled = not abs.any(func(ab): return String(ab["why"]) == "")
+	if abs.is_empty():
+		cast.text = "Power  [C]"
+		cast.tooltip_text = "Only a hero with a battle power can use this."
+	elif abs.size() == 1 and int(abs[0]["cost"]) == 0:
+		cast.text = "%s  [C]" % String(abs[0]["name"])
+		cast.tooltip_text = String(abs[0]["text"])
+	else:
+		cast.text = "Powers  [C]"
+		cast.tooltip_text = "The hero's powers and what they cost. %s" % _points_text(u)
 	var auto: Button = _buttons["auto"]
 	var side := _automate_side()
 	var handed_over: bool = _auto[side] if side != "" else not _humans_in_command()
@@ -921,7 +1036,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_A:
 				_on_automate()
 			KEY_ESCAPE:
-				if _casting != "":
+				if _power_menu != null or _casting != "":
 					_on_cast()
 			_:
 				handled = false
@@ -1009,11 +1124,20 @@ func _work_out_plan() -> void:
 		return
 	var target := tb.unit_at(_hover)
 	if _casting != "":
-		if not target.is_empty() and target["side"] != u["side"]:
-			var dmg := tb.power_damage(u, _casting, target)
-			_plan = {"kind": "cast", "power": _casting, "target": target["uid"], "text": "%d damage, %s\nNo blow in return" % [dmg, _slain_words(target, dmg, dmg)]}
+		var ab := tb._ability(u, _casting)
+		var valid: Array = tb.power_targets(u, _casting)
+		var aim := target
+		if aim.is_empty():
+			# A fallen stack can be raised where it fell.
+			for c in valid:
+				if c["total_hp"] <= 0 and c["cell"] == _hover:
+					aim = c
+		if not aim.is_empty() and valid.has(aim):
+			_plan = {"kind": "cast", "power": _casting, "target": aim["uid"], "head": String(ab.get("name", "Power")), "text": _power_words(u, ab, aim)}
+		elif String(ab.get("target", "enemy")) == "ally":
+			_plan = {"kind": "", "why": "Pick one of your own units the power can help."}
 		else:
-			_plan = {"kind": "", "why": "Pick an enemy for the power."}
+			_plan = {"kind": "", "why": "Pick an enemy the power can harm."}
 		return
 	if target.is_empty():
 		if _reach.has(_hover):
@@ -1034,8 +1158,7 @@ func _work_out_plan() -> void:
 	if cells.is_empty():
 		if blast != "":
 			# A psyker out of sword's reach strikes with the mind.
-			var pd := tb.power_damage(u, blast, target)
-			_plan = {"kind": "cast", "power": blast, "target": target["uid"], "text": "%d damage, %s\nNo blow in return" % [pd, _slain_words(target, pd, pd)]}
+			_plan = {"kind": "cast", "power": blast, "target": target["uid"], "head": "Warp blast", "text": _power_words(u, tb._ability(u, blast), target)}
 			return
 		_plan = {"kind": "", "why": "Out of reach this turn." if not u["ranged"] else "The enemy is too close to shoot, and that one is out of reach."}
 		return
@@ -1061,9 +1184,53 @@ func _work_out_plan() -> void:
 ## one that costs nothing and strikes a single enemy ("" if it has none).
 func _free_blast(u: Dictionary) -> String:
 	for ab in tb.abilities(u):
-		if String(ab["target"]) == "enemy" and int(ab.get("cost", 0)) == 0:
+		if String(ab["target"]) == "enemy" and int(ab.get("cost", 0)) == 0 and String(ab.get("why", "")) == "":
 			return String(ab["id"])
 	return ""
+
+
+## What the forecast plate says about a power aimed at `aim`.
+func _power_words(u: Dictionary, ab: Dictionary, aim: Dictionary) -> String:
+	var id := String(ab.get("id", ""))
+	match String(ab.get("kind", "blast")):
+		"blast":
+			var dmg := tb.power_damage(u, id, aim)
+			return "%d damage, %s\nNo blow in return" % [dmg, _slain_words(aim, dmg, dmg)]
+		"heal":
+			return "Restores up to %d health" % tb.power_healing(u, id)
+	var words := _effect_words(id)
+	if words != "":
+		return words
+	return "Cursed for the rest of the battle" if String(ab.get("kind", "")) == "curse" else "Blessed for the rest of the battle"
+
+
+## What a blessing or curse changes, in a few short lines, from its numbers in
+## data/powers.json. It lasts until the battle ends.
+func _effect_words(power_id: String) -> String:
+	var fx: Dictionary = GameData.powers.get(power_id, {}).get("effect", {})
+	var parts: Array = []
+	var dealt := int(fx.get("damage_pct", 0))
+	if dealt != 0:
+		parts.append("Deals %d%% %s damage" % [absi(dealt), "more" if dealt > 0 else "less"])
+	if int(fx.get("ward_pct", 0)) > 0:
+		parts.append("Takes %d%% less damage" % int(fx["ward_pct"]))
+	if int(fx.get("vulnerable_pct", 0)) > 0:
+		parts.append("Takes %d%% more damage" % int(fx["vulnerable_pct"]))
+	var plain: Array = []
+	for key in ["attack", "defense", "speed"]:
+		var n := int(fx.get(key, 0))
+		if n != 0:
+			plain.append("%s%d %s" % ["+" if n > 0 else "", n, "defence" if key == "defense" else key])
+	if not plain.is_empty():
+		parts.append(", ".join(plain))
+	var resist := int(fx.get("resist_pct", 0))
+	if resist > 0:
+		parts.append("%d%% less harm from powers" % resist)
+	elif resist < 0:
+		parts.append("Loses %d points of protection against powers" % -resist)
+	if parts.size() > 3:
+		parts.resize(3)
+	return "\n".join(parts)
 
 
 func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool) -> String:
@@ -1224,14 +1391,35 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 		notes.append(String(TacticalBattle.trait_info(String(tr))["name"]))
 	if int(u.get("psy", 0)) > 0:
 		notes.append("Warp blast %d" % int(u["psy"]))
+	var pool := _points_text(u)
+	if pool != "":
+		notes.append(pool)
 	if u["defending"]:
 		notes.append("Defending")
 	if u["retaliated"]:
-		notes.append("Has struck back this round")
-	var nl := UIKit.label(" · ".join(notes), 15, UIKit.DIM)
-	nl.clip_text = true
-	nl.custom_minimum_size.x = 370
-	v.add_child(nl)
+		notes.append("Struck back")
+	if not notes.is_empty():
+		var nl := UIKit.label(" · ".join(notes), 15, UIKit.DIM)
+		nl.clip_text = true
+		nl.custom_minimum_size.x = 370
+		nl.tooltip_text = "Struck back: it has answered a blow this round and will not answer another." if u["retaliated"] else ""
+		nl.mouse_filter = Control.MOUSE_FILTER_STOP if u["retaliated"] else Control.MOUSE_FILTER_IGNORE
+		v.add_child(nl)
+	# Blessings and curses on it, which last until the battle ends.
+	var effects: Array = u.get("effects", [])
+	if not effects.is_empty():
+		var names: Array = []
+		var tips: Array = []
+		for id in effects:
+			var pw: Dictionary = GameData.powers.get(id, {})
+			names.append(String(pw.get("name", id)))
+			tips.append("%s: %s" % [pw.get("name", id), pw.get("text", "")])
+		var el := UIKit.label(" · ".join(names), 15, BattleScene.BUFF_COLOR.darkened(0.1))
+		el.clip_text = true
+		el.custom_minimum_size.x = 370
+		el.tooltip_text = "\n".join(tips)
+		el.mouse_filter = Control.MOUSE_FILTER_STOP
+		v.add_child(el)
 	if box == _hover_card:
 		box.add_child(v)
 		box.add_child(pic)
@@ -1649,7 +1837,10 @@ func _anim_heal(e: Dictionary) -> void:
 func _anim_power(e: Dictionary) -> void:
 	var a := _tok(e["side"], e.get("from", -1))
 	var kind := String(e.get("kind", "blast"))
-	var col := PSY_COLOR if kind in ["blast", "curse"] else HEAL_COLOR
+	# The same colours and sounds as the quick battle's summary (BattleScene._power).
+	var col: Color = {"blast": PSY_COLOR, "heal": HEAL_COLOR, "curse": BattleScene.CURSE_COLOR}.get(kind, BattleScene.BUFF_COLOR)
+	var disc: Dictionary = GameData.disciplines.get(String(GameData.powers.get(e.get("power", ""), {}).get("discipline", "")), {})
+	var psychic: bool = disc.get("psychic", false)
 	if a != null:
 		_active_key = a.key
 		a.defending = false
@@ -1657,11 +1848,20 @@ func _anim_power(e: Dictionary) -> void:
 		if a != null:
 			_float_text(a.pos + Vector2(0, -_hex * 1.35), String(e.get("name", "")), col.lightened(0.3), maxf(0.6, _dt(1.2)), 19, HORIZONTAL_ALIGNMENT_CENTER, 20.0)
 			_vfx.aura(_chest(a), col, 1.2, _dt(0.8))
-		Audio.sfx("heal" if kind in ["heal", "buff"] else "warp_blast")
-		var tint := _tw()
-		_tint.color = Color(col, 0.0)
-		tint.tween_property(_tint, "color:a", 0.14, _dt(0.12))
-		tint.tween_property(_tint, "color:a", 0.0, _dt(0.3))
+		match kind:
+			"blast":
+				Audio.sfx("warp_blast" if psychic else "explosion")
+			"heal":
+				Audio.sfx("heal")
+			"curse":
+				Audio.sfx("chaos_gift", -6.0)
+			_:
+				Audio.sfx("shrine", -4.0)
+		if psychic or kind == "blast":
+			var tint := _tw()
+			_tint.color = Color(col, 0.0)
+			tint.tween_property(_tint, "color:a", 0.14, _dt(0.12))
+			tint.tween_property(_tint, "color:a", 0.0, _dt(0.3))
 	for tg in e.get("targets", []):
 		var t := _tok(tg["side"], tg["slot"])
 		if t == null:
@@ -1691,6 +1891,10 @@ func _anim_power(e: Dictionary) -> void:
 				t.hp_frac = clampf(float(tg["hp"]) / maxf(1.0, float(tg.get("hp_max", 1))), 0.0, 1.0)
 				t.hp_now = maxi(0, int(tg["hp"]))
 			if left > 0 and not t.alive:
+				# Raised from the dead: it stands again where the rules found room.
+				if tg.has("cell"):
+					t.cell = tg["cell"]
+					t.pos = _cell_pos(t.cell)
 				t.alive = true
 				t.alpha = 1.0
 				t.tilt = 0.0
@@ -1699,6 +1903,14 @@ func _anim_power(e: Dictionary) -> void:
 			t.count = left
 			if left <= 0 and t.alive:
 				_fall(t, _fast)
+	if a != null and e.has("backfire"):
+		# The power kicked back at its caster.
+		var top := float(e.get("caster_hp_max", float(a.hp_now) / maxf(a.hp_frac, 0.001)))
+		a.hp_now = maxi(0, int(e.get("caster_hp", a.hp_now)))
+		a.hp_frac = clampf(float(a.hp_now) / maxf(top, 1.0), 0.0, 1.0)
+		if not _fast:
+			_fx.float_text(a.pos + Vector2(0, -_hex * 1.0), "-%d" % int(e["backfire"]), BACK_COLOR, maxf(0.5, _dt(1.0)), 19, HORIZONTAL_ALIGNMENT_CENTER, 22.0)
+			_shake_tok(a, 5.0)
 	await _wait(0.45)
 
 
@@ -1877,6 +2089,7 @@ func _close() -> void:
 ## Ends the scene at once with no outcome (the game is being left).
 func abort() -> void:
 	_aborted = true
+	_close_power_menu()
 	_fast = true
 	_kill_tweens()
 	_closed = true
@@ -2093,14 +2306,23 @@ func _paint_units(ci: Control) -> void:
 	if _awaiting and tb != null and not tb.over:
 		var u := tb.active()
 		if not u.is_empty():
-			var shoot := tb.can_shoot(u) and _casting == ""
-			var blast := _free_blast(u) != ""
-			for f in tb.living(TacticalBattle.other(String(u["side"]))):
-				var by_hand := shoot or not tb.melee_cells(u, f, _reach).is_empty()
-				if _casting != "" or by_hand or blast:
-					var pts := _hex_points(_cell_pos(f["cell"]), 0.93)
-					pts.append(pts[0])
-					ci.draw_polyline(pts, Color(PSY_COLOR if (_casting != "" or not by_hand) else UIKit.BAD, 0.45 + 0.3 * pulse), 2.5, true)
+			if _casting != "":
+				# Everyone the chosen power can be aimed at, friend or foe.
+				for c in tb.power_targets(u, _casting):
+					if not _in_field(c["cell"]) or (c["total_hp"] <= 0 and not tb.unit_at(c["cell"]).is_empty()):
+						continue
+					var cp := _hex_points(_cell_pos(c["cell"]), 0.93)
+					cp.append(cp[0])
+					ci.draw_polyline(cp, Color(PSY_COLOR if c["side"] != u["side"] else HEAL_COLOR, 0.45 + 0.3 * pulse), 2.5, true)
+			else:
+				var shoot := tb.can_shoot(u)
+				var blast := _free_blast(u) != ""
+				for f in tb.living(TacticalBattle.other(String(u["side"]))):
+					var by_hand := shoot or not tb.melee_cells(u, f, _reach).is_empty()
+					if by_hand or blast:
+						var pts := _hex_points(_cell_pos(f["cell"]), 0.93)
+						pts.append(pts[0])
+						ci.draw_polyline(pts, Color(UIKit.BAD if by_hand else PSY_COLOR, 0.45 + 0.3 * pulse), 2.5, true)
 	# The acting unit's hex.
 	var act: Tok = _toks.get(_active_key)
 	if act != null and act.alive and not _ended:
@@ -2136,7 +2358,7 @@ func _paint_units(ci: Control) -> void:
 	elif kind == "cast" and act != null:
 		var target: Tok = _tok_of(tb.unit(int(_plan["target"])))
 		if target != null:
-			ci.draw_arc(target.pos + Vector2(0, -_hex * 0.4), _hex * 0.46, 0.0, TAU, 24, Color(PSY_COLOR, 0.95), 2.5, true)
+			ci.draw_arc(target.pos + Vector2(0, -_hex * 0.4), _hex * 0.46, 0.0, TAU, 24, Color(PSY_COLOR if target.side != act.side else HEAL_COLOR, 0.95), 2.5, true)
 
 	var list: Array = _toks.values()
 	list.sort_custom(func(a, b): return a.pos.y + a.offset.y < b.pos.y + b.offset.y or (a.pos.y + a.offset.y == b.pos.y + b.offset.y and a.pos.x < b.pos.x))
@@ -2145,7 +2367,7 @@ func _paint_units(ci: Control) -> void:
 	for t in list:
 		_paint_plate(ci, t)
 	if kind in ["shoot", "attack", "cast"] and _plan.has("text"):
-		_paint_forecast(ci, String(_plan["text"]), kind)
+		_paint_forecast(ci, String(_plan["text"]), kind, String(_plan.get("head", "")))
 
 
 func _arrow(ci: Control, from: Vector2, to: Vector2, col: Color) -> void:
@@ -2286,7 +2508,7 @@ func _paint_plate(ci: Control, t: Tok) -> void:
 
 
 ## A small plate by the target saying what the order would do.
-func _paint_forecast(ci: Control, text: String, kind: String) -> void:
+func _paint_forecast(ci: Control, text: String, kind: String, title := "") -> void:
 	var font := UIKit.body_font()
 	var lines := text.split("\n")
 	var fs := 17
@@ -2294,6 +2516,9 @@ func _paint_forecast(ci: Control, text: String, kind: String) -> void:
 	for l in lines:
 		w = maxf(w, font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 	var head := {"shoot": "Shoot", "attack": "Charge", "cast": "Power"}.get(kind, "") as String
+	if title != "":
+		head = title
+	w = maxf(w, UIKit.display_font().get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
 	var size := Vector2(w + 20.0, 28.0 + lines.size() * 21.0)
 	var at := _cell_pos(_hover) + Vector2(_hex * 0.95, -size.y / 2.0)
 	if at.x + size.x > _view.x - SIDE_W - 6.0:

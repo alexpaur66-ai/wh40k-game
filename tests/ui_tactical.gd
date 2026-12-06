@@ -66,11 +66,35 @@ func _run() -> void:
 	var shot_move := false
 	var shot_melee := false
 	var shot_cast := false
+	var shot_menu := false
+	var casts := 0
+	var tried_blessing := false
 	while not scene.tb.over and orders < 14:
 		await _until(func(): return scene._awaiting or scene.tb.over, 4000)
 		if scene.tb.over:
 			break
 		u = scene.tb.active()
+		if u["is_hero"] and not tried_blessing and scene.tb.abilities(u).any(func(ab): return ab["id"] == "might_of_heroes" and ab["why"] == ""):
+			# A blessing is aimed at one of the hero's own units, and can be put away.
+			tried_blessing = true
+			_check(_press("Powers"), "the Powers button")
+			await _frames(2)
+			_check(_press("Might of Heroes  ·"), "a blessing is picked from the list")
+			await _frames(2)
+			var friend: Dictionary = scene.tb.living("attacker").filter(func(x): return not x["is_hero"])[0]
+			scene._mouse = scene._cell_pos(friend["cell"])
+			scene._set_hover(friend["cell"])
+			await _frames(2)
+			_check(String(scene._plan.get("kind", "")) == "cast" and int(scene._plan.get("target", -1)) == int(friend["uid"]), "a blessing is aimed at one of the hero's own units")
+			await _shot_as("tactical_blessing")
+			var enemy: Dictionary = scene.tb.living("defender")[0]
+			scene._mouse = scene._cell_pos(enemy["cell"])
+			scene._set_hover(enemy["cell"])
+			await _frames(2)
+			_check(scene._plan.has("why"), "and not at the enemy")
+			scene._on_cast()
+			await _frames(2)
+			_check(scene._casting == "" and scene._awaiting, "C again puts the power away and the turn goes on")
 		var a: Dictionary = BattleAI.choose(scene.tb, u)
 		if orders == 1:
 			a = {"type": "wait"} if not u["waited"] else {"type": "defend"}
@@ -98,16 +122,30 @@ func _run() -> void:
 					await _shot_as("tactical_charge_plan")
 				scene.click_cell(tc)
 			"cast":
-				_check(_press("Warp blast"), "the hero's power button")
+				# The Powers button opens the list; a power aimed at one unit then waits
+				# for a click on its target, any other is cast at once.
+				var ab: Dictionary = scene.tb._ability(u, String(a["power"]))
+				_check(_press("Powers"), "the hero's Powers button")
 				await _frames(2)
-				var pc: Vector2i = scene.tb.unit(int(a["target"]))["cell"]
-				scene._mouse = scene._cell_pos(pc)
-				scene._set_hover(pc)
-				if not shot_cast:
-					shot_cast = true
+				_check(scene._power_menu != null, "which lists the hero's powers")
+				if not shot_menu:
+					shot_menu = true
+					await _shot_as("tactical_powers_list")
+				_check(_press(String(ab["name"]) + "  ·"), "%s is on the list and can be cast" % ab["name"])
+				await _frames(2)
+				_check(scene._power_menu == null, "picking a power closes the list")
+				if a.has("target"):
+					_check(scene._casting == String(a["power"]), "an aimed power waits for its target")
+					var pc: Vector2i = scene.tb.unit(int(a["target"]))["cell"]
+					scene._mouse = scene._cell_pos(pc)
+					scene._set_hover(pc)
 					await _frames(2)
-					await _shot_as("tactical_power")
-				scene.click_cell(pc)
+					_check(String(scene._plan.get("kind", "")) == "cast", "hovering a target shows what the power will do")
+					if not shot_cast:
+						shot_cast = true
+						await _shot_as("tactical_power")
+					scene.click_cell(pc)
+				casts += 1
 			"wait":
 				_check(_press("Wait"), "wait button")
 			_:
@@ -118,6 +156,8 @@ func _run() -> void:
 			await _frames(8)
 			await _shot_as("tactical_fight")
 	_check(orders >= 5, "a person's orders were carried out (%d)" % orders)
+	_check(casts >= 1, "among them a hero's power, cast from the list")
+	_check(tried_blessing, "and a blessing was aimed at a friend")
 	# Hand the rest to the officers, then end it at once.
 	if not scene.tb.over:
 		await _until(func(): return scene._awaiting or scene.tb.over, 4000)

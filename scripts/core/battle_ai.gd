@@ -5,8 +5,12 @@ class_name BattleAI
 ## calls the battle screen uses, and it does not cheat: no extra dice, no hidden facts.
 ##
 ## How it thinks, per unit:
-##   1. Score every attack it could make this turn (power, shot or charge) as the worth
-##      of the harm done minus the worth of the harm taken in return. Take the best.
+##   0. A psyker first unleashes the warp blast, which is free and leaves it its turn.
+##   1. Score every attack it could make this turn (shot or charge) as the worth of the
+##      harm done minus the worth of the harm taken in return. A hero then asks the
+##      spell rules (Powers.auto_pick) whether a power is worth more than its best
+##      blow, or worth its points at all when it has no good blow to give, and casts
+##      it if so. Otherwise take the best attack.
 ##   2. With no attack on offer, a side that out-shoots the enemy holds its line and
 ##      lets them come, for as long as its guns have a shot worth taking; anyone else
 ##      closes in on the nearest worthwhile target.
@@ -36,14 +40,18 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 	var best_score := -INF
 	var caution := _caution(u)
 
+	# The free warp blast first, where it does the most harm; then powers that cost
+	# points, which are the spell rules' call.
 	for ab in tb.abilities(u):
-		if String(ab["target"]) != "enemy":
+		if String(ab["target"]) != "enemy" or int(ab["cost"]) > 0 or String(ab["why"]) != "":
 			continue
 		for f in foes:
 			var s := _gain(f, float(tb.power_damage(u, String(ab["id"]), f)))
 			if s > best_score:
 				best_score = s
 				best = {"type": "cast", "power": ab["id"], "target": f["uid"]}
+	if not best.is_empty():
+		return best
 
 	if tb.can_shoot(u):
 		for f in foes:
@@ -70,6 +78,11 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 				best_score = s
 				best = {"type": "attack", "target": f["uid"], "from": cell}
 
+	# A power that costs points, if the spell rules judge it worth more than the blow on
+	# offer; with no good blow to give, any power worth its points.
+	var paid := _paid_power(tb, u, best_score > 0.0)
+	if not paid.is_empty():
+		return paid
 	if best_score > 0.0:
 		return best
 	# Only losing exchanges on offer, or none at all.
@@ -84,6 +97,8 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 		# Striking first at a loss only invites a second beating: brace instead. A hero
 		# with an army behind them leaves a bad duel to the troops.
 		return {"type": "defend"}
+	if u["is_hero"] and int(u.get("psy", 0)) > 0:
+		return {"type": "defend"}  # a psyker fights from where it stands
 	if guarded:
 		# Close in only as far as it is safe to stand.
 		var safe := {}
@@ -92,6 +107,32 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 				safe[cell] = r[cell]
 		r = safe
 	return _approach(tb, u, foes, r)
+
+
+## A power that costs points, if the spell rules judge one worth them now: the same
+## judge the quick battle uses, which weighs each power against the hero's own blow
+## (`has_blow`), or against nothing when the hero has no good blow to give this turn.
+## {} if the hero should fight on with what is free.
+static func _paid_power(tb: TacticalBattle, u: Dictionary, has_blow: bool) -> Dictionary:
+	if not u["is_hero"] or u.get("powers", []).is_empty():
+		return {}
+	var side := String(u["side"])
+	# Its own dice, so that asking the AI never changes the battle's.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([int(tb.battle.get("seed", 1)), tb.round_no, int(u["uid"]), int(u.get("pp", 0))])
+	# The officers leave alone what the player holds back on the hero screen.
+	var all: Array = u["powers"]
+	var held: Array = u.get("held_back", [])
+	if not held.is_empty():
+		u["powers"] = all.filter(func(id): return not held.has(id))
+	var pick := Powers.auto_pick(u, tb.sides[side], tb.sides[TacticalBattle.other(side)], rng, has_blow)
+	u["powers"] = all
+	if pick.is_empty():
+		return {}
+	var action := {"type": "cast", "power": String(pick["power"])}
+	if pick["target"] != null:
+		action["target"] = int(pick["target"]["uid"])
+	return action if tb.can(action) == "" else {}
 
 
 ## Worth of an exchange: harm done minus harm taken, each as a share of that unit's
@@ -123,7 +164,7 @@ static func _loss(u: Dictionary, dmg: float) -> float:
 ## A rough measure of how dangerous a unit is right now.
 static func _threat(u: Dictionary) -> float:
 	var avg := (float(u["damage"][0]) + float(u["damage"][1])) / 2.0
-	var t := avg * float(u["count"]) * (1.0 + float(u["attack"]) / 20.0)
+	var t := avg * float(u["count"]) * (1.0 + float(u["attack"]) / 20.0) * maxf(0.1, (100.0 + float(u.get("dmg_pct", 0))) / 100.0)
 	if u["is_hero"]:
 		t += float(u.get("psy", 0)) * 1.5
 		t *= 1.5  # the army's skills and healing fall with the hero
