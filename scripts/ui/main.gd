@@ -7,9 +7,9 @@ const MAP_ID := "ember_reach"
 const STEP_DELAY := 0.06
 const PAN_SPEED := 900.0
 const START_ZOOM := 1.5
-const SIDE_PANEL_W := 372
-const TOP_BAR_H := 54
-const BOTTOM_BAR_H := 62
+const SIDE_PANEL_W := 368
+const TOP_BAR_H := 56
+const BOTTOM_BAR_H := 54
 
 
 class Picker:
@@ -24,8 +24,11 @@ var map_view: MapView
 var camera: Camera2D
 var hud: CanvasLayer
 var overlay: CanvasLayer
-var top_label: RichTextLabel
-var top_emblem: TextureRect
+var top_name: Label
+var top_faction: Label
+var top_day: Label
+var top_pips: HBoxContainer
+var top_medallion: Control
 var res_row: HBoxContainer
 var hero_body: VBoxContainer
 var hover_label: RichTextLabel
@@ -91,20 +94,31 @@ func show_setup() -> void:
 	left.anchor_top = 0.0
 	left.anchor_bottom = 1.0
 	left.offset_left = 70
-	left.offset_top = 70
+	left.offset_top = 36
 	left.offset_right = 640
 	left.offset_bottom = -40
 	setup_root.add_child(left)
+	# The crest over the title, the title and the creed, centred on one another.
+	var head := UIKit.vbox(8)
+	head.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	left.add_child(head)
+	head.add_child(UIKit.ornament("crest", Vector2(260, 100)))
 	var logo := UIKit.title("CRUSADE\nOF EMBERS", 68)
 	logo.add_theme_constant_override("outline_size", 10)
 	logo.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	logo.add_theme_constant_override("line_spacing", -12)
-	left.add_child(logo)
+	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.add_child(logo)
 	var tag := UIKit.label("In the grim darkness of the far future, there is only war.", 20, UIKit.PARCHMENT)
 	tag.add_theme_constant_override("outline_size", 6)
 	tag.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	left.add_child(tag)
-	left.add_child(UIKit.spacer(36))
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.add_child(tag)
+	var div := UIKit.rule()
+	div.custom_minimum_size.x = 280
+	div.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	head.add_child(div)
+	left.add_child(UIKit.spacer(18))
 	var menu := UIKit.vbox(10)
 	menu.custom_minimum_size = Vector2(300, 0)
 	menu.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -118,8 +132,8 @@ func show_setup() -> void:
 	menu.add_child(UIKit.menu_button(UIKit.button("Sound and music", _open_settings)))
 	menu.add_child(UIKit.menu_button(UIKit.button("Quit", func(): get_tree().quit())))
 
-	# Right: the new-game panel.
-	var panel := UIKit.panel()
+	# Right: the new-game window.
+	var panel := UIKit.window("A new crusade")
 	panel.anchor_left = 1.0
 	panel.anchor_right = 1.0
 	panel.anchor_top = 0.5
@@ -132,7 +146,6 @@ func show_setup() -> void:
 	setup_root.add_child(panel)
 	var v := UIKit.vbox(10)
 	panel.add_child(v)
-	v.add_child(UIKit.title("A new crusade", 30))
 	var map := GameData.load_map(MAP_ID)
 	v.add_child(UIKit.label("%s. %s" % [map["name"], map["description"]], 16, UIKit.DIM))
 	v.add_child(UIKit.rule())
@@ -154,7 +167,9 @@ func show_setup() -> void:
 		em.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		em.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		top.add_child(em)
-		top.add_child(UIKit.label("Player %d" % (i + 1), 20, UIKit.GOLD))
+		var seat := UIKit.caps("Player %d" % (i + 1), 16, UIKit.GOLD)
+		seat.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(seat)
 		var name_edit := LineEdit.new()
 		name_edit.text = ["Player 1", "Player 2"][i]
 		name_edit.custom_minimum_size = Vector2(170, 0)
@@ -199,6 +214,7 @@ func show_setup() -> void:
 			var card := UIKit.portrait_card(Art.hero(cid), "", GameData.hero_classes[cid]["name"], Vector2(96, 120), true)
 			pic_holder.add_child(card)
 			em.texture = Art.emblem(fid)
+			seat.add_theme_color_override("font_color", UIKit.faction_text(fid))
 		var fill_choices := func():
 			var fid: String = factions[fac.selected]
 			cls.clear()
@@ -317,37 +333,23 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(root)
 
-	var top := UIKit.panel()
-	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.offset_bottom = 54
-	root.add_child(top)
-	var top_row := UIKit.hbox(10)
-	top.add_child(top_row)
-	top_emblem = TextureRect.new()
-	top_emblem.custom_minimum_size = Vector2(32, 32)
-	top_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	top_emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	top_row.add_child(top_emblem)
-	top_label = UIKit.rich("")
-	top_label.custom_minimum_size = Vector2(420, 0)
-	top_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	top_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top_row.add_child(top_label)
-	res_row = UIKit.hbox(22)
-	res_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_row.add_child(res_row)
-	top_row.add_child(_hud_button("Save", _on_save))
-	top_row.add_child(_hud_button("Load", _on_load))
-	top_row.add_child(_hud_button("Main menu", _on_main_menu))
+	# The map sits in a gilt frame between the bars and the hero panel.
+	var frame := UIKit.overlay_frame("frame_map")
+	frame.offset_top = TOP_BAR_H - 8
+	frame.offset_bottom = -BOTTOM_BAR_H + 8
+	frame.offset_right = -SIDE_PANEL_W + 8
+	root.add_child(frame)
 
-	var side := UIKit.panel()
+	# The hero panel on the right, under a gilt crest.
+	var side := PanelContainer.new()
+	side.add_theme_stylebox_override("panel", UIKit.piece("frame_panel", Color.WHITE, [22, 54, 14, 16]))
 	side.anchor_left = 1.0
 	side.anchor_right = 1.0
 	side.anchor_bottom = 1.0
 	side.offset_left = -SIDE_PANEL_W
-	side.offset_right = -6
-	side.offset_top = 60
-	side.offset_bottom = -64
+	side.offset_right = 0
+	side.offset_top = TOP_BAR_H + 4
+	side.offset_bottom = -BOTTOM_BAR_H + 2
 	root.add_child(side)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -355,27 +357,84 @@ func _build_hud() -> void:
 	hero_body = UIKit.vbox(6)
 	hero_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(hero_body)
+	var crest := UIKit.ornament("crest", Vector2(260, 100))
+	crest.anchor_left = 1.0
+	crest.anchor_right = 1.0
+	crest.offset_left = -SIDE_PANEL_W + 54
+	crest.offset_right = crest.offset_left + 260
+	crest.offset_top = TOP_BAR_H - 20
+	crest.offset_bottom = crest.offset_top + 100
+	root.add_child(crest)
 
-	var bottom := UIKit.panel()
-	bottom.anchor_top = 1.0
-	bottom.anchor_bottom = 1.0
-	bottom.anchor_right = 1.0
-	bottom.offset_top = -58
-	bottom.offset_bottom = -4
-	bottom.offset_left = 6
-	bottom.offset_right = -6
+	# Top bar: whose turn, the treasury, the day, and the game's round buttons.
+	var top := Panel.new()
+	top.add_theme_stylebox_override("panel", UIKit.piece("bar_top"))
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.offset_top = 0
+	top.offset_bottom = TOP_BAR_H
+	root.add_child(top)
+	var row := UIKit.hbox(10)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 90
+	row.offset_right = -12
+	row.offset_top = 4
+	row.offset_bottom = -4
+	top.add_child(row)
+	var names := UIKit.vbox(0)
+	names.custom_minimum_size.x = 136
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_name = UIKit.outline(UIKit.caps("", 16), 4)
+	names.add_child(top_name)
+	top_faction = UIKit.label("", 15, UIKit.DIM)
+	names.add_child(top_faction)
+	row.add_child(names)
+	res_row = UIKit.hbox(10)
+	row.add_child(res_row)
+	row.add_child(_expander())
+	var day := UIKit.hbox(10)
+	day.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top_day = UIKit.outline(UIKit.caps("", 16, UIKit.GOLD), 4)
+	day.add_child(top_day)
+	top_pips = UIKit.hbox(0)
+	top_pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	day.add_child(top_pips)
+	row.add_child(day)
+	row.add_child(_expander())
+	var rounds := UIKit.hbox(4)
+	rounds.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rounds.add_child(UIKit.round_button("save", "Save the game", _on_save))
+	rounds.add_child(UIKit.round_button("load", "Load the saved game", _on_load))
+	rounds.add_child(UIKit.round_button("settings", "Sound and music", _open_settings))
+	rounds.add_child(UIKit.round_button("menu", "Main menu", _on_main_menu))
+	row.add_child(rounds)
+	# The faction's medallion hangs over the bar's left end.
+	top_medallion = Control.new()
+	top_medallion.position = Vector2(8, 3)
+	top_medallion.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(top_medallion)
+
+	# Bottom bar: what the mouse is over, and the turn's buttons.
+	var bottom := Panel.new()
+	bottom.add_theme_stylebox_override("panel", UIKit.piece("bar_bottom"))
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_top = -BOTTOM_BAR_H
+	bottom.offset_bottom = 0
 	root.add_child(bottom)
 	var brow := UIKit.hbox(10)
+	brow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	brow.offset_left = 28
+	brow.offset_right = -16
+	brow.offset_top = 4
+	brow.offset_bottom = -4
 	bottom.add_child(brow)
 	hover_label = UIKit.rich("")
 	hover_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hover_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hover_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	brow.add_child(hover_label)
-	brow.add_child(_hud_button("Next hero [Tab]", _next_hero))
-	brow.add_child(_hud_button("Stronghold [T]", _open_first_town))
-	var end_btn := _hud_button("End turn [E]", _end_turn)
-	end_btn.add_theme_color_override("font_color", UIKit.GOLD)
-	brow.add_child(end_btn)
+	brow.add_child(_bar_button("Next hero [Tab]", "next_hero", _next_hero))
+	brow.add_child(_bar_button("Stronghold [T]", "stronghold", _open_first_town))
+	brow.add_child(UIKit.make_primary(_bar_button("End turn [E]", "end_turn", _end_turn)))
 
 
 ## Map-screen buttons never keep keyboard focus. A focused button would swallow Space
@@ -386,6 +445,23 @@ func _hud_button(text: String, on_press: Callable) -> Button:
 	return b
 
 
+## A bottom-bar button with its forged icon.
+func _bar_button(text: String, icon_id: String, on_press: Callable) -> Button:
+	var b := _hud_button(text, on_press)
+	b.icon = Art.icon(icon_id)
+	b.custom_minimum_size = Vector2(190, 0)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return b
+
+
+## Takes up the free width of a row, to push what follows to its end.
+func _expander() -> Control:
+	var c := Control.new()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
 func refresh_hud() -> void:
 	if gs == null or hud == null:
 		return
@@ -393,14 +469,20 @@ func refresh_hud() -> void:
 		return  # the bars keep showing the person's side while the computer moves
 	var p := gs.current_player()
 	var inc := gs.daily_income(gs.current_index())
-	var fcol := UIKit.hex_color(GameData.faction_color(p["faction"]).lightened(0.25))
-	top_label.text = "[b][color=%s]%s[/color][/b] · %s      Day %d, Week %d" % [fcol, p["name"], GameData.factions[p["faction"]]["name"], gs.data["day"], gs.week()]
+	top_name.text = String(p["name"])
+	top_name.add_theme_color_override("font_color", UIKit.faction_text(p["faction"]))
+	top_faction.text = String(GameData.factions[p["faction"]]["name"])
+	var day := int(gs.data["day"])
+	top_day.text = "Day %d · Week %d" % [day, gs.week()]
+	UIKit.clear(top_pips)
+	top_pips.add_child(UIKit.pips((day - 1) % 7 + 1))
+	UIKit.clear(top_medallion)
+	top_medallion.add_child(UIKit.medallion(Art.emblem(p["faction"]), 70))
 	UIKit.clear(res_row)
 	var cur := GameData.currency(p["faction"])
-	res_row.add_child(UIKit.icon_label("req", "%d (+%d)" % [p["res"]["req"], inc["req"]], 18, UIKit.PARCHMENT, cur))
-	res_row.add_child(UIKit.icon_label("prom", "%d (+%d)" % [p["res"]["prom"], inc["prom"]], 18, UIKit.PARCHMENT, "Promethium"))
-	res_row.add_child(UIKit.icon_label("relics", "%d (+%d)" % [p["res"]["relics"], inc["relics"]], 18, UIKit.PARCHMENT, "Relics"))
-	top_emblem.texture = Art.emblem(p["faction"])
+	res_row.add_child(UIKit.res_well("req", p["res"]["req"], inc["req"], cur))
+	res_row.add_child(UIKit.res_well("prom", p["res"]["prom"], inc["prom"], "Promethium"))
+	res_row.add_child(UIKit.res_well("relics", p["res"]["relics"], inc["relics"], "Relics"))
 	_refresh_side()
 	map_view.invalidate()
 
@@ -413,14 +495,14 @@ func _refresh_side() -> void:
 		_hero_details(h)
 	else:
 		hero_body.add_child(UIKit.label("Select a hero on the map.", 15, UIKit.DIM))
-	hero_body.add_child(HSeparator.new())
-	hero_body.add_child(UIKit.label("Your heroes", 16, UIKit.GOLD))
+	hero_body.add_child(UIKit.rule())
+	hero_body.add_child(UIKit.heading("Your heroes"))
 	for hero in gs.heroes_of(gs.current_index()):
 		var b := _hud_button("%s · L%d · %d move" % [hero["name"], hero["level"], hero["move_left"]], _select_hero.bind(hero["id"], true))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # a long name wraps, and cannot widen the panel past the window
 		hero_body.add_child(b)
-	hero_body.add_child(UIKit.label("Your strongholds", 16, UIKit.GOLD))
+	hero_body.add_child(UIKit.heading("Your strongholds"))
 	for t in gs.towns_of(gs.current_index()):
 		var b := _hud_button(t["name"], _open_town.bind(t["id"]))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -478,13 +560,13 @@ func _hero_details(h: Dictionary) -> void:
 		sp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hero_body.add_child(sp)
 	if not h.get("boons", []).is_empty():
-		hero_body.add_child(UIKit.label("Gifts of the Dark Gods", 17, UIKit.GOLD))
+		hero_body.add_child(UIKit.heading("Gifts of the Dark Gods"))
 		var counts := {}
 		for b in h["boons"]:
 			counts[b] = counts.get(b, 0) + 1
 		for b in counts:
 			hero_body.add_child(UIKit.label("%s%s" % [GameData.chaos_boons["boons"][b]["name"], " ×%d" % counts[b] if counts[b] > 1 else ""], 16))
-	hero_body.add_child(UIKit.label("Skills", 17, UIKit.GOLD))
+	hero_body.add_child(UIKit.heading("Skills"))
 	var chips := HFlowContainer.new()
 	chips.add_theme_constant_override("h_separation", 6)
 	chips.add_theme_constant_override("v_separation", 6)
@@ -494,8 +576,10 @@ func _hero_details(h: Dictionary) -> void:
 	hero_body.add_child(chips)
 	_hero_powers(h)
 	_hero_relics(h)
-	hero_body.add_child(_hud_button("Hero screen [H]", _open_hero.bind(h["id"])))
-	hero_body.add_child(UIKit.label("Army", 17, UIKit.GOLD))
+	var hero_btn := _hud_button("Hero screen [H]", _open_hero.bind(h["id"]))
+	hero_btn.icon = Art.icon("hero")
+	hero_body.add_child(hero_btn)
+	hero_body.add_child(UIKit.heading("Army"))
 	if h["army"].is_empty():
 		hero_body.add_child(UIKit.label("Travelling alone.", 16, UIKit.DIM))
 	else:
@@ -506,11 +590,13 @@ func _hero_details(h: Dictionary) -> void:
 		for st in h["army"]:
 			var u := GameData.unit(st["unit"])
 			var tip := "%s\nAttack %d  Defence %d  Health %d\nDamage %d-%d  Speed %d%s" % [u["name"], u["attack"], u["defense"], u["hp"], u["damage"][0], u["damage"][1], u["speed"], "  Ranged" if u["ranged"] else ""]
-			cards.add_child(UIKit.portrait_card(Art.unit(st["unit"]), str(st["count"]), tip, Vector2(76, 95)))
+			cards.add_child(UIKit.portrait_card(Art.unit(st["unit"]), str(st["count"]), tip, Vector2(74, 93)))
 		hero_body.add_child(cards)
 	var town = gs.town_at(h["pos"])
 	if town != null and town["owner"] == h["owner"]:
-		hero_body.add_child(_hud_button("Enter stronghold", _open_town.bind(town["id"])))
+		var enter := _hud_button("Enter stronghold", _open_town.bind(town["id"]))
+		enter.icon = Art.icon("stronghold")
+		hero_body.add_child(enter)
 
 
 ## Hero panel: the powers the hero knows as small tiles, and a button for each map
@@ -519,7 +605,7 @@ func _hero_powers(h: Dictionary) -> void:
 	var disc := Powers.discipline(h)
 	if disc.is_empty():
 		return
-	hero_body.add_child(UIKit.label(disc["name"], 17, UIKit.GOLD))
+	hero_body.add_child(UIKit.heading(disc["name"]))
 	var tiles := HFlowContainer.new()
 	tiles.add_theme_constant_override("h_separation", 5)
 	tiles.add_theme_constant_override("v_separation", 5)
@@ -539,7 +625,7 @@ func _hero_powers(h: Dictionary) -> void:
 func _hero_relics(h: Dictionary) -> void:
 	if GameData.hero_classes[h["class_id"]]["skills"].is_empty():
 		return  # a Chaos Spawn wears nothing
-	hero_body.add_child(UIKit.label("Relics", 17, UIKit.GOLD))
+	hero_body.add_child(UIKit.heading("Relics"))
 	var rules: Dictionary = GameData.artifact_rules
 	var row := UIKit.hbox(5)
 	var worn: Dictionary = h.get("artifacts", {})
@@ -571,19 +657,78 @@ func show_handover(new_week: bool) -> void:
 	map_view.visible = false
 	hud.visible = false
 	var p := gs.current_player()
-	var col := UIKit.hex_color(GameData.faction_color(p["faction"]).lightened(0.3))
-	var text := "[center][font_size=20]Day %d · Week %d[/font_size]\n\n[font_size=34][color=%s]%s[/color][/font_size]\n%s\n\n%s[/center]" % [
-		gs.data["day"], gs.week(), col, p["name"], GameData.factions[p["faction"]]["name"],
-		"[color=#d4a64a]A new week: fresh recruits have mustered.[/color]" if new_week else ("The crusade begins." if solo else "Other players, look away.")]
 	Audio.stop_music()
 	Audio.sting("new_week" if new_week else "handover")
-	var em := TextureRect.new()
-	em.texture = Art.emblem(p["faction"])
-	em.custom_minimum_size = Vector2(0, 150)
-	em.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	em.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	await dialog("", text, ["Begin turn"], 620, true, 0, em, Art.tex("screens", "faction_" + String(p["faction"])))
+	var line := "A new week: fresh recruits have mustered." if new_week else ("The crusade begins." if solo else "Other players, look away.")
+	await _handover_card(p, line, Art.tex("screens", "faction_" + String(p["faction"])))
 	_begin_turn()
+
+
+## The turn handover: a sheet of parchment over the faction's painting, sealed with the
+## faction's medallion, saying the day and whose turn it is. Begin turn closes it.
+func _handover_card(p: Dictionary, line: String, bg: Texture2D) -> void:
+	modal_count += 1
+	var center := _modal_layer(Color(0.03, 0.03, 0.035, 1.0), bg)
+	var sheet := UIKit.parchment()
+	sheet.add_theme_stylebox_override("panel", UIKit.piece("parchment", Color.WHITE, [40, 54, 40, 40]))
+	sheet.custom_minimum_size = Vector2(460, 0)
+	center.add_child(sheet)
+	var v := UIKit.vbox(2)
+	sheet.add_child(v)
+	var ink := UIKit.PARCHMENT_INK
+	var day := UIKit.caps("Day %d · Week %d" % [gs.data["day"], gs.week()], 16, ink)
+	day.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(day)
+	v.add_child(UIKit.spacer(8))
+	var who := UIKit.rich("[center][b]%s[/b]\n[font_size=19][color=%s]%s[/color][/font_size][/center]" % [
+		p["name"], UIKit.hex_color(Color("#5a4026")), GameData.factions[p["faction"]]["name"]])
+	who.add_theme_color_override("default_color", ink)
+	who.add_theme_font_override("bold_font", UIKit.caps_font(3))
+	who.add_theme_font_size_override("bold_font_size", 32)
+	who.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(who)
+	var div := UIKit.rule()
+	div.custom_minimum_size.x = 340
+	div.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(UIKit.spacer(8))
+	v.add_child(div)
+	v.add_child(UIKit.spacer(6))
+	var say := UIKit.label(line, 19, ink)
+	say.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(say)
+	v.add_child(UIKit.spacer(18))
+	var picker := Picker.new()
+	var begin := UIKit.make_primary(UIKit.button("Begin turn", func(): picker.picked.emit(0)))
+	begin.custom_minimum_size.x = 200
+	begin.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(begin)
+	begin.call_deferred("grab_focus")
+	# The medallion over the top edge, a purity seal hanging from the bottom.
+	var hang := Control.new()
+	hang.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheet.add_child(hang)
+	var med := UIKit.medallion(Art.emblem(p["faction"]), 76)
+	med.anchor_left = 0.5
+	med.anchor_right = 0.5
+	med.offset_left = -38
+	med.offset_right = 38
+	med.offset_top = -54 - 38
+	med.offset_bottom = med.offset_top + 76
+	hang.add_child(med)
+	var seal := UIKit.ornament("purity_seal", Vector2(110, 170))
+	seal.anchor_left = 1.0
+	seal.anchor_right = 1.0
+	seal.anchor_top = 1.0
+	seal.anchor_bottom = 1.0
+	seal.offset_right = 6
+	seal.offset_left = 6 - 110
+	seal.offset_bottom = 40 + 112
+	seal.offset_top = seal.offset_bottom - 170
+	hang.add_child(seal)
+	await picker.picked
+	center.get_parent().queue_free()
+	modal_count -= 1
 
 
 ## Opens the map for the person whose turn it is and tells them what happened meanwhile.
@@ -1271,14 +1416,7 @@ func _resolve_level_ups(h: Dictionary) -> void:
 			var disc := Powers.discipline(h)
 			if not disc.is_empty() and disc["skill"] == sid:
 				text += "\n[color=#8fc26a]Opens level %d powers of %s and holds %d %s (now %d).[/color]" % [next_rank, disc["name"], Powers.max_points(trial), disc["points"], Powers.max_points(h)]
-			var card := PanelContainer.new()
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = Color(0.07, 0.06, 0.05, 0.9)
-			sb.border_color = UIKit.PANEL_EDGE
-			sb.set_border_width_all(1)
-			sb.set_corner_radius_all(4)
-			sb.set_content_margin_all(8)
-			card.add_theme_stylebox_override("panel", sb)
+			var card := UIKit.card([12, 9, 12, 10])
 			card.add_child(UIKit.rich(text))
 			cards.add_child(card)
 		Audio.sting("level_up")
@@ -1459,13 +1597,11 @@ func _modal_layer(dim_color: Color, bg: Texture2D) -> CenterContainer:
 func dialog(title: String, bbcode: String, options: Array, width := 560, opaque := false, scroll_height := 0, extra: Control = null, bg: Texture2D = null) -> int:
 	modal_count += 1
 	var center := _modal_layer(Color(0.03, 0.03, 0.035, 1.0) if opaque else Color(0, 0, 0, 0.5), bg)
-	var panel := UIKit.panel()
+	var panel := UIKit.window(title)
 	center.add_child(panel)
 	var v := UIKit.vbox(10)
 	v.custom_minimum_size = Vector2(width, 0)
 	panel.add_child(v)
-	if title != "":
-		v.add_child(UIKit.title(title, 24))
 	if extra != null:
 		v.add_child(extra)
 	v.add_child(UIKit.rich(bbcode, scroll_height))

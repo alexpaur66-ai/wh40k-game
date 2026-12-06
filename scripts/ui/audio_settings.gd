@@ -21,21 +21,13 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
-	var panel := PanelContainer.new()
+	var panel := UIKit.window("Sound")
 	panel.theme = UIKit.theme()
 	panel.custom_minimum_size = Vector2(460, 0)
 	center.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	panel.add_child(box)
-
-	var title := Label.new()
-	title.text = "Sound"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_override("font", UIKit.display_font())
-	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", UIKit.GOLD)
-	box.add_child(title)
 
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -55,7 +47,6 @@ func _ready() -> void:
 		s.value = Audio.get_volume(key)
 		s.custom_minimum_size = Vector2(240, 24)
 		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_style_slider(s)
 		s.value_changed.connect(_on_slider.bind(key))
 		grid.add_child(s)
 		var v := Label.new()
@@ -87,24 +78,6 @@ func _ready() -> void:
 	row.add_child(close)
 	Audio.settings_changed.connect(_sync)
 	close.grab_focus.call_deferred()
-
-
-func _style_slider(s: HSlider) -> void:
-	var track := StyleBoxFlat.new()
-	track.bg_color = Color("#1c1915")
-	track.border_color = Color("#6b5530")
-	track.set_border_width_all(1)
-	track.set_corner_radius_all(3)
-	track.content_margin_top = 4
-	track.content_margin_bottom = 4
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("#8a6a2e")
-	fill.set_corner_radius_all(3)
-	fill.content_margin_top = 4
-	fill.content_margin_bottom = 4
-	s.add_theme_stylebox_override("slider", track)
-	s.add_theme_stylebox_override("grabber_area", fill)
-	s.add_theme_stylebox_override("grabber_area_highlight", fill)
 
 
 func _on_slider(v: float, key: String) -> void:

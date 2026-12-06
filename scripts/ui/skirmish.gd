@@ -30,12 +30,11 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
-	var panel := UIKit.panel()
+	var panel := UIKit.window("Skirmish")
 	center.add_child(panel)
 	var v := UIKit.vbox(14)
 	v.custom_minimum_size = Vector2(1060, 0)
 	panel.add_child(v)
-	v.add_child(UIKit.title("Skirmish", 34))
 	v.add_child(UIKit.label("A staged battle between any two factions. Command a side yourself, play both sides with a friend, or watch the computer fight. Nothing is saved.", 17, UIKit.DIM))
 	for i in 2:
 		var row := UIKit.hbox(12)
@@ -79,7 +78,7 @@ func _ready() -> void:
 		v.add_child(row)
 		v.add_child(bonus)
 		_pickers.append({"faction": fac, "class": cls, "subfaction": sub, "commander": cmd})
-	v.add_child(HSeparator.new())
+	v.add_child(UIKit.rule())
 	v.add_child(UIKit.label("Choose the scale of the battle:", 17))
 	var stages := UIKit.hbox(12)
 	for i in Balance.SKIRMISH_STAGES.size():
