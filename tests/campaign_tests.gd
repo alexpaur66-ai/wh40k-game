@@ -2121,6 +2121,45 @@ func powers_and_relics_between_chapters() -> bool:
 	var old_gs2 := Campaign.next_chapter(old_c, 26)
 	var boss := campaign_hero(old_gs2, Campaign.seat_of(old_gs2.data["campaign"], 0))
 	t.check(int(boss["level"]) == 9 and boss["powers"].has(String(Powers.discipline(boss)["starter"])) and boss["artifacts"].is_empty() and boss["pack"].is_empty(), "a hero recorded before the rule existed begins the next chapter as a hero did then")
+	# A chapter's usual end: the loser's last stronghold is stormed with the loser's hero in
+	# it. The game then counts every hero of the loser as fallen, so the loser's record is a
+	# dead hero's, and the victor has taken the finest relic from the body. He wears it at
+	# once only if his faction can use it and the slot is free; a trophy in the pack stays
+	# behind like the rest of the pack.
+	Campaign.data["carry"] = {"powers": true, "relics": "worn"}
+	for case in [{"victor": "space_marines", "usable": true, "laden": false}, {"victor": "space_marines", "usable": true, "laden": true}, {"victor": "orks", "usable": false, "laden": false}]:
+		var what := "the victor is of the %s, %s use the trophy and has his slots %s" % [case["victor"], "can" if case["usable"] else "cannot", "taken" if case["laden"] else "free"]
+		var made := _learned_and_laden("sororitas", String(case["victor"]), 27)
+		var gs: GameState = made[0]
+		var loser: Dictionary = made[1]
+		var c: Dictionary = gs.data["campaign"]
+		var victor := campaign_hero(gs, Campaign.seat_of(c, 1))
+		loser["artifacts"] = {}
+		loser["pack"] = []
+		for id in GameData.artifacts:
+			if GameState.artifact_problem(loser, id) == "" and (GameState.artifact_problem(victor, id) == "") == bool(case["usable"]):
+				gs.give_artifact(loser, id)
+		if case["laden"]:
+			for id in GameData.artifacts:
+				if GameState.artifact_problem(victor, id) == "" and not GameState.artifacts_of(loser).has(id) and GameState.artifact_slots(id).any(func(slot): return not victor["artifacts"].has(slot)):
+					gs.give_artifact(victor, id)
+		var powers: Array = loser["powers"].duplicate()
+		var towns: Array = gs.towns_of(Campaign.seat_of(c, 0))
+		t.check(towns.size() == 1 and gs.hero_at(towns[0]["pos"]) == loser and loser["artifacts"].size() == 5 and victor["artifacts"].size() == (5 if case["laden"] else 0), "the loser's hero stands in her last stronghold with five relics on (%s)" % what)
+		var battle := gs._siege_battle(victor, towns[0])
+		var trophies: Array = gs.finish_battle(battle, _decided(battle, true)).filter(func(e): return e["type"] == "message" and e["title"] == "Trophy")
+		t.check(trophies.size() == 1 and int(gs.data["winner"]) == Campaign.seat_of(c, 1) and not loser["alive"], "the stronghold falls, the chapter is won and the victor takes a trophy (%s)" % what)
+		var trophy: String = trophies[0]["artifact"]
+		var left: Dictionary = loser["artifacts"].duplicate()
+		var kept: Dictionary = victor["artifacts"].duplicate()
+		t.check(not GameState.artifacts_of(loser).has(trophy) and kept.values().has(trophy) == (bool(case["usable"]) and not case["laden"]) and victor["pack"].has(trophy) != kept.values().has(trophy), "the trophy is worn at once only by a victor who can use it and has the slot free (%s)" % what)
+		Campaign.chapter_finished(gs, int(gs.data["winner"]))
+		var gs2 := Campaign.next_chapter(c, 28)
+		var c2: Dictionary = gs2.data["campaign"]
+		var loser2 := campaign_hero(gs2, Campaign.seat_of(c2, 0))
+		var victor2 := campaign_hero(gs2, Campaign.seat_of(c2, 1))
+		t.check(loser2["alive"] and int(loser2["level"]) == 9 and loser2["powers"] == powers and loser2["artifacts"] == left and loser2["pack"].is_empty(), "a hero who lay dead when the chapter ended brings her powers and the relics that the victor left on her (%s: %d worn)" % [what, loser2["artifacts"].size()])
+		t.check(victor2["artifacts"] == kept and victor2["pack"].is_empty() and not GameState.artifacts_of(loser2).has(trophy), "the victor has the trophy in the next chapter only if he wore it when the chapter ended, and the loser never has it back (%s)" % what)
 	Campaign.data["carry"] = saved
 	return true
 
