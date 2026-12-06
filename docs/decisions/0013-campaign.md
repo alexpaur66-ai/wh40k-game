@@ -231,7 +231,7 @@ The campaign went into the main branch on 2026-12-06, together with played battl
 - **The campaign cannot be started against the computer.** A chapter is set up for two people at one screen.
 
 ### Hero against hero at the campaign's levels
-A chapter ends when a stronghold falls, and most are decided when the two campaign heroes meet. So I let them meet in the quick battle: each hero three levels above the chapter's start, with the chapter's escort, three weeks of recruits as the guard report counts them, the game's typical skills for the class (`Balance.typical_hero`) and every power their skills allow. Each pairing was fought 100 times each way. The table gives each hero's share of wins over the six fights they take part in.
+A chapter ends when a stronghold falls, and most are decided when the two campaign heroes meet. So I let them meet in the quick battle: each hero three levels above the chapter's start, with the chapter's escort, three weeks of recruits as the guard report counts them, the game's typical skills for the class (`Balance.typical_hero`) and every power their skills allow. Each pairing was fought 100 times each way. The table gives each hero's share of wins over the six fights they take part in. The numbers come from `tools/campaign/hero_probe.gd`, whose first lines list what it can be asked.
 
 | Chapter | Level | Canoness | Captain | Warboss | Chaos Lord (not a Spawn) |
 |---|---|---|---|---|---|

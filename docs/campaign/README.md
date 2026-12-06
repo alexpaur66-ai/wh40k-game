@@ -19,6 +19,8 @@ python3 tools/campaign/render_script.py --out /mnt/project-files/design/campaign
 godot --headless --path . -s res://tools/campaign/guard_report.gd | grep -v "^Godot Engine" > docs/campaign/guard-report.md
 ```
 
+`tools/campaign/hero_probe.gd` lets the two campaign heroes meet in the quick battle at a chapter's level, and says what a Legend changes in that fight. Its first lines list what it can be asked; `docs/decisions/0013-campaign.md` ("Measured again on main") was written from it.
+
 ## Playing it
 
 On the title screen choose **The campaign**. Two players pick two different factions and a sub-faction each, and may rename their hero. The campaign saves itself whenever a turn is handed over; **Continue the campaign** on the same screen carries on from there. The side panel shows the chapter's story objective, the Legends your hero holds, and a **Chronicle** button with everything your side has been told so far.
