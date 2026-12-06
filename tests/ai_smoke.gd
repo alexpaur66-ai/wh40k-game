@@ -83,6 +83,10 @@ func _run() -> void:
 	await _until(func(): return _find_label(root, "on the march"), 300)
 	_check(_find_label(root, "on the march"), "a banner says whose turn it is")
 	await _shot_as("computer_marches")
+	# Played battles (decision 0012): a person who is attacked is asked to take command.
+	await _until(func(): return _has_button("Quick battle") or _find_label(main, "Round"), 600)
+	if _has_button("Quick battle"):
+		_check(_press("Quick battle"), "the person leaves the defence to a quick battle")
 	await _until(func(): return _find_label(main, "Round"), 600)
 	_check(_find_label(main, "Round"), "the computer's attack is fought on screen")
 	await _frames(20)
