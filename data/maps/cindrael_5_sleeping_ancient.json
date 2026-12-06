@@ -1,0 +1,517 @@
+{
+ "id": "cindrael_5_sleeping_ancient",
+ "name": "The Sleeping Ancient",
+ "description": "The under-hive of the dead forge. Narrow ways, little to live on, and at the bottom of it the sanctum that a Chapter sealed three hundred years ago.",
+ "width": 30,
+ "height": 20,
+ "rows": [
+  "##############################",
+  "#rr......############........#",
+  "#r......==============....r..#",
+  "#....r...#####=######..r=.r..#",
+  "#....r.r.#####..#####..==....#",
+  "#..=..r..#####.#####===......#",
+  "###=##############===r....=r.#",
+  "###=##~~#########=#..#####=###",
+  "###=##~~#####.....#.######=###",
+  "###=###~####.....#########=###",
+  "###=#########.....####~###=###",
+  "###=######.#.....#####~~##=###",
+  "###=#####..#=#########~~##=###",
+  "#.r=....r===##############=###",
+  "#......===#####.#####..r..=..#",
+  "#....==..#####..#####.r.r....#",
+  "#..r.=r..######=#####...r....#",
+  "#..r....==============......r#",
+  "#........############......rr#",
+  "##############################"
+ ],
+ "objects": [
+  {
+   "type": "town",
+   "pos": [
+    4,
+    16
+   ],
+   "player": 0
+  },
+  {
+   "type": "town",
+   "pos": [
+    25,
+    3
+   ],
+   "player": 1
+  },
+  {
+   "type": "sanctum_stair",
+   "pos": [
+    15,
+    10
+   ],
+   "guards": [
+    [
+     "sentry_guns",
+     24
+    ],
+    [
+     "lascannon_turrets",
+     8
+    ],
+    [
+     "ancient_at_stair",
+     1
+    ]
+   ],
+   "loot": {
+    "req": 5000,
+    "prom": 5,
+    "relics": 2
+   }
+  },
+  {
+   "type": "gun_gallery",
+   "pos": [
+    12,
+    11
+   ],
+   "guards": [
+    [
+     "sentry_guns",
+     30
+    ],
+    [
+     "lascannon_turrets",
+     6
+    ]
+   ],
+   "loot": {
+    "req": 3000,
+    "relics": 1
+   }
+  },
+  {
+   "type": "gun_gallery",
+   "pos": [
+    17,
+    8
+   ],
+   "guards": [
+    [
+     "sentry_guns",
+     30
+    ],
+    [
+     "lascannon_turrets",
+     6
+    ]
+   ],
+   "loot": {
+    "req": 3000,
+    "relics": 1
+   }
+  },
+  {
+   "type": "sergeants_post",
+   "pos": [
+    13,
+    10
+   ]
+  },
+  {
+   "type": "hall_of_slabs",
+   "pos": [
+    16,
+    9
+   ]
+  },
+  {
+   "type": "sluice_gate",
+   "pos": [
+    3,
+    9
+   ],
+   "guards": [
+    [
+     "cultists",
+     80
+    ],
+    [
+     "chaos_marines",
+     18
+    ],
+    [
+     "havocs",
+     6
+    ]
+   ],
+   "loot": {
+    "req": 2500,
+    "prom": 3
+   }
+  },
+  {
+   "type": "sluice_gate",
+   "pos": [
+    26,
+    10
+   ],
+   "guards": [
+    [
+     "cultists",
+     80
+    ],
+    [
+     "chaos_marines",
+     18
+    ],
+    [
+     "havocs",
+     6
+    ]
+   ],
+   "loot": {
+    "req": 2500,
+    "prom": 3
+   }
+  },
+  {
+   "type": "sump_tribe",
+   "pos": [
+    10,
+    17
+   ],
+   "guards": [
+    [
+     "gretchin",
+     90
+    ],
+    [
+     "boyz",
+     40
+    ],
+    [
+     "nobz",
+     10
+    ]
+   ],
+   "loot": {
+    "req": 2500,
+    "relics": 1
+   }
+  },
+  {
+   "type": "sump_tribe",
+   "pos": [
+    19,
+    2
+   ],
+   "guards": [
+    [
+     "gretchin",
+     90
+    ],
+    [
+     "boyz",
+     40
+    ],
+    [
+     "nobz",
+     10
+    ]
+   ],
+   "loot": {
+    "req": 2500,
+    "relics": 1
+   }
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    1,
+    18
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    28,
+    1
+   ]
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    7,
+    17
+   ],
+   "guards": [
+    [
+     "gretchin",
+     60
+    ],
+    [
+     "boyz",
+     22
+    ]
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    22,
+    2
+   ],
+   "guards": [
+    [
+     "gretchin",
+     60
+    ],
+    [
+     "boyz",
+     22
+    ]
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "turned_den",
+   "pos": [
+    1,
+    13
+   ],
+   "guards": [
+    [
+     "cultists",
+     60
+    ],
+    [
+     "chaos_marines",
+     11
+    ]
+   ],
+   "loot": {
+    "req": 1500,
+    "prom": 2
+   }
+  },
+  {
+   "type": "turned_den",
+   "pos": [
+    28,
+    6
+   ],
+   "guards": [
+    [
+     "cultists",
+     60
+    ],
+    [
+     "chaos_marines",
+     11
+    ]
+   ],
+   "loot": {
+    "req": 1500,
+    "prom": 2
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    8,
+    18
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    21,
+    1
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    6,
+    13
+   ],
+   "loot": {
+    "prom": 3
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    23,
+    6
+   ],
+   "loot": {
+    "prom": 3
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    10,
+    11
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    19,
+    8
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    6,
+    2
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    23,
+    17
+   ]
+  },
+  {
+   "type": "waystone",
+   "pos": [
+    1,
+    1
+   ]
+  },
+  {
+   "type": "waystone",
+   "pos": [
+    28,
+    18
+   ]
+  },
+  {
+   "type": "memorial",
+   "pos": [
+    8,
+    5
+   ]
+  },
+  {
+   "type": "memorial",
+   "pos": [
+    21,
+    14
+   ]
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    2,
+    3
+   ],
+   "guards": [
+    [
+     "gretchin",
+     90
+    ],
+    [
+     "boyz",
+     40
+    ],
+    [
+     "nobz",
+     12
+    ]
+   ],
+   "loot": {
+    "prom": 4,
+    "relics": 2
+   }
+  },
+  {
+   "type": "feral_camp",
+   "pos": [
+    27,
+    16
+   ],
+   "guards": [
+    [
+     "gretchin",
+     90
+    ],
+    [
+     "boyz",
+     40
+    ],
+    [
+     "nobz",
+     12
+    ]
+   ],
+   "loot": {
+    "prom": 4,
+    "relics": 2
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    5,
+    5
+   ],
+   "loot": {
+    "req": 2500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    24,
+    14
+   ],
+   "loot": {
+    "req": 2500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    14,
+    5
+   ],
+   "loot": {
+    "relics": 1
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    15,
+    14
+   ],
+   "loot": {
+    "relics": 1
+   }
+  }
+ ]
+}

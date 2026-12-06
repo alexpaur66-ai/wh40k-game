@@ -70,3 +70,6 @@ AI opponent, campaigns, real art, sound, online play.
 - Heroes 4 style "pick one of two" dwellings for tiers 2 to 4 in strongholds. (Built early, 31 Oct 2026, in its own pull request; see above.)
 - Several heroes travelling in one army (7 slots including heroes).
 - A balancing pass using the Heroes 4 research in `/mnt/project-files/research/`, after the first play-test.
+
+## The campaign (begun 3 Dec 2026)
+"Crusade of Embers": seven linked chapters for two players on the shrine world Cindrael. Each player leads one hero through all of them; the hero keeps level, skills and the Legends won, while armies and resources start afresh in every chapter. Each side reads the story in its own faction's voice. The outline and Saša's choices are in `/mnt/project-files/design/campaign-outline.md`, the script and map briefs in `docs/campaign/`, and how it is built in `docs/decisions/0013-campaign.md`.

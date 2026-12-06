@@ -1,0 +1,306 @@
+{
+	"_comment": "The campaign 'Crusade of Embers': seven linked two-player chapters on the invented shrine world Cindrael. Rules live in scripts/core/campaign.gd, the story texts in data/campaign_script.json. 'units' and 'objects' are added to the game's unit and map object tables when the game loads. Docs: docs/campaign/README.md.",
+	"title": "Crusade of Embers",
+	"world": "Cindrael",
+	"chapters_total": 7,
+	"title_level": 20,
+	"escort": {"value": 2200, "shares": [0.6, 0.4]},
+	"chapter_titles": ["Landfall", "The Ash Choirs", "The Sanctorum of Saint Ilsabet", "The Cinder Forges", "The Sleeping Ancient", "The Black Hour", "Crusade of Embers"],
+	"factions": {
+		"sororitas": {
+			"arc": "The Pilgrimage of Embers",
+			"hero_class": "canoness",
+			"hero_name": "Aurelia",
+			"hero_short": "Aurelia",
+			"companion_class": "hospitaller",
+			"companion": "Amalthea",
+			"narrator": "From the record of the Order's Hagiolater",
+			"foes": {
+				"space_marines": {"foe": "the Astartes", "foe_leader": "their Captain"},
+				"orks": {"foe": "the greenskins", "foe_leader": "the Warboss"},
+				"chaos": {"foe": "the heretics", "foe_leader": "the arch-heretic"}
+			}
+		},
+		"space_marines": {
+			"arc": "The Debt of the Ancient",
+			"hero_class": "captain",
+			"hero_name": "Cassius Varn",
+			"hero_short": "Varn",
+			"companion_class": "librarian",
+			"companion": "Ezekar",
+			"narrator": "Librarius battle record, annotated by Librarian Ezekar",
+			"foes": {
+				"sororitas": {"foe": "the Sororitas", "foe_leader": "the Canoness"},
+				"orks": {"foe": "the Orks", "foe_leader": "the Warboss"},
+				"chaos": {"foe": "the traitors", "foe_leader": "the traitor lord"}
+			}
+		},
+		"orks": {
+			"arc": "Da Big Fizz",
+			"hero_class": "warboss",
+			"hero_name": "Grukk Skullsmasha",
+			"hero_short": "Grukk",
+			"companion_class": "weirdboy",
+			"companion": "Wazzdakka",
+			"narrator": "As told by Nizzit, da Boss's banner-waver",
+			"foes": {
+				"sororitas": {"foe": "da singin' ladies", "foe_leader": "da boss lady"},
+				"space_marines": {"foe": "da beakies", "foe_leader": "da beakie boss"},
+				"chaos": {"foe": "da spiky 'umies", "foe_leader": "da spiky boss"}
+			}
+		},
+		"chaos": {
+			"arc": "The Eighth Hour",
+			"hero_class": "chaos_lord",
+			"hero_name": "Vorkan the Unbound",
+			"hero_short": "Vorkan",
+			"companion_class": "sorcerer",
+			"companion": "Ahzrael",
+			"narrator": "From the grimoire of Ahzrael",
+			"foes": {
+				"sororitas": {"foe": "the corpse-god's daughters", "foe_leader": "their Canoness"},
+				"space_marines": {"foe": "the loyalists", "foe_leader": "their Captain"},
+				"orks": {"foe": "the greenskins", "foe_leader": "the Warboss"}
+			},
+			"sub_words": {
+				"khorne": {"god": "Khorne"},
+				"nurgle": {"god": "Nurgle"},
+				"tzeentch": {"god": "Tzeentch"},
+				"slaanesh": {"god": "Slaanesh"},
+				"undivided": {"god": "the Dark Gods"}
+			}
+		}
+	},
+	"legends": {
+		"boots": {
+			"name": "The Ash-walker's Boots",
+			"names": {"space_marines": "The Ash-walker's Itinerary", "orks": "Da Red Boots", "chaos": "The Restitched Boots"},
+			"text": "Your campaign hero has 2 more movement each day.",
+			"effects": {"move": 2}
+		},
+		"hymn": {
+			"name": "The Right Hymn",
+			"names": {"space_marines": "The Verse of the Hundred", "orks": "Da Shoutin' Song", "chaos": "The Turned Hymn"},
+			"text": "Every army your campaign hero leads has +1 attack and +1 defence.",
+			"effects": {"army_attack": 1, "army_defense": 1}
+		},
+		"hand": {
+			"name": "The Unburnt Hand",
+			"names": {"space_marines": "The Fallen Captain's Halo", "orks": "Da 'Ard 'And", "chaos": "The Caged Hand"},
+			"text": "Your campaign hero has +3 defence and 15% more health.",
+			"texts": {"sororitas": "Every army your campaign hero leads has +4% healing per battle round and takes 15% less psychic damage."},
+			"effects": {"hero_defense": 3, "hero_hp_pct": 15},
+			"faction_effects": {"sororitas": {"heal_pct": 4, "psy_resist_pct": 15}}
+		},
+		"writ": {
+			"name": "The Forge Writ",
+			"names": {"space_marines": "The Forge-Master's Seal", "orks": "Da Big Tap", "chaos": "The Tithe of Cinders"},
+			"text": "You receive 2 Promethium every day, in this chapter and every later one.",
+			"daily": {"prom": 2}
+		},
+		"ancient": {
+			"name": "The Ancient",
+			"names": {"sororitas": "The Warden of the Seed", "space_marines": "Brother Ancient Thaddeon", "orks": "Da Tin Boss", "chaos": "The Unsleeping"},
+			"text": "The Ancient fights in your campaign hero's army: one war machine, worth about two Dreadnoughts in a fight. He joins at once, and again at the start of every later chapter, even if he was destroyed in the last one.",
+			"unit": {"orks": "ancient_ork", "chaos": "ancient_chaos", "default": "ancient"}
+		},
+		"shard": {
+			"name": "The Null Shard",
+			"names": {"space_marines": "The Beacon Shard", "orks": "Gork's Toenail", "chaos": "The Black Tooth"},
+			"text": "Every army your campaign hero leads takes 40% less psychic damage.",
+			"texts": {
+				"orks": "Every army your campaign hero leads takes 20% less psychic damage, and the hero unleashes a warp blast every battle round, which grows with level.",
+				"chaos": "Every army your campaign hero leads takes 20% less psychic damage, and the hero unleashes a warp blast every battle round, which grows with level."
+			},
+			"effects": {"psy_resist_pct": 40},
+			"faction_effects": {
+				"orks": {"psy_resist_pct": 20, "psy_damage": 40, "psy_per_level": 6},
+				"chaos": {"psy_resist_pct": 20, "psy_damage": 40, "psy_per_level": 6}
+			}
+		}
+	},
+	"units": {
+		"choir_pilgrims": {"name": "Ash Choir Pilgrims", "sfx": "blade", "faction": "neutral", "tier": 1, "attack": 5, "defense": 3, "hp": 10, "damage": [2, 4], "speed": 6, "ranged": false, "growth": 0, "cost": {}, "xp": 10},
+		"choir_wardens": {"name": "Ash Choir Wardens", "sfx": "lasgun", "faction": "neutral", "tier": 1, "attack": 5, "defense": 4, "hp": 12, "damage": [2, 4], "speed": 5, "ranged": true, "growth": 0, "cost": {}, "xp": 12},
+		"choir_cantors": {"name": "Ash Choir Cantors", "sfx": "flamer", "faction": "neutral", "tier": 2, "attack": 10, "defense": 8, "hp": 30, "damage": [5, 9], "speed": 6, "ranged": false, "growth": 0, "cost": {}, "xp": 30},
+		"repentia": {"name": "Sisters Repentia", "sfx": "chainsword", "faction": "neutral", "tier": 2, "attack": 13, "defense": 4, "hp": 26, "damage": [7, 12], "speed": 7, "ranged": false, "growth": 0, "cost": {}, "xp": 30},
+		"penitent_engine": {"name": "Penitent Engines", "sfx": "flamer", "faction": "neutral", "tier": 3, "attack": 17, "defense": 10, "hp": 80, "damage": [15, 23], "speed": 7, "ranged": false, "growth": 0, "cost": {}, "xp": 80},
+		"chained_one": {"name": "Chained One", "sfx": "stomp", "faction": "neutral", "tier": 4, "attack": 150, "defense": 3, "hp": 16000, "damage": [34, 46], "speed": 5, "ranged": false, "growth": 0, "cost": {}, "xp": 6000},
+		"sentry_guns": {"name": "Sentry Guns", "sfx": "heavy", "faction": "neutral", "tier": 2, "attack": 11, "defense": 10, "hp": 36, "damage": [7, 11], "speed": 6, "ranged": true, "growth": 0, "cost": {}, "xp": 36},
+		"lascannon_turrets": {"name": "Lascannon Turrets", "sfx": "plasma", "faction": "neutral", "tier": 3, "attack": 16, "defense": 14, "hp": 70, "damage": [15, 22], "speed": 4, "ranged": true, "growth": 0, "cost": {}, "xp": 70},
+		"ancient_at_stair": {"name": "Brother Ancient Thaddeon", "sfx": "heavy", "faction": "neutral", "tier": 4, "attack": 300, "defense": 40, "hp": 2000, "damage": [28, 38], "speed": 4, "ranged": true, "growth": 0, "cost": {}, "xp": 2000},
+		"ancient": {"name": "Brother Ancient Thaddeon", "sfx": "heavy", "faction": "neutral", "tier": 4, "attack": 60, "defense": 28, "hp": 300, "damage": [28, 38], "speed": 4, "ranged": true, "growth": 0, "cost": {}, "xp": 300},
+		"ancient_ork": {"name": "Da Tin Boss", "sfx": "heavy", "faction": "neutral", "tier": 4, "attack": 60, "defense": 28, "hp": 300, "damage": [28, 38], "speed": 4, "ranged": true, "growth": 0, "cost": {}, "xp": 300},
+		"ancient_chaos": {"name": "The Unsleeping", "sfx": "heavy", "faction": "neutral", "tier": 4, "attack": 60, "defense": 28, "hp": 300, "damage": [28, 38], "speed": 4, "ranged": true, "growth": 0, "cost": {}, "xp": 300}
+	},
+	"objects": {
+		"pilgrims_gate": {"kind": "site", "name": "Pilgrim's Gate", "title": "The Pilgrim's Gate", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
+		"candle_mile": {"kind": "site", "name": "Candle Mile", "title": "The Candle Mile", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
+		"kneeling_stone": {"kind": "site", "name": "Kneeling Stone", "title": "The Kneeling Stone", "income": {"req": 250}, "text": "Road-shrine. Capture for +250 Requisition per day."},
+		"choir_band": {"kind": "lair", "name": "Ash Choir Band", "text": "Pilgrim road-wardens who trust nobody. Defeat them for their offerings."},
+		"feral_camp": {"kind": "lair", "name": "Feral Ork Camp", "text": "Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him.", "join": {"faction": "orks", "pct": 50}},
+		"turned_den": {"kind": "lair", "name": "Den of the Turned", "text": "Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him.", "join": {"faction": "chaos", "pct": 50}},
+		"choir_watch": {"kind": "lair", "name": "Choir Watch", "text": "Wardens of the Ash Choir hold this pass and let nobody through. Defeat them to open it."},
+		"great_congregation": {"kind": "lair", "name": "Great Congregation", "title": "The Great Congregation", "text": "A thousand voices in the Singing Hollow, the only way between the two halves of the ridge country. Beaten by a Sororitas or Chaos hero, a quarter of the congregation follows the victor.", "join": {"factions": ["sororitas", "chaos"], "pct": 25}},
+		"hymnal_wall": {"kind": "site", "name": "Hymnal Wall", "title": "The Hymnal Wall", "income": {"req": 300}, "text": "Pilgrims' offerings. Capture for +300 Requisition per day."},
+		"lantern_stair": {"kind": "site", "name": "Lantern Stair", "title": "The Lantern Stair", "income": {"req": 300}, "text": "Pilgrims' offerings. Capture for +300 Requisition per day."},
+		"sanctorum": {"kind": "site", "name": "Sanctorum", "title": "The Sanctorum of Saint Ilsabet", "income": {"relics": 1}, "text": "The shrine of the Unburnt Hand. Capture for +1 Relic per day."},
+		"penitent_gate": {"kind": "lair", "name": "Penitent Gate", "text": "A great gate of the Sanctorum. The Penitent hold it and open it to nobody. Defeat them to enter the courtyard of the Sanctorum. Beaten by a Sororitas hero, a quarter of them follow her.", "join": {"faction": "sororitas", "pct": 25}},
+		"penitent_postern": {"kind": "lair", "name": "Penitent Postern", "text": "A postern in the Sanctorum's wall, held by the Penitent. Defeat them to pass to the other half of the valley. Beaten by a Sororitas hero, a quarter of them follow her.", "join": {"faction": "sororitas", "pct": 25}, "story_as": "penitent_gate"},
+		"field_of_staves": {"kind": "site", "name": "Field of Staves", "title": "The Field of Staves", "income": {"req": 300}, "text": "Pilgrims' offerings. Capture for +300 Requisition per day."},
+		"last_well": {"kind": "site", "name": "Last Well", "title": "The Last Well", "income": {"req": 300}, "text": "Pilgrims' offerings. Capture for +300 Requisition per day."},
+		"great_forge": {"kind": "site", "name": "Great Forge", "title": "The Great Forge", "income": {"prom": 3}, "text": "The heart of the forge-hive. Capture for +3 Promethium per day. The Chained One attacks whoever takes it."},
+		"forge_door": {"kind": "lair", "name": "Forge Door", "text": "A door of the Great Forge, kept by the Turned who pray to what is chained inside. Defeat them to enter the hall. Beaten by a Chaos Lord, a quarter of them follow him.", "join": {"faction": "chaos", "pct": 25}},
+		"works_gate": {"kind": "lair", "name": "Works Gate", "text": "The gate between a compound and the floor of the manufactorum, on the road to the Great Forge. Deserters of the garrison hold it. Defeat them to open it. Beaten by a Chaos Lord, a quarter of them follow him.", "join": {"faction": "chaos", "pct": 25}, "story_as": "turned_den"},
+		"scrap_gate": {"kind": "lair", "name": "Scrap Gate", "text": "The side gate of a compound, walled up with wrecks by Feral Orks. Defeat them to open it. Beaten by a Warboss, a quarter of them join him.", "join": {"faction": "orks", "pct": 25}, "story_as": "feral_camp"},
+		"muster_square": {"kind": "site", "name": "Muster Square", "title": "The Muster Square", "income": {"req": 300}, "text": "Salvage. Capture for +300 Requisition per day."},
+		"iron_graves": {"kind": "site", "name": "Iron Graves", "title": "The Iron Graves", "income": {"req": 300}, "text": "Salvage. Capture for +300 Requisition per day."},
+		"sanctum_stair": {"kind": "lair", "name": "Sanctum Stair", "title": "The Stair of the Sanctum", "mends": true, "text": "The stair down to the vault of the lost company. Its guns and the Ancient hold it against everybody, and what an assault destroys is made good before the next: it must be taken in one fight."},
+		"gun_gallery": {"kind": "lair", "name": "Gun Gallery", "text": "A door of the Sanctum's vestibule, kept by sentry guns that fire on everything. Destroy them to enter."},
+		"sergeants_post": {"kind": "site", "name": "Sergeant's Post", "title": "The Sergeant's Post", "income": {"relics": 1}, "text": "Relics of the lost company. Capture for +1 Relic per day."},
+		"hall_of_slabs": {"kind": "site", "name": "Hall of Slabs", "title": "The Hall of Slabs", "income": {"relics": 1}, "text": "Relics of the lost company. Capture for +1 Relic per day."},
+		"sluice_gate": {"kind": "lair", "name": "Sluice Gate", "text": "The gate on the stair between a hall and its cistern, held by cultists of the under-hive and the renegade Astartes who lead them. Defeat them to open it. Beaten by a Chaos Lord, a quarter of them follow him.", "join": {"faction": "chaos", "pct": 25}},
+		"sump_tribe": {"kind": "lair", "name": "Sump Tribe", "text": "Feral Orks of the deep levels, camped across the low road. Defeat them to open it. Beaten by a Warboss, a quarter of them join him.", "join": {"faction": "orks", "pct": 25}},
+		"null_spire": {"kind": "site", "name": "Null Spire", "title": "The Null Spire", "income": {"relics": 1}, "text": "The black needle at the pole. Capture for +1 Relic per day. The Pall does not hinder whoever owns it."},
+		"ring_wardens": {"kind": "lair", "name": "Ring Wardens", "text": "Wardens of the Ash Choir close this gap in the ring of standing stones about the Null Spire, so that nothing breaks the song inside. Defeat them to pass. Beaten by a Sororitas or Chaos hero, a quarter of them follow the victor.", "join": {"factions": ["sororitas", "chaos"], "pct": 25}},
+		"standing_choir": {"kind": "site", "name": "Standing Choir", "title": "The Standing Choir", "income": {"req": 300}, "text": "What was left at the pole. Capture for +300 Requisition per day."},
+		"long_trace": {"kind": "site", "name": "Long Trace", "title": "The Long Trace", "income": {"req": 300}, "text": "What was left at the pole. Capture for +300 Requisition per day."},
+		"stair_head": {"kind": "site", "name": "Stair Head", "title": "The Stair Head", "income": {"relics": 1}, "text": "The head of the stair to the vault of the lost company. Capture for +1 Relic per day."},
+		"garrison_redoubt": {"kind": "lair", "name": "Garrison Redoubt", "text": "The last redoubt of the garrison regiment, dug across a pass of the ridge. The Turned hold it against everybody. Defeat them to open the pass. Beaten by a Chaos Lord, a quarter of them follow him.", "join": {"faction": "chaos", "pct": 25}},
+		"feral_stockade": {"kind": "lair", "name": "Feral Stockade", "text": "A stockade of wrecks across a pass of the ridge, held by the biggest of the wild tribes. Defeat them to open the pass. Beaten by a Warboss, a quarter of them join him.", "join": {"faction": "orks", "pct": 25}}
+	},
+	"chapters": [
+		{
+			"id": "landfall",
+			"title": "Landfall",
+			"map": "cindrael_1_landfall",
+			"level_cap": 6,
+			"objective": {
+				"type": "hold",
+				"sites": ["pilgrims_gate", "candle_mile", "kneeling_stone"],
+				"turns": 1,
+				"title": "Hold the pilgrim road",
+				"text": "Own all three road-shrines (the Pilgrim's Gate, the Candle Mile and the Kneeling Stone) when your turn begins.",
+				"legend": "boots"
+			}
+		},
+		{
+			"id": "ash_choirs",
+			"title": "The Ash Choirs",
+			"map": "cindrael_2_ash_choirs",
+			"level_cap": 9,
+			"escort": {"value": 3000, "shares": [0.6, 0.4]},
+			"objective": {
+				"type": "defeat",
+				"lair": "great_congregation",
+				"title": "Face the great congregation",
+				"text": "Defeat the Great Congregation in the Singing Hollow, where the two halves of the ridge country meet.",
+				"legend": "hymn"
+			},
+			"rules": {
+				"gloom": {
+					"name": "The Vigil",
+					"every": 3,
+					"effects": {"move": -6, "sight": -2},
+					"spares": "winner",
+					"text": "Every third day the smoke of the burning fields turns noon to night, and the Ash Choir walks. On that day heroes move 6 less and see 2 less. Whoever completes the story objective is spared from then on."
+				}
+			},
+			"events": [{"id": "vigil", "on": "gloom"}]
+		},
+		{
+			"id": "sanctorum",
+			"title": "The Sanctorum of Saint Ilsabet",
+			"map": "cindrael_3_sanctorum",
+			"level_cap": 12,
+			"escort": {"value": 3800, "shares": [0.5, 0.3, 0.2]},
+			"objective": {
+				"type": "hold",
+				"sites": ["sanctorum"],
+				"turns": 3,
+				"title": "Hold the Sanctorum",
+				"text": "Take the Sanctorum of Saint Ilsabet and still own it when your turn begins, three turns in a row. Each of those days opens one of the three doors of its reliquary.",
+				"legend": "hand"
+			},
+			"events": [{"id": "enemy_inside", "on": "enemy_holds"}]
+		},
+		{
+			"id": "cinder_forges",
+			"title": "The Cinder Forges",
+			"map": "cindrael_4_cinder_forges",
+			"level_cap": 15,
+			"escort": {"value": 4600, "shares": [0.45, 0.3, 0.25]},
+			"objective": {
+				"type": "hold",
+				"sites": ["great_forge"],
+				"turns": 1,
+				"title": "Light the Great Forge",
+				"text": "Take the Great Forge and still own it when your next turn begins. The Chained One attacks at that moment: keep a hero on the Forge with an army that can beat it.",
+				"legend": "writ"
+			},
+			"rules": {
+				"warden": {
+					"name": "The Chained One",
+					"site": "great_forge",
+					"guards": [["chained_one", 1]],
+					"text": "It is chained in the Great Forge and wakes when the Forge is taken. When the turn of the Forge's owner begins, it attacks the hero who stands there. If the hero is beaten, or no hero stands there, the Forge is nobody's again and the Chained One waits for the next comer, as strong as before. Once it is destroyed it does not come back. It is a fight for an army: a hero who meets it with few troops will fall."
+				}
+			},
+			"events": [{"id": "it_wakes", "on": "enemy_holds"}]
+		},
+		{
+			"id": "sleeping_ancient",
+			"title": "The Sleeping Ancient",
+			"map": "cindrael_5_sleeping_ancient",
+			"level_cap": 18,
+			"escort": {"value": 5400, "shares": [0.45, 0.3, 0.25]},
+			"objective": {
+				"type": "defeat",
+				"lair": "sanctum_stair",
+				"title": "Take the stair",
+				"text": "Defeat the guns and the Ancient on the stair of the Sanctum, in the vestibule at the middle of the under-hive. It must be done in one fight: after a failed assault the stair's guard is whole again.",
+				"legend": "ancient"
+			},
+			"events": [{"id": "the_challenge", "on": "day", "day": 3}]
+		},
+		{
+			"id": "black_hour",
+			"title": "The Black Hour",
+			"map": "cindrael_6_black_hour",
+			"level_cap": 21,
+			"escort": {"value": 6200, "shares": [0.45, 0.3, 0.25]},
+			"objective": {
+				"type": "hold",
+				"sites": ["null_spire"],
+				"turns": 3,
+				"from_day": 15,
+				"title": "Hold the Null Spire",
+				"text": "Own the Null Spire when your turn begins, three turns in a row, once the Black Hour has fallen on day 15. Until then, owning it only spares you the Pall.",
+				"legend": "shard"
+			},
+			"rules": {
+				"gloom": {
+					"name": "The Pall",
+					"effects": {"move": -3, "sight": -1},
+					"deepens": [8, 15],
+					"spares": "holder",
+					"until": "objective",
+					"text": "The storm of the pole lies over every day: heroes move 3 less and see 1 less. From day 8 it is 6 and 2 less, and from day 15, when the Black Hour falls, 9 and 3 less. Whoever owns the Null Spire is spared. The Pall lifts for everybody when the story objective is completed."
+				}
+			},
+			"events": [
+				{"id": "the_hour", "on": "day", "day": 15, "footer": "The Black Hour has fallen. The Pall is at its deepest, and from today the turns that the Null Spire is held are counted."},
+				{"id": "they_hold_the_spire", "on": "enemy_holds"}
+			]
+		},
+		{
+			"id": "crusade_of_embers",
+			"title": "Crusade of Embers",
+			"map": "cindrael_7_crusade_of_embers",
+			"escort": {"value": 7000, "shares": [0.45, 0.3, 0.25]},
+			"events": [
+				{"id": "the_eighth_day", "on": "day", "day": 8}
+			]
+		}
+	]
+}
