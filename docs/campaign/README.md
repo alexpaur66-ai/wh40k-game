@@ -8,7 +8,7 @@ Seven linked two-player chapters on the invented shrine world Cindrael. The stor
 |---|---|
 | `chapter-N-<name>.md` | One chapter: the story, the lore basis, the map brief, the map as built, and the full vignette script. The file of chapter 7 also holds the campaign's endings |
 | `shared-texts.md` | Texts used in more than one chapter (camps that join a hero, the Chaos Lord's fall into Spawndom) |
-| `guard-report.md` | How hard every guarded place on each map is for each faction, measured with the game's battle rules |
+| `guard-report.md` | How hard every guarded place on each map is for each faction, measured with the game's quick battle |
 | `briefs/chapter-N.md` | The hand-written part of each chapter file (repository only) |
 
 The chapter files are generated. The words the game shows are in `data/campaign_script.json`, the rules in `data/campaign.json`, and the maps come from `tools/campaign/make_maps.py`. After changing any of them, run:

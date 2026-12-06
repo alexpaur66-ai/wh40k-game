@@ -117,28 +117,28 @@ A hero has 18 movement a day and a fight ends the day's march, so the stair is t
 
 **Who follows whom.** A quarter of the keepers of a beaten sluice gate follow a Chaos Lord (20 Cultists, 4 Chaos Space Marines and 1 Havoc), and a quarter of a beaten sump tribe joins a Warboss (22 Gretchin, 10 Boyz and 2 Nobz), each with lines of their own: a renegade asks Vorkan by what right he claims the vault, and Vorkan tells him "the day and the hour at which its door was sealed"; the sump boyz ask whether they can come to the Tin Boss's door as well, "'cos nobody's ever come back from dere, an' dey want to see why". At the camps of the halls and the cisterns the survivors join as in earlier chapters. Guns follow nobody.
 
-**How hard the guards are.** Measured with the game's own battle rules; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back; when the hero falls the whole army counts as lost. Heroes begin this chapter at level 15.
+**How hard the guards are.** Measured with the quick battle, on the game as it is with played battles, powers and relics in; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back; when the hero falls the whole army counts as lost. Heroes begin this chapter at level 15.
 
 | Guarded place | With the starting escort | With one week of recruits | With two weeks | With three weeks |
 |---|---|---|---|---|
-| Camps of the hall | Won, 4 to 31% lost | Won, 1 to 19% | | |
-| Sluice Gate (80 Cultists, 18 Chaos Space Marines, 6 Havocs) | Won, 29 to 92% lost | Won, 13 to 56% | Won, 7 to 24% | |
-| Sump Tribe (90 Gretchin, 40 Boyz, 10 Nobz) | Won, 49 to 82% lost | Won, 23 to 65% | Won, 10 to 37% | |
-| Larger camp of the cistern | Won, 59 to 89% lost | Won, 27 to 71% | Won, 12 to 42% | Won, 5 to 30% |
-| Gun Gallery (30 Sentry Guns, 6 Lascannon Turrets) | Won, 70 to 99% lost | Won, 36 to 94% | Won, 16 to 50% | Won, 8 to 25% |
+| Camps of the hall | Won, 3 to 30% lost | Won, 2 to 16% | | |
+| Sluice Gate (80 Cultists, 18 Chaos Space Marines, 6 Havocs) | Won, 28 to 90% lost | Won, 14 to 56% | Won, 6 to 23% | |
+| Sump Tribe (90 Gretchin, 40 Boyz, 10 Nobz) | Won, 45 to 79% lost | Won, 23 to 61% | Won, 9 to 38% | |
+| Larger camp of the cistern | Won, 52 to 84% lost | Won, 28 to 65% | Won, 11 to 47% | Won, 5 to 26% |
+| Gun Gallery (30 Sentry Guns, 6 Lascannon Turrets) | Won, 70 to 99% lost | Won, 37 to 91% | Won, 16 to 52% | Won, 7 to 22% |
 
 As in chapter 4, no ordinary guard beats a campaign hero any more, but the gallery costs more than any gate so far: the guns shoot, and they do not break. The Sororitas pay nearly their whole escort for it, and nearly their whole army of one week. The Marines lose the least, as everywhere.
 
 **The stair** is the fight of the chapter: 24 Sentry Guns, 8 Lascannon Turrets and the Ancient. At the stair he has attack 300, defence 40, health 2,000 and damage 28 to 38 at range. The game multiplies damage by attack over defence, to four times at the most, so with that attack every shot of his does four times its base damage whatever armour it meets: this is the gun "that did not miss". With that health and defence no hero brings him down alone: at the chapter's level cap each of the four heroes beats the stair's guns without troops, and none of them beats the Ancient.
 
-| The hero's army | As the game is on this branch | With the changes of the powers and relics work |
-|---|---|---|
-| The starting escort, or one week of recruits | Lost by every faction | Lost by every faction |
-| Two weeks of recruits | Lost by the Marines, and all but always by the Sororitas and the Orks. Chaos wins three times in four with 88% of the army lost, and the Lord falls two times in five | A gamble for everybody: Chaos wins three times in four, the Orks and the Sororitas one time in three, the Marines one time in seven, and whoever wins has lost 91 to 99% of the army |
-| Three weeks | Won by all (the Sororitas and the Orks 19 times in 20), with 48 to 68% of the army lost; the hero falls in up to one fight in six | Won by all with the hero standing, 49 to 63% lost |
-| The hero alone, at the chapter's level cap | Lost | Lost |
+| The hero's army | How the fight goes |
+|---|---|
+| The starting escort, or one week of recruits | Lost by every faction |
+| Two weeks of recruits | A gamble for everybody: Chaos wins three times in four, the Orks and the Sororitas about one time in three, the Marines one time in seven, and whoever wins has lost 91 to 99% of the army |
+| Three weeks | Won by all with the hero standing, 49 to 63% lost |
+| The hero alone, at the chapter's level cap | Lost |
 
-The second column was measured on a trial merge with the powers and relics work (pull request 15), as for the Chained One. On both, the stair wants an army of three weeks and takes half to two thirds of it. The Chaos Lord's army can try a week sooner than the others with a real chance, at the price of the army: that edge is his in chapter 4 as well, and it is in the play-test notes below. After that work is merged I will measure every guard again.
+The stair wants an army of three weeks and takes half to two thirds of it. The Chaos Lord's army can try a week sooner than the others with a real chance, at the price of the army; that is in the play-test notes below. As for the Chained One, these numbers were first measured on a trial merge with the powers and relics work and again on the main branch once it was merged (2026-12-06), with the same result.
 
 Before the assault the player is told how the fight looks for the hero and the army as they stand, in the words the game uses for any fight (Easy, Favourable, Even, Risky, Deadly).
 
@@ -167,7 +167,7 @@ Before the assault the player is told how the fight looks for the hero and the a
 
 - **The price of the stair.** A three-week army loses half to two thirds of its worth there, two days from home. The winner gets the Ancient at once and the stair's loot (5,000 Requisition, 5 Promethium, 2 Relics), but for some days is weaker than a player who stayed away, and the chapter is still won by taking the last stronghold. I think that is the right question to put to the players. If it turns out that nobody goes for the stair, the guns are the number to lower.
 - **The price of failing.** A failed assault loses the army and the hero's day, and gains nothing, because the stair mends. The forecast before the assault is the player's protection. If players find it too harsh, the gentler rule is that the guns mend and the Ancient keeps his wounds.
-- **The Chaos Lord's early chance.** With two weeks of recruits a Chaos army takes the stair three times in four and is all but destroyed doing it; the other three need the third week. The same edge showed against the Chained One. It comes from the faction's troops and its Lord in the quick battle, not from the map, so I have not answered it with a rule here.
+- **The Chaos Lord's early chance.** With two weeks of recruits a Chaos army takes the stair three times in four and is all but destroyed doing it; the other three win one time in seven to two times in five at the same price, and need the third week. Against the Chained One it is the Marines who need a week more than the others. Both come from the factions' troops and heroes in the quick battle, not from the map, so I have not answered them with a rule here.
 - **The Sororitas at the gallery.** Their escort and their army of the first week are nearly wiped out by the guns, where the Marines lose seven tenths of the escort and a third of the first week's army. A Sororitas player should wait for the second week before opening the gallery, and so comes later to the two Relic sites of the vestibule.
 - **Reading time.** If the cards are too long even in pages, the opening is the place to cut: its paragraphs about chapter 4 and about the other player can each lose a sentence without the story losing a fact.
 
