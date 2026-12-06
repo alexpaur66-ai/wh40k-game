@@ -37,8 +37,8 @@ Every building carries its faction's own name (the Space Marines raise a Company
 3. Move heroes, capture sites, fight.
 4. End turn; screen hides the map and passes to the other player.
 
-## Battles (alpha: auto-resolve)
-When armies meet, the game simulates the fight in rounds from unit stats, the hero's own combat stats, hero skills and faction bonuses, then shows a short battle report (who died, experience gained). Battle resolution sits behind one clean interface so a separate tactical battle mode can replace it later without touching the map game.
+## Battles (played on a battlefield, quick battle as an option)
+When armies meet, the player chooses. **Attack!** opens a hex battlefield in the manner of Heroes 4: every stack and the hero act in speed order and move, charge, shoot, use the hero's power, wait or defend; the side can be handed to its officers with Automate at any time. **Quick battle** simulates the fight at once from the same numbers (unit stats, the hero's own combat stats, hero skills and faction bonuses). Either way a short battle report follows (who died, experience gained). Both ways sit behind one result contract (`docs/battle-interface.md`), so the map game does not care how a battle was fought. See decision 0012.
 
 ## Heroes (the heart of the game)
 Heroes are the most important piece on the board. They fight in battles themselves, as a unit with their own attack, defence and health, and they can die. In a quick battle the troops screen their hero and a hero among its troops avoids blows that would be answered hard, so a beginner rarely falls in a fight its army wins (decision 0014). A fallen hero can be revived for free in any of your strongholds (one hero per stronghold per day), as in Heroes 4.
@@ -62,7 +62,7 @@ Capture the enemy's last stronghold. (Alpha: each side has one stronghold, so ta
 - Windows .exe built automatically.
 
 ## Not in the alpha
-Tactical battles, AI opponent, campaigns, real art, sound, online play.
+AI opponent, campaigns, real art, sound, online play.
 
 ## Decided for after the alpha (Saša, 30 Oct 2026)
 - Keep 4 skill ranks (Basic to Master) for the alpha; add more ranks after it.

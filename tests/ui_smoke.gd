@@ -33,6 +33,11 @@ func _run() -> void:
 	await _until(func(): return _find_label(main, "Round"), 300)
 	await _frames(20)
 	await _shot_as("skirmish_battle")
+	# The battlefield waits for the player's orders (tests/ui_tactical.gd plays it by
+	# hand); here the officers finish it.
+	_check(_press("Automate"), "skirmish opens the battlefield")
+	await _frames(2)
+	_check(_press("Finish now"), "an automated battle can be finished at once")
 	await _until(func(): return _has_button("Continue  [Space]"), 3000)
 	await _frames(10)
 	await _shot_as("skirmish_summary")
@@ -207,7 +212,8 @@ func _run() -> void:
 	main._move_selected([enemy["pos"]])
 	await _frames(5)
 	await _shot_as("battle_preview")
-	_check(_press("Attack!"), "attack-or-withdraw preview shown")
+	_check(_has_button("Attack!"), "attack-or-withdraw preview shown")
+	_check(_press("Quick battle"), "a quick battle is offered beside the played one")
 	await _until(func(): return _find_label(main, "Round"), 300)
 	await _frames(20)
 	await _shot_as("battle_scene")

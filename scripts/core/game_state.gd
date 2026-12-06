@@ -19,7 +19,8 @@ var _threat_cache: Dictionary = {}
 # --- Setup -------------------------------------------------------------------
 
 ## setups: one Dictionary per player:
-## {"name": String, "faction": String, "hero_class": String (optional), "subfaction": String (optional)}
+## {"name": String, "faction": String, "hero_class": String (optional), "subfaction": String (optional),
+##  "ai": String (optional: "" for a person, or a difficulty id from data/ai.json for a computer player)}
 static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 	GameData.ensure_loaded()
 	var gs := GameState.new()
@@ -53,6 +54,8 @@ static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 			"alive": true,
 			"explored": {},
 			"news": [],
+			# Optional key, absent in older saves: always read it with .get("ai", "").
+			"ai": String(s.get("ai", "")),
 		})
 	for o in map["objects"]:
 		var pos := Vector2i(int(o["pos"][0]), int(o["pos"][1]))
