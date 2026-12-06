@@ -63,6 +63,7 @@ var time_scale := 1.0
 var _cards := {"attacker": {}, "defender": {}}   # slot -> card Dictionary
 var _stage: Control                               # everything that shakes
 var _backdrop: Control
+var _split: SplitArt                               # the two armies' paintings behind the cards
 var _tint: ColorRect
 var _fx: BattleFx
 var _speed := 1.0
@@ -194,6 +195,19 @@ func _make_backdrop() -> Control:
 		glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(glow)
+	# Each army's painting on its own side, darkened so the cards stand out; they sweep
+	# in when battle is joined.
+	var left := SplitArt.side_art(battle, "attacker", _faction_of("attacker"))
+	var right := SplitArt.side_art(battle, "defender", _faction_of("defender"))
+	if left != null and right != null:
+		_split = SplitArt.new()
+		_split.left_tex = left
+		_split.right_tex = right
+		_split.light = 0.5
+		_split.backing = 0.0
+		_split.k = 0.0
+		holder.add_child(_split)
+		holder.add_child(UIKit.ember_layer(40))
 	holder.modulate.a = 0.0
 	return holder
 
@@ -361,7 +375,7 @@ func _make_card(side: String, slot: int, pos: Vector2) -> Dictionary:
 	if slot == -1:
 		name = String(b["hero"]["name"])
 		count = 1
-		tex = Art.hero(String(b["hero"]["class_id"]))
+		tex = Art.hero_of(b["hero"])
 	else:
 		var s: Dictionary = b["stacks"][slot]
 		unit_id = String(s["unit"])
@@ -478,6 +492,9 @@ func _skip_now() -> void:
 	_tint.color.a = 0.0
 	_big_title.modulate.a = 0.0
 	_backdrop.modulate.a = 1.0
+	if _split != null:
+		_split.k = 1.0
+		_split.seam = 0.3
 	for side in _cards:
 		for slot in _cards[side]:
 			var c: Dictionary = _cards[side][slot]
@@ -619,6 +636,11 @@ func _face_off() -> void:
 	_round_label.text = "Battle is joined"
 	var tw := _tw()
 	tw.tween_property(_backdrop, "modulate:a", 1.0, _dt(0.5))
+	if _split != null:
+		var sweep := _tw()
+		sweep.tween_property(_split, "k", 1.0, _dt(0.6)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		sweep.tween_property(_split, "seam", 0.9, _dt(0.08))
+		sweep.tween_property(_split, "seam", 0.3, _dt(0.5))
 	var k := 0
 	for side in ["attacker", "defender"]:
 		for slot in _cards[side]:

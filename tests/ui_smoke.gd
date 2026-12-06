@@ -56,6 +56,11 @@ func _run() -> void:
 
 	var gs: GameState = main.gs
 	_check(gs != null, "game created")
+	# Painted art (decision 0016): fires flicker on the stronghold in sight, and a hero
+	# keeps one portrait for life.
+	_check(not main.map_view._fires.is_empty(), "the fires painted on the stronghold flicker on the map")
+	var face: Texture2D = Art.hero_of(gs.heroes_of(0)[0])
+	_check(face != null and face == Art.hero_of(gs.heroes_of(0)[0].duplicate()), "a hero keeps one portrait")
 	main._open_first_town()
 	await _frames(5)
 	await _shot_as("town")

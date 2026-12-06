@@ -2,14 +2,17 @@ class_name MapView
 extends Node2D
 ## Draws the hex map and turns clicks into hex events.
 ##
-## Two layers. This node paints what changes rarely: the ash-cloud shroud (it runs far
-## past the map so the camera can show a corner mid-screen), terrain textures from the
-## art library in world-space UVs, terrain features drawn in code (ridges, crags, ruins,
-## sludge pools), a soft cloud edge where the explored land ends, and the tokens of
-## sites, lairs and strongholds. It repaints only when what the viewer knows changes.
-## The child MapOverlay repaints every frame: reach outline, lair markers with threat
-## badges, hero tokens (they slide between hexes), the selection ring, the planned path
-## and the hover outline.
+## Layers. This node paints what changes rarely: the ash-cloud shroud (it runs far
+## past the map so the camera can show a corner mid-screen), the painted terrain laid in
+## world-space UVs (one painting per terrain, so its hexes join without seams, and a
+## soft fade where two terrains meet), relief drawn with the same paintings (ridges,
+## crags, ruins, sludge pools), a soft cloud edge where the explored land ends, and the
+## painted sites, lairs and strongholds. It repaints only when what the viewer knows
+## changes. The child MapOverlay repaints every frame: drifting cloud shadows, reach
+## outline, lair markers with threat badges, hero tokens (they slide between hexes),
+## the selection ring, the planned path and the hover outline. MapLights adds the
+## flicker of the fires painted on sites and strongholds, and an FxLayer the embers
+## that rise from them and the dust of marching heroes.
 ##
 ## main.gd calls invalidate() after any change to the game state.
 
@@ -18,12 +21,13 @@ signal hex_right_clicked(cell: Vector2i)
 signal hex_hovered(cell: Vector2i)
 
 const HEX_SIZE := 34.0
-const TILE_WORLD := 150.0     # world pixels covered by one terrain texture
+const TILE_WORLD := 230.0     # world pixels covered by one terrain painting
+const BLEND := 0.24           # how far (in hex sizes) a terrain fades into its neighbour
 const SHROUD_WORLD := 460.0   # world pixels covered by one shroud texture
 const SHROUD_MARGIN := 2800.0 # the shroud continues this far past the map
 const FOG := Color(0.143, 0.121, 0.094)   # mean colour of the shroud tile
-const OBJECT_SIZE := 70.0
-const TOWN_SIZE := 112.0
+const OBJECT_SIZE := 84.0
+const TOWN_SIZE := 128.0
 const HERO_SIZE := 46.0
 const SLIDE_SPEED := 16.0     # how quickly a hero token catches up with its hex
 ## Edge i of a hex faces Hex.neighbors()[i] and runs between these two corners.
@@ -64,6 +68,11 @@ var _path_fight_known := false
 var _path_fight := false
 var _shown := {}              # hero id -> Vector2, where its token is drawn right now
 var _overlay: MapOverlay
+var _lights: MapLights
+var _fx: FxLayer
+var _fires: Array = []        # [world position, radius] of every fire painted on a site in sight
+var _ember_t := 0.0
+var _dust_at := {}            # hero id -> where its last dust was kicked up
 var _puff: Texture2D
 var _time := 0.0
 
@@ -77,6 +86,16 @@ func _ready() -> void:
 	_overlay.map = self
 	_overlay.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 	add_child(_overlay)
+	_lights = MapLights.new()
+	_lights.map = self
+	_lights.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_lights.material = add
+	add_child(_lights)
+	_fx = FxLayer.new()
+	_fx.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
+	add_child(_fx)
 
 
 func _process(delta: float) -> void:
@@ -96,9 +115,24 @@ func _process(delta: float) -> void:
 		var d := cur.distance_to(target)
 		if d > HEX_SIZE * 7.0 or d < 0.4:
 			_shown[id] = target   # far jumps (load, revive) and the last half pixel snap
+			_dust_at[id] = target
 		else:
 			_shown[id] = cur.lerp(target, k)
-	_overlay.queue_redraw()   # sliding heroes, pulsing ring and lair markers
+			# A marching hero kicks up dust every few strides.
+			var last: Vector2 = _dust_at.get(id, cur)
+			if last.distance_to(_shown[id]) > HEX_SIZE * 0.55:
+				_dust_at[id] = _shown[id]
+				if h["owner"] == viewer or visible_now().has(h["pos"]):
+					_fx.dust(_shown[id] + Vector2(0, HERO_SIZE * 0.45), 0.45)
+	# Embers rise from the fires on sites and strongholds in sight.
+	_ember_t -= delta
+	if _ember_t <= 0.0:
+		_ember_t = randf_range(0.08, 0.22)
+		if not _fires.is_empty():
+			var f: Array = _fires[randi() % _fires.size()]
+			_fx.drift(f[0] + Vector2(randf_range(-2, 2), -2.0))
+	_overlay.queue_redraw()   # sliding heroes, pulsing ring, lair markers, cloud shadows
+	_lights.queue_redraw()
 
 
 func cell_center(c: Vector2i) -> Vector2:
@@ -138,9 +172,41 @@ func invalidate() -> void:
 	var sig := _state_signature()
 	if sig != _terrain_sig:
 		_terrain_sig = sig
+		_find_fires()
 		queue_redraw()
 	if _overlay:
 		_overlay.queue_redraw()
+
+
+## The fires painted on the sites and strongholds in sight, in world space, for the
+## flicker and the embers. A purged lair's fires are out.
+func _find_fires() -> void:
+	_fires.clear()
+	var seen := visible_now()
+	for o in gs.data["objects"]:
+		if not seen.has(o["pos"]) or gs.object_at(o["pos"]) == null:
+			continue
+		var def := GameData.object_def(o["type"])
+		if String(def["kind"]) in ["lair", "cache"] and o["cleared"]:
+			continue
+		var tex := Art.tex("objects", o["type"])
+		if tex != null:
+			_add_fires("objects/" + String(o["type"]), tex, cell_center(o["pos"]), OBJECT_SIZE, 0.25)
+	for town in gs.data["towns"]:
+		if not seen.has(town["pos"]):
+			continue
+		var key := String(town["faction"]) + "_token"
+		var tex := Art.tex("strongholds", key)
+		if tex != null:
+			_add_fires("strongholds/" + key, tex, cell_center(town["pos"]), TOWN_SIZE, 0.32)
+
+
+## Same placement as _tex_at.
+func _add_fires(key: String, tex: Texture2D, center: Vector2, size: float, lift: float) -> void:
+	var s := Vector2(size, size * tex.get_height() / maxf(1.0, tex.get_width()))
+	var top_left := center - Vector2(s.x / 2, s.y * (0.5 + lift))
+	for a in Art.anchors(key):
+		_fires.append([top_left + Vector2(float(a[0]), float(a[1])) * s, maxf(2.5, float(a[2]) * s.x * 1.6)])
 
 
 func visible_now() -> Dictionary:
@@ -284,7 +350,7 @@ func _draw() -> void:
 	else:
 		draw_colored_polygon(shroud, FOG)
 
-	# Ground.
+	# Ground: one painting per terrain, laid in world space so its hexes join seamlessly.
 	for y in gs.height():
 		for x in gs.width():
 			var c := Vector2i(x, y)
@@ -292,12 +358,19 @@ func _draw() -> void:
 				continue
 			var pts := Hex.corners(cell_center(c), HEX_SIZE + 0.6)
 			var t: String = gs.terrain_at(c)
-			var tex := Art.terrain(t, _variant(c))
+			var tex := Art.terrain(t, 1)
 			var tint := _cell_tint(c, seen.has(c))
 			if tex != null:
 				draw_colored_polygon(pts, tint, _uvs(pts, TILE_WORLD), tex)
 			else:
 				draw_colored_polygon(pts, _col(Color(terrain_defs[t]["color"]), tint))
+	# Where two terrains meet, each fades a little way into the other.
+	for y in gs.height():
+		for x in gs.width():
+			var c := Vector2i(x, y)
+			if explored.has(c):
+				_blend_edges(c, explored, seen)
+	_draw_shade(explored)
 
 	# Hex rims, kept faint so the land reads as land.
 	for y in gs.height():
@@ -307,7 +380,7 @@ func _draw() -> void:
 				continue
 			var pts := Hex.corners(cell_center(c), HEX_SIZE - 0.5)
 			pts.append(pts[0])
-			draw_polyline(pts, Color(0, 0, 0, 0.2), 1.0, true)
+			draw_polyline(pts, Color(0, 0, 0, 0.07), 1.0, true)
 
 	# Features, top rows first so nearer ones overlap farther ones.
 	for y in gs.height():
@@ -326,13 +399,59 @@ func _draw() -> void:
 			_draw_town(town)
 
 
-## Land in sight is shown as it is; land seen earlier is dimmed and cooled. A little
-## hex-to-hex variation keeps wide plains from looking like wallpaper.
+## Land in sight is shown as it is; land seen earlier is dimmed and cooled. Painted
+## ground gets no hex-to-hex variation (it would show the hexes); the code colours do.
 func _cell_tint(c: Vector2i, in_sight: bool) -> Color:
-	var v := 0.93 + 0.14 * _rnd(c, 7)
+	var v := 1.0 if Art.terrain(gs.terrain_at(c), 1) != null else 0.93 + 0.14 * _rnd(c, 7)
 	if in_sight:
 		return Color(v, v, v)
 	return Color(0.64 * v, 0.62 * v, 0.7 * v)
+
+
+## Strips of this hex's painting laid over each neighbour of another terrain, fading
+## from full at the shared edge to nothing, so terrains meet in a soft line.
+func _blend_edges(c: Vector2i, explored: Dictionary, seen: Dictionary) -> void:
+	var t: String = gs.terrain_at(c)
+	var tex := Art.terrain(t, 1)
+	if tex == null:
+		return
+	var nb := Hex.neighbors(c)
+	var center := cell_center(c)
+	var pts: PackedVector2Array
+	var have := false
+	var tint := _cell_tint(c, seen.has(c))
+	for i in 6:
+		var n: Vector2i = nb[i]
+		if not explored.has(n) or not gs.in_bounds(n) or gs.terrain_at(n) == t:
+			continue
+		if not have:
+			pts = Hex.corners(center, HEX_SIZE)
+			have = true
+		var e: Array = EDGE_CORNERS[i]
+		var a := pts[int(e[0])]
+		var b := pts[int(e[1])]
+		var w := HEX_SIZE * BLEND * lerpf(0.8, 1.2, _rnd(c, 300 + i))
+		var strip := PackedVector2Array([a, b, b + (b - center).normalized() * w, a + (a - center).normalized() * w])
+		var solid := Color(tint, 0.75)
+		var clear := Color(tint, 0.0)
+		draw_polygon(strip, PackedColorArray([solid, solid, clear, clear]), _uvs(strip, TILE_WORLD), tex)
+
+
+## Big soft shadows and a few lighter patches laid over the ground, so a wide stretch
+## of one painting does not show its repeats.
+func _draw_shade(explored: Dictionary) -> void:
+	var size := map_pixel_size()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([gs.width(), gs.height(), "shade"])
+	var n := int(size.x * size.y / 52000.0)
+	for i in n:
+		var p := Vector2(rng.randf() * size.x, rng.randf() * size.y)
+		if not explored.has(Hex.from_pixel(p, HEX_SIZE)):
+			continue
+		var r := HEX_SIZE * rng.randf_range(1.8, 3.6)
+		var dark := rng.randf() < 0.75
+		var col := Color(0.0, 0.0, 0.0, rng.randf_range(0.12, 0.26)) if dark else Color(1.0, 0.85, 0.6, rng.randf_range(0.05, 0.09))
+		draw_texture_rect(_puff, Rect2(p - Vector2(r, r * 0.75), Vector2(r, r * 0.75) * 2.0), false, col)
 
 
 ## Billows of cloud over every border between explored and unexplored land, so the
@@ -377,9 +496,20 @@ func _draw_feature(t: String, c: Vector2i, o: Vector2, tint: Color) -> void:
 			_feature_plains(c, o, tint)
 
 
+## A shape filled with a terrain's painting at a finer scale than the ground, so relief
+## reads as made of the same stuff. Falls back to a flat colour.
+func _tex_poly(pts: PackedVector2Array, code: String, col: Color) -> void:
+	var tex := Art.terrain(code, 1)
+	if tex == null:
+		draw_colored_polygon(pts, col)
+	else:
+		draw_colored_polygon(pts, col, _uvs(pts, TILE_WORLD * 0.45), tex)
+
+
 ## Two or three rounded ridges, lit from the left.
 func _feature_hills(c: Vector2i, o: Vector2, tint: Color) -> void:
 	var n := 2 + int(_rnd(c, 1) * 1.99)
+	var painted := Art.terrain("h", 1) != null
 	for i in n:
 		var fy := float(i) / maxf(1.0, n - 1.0)
 		var p := o + Vector2(lerpf(-13.0, 13.0, _rnd(c, 10 + i)), lerpf(0.0, 15.0, fy))
@@ -394,14 +524,21 @@ func _feature_hills(c: Vector2i, o: Vector2, tint: Color) -> void:
 			if k <= 4:
 				lit.append(q)
 		lit.append(p + Vector2(-w * 0.25, 0))
-		draw_colored_polygon(body, _col(Color(0.17, 0.125, 0.08, 0.94), tint))
-		draw_colored_polygon(lit, _col(Color(0.56, 0.44, 0.27, 0.92), tint))
-		draw_polyline(body, _col(Color(0.04, 0.03, 0.02, 0.85), tint), 1.3, true)
+		if painted:
+			draw_texture_rect(_puff, Rect2(p + Vector2(-w * 1.1, -h * 0.35), Vector2(w * 2.4, h * 0.8)), false, Color(0, 0, 0, 0.35 * tint.r))
+			_tex_poly(body, "h", _col(Color(0.5, 0.44, 0.38), tint))
+			_tex_poly(lit, "h", _col(Color(1.0, 0.95, 0.88), tint))
+			draw_polyline(body, _col(Color(0.06, 0.04, 0.03, 0.55), tint), 1.1, true)
+		else:
+			draw_colored_polygon(body, _col(Color(0.17, 0.125, 0.08, 0.94), tint))
+			draw_colored_polygon(lit, _col(Color(0.56, 0.44, 0.27, 0.92), tint))
+			draw_polyline(body, _col(Color(0.04, 0.03, 0.02, 0.85), tint), 1.3, true)
 
 
 ## Two or three jagged peaks: a lit face, a shadow face and an ember rim.
 func _feature_crags(c: Vector2i, o: Vector2, tint: Color) -> void:
 	var n := 2 + int(_rnd(c, 2) * 1.99)
+	var painted := Art.terrain("#", 1) != null
 	for i in n:
 		var fy := float(i) / maxf(1.0, n - 1.0)
 		var base := o + Vector2(lerpf(-13.0, 13.0, _rnd(c, 40 + i)), lerpf(4.0, 18.0, fy))
@@ -411,8 +548,13 @@ func _feature_crags(c: Vector2i, o: Vector2, tint: Color) -> void:
 		var l := base + Vector2(-w, 0)
 		var r := base + Vector2(w, 0)
 		var foot := base + Vector2(lerpf(-3.0, 4.0, _rnd(c, 80 + i)), 0)
-		draw_colored_polygon(PackedVector2Array([l, apex, foot]), _col(Color(0.42, 0.36, 0.31), tint))
-		draw_colored_polygon(PackedVector2Array([foot, apex, r]), _col(Color(0.075, 0.065, 0.06), tint))
+		if painted:
+			draw_texture_rect(_puff, Rect2(base + Vector2(-w * 1.3, -h * 0.25), Vector2(w * 2.8, h * 0.5)), false, Color(0, 0, 0, 0.45 * tint.r))
+			_tex_poly(PackedVector2Array([l, apex, foot]), "h", _col(Color(0.78, 0.72, 0.68), tint))
+			_tex_poly(PackedVector2Array([foot, apex, r]), "#", _col(Color(0.7, 0.66, 0.64), tint))
+		else:
+			draw_colored_polygon(PackedVector2Array([l, apex, foot]), _col(Color(0.42, 0.36, 0.31), tint))
+			draw_colored_polygon(PackedVector2Array([foot, apex, r]), _col(Color(0.075, 0.065, 0.06), tint))
 		draw_polyline(PackedVector2Array([l, apex, r]), _col(Color(0.02, 0.02, 0.02, 0.9), tint), 1.3, true)
 		draw_line(apex, foot, _col(Color(0.02, 0.02, 0.02, 0.55), tint), 1.0, true)
 		draw_line(apex.lerp(r, 0.1), apex.lerp(r, 0.72), _col(Color(0.95, 0.5, 0.18, 0.55), tint), 1.2, true)
@@ -421,6 +563,7 @@ func _feature_crags(c: Vector2i, o: Vector2, tint: Color) -> void:
 ## Broken walls of a dead hive, one or two with a window still glowing.
 func _feature_ruins(c: Vector2i, o: Vector2, tint: Color) -> void:
 	var n := 2 + int(_rnd(c, 3) * 1.99)
+	var painted := Art.terrain("r", 1) != null
 	for i in n:
 		var fy := float(i) / maxf(1.0, n - 1.0)
 		var b := o + Vector2(lerpf(-17.0, 17.0, _rnd(c, 90 + i)), lerpf(0.0, 15.0, fy))
@@ -431,7 +574,11 @@ func _feature_ruins(c: Vector2i, o: Vector2, tint: Color) -> void:
 			b + Vector2(-w, 0), b + Vector2(-w, -h), b + Vector2(-w * 0.35, -h),
 			b + Vector2(0, -h * notch), b + Vector2(w * 0.45, -h * 0.82),
 			b + Vector2(w, -h * 0.55), b + Vector2(w, 0)])
-		draw_colored_polygon(wall, _col(Color(0.085, 0.078, 0.072, 0.96), tint))
+		if painted:
+			draw_texture_rect(_puff, Rect2(b + Vector2(-w * 1.6, -h * 0.2), Vector2(w * 3.4, h * 0.45)), false, Color(0, 0, 0, 0.45 * tint.r))
+			_tex_poly(wall, "r", _col(Color(0.62, 0.58, 0.55), tint))
+		else:
+			draw_colored_polygon(wall, _col(Color(0.085, 0.078, 0.072, 0.96), tint))
 		draw_line(b + Vector2(-w, 0), b + Vector2(-w, -h), _col(Color(0.62, 0.53, 0.4, 0.75), tint), 1.5, true)
 		draw_line(b + Vector2(-w, -h), b + Vector2(-w * 0.35, -h), _col(Color(0.62, 0.53, 0.4, 0.5), tint), 1.2, true)
 		if _rnd(c, 125 + i) < 0.45:
@@ -440,15 +587,19 @@ func _feature_ruins(c: Vector2i, o: Vector2, tint: Color) -> void:
 
 ## Pools that glow a sick green.
 func _feature_sludge(c: Vector2i, o: Vector2, tint: Color) -> void:
+	var a := 0.55 if Art.terrain("~", 1) != null else 1.0
 	for i in 2:
 		var p := o + Vector2(lerpf(-13.0, 13.0, _rnd(c, 130 + i)), lerpf(-9.0, 11.0, _rnd(c, 140 + i)))
 		var rx := lerpf(8.0, 13.0, _rnd(c, 150 + i))
-		_ellipse(p, rx, rx * 0.5, _col(Color(0.5, 0.85, 0.22, 0.32), tint))
-		_ellipse(p + Vector2(-rx * 0.2, -rx * 0.1), rx * 0.5, rx * 0.25, _col(Color(0.8, 1.0, 0.45, 0.38), tint))
+		_ellipse(p, rx, rx * 0.5, _col(Color(0.5, 0.85, 0.22, 0.32 * a), tint))
+		_ellipse(p + Vector2(-rx * 0.2, -rx * 0.1), rx * 0.5, rx * 0.25, _col(Color(0.8, 1.0, 0.45, 0.38 * a), tint))
 
 
-## Most plains are bare; some carry a few stones or a crack in the ash.
+## Most plains are bare; some carry a few stones or a crack in the ash. The painted
+## plains carry their own.
 func _feature_plains(c: Vector2i, o: Vector2, tint: Color) -> void:
+	if Art.terrain(".", 1) != null:
+		return
 	var r := _rnd(c, 5)
 	if r < 0.28:
 		for i in 3:
@@ -561,6 +712,7 @@ class MapOverlay:
 		var gs := map.gs
 		var seen := map.visible_now()
 		var pulse := 0.5 + 0.5 * sin(map._time * 4.0)
+		_cloud_shadows()
 
 		# How far the selected hero can go today: a faint wash and a gold outline.
 		for c: Vector2i in map.reach_shown():
@@ -599,6 +751,17 @@ class MapOverlay:
 			draw_polyline(hp, Color(0, 0, 0, 0.5), 4.0, true)
 			draw_polyline(hp, UIKit.GOLD, 2.0, true)
 
+	## Shadows of the ash clouds drifting slowly over the land.
+	func _cloud_shadows() -> void:
+		var size := map.map_pixel_size()
+		var t := map._time
+		for i in 6:
+			var r := 230.0 + 140.0 * fposmod(i * 0.618, 1.0)
+			var span := size.x + r * 4.0
+			var x := fposmod(fposmod(i * 0.381, 1.0) * span + t * (9.0 + 3.0 * (i % 3)), span) - r * 2.0
+			var y := fposmod(i * 0.717 + 0.1, 1.0) * size.y + sin(t * 0.05 + i) * 30.0
+			draw_texture_rect(map._puff, Rect2(Vector2(x, y) - Vector2(r * 1.6, r), Vector2(r * 3.2, r * 2.0)), false, Color(0.0, 0.0, 0.02, 0.16))
+
 	func _draw_hero(h: Dictionary, c: Vector2) -> void:
 		var gs := map.gs
 		var col := GameData.faction_color(gs.player(h["owner"])["faction"])
@@ -606,7 +769,7 @@ class MapOverlay:
 		var font := map._font
 		draw_circle(c + Vector2(2, 4), r + 3, Color(0, 0, 0, 0.5))
 		draw_circle(c, r + 3, col.lightened(0.15))
-		var med := Art.medallion(h["class_id"])
+		var med := Art.medallion_of(h)
 		if med != null:
 			draw_texture_rect(med, Rect2(c - Vector2(r, r), Vector2(r, r) * 2), false)
 		else:
@@ -667,3 +830,22 @@ class MapOverlay:
 		var n := Vector2(-dir.y, dir.x)
 		draw_polyline(PackedVector2Array([p - dir * 5 + n * 6, p + dir * 4, p - dir * 5 - n * 6]), Color(0, 0, 0, 0.6), 5.0, true)
 		draw_polyline(PackedVector2Array([p - dir * 5 + n * 6, p + dir * 4, p - dir * 5 - n * 6]), col, 3.0, true)
+
+
+## The fires painted on sites and strongholds, flickering; drawn added onto the picture.
+class MapLights:
+	extends Node2D
+	var map: MapView
+
+	func _draw() -> void:
+		if map == null or map._fires.is_empty():
+			return
+		var t := map._time
+		for i in map._fires.size():
+			var f: Array = map._fires[i]
+			var p: Vector2 = f[0]
+			var r: float = f[1]
+			var ph := float(i) * 1.37
+			var fl := 0.72 + 0.16 * sin(t * 7.3 + ph) + 0.12 * sin(t * 17.0 + ph * 2.3)
+			draw_texture_rect(map._puff, Rect2(p - Vector2(r, r) * 2.4 * fl, Vector2(r, r) * 4.8 * fl), false, Color(1.0, 0.48, 0.14, 0.26 * fl))
+			draw_texture_rect(map._puff, Rect2(p - Vector2(r, r) * 0.9, Vector2(r, r) * 1.8), false, Color(1.0, 0.78, 0.42, 0.4 * fl))

@@ -23,7 +23,7 @@ func _ready() -> void:
 	theme = UIKit.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_factions = GameData.faction_ids()
-	UIKit.backdrop(self, Art.tex("screens", CampaignUI.TITLE_ART), 0.45)
+	UIKit.backdrop(self, Art.tex("screens", CampaignUI.TITLE_ART), 0.45, true)
 	add_child(UIKit.ember_layer(40))
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
