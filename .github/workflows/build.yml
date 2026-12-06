@@ -58,8 +58,14 @@ jobs:
       - name: Rules tests
         run: ~/godot/godot --headless --path . -s res://tests/run_tests.gd
 
+      - name: Battlefield rules tests
+        run: ~/godot/godot --headless --path . -s res://tests/tactical_tests.gd
+
       - name: UI smoke test
         run: ~/godot/godot --headless --path . -s res://tests/ui_smoke.gd
+
+      - name: Battlefield UI test
+        run: ~/godot/godot --headless --path . -s res://tests/ui_tactical.gd
 
       - name: Computer player tests
         run: |

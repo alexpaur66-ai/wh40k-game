@@ -13,14 +13,17 @@ Private hotseat turn-based strategy game in the Warhammer 40,000 setting, inspir
 - `scripts/core/`: rules. `GameState` owns all state as plain Dictionaries; no UI code here.
 - `scripts/core/ai_player.gd`: the computer player. Its settings are `data/ai.json`; `docs/ai-opponent.md` explains both. `scripts/ui/ai_turn.gd` shows its turn.
 - `scripts/ui/`: screens built in code (`main.gd` flow, `map_view.gd` drawing, `town_window.gd`, `ui_kit.gd` theme).
+- Battles: `scripts/core/tactical_battle.gd` (rules of the played battle on the hex battlefield), `battle_ai.gd` (commands guards, computer players and automated sides), `tactical_resolver.gd` (plays one with nothing on screen), `auto_resolver.gd` (quick battle, forecasts). `scripts/ui/tactical_scene.gd` is the battlefield screen, `battle_scene.gd` the quick battle's summary. Battlefield numbers: `data/tactics.json`.
+- `tests/run_tests.gd`: rules tests. `tests/tactical_tests.gd`: rules tests for played battles. `tests/ui_tactical.gd`: plays battles through the battlefield screen. `tests/ui_smoke.gd`: drives the real UI through a short game. `tests/ui_fuzz.gd`: plays whole games through the UI with random clicks, saves and loads; fails on any script error.
 - `tests/ai_tests.gd` and `tests/ai_smoke.gd`: the computer player, headless and through the UI.
-- `tests/run_tests.gd`: rules tests. `tests/ui_smoke.gd`: drives the real UI through a short game. `tests/ui_fuzz.gd`: plays whole games through the UI with random clicks, saves and loads; fails on any script error.
 
 ## Commands
 ```
 godot --headless --path . --import                          # after adding a class_name script
 godot --headless --path . -s res://tests/run_tests.gd       # rules tests
+godot --headless --path . -s res://tests/tactical_tests.gd  # rules tests for played battles
 godot --headless --path . -s res://tests/ui_smoke.gd        # UI smoke test
+godot --headless --path . -s res://tests/ui_tactical.gd     # plays battles through the battlefield screen (add -- shots=DIR under xvfb for screenshots)
 godot --headless --path . -s res://tests/ai_tests.gd        # computer player: rules tests and whole games
 godot --headless --path . -s res://tests/ai_smoke.gd        # computer player through the UI (takes shots=/dir like ui_smoke)
 godot --headless --path . -s res://tests/ui_fuzz.gd -- games=2   # random full games through the UI with save/load; slow (minutes per game), not in CI
@@ -31,11 +34,13 @@ godot --headless --path . -s res://tools/tune_costs.gd     # suggests fair unit 
 godot --headless --path . -s res://tools/tune_costs.gd -- alt   # fair prices for the alternate dwelling units
 godot --headless --path . -s res://tools/ai_report.gd | grep -v "^Godot Engine" > docs/ai-report.md   # computer against computer, every faction pairing; after changing data/ai.json or ai_player.gd
 godot --headless --path . -s res://tools/skirmish_report.gd | grep -v "^Godot Engine" > docs/skirmish-report.md   # hero class match-ups in the Skirmish stages
+godot --headless --path . -s res://tools/tactical_report.gd | grep -v "^Godot Engine" > docs/tactical-report.md   # the same match-ups played on the battlefield by the battle AI, beside the quick battle; add -- range_full=5 (any rule in data/tactics.json) to try a value
 ```
 
 ## Rules for working here
 - Keep game rules in `scripts/core` and keep them headless-testable. UI only calls GameState methods.
-- Add or update a test in `tests/run_tests.gd` for every rules change. Both test scripts must pass before pushing.
+- Add or update a test in `tests/run_tests.gd` for every rules change (`tests/tactical_tests.gd` for the battlefield). All four test scripts in CI must pass before pushing.
+- After changing `data/tactics.json`, the battle AI or battlefield rules, regenerate `docs/tactical-report.md` and read it (decision 0012).
 - After UI changes, take screenshots with the xvfb command and look at them.
 - After changing units, skills or battle math, regenerate `docs/balance-report.md` and keep faction pairs within 90-110% (see `docs/decisions/0002-balancing-pass.md`).
 - Save files are `var_to_str(GameState.data)`. Bump `GameState.SAVE_VERSION` when the data shape changes.
