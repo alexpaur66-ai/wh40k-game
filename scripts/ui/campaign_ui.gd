@@ -216,8 +216,31 @@ static func chapter_bbcode(gs: GameState) -> String:
 		last = "Heroes can rise to level %d in this chapter. %s" % [card["level_cap"], last]
 	elif card["last"]:
 		last = "Heroes rise without limit in this chapter. %s" % last
+	var carried := Campaign.carried_keys()
+	if not card["last"] and carried.has("artifacts") and not carried.has("pack"):
+		last += " When the chapter ends, a hero keeps the relics worn and leaves the pack behind."
 	parts.append("[color=#9a917f]%s[/color]" % last)
 	return "[font_size=18]%s[/font_size]" % "\n\n".join(parts)
+
+
+## What both heroes take into the next chapter and what they leave, as the rule in
+## data/campaign.json ("carry") has it.
+static func carry_text() -> String:
+	var carried := Campaign.carried_keys()
+	var kept: Array = ["level", "skills"]
+	var left: Array = ["Armies", "resources"]
+	if carried.has("powers"):
+		kept.append("powers")
+	else:
+		left.append("learned powers")
+	if carried.has("pack"):
+		kept.append("relics")
+	elif carried.has("artifacts"):
+		kept.append("the relics they wear")
+		left.append("the relics in the pack")
+	else:
+		left.append("relics")
+	return "Both heroes keep their %s and Legends. %s and %s are left behind." % [", ".join(kept), ", ".join(left.slice(0, -1)), left[-1]]
 
 
 ## The card both players see when a chapter is won. `result` is what
@@ -241,7 +264,7 @@ static func result_bbcode(gs: GameState, result: Dictionary) -> String:
 		heroes.append("%s: level %d" % [p["hero"].get("name", p["hero_name"]), int(p["hero"].get("level", 1))])
 	lines.append("[color=#9a917f]%s[/color]" % "   ·   ".join(heroes))
 	if not Campaign.is_last_chapter(c) and Campaign.has_next_chapter(c):
-		lines.append("Next: %s. Both heroes keep their level, skills and Legends. Armies and resources start afresh." % Campaign.heading_of(int(c["chapter"]) + 1))
+		lines.append("Next: %s. %s" % [Campaign.heading_of(int(c["chapter"]) + 1), carry_text()])
 	return "[center]%s[/center]" % "\n\n".join(lines)
 
 

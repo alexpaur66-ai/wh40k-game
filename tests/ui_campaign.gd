@@ -87,6 +87,8 @@ func _play() -> bool:
 	# --- Chapter card, handover, opening ---
 	t._check(t._find_label(main, "Chapter One: Landfall") and t._has_button("Begin the chapter"), "the chapter card is shown to both players")
 	t._check(_find_rich(main, "Story objective"), "the chapter card states the objective")
+	var packs_stay := Campaign.carried_keys().has("artifacts") and not Campaign.carried_keys().has("pack")
+	t._check(_find_rich(main, "leaves the pack behind") == packs_stay, "and warns that the pack stays behind, where the campaign's rule has it so")
 	await t._shot_as("campaign_chapter_card")
 	t._press("Begin the chapter")
 	await t._frames(5)
@@ -160,7 +162,19 @@ func _play() -> bool:
 	varn["xp"] = HeroStats.xp_for_level(4)
 	await _take_last_stronghold(gs, 0)
 	t._check(t._find_label(main, "Chapter One: Landfall") and _find_rich(main, "has taken the enemy's last stronghold"), "the chapter's result is shown")
-	t._check(_find_rich(main, "Next: Chapter Two"), "and names the next chapter")
+	t._check(_find_rich(main, "Next: Chapter Two") and _find_rich(main, CampaignUI.carry_text()), "and names the next chapter, and what both heroes take into it")
+	var carry_rule = Campaign.data.get("carry", {})
+	var carry_lines := {}
+	for setting in [{"powers": true, "relics": "worn"}, {"powers": true, "relics": "all"}, {"powers": true, "relics": "none"}, {}]:
+		Campaign.data["carry"] = setting
+		carry_lines[str(setting)] = CampaignUI.carry_text()
+	Campaign.data["carry"] = carry_rule
+	t._check(carry_lines.values() == [
+		"Both heroes keep their level, skills, powers, the relics they wear and Legends. Armies, resources and the relics in the pack are left behind.",
+		"Both heroes keep their level, skills, powers, relics and Legends. Armies and resources are left behind.",
+		"Both heroes keep their level, skills, powers and Legends. Armies, resources and relics are left behind.",
+		"Both heroes keep their level, skills and Legends. Armies, resources, learned powers and relics are left behind.",
+	], "that sentence follows the campaign's rule, whichever way it is set (%s)" % str(carry_lines.values()))
 	await t._shot_as("campaign_chapter_won")
 	await _continue()
 	await t._until(func(): return t._has_button("Begin the chapter"), 120)

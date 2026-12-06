@@ -5,6 +5,7 @@
 	"chapters_total": 7,
 	"title_level": 20,
 	"escort": {"value": 2200, "shares": [0.6, 0.4]},
+	"carry": {"_comment": "What a campaign hero keeps between chapters besides level, skills, boons and Legends. 'powers': the powers learned. 'relics': 'worn' (the relics worn come along, the pack stays behind), 'all' or 'none'.", "powers": true, "relics": "worn"},
 	"chapter_titles": ["Landfall", "The Ash Choirs", "The Sanctorum of Saint Ilsabet", "The Cinder Forges", "The Sleeping Ancient", "The Black Hour", "Crusade of Embers"],
 	"factions": {
 		"sororitas": {
