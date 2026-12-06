@@ -42,6 +42,7 @@ const CARD := Vector2(190, 240)  # full size; shrinks only when a side needs the
 const LANE_H := 26.0             # one damage-number lane above a card
 const LANES := 2
 const HEADER_H := 78.0
+const SIDE_TITLE_W := 300.0  # each side's name in the header
 const FOOTER_H := 96.0
 
 const HIT_COLOR := Color(1.0, 0.42, 0.32)
@@ -63,6 +64,7 @@ var time_scale := 1.0
 var _cards := {"attacker": {}, "defender": {}}   # slot -> card Dictionary
 var _stage: Control                               # everything that shakes
 var _backdrop: Control
+var _split: SplitArt                               # the two armies' paintings behind the cards
 var _tint: ColorRect
 var _fx: BattleFx
 var _speed := 1.0
@@ -148,16 +150,17 @@ func _default_title() -> String:
 
 ## The largest font size, from `size` down, at which `text` in the display font is no
 ## wider than `width`. The full names of two campaign heroes make a long title.
-func _fitting_size(text: String, size: int, width: float) -> int:
-	var font := UIKit.display_font()
+func _fitting_size(text: String, size: int, width: float, font: Font = null) -> int:
+	if font == null:
+		font = UIKit.display_font()
 	while size > 14 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
 		size -= 1
 	return size
 
 
-func _outlined_label(text: String, size: int, col: Color) -> Label:
+func _outlined_label(text: String, size: int, col: Color, font: Font = null) -> Label:
 	var l := UIKit.label(text, size, col)
-	l.add_theme_font_override("font", UIKit.display_font())
+	l.add_theme_font_override("font", font if font != null else UIKit.display_font())
 	l.add_theme_constant_override("outline_size", maxi(6, size / 6))
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -194,37 +197,71 @@ func _make_backdrop() -> Control:
 		glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(glow)
+	# Each army's painting on its own side, darkened so the cards stand out; they sweep
+	# in when battle is joined.
+	var left := SplitArt.side_art(battle, "attacker", _faction_of("attacker"))
+	var right := SplitArt.side_art(battle, "defender", _faction_of("defender"))
+	if left != null and right != null:
+		_split = SplitArt.new()
+		_split.left_tex = left
+		_split.right_tex = right
+		_split.light = 0.5
+		_split.backing = 0.0
+		_split.k = 0.0
+		holder.add_child(_split)
+		holder.add_child(UIKit.ember_layer(40))
 	holder.modulate.a = 0.0
 	return holder
 
 
 func _build_header() -> void:
-	var top := UIKit.panel()
+	var top := Panel.new()
+	top.add_theme_stylebox_override("panel", UIKit.piece("bar_top"))
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top.offset_left = 0
 	top.offset_right = 0
 	top.offset_bottom = HEADER_H
 	add_child(top)
 	var row := UIKit.hbox(16)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 90
+	row.offset_right = -90
+	row.offset_top = 4
+	row.offset_bottom = -10
 	top.add_child(row)
-	var left := _side_title("attacker")
-	left.custom_minimum_size.x = 380
-	row.add_child(left)
+	row.add_child(_side_title("attacker"))
 	var mid := UIKit.vbox(0)
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var title := String(battle.get("title", _default_title()))
-	_title_label = UIKit.label(title, _fitting_size(title, 24, get_viewport_rect().size.x - 2.0 * 380.0 - 96.0), UIKit.GOLD)
-	_title_label.add_theme_font_override("font", UIKit.display_font())
+	var title_w := _view.x - 2.0 * (90.0 + SIDE_TITLE_W + 16.0)
+	_title_label = UIKit.outline(UIKit.label(title, _fitting_size(title, 22, title_w, UIKit.display_spaced(1)), UIKit.GOLD), 4)
+	_title_label.add_theme_font_override("font", UIKit.display_spaced(1))
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_label.clip_text = true
 	mid.add_child(_title_label)
-	_round_label = UIKit.label("", 18, UIKit.PARCHMENT)
+	_round_label = UIKit.outline(UIKit.caps("", 15, UIKit.PARCHMENT), 4)
 	_round_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid.add_child(_round_label)
 	row.add_child(mid)
-	var right := _side_title("defender")
-	right.custom_minimum_size.x = 380
-	row.add_child(right)
+	row.add_child(_side_title("defender"))
+	# Each side's medallion over its end of the bar.
+	for side in ["attacker", "defender"]:
+		var fid := _faction_of(side)
+		if fid == "" or not GameData.factions.has(fid):
+			continue
+		var med := UIKit.medallion(Art.emblem(fid), 70)
+		top.add_child(med)
+		med.size = Vector2(70, 70)
+		if side == "attacker":
+			med.position = Vector2(8, 3)
+		else:
+			med.anchor_left = 1.0
+			med.anchor_right = 1.0
+			med.offset_left = -78.0
+			med.offset_right = -8.0
+			med.offset_top = 3.0
+			med.offset_bottom = 73.0
 
 
 func _build_footer() -> void:
@@ -242,25 +279,28 @@ func _build_footer() -> void:
 	_footer.add_child(_skip_btn)
 
 
+## "Attacker" over the side's name in its colour; the defender's reads from the right.
 func _side_title(side: String) -> Control:
 	var b: Dictionary = battle[side]
-	var h := UIKit.hbox(10)
+	var v := UIKit.vbox(0)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.custom_minimum_size.x = SIDE_TITLE_W
+	var role := UIKit.outline(UIKit.caps("Attacker" if side == "attacker" else "Defender", 13, UIKit.DIM), 3)
+	v.add_child(role)
 	var fid := _faction_of(side)
-	var em := Art.emblem(fid) if fid != "" else null
-	if em != null:
-		var r := Art.rect(em, Vector2(48, 48))
-		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		h.add_child(r)
 	var who := String(b.get("name", "Neutral guards"))  # a side that is no player may have a name of its own
 	if int(b["player"]) >= 0 and fid != "":
 		who = GameData.factions[fid]["name"]
-	var l := UIKit.label(("Attacker · " if side == "attacker" else "Defender · ") + who, 20, UIKit.GOLD)
-	l.add_theme_font_override("font", UIKit.display_font())
-	h.add_child(l)
+	var named := fid != "" and GameData.factions.has(fid) and int(b["player"]) >= 0
+	var l := UIKit.label(who, 18, UIKit.faction_text(fid) if named else UIKit.PARCHMENT)
+	l.add_theme_font_override("font", UIKit.display_spaced(1))
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(l)
 	if side == "defender":
-		h.alignment = BoxContainer.ALIGNMENT_END
-		h.move_child(l, 0)
-	return h
+		role.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return v
 
 
 func _faction_of(side: String) -> String:
@@ -342,13 +382,11 @@ func _make_card(side: String, slot: int, pos: Vector2) -> Dictionary:
 	root.pivot_offset = CARD / 2
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.add_child(root)
+	# Dark ground with a shadow; the forged frame (gilt for the hero) goes on top below.
 	var frame := Panel.new()
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.06, 0.05, 0.94)
-	sb.set_border_width_all(3)
-	sb.border_color = UIKit.GOLD if slot == -1 else UIKit.PANEL_EDGE
-	sb.set_corner_radius_all(4)
+	sb.bg_color = UIKit.INK
 	sb.shadow_color = Color(0, 0, 0, 0.6)
 	sb.shadow_size = 8
 	frame.add_theme_stylebox_override("panel", sb)
@@ -361,17 +399,17 @@ func _make_card(side: String, slot: int, pos: Vector2) -> Dictionary:
 	if slot == -1:
 		name = String(b["hero"]["name"])
 		count = 1
-		tex = Art.hero(String(b["hero"]["class_id"]))
+		tex = Art.hero_of(b["hero"])
 	else:
 		var s: Dictionary = b["stacks"][slot]
 		unit_id = String(s["unit"])
 		name = String(GameData.unit(unit_id)["name"])
 		count = int(s["count"])
 		tex = Art.unit(unit_id)
-	var pic_size := Vector2(CARD.x - 8, CARD.y - 48)
+	var pic_size := Vector2(CARD.x - 10, CARD.y - 50)
 	if tex != null:
 		var pic := Art.rect(tex, pic_size)
-		pic.position = Vector2(4, 4)
+		pic.position = Vector2(5, 5)
 		pic.size = pic_size
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if side == "defender":
@@ -380,7 +418,7 @@ func _make_card(side: String, slot: int, pos: Vector2) -> Dictionary:
 	else:
 		var init := UIKit.label(_initials(name), 40, Color(UIKit.GOLD, 0.55))
 		init.add_theme_font_override("font", UIKit.display_font())
-		init.position = Vector2(4, 4)
+		init.position = Vector2(5, 5)
 		init.size = pic_size
 		init.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		init.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -388,8 +426,8 @@ func _make_card(side: String, slot: int, pos: Vector2) -> Dictionary:
 	# Name strip and count sit below the picture, in their own rows.
 	var strip := ColorRect.new()
 	strip.color = Color(0, 0, 0, 0.55)
-	strip.position = Vector2(3, CARD.y - 44)
-	strip.size = Vector2(CARD.x - 6, 41)
+	strip.position = Vector2(5, CARD.y - 45)
+	strip.size = Vector2(CARD.x - 10, 40)
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(strip)
 	var nl := UIKit.label(name, 16, UIKit.PARCHMENT)
@@ -397,12 +435,12 @@ func _make_card(side: String, slot: int, pos: Vector2) -> Dictionary:
 	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(nl)
-	nl.position = Vector2(6, CARD.y - 44)
-	nl.size = Vector2(CARD.x - 12, 22)
+	nl.position = Vector2(10, CARD.y - 43)
+	nl.size = Vector2(CARD.x - 20, 22)
 	var bar_bg := ColorRect.new()
 	bar_bg.color = Color(0, 0, 0, 0.8)
-	bar_bg.position = Vector2(6, CARD.y - 15)
-	bar_bg.size = Vector2(CARD.x - 12, 9)
+	bar_bg.position = Vector2(10, CARD.y - 18)
+	bar_bg.size = Vector2(CARD.x - 20, 8)
 	root.add_child(bar_bg)
 	var bar := ColorRect.new()
 	if viewer_side == "neutral":
@@ -413,11 +451,12 @@ func _make_card(side: String, slot: int, pos: Vector2) -> Dictionary:
 	bar.position = bar_bg.position
 	bar.size = bar_bg.size
 	root.add_child(bar)
+	root.add_child(UIKit.overlay_frame("frame_portrait" if slot == -1 else "frame_unit"))
 	var cl := UIKit.label(str(count) if slot != -1 else "Hero", 30, Color.WHITE)
-	cl.add_theme_font_override("font", UIKit.display_font())
+	cl.add_theme_font_override("font", UIKit.caps_font(0))
 	cl.add_theme_constant_override("outline_size", 7)
 	cl.add_theme_color_override("font_outline_color", Color.BLACK)
-	cl.position = Vector2(CARD.x - 100, CARD.y - 86)
+	cl.position = Vector2(CARD.x - 104, CARD.y - 86)
 	cl.size = Vector2(92, 38)
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(cl)
@@ -478,6 +517,9 @@ func _skip_now() -> void:
 	_tint.color.a = 0.0
 	_big_title.modulate.a = 0.0
 	_backdrop.modulate.a = 1.0
+	if _split != null:
+		_split.k = 1.0
+		_split.seam = 0.3
 	for side in _cards:
 		for slot in _cards[side]:
 			var c: Dictionary = _cards[side][slot]
@@ -619,6 +661,11 @@ func _face_off() -> void:
 	_round_label.text = "Battle is joined"
 	var tw := _tw()
 	tw.tween_property(_backdrop, "modulate:a", 1.0, _dt(0.5))
+	if _split != null:
+		var sweep := _tw()
+		sweep.tween_property(_split, "k", 1.0, _dt(0.6)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		sweep.tween_property(_split, "seam", 0.9, _dt(0.08))
+		sweep.tween_property(_split, "seam", 0.3, _dt(0.5))
 	var k := 0
 	for side in ["attacker", "defender"]:
 		for slot in _cards[side]:
@@ -1052,10 +1099,11 @@ func _summary() -> void:
 			# A plate across the top of the card's picture, so it reads as that card's.
 			var plate := ColorRect.new()
 			plate.color = Color(0, 0, 0, 0.78)
-			plate.position = Vector2(3, 10)
-			plate.size = Vector2(CARD.x - 6, 34)
+			plate.position = Vector2(5, 12)
+			plate.size = Vector2(CARD.x - 10, 34)
 			plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var l := _outlined_label(text, 17, col)
+			var l := _outlined_label(text, 18, col, UIKit.caps_font(1))
+			l.uppercase = true
 			l.clip_text = true
 			if slot == -1:
 				(c["count_label"] as Label).visible = false
@@ -1069,9 +1117,9 @@ func _summary() -> void:
 			t2.tween_property(plate, "modulate:a", 1.0, _dt(0.3))
 	_skip_btn.visible = false
 	_speed_btn.visible = false
-	var cont := UIKit.button("Continue  [Space]", _close)
+	var cont := UIKit.make_primary(UIKit.button("Continue  [Space]", _close))
 	cont.focus_mode = Control.FOCUS_NONE
-	cont.custom_minimum_size = Vector2(220, 44)
+	cont.custom_minimum_size = Vector2(240, 46)
 	_footer.add_child(cont)
 	_in_summary = true
 	while not _closed:
@@ -1173,7 +1221,7 @@ class BattleFx:
 		queue_redraw()
 
 	func _draw() -> void:
-		var font := UIKit.display_font()
+		var font := UIKit.caps_font(1)  # numbers read clearly in it (never in the display face)
 		for it in _items:
 			var f: float = it["t"] / it["dur"]
 			var col: Color = it["col"]

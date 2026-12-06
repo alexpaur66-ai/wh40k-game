@@ -1,45 +1,160 @@
 class_name UIKit
-## Small helpers so UI can be built in code with one consistent grimdark look.
+## Small helpers so UI can be built in code with one consistent grimdark look: frames,
+## buttons, bars and ornaments forged as lit metal by the UI forge (assets/ui,
+## tools/ui/make_ui.py), Cinzel for titles and EB Garamond for text. docs/ui-design.md
+## says which piece goes where (decision 0017).
 
 const GOLD := Color("#d4a64a")
+const GOLD_HI := Color("#f2d184")
 const PARCHMENT := Color("#e8dcc0")
 const DIM := Color("#9a917f")
+const DISABLED := Color("#5d564a")
 const BAD := Color("#d65a4a")
 const GOOD := Color("#8fc26a")
+## The darkest ground, behind pictures.
+const INK := Color("#050403")
+## Ink on parchment (the handover card).
+const PARCHMENT_INK := Color("#2a1a0c")
 const PANEL_BG := Color(0.09, 0.08, 0.07, 0.96)
 const PANEL_EDGE := Color("#6b5530")
 
 ## Edge colours for relics by rarity.
 const RARITY := {"common": Color("#a89f8a"), "rare": Color("#6ea0e0"), "legendary": Color("#e8a23a")}
 
+const _SLICES := preload("res://scripts/ui/ui_slices.gd")
+const _UI_DIR := "res://assets/ui/"
+
 static var _theme: Theme
-static var _display: Font
-static var _body: Font
+static var _fonts := {}
+static var _ui := {}
 
 
-## Cinzel (SIL Open Font License, assets/fonts) for titles and banners.
+## Cinzel (SIL Open Font License, assets/fonts) for titles and banners. Words only: its
+## 1 reads as an I, so numbers go in the text font.
 static func display_font() -> Font:
-	if _display == null:
-		_display = _load_font("res://assets/fonts/Cinzel-Variable.ttf", 700)
-	return _display
+	return _font("display", "res://assets/fonts/Cinzel-Variable.ttf", 700, 0)
 
 
-## EB Garamond (SIL Open Font License, assets/fonts) for body text.
+## Cinzel with a little air between the letters, for plaques and the big buttons.
+static func display_spaced(spacing := 1) -> Font:
+	return _font("display_%d" % spacing, "res://assets/fonts/Cinzel-Variable.ttf", 700, spacing)
+
+
+## EB Garamond (SIL Open Font License, assets/fonts) for body text, with lining figures.
 static func body_font() -> Font:
-	if _body == null:
-		_body = _load_font("res://assets/fonts/EBGaramond-Variable.ttf", 500)
-	return _body
+	return _font("body", "res://assets/fonts/EBGaramond-Variable.ttf", 500, 0)
 
 
-static func _load_font(path: String, weight: int) -> Font:
-	if not ResourceLoader.exists(path):
-		return ThemeDB.fallback_font
-	var base: Font = load(path)
-	var v := FontVariation.new()
-	v.base_font = base
-	v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
-	return v
+## EB Garamond semibold with open spacing, for labels in spaced capitals (see caps()).
+static func caps_font(spacing := 2) -> Font:
+	return _font("caps_%d" % spacing, "res://assets/fonts/EBGaramond-Variable.ttf", 600, spacing)
 
+
+static func _font(key: String, path: String, weight: int, spacing: int) -> Font:
+	if _fonts.has(key):
+		return _fonts[key]
+	var f: Font = ThemeDB.fallback_font
+	if ResourceLoader.exists(path):
+		var ts := TextServerManager.get_primary_interface()
+		var v := FontVariation.new()
+		v.base_font = load(path)
+		v.variation_opentype = {ts.name_to_tag("wght"): weight}
+		v.opentype_features = {ts.name_to_tag("lnum"): 1}
+		v.spacing_glyph = spacing
+		f = v
+	_fonts[key] = f
+	return f
+
+
+# --- Forged pieces ---------------------------------------------------------------
+
+## A forged piece from assets/ui, saved at twice the layout size; null if the forge has not
+## made it.
+static func ui_tex(id: String) -> Texture2D:
+	if not _ui.has(id):
+		var p := _UI_DIR + id + ".png"
+		_ui[id] = load(p) if ResourceLoader.exists(p) else null
+	return _ui[id]
+
+
+## The same piece reporting its layout size (half the saved one), for the places where Godot
+## draws a texture at its own size: the check box, arrows, slider knob and pips. The full
+## picture stays behind it, so it is still sharp on a large screen.
+static func ui_small(id: String) -> Texture2D:
+	var key := id + "@1x"
+	if not _ui.has(key):
+		var t := ui_tex(id)
+		var out: Texture2D = t
+		if t != null:
+			var img := t.get_image()
+			if img != null and not img.is_empty():
+				var it := ImageTexture.create_from_image(img)
+				it.set_size_override(Vector2i(t.get_size() / ForgedBox.SCALE))
+				out = it
+		_ui[key] = out
+	return _ui[key]
+
+
+## A forged piece as a style box, with its 9-slice from scripts/ui/ui_slices.gd. `tint`
+## multiplies its colours (the bar fill is near-white for that); `content` replaces its
+## padding as [left, top, right, bottom]. Pieces made at one size (the round buttons, the
+## medallion) are scaled whole.
+static func piece(id: String, tint := Color.WHITE, content: Array = []) -> StyleBox:
+	var sl: Dictionary = _SLICES.SLICES.get(id, {})
+	var c: Array = content if content.size() == 4 else sl.get("content", [0, 0, 0, 0])
+	var sb: StyleBox
+	var tex := ui_tex(id)
+	if tex == null:
+		sb = _box(PANEL_BG, PANEL_EDGE, 1, 3)   # the forge has not been run
+	else:
+		var f := ForgedBox.new()
+		f.texture = tex
+		f.tint = tint
+		var m: Array = sl.get("margin", [0, 0, 0, 0])
+		var e: Array = sl.get("expand", [0, 0, 0, 0])
+		f.margin = Vector4(float(m[0]), float(m[1]), float(m[2]), float(m[3]))
+		f.expand = Vector4(float(e[0]), float(e[1]), float(e[2]), float(e[3]))
+		f.stretch = sl.is_empty()
+		sb = f
+	sb.content_margin_left = float(c[0])
+	sb.content_margin_top = float(c[1])
+	sb.content_margin_right = float(c[2])
+	sb.content_margin_bottom = float(c[3])
+	return sb
+
+
+## A frame laid over a picture (portrait, unit, the map) with its middle left open.
+## Fills its parent; it never takes the mouse.
+static func overlay_frame(id: String) -> Panel:
+	var p := Panel.new()
+	var sb := piece(id)
+	if sb is ForgedBox:
+		(sb as ForgedBox).draw_center = false
+	elif sb is StyleBoxFlat:
+		(sb as StyleBoxFlat).draw_center = false
+	p.add_theme_stylebox_override("panel", sb)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return p
+
+
+## A forged ornament shown whole at `size` (crest, purity seal, medallion, knot).
+static func ornament(id: String, size: Vector2) -> TextureRect:
+	return picture(ui_tex(id), size)
+
+
+## A picture scaled to fit `size`, keeping its shape; it never takes the mouse.
+static func picture(tex: Texture2D, size: Vector2) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = tex
+	r.custom_minimum_size = size
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+# --- Theme -----------------------------------------------------------------------
 
 static func theme() -> Theme:
 	if _theme != null:
@@ -47,58 +162,121 @@ static func theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = body_font()
 	t.default_font_size = 17
-	var panel := _box(PANEL_BG, PANEL_EDGE, 2, 4)
-	panel.content_margin_left = 16
-	panel.content_margin_right = 16
-	panel.content_margin_top = 12
-	panel.content_margin_bottom = 12
-	panel.shadow_color = Color(0, 0, 0, 0.55)
-	panel.shadow_size = 10
-	t.set_stylebox("panel", "PanelContainer", panel)
-	t.set_stylebox("normal", "Button", _box(Color("#2a241c"), Color("#7a6338"), 1, 4))
-	t.set_stylebox("hover", "Button", _box(Color("#3a3124"), GOLD, 1, 4))
-	t.set_stylebox("pressed", "Button", _box(Color("#4a3d28"), GOLD, 2, 4))
-	t.set_stylebox("disabled", "Button", _box(Color("#1c1915"), Color("#3a3328"), 1, 4))
-	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
-	for s in ["normal", "hover", "pressed", "disabled"]:
-		var sb: StyleBoxFlat = t.get_stylebox(s, "Button")
-		sb.content_margin_left = 10
-		sb.content_margin_right = 10
-		sb.content_margin_top = 6
-		sb.content_margin_bottom = 6
-	t.set_color("font_color", "Button", PARCHMENT)
-	t.set_color("font_hover_color", "Button", GOLD)
-	t.set_color("font_disabled_color", "Button", Color("#5d564a"))
+	t.set_stylebox("panel", "PanelContainer", piece("frame_panel"))
 	t.set_color("font_color", "Label", PARCHMENT)
 	t.set_color("default_color", "RichTextLabel", PARCHMENT)
-	t.set_stylebox("normal", "LineEdit", _pad_small(_box(Color("#15120e"), Color("#5a4a2c"), 1, 3)))
-	t.set_stylebox("focus", "LineEdit", _pad_small(_box(Color("#15120e"), GOLD, 1, 3)))
-	t.set_color("font_color", "LineEdit", PARCHMENT)
-	t.set_stylebox("normal", "OptionButton", _pad_small(_box(Color("#2a241c"), Color("#7a6338"), 1, 4)))
-	t.set_stylebox("hover", "OptionButton", _pad_small(_box(Color("#3a3124"), GOLD, 1, 4)))
-	t.set_stylebox("pressed", "OptionButton", _pad_small(_box(Color("#3a3124"), GOLD, 1, 4)))
-	t.set_stylebox("focus", "OptionButton", _pad_small(_box(Color(0, 0, 0, 0), Color(GOLD, 0.6), 1, 4)))
-	t.set_color("font_color", "OptionButton", PARCHMENT)
-	t.set_constant("minimum_character_width", "LineEdit", 4)
-	var grab := _box(GOLD, GOLD.darkened(0.3), 1, 6)
-	t.set_icon("grabber", "HSlider", _dot_icon(GOLD))
-	t.set_icon("grabber_highlight", "HSlider", _dot_icon(GOLD.lightened(0.3)))
-	t.set_stylebox("slider", "HSlider", _box(Color("#2a241c"), Color("#7a6338"), 1, 3))
-	t.set_stylebox("grabber_area", "HSlider", grab)
-	t.set_stylebox("panel", "TooltipPanel", _box(Color(0.07, 0.06, 0.05, 0.97), GOLD.darkened(0.2), 1, 3))
+	t.set_stylebox("panel", "TooltipPanel", piece("frame_card", Color.WHITE, [12, 8, 12, 9]))
 	t.set_color("font_color", "TooltipLabel", PARCHMENT)
-	t.set_color("font_color", "CheckBox", PARCHMENT)
+	t.set_font_size("font_size", "TooltipLabel", 16)
+
+	_button_look(t, "Button")
+	_button_look(t, "OptionButton")
+	t.set_icon("arrow", "OptionButton", ui_small("arrow_down"))
+	t.set_constant("arrow_margin", "OptionButton", 12)
+	t.set_constant("h_separation", "OptionButton", 10)
+
+	# The list an OptionButton opens.
+	t.set_stylebox("panel", "PopupMenu", piece("frame_card", Color.WHITE, [8, 8, 8, 8]))
+	var hover := _box(Color(GOLD, 0.16), Color(0, 0, 0, 0), 0, 2)
+	t.set_stylebox("hover", "PopupMenu", hover)
+	t.set_color("font_color", "PopupMenu", PARCHMENT)
+	t.set_color("font_hover_color", "PopupMenu", GOLD_HI)
+	t.set_color("font_disabled_color", "PopupMenu", DISABLED)
+	t.set_icon("radio_checked", "PopupMenu", ui_small("pip_on"))
+	t.set_icon("radio_unchecked", "PopupMenu", ui_small("pip_off"))
+	t.set_constant("v_separation", "PopupMenu", 6)
+	t.set_constant("h_separation", "PopupMenu", 8)
+
+	# Fields sit in a sunken well.
+	t.set_stylebox("normal", "LineEdit", piece("frame_well", Color.WHITE, [10, 6, 10, 6]))
+	t.set_stylebox("read_only", "LineEdit", piece("frame_well", Color(0.8, 0.8, 0.8), [10, 6, 10, 6]))
+	var focus := _box(Color(0, 0, 0, 0), Color(GOLD, 0.55), 1, 3)
+	focus.draw_center = false
+	t.set_stylebox("focus", "LineEdit", focus)
+	t.set_color("font_color", "LineEdit", PARCHMENT)
+	t.set_color("font_placeholder_color", "LineEdit", DIM)
+	t.set_color("caret_color", "LineEdit", GOLD_HI)
+	t.set_color("selection_color", "LineEdit", Color(GOLD, 0.35))
+	t.set_constant("minimum_character_width", "LineEdit", 4)
+
+	# Check boxes and switches: the forged box, no frame around the words.
+	for ty in ["CheckBox", "CheckButton"]:
+		for s in ["normal", "pressed", "hover", "hover_pressed", "disabled"]:
+			var e := StyleBoxEmpty.new()
+			e.set_content_margin_all(2)
+			t.set_stylebox(s, ty, e)
+		t.set_stylebox("focus", ty, StyleBoxEmpty.new())
+		t.set_icon("checked", ty, ui_small("check_on"))
+		t.set_icon("unchecked", ty, ui_small("check_off"))
+		t.set_icon("checked_disabled", ty, ui_small("check_on"))
+		t.set_icon("unchecked_disabled", ty, ui_small("check_off"))
+		t.set_color("font_color", ty, PARCHMENT)
+		t.set_color("font_hover_color", ty, GOLD)
+		t.set_color("font_pressed_color", ty, PARCHMENT)
+		t.set_color("font_hover_pressed_color", ty, GOLD)
+		t.set_color("font_focus_color", ty, PARCHMENT)
+		t.set_color("font_disabled_color", ty, DISABLED)
+		t.set_constant("h_separation", ty, 8)
+
+	# Sliders: the bar track, a gold fill and the forged knob.
+	t.set_stylebox("slider", "HSlider", piece("bar_track"))
+	var fill := piece("bar_fill", GOLD)
+	if fill is ForgedBox:
+		(fill as ForgedBox).expand = Vector4(-2, -2, -2, -2)
+	t.set_stylebox("grabber_area", "HSlider", fill)
+	t.set_stylebox("grabber_area_highlight", "HSlider", fill)
+	t.set_icon("grabber", "HSlider", ui_small("knob"))
+	t.set_icon("grabber_highlight", "HSlider", ui_small("knob"))
+	t.set_icon("grabber_disabled", "HSlider", ui_small("knob"))
+
+	# Scroll bars: a sunken iron track and a gilt grip.
+	# (their padding sets the bar's width: 12 px, as forged)
+	t.set_stylebox("scroll", "VScrollBar", piece("scroll_track", Color.WHITE, [6, 12, 6, 12]))
+	t.set_stylebox("scroll_focus", "VScrollBar", piece("scroll_track", Color.WHITE, [6, 12, 6, 12]))
+	t.set_stylebox("grabber", "VScrollBar", piece("scroll_grabber_normal", Color.WHITE, [6, 14, 6, 14]))
+	t.set_stylebox("grabber_highlight", "VScrollBar", piece("scroll_grabber_hover", Color.WHITE, [6, 14, 6, 14]))
+	t.set_stylebox("grabber_pressed", "VScrollBar", piece("scroll_grabber_hover", Color.WHITE, [6, 14, 6, 14]))
+	var htrack := _box(Color("#16120f"), Color("#3a2f22"), 1, 3)
+	htrack.set_content_margin_all(3)
+	t.set_stylebox("scroll", "HScrollBar", htrack)
+	t.set_stylebox("scroll_focus", "HScrollBar", htrack)
+	for s in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		var g := _box(GOLD.darkened(0.45) if s == "grabber" else GOLD.darkened(0.25), Color(0, 0, 0, 0), 0, 3)
+		g.set_content_margin_all(3)
+		t.set_stylebox(s, "HScrollBar", g)
+
+	# Spin boxes: the field in a well, with the forged arrows beside it.
+	for s in ["up_background", "up_background_hovered", "up_background_pressed", "up_background_disabled",
+			"down_background", "down_background_hovered", "down_background_pressed", "down_background_disabled",
+			"field_and_buttons_separator", "up_down_buttons_separator"]:
+		t.set_stylebox(s, "SpinBox", StyleBoxEmpty.new())
+	for s in ["up", "up_hover", "up_pressed", "up_disabled"]:
+		t.set_icon(s, "SpinBox", ui_small("arrow_up"))
+	for s in ["down", "down_hover", "down_pressed", "down_disabled"]:
+		t.set_icon(s, "SpinBox", ui_small("arrow_down"))
+	for d in ["up", "down"]:
+		t.set_color("%s_hover_icon_modulate" % d, "SpinBox", Color(1.25, 1.15, 0.95))
+		t.set_color("%s_disabled_icon_modulate" % d, "SpinBox", Color(1, 1, 1, 0.35))
+	t.set_constant("field_and_buttons_separation", "SpinBox", 4)
+	t.set_constant("buttons_vertical_separation", "SpinBox", 2)
 	_theme = t
 	return t
 
 
-static func _dot_icon(c: Color) -> Texture2D:
-	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
-	for y in 16:
-		for x in 16:
-			var d := Vector2(x - 7.5, y - 7.5).length()
-			img.set_pixel(x, y, Color(c, clampf(7.5 - d, 0.0, 1.0)))
-	return ImageTexture.create_from_image(img)
+## The forged button for a theme type: four states, parchment words that turn gold.
+static func _button_look(t: Theme, ty: String) -> void:
+	for s in ["normal", "hover", "pressed", "disabled"]:
+		t.set_stylebox(s, ty, piece("button_" + s))
+	t.set_stylebox("focus", ty, StyleBoxEmpty.new())
+	t.set_color("font_color", ty, PARCHMENT)
+	t.set_color("font_focus_color", ty, PARCHMENT)
+	t.set_color("font_hover_color", ty, GOLD)
+	t.set_color("font_pressed_color", ty, GOLD)
+	t.set_color("font_hover_pressed_color", ty, GOLD)
+	t.set_color("font_disabled_color", ty, DISABLED)
+	t.set_color("icon_disabled_color", ty, Color(1, 1, 1, 0.35))
+	t.set_constant("h_separation", ty, 8)
+	t.set_constant("icon_max_width", ty, 22)
 
 
 static func _box(bg: Color, edge: Color, border: int, radius: int) -> StyleBoxFlat:
@@ -109,6 +287,8 @@ static func _box(bg: Color, edge: Color, border: int, radius: int) -> StyleBoxFl
 	sb.set_corner_radius_all(radius)
 	return sb
 
+
+# --- Text ------------------------------------------------------------------------
 
 static func label(text: String, size := 16, color := PARCHMENT) -> Label:
 	var l := Label.new()
@@ -124,6 +304,73 @@ static func title(text: String, size := 24) -> Label:
 	return l
 
 
+## A label in spaced capitals (the text stays as written, only its look changes): for short
+## labels such as PLAYER 1 or DAY 1 · WEEK 1. Not small caps and not Cinzel, whose 1 reads
+## as an I.
+static func caps(text: String, size := 16, color := PARCHMENT) -> Label:
+	var l := label(text, size, color)
+	l.uppercase = true
+	l.add_theme_font_override("font", caps_font(maxi(1, roundi(size * 0.1))))
+	return l
+
+
+## A dark outline behind letters set over a painting or a busy frame.
+static func outline(l: Label, size := 5) -> Label:
+	l.add_theme_constant_override("outline_size", size)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	return l
+
+
+## A section heading: Cinzel in gold, with a gold line running on from the words.
+static func heading(text: String, size := 15) -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := label(text, size, GOLD)
+	l.add_theme_font_override("font", display_spaced(1))
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	l.add_theme_constant_override("shadow_offset_y", 1)
+	h.add_child(l)
+	h.add_child(_line(true))
+	return h
+
+
+## The gold divider with a knot in the middle, between sections.
+static func rule() -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 0)
+	h.custom_minimum_size = Vector2(0, 20)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ui_tex("divider_line") == null:
+		var r := ColorRect.new()
+		r.color = Color(GOLD, 0.45)
+		r.custom_minimum_size = Vector2(0, 1)
+		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(r)
+		return h
+	h.add_child(_line(false))
+	h.add_child(ornament("divider_knot", Vector2(48, 20)))
+	h.add_child(_line(true))
+	return h
+
+
+## One half of a divider: it fades in from its outer end (`flip` turns it around).
+static func _line(flip: bool) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = ui_tex("divider_line")
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.flip_h = flip
+	r.custom_minimum_size = Vector2(16, 14)
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+# --- Buttons ---------------------------------------------------------------------
+
 static func button(text: String, on_press: Callable, tooltip := "") -> Button:
 	var b := Button.new()
 	b.text = text
@@ -133,49 +380,199 @@ static func button(text: String, on_press: Callable, tooltip := "") -> Button:
 	return b
 
 
-## Primary action: bright gold edge, bigger text. One per screen.
+## A button with a forged icon before its words (icons from assets/ui/icons).
+static func icon_button(text: String, icon_id: String, on_press: Callable, tooltip := "") -> Button:
+	var b := button(text, on_press, tooltip)
+	b.icon = Art.icon(icon_id)
+	return b
+
+
+## Primary action: the red-lacquered button with Cinzel in bright gold. One per screen.
 static func make_primary(b: Button) -> Button:
-	b.add_theme_stylebox_override("normal", _pad(_box(Color("#3a2a14"), GOLD, 2, 4)))
-	b.add_theme_stylebox_override("hover", _pad(_box(Color("#4d3818"), GOLD.lightened(0.3), 2, 4)))
-	b.add_theme_stylebox_override("pressed", _pad(_box(Color("#2a1f10"), GOLD, 3, 4)))
-	b.add_theme_color_override("font_color", GOLD.lightened(0.15))
-	b.add_theme_font_override("font", display_font())
-	b.add_theme_font_size_override("font_size", 20)
-	b.custom_minimum_size.y = 44
+	for s in ["normal", "hover", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(s, piece("primary_" + s))
+	b.add_theme_font_override("font", display_spaced(1))
+	b.add_theme_font_size_override("font_size", 18)
+	for c in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(c, GOLD_HI)
+	b.add_theme_color_override("font_disabled_color", DISABLED)
+	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+	b.add_theme_constant_override("outline_size", 2)
+	b.add_theme_constant_override("icon_max_width", 24)
+	b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, 46)
 	return b
 
 
-static func _pad_small(sb: StyleBoxFlat) -> StyleBoxFlat:
-	sb.content_margin_left = 10
-	sb.content_margin_right = 8
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
-	return sb
-
-
-static func _pad(sb: StyleBoxFlat) -> StyleBoxFlat:
-	sb.content_margin_left = 18
-	sb.content_margin_right = 18
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
-	return sb
-
-
-## A large title-menu button.
+## A large title-menu button: a skull on its left end that wakes with an ember glow.
 static func menu_button(b: Button) -> Button:
-	b.add_theme_font_override("font", display_font())
-	b.add_theme_font_size_override("font_size", 20)
-	b.custom_minimum_size = Vector2(320, 46)
+	for s in ["normal", "hover", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(s, piece("menu_" + s))
+	b.add_theme_font_override("font", display_spaced(1))
+	b.add_theme_font_size_override("font_size", 17)
+	b.add_theme_color_override("font_hover_color", GOLD_HI)
+	b.add_theme_color_override("font_pressed_color", GOLD)
+	b.add_theme_color_override("font_hover_pressed_color", GOLD_HI)
+	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	b.add_theme_constant_override("outline_size", 2)
+	b.custom_minimum_size = Vector2(360, 46)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var sb := _pad(_box(Color(0.06, 0.05, 0.04, 0.82), Color("#7a6338"), 1, 3))
-	b.add_theme_stylebox_override("normal", sb)
-	var hv := _pad(_box(Color(0.16, 0.11, 0.06, 0.92), GOLD, 1, 3))
-	b.add_theme_stylebox_override("hover", hv)
 	return b
+
+
+## A round gilt button with only an icon (Save, Load, Sound and music, Main menu); the
+## tooltip names it.
+static func round_button(icon_id: String, tooltip: String, on_press: Callable) -> Button:
+	var b := button("", on_press, tooltip)
+	b.icon = Art.icon(icon_id)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.custom_minimum_size = Vector2(44, 44)
+	b.add_theme_stylebox_override("normal", piece("round_normal"))
+	b.add_theme_stylebox_override("hover", piece("round_hover"))
+	b.add_theme_stylebox_override("pressed", piece("round_pressed", Color.WHITE, [0, 2, 0, 0]))
+	b.add_theme_stylebox_override("disabled", piece("round_normal", Color(0.6, 0.6, 0.6)))
+	b.focus_mode = Control.FOCUS_NONE
+	return b
+
+
+# --- Frames ----------------------------------------------------------------------
+
+static func panel() -> PanelContainer:
+	return PanelContainer.new()
+
+
+## A large framed window (dialogs, the stronghold, the hero, a new game), with its title
+## on a plaque across the top edge.
+static func window(title_text := "") -> PanelContainer:
+	var p := PanelContainer.new()
+	dress_window(p, title_text)
+	return p
+
+
+## Gives a panel the window frame, and a plaque with `title_text` across its top edge
+## (the frame then keeps a little more room above its contents).
+static func dress_window(p: PanelContainer, title_text := "") -> void:
+	var sb := piece("frame_window")
+	p.add_theme_stylebox_override("panel", sb)
+	if title_text != "":
+		sb.content_margin_top += 14.0
+		crown(p, title_text)
+
+
+## A gilt name plate, for a window's title.
+static func plaque(text: String, size := 20) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", piece("title_plaque"))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.custom_minimum_size.x = 340
+	var l := label(text, size, GOLD_HI)
+	l.add_theme_font_override("font", display_spaced(1))
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	l.add_theme_constant_override("shadow_offset_y", 1)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(l)
+	return p
+
+
+## Sets a plaque with `text` astride the top edge of a framed panel. The panel keeps its
+## size; the plaque reaches above it.
+static func crown(p: PanelContainer, text: String) -> PanelContainer:
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(holder)
+	var pl := plaque(text)
+	pl.anchor_left = 0.5
+	pl.anchor_right = 0.5
+	pl.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	var top := p.get_theme_stylebox("panel").content_margin_top
+	pl.offset_top = -top - 22.0
+	pl.offset_bottom = pl.offset_top
+	holder.add_child(pl)
+	return pl
+
+
+## A sunken well, for numbers and fields.
+static func well(child: Control = null, content: Array = []) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", piece("frame_well", Color.WHITE, content))
+	if child != null:
+		p.add_child(child)
+	return p
+
+
+## A small card frame, for skills, list rows and tooltips that hold more than words.
+static func card(content: Array = []) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", piece("frame_card", Color.WHITE, content))
+	return p
+
+
+## A sheet of parchment, for the turn handover.
+static func parchment() -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", piece("parchment"))
+	return p
+
+
+## A faction's emblem on a gilt medallion.
+static func medallion(emblem: Texture2D, size := 70.0) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(size, size)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ornament("medallion", Vector2(size, size))
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.add_child(m)
+	if emblem != null:
+		var e := picture(emblem, Vector2.ZERO)
+		e.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var inset := size * 0.19
+		e.offset_left = inset
+		e.offset_top = inset
+		e.offset_right = -inset
+		e.offset_bottom = -inset
+		c.add_child(e)
+	return c
+
+
+## The seven days of the week as pips, today's and those before it lit.
+static func pips(today: int, days := 7) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 0)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for d in days:
+		h.add_child(ornament("pip_on" if d < today else "pip_off", Vector2(18, 18)))
+	return h
+
+
+## A treasury number in a well: icon, the amount and what comes in each day (left out
+## when `income` is below 0).
+static func res_well(icon_id: String, amount: int, income: int, tooltip: String) -> Control:
+	var w := well(null, [4, 2, 10, 2])
+	w.name = "Res_" + icon_id  # tests find a resource by it
+	w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	w.tooltip_text = tooltip
+	w.mouse_filter = Control.MOUSE_FILTER_PASS
+	var h := hbox(6)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	w.add_child(h)
+	var t := Art.icon(icon_id)
+	if t != null:
+		h.add_child(picture(t, Vector2(28, 28)))
+	var a := label(str(amount), 18, Color("#f3e7c9"))
+	a.add_theme_font_override("font", caps_font(0))
+	a.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(a)
+	if income >= 0:
+		var inc := label("+%d" % income, 15, GOOD if income > 0 else DIM)
+		inc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(inc)
+	return w
 
 
 ## Full-screen picture behind `parent` (cropped to fill), with a dark fallback.
-static func backdrop(parent: Control, tex: Texture2D, dim := 0.0) -> void:
+## A full-screen painting behind a screen. `drift` lets it draw slowly closer and back,
+## so a screen the player rests on is never quite still; `shade_left` darkens the left
+## side (0..1) where a title and menu stand.
+static func backdrop(parent: Control, tex: Texture2D, dim := 0.0, drift := false, shade_left := 0.0) -> void:
 	var bg := ColorRect.new()
 	bg.color = Color(0.05, 0.045, 0.04)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -187,6 +584,28 @@ static func backdrop(parent: Control, tex: Texture2D, dim := 0.0) -> void:
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		r.modulate = Color(1 - dim, 1 - dim, 1 - dim)
 		parent.add_child(r)
+		if drift:
+			r.resized.connect(func(): r.pivot_offset = r.size / 2.0)
+			var tw := r.create_tween().set_loops()
+			tw.tween_property(r, "scale", Vector2(1.07, 1.07), 28.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tw.parallel().tween_property(r, "position", Vector2(-18, -8), 28.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tw.tween_property(r, "scale", Vector2.ONE, 28.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tw.parallel().tween_property(r, "position", Vector2.ZERO, 28.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if shade_left > 0.0:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.32, 0.62])
+		g.colors = PackedColorArray([Color(0, 0, 0, shade_left), Color(0, 0, 0, shade_left * 0.6), Color(0, 0, 0, 0)])
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.width = 256
+		gt.height = 4
+		var shade := TextureRect.new()
+		shade.texture = gt
+		shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shade.stretch_mode = TextureRect.STRETCH_SCALE
+		shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(shade)
 
 
 static func ember_layer(count := 50) -> Control:
@@ -203,17 +622,9 @@ static func spacer(h: float) -> Control:
 	return c
 
 
-## A thin gold rule under titles and between sections.
-static func rule() -> Control:
-	var r := ColorRect.new()
-	r.color = Color(GOLD, 0.45)
-	r.custom_minimum_size = Vector2(0, 1)
-	return r
-
-
 ## Small icon from the art library followed by text, for stats and resources.
 static func icon_label(icon_id: String, text: String, size := 17, color := PARCHMENT, tooltip := "") -> Control:
-	var h := hbox(4)
+	var h := hbox(5)
 	var t := Art.icon(icon_id)
 	if t != null:
 		var r := TextureRect.new()
@@ -229,68 +640,107 @@ static func icon_label(icon_id: String, text: String, size := 17, color := PARCH
 	return h
 
 
-## A thin progress bar with a caption, for XP and health.
+## A thin bar with a caption, for XP, health and power points: the forged track with an
+## enamel fill in `col`.
 static func bar(frac: float, col: Color, caption := "") -> Control:
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(0, 18)
-	var bg := ColorRect.new()
-	bg.color = Color(0, 0, 0, 0.6)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	holder.add_child(bg)
-	var fill := ColorRect.new()
-	fill.color = col.darkened(0.25)
-	fill.anchor_bottom = 1.0
-	fill.anchor_right = clampf(frac, 0.0, 1.0)
-	holder.add_child(fill)
+	var b := Bar.new()
+	b.frac = clampf(frac, 0.0, 1.0)
+	b.track = piece("bar_track")
+	b.fill = piece("bar_fill", col)
+	b.custom_minimum_size = Vector2(0, 18)
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	if caption != "":
-		var l := label(caption, 13, PARCHMENT)
+		var l := label(caption, 13, Color.WHITE)
 		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.add_theme_constant_override("outline_size", 4)
 		l.add_theme_color_override("font_outline_color", Color.BLACK)
-		holder.add_child(l)
-	return holder
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(l)
+	return b
 
 
-## A small rounded tag, for skills.
+## The bar's track and its fill, which never shrinks below its rounded ends.
+class Bar:
+	extends Control
+	var frac := 0.0
+	var track: StyleBox
+	var fill: StyleBox
+
+	func _draw() -> void:
+		draw_style_box(track, Rect2(Vector2.ZERO, size))
+		if frac <= 0.0:
+			return
+		var inner := Rect2(Vector2(4, 3), size - Vector2(8, 6))
+		var w := clampf(inner.size.x * frac, minf(16.0, inner.size.x), inner.size.x)
+		draw_style_box(fill, Rect2(inner.position, Vector2(w, inner.size.y)))
+
+
+## A small framed tag, for skills.
 static func chip(text: String, tooltip := "") -> Control:
-	var p := PanelContainer.new()
-	var sb := _box(Color(0.14, 0.11, 0.07), Color("#7a6338"), 1, 8)
-	sb.content_margin_left = 8
-	sb.content_margin_right = 8
-	sb.content_margin_top = 2
-	sb.content_margin_bottom = 2
-	p.add_theme_stylebox_override("panel", sb)
+	var p := card([9, 3, 9, 3])
 	p.add_child(label(text, 15, PARCHMENT))
 	p.tooltip_text = tooltip
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	return p
 
 
-## A framed relic picture with its rarity on the edge and the full description as a
-## tooltip. An empty id draws an empty slot with `empty_hint` as its tooltip.
-static func relic_tile(artifact_id: String, size := 56, empty_hint := "") -> Control:
+## A sunken slot for a relic or a power, `size` square. Add pictures to `slot_holder(p)`.
+static func slot(size: float) -> PanelContainer:
 	var p := PanelContainer.new()
-	var a: Dictionary = GameData.artifact(artifact_id) if artifact_id != "" else {}
-	var edge: Color = RARITY.get(String(a.get("rarity", "")), Color("#4a4032"))
-	var sb := _box(Color(0.06, 0.05, 0.04), edge if not a.is_empty() else Color("#3a3328"), 2, 4)
-	sb.set_content_margin_all(3)
-	p.add_theme_stylebox_override("panel", sb)
+	p.add_theme_stylebox_override("panel", piece("frame_well", Color.WHITE, [0, 0, 0, 0]))
 	p.custom_minimum_size = Vector2(size, size)
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
-	p.tooltip_text = relic_tooltip(artifact_id) if not a.is_empty() else empty_hint
-	var tex: Texture2D = Art.icon("relic_" + String(a.get("icon", ""))) if not a.is_empty() else null
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(holder)
+	return p
+
+
+## Puts `tex` in the middle of a slot at `frac` of its size.
+static func _slot_picture(p: PanelContainer, tex: Texture2D, frac: float, tint := Color.WHITE) -> TextureRect:
+	var r := picture(tex, Vector2.ZERO)
+	r.modulate = tint
+	r.anchor_left = 0.5 - frac / 2.0
+	r.anchor_top = 0.5 - frac / 2.0
+	r.anchor_right = 0.5 + frac / 2.0
+	r.anchor_bottom = 0.5 + frac / 2.0
+	p.get_child(0).add_child(r)
+	return r
+
+
+## A relic in its slot, its rarity as a coloured ring, and the full description as a
+## tooltip. An empty id draws an empty slot with `empty_hint` as its tooltip.
+static func relic_tile(artifact_id: String, size := 56, empty_hint := "") -> Control:
+	var a: Dictionary = GameData.artifact(artifact_id) if artifact_id != "" else {}
+	var p := slot(size)
+	if a.is_empty():
+		p.tooltip_text = empty_hint
+		_slot_picture(p, Art.icon("relics"), 0.52, Color(0.8, 0.75, 0.65, 0.2))
+		return p
+	p.tooltip_text = relic_tooltip(artifact_id)
+	var tex: Texture2D = Art.icon("relic_" + String(a.get("icon", "")))
 	if tex != null:
-		var r := Art.rect(tex, Vector2(size - 10, size - 10))
-		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		p.add_child(r)
-	elif not a.is_empty():
+		_slot_picture(p, tex, 0.7)
+	else:
 		var l := label(String(a["name"]).substr(0, 2), 18, DIM)
+		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		p.add_child(l)
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		p.get_child(0).add_child(l)
+	var ring := Panel.new()
+	var sb := _box(Color(0, 0, 0, 0), RARITY.get(String(a.get("rarity", "")), RARITY["common"]), 2, 3)
+	sb.draw_center = false
+	ring.add_theme_stylebox_override("panel", sb)
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in [SIDE_LEFT, SIDE_TOP]:
+		ring.set_offset(side, 5)
+	for side in [SIDE_RIGHT, SIDE_BOTTOM]:
+		ring.set_offset(side, -5)
+	p.get_child(0).add_child(ring)
 	return p
 
 
@@ -300,8 +750,8 @@ static func relic_tooltip(artifact_id: String) -> String:
 	if a.is_empty():
 		return ""
 	var rules: Dictionary = GameData.artifact_rules
-	var slot: String = "Wargear" if a["slot"] == "wargear" else String(rules["slot_names"].get(a["slot"], a["slot"]))
-	var lines: Array = [String(a["name"]), "%s · %s" % [slot, rules["rarity_names"].get(a["rarity"], a["rarity"])], String(a["text"])]
+	var slot_name: String = "Wargear" if a["slot"] == "wargear" else String(rules["slot_names"].get(a["slot"], a["slot"]))
+	var lines: Array = [String(a["name"]), "%s · %s" % [slot_name, rules["rarity_names"].get(a["rarity"], a["rarity"])], String(a["text"])]
 	var who: Array = a["who"]
 	if not who.has("any"):
 		lines.append("Only for: " + ", ".join(who.map(func(f): return String(GameData.factions[f]["name"]))))
@@ -310,26 +760,17 @@ static func relic_tooltip(artifact_id: String) -> String:
 	return "\n".join(lines)
 
 
-## A small framed picture for a hero power, tinted with its discipline's colour.
+## A hero power in its slot: the white glyph tinted with its discipline's colour, grey
+## while it is not known.
 static func power_tile(power_id: String, size := 40, known := true) -> Control:
 	var pw: Dictionary = GameData.power(power_id)
 	var disc: Dictionary = GameData.disciplines.get(String(pw.get("discipline", "")), {})
 	var col := Color(String(disc.get("color", "#d4a64a")))
-	var p := PanelContainer.new()
-	var sb := _box(Color(0.06, 0.05, 0.04), col.darkened(0.15) if known else Color("#3a3328"), 2, 4)
-	sb.set_content_margin_all(3)
-	p.add_theme_stylebox_override("panel", sb)
-	p.custom_minimum_size = Vector2(size, size)
-	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	var p := slot(size)
 	p.tooltip_text = power_tooltip(power_id)
 	var tex := Art.icon("power_" + String(pw.get("effect", {}).get("type", "")))
 	if tex != null:
-		var r := Art.rect(tex, Vector2(size - 10, size - 10))
-		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		r.modulate = col.lightened(0.35) if known else Color(0.45, 0.43, 0.4)
-		p.add_child(r)
+		_slot_picture(p, tex, 0.72, col.lightened(0.35) if known else Color(0.45, 0.43, 0.4))
 	return p
 
 
@@ -371,39 +812,48 @@ class EmberLayer:
 			draw_circle(e["p"], e["r"], Color(1.0, 0.75, 0.35, a))
 
 
-## A framed picture with a caption in the corner (a count or a level), for army lists.
-## Falls back to a dark plate with the first letters of the name when there is no art.
+## A framed picture with a caption in the corner (a count or a level), for army lists:
+## heroes in the gilt portrait frame, units in the slimmer unit frame. Falls back to a
+## dark plate with the first letters of the name when there is no art.
 static func portrait_card(tex: Texture2D, caption: String, tooltip: String, size: Vector2, hero := false) -> Control:
-	var p := PanelContainer.new()
-	var sb := _box(Color(0.06, 0.05, 0.04), GOLD if hero else PANEL_EDGE, 2, 3)
-	sb.set_content_margin_all(2)
-	p.add_theme_stylebox_override("panel", sb)
-	p.custom_minimum_size = size
-	p.tooltip_text = tooltip
-	p.mouse_filter = Control.MOUSE_FILTER_PASS
-	var holder := Control.new()
-	holder.custom_minimum_size = size - Vector2(4, 4)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(holder)
+	var c := Control.new()
+	c.custom_minimum_size = size
+	c.tooltip_text = tooltip
+	c.mouse_filter = Control.MOUSE_FILTER_PASS
+	var inset := 6.0 if hero else 4.0
+	var bg := ColorRect.new()
+	bg.color = INK
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.add_child(bg)
 	if tex != null:
-		var r := Art.rect(tex, size - Vector2(4, 4))
-		r.size = size - Vector2(4, 4)
+		var r := Art.rect(tex, Vector2.ZERO)
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(r)
+		r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		r.offset_left = inset
+		r.offset_top = inset
+		r.offset_right = -inset
+		r.offset_bottom = -inset
+		c.add_child(r)
 	else:
 		var l := label(tooltip.substr(0, 2), 22, DIM)
-		l.position = Vector2(8, 8)
-		holder.add_child(l)
-	var c := label(caption, 15 if caption.length() < 8 else 12, Color.WHITE)
-	c.add_theme_constant_override("outline_size", 5)
-	c.add_theme_color_override("font_outline_color", Color.BLACK)
-	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	c.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	c.position = Vector2(0, 0)
-	c.size = size - Vector2(8, 6)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(c)
-	return p
+		l.position = Vector2(inset + 6, inset + 4)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(l)
+	c.add_child(overlay_frame("frame_portrait" if hero else "frame_unit"))
+	if caption != "":
+		var cap := label(caption, 16 if caption.length() < 8 else 12, Color.WHITE)
+		cap.add_theme_font_override("font", caps_font(0))
+		cap.add_theme_constant_override("outline_size", 5)
+		cap.add_theme_color_override("font_outline_color", Color.BLACK)
+		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		cap.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		cap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		cap.offset_right = -(inset + 3)
+		cap.offset_bottom = -(inset - 1)
+		cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(cap)
+	return c
 
 
 static func rich(bbcode: String, min_height := 0) -> RichTextLabel:
@@ -429,10 +879,6 @@ static func hbox(sep := 8) -> HBoxContainer:
 	return h
 
 
-static func panel() -> PanelContainer:
-	return PanelContainer.new()
-
-
 static func clear(node: Node) -> void:
 	for c in node.get_children():
 		node.remove_child(c)
@@ -452,6 +898,11 @@ static func cost_text(cost: Dictionary, req_name := "Req") -> String:
 
 static func hex_color(c: Color) -> String:
 	return "#" + c.to_html(false)
+
+
+## A faction's colour made light enough to read as words on the dark frames.
+static func faction_text(faction_id: String) -> Color:
+	return GameData.faction_color(faction_id).lightened(0.4)
 
 
 ## HoMM-style vague army size so guards are not exact.

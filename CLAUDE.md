@@ -17,6 +17,8 @@ Private hotseat turn-based strategy game in the Warhammer 40,000 setting, inspir
 - Battles: `scripts/core/tactical_battle.gd` (rules of the played battle on the hex battlefield), `battle_ai.gd` (commands guards, computer players and automated sides), `tactical_resolver.gd` (plays one with nothing on screen), `auto_resolver.gd` (quick battle, forecasts). `scripts/ui/tactical_scene.gd` is the battlefield screen, `battle_scene.gd` the quick battle's summary. Battlefield numbers: `data/tactics.json`.
 - `tests/run_tests.gd`: rules tests. `tests/tactical_tests.gd`: rules tests for played battles. `tests/ui_tactical.gd`: plays battles through the battlefield screen. `tests/ui_smoke.gd`: drives the real UI through a short game. `tests/ui_fuzz.gd`: plays whole games through the UI with random clicks, saves and loads; fails on any script error.
 - `tests/ai_tests.gd` and `tests/ai_smoke.gd`: the computer player, headless and through the UI.
+- The interface look (decision 0017, `docs/ui-design.md`): `tools/ui/make_ui.py` forges every frame, bar, button, ornament, top-bar icon and faction emblem into `assets/ui/` and writes `scripts/ui/ui_slices.gd`; `scripts/ui/forged_box.gd` draws a piece; `scripts/ui/ui_kit.gd` (UIKit) holds the theme, fonts, colours and one function per piece. Screens use UIKit's pieces, not their own StyleBoxFlat. Never edit `assets/ui/` by hand: change the forge and run it again.
+- Art and animation (decision 0016): `scripts/ui/art.gd` finds a picture by kind and id (painted `assets/art/` first, code-drawn `assets/gen/` as the fallback; for icons and emblems the forged `assets/ui/` comes first). `tools/art/painted.json` says which painting feeds which file; `tools/art/import_painted.py` makes them. `scripts/ui/fx_layer.gd` draws dust, smoke, embers, flashes and fire on the battlefield and the map; `split_art.gd` shows the two armies' paintings when a battle opens.
 
 ## Commands
 ```
@@ -42,6 +44,9 @@ godot --headless --path . -s res://tools/skirmish_report.gd | grep -v "^Godot En
 godot --headless --path . -s res://tools/tactical_report.gd | grep -v "^Godot Engine" > docs/tactical-report.md   # the same match-ups played on the battlefield by the battle AI, beside the quick battle; add -- range_full=5 (any rule in data/tactics.json) to try a value
 godot --headless --path . -s res://tools/power_report.gd | grep -v "^Godot Engine" > docs/power-report.md   # what each class's powers are worth; add "-- base" for the class table with powers held back
 python3 tools/art/make_art.py relics    # relic and power icons after adding an "icon" in data/artifacts.json (then --import)
+python3 tools/art/import_painted.py     # Saša's paintings (named by asset id, in /mnt/project-files) to assets/art, per tools/art/painted.json; then --import
+python3 tools/art/import_settings.py    # lossy WebP and mipmaps for assets/art, then --import again (keeps the build small)
+python3 tools/ui/make_ui.py             # forges the interface pieces into assets/ui and writes scripts/ui/ui_slices.gd (needs numpy and Pillow); then --import
 ```
 
 ## Rules for working here

@@ -742,6 +742,16 @@ func test_fallen_commander_still_wins() -> void:
 	check(lair["cleared"] and gs.current_player()["res"]["req"] == req_before + int(lair["loot"]["req"]), "lair purged and loot paid although the hero fell")
 	check(not a["alive"] and a["army"].is_empty(), "no hero, no army: the survivors scatter")
 	check(gs.find_path(gs.heroes_of(1)[0], lair["pos"]).is_empty() or true, "cleared lair is passable to visit")
+	# Its relic waits inside, and the next hero to enter takes it; then it is only ruins.
+	check(lair.has("artifact") and gs._is_stop(lair["pos"]), "the relic stays in the purged lair, which a march must end on")
+	var finder: Dictionary = gs.heroes_of(1)[0]
+	finder["pos"] = Hex.neighbors(lair["pos"]).filter(func(c): return gs.move_cost(c) > 0 and not gs._is_stop(c))[0]
+	finder["move_left"] = 10
+	var owned := GameState.artifacts_of(finder).size()
+	var found := gs.move_hero(finder, [lair["pos"]])
+	check(found["battle"] == null and finder["pos"] == lair["pos"], "the lair is entered without a fight")
+	check(found["events"].any(func(e): return e.has("artifact")) and GameState.artifacts_of(finder).size() == owned + 1, "the next hero to enter takes the relic")
+	check(not lair.has("artifact") and gs._is_ruin(lair), "after that it is only ruins, which stop nobody")
 
 	# Siege held, but the defending hero died: the hero's surviving troops join the garrison.
 	gs = new_game()

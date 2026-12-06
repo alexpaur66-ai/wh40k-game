@@ -1,0 +1,1070 @@
+#!/usr/bin/env python3
+"""Makes every interface piece in assets/ui/ with the UI forge (tools/ui/forge.py).
+
+    python3 tools/ui/make_ui.py                  every piece
+    python3 tools/ui/make_ui.py frames buttons   only these groups
+    python3 tools/ui/make_ui.py --sheet /tmp/ui.png   also a contact sheet
+Then `godot --headless --path . --import`. See docs/ui-design.md.
+"""
+import argparse
+import json
+import math
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(__file__))
+import forge as F  # noqa: E402
+import ornaments as O  # noqa: E402
+from forge import Piece, save  # noqa: E402
+
+GROUPS = {}
+
+
+def group(name):
+    def deco(fn):
+        GROUPS.setdefault(name, []).append(fn)
+        return fn
+    return deco
+
+
+# --- frames -------------------------------------------------------------------
+# A frame is a 9-slice: the corners stay as drawn, the middle of each side and the
+# centre repeat (Godot's tile-fit), so the noise and the studs repeat with that period.
+
+
+def _band_frame(p, T, E, rim, band, fillet, mat_band="iron", studs=None, grooves=True):
+    """Outer gold rim, an iron band and an inner gold fillet, from the visible edge E."""
+    outer = p.frame(E, E, T - E, T - E, rim, r=3)
+    p.add("gold", outer, p.bevel(outer, rim * 0.5, rim * 0.6, "round"), raise_by=1.0)
+    b0 = E + rim
+    bandm = p.frame(b0, b0, T - b0, T - b0, band)
+    hb = p.bevel(bandm, band * 0.18, 2.5, "round")
+    p.add(mat_band, bandm, hb)
+    p.hammer(bandm, amount=0.9)
+    p.scratches(bandm, count=30, length=(4, 18), depth=0.25)
+    if grooves:
+        for f in (0.22, 0.78):
+            off = b0 + band * f
+            g = p.frame(off, off, T - off, T - off, 1.1)
+            p.engrave(g, depth=0.8, width=1.1, dirt=0.6)
+    f0 = b0 + band
+    fil = p.frame(f0, f0, T - f0, T - f0, fillet)
+    p.add("gold", fil, p.bevel(fil, fillet * 0.5, fillet * 0.55, "round"), raise_by=0.6)
+    return f0 + fillet
+
+
+def _velvet_centre(p, x0, y0, x1, y1, shade_w):
+    """The dark inside of a window, with a soft shadow under the frame."""
+    m = p.rect(x0, y0, x1, y1)
+    p.add("velvet", m)
+    p.hammer(m, amount=0.25, seed=9)
+    # inner shadow: darkest at the frame, gone by shade_w
+    d = p.dist(m)
+    t = np.clip(d / shade_w, 0, 1)
+    shade = (1 - t) ** 1.6 * 0.75
+    p.paint((0.0, 0.0, 0.0), shade * m)
+
+
+@group("frames")
+def frame_window():
+    T, M, PER, E = 352, 112, 128, 12
+    p = Piece(T, T, seed=101, period=(PER, PER), origin=(M, M))
+    inner = _band_frame(p, T, E, rim=5, band=30, fillet=4)
+    _velvet_centre(p, inner, inner, T - inner, T - inner, 22)
+    c = E + 5 + 15  # centre line of the band
+    # studs along the band, two per repeat
+    studs = []
+    for k in (0.25, 0.75):
+        x = M + PER * k
+        studs += [(x, c), (x, T - c), (c, x), (T - c, x)]
+    O.rivets(p, studs, 3.4)
+    # corners: a skull in laurel, the sprigs running along the band
+    for sx, sy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+        cx = c if sx == 0 else T - c
+        cy = c if sy == 0 else T - c
+        dx = 1 if sx == 0 else -1
+        dy = 1 if sy == 0 else -1
+        boss = p.ellipse(cx, cy, 21)
+        p.add("iron", boss, p.bevel(boss, 6, 4, "round"), raise_by=1.0)
+        ringm = p.ring(cx, cy, 21, 17.5)
+        p.add("gold", ringm, p.bevel(ringm, 1.8, 2.0), raise_by=3.0)
+        O.laurel(p, [(cx + dx * 20, cy), (cx + dx * 50, cy + dy * 0.6), (cx + dx * 88, cy)], 13, 4.4, every=7.0)
+        O.laurel(p, [(cx, cy + dy * 20), (cx + dx * 0.6, cy + dy * 50), (cx, cy + dy * 88)], 13, 4.4, every=7.0)
+        O.skull(p, cx, cy - 2, 28)
+    img = p.render(shadow=(1.5, 3, 4, 0.7))
+    m = M // 2
+    save(img, "frame_window", margin=[m] * 4, expand=[E // 2] * 4, content=[34, 30, 34, 30])
+
+
+@group("frames")
+def frame_panel():
+    T, M, PER, E = 224, 64, 96, 8
+    p = Piece(T, T, seed=102, period=(PER, PER), origin=(M, M))
+    inner = _band_frame(p, T, E, rim=4, band=16, fillet=3, grooves=False)
+    _velvet_centre(p, inner, inner, T - inner, T - inner, 16)
+    c = E + 4 + 8
+    for sx, sy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+        cx = c if sx == 0 else T - c
+        cy = c if sy == 0 else T - c
+        dx = 1 if sx == 0 else -1
+        dy = 1 if sy == 0 else -1
+        # an L-shaped gold corner cap with a stud
+        cap = p.polys([[(cx - dx * 10, cy - dy * 10), (cx + dx * 34, cy - dy * 10), (cx + dx * 26, cy + dy * 6),
+                        (cx + dx * 6, cy + dy * 6), (cx + dx * 6, cy + dy * 26), (cx - dx * 10, cy + dy * 34)]])
+        p.add("gold", cap, p.bevel(cap, 3, 3, "round"), raise_by=1.2)
+        g = p.lines([[(cx + dx * 0, cy - dy * 4), (cx + dx * 24, cy - dy * 4)], [(cx - dx * 4, cy), (cx - dx * 4, cy + dy * 24)]], 1.0)
+        p.engrave(g * cap, depth=0.7, width=1.0, dirt=0.7)
+        O.rivet(p, cx - dx * 2, cy - dy * 2, 4.2)
+    img = p.render(shadow=(1, 2, 3, 0.6))
+    m = M // 2
+    save(img, "frame_panel", margin=[m] * 4, expand=[E // 2] * 4, content=[18, 16, 18, 16])
+
+
+@group("frames")
+def frame_card():
+    T, M, PER, E = 112, 28, 56, 2
+    p = Piece(T, T, seed=103, period=(PER, PER), origin=(M, M))
+    outer = p.frame(E, E, T - E, T - E, 3, r=3)
+    p.add("gold", outer, p.bevel(outer, 1.5, 1.6), raise_by=0.6)
+    b0 = E + 3
+    band = p.frame(b0, b0, T - b0, T - b0, 6)
+    p.add("iron", band, p.bevel(band, 2, 1.4))
+    p.hammer(band, 0.6)
+    f0 = b0 + 6
+    fil = p.frame(f0, f0, T - f0, T - f0, 2)
+    p.add("bronze", fil, p.bevel(fil, 1, 0.8))
+    _velvet_centre(p, f0 + 2, f0 + 2, T - f0 - 2, T - f0 - 2, 8)
+    for x, y in ((E + 6, E + 6), (T - E - 6, E + 6), (E + 6, T - E - 6), (T - E - 6, T - E - 6)):
+        O.rivet(p, x, y, 3.0)
+    img = p.render(shadow=(0.8, 1.5, 2, 0.6))
+    save(img, "frame_card", margin=[14] * 4, expand=[1] * 4, content=[10, 8, 10, 8])
+
+
+# --- buttons --------------------------------------------------------------------
+
+
+def _button(state, seed=201):
+    W, H, E = 192, 76, 6
+    PER = 64
+    M = 64
+    p = Piece(W, H, seed=seed, period=(PER, 32), origin=(M, 22))
+    rim = p.rect(E, E, W - E, H - E, r=6)
+    inner_e = E + 3
+    plate = p.rect(inner_e, inner_e, W - inner_e, H - inner_e, r=4)
+    ring = np.clip(rim - plate, 0, 1)
+    rim_mat = {"disabled": "bronze"}.get(state, "gold")
+    p.add(rim_mat, ring, p.bevel(ring, 1.6, 1.8), raise_by=1.0)
+    if state == "pressed":
+        hp = -p.bevel(plate, 9, 3.0, "round")
+    elif state == "disabled":
+        hp = p.bevel(plate, 10, 1.4, "round")
+    else:
+        hp = p.bevel(plate, 10, 3.2, "round")
+    p.add("iron", plate, hp)
+    p.hammer(plate, 0.7)
+    # a fine engraved line just inside the plate, like the frames
+    g = p.frame(inner_e + 5, inner_e + 5, W - inner_e - 5, H - inner_e - 5, 1.0, r=2)
+    p.engrave(g, depth=0.6, width=1.0, dirt=0.5)
+    if state == "hover":
+        core = p.rect(inner_e + 6, inner_e + 6, W - inner_e - 6, H - inner_e - 6, r=4)
+        yy = np.linspace(0, 1, p.H, dtype=np.float32)[:, None]
+        p.add_glow(core * yy ** 4, "#ff5a10", radius=5, strength=0.5)
+        p.add_glow(ring, "#ffc060", radius=1.2, strength=0.55)
+    if state == "disabled":
+        p.paint((0.03, 0.025, 0.02), plate * 0.45)
+    img = p.render(shadow=(0.8, 1.5, 2.5, 0.55) if state != "pressed" else (0.4, 0.8, 1.5, 0.4))
+    save(img, "button_" + state, margin=[24, 16, 24, 16], expand=[3, 3, 3, 3],
+         content=[14, 7 if state != "pressed" else 8, 14, 7 if state != "pressed" else 6])
+
+
+@group("buttons")
+def buttons():
+    for st in ("normal", "hover", "pressed", "disabled"):
+        _button(st)
+
+
+def _primary(state):
+    """The one big action on a screen: a pointed gold plaque with an ember-lit lacquer."""
+    W, H = 256, 96
+    p = Piece(W, H, seed=301)
+    pt = 18
+    E = 6
+
+    def plaque(e):
+        return [(E + e, H / 2), (E + pt + e, E + e), (W - E - pt - e, E + e), (W - E - e, H / 2),
+                (W - E - pt - e, H - E - e), (E + pt + e, H - E - e)]
+
+    outer = p.poly(plaque(0))
+    mid = p.poly(plaque(5))
+    inner = p.poly(plaque(9))
+    ring = np.clip(outer - mid, 0, 1)
+    p.add("gold", ring, p.bevel(ring, 2.5, 3), raise_by=1.5)
+    band = np.clip(mid - inner, 0, 1)
+    p.add("iron", band, p.bevel(band, 1.5, 1))
+    lac = inner
+    hp = -p.bevel(lac, 8, 2.5) if state == "pressed" else p.bevel(lac, 10, 2.2)
+    p.add("lacquer" if state != "disabled" else "iron", lac, hp * 0.6)
+    p.hammer(lac, 0.3)
+    yy = np.linspace(0, 1, p.H, dtype=np.float32)[:, None]
+    glow = {"normal": 0.22, "hover": 0.75, "pressed": 0.1, "disabled": 0.0}[state]
+    if glow:
+        p.add_glow(lac * yy ** 2.2, "#ff5a10", radius=8, strength=glow)
+    if state == "disabled":
+        p.paint((0.04, 0.03, 0.03), lac * 0.5)
+    for sx in (0, 1):
+        x = E + pt * 0.55 if sx == 0 else W - E - pt * 0.55
+        O.rivet(p, x, H / 2, 4.5)
+    img = p.render(shadow=(1, 2, 3, 0.6), glow_under=("#ff6a10", 9, 0.3 * glow) if state == "hover" else None)
+    save(img, "primary_" + state, margin=[22, 18, 22, 18], expand=[3, 3, 3, 3], content=[30, 9, 30, 9])
+
+
+@group("buttons")
+def primary_buttons():
+    for st in ("normal", "hover", "pressed", "disabled"):
+        _primary(st)
+
+
+# --- more frames ------------------------------------------------------------------
+
+
+@group("frames")
+def frame_well():
+    """A recessed well: inputs, slots, bar tracks."""
+    T, M, PER = 96, 20, 56
+    p = Piece(T, T, seed=104, period=(PER, PER), origin=(M, M))
+    rim = p.frame(2, 2, T - 2, T - 2, 3, r=4)
+    p.add("bronze", rim, p.bevel(rim, 1.4, 1.4), raise_by=0.8)
+    floor = p.rect(5, 5, T - 5, T - 5, r=2)
+    p.add("well", floor, -p.bevel(floor, 7, 3.2, "round"))
+    p.hammer(floor, 0.35, seed=5)
+    d = p.dist(floor)
+    p.paint((0, 0, 0), floor * (1 - np.clip(d / 9, 0, 1)) ** 2 * 0.55)
+    img = p.render(shadow=None)
+    save(img, "frame_well", margin=[10] * 4, content=[8, 4, 8, 4])
+
+
+def _overlay_frame(name, T, M, band, mat, fillet_mat, corner, seed, shade=9, content=None):
+    """A frame drawn over a picture: transparent inside, with a soft shadow on the picture."""
+    PER = T - 2 * M
+    p = Piece(T, T, seed=seed, period=(PER, PER), origin=(M, M))
+    outer = p.frame(1, 1, T - 1, T - 1, 2.5, r=2)
+    p.add("gold", outer, p.bevel(outer, 1.2, 1.4), raise_by=0.8)
+    b0 = 3.5
+    bandm = p.frame(b0, b0, T - b0, T - b0, band)
+    p.add(mat, bandm, p.bevel(bandm, band * 0.35, band * 0.3, "round"))
+    p.hammer(bandm, 0.5)
+    f0 = b0 + band
+    fil = p.frame(f0, f0, T - f0, T - f0, 2)
+    p.add(fillet_mat, fil, p.bevel(fil, 1, 1.0), raise_by=0.4)
+    inside = p.rect(f0 + 2, f0 + 2, T - f0 - 2, T - f0 - 2)
+    d = p.dist(inside)
+    p.paint((0, 0, 0), inside * (1 - np.clip(d / shade, 0, 1)) ** 1.8 * 0.7)
+    if corner == "rosette":
+        for x, y in ((b0 + band / 2, b0 + band / 2), (T - b0 - band / 2, b0 + band / 2), (b0 + band / 2, T - b0 - band / 2),
+                     (T - b0 - band / 2, T - b0 - band / 2)):
+            ros = p.ellipses([(x + math.cos(a) * 5.5, y + math.sin(a) * 5.5, 5, 5) for a in (0, math.pi / 2, math.pi, 1.5 * math.pi)])
+            p.add("gold", ros, p.bevel(ros, 2.5, 2.4), raise_by=1.5)
+            O.gem(p, x, y, 3.6, "ruby", prongs=False)
+    elif corner == "rivet":
+        for x, y in ((b0 + band / 2, b0 + band / 2), (T - b0 - band / 2, b0 + band / 2), (b0 + band / 2, T - b0 - band / 2),
+                     (T - b0 - band / 2, T - b0 - band / 2)):
+            O.rivet(p, x, y, band * 0.38)
+    img = p.render(shadow=None)
+    save(img, name, margin=[M // 2] * 4, content=content or [int(f0 // 2) + 1] * 4)
+
+
+@group("frames")
+def frame_portrait():
+    _overlay_frame("frame_portrait", 160, 28, 8, "gold", "bronze", "rosette", 105, shade=12)
+
+
+@group("frames")
+def frame_unit():
+    _overlay_frame("frame_unit", 96, 14, 4, "iron", "gold", "rivet", 106, shade=7)
+
+
+@group("frames")
+def frame_map():
+    """Around the map: an iron frame whose inside shades the edge of the map."""
+    T, M, PER = 288, 72, 144
+    p = Piece(T, T, seed=107, period=(PER, PER), origin=(M, M))
+    band = p.frame(0, 0, T, T, 18)
+    p.add("iron", band, p.bevel(band, 5, 3, "round"))
+    p.hammer(band, 0.9)
+    p.scratches(band, 25)
+    fil = p.frame(18, 18, T - 18, T - 18, 4)
+    p.add("gold", fil, p.bevel(fil, 2, 2.2), raise_by=0.8)
+    inside = p.rect(22, 22, T - 22, T - 22)
+    d = p.dist(inside)
+    p.paint((0.01, 0.008, 0.006), inside * (1 - np.clip(d / 46, 0, 1)) ** 1.7 * 0.85)
+    for x, y in ((9, 9), (T - 9, 9), (9, T - 9), (T - 9, T - 9)):
+        boss = p.ellipse(x, y, 14)
+        p.add("iron", boss, p.dome(boss, 5), raise_by=1)
+        O.rivet(p, x, y, 6)
+    for k in (0.5,):
+        x = M + PER * k
+        for cx, cy in ((x, 9), (x, T - 9), (9, x), (T - 9, x)):
+            O.rivet(p, cx, cy, 3.6)
+    img = p.render(shadow=None)
+    save(img, "frame_map", margin=[M // 2] * 4, content=[11] * 4)
+
+
+@group("frames")
+def parchment():
+    """A sheet of old vellum with burnt edges, for story texts and reports."""
+    T, M, PER = 448, 96, 256
+    p = Piece(T, T, seed=108, period=(PER, PER), origin=(M, M))
+    yy, xx = np.mgrid[0:p.H, 0:p.W].astype(np.float32) / F.SS
+    d = np.minimum(np.minimum(xx, yy), np.minimum(T - xx, T - yy))
+    n = p.noise(beta=1.4, seed=31)
+    edge = (d > 5 + n * 22).astype(np.float32)
+    edge = ndimage_smooth(edge)
+    p.add("parchment", edge, p.bevel(edge, 10, 1.2, "smooth"))
+    p.hammer(edge, 0.5, seed=12)
+    de = p.dist(edge)
+    burn = (1 - np.clip(de / 26, 0, 1)) ** 2
+    p.paint((0.25, 0.14, 0.05), edge * burn * 0.55)
+    p.paint((0.08, 0.04, 0.01), edge * (1 - np.clip(de / 5, 0, 1)) * 0.8)
+    stains = p.noise(beta=2.4, seed=33)
+    p.paint((0.55, 0.36, 0.16), edge * np.clip((stains - 0.66) * 3, 0, 1) * 0.22)
+    img = p.render(shadow=(1.5, 3, 5, 0.6))
+    save(img, "parchment", margin=[M // 2] * 4, content=[40, 34, 40, 34])
+
+
+def ndimage_smooth(m):
+    from scipy import ndimage
+    return np.clip(ndimage.gaussian_filter(m, 0.8), 0, 1)
+
+
+# --- more buttons ----------------------------------------------------------------
+
+
+def _menu(state):
+    W, H = 352, 88
+    # the tiled middle is 128 px (two noise periods) from x 160; the skull and its glow stay in the left cap
+    p = Piece(W, H, seed=401, period=(64, 32), origin=(160, 28))
+    E = 6
+    body = p.poly([(E + 30, E + 4), (W - E - 22, E + 4), (W - E, H / 2), (W - E - 22, H - E - 4), (E + 30, H - E - 4)])
+    inner = p.poly([(E + 30, E + 8), (W - E - 24, E + 8), (W - E - 6, H / 2), (W - E - 24, H - E - 8), (E + 30, H - E - 8)])
+    rim = np.clip(body - inner, 0, 1)
+    p.add("gold" if state != "disabled" else "bronze", rim, p.bevel(rim, 1.5, 1.6), raise_by=0.8)
+    p.add("iron", inner, p.bevel(inner, 10, 2.6) if state != "pressed" else -p.bevel(inner, 8, 2.0))
+    p.hammer(inner, 0.6)
+    if state == "hover":
+        xs = np.arange(p.W, dtype=np.float32)[None, :] / F.SS
+        xx = np.clip(1 - xs / 136, 0, 1)
+        p.add_glow(inner * xx ** 2, "#ff6a18", radius=8, strength=0.55)
+    if state == "disabled":
+        p.paint((0.03, 0.025, 0.02), inner * 0.5)
+    bx, by = E + 30, H / 2
+    boss = p.ellipse(bx, by, 30)
+    p.add("iron", boss, p.bevel(boss, 8, 4), raise_by=1.5)
+    ring = p.ring(bx, by, 30, 26)
+    p.add("gold" if state != "disabled" else "bronze", ring, p.bevel(ring, 2, 2.2), raise_by=3.5)
+    O.skull(p, bx, by - 3, 30, mat="gold" if state != "disabled" else "bronze",
+            glow=("#ff3a10", 1.2) if state == "hover" else None)
+    img = p.render(shadow=(1, 2, 3, 0.6))
+    save(img, "menu_" + state, margin=[80, 18, 32, 18], expand=[3, 3, 3, 3], content=[48, 6, 24, 6])
+
+
+@group("buttons")
+def menu_buttons():
+    for st in ("normal", "hover", "pressed", "disabled"):
+        _menu(st)
+
+
+def _round(state):
+    S = 104
+    p = Piece(S, S, seed=501)
+    c = S / 2
+    outer = p.ring(c, c, 48, 43)
+    p.add("gold", outer, p.bevel(outer, 2.4, 2.6), raise_by=1.2)
+    band = p.ring(c, c, 43, 36)
+    p.add("iron", band, p.bevel(band, 2, 1.5))
+    O.rivets(p, [(c + math.cos(a) * 39.5, c + math.sin(a) * 39.5) for a in np.linspace(0, math.tau, 9)[:-1] + math.pi / 8], 2.0)
+    fil = p.ring(c, c, 36, 33.5)
+    p.add("gold", fil, p.bevel(fil, 1.2, 1.2), raise_by=0.5)
+    core = p.ellipse(c, c, 33.5)
+    if state == "pressed":
+        p.add("iron", core, -p.bevel(core, 12, 3))
+    else:
+        p.add("iron", core, p.dome(core, 5))
+    p.hammer(core, 0.4)
+    if state == "hover":
+        yy = np.linspace(0, 1, p.H, dtype=np.float32)[:, None]
+        p.add_glow(core * yy ** 2, "#ff6a18", radius=6, strength=0.6)
+    img = p.render(shadow=(1, 2, 3, 0.6))
+    save(img, "round_" + state)
+
+
+@group("buttons")
+def round_buttons():
+    for st in ("normal", "hover", "pressed"):
+        _round(st)
+
+
+# --- controls --------------------------------------------------------------------
+
+
+@group("controls")
+def checks():
+    for on in (False, True):
+        S = 44
+        p = Piece(S, S, seed=601)
+        rim = p.frame(3, 3, S - 3, S - 3, 3, r=4)
+        p.add("gold", rim, p.bevel(rim, 1.4, 1.5), raise_by=0.6)
+        floor = p.rect(6, 6, S - 6, S - 6, r=2)
+        p.add("well", floor, -p.bevel(floor, 6, 2.5))
+        if on:
+            mark = p.poly([(11, 22), (17, 16), (21, 21), (32, 8), (38, 14), (21, 34)])
+            p.add("gold", mark, p.bevel(mark, 2.2, 2.6), raise_by=2.5)
+        img = p.render(shadow=(0.6, 1.2, 1.5, 0.5))
+        save(img, "check_" + ("on" if on else "off"))
+
+
+@group("controls")
+def arrows():
+    for name, flip in (("arrow_down", False), ("arrow_up", True)):
+        S = 32
+        p = Piece(S, S, seed=602)
+        pts = [(6, 11), (26, 11), (16, 23)]
+        if flip:
+            pts = [(x, S - y) for x, y in pts]
+        m = p.poly(pts)
+        p.add("gold", m, p.bevel(m, 3, 2.6), raise_by=0.5)
+        img = p.render(shadow=(0.6, 1.2, 1.2, 0.6))
+        save(img, name)
+
+
+@group("controls")
+def knob():
+    S = 40
+    p = Piece(S, S, seed=603)
+    m = p.ellipse(S / 2, S / 2, 15)
+    p.add("gold", m, p.dome(m, 6))
+    O.gem(p, S / 2, S / 2, 5, "ruby", prongs=False)
+    img = p.render(shadow=(0.8, 1.6, 2, 0.6))
+    save(img, "knob")
+
+
+@group("controls")
+def bars():
+    W, H = 128, 28
+    p = Piece(W, H, seed=604, period=(64, 8), origin=(32, 10))
+    rim = p.rect(1, 1, W - 1, H - 1, r=5)
+    floor = p.rect(4, 4, W - 4, H - 4, r=3)
+    ring = np.clip(rim - floor, 0, 1)
+    p.add("bronze", ring, p.bevel(ring, 1.2, 1.2), raise_by=0.6)
+    p.add("well", floor, -p.bevel(floor, 5, 2.5))
+    d = p.dist(floor)
+    p.paint((0, 0, 0), floor * (1 - np.clip(d / 6, 0, 1)) ** 2 * 0.5)
+    save(p.render(shadow=None), "bar_track", margin=[8, 6, 8, 6], content=[4, 3, 4, 3])
+    # fill: a pale glossy enamel strip, tinted in the game
+    p = Piece(W, H, seed=605, period=(64, 8), origin=(32, 10))
+    m = p.rect(4, 4, W - 4, H - 4, r=3)
+    p.add("pearl", m, p.bevel(m, 6, 2.4, "round"))
+    yy = np.linspace(0, 1, p.H, dtype=np.float32)[:, None]
+    p.paint((1, 1, 1), m * np.clip(1 - np.abs(yy - 0.33) * 7, 0, 1) * 0.35)
+    save(p.render(shadow=None), "bar_fill", margin=[8, 6, 8, 6], content=[0, 0, 0, 0])
+
+
+@group("controls")
+def scroll():
+    W, H = 28, 128
+    p = Piece(W, H, seed=606, period=(8, 64), origin=(10, 32))
+    floor = p.rect(6, 2, W - 6, H - 2, r=7)
+    p.add("well", floor, -p.bevel(floor, 4, 2))
+    save(p.render(shadow=None), "scroll_track", margin=[6, 12, 6, 12], content=[2, 2, 2, 2])
+    for st in ("normal", "hover"):
+        p = Piece(W, H, seed=607, period=(8, 64), origin=(10, 32))
+        cap = p.rect(4, 3, W - 4, H - 3, r=9)
+        p.add("gold" if st == "hover" else "bronze", cap, p.bevel(cap, 2, 2), raise_by=0.5)
+        core = p.rect(7, 8, W - 7, H - 8, r=6)
+        p.add("iron", core, p.bevel(core, 4, 2), raise_by=1.5)
+        save(p.render(shadow=(0.5, 1, 1.2, 0.5)), "scroll_grabber_" + st, margin=[6, 14, 6, 14], content=[2, 2, 2, 2])
+
+
+# --- decoration -----------------------------------------------------------------
+
+
+@group("decor")
+def dividers():
+    W, H = 512, 28
+    p = Piece(W, H, seed=701)
+    xx = np.linspace(0, 1, p.W, dtype=np.float32)[None, :]
+    taper = np.clip(xx * 1.6, 0, 1)
+    c = H / 2
+    rod = p.rect(0, c - 2, W, c + 2) * (np.abs(np.linspace(-1, 1, p.H)[:, None]) * 0 + 1)
+    thin = p.rect(0, c - 6, W, c - 5) + p.rect(0, c + 5, W, c + 6)
+    m = np.clip(rod, 0, 1)
+    p.add("gold", m * (taper > 0.02), p.bevel(m, 1.5, 1.6))
+    p.add("gold", np.clip(thin, 0, 1) * (xx > 0.35), p.bevel(np.clip(thin, 0, 1), 0.5, 0.5))
+    img = p.render(shadow=(0.6, 1.2, 1.5, 0.6))
+    a = np.asarray(img).astype(np.float32)
+    fade = np.clip(np.linspace(0, 1, img.width) * 1.8, 0, 1) ** 1.4
+    a[..., 3] *= fade[None, :]
+    save(Image.fromarray(a.astype(np.uint8), "RGBA"), "divider_line")
+    # the knot in the middle
+    W, H = 96, 40
+    p = Piece(W, H, seed=702)
+    cx, cy = W / 2, H / 2
+    dia = p.poly([(cx - 22, cy), (cx, cy - 14), (cx + 22, cy), (cx, cy + 14)])
+    p.add("gold", dia, p.bevel(dia, 4, 3.6), raise_by=1)
+    inner = p.poly([(cx - 13, cy), (cx, cy - 8), (cx + 13, cy), (cx, cy + 8)])
+    p.engrave(np.clip(dia * 0 + p.poly([(cx - 16, cy), (cx, cy - 10.5), (cx + 16, cy), (cx, cy + 10.5)]) - inner, 0, 1), 0.6, 1.0, 0.5)
+    O.gem(p, cx, cy, 5, "ruby", prongs=False)
+    for sx in (-1, 1):
+        O.rivet(p, cx + sx * 31, cy, 3.6)
+        O.rivet(p, cx + sx * 41, cy, 2.4)
+    save(p.render(shadow=(0.6, 1.2, 1.5, 0.6)), "divider_knot")
+
+
+@group("decor")
+def title_plaque():
+    W, H = 384, 104
+    PER = 128
+    M = 128
+    p = Piece(W, H, seed=703, period=(PER, 32), origin=(M, 36))
+    E = 8
+    pt = 26
+
+    def plaque(e):
+        return [(E + e, H / 2), (E + pt + e * 0.6, E + e), (W - E - pt - e * 0.6, E + e), (W - E - e, H / 2),
+                (W - E - pt - e * 0.6, H - E - e), (E + pt + e * 0.6, H - E - e)]
+
+    outer = p.poly(plaque(0))
+    mid = p.poly(plaque(5))
+    inner = p.poly(plaque(9))
+    ring = np.clip(outer - mid, 0, 1)
+    p.add("gold", ring, p.bevel(ring, 2.5, 3), raise_by=1.5)
+    band = np.clip(mid - inner, 0, 1)
+    p.add("iron", band, p.bevel(band, 1.5, 1))
+    p.add("iron", inner, p.bevel(inner, 12, 2.6))
+    p.hammer(inner, 0.6)
+    fil = np.clip(p.poly(plaque(12)) - p.poly(plaque(14)), 0, 1)
+    p.engrave(fil, 0.6, 1.0, 0.5)
+    for sx in (0, 1):
+        x = E + 3 if sx == 0 else W - E - 3
+        ros = p.ellipses([(x + math.cos(a) * 6, H / 2 + math.sin(a) * 6, 5.5, 5.5) for a in (0, math.pi / 2, math.pi, 1.5 * math.pi)])
+        p.add("gold", ros, p.bevel(ros, 2.5, 2.6), raise_by=2)
+        O.gem(p, x, H / 2, 4, "ruby", prongs=False)
+    save(p.render(shadow=(1, 2, 3, 0.6)), "title_plaque", margin=[24, 20, 24, 20], expand=[4, 4, 4, 4], content=[40, 8, 40, 8])
+
+
+@group("decor")
+def crest():
+    W, H = 520, 200
+    p = Piece(W, H, seed=704)
+    cx, cy = W / 2, H * 0.47
+    O.wings(p, cx, cy, 210, gap=26, rise=8)
+    halo = p.ring(cx, cy - 2, 50, 44)
+    p.add("gold", halo, p.bevel(halo, 2.5, 3), raise_by=5)
+    rays = p.polys([[(cx + math.cos(a) * 50, cy - 2 + math.sin(a) * 50), (cx + math.cos(a + 0.09) * 62, cy - 2 + math.sin(a + 0.09) * 62),
+                     (cx + math.cos(a + 0.18) * 50, cy - 2 + math.sin(a + 0.18) * 50)] for a in np.linspace(math.pi, 2 * math.pi, 9)[:-1] + 0.1])
+    p.add("gold", rays, p.bevel(rays, 2.5, 2.4), raise_by=4)
+    disc = p.ellipse(cx, cy - 2, 44)
+    p.add("iron", disc, p.bevel(disc, 8, 4), raise_by=5)
+    O.skull(p, cx, cy - 8, 60, glow=None)
+    O.gem(p, cx, cy + 52, 7, "ruby")
+    save(p.render(shadow=(1.5, 3, 4, 0.65)), "crest")
+
+
+@group("decor")
+def purity_seal():
+    W, H = 220, 340
+    p = Piece(W, H, seed=705)
+    cx, cy = W / 2, 92
+    strips = []
+    inks = []
+    for k, (ang, L) in enumerate(((-0.16, 220), (0.02, 236), (0.19, 214))):
+        x0 = cx + (k - 1) * 30
+        pts = []
+        wv = 15
+        for i in range(21):
+            t = i / 20
+            x = x0 + math.sin(ang) * L * t + math.sin(t * 5 + k) * 4
+            y = cy + 20 + math.cos(ang) * L * t
+            pts.append((x, y))
+        left = [(x - wv, y) for x, y in pts]
+        right = [(x + wv, y) for x, y in pts]
+        tail = [(pts[-1][0] - wv, pts[-1][1]), (pts[-1][0], pts[-1][1] - 14), (pts[-1][0] + wv, pts[-1][1])]
+        strips.append(left + tail[1:2] + right[::-1])
+        for j in range(5, 19, 2):
+            x, y = pts[j]
+            inks.append([(x - wv + 5, y), (x + wv - 5 - (j % 3) * 4, y)])
+    sm = p.polys(strips)
+    p.add("parchment", sm, p.bevel(sm, 5, 1.4, "smooth"))
+    ink = p.lines(inks, 1.6) * sm
+    p.paint((0.16, 0.1, 0.05), ink * 0.85)
+    n = p.noise(beta=1.8, seed=41)
+    disc = p.ellipse(cx, cy, 70)
+    d = p.dist(disc)
+    blob = (d > n * 10).astype(np.float32)
+    blob = ndimage_smooth(blob)
+    p.add("wax", blob, p.bevel(blob, 16, 7, "round"))
+    dip = p.ellipse(cx, cy, 50)
+    p.lift(dip, -p.bevel(dip, 6, 4))
+    O.skull(p, cx, cy - 8, 52, mat="wax")
+    rim = p.ring(cx, cy, 52, 49)
+    p.engrave(rim, 0.8, 1.2, 0.4)
+    save(p.render(shadow=(2, 4, 5, 0.6)), "purity_seal")
+
+
+@group("decor")
+def pips():
+    for on in (False, True):
+        S = 32
+        p = Piece(S, S, seed=706)
+        O.gem(p, S / 2, S / 2, 7.5, "amber" if on else "garnet", prongs=False)
+        if on:
+            p.add_glow(p.ellipse(S / 2, S / 2, 6), "#ff8a20", radius=3, strength=0.9)
+        else:
+            p.paint((0.02, 0.0, 0.0), p.ellipse(S / 2, S / 2, 7.5) * 0.45)
+        save(p.render(shadow=(0.5, 1, 1.2, 0.6), glow_under=("#ff8a20", 4, 0.5) if on else None), "pip_" + ("on" if on else "off"))
+
+
+@group("decor")
+def medallion():
+    S = 136
+    p = Piece(S, S, seed=707)
+    c = S / 2
+    outer = p.ring(c, c, 64, 58)
+    p.add("gold", outer, p.bevel(outer, 3, 3.4), raise_by=1.5)
+    beads = p.ellipses([(c + math.cos(a) * 61, c + math.sin(a) * 61, 2.4, 2.4) for a in np.linspace(0, math.tau, 33)[:-1]])
+    p.add("gold", beads, p.dome(beads, 1.8) if False else p.bevel(beads, 1.6, 1.5), raise_by=2.5)
+    band = p.ring(c, c, 58, 50)
+    p.add("iron", band, p.bevel(band, 2.5, 2))
+    p.hammer(band, 0.6)
+    fil = p.ring(c, c, 50, 47)
+    p.add("gold", fil, p.bevel(fil, 1.4, 1.4), raise_by=0.6)
+    core = p.ellipse(c, c, 47)
+    p.add("velvet", core, -p.bevel(core, 10, 2.5))
+    d = p.dist(core)
+    p.paint((0, 0, 0), core * (1 - np.clip(d / 12, 0, 1)) ** 2 * 0.6)
+    save(p.render(shadow=(1, 2, 3, 0.6)), "medallion")
+
+
+# --- the map screen's bars ---------------------------------------------------------
+
+
+def _hud_bar(name, top):
+    W, H = 256, 128
+    M = 64
+    PER = 128
+    p = Piece(W, H, seed=801 if top else 802, period=(PER, 48), origin=(M, 32))
+    body_y0, body_y1 = (0, 104) if top else (24, 128)
+    body = p.rect(0, body_y0, W, body_y1)
+    p.add("iron", body, p.bevel(body, 6, 2.5, "round"))
+    p.hammer(body, 0.9)
+    p.scratches(body, 30)
+    for f in (0.18, 0.82):
+        y = body_y0 + (body_y1 - body_y0) * f
+        g = p.rect(0, y, W, y + 1.1)
+        p.engrave(g, 0.7, 1.1, 0.5)
+    ry = body_y1 if top else body_y0 - 7
+    rim = p.rect(0, ry, W, ry + 7)
+    p.add("gold", rim, p.bevel(rim, 2.5, 2.8), raise_by=1.2)
+    studs = []
+    for k in (0.25, 0.75):
+        x = M + PER * k
+        studs.append((x, ry + 3.5))
+    O.rivets(p, studs, 2.6)
+    img = p.render(shadow=(0, 3 if top else -3, 4, 0.8))
+    save(img, name, margin=[32, 20, 32, 30] if top else [32, 30, 32, 20], expand=[0, 0, 0, 8] if top else [0, 8, 0, 0],
+         content=[14, 6, 14, 6])
+
+
+@group("hud")
+def hud_bars():
+    _hud_bar("bar_top", True)
+    _hud_bar("bar_bottom", False)
+
+
+# --- faction signs ----------------------------------------------------------------
+
+
+@group("emblems")
+def emblems():
+    S = 200
+    p = Piece(S, S, seed=901)
+    O.fleur(p, S / 2, S / 2 + 2, 170)
+    O.gem(p, S / 2, S / 2 + 2 + (67 - 50) * 1.7, 7, "ruby", prongs=False)
+    save(p.render(shadow=(1.5, 3, 4, 0.7)), "emblems/sororitas")
+    p = Piece(S, S, seed=902)
+    O.aquila(p, S / 2, S / 2 + 10, 196)
+    O.gem(p, S / 2, S / 2 + 12, 6.5, "sapphire", prongs=False)
+    save(p.render(shadow=(1.5, 3, 4, 0.7)), "emblems/space_marines")
+    p = Piece(S, S, seed=903)
+    O.ork_glyph(p, S / 2, S / 2 + 2, 160)
+    save(p.render(shadow=(1.5, 3, 4, 0.7)), "emblems/orks")
+    p = Piece(S, S, seed=904)
+    O.chaos_star(p, S / 2, S / 2, 88)
+    O.gem(p, S / 2, S / 2, 9, "garnet", prongs=False)
+    save(p.render(shadow=(1.5, 3, 4, 0.7)), "emblems/chaos")
+
+
+# --- interface icons ---------------------------------------------------------------
+# Gold relief on nothing, drawn in a 100-unit box; saved 96 px, shown at 20-48 px.
+
+
+def _icon(name, draw, seed=1000, size=96):
+    p = Piece(size, size, seed=seed)
+    s = size / 100.0
+
+    def P(x, y):
+        return (x * s, y * s)
+
+    draw(p, P, s)
+    save(p.render(shadow=(0.8, 1.6, 1.8, 0.75)), "icons/" + name)
+
+
+def _gold(p, m, s, w=3.0, h=2.6, raise_by=0.0, mat="gold"):
+    p.add(mat, m, p.bevel(m, w * s, h * s), raise_by=raise_by)
+
+
+def ic_hourglass(p, P, s):
+    caps = p.polys([[P(20, 10), P(80, 10), P(80, 19), P(20, 19)], [P(20, 81), P(80, 81), P(80, 90), P(20, 90)]])
+    posts = p.lines([[P(25, 19), P(25, 81)], [P(75, 19), P(75, 81)]], 5 * s)
+    glass = p.poly([P(32, 20), P(68, 20), P(68, 26), P(54, 46), P(54, 54), P(68, 74), P(68, 80), P(32, 80), P(32, 74), P(46, 54),
+                    P(46, 46), P(32, 26)])
+    p.add("well", glass, -p.bevel(glass, 3 * s, 1.5 * s))
+    sand = p.polys([[P(36, 79), P(64, 79), P(57, 68), P(50, 62), P(43, 68)], [P(42, 32), P(58, 32), P(51, 42), P(49, 42)]])
+    p.add("amber", sand, p.bevel(sand, 2 * s, 1.5 * s), raise_by=0.5)
+    p.add_glow(sand, "#ff8a20", radius=2 * s, strength=0.35)
+    _gold(p, np.clip(caps + posts, 0, 1), s, 2.5, 2.8, 1.0)
+    edge = np.clip(glass - p.poly([P(35, 22), P(65, 22), P(65, 25), P(52, 45), P(52, 55), P(65, 75), P(65, 78), P(35, 78),
+                                   P(35, 75), P(48, 55), P(48, 45), P(35, 25)]), 0, 1)
+    _gold(p, edge, s, 0.8, 0.8, 0.5, mat="bronze")
+
+
+def ic_next(p, P, s):
+    a = p.polys([[P(14, 18), P(34, 18), P(62, 50), P(34, 82), P(14, 82), P(42, 50)],
+                 [P(44, 18), P(64, 18), P(92, 50), P(64, 82), P(44, 82), P(72, 50)]])
+    _gold(p, a, s, 4, 3.4)
+
+
+def ic_stronghold(p, P, s):
+    towers = p.polys([[P(10, 30), P(32, 30), P(32, 90), P(10, 90)], [P(68, 30), P(90, 30), P(90, 90), P(68, 90)]])
+    crens = p.polys([[P(x, 20), P(x + 6, 20), P(x + 6, 31), P(x, 31)] for x in (10, 18.5, 26, 68, 76.5, 84)])
+    wall = p.poly([P(30, 42), P(70, 42), P(70, 90), P(30, 90)])
+    wcrens = p.polys([[P(x, 34), P(x + 6, 34), P(x + 6, 43), P(x, 43)] for x in (34, 47, 60)])
+    m = np.clip(towers + crens + wall + wcrens, 0, 1)
+    _gold(p, m, s, 2.5, 2.4)
+    gate = p.poly([P(40, 90), P(40, 66), P(44, 58), P(50, 54), P(56, 58), P(60, 66), P(60, 90)])
+    p.engrave(gate, depth=4 * s, width=5 * s, dirt=0.97)
+    slits = p.lines([[P(21, 48), P(21, 62)], [P(79, 48), P(79, 62)]], 3 * s)
+    p.engrave(slits, depth=2 * s, width=3 * s, dirt=0.95)
+    flag = p.poly([P(50, 6), P(66, 11), P(50, 16)])
+    pole = p.line([P(50, 6), P(50, 34)], 2.5 * s)
+    _gold(p, np.clip(pole, 0, 1), s, 1, 1)
+    p.add("ruby", flag, p.bevel(flag, 1.5 * s, 1.2 * s), raise_by=0.5)
+
+
+def ic_helm(p, P, s):
+    dome = p.poly([P(22, 50), P(24, 30), P(34, 16), P(50, 10), P(66, 16), P(76, 30), P(78, 50), P(78, 70), P(68, 86), P(56, 92),
+                   P(44, 92), P(32, 86), P(22, 70)])
+    _gold(p, dome, s, 10, 7)
+    crest = p.poly([P(46, 4), P(54, 4), P(54, 40), P(46, 40)])
+    p.add("ruby", crest, p.bevel(crest, 2.5 * s, 2.5 * s), raise_by=4 * s)
+    visor = p.poly([P(28, 44), P(46, 50), P(54, 50), P(72, 44), P(72, 52), P(56, 58), P(56, 84), P(44, 84), P(44, 58), P(28, 52)])
+    p.engrave(visor, depth=4 * s, width=4.5 * s, dirt=0.97)
+
+
+def ic_quill(p, P, s):
+    vane = []
+    for i in range(16):
+        t = i / 15
+        x = 84 - t * 54
+        y = 10 + t * 54
+        w = 20 * math.sin(math.pi * min(1, t * 1.12)) ** 0.7
+        vane.append((x, y, w))
+    left = [P(x - w * 0.7, y - w * 0.7) for x, y, w in vane]
+    right = [P(x + w * 0.7, y + w * 0.7) for x, y, w in vane]
+    m = p.poly(left + right[::-1])
+    _gold(p, m, s, 5, 3.5)
+    barbs = p.lines([[P(x - w * 0.6, y - w * 0.6), P(x + 2, y - 2)] for x, y, w in vane[2:14:2]] +
+                    [[P(x + w * 0.6, y + w * 0.6), P(x + 2, y - 2)] for x, y, w in vane[2:14:2]], 1.2 * s)
+    p.engrave(barbs * m, depth=1 * s, width=1.4 * s, dirt=0.6)
+    shaft = p.line([P(88, 6), P(20, 74)], 4.5 * s)
+    _gold(p, shaft, s, 1.2, 1.5, 1.0)
+    nib = p.poly([P(22, 70), P(28, 76), P(12, 90)])
+    p.add("iron", nib, p.bevel(nib, 2 * s, 2 * s), raise_by=1.0)
+    ink = p.ellipse(*P(16, 88), 6 * s, 3 * s)
+    p.paint((0.05, 0.02, 0.01), ink * 0.0)
+
+
+def ic_scroll(p, P, s):
+    sheet = p.poly([P(22, 24), P(78, 24), P(78, 76), P(22, 76)])
+    p.add("parchment", sheet, p.bevel(sheet, 3 * s, 1.2 * s))
+    lines = p.lines([[P(30, y), P(70 - (k % 2) * 10, y)] for k, y in enumerate((34, 42, 50, 58, 66))], 2.2 * s)
+    p.paint((0.2, 0.12, 0.05), lines * sheet * 0.85)
+    rolls = p.polys([[P(10, 18), P(26, 18), P(26, 82), P(10, 82)], [P(74, 18), P(90, 18), P(90, 82), P(74, 82)]])
+    _gold(p, rolls, s, 7, 4, 1.0)
+    knobs = p.ellipses([(18 * s, 14 * s, 5 * s, 4 * s), (82 * s, 14 * s, 5 * s, 4 * s), (18 * s, 86 * s, 5 * s, 4 * s),
+                        (82 * s, 86 * s, 5 * s, 4 * s)])
+    p.add("gold", knobs, p.dome(knobs, 2.5 * s), raise_by=1.0)
+
+
+def ic_door(p, P, s):
+    arch = [P(14, 92), P(14, 44)] + O.bezier(P(14, 44), P(14, 22), P(34, 10), P(50, 4), 10)[1:] + \
+        O.bezier(P(50, 4), P(66, 10), P(86, 22), P(86, 44), 10)[1:] + [P(86, 92)]
+    m = p.poly(arch)
+    _gold(p, m, s, 5, 3.5)
+    inner = [P(24, 88), P(24, 46)] + O.bezier(P(24, 46), P(24, 30), P(38, 20), P(50, 15), 10)[1:] + \
+        O.bezier(P(50, 15), P(62, 20), P(76, 30), P(76, 46), 10)[1:] + [P(76, 88)]
+    im = p.poly(inner)
+    p.add("iron", im, p.bevel(im, 3 * s, 1.5 * s), raise_by=-1)
+    seam = p.line([P(50, 16), P(50, 88)], 2 * s)
+    p.engrave(seam, 1.5 * s, 2 * s, 0.9)
+    bands = p.lines([[P(25, 40), P(75, 40)], [P(25, 70), P(75, 70)]], 4 * s)
+    _gold(p, bands * im, s, 1.5, 1.5, 0.5, mat="bronze")
+    rings = p.ring(42 * s, 56 * s, 5 * s, 3 * s) + p.ring(58 * s, 56 * s, 5 * s, 3 * s)
+    _gold(p, np.clip(rings, 0, 1), s, 1, 1.2, 1.5)
+
+
+def ic_cog(p, P, s):
+    teeth = []
+    for k in range(8):
+        a = k / 8 * math.tau
+        c, sn = math.cos(a), math.sin(a)
+        nx, ny = -sn, c
+        pts = []
+        for r, w in ((30, 9), (44, 6.5), (44, -6.5), (30, -9)):
+            pts.append(P(50 + c * r + nx * w, 50 + sn * r + ny * w))
+        teeth.append(pts)
+    body = np.clip(p.polys(teeth) + p.ellipse(*P(50, 50), 34 * s), 0, 1)
+    _gold(p, body, s, 4, 3.2)
+    hole = p.ellipse(*P(50, 50), 13 * s)
+    p.engrave(hole, 3 * s, 5 * s, 0.97)
+    ring = p.ring(*P(50, 50), 24 * s, 21 * s)
+    p.engrave(ring, 0.8 * s, 1.5 * s, 0.6)
+
+
+def ic_shield(p, P, s):
+    sh = [P(16, 14)] + O.bezier(P(16, 14), P(36, 8), P(64, 8), P(84, 14), 8)[1:] + \
+        O.bezier(P(84, 14), P(86, 50), P(74, 76), P(50, 94), 12)[1:] + O.bezier(P(50, 94), P(26, 76), P(14, 50), P(16, 14), 12)[1:]
+    m = p.poly(sh)
+    _gold(p, m, s, 6, 4)
+    inner = [P(24, 20)] + O.bezier(P(24, 20), P(40, 16), P(60, 16), P(76, 20), 8)[1:] + \
+        O.bezier(P(76, 20), P(77, 50), P(68, 70), P(50, 85), 12)[1:] + O.bezier(P(50, 85), P(32, 70), P(23, 50), P(24, 20), 12)[1:]
+    im = p.poly(inner)
+    p.add("iron", im, p.bevel(im, 4 * s, 2 * s), raise_by=0.5)
+    cross = p.polys([[P(46, 22), P(54, 22), P(54, 78), P(46, 78)], [P(30, 38), P(70, 38), P(70, 46), P(30, 46)]])
+    _gold(p, cross * im, s, 2, 2, 1.0)
+
+
+def ic_star(p, P, s):
+    pts = []
+    for k in range(16):
+        a = k / 16 * math.tau - math.pi / 2
+        r = 46 if k % 4 == 0 else (30 if k % 2 == 0 else 15)
+        pts.append(P(50 + math.cos(a) * r, 50 + math.sin(a) * r))
+    m = p.poly(pts)
+    _gold(p, m, s, 7, 5)
+    O.gem(p, 50 * s, 50 * s, 8 * s, "sapphire", prongs=False)
+
+
+def ic_automate(p, P, s):
+    ic_cog(p, lambda x, y: P(x * 0.8 + 4, y * 0.8 + 16), s * 0.8)
+    blade = p.poly([P(84, 8), P(92, 16), P(36, 72), P(28, 64)])
+    _gold(p, blade, s, 2.5, 2.5, 4.0)
+    guard = p.poly([P(20, 60), P(26, 54), P(46, 74), P(40, 80)])
+    _gold(p, guard, s, 2, 2.2, 5.0)
+    grip = p.line([P(28, 72), P(14, 86)], 6 * s)
+    p.add("iron", grip, p.bevel(grip, 2 * s, 2 * s), raise_by=5.0)
+    O.rivet(p, 12 * s, 88 * s, 4.5 * s)
+
+
+def ic_speed(p, P, s):
+    ic_next(p, P, s)
+
+
+def ic_next_hero(p, P, s):
+    """A helm with a chevron: the next hero."""
+    ic_helm(p, lambda x, y: P(x * 0.72 + 2, y * 0.72 + 14), s * 0.72)
+    a = p.poly([P(66, 26), P(80, 26), P(98, 50), P(80, 74), P(66, 74), P(84, 50)])
+    _gold(p, a, s, 3.5, 3.0, 1.0)
+
+
+def ic_crossed_swords(p, P, s):
+    for flip in (1, -1):
+        def Q(x, y):
+            return P(x if flip == 1 else 100 - x, y)
+        blade = p.poly([Q(80, 10), Q(88, 18), Q(30, 76), Q(22, 68)])
+        _gold(p, blade, s, 2.5, 2.5, 2.0 if flip == 1 else 0.5)
+        guard = p.poly([Q(14, 60), Q(20, 54), Q(42, 76), Q(36, 82)])
+        _gold(p, guard, s, 2, 2.2, 2.5 if flip == 1 else 1.0)
+        grip = p.line([Q(24, 74), Q(12, 86)], 6 * s)
+        p.add("iron", grip, p.bevel(grip, 2 * s, 2 * s), raise_by=2.5)
+
+
+def ic_close(p, P, s):
+    """A riveted saltire: closes a window."""
+    bars = p.polys([[P(14, 24), P(24, 14), P(86, 76), P(76, 86)], [P(76, 14), P(86, 24), P(24, 86), P(14, 76)]])
+    _gold(p, bars, s, 4, 3.2)
+    groove = p.lines([[P(22, 22), P(78, 78)], [P(78, 22), P(22, 78)]], 1.6 * s)
+    p.engrave(groove * bars, 0.8 * s, 1.6 * s, 0.7)
+    O.rivet(p, 50 * s, 50 * s, 9 * s)
+
+
+@group("icons")
+def icons():
+    for name, fn in (("end_turn", ic_hourglass), ("next_hero", ic_next_hero), ("stronghold", ic_stronghold), ("hero", ic_helm),
+                     ("save", ic_quill), ("load", ic_scroll), ("menu", ic_door), ("settings", ic_cog), ("wait", ic_hourglass),
+                     ("defend", ic_shield), ("power", ic_star), ("automate", ic_automate), ("speed", ic_speed), ("close", ic_close)):
+        _icon(name, fn)
+
+
+def ic_coin(p, P, s):
+    coin = p.ellipse(*P(50, 50), 40 * s)
+    _gold(p, coin, s, 6, 4)
+    rim = p.ring(*P(50, 50), 33 * s, 30 * s)
+    p.engrave(rim, 1.2 * s, 2 * s, 0.6)
+    O.skull(p, 50 * s, 46 * s, 34 * s)
+
+
+def ic_drop(p, P, s):
+    drop = [P(50, 6)] + O.bezier(P(50, 6), P(62, 30), P(82, 48), P(80, 66), 12)[1:] + \
+        O.bezier(P(80, 66), P(78, 86), P(62, 94), P(50, 94), 10)[1:] + O.bezier(P(50, 94), P(38, 94), P(22, 86), P(20, 66), 10)[1:] + \
+        O.bezier(P(20, 66), P(18, 48), P(38, 30), P(50, 6), 12)[1:]
+    m = p.poly(drop)
+    _gold(p, m, s, 3, 3)
+    inner = [P(50, 18)] + O.bezier(P(50, 18), P(60, 36), P(72, 50), P(71, 66), 10)[1:] + \
+        O.bezier(P(71, 66), P(70, 80), P(60, 86), P(50, 86), 8)[1:] + O.bezier(P(50, 86), P(40, 86), P(30, 80), P(29, 66), 8)[1:] + \
+        O.bezier(P(29, 66), P(28, 50), P(40, 36), P(50, 18), 10)[1:]
+    im = p.poly(inner)
+    p.add("amber", im, p.dome(im, 6 * s), raise_by=1.0)
+    p.add_glow(im, "#ff8a20", radius=3 * s, strength=0.35)
+
+
+def ic_reliquary(p, P, s):
+    base = p.polys([[P(18, 78), P(82, 78), P(88, 92), P(12, 92)], [P(30, 66), P(70, 66), P(74, 78), P(26, 78)]])
+    _gold(p, base, s, 2.5, 2.5)
+    O.skull(p, 50 * s, 38 * s, 50 * s)
+    O.gem(p, 50 * s, 85 * s, 4 * s, "ruby", prongs=False)
+
+
+def ic_swords(p, P, s):
+    ic_crossed_swords(p, P, s)
+
+
+def ic_heart(p, P, s):
+    heart = [P(50, 90)] + O.bezier(P(50, 90), P(30, 72), P(8, 56), P(10, 34), 12)[1:] + \
+        O.bezier(P(10, 34), P(12, 14), P(40, 8), P(50, 28), 12)[1:] + O.bezier(P(50, 28), P(60, 8), P(88, 14), P(90, 34), 12)[1:] + \
+        O.bezier(P(90, 34), P(92, 56), P(70, 72), P(50, 90), 12)[1:]
+    m = p.poly(heart)
+    p.add("ruby", m, p.bevel(m, 10 * s, 7 * s), raise_by=0.5)
+    rim = np.clip(m - p.poly([(x * 0.86 + 7 * s, y * 0.86 + 6 * s) for x, y in heart]), 0, 1)
+    _gold(p, rim, s, 2, 2, 1.0)
+
+
+def ic_sword(p, P, s):
+    blade = p.poly([P(50, 4), P(57, 14), P(57, 64), P(43, 64), P(43, 14)])
+    _gold(p, blade, s, 3, 2.5, mat="gold")
+    fuller = p.line([P(50, 14), P(50, 60)], 2.5 * s)
+    p.engrave(fuller, 1 * s, 2 * s, 0.6)
+    guard = p.poly([P(26, 64), P(74, 64), P(70, 72), P(30, 72)])
+    _gold(p, guard, s, 2, 2.5, 1.5)
+    grip = p.rect(*P(45, 72), *P(55, 88))
+    p.add("iron", grip, p.bevel(grip, 2 * s, 2 * s), raise_by=1.0)
+    O.rivet(p, 50 * s, 91 * s, 6 * s)
+
+
+def ic_boot(p, P, s):
+    boot = [P(30, 8), P(60, 8), P(60, 56), P(86, 66), P(90, 80), P(88, 90), P(20, 90), P(22, 60)]
+    m = p.poly(boot)
+    _gold(p, m, s, 5, 3.5)
+    sole = p.rect(*P(18, 84), *P(90, 92), r=2 * s)
+    p.add("iron", sole, p.bevel(sole, 2 * s, 2 * s), raise_by=1)
+    cuff = p.rect(*P(26, 8), *P(64, 18), r=2 * s)
+    _gold(p, cuff, s, 2, 2, 1.5)
+    laces = p.lines([[P(34, 30 + k * 9), P(56, 26 + k * 9)] for k in range(3)], 2 * s)
+    p.engrave(laces * m, 1 * s, 2 * s, 0.7)
+
+
+@group("icons")
+def stat_icons():
+    for name, fn in (("req", ic_coin), ("prom", ic_drop), ("relics", ic_reliquary), ("attack", ic_swords),
+                     ("defense", ic_shield), ("health", ic_heart), ("damage", ic_sword), ("move", ic_boot)):
+        _icon(name, fn)
+
+
+# --- contact sheet -----------------------------------------------------------------
+
+
+def contact_sheet(path):
+    tiles = []
+    for name in F.MADE:
+        im = Image.open(os.path.join(F.OUT, name + ".png")).convert("RGBA")
+        tiles.append((name, im))
+    W = 1800
+    x = y = 20
+    row_h = 0
+    pos = []
+    for name, im in tiles:
+        if x + im.width > W - 20:
+            x = 20
+            y += row_h + 40
+            row_h = 0
+        pos.append((x, y, im))
+        x += im.width + 30
+        row_h = max(row_h, im.height)
+    H = y + row_h + 40
+    sheet = Image.new("RGBA", (W, H), (58, 52, 46, 255))
+    for x, y, im in pos:
+        sheet.alpha_composite(im, (x, y))
+    sheet.save(path)
+    print("sheet", path)
+
+
+SLICES_GD = "scripts/ui/ui_slices.gd"
+
+
+def write_slices_gd(slices, path):
+    """The 9-slices for the game, as a script (no data file to add to the export)."""
+    lines = [
+        "## Each forged piece's 9-slice in layout pixels, as [left, top, right, bottom]: margin",
+        "## (the corners that stay as forged), expand (how far the picture reaches outside its",
+        "## box) and content (the padding inside). UIKit.piece() reads it.",
+        "## Written by tools/ui/make_ui.py from assets/ui/slices.json; do not edit.",
+        "",
+        "const SLICES := {",
+    ]
+    for name, s in sorted(slices.items()):
+        lines.append('\t"%s": {"margin": %s, "expand": %s, "content": %s},' % (name, s["margin"], s["expand"], s["content"]))
+    lines.append("}")
+    with open(path, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    print("wrote", path)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("groups", nargs="*")
+    ap.add_argument("--sheet")
+    ap.add_argument("--out", default=F.OUT)
+    a = ap.parse_args()
+    F.OUT = a.out
+    slices_path = os.path.join(F.OUT, "slices.json")
+    if os.path.exists(slices_path):
+        F.SLICES.update(json.load(open(slices_path)))
+    for g, fns in GROUPS.items():
+        if a.groups and g not in a.groups:
+            continue
+        for fn in fns:
+            fn()
+            print("made", fn.__name__)
+    os.makedirs(F.OUT, exist_ok=True)
+    with open(slices_path, "w") as f:
+        json.dump(dict(sorted(F.SLICES.items())), f, indent=1)
+    if a.out == F.DEFAULT_OUT:
+        write_slices_gd(F.SLICES, SLICES_GD)
+    if a.sheet:
+        contact_sheet(a.sheet)
+
+
+if __name__ == "__main__":
+    main()

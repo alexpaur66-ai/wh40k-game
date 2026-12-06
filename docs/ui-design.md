@@ -1,0 +1,61 @@
+# The interface look
+
+The interface is gilt and blackened iron around Saša's paintings. Decision 0017 says why; this page says which piece goes where and the rules that keep the look one.
+
+## Where it lives
+- `tools/ui/make_ui.py` forges every piece into `assets/ui/`: frames, bars, buttons and ornaments, the icons in `assets/ui/icons/` and the faction emblems in `assets/ui/emblems/`. It also writes `assets/ui/slices.json` and `scripts/ui/ui_slices.gd` (how each piece is cut into nine parts, how far its bevel and shadow reach out of its box, and its padding). `tools/ui/forge.py` holds the metals, the grain and the drawing; `tools/ui/ornaments.py` the engraved ornaments, icons and emblems.
+- `scripts/ui/forged_box.gd` (`ForgedBox`) draws a piece as a StyleBox. The pieces are saved at twice the layout size and drawn at half size, so they stay sharp in a window bigger than 1600 × 900. Corners stay as forged; the middle of each edge and the centre repeat a whole number of times, so the studs and the grain line up.
+- `scripts/ui/ui_kit.gd` (`UIKit`) holds the theme, the fonts, the colours and one function per piece. Screens ask UIKit for these.
+
+To change the look, change the forge and run it again, then import and look:
+```
+python3 tools/ui/make_ui.py            # every piece (about 15 s); "frames buttons" for only those groups
+godot --headless --path . --import
+```
+`python3 tools/ui/make_ui.py --sheet /tmp/ui.png` also writes a contact sheet of every piece. Never edit the PNGs in `assets/ui/` by hand.
+
+## Pieces
+| Piece | In UIKit | Used for |
+|---|---|---|
+| `frame_window` with `title_plaque` | `window(title)`, `dress_window(p, title)`, `plaque(text)` | dialogs, the stronghold and hero windows, skirmish, sound settings |
+| `frame_panel` with `crest` | `panel()` (the theme's PanelContainer) | the map's side panel, the battlefield's columns |
+| `frame_card` | `card()` | a card inside a window: a skill to learn, a building, a unit to recruit, a tooltip |
+| `frame_well` | `well()`, `res_well()` | sunk fields: resources, text entry |
+| `parchment` with `purity_seal` | `parchment()` | the turn handover |
+| `frame_portrait`, `frame_unit` | `portrait_card()`, `overlay_frame()` | a hero's portrait (gilt), a unit's picture (iron) |
+| `frame_map` | `overlay_frame("frame_map")` | the edge of the adventure map |
+| `bar_top`, `bar_bottom` | `piece("bar_top")` | the top and bottom bars of the map and of both battle screens |
+| `button_*` | the theme's Button and OptionButton | every button |
+| `primary_*` | `make_primary(button)` | the one main step of a screen |
+| `menu_*` | `menu_button(button)` | the title menu |
+| `round_*` | `round_button(icon, tooltip, on_press)` | small actions in the top bar |
+| `medallion` | `medallion(emblem)` | a side's emblem at the end of a bar and on the handover |
+| `divider_line`, `divider_knot` | `rule()`, `heading(text)` | dividers, and section headings with a gilt line |
+| `pip_on`, `pip_off` | `pips(today)` | the days of the week in the top bar |
+| `check_*`, `knob`, `bar_track`, `bar_fill`, `scroll_*`, `arrow_*` | the theme | check boxes, sliders, scroll bars, option buttons |
+
+## Type
+- **Cinzel** (`display_font`, `display_spaced`): names and titles only, such as a hero, a faction, a window's title or VICTORY.
+- **EB Garamond** (`body_font`): running text.
+- **Spaced capitals** of EB Garamond semibold with lining figures (`caps`, `caps_font`): headings, labels and every number.
+- Numbers never go in Cinzel (its 1 reads as I) nor in EB Garamond small caps (its 1 reads as a dotless i).
+
+## Colour
+| Name | Value | For |
+|---|---|---|
+| `GOLD` | `#d4a64a` | headings, names, the gilt |
+| `GOLD_HI` | `#f2d184` | the text of a primary button, a hovered button |
+| `PARCHMENT` | `#e8dcc0` | text |
+| `DIM` | `#9a917f` | hints, secondary text |
+| `DISABLED` | `#5d564a` | what cannot be used now |
+| `GOOD` | `#8fc26a` | gains, a side doing well |
+| `BAD` | `#d65a4a` | losses, the fallen |
+| `INK` | `#050403` | behind pictures |
+
+A faction's colour (`faction_text`) appears only where it names that side.
+
+## Rules
+- At most one red primary button per screen: the step the screen is for (End turn, Begin turn, Attack!, Continue).
+- The frame serves the painting: thin frames round paintings, ornament on windows and bars.
+- Screen code uses UIKit's pieces and makes no StyleBoxFlat of its own.
+- After a change, take screenshots with the xvfb command in CLAUDE.md and look at them at 1600 × 900.

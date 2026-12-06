@@ -11,7 +11,6 @@ extends PanelContainer
 signal closed
 signal changed
 
-const CARD_BG := Color(0.07, 0.06, 0.05, 0.92)
 const ARMY_CARD := Vector2(84, 105)
 
 var gs: GameState
@@ -31,14 +30,14 @@ func setup(state: GameState, t: Dictionary) -> void:
 	gs = state
 	town = t
 	theme = UIKit.theme()
+	UIKit.dress_window(self, String(town["name"]))
 	custom_minimum_size = Vector2(1240, 0)
-	var outer := UIKit.vbox(8)
+	var outer := UIKit.vbox(10)
 	add_child(outer)
-	_header = UIKit.hbox(14)
+	_header = UIKit.hbox(16)
 	outer.add_child(_header)
-	outer.add_child(UIKit.rule())
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(1220, 690)
+	scroll.custom_minimum_size = Vector2(1220, 640)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	outer.add_child(scroll)
 	_body = UIKit.vbox(12)
@@ -48,7 +47,7 @@ func setup(state: GameState, t: Dictionary) -> void:
 	_status = UIKit.label("", 15, UIKit.BAD)
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(_status)
-	footer.add_child(UIKit.button("Close  [Esc]", func(): closed.emit()))
+	footer.add_child(UIKit.icon_button("Close  [Esc]", "close", func(): closed.emit()))
 	outer.add_child(footer)
 	refresh()
 
@@ -68,22 +67,29 @@ func refresh() -> void:
 	var cur := GameData.currency(gs.player(town["owner"])["faction"])
 	_req = "Teef" if cur == "Teef" else "Req"
 
-	# Header: emblem, name and flavour, treasury.
-	var em := Art.emblem(town["faction"])
-	if em != null:
-		_header.add_child(Art.rect(em, Vector2(64, 64)))
+	# Header: the stronghold's painting (or the emblem) in a frame, the faction and its
+	# creed, and the treasury. The stronghold's name is on the window's plaque.
+	var pic := Art.tex("strongholds", String(town["faction"]))
+	if pic == null:
+		pic = Art.emblem(town["faction"])
+	if pic != null:
+		var r := UIKit.portrait_card(pic, "", String(town["name"]), Vector2(116, 80), true)
+		r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_header.add_child(r)
 	var names := UIKit.vbox(2)
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	names.add_child(UIKit.title("%s  ·  %s" % [town["name"], faction["name"]], 26))
-	var fl := UIKit.label(faction["flavour"], 14, UIKit.DIM)
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	names.add_child(UIKit.caps(String(faction["name"]), 15, UIKit.faction_text(town["faction"])))
+	var fl := UIKit.label(faction["flavour"], 17, UIKit.PARCHMENT)
 	fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fl.custom_minimum_size = Vector2(640, 0)
 	names.add_child(fl)
 	_header.add_child(names)
-	var treasury := UIKit.hbox(16)
-	treasury.add_child(UIKit.icon_label("req", "%d %s" % [res["req"], cur], 18, UIKit.GOLD, "Treasury"))
-	treasury.add_child(UIKit.icon_label("prom", "%d" % res["prom"], 18, UIKit.GOLD, "Promethium"))
-	treasury.add_child(UIKit.icon_label("relics", "%d" % res["relics"], 18, UIKit.GOLD, "Relics"))
+	var treasury := UIKit.hbox(10)
+	treasury.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	treasury.add_child(UIKit.res_well("req", res["req"], -1, "Treasury: %d %s" % [res["req"], cur]))
+	treasury.add_child(UIKit.res_well("prom", res["prom"], -1, "Promethium"))
+	treasury.add_child(UIKit.res_well("relics", res["relics"], -1, "Relics"))
 	_header.add_child(treasury)
 
 	_recruit_section()
@@ -123,10 +129,7 @@ func _choice_group(tier: int, bids: Array) -> Control:
 		if town["buildings"].has(bid):
 			chosen = bid
 	var is_choice := bids.size() > 1
-	var frame := _card(Vector2.ZERO, UIKit.GOLD.darkened(0.35) if is_choice and chosen == "" else UIKit.PANEL_EDGE.darkened(0.3))
-	(frame.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color(0.05, 0.045, 0.04, 0.75)
 	var v := UIKit.vbox(6)
-	frame.add_child(v)
 	var head := "Tier %d" % tier
 	var head_col := UIKit.PARCHMENT
 	if is_choice and chosen == "":
@@ -134,17 +137,20 @@ func _choice_group(tier: int, bids: Array) -> Control:
 		head_col = UIKit.GOLD
 	elif is_choice:
 		head += "  ·  %s chosen" % GameData.building_name(chosen, town["faction"])
-	v.add_child(UIKit.label(head, 16, head_col))
-	var row := UIKit.hbox(8)
+	var hl := UIKit.label(head, 16, head_col)
+	hl.add_theme_font_override("font", UIKit.caps_font(0))
+	v.add_child(hl)
+	var row := UIKit.hbox(10)
 	v.add_child(row)
 	for i in bids.size():
 		if i > 0:
-			var word := UIKit.title("or", 20)
+			var word := UIKit.label("OR", 15, UIKit.GOLD.darkened(0.3))
+			word.add_theme_font_override("font", UIKit.display_spaced(1))
 			word.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			word.modulate.a = 1.0 if chosen == "" else 0.3
 			row.add_child(word)
 		row.add_child(_building_card(bids[i], 262))
-	return frame
+	return v
 
 
 func _building_card(bid: String, width: int) -> Control:
@@ -153,11 +159,10 @@ func _building_card(bid: String, width: int) -> Control:
 	var err := gs.can_build(town, bid)
 	var built: bool = town["buildings"].has(bid)
 	var ruled_out := not built and err.begins_with("Ruled out")
-	var edge := UIKit.GOOD.darkened(0.3) if built else (UIKit.PANEL_EDGE.darkened(0.4) if ruled_out else UIKit.PANEL_EDGE)
-	var card := _card(Vector2(width, 0), edge)
+	var card := _card(Vector2(width, 0))
 	var v := UIKit.vbox(4)
 	card.add_child(v)
-	var inner := width - 12
+	var inner := width - 24
 	var grows: Array = GameData.dwelling_units(town["faction"], bid)
 	var pic: Texture2D = Art.unit(grows[0]) if not grows.is_empty() else Art.icon(_building_icon(b))
 	var pic_box := Control.new()
@@ -184,8 +189,14 @@ func _building_card(bid: String, width: int) -> Control:
 		pic_box.add_child(r)
 	if ruled_out:
 		pic_box.modulate = Color(0.4, 0.4, 0.4)
-	v.add_child(pic_box)
-	v.add_child(UIKit.label(bname, 17, UIKit.DIM if ruled_out else UIKit.PARCHMENT))
+	var banner := Control.new()
+	banner.custom_minimum_size = pic_box.custom_minimum_size
+	banner.add_child(pic_box)
+	banner.add_child(UIKit.overlay_frame("frame_unit"))
+	v.add_child(banner)
+	var bl := UIKit.label(bname, 18, UIKit.DIM if ruled_out else UIKit.PARCHMENT)
+	bl.add_theme_font_override("font", UIKit.caps_font(0))
+	v.add_child(bl)
 	if grows.is_empty():
 		var sub := UIKit.label(String(b["text"]), 13, UIKit.DIM)
 		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -204,9 +215,6 @@ func _building_card(bid: String, width: int) -> Control:
 		btn.disabled = err != ""
 		btn.clip_text = true
 		btn.custom_minimum_size = Vector2(inner, 0)
-		if err == "":
-			UIKit.make_primary(btn)
-			btn.add_theme_font_size_override("font_size", 16 if bname.length() > 16 else 18)
 		v.add_child(btn)
 	return card
 
@@ -260,14 +268,15 @@ func _recruit_section() -> void:
 
 func _unit_card(uid: String) -> Control:
 	var u := GameData.unit(uid)
-	var card := _card(Vector2(298, 0), UIKit.PANEL_EDGE)
-	var h := UIKit.hbox(8)
+	var card := _card(Vector2(298, 0))
+	var h := UIKit.hbox(10)
 	card.add_child(h)
 	h.add_child(UIKit.portrait_card(Art.unit(uid), "T%d" % u["tier"], u["name"], Vector2(104, 130)))
 	var v := UIKit.vbox(3)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
-	var nm := UIKit.label(u["name"], 16)
+	var nm := UIKit.label(u["name"], 18)
+	nm.add_theme_font_override("font", UIKit.caps_font(0))
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nm.custom_minimum_size = Vector2(170, 0)
 	v.add_child(nm)
@@ -293,8 +302,7 @@ func _unit_card(uid: String) -> Control:
 	row.add_child(spin)
 	var rb := UIKit.button("Recruit", _on_recruit.bind(uid))
 	rb.disabled = mx <= 0
-	if mx > 0:
-		UIKit.make_primary(rb)
+	rb.custom_minimum_size.x = 110
 	row.add_child(rb)
 	v.add_child(row)
 	return card
@@ -320,7 +328,7 @@ func _army_row(heading: String, army: Array, is_garrison: bool, can_move: bool, 
 	v.add_child(UIKit.label(heading, 16, UIKit.PARCHMENT))
 	var row := UIKit.hbox(6)
 	if hero != null:
-		row.add_child(UIKit.portrait_card(Art.hero(hero["class_id"]), "L%d" % hero["level"], hero["name"], ARMY_CARD, true))
+		row.add_child(UIKit.portrait_card(Art.hero_of(hero), "L%d" % hero["level"], hero["name"], ARMY_CARD, true))
 	if army.is_empty():
 		row.add_child(UIKit.label("(empty)", 14, UIKit.DIM))
 	for i in army.size():
@@ -385,7 +393,7 @@ func _vault_section() -> void:
 
 func _relic_card(id: String, price: String, verb: String, on_press: Callable, err: String, warn: String) -> Control:
 	var a: Dictionary = GameData.artifact(id)
-	var card := _card(Vector2(396, 0), UIKit.RARITY.get(a["rarity"], UIKit.PANEL_EDGE).darkened(0.25))
+	var card := _card(Vector2(396, 0))
 	var h := UIKit.hbox(8)
 	card.add_child(h)
 	h.add_child(UIKit.relic_tile(id, 68))
@@ -420,13 +428,15 @@ func _hero_section(faction: Dictionary) -> void:
 	var row := UIKit.hbox(10)
 	for cid in faction["hero_classes"]:
 		var cls: Dictionary = GameData.hero_classes[cid]
-		var card := _card(Vector2(300, 0), UIKit.PANEL_EDGE)
-		var h := UIKit.hbox(8)
+		var card := _card(Vector2(300, 0))
+		var h := UIKit.hbox(10)
 		card.add_child(h)
 		h.add_child(UIKit.portrait_card(Art.hero(cid), "", cls["name"], Vector2(96, 120), true))
 		var v := UIKit.vbox(4)
 		h.add_child(v)
-		v.add_child(UIKit.label(cls["name"], 17))
+		var cl := UIKit.label(cls["name"], 18)
+		cl.add_theme_font_override("font", UIKit.caps_font(0))
+		v.add_child(cl)
 		v.add_child(UIKit.label("Starts with %s" % GameData.skills[cls["starting_skill"]]["name"], 13, UIKit.DIM))
 		var disc: Dictionary = GameData.disciplines.get(GameData.class_discipline(cid), {})
 		if not disc.is_empty():
@@ -441,10 +451,10 @@ func _hero_section(faction: Dictionary) -> void:
 		row.add_child(card)
 	for dead in gs.dead_heroes_of(town["owner"]):
 		var err := gs.can_revive(town, dead)
-		var card := _card(Vector2(300, 0), UIKit.BAD.darkened(0.4))
-		var h := UIKit.hbox(8)
+		var card := _card(Vector2(300, 0))
+		var h := UIKit.hbox(10)
 		card.add_child(h)
-		var pc := UIKit.portrait_card(Art.hero(dead["class_id"]), "L%d" % dead["level"], dead["name"], Vector2(96, 120), true)
+		var pc := UIKit.portrait_card(Art.hero_of(dead), "L%d" % dead["level"], dead["name"], Vector2(96, 120), true)
 		pc.modulate = Color(0.6, 0.55, 0.55)
 		h.add_child(pc)
 		var v := UIKit.vbox(4)
@@ -468,26 +478,16 @@ func _hero_section(faction: Dictionary) -> void:
 # --- Helpers ---------------------------------------------------------------------
 
 func _section(text: String, hint := "") -> void:
-	_body.add_child(UIKit.spacer(4))
-	var h := UIKit.hbox(12)
-	h.add_child(UIKit.title(text, 20))
+	_body.add_child(UIKit.spacer(6))
+	_body.add_child(UIKit.heading(text, 17))
 	if hint != "":
-		var l := UIKit.label(hint, 14, UIKit.DIM)
-		l.size_flags_vertical = Control.SIZE_SHRINK_END
-		h.add_child(l)
-	_body.add_child(h)
-	_body.add_child(UIKit.rule())
+		var l := UIKit.label(hint, 15, UIKit.DIM)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_body.add_child(l)
 
 
-func _card(min_size: Vector2, edge: Color) -> PanelContainer:
-	var p := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = CARD_BG
-	sb.border_color = edge
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(4)
-	sb.set_content_margin_all(6)
-	p.add_theme_stylebox_override("panel", sb)
+func _card(min_size: Vector2) -> PanelContainer:
+	var p := UIKit.card([12, 10, 12, 10])
 	p.custom_minimum_size = min_size
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	return p

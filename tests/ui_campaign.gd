@@ -356,7 +356,8 @@ func _play() -> bool:
 		await t._frames(5)
 	t._check(main.map_view.visible and main.modal_count == 0 and t._find_label(main, "Light the Great Forge. Completed by Blue.") and t._find_label(main, "The Tithe of Cinders") and not t._find_label(main, "The Chained One"),
 		"the map opens: the side panel shows the objective done and the Legend, and the Chained One no more")
-	t._check(t._find_label(main, "10 (+5)"), "and the top bar counts the Legend's 2 Promethium a day with the Forge's 3")
+	var prom: Node = main.find_child("Res_prom", true, false)
+	t._check(prom != null and t._find_label(prom, "10") and t._find_label(prom, "+5"), "and the top bar counts the Legend's 2 Promethium a day with the Forge's 3")
 	await t._shot_as("campaign_forge_lit_map")
 	await _next_turn()
 	t._check(_find_rich(main, "destroyed what was chained in it"), "the other player is told that the Forge is lit, in their own voice")
