@@ -110,7 +110,11 @@ func _run() -> void:
 				if sc != null:
 					var sb: Array = []
 					_buttons(sc, sb)
-					if not sb.is_empty():
+					# On the battlefield the way out is Automate, Finish now, Continue.
+					var out: Array = sb.filter(func(b): return b.text.begins_with("Continue") or b.text.begins_with("Finish now") or b.text.begins_with("Automate"))
+					if not out.is_empty():
+						out[-1].pressed.emit()
+					elif not sb.is_empty():
 						sb[-1].pressed.emit()
 				elif _dialog_open():
 					_press_dialog_option()
@@ -172,7 +176,7 @@ func _town_actions() -> void:
 func _battle_scene() -> Node:
 	for c in main.overlay.get_children():
 		var sc: Script = c.get_script()
-		if sc != null and sc.get_global_name() == "BattleScene" and not c.is_queued_for_deletion():
+		if sc != null and sc.get_global_name() in ["BattleScene", "TacticalScene"] and not c.is_queued_for_deletion():
 			return c
 	return null
 

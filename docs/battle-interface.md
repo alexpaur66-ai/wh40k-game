@@ -4,10 +4,14 @@ The strategy map and battles meet in one place, so a tactical battle mode can be
 
 ## Flow
 1. A hero moves into an enemy hero, an enemy stronghold, or a guarded lair. `GameState.move_hero()` stops and returns a **battle** Dictionary.
-2. The UI (`scripts/ui/main.gd`, `_run_battle`) hands it to the active `BattleResolver` with `start(battle)` and waits for the `finished(battle, result)` signal.
+2. The UI (`scripts/ui/main.gd`, `_run_battle`) fights it one of two ways and gets a **result** Dictionary:
+   - **Played battle** (decision 0012): `TacticalScene` opens the hex battlefield and people or the battle AI give the orders. Rules in `scripts/core/tactical_battle.gd`.
+   - **Quick battle**: the active `BattleResolver` gets `start(battle)` and answers with the `finished(battle, result)` signal; `BattleScene` plays its events back.
 3. The UI calls `GameState.finish_battle(battle, result)`, which updates armies, kills or levels heroes, captures towns, clears lairs, queues a report for the defending player's next turn, and checks for victory. A won battle counts even if the winner's hero died in it: the stronghold or lair falls, the fallen hero's survivors garrison a stronghold they fought in and scatter anywhere else (decision 0005).
 
-The alpha resolver is `AutoResolver` (`scripts/core/auto_resolver.gd`), which emits `finished` immediately. A tactical battle resolver would open a battle scene in `start()` and emit `finished` when the fight ends. To switch, set `resolver` in `main.gd`.
+The quick resolver is `AutoResolver` (`scripts/core/auto_resolver.gd`), which emits `finished` immediately. It also feeds the forecasts and threat words. `TacticalResolver` fights the played rules with the battle AI on both sides and nothing on screen (tests, balance tools). Both give the same result shape, so `finish_battle` does not care how a battle was fought.
+
+`_run_battle(battle, show := true) -> Array` returns `finish_battle`'s events; with `show == false` the caller shows them. Who commands a played battle: the attacking player picks Attack! or Quick battle in `_confirm_battle`; a person who is attacked is asked to take command. A player is a person when `gs.player(i).get("ai", "")` is empty.
 
 ## Battle (input)
 ```
@@ -39,7 +43,8 @@ Unit stats come from `GameData.unit(id)`. Hero numbers (attack, defence, hp, dam
   "attacker": SideResult,
   "defender": SideResult,
   "log": [String, ...],                # shown in the battle report
-  "events": [Event, ...]               # OPTIONAL: drives the animated battle scene
+  "events": [Event, ...],              # OPTIONAL: drives the animated battle scene
+  "tactical": true                     # played battles only: the events are battlefield events (below)
 }
 Optional "last": true marks the final damaging event (hit, back or psy), for a slowed-down last blow.
 Event = one of (combatants are named by side and slot: slot -1 is the hero, 0.. are input stacks)
@@ -59,9 +64,21 @@ SideResult = {
   "hero_pp": int                       # OPTIONAL: power points the hero has left; finish_battle writes it back to the hero
 }
 ```
-`events` is optional. Without it the battle goes straight to the report, so a future tactical battle can skip it or emit its own. With it, replaying the events from the input counts must end at exactly the result counts (`tests/run_tests.gd` checks this). `left` is the target's count after the blow.
+A played battle (`"tactical": true`) uses the same events plus these, and its replay opens the battlefield (`TacticalScene.setup_replay`):
+```
+  {"t": "deploy", "cols", "rows", "obstacles": [{"cell": Vector2i, "kind": String}], "units": [{"side", "slot", "cell": Vector2i}]}   # always first
+  {"t": "move", "side", "slot", "from": Vector2i, "path": [Vector2i, ...], "jump": bool}
+  {"t": "wait" | "defend", "side", "slot"}
+  {"t": "rout", "side", "slots": [slot, ...]}   # round limit reached: these units of the beaten side quit the field (count 0)
+  "hit" may carry "weak": true (long range, or a shooter hand to hand) or "charge": true
+  {"t": "power", ...}                  # a hero power from the spell rules (decision 0008)
+```
+`events` is optional. Without it the battle goes straight to the report. With it, replaying the events from the input counts must end at exactly the result counts (`tests/run_tests.gd` checks this). `left` is the target's count after the blow.
 
 The losing side must end with every stack at 0 and its hero dead. Keep stack order: siege defenders are the hero's stacks followed by the garrison, and `finish_battle` splits them by position.
+
+## Played battles
+`TacticalBattle.new(battle)` deploys both sides; then `active()`, `reach(u)`, `melee_cells(u, target, reach)`, `forecast(...)`, `abilities(u)`, `act(action)`, `take_events()` and `result()` are all the screen, the battle AI (`BattleAI.choose(tb, unit)`) and the tests use. Actions: `move`, `attack` (from a hex next to the target), `shoot`, `cast`, `wait`, `defend`. Combat math is the quick battle's below; what the battlefield adds is listed in decision 0012, and its numbers are in `data/tactics.json`. `tests/tactical_tests.gd` checks the rules and the result contract, `tests/ui_tactical.gd` plays battles through the screen.
 
 ## Rules the auto-resolver uses (match them unless the design changes)
 Based on the community-documented Heroes 4 rules in `/mnt/project-files/research/heroes4/towns-map-spells-combat.md` section 7.
