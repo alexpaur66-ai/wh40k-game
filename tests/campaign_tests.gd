@@ -36,6 +36,7 @@ const TESTS := [
 	"carry_over_between_chapters",
 	"powers_and_relics_between_chapters",
 	"the_first_day_of_a_chapter",
+	"the_computer_takes_a_seat",
 	"save_and_load",
 	"whole_campaign_by_random_play",
 ]
@@ -2228,6 +2229,133 @@ func the_first_day_of_a_chapter() -> bool:
 	t.check(writ == [[5, 0], [6, 1], [7, 0]], "the Forge Writ pays its 2 Promethium on the first day of chapters 5 to 7, whether its holder moves first or second (%s)" % str(writ))
 	t.check(tithes == 12, "from the second chapter on the first day pays what the campaign hero's own skill brings in, to both players (%d of 12 first turns)" % tithes)
 	t.check(levels == [6, 9, 12, 15, 18, 21], "and the heroes whose first days these were had risen to each chapter's cap (%s)" % str(levels))
+	return true
+
+
+## One of the two campaign players can be the computer ("ai": a level of data/ai.json). It
+## stays the computer through every chapter, whichever seat it moves from, and plays each
+## by the game's rules. Nothing is told to it and nothing waits for it: the cards, the
+## chronicle and the ending are the person's alone, a place's inscription waits for the
+## person, and the warden's fight with its hero is not kept to be shown.
+func the_computer_takes_a_seat() -> bool:
+	t.check(Campaign.setup_problem("orks", "chaos", "", "normal") == "" and Campaign.setup_problem("orks", "chaos", "hard", "") == "", "either of the two players can be the computer")
+	t.check(Campaign.setup_problem("orks", "chaos", "easy", "normal") != "", "but not both: somebody has to read the story")
+	t.check(Campaign.setup_problem("orks", "orks", "", "normal") != "", "and the two factions must still differ")
+	var gs := Campaign.start([{"name": "Red", "faction": "space_marines"}, {"name": "Evil Sunz", "faction": "orks", "ai": "normal"}], 11)
+	var c: Dictionary = gs.data["campaign"]
+	t.check(not Campaign.is_computer(c, 0) and Campaign.is_computer(c, 1), "the campaign knows which of its two players the computer is")
+	var openings := 0
+	for chapter in Campaign.chapter_count():
+		c = gs.data["campaign"]
+		var mine := Campaign.seat_of(c, 0)
+		var its := Campaign.seat_of(c, 1)
+		var where := "chapter %d" % (chapter + 1)
+		t.check(its == 1 - chapter % 2 and AIPlayer.is_ai(gs, its) and not AIPlayer.is_ai(gs, mine) and AIPlayer.humans(gs) == [mine], "%s: the computer moves from seat %d, and is the computer there" % [where, its])
+		t.check(String(gs.player(its)["ai"]) == "normal" and gs.player(its)["name"] == "Evil Sunz", "%s: at the level and under the name it was given" % where)
+		t.check(c["cards"][its].is_empty() and c["cards"][mine].size() == 1 and c["cards"][mine][0]["title"] == Campaign.chapter_heading(c), "%s: an opening waits for the person and none for the computer" % where)
+		t.check(Campaign.reader_seat(gs) == mine, "%s: the first thing read is the person's, whoever moves first" % where)
+		openings += c["cards"][mine].size()
+		# Three days: the computer plays its turns, the person lets theirs pass.
+		var home: Dictionary = gs.towns_of(its)[0]
+		var built: int = home["buildings"].size()
+		for _turn in 6:
+			if gs.current_index() == its:
+				t.check(Campaign.reader_seat(gs) == mine, "%s: the story on the screen stays the person's while the computer moves" % where)
+				AIPlayer.play_turn(gs)
+			else:
+				t.check(Campaign.reader_seat(gs) == mine, "%s: and is the person's on their own turn" % where)
+				Campaign.take_cards(gs, mine)
+			if gs.is_game_over():
+				break
+			gs.end_turn()
+		var hero := campaign_hero(gs, its)
+		t.check(home["buildings"].size() > built or hero["pos"] != home["pos"], "%s: the computer built or marched in its first three days" % where)
+		t.check(c["cards"][its].is_empty() and c["players"][1]["journal"].is_empty(), "%s: nothing was told to the computer and nothing waits for it" % where)
+		t.check(not c["seen"].keys().any(func(k): return String(k).begins_with("site:")), "%s: no place's inscription was used up by it" % where)
+		if not Campaign.has_next_chapter(c):
+			break
+		Campaign.chapter_finished(gs, mine if chapter % 2 == 0 else its)
+		gs = Campaign.next_chapter(c, 12 + chapter)
+	c = gs.data["campaign"]
+	t.check(openings == Campaign.chapter_count() and c["players"][0]["journal"].size() >= openings, "the person read an opening in every chapter, and their chronicle kept them (%d entries)" % c["players"][0]["journal"].size())
+	var path := "user://test_campaign_computer.tres"
+	t.check(gs.save_to(path) == OK, "a campaign against the computer saves")
+	var loaded := GameState.load_from(path)
+	t.check(loaded != null and Campaign.is_computer(loaded.data["campaign"], 1) and AIPlayer.is_ai(loaded, Campaign.seat_of(loaded.data["campaign"], 1)), "and the save keeps who the computer is")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+	# A place's inscription: the computer comes first and reads nothing, the person reads it.
+	gs = Campaign.start([{"name": "Bad Moons", "faction": "orks", "ai": "easy"}, {"name": "Blue", "faction": "sororitas"}], 9)
+	c = gs.data["campaign"]
+	var gate: Dictionary = objects_of(gs, "pilgrims_gate")[0]
+	gs._visit(campaign_hero(gs, 0), gate)
+	t.check(int(gate["owner"]) == 0 and not c["seen"].has("site:pilgrims_gate") and c["players"][0]["journal"].is_empty(), "a place the computer takes keeps its inscription, and nothing is written into a chronicle nobody reads")
+	gs.end_turn()
+	Campaign.take_cards(gs, 1)
+	var read := _story(gs._visit(campaign_hero(gs, 1), gate))
+	t.check(int(gate["owner"]) == 1 and read.any(func(e): return String(e["text"]).contains("HERE THE ROAD BEGINS")), "the person who takes the place after it is the first to read what is written there")
+	# The computer completes a story objective: the Legend is its own, the telling is the person's.
+	_own_all_shrines(gs, 0)
+	gs.end_turn()
+	t.check(c["objective"]["done"] and int(c["objective"]["by"]) == 0 and c["players"][0]["legends"] == ["boots"], "the computer can complete a story objective and win its Legend")
+	t.check(c["cards"][0].is_empty() and c["players"][0]["journal"].is_empty(), "the card of its own side is written for nobody")
+	t.check(gs.current_index() == 0 and Campaign.reader_seat(gs) == 1, "the computer's turn has begun, and what waits is the person's to read")
+	var lost := Campaign.take_cards(gs, Campaign.reader_seat(gs))
+	t.check(lost.size() == 1 and String(lost[0]["footer"]) == "Bad Moons has completed the story objective." and lost[0]["by"] != "", "the person is told of it in their own narrator's voice")
+
+	# The warden and the computer's hero (chapter 4): the fight is fought, and is not kept to be shown.
+	gs = Campaign.start([{"name": "Red", "faction": "space_marines"}, {"name": "Goffs", "faction": "orks", "ai": "hard"}], 31)
+	for i in 3:
+		Campaign.chapter_finished(gs, Campaign.seat_of(gs.data["campaign"], 0))
+		gs = Campaign.next_chapter(gs.data["campaign"], 32 + i)
+	c = gs.data["campaign"]
+	t.check(Campaign.chapter_def(c)["id"] == "cinder_forges" and Campaign.seat_of(c, 1) == 0 and Campaign.warden_alive(c), "the fourth chapter: the computer moves first, and the Chained One waits")
+	Campaign.take_cards(gs, 1)
+	var grukk := campaign_hero(gs, 0)
+	var forge: Dictionary = objects_of(gs, "great_forge")[0]
+	grukk["pos"] = forge["pos"]
+	grukk["army"] = [{"unit": "boyz", "count": 100}, {"unit": "nobz", "count": 30}]
+	gs._visit(grukk, forge)
+	gs.end_turn()
+	var heard := Campaign.take_cards(gs, 1)
+	t.check(heard.size() == 1 and heard[0]["title"] == "It wakes", "the person is warned when the computer takes the warden's place")
+	Campaign.warden_resolver = _warden_fight(true, false)
+	gs.end_turn()
+	Campaign.warden_resolver = Callable()
+	t.check(not Campaign.warden_alive(c) and int(c["warden"]["fights"]) == 1 and c["objective"]["done"] and int(c["objective"]["by"]) == 0, "the warden fights the computer's hero as it would fight a person's")
+	t.check(c["cards"][0].is_empty(), "no fight and no card waits to be shown to the computer")
+	t.check(gs.player(1)["news"].has("The Chained One attacked Warboss Grukk Skullsmasha of Goffs at the Great Forge and was destroyed."), "the person hears of the fight as news")
+	var after := Campaign.take_cards(gs, 1)
+	t.check(after.size() == 1 and String(after[0]["footer"]).begins_with("Goffs has completed the story objective."), "and reads what their side makes of the lost objective")
+
+	# The endings: one card, the person's, whether they won the campaign or lost it.
+	var with_legend: Array = Campaign.data["chapters"].filter(func(ch): return ch.get("objective", {}).has("legend")).map(func(ch): return ch["id"])
+	for winner in 2:
+		var spec := {"winner": winner, "by": {}, "holder": {}, "subs": [GameData.subfaction_ids("sororitas")[0], GameData.subfaction_ids("chaos")[0]],
+			"level": [20, 20], "deaths": [0, 0], "spawn": [false, false], "wins": [4, 3] if winner == 0 else [3, 4]}
+		for id in with_legend:
+			spec["by"][id] = winner
+			spec["holder"][id] = winner
+		var done := _finished_campaign(["sororitas", "chaos"], spec)
+		t.check(Campaign.ending_cards(done).size() == 2, "a campaign of two people ends with two cards")
+		done["players"][1]["ai"] = "normal"
+		var cards := Campaign.ending_cards(done)
+		t.check(cards.size() == 1 and int(cards[0]["cp"]) == 0 and String(cards[0]["title"]).ends_with("Victory" if winner == 0 else "Defeat"), "against the computer the campaign ends with the person's card alone, %s" % ("won" if winner == 0 else "lost"))
+		t.check(cards.size() == 1 and String(cards[0]["text"]).length() > 1500 and not String(cards[0]["text"]).contains("{"), "and that ending is told in full")
+
+	# A campaign begun before the computer could take a seat has no "ai" on record.
+	gs = Campaign.start(players(), 5)
+	c = gs.data["campaign"]
+	for p in c["players"]:
+		p.erase("ai")
+	t.check(not Campaign.is_computer(c, 0) and not Campaign.is_computer(c, 1), "a campaign record that does not say who plays is one of two people")
+	Campaign.chapter_finished(gs, 0)
+	gs = Campaign.next_chapter(c, 6)
+	c = gs.data["campaign"]
+	t.check(AIPlayer.humans(gs) == [0, 1] and c["cards"][0].size() == 1 and c["cards"][1].size() == 1, "it carries on into its next chapter with two people, each with an opening")
+	t.check(Campaign.reader_seat(gs) == gs.current_index(), "and each turn is its own player's to read")
+	gs.end_turn()
+	t.check(Campaign.reader_seat(gs) == gs.current_index(), "the second player's as much as the first's")
 	return true
 
 

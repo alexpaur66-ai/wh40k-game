@@ -19,10 +19,12 @@ func _initialize() -> void:
 		"test_takes_an_empty_stronghold",
 		"test_refuses_a_deadly_fight",
 		"test_comes_home_to_defend",
+		"test_searches_for_a_stronghold",
 		"test_skill_choice",
 		"test_new_content_is_handled",
 		"test_whole_games_every_faction",
 		"test_hard_beats_easy",
+		"test_marches_through_a_purged_pass",   # last: it loads the campaign's units and places
 	]
 	for t in tests:
 		_current = t
@@ -232,6 +234,145 @@ func test_comes_home_to_defend() -> void:
 	AIPlayer.play_turn(gs)
 	check(hero["pos"] == home["pos"] or not foe["alive"], "with an enemy at the gate, the hero returns to the walls or kills it")
 	check(home["owner"] == 0, "the stronghold is still its own")
+
+
+## A main hero that would march over for a look at a stronghold, and knows of none, goes
+## looking for one: the edge of the known land counts for `find_town` more to it, however
+## far from home. Without that, retaking nearby sites can outweigh the last unknown land
+## for a whole game, and two computers never meet at a wall.
+func test_searches_for_a_stronghold() -> void:
+	var gs := new_game("space_marines", "orks")
+	var hero: Dictionary = gs.heroes_of(0)[0]
+	var prize: Dictionary = gs.towns_of(1)[0]
+	var cfg := AIPlayer.level("normal", "space_marines")
+	var gate := int(cfg["no_assault_before_day"])
+	var find := float(AIPlayer.config()["values"]["find_town"])
+	hero["army"] = [{"unit": hero["army"][0]["unit"], "count": 60}]
+	check(AIPlayer.army_value(hero["army"]) >= float(cfg["assault_min_value"]), "the scene is set: an army worth a march on a stronghold")
+	check(not gs.player(0)["explored"].has(prize["pos"]), "and no enemy stronghold in the land it knows")
+	gs.data["day"] = gate
+	var edges := _edges(gs, hero)
+	check(not edges.is_empty() and edges.all(func(c): return c["why"] == "searches for the enemy's stronghold" and bool(c.get("far_ok", false))), "from day %d the main hero searches the edge of the known land, however far from home" % gate)
+	var plain := _edges(gs, hero, {"find_town": 0})
+	check(plain.size() == edges.size() and plain.all(func(c): return c["why"] == "explores" and not c.has("far_ok")), "with find_town at 0 it only explores")
+	var more := true
+	for i in edges.size():
+		if edges[i]["cell"] != plain[i]["cell"] or not is_equal_approx(float(edges[i]["value"]), float(plain[i]["value"]) + find):
+			more = false
+	check(find > 0.0 and more, "a searched edge is worth find_town more than the same edge explored")
+
+	gs.data["day"] = gate - 1
+	check(_edges(gs, hero).all(func(c): return c["why"] == "explores"), "before day %d it only explores" % gate)
+	gs.data["day"] = gate
+	check(_edges(gs, hero, {}, -1).all(func(c): return c["why"] == "explores"), "a hero that is not the main hero only explores")
+	var army: Array = hero["army"]
+	hero["army"] = [{"unit": army[0]["unit"], "count": 1}]
+	check(_edges(gs, hero).all(func(c): return c["why"] == "explores"), "an army not worth the march only explores")
+	hero["army"] = army
+	gs.player(0)["explored"][prize["pos"]] = true
+	check(_edges(gs, hero).all(func(c): return c["why"] == "explores"), "once a stronghold is known, the search is over")
+	gs.player(0)["explored"].erase(prize["pos"])
+
+	# Its choice: with nothing else to march for, it searches from that day on.
+	gs.data["objects"] = []
+	gs.data["day"] = gate - 1
+	var early := AIPlayer.new(gs, 0)
+	early._look()
+	early._pick_main()
+	check(String(early._decide(hero).get("why", "")) == "explores", "the day before, the main hero's choice is to explore")
+	gs.data["day"] = gate
+	var ai := AIPlayer.new(gs, 0)
+	ai._look()
+	ai._pick_main()
+	var goal := ai._decide(hero)
+	check(String(goal.get("why", "")) == "searches for the enemy's stronghold" and float(goal.get("value", 0.0)) >= find, "on day %d its choice is to search for the stronghold" % gate)
+	var seen: int = gs.player(0)["explored"].size()
+	AIPlayer.play_turn(gs)
+	check(gs.player(0)["explored"].size() > seen, "and the turn lifts shroud")
+
+
+## The edges of the known land that `hero` weighs, as the computer lists them. `values`
+## overrides worths from data/ai.json; `main_id` says which hero is the main one (the hero
+## itself when left out).
+func _edges(gs: GameState, hero: Dictionary, values := {}, main_id := -2) -> Array:
+	var ai := AIPlayer.new(gs, int(hero["owner"]))
+	ai.val = ai.val.duplicate()
+	for k in values:
+		ai.val[k] = values[k]
+	ai._look()
+	ai._main_id = int(hero["id"]) if main_id == -2 else main_id
+	var cands: Array = []
+	ai._add_frontier_targets(cands, hero, ai._flood(hero["pos"], ai._stops)["dist"], AIPlayer.army_value(hero["army"]))
+	return cands
+
+
+## The computer's map of the land agrees with the rules about what ends a march
+## (GameState._is_stop): a pass whose guards are beaten is a way through. Played on the
+## second map of the campaign, a country of single-hex passes held by guards.
+func test_marches_through_a_purged_pass() -> void:
+	Campaign.ensure_loaded()
+	var setups := [{"name": "Red", "faction": "space_marines", "ai": "normal"}, {"name": "Blue", "faction": "chaos", "ai": "normal"}]
+	var gs := GameState.new_game("cindrael_2_ash_choirs", setups, 1234)
+	var hero: Dictionary = gs.heroes_of(0)[0]
+	var prize: Dictionary = gs.towns_of(1)[0]
+	reveal_all(gs, 0)
+	hero["move_left"] = 100000
+	check(_march_differs(gs, hero) == 0, "with every pass held, the computer can march where the rules let a hero march, and nowhere else")
+	check(gs.find_path(hero, prize["pos"]).is_empty() and not _march_field(gs, hero).has(prize["pos"]), "which is not as far as the other stronghold")
+	var passes := 0
+	for o in gs.data["objects"]:
+		if GameData.object_def(o["type"])["kind"] == "lair":
+			o["cleared"] = true
+			o["guards"] = []
+			passes += 1
+	check(passes > 0 and not gs.find_path(hero, prize["pos"]).is_empty(), "with the guards beaten, the rules let a hero march through the passes to the other stronghold")
+	check(_march_field(gs, hero).has(prize["pos"]), "and the computer knows that way as well")
+	check(_march_differs(gs, hero) == 0, "cell for cell and at the same cost (%d cells differ)" % _march_differs(gs, hero))
+	# A relic left in a purged lair ends a march until a hero takes it, for both.
+	var ruin: Dictionary = gs.data["objects"].filter(func(o): return GameData.object_def(o["type"])["kind"] == "lair")[0]
+	ruin["artifact"] = GameData.artifacts.keys()[0]
+	check(gs._is_stop(ruin["pos"]) and _march_differs(gs, hero) == 0, "a purged lair that still holds a relic ends a march for both")
+	ruin.erase("artifact")
+
+	# Two computers play the chapter that this map belongs to. Each has to come through
+	# a pass it has purged to reach the other's stronghold.
+	var game := _second_chapter(setups)
+	play(game, 120, "the second chapter of the campaign")
+	check(game.is_game_over(), "two computers finish a chapter whose strongholds lie behind guarded passes (day %d)" % int(game.data["day"]))
+
+
+## The second chapter of a campaign between the two `setups`, the first given to the
+## first player without a fight.
+func _second_chapter(setups: Array) -> GameState:
+	var first := Campaign.start(setups, 77)
+	var c: Dictionary = first.data["campaign"]
+	Campaign.chapter_finished(first, Campaign.seat_of(c, 0))
+	return Campaign.next_chapter(c, 78)
+
+
+## Where the computer's march field says `hero` can go, as {cell: cost}, the hero's own
+## cell left out as GameState.reachable() leaves it out.
+func _march_field(gs: GameState, hero: Dictionary) -> Dictionary:
+	var ai := AIPlayer.new(gs, int(hero["owner"]))
+	ai._look()
+	var dist: Dictionary = ai._flood(hero["pos"], ai._stops)["dist"].duplicate()
+	dist.erase(hero["pos"])
+	return dist
+
+
+## How many cells the computer's march field and the rules disagree about: cells only
+## one of them reaches, or that they reach at different costs.
+func _march_differs(gs: GameState, hero: Dictionary) -> int:
+	var mine := _march_field(gs, hero)
+	var rules := gs.reachable(hero)
+	var n := 0
+	for cell in mine:
+		if not rules.has(cell) or int(rules[cell]) != int(mine[cell]):
+			n += 1
+	for cell in rules:
+		if not mine.has(cell):
+			n += 1
+	return n
 
 
 func test_skill_choice() -> void:

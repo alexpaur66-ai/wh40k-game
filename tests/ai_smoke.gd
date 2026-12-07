@@ -1,8 +1,8 @@
 extends SceneTree
 ## Drives the real UI through a game of one person against the computer: the setup
 ## picker, the computer's turn on the open map, its assault on the person's stronghold
-## fought on screen, and the defeat screen. Fails on script errors. With a display it also
-## saves screenshots.
+## fought on screen, and the defeat screen; then a game that opens on the computer's
+## move. Fails on script errors. With a display it also saves screenshots.
 ##   Headless (CI):   godot --headless --path . -s res://tests/ai_smoke.gd
 ##   Screenshots:     xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ai_smoke.gd -- shots=/some/dir
 
@@ -103,6 +103,32 @@ func _run() -> void:
 	_check(_press("Main menu"), "back to the main menu")
 	await _until(func(): return main.gs == null and not main.busy, 120)
 	_check(main.gs == null and not main.busy, "the game is over and the screen is free")
+
+	# A game that opens on the computer's move: the screen is the person's from the start.
+	await _frames(5)
+	pickers = []
+	_who_pickers(main, pickers)
+	_check(pickers.size() == 2, "the setup is back")
+	if pickers.size() != 2:
+		return _finish()
+	_pick(pickers[0], 2)
+	await _frames(2)
+	_check(_press("Begin the Crusade"), "start with the computer as the first player")
+	# Its turn began inside that press.
+	gs = main.gs
+	_check(gs != null and main.busy and AIPlayer.is_ai(gs, 0) and gs.current_index() == 0, "the computer moves first")
+	if gs == null:
+		return _finish()
+	var fort: Dictionary = gs.towns_of(1)[0]
+	_check(main.map_view.visible and main.map_view.viewer == 1 and main.top_name.text == String(gs.player(1)["name"]), "on the open map, under the person's own bars")
+	_check(gs.player(1)["explored"].has(fort["pos"]) and main.camera.position.distance_to(main.map_view.cell_center(fort["pos"]) + main._field_offset()) < 400.0, "the map shows the person's own stronghold, not a blank")
+	_check(_find_label(main.hero_body, "Your heroes") and _has_button(String(gs.heroes_of(1)[0]["name"])) and not _has_button(String(gs.heroes_of(0)[0]["name"])), "and the side panel lists the person's heroes, not the computer's")
+	await _shot_as("computer_moves_first")
+	await _until(func(): return gs.current_index() == 1 and not main.busy, 2000)
+	await _frames(5)
+	_check(int(gs.data["day"]) == 1 and _press("Begin turn"), "then the person's first day opens with the usual screen")
+	await _frames(5)
+	_check(main.map_view.visible and main.modal_count == 0 and main.map_view.viewer == 1, "and the map is theirs to play")
 	_finish()
 
 
