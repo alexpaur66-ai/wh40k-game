@@ -518,7 +518,7 @@ func refresh_hud() -> void:
 	top_medallion.add_child(UIKit.medallion(Art.emblem(p["faction"]), 70))
 	UIKit.clear(res_row)
 	var cur := GameData.currency(p["faction"])
-	res_row.add_child(UIKit.res_well("req", p["res"]["req"], inc["req"], cur))
+	res_row.add_child(UIKit.res_well("req", p["res"]["req"], inc["req"], cur, p["faction"]))
 	res_row.add_child(UIKit.res_well("prom", p["res"]["prom"], inc["prom"], "Promethium"))
 	res_row.add_child(UIKit.res_well("relics", p["res"]["relics"], inc["relics"], "Relics"))
 	_refresh_side()
@@ -964,7 +964,7 @@ func _describe(c: Vector2i) -> String:
 	var obj = gs.object_at(c)
 	if obj != null:
 		var def := GameData.object_def(obj["type"])
-		var s := "[color=#d4a64a]%s[/color]: %s" % [def["name"], def["text"]]
+		var s := "[color=#d4a64a]%s[/color]: %s" % [def["name"], UIKit.res_rich(String(def["text"]), String(gs.player(pi)["faction"]), 16)]
 		if def["kind"] == "site":
 			s += " Owner: %s." % ("nobody" if obj["owner"] < 0 else gs.player(obj["owner"])["name"])
 		if def["kind"] == "lair":
@@ -1338,7 +1338,7 @@ func show_events(events: Array) -> void:
 				else:
 					if e.has("artifact") or e.has("powers"):
 						Audio.sfx("pickup" if e.has("artifact") else "shrine")
-					await dialog(e["title"], e["text"], ["Continue"], 560, false, 0, _message_art(e))
+					await dialog(e["title"], UIKit.res_rich(String(e["text"]), _side_faction()), ["Continue"], 560, false, 0, _message_art(e))
 			"battle_report":
 				await _battle_report(e)
 			"level_up":
@@ -1351,8 +1351,18 @@ func show_events(events: Array) -> void:
 		refresh_hud()
 
 
-## The picture row for a message about a relic or newly learned powers (else null).
+## The faction of the side whose turn it is ("" with no game), for its resource icons.
+func _side_faction() -> String:
+	return String(gs.current_player()["faction"]) if gs != null else ""
+
+
+## The picture row for a message about found resources, a captured site's income, a
+## relic or newly learned powers (else null).
 func _message_art(e: Dictionary) -> Control:
+	if e.has("loot"):
+		return UIKit.loot_row(e["loot"], _side_faction())
+	if e.has("income"):
+		return UIKit.loot_row(e["income"], _side_faction(), 56.0, " a day")
 	var row := UIKit.hbox(8)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	if e.has("artifact") and GameData.artifacts.has(e["artifact"]):
