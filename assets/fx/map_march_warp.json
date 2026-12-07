@@ -1,0 +1,25 @@
+{
+ "name": "map_march_warp",
+ "set": "map",
+ "id": "shadow/shadow-flames",
+ "fps": 16,
+ "loop": true,
+ "frames": 38,
+ "columns": 7,
+ "size": [
+  96,
+  100
+ ],
+ "pivot": [
+  48,
+  90
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 0.8,
+ "duration": 2.375,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx local shadow/shadow-flames, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

@@ -1,0 +1,36 @@
+{
+ "name": "die_gauss",
+ "set": "battle",
+ "id": "spawn/disintegrate",
+ "fps": 16,
+ "loop": false,
+ "frames": 36,
+ "columns": 5,
+ "size": [
+  166,
+  93
+ ],
+ "pivot": [
+  48,
+  79
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 2,
+ "duration": 2.25,
+ "peak": 0.438,
+ "act": {
+  "windup": 0.2,
+  "recovery": 0,
+  "onBody": true,
+  "targets": [],
+  "hits": []
+ },
+ "body": [
+  "card",
+  30,
+  38
+ ],
+ "source": "pixelfx 5294518 spawn/disintegrate, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

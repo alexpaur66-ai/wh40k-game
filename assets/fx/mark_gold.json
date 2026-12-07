@@ -1,0 +1,25 @@
+{
+ "name": "mark_gold",
+ "set": "battle",
+ "id": "shadow/hex-sigil",
+ "fps": 20,
+ "loop": false,
+ "frames": 41,
+ "columns": 7,
+ "size": [
+  110,
+  118
+ ],
+ "pivot": [
+  53,
+  111
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.5,
+ "duration": 2.05,
+ "peak": 0.15,
+ "act": null,
+ "source": "pixelfx 5294518 shadow/hex-sigil, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

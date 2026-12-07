@@ -1,0 +1,25 @@
+{
+ "name": "map_crow",
+ "set": "map",
+ "id": "critters/bird",
+ "fps": 12,
+ "loop": true,
+ "frames": 29,
+ "columns": 5,
+ "size": [
+  50,
+  41
+ ],
+ "pivot": [
+  35,
+  20
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 0.75,
+ "duration": 2.417,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx local critters/bird, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

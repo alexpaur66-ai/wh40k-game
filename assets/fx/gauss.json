@@ -1,0 +1,25 @@
+{
+ "name": "gauss",
+ "set": "battle",
+ "id": "projectiles/laser-bolt",
+ "fps": 24,
+ "loop": true,
+ "frames": 12,
+ "columns": 2,
+ "size": [
+  103,
+  32
+ ],
+ "pivot": [
+  86,
+  16
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.8,
+ "duration": 0.5,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 projectiles/laser-bolt, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

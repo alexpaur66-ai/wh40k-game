@@ -1,0 +1,25 @@
+{
+ "name": "miasma",
+ "set": "battle",
+ "id": "nature/poison-cloud",
+ "fps": 16,
+ "loop": true,
+ "frames": 64,
+ "columns": 6,
+ "size": [
+  222,
+  88
+ ],
+ "pivot": [
+  115,
+  74
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.2,
+ "duration": 4,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 nature/poison-cloud, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

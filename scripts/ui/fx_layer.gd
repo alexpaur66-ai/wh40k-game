@@ -15,8 +15,15 @@ extends Control
 ## 2x speed sets it to 2). Positions are in this control's coordinates.
 
 var time_scale := 1.0
+## How many screen pixels a pixelfx sheet pixel takes, times the sheet's own scale (the battlefield
+## sets it from its hex size, so effects fit units however large the window is).
+var sheet_scale := 1.0
+## Held still (a hit-stop): nothing moves until this runs out.
+var _frozen := 0.0
 var _light: Control
 var _shade: Control
+var _px: Control                # pixelfx sheets, colour (crisp pixels)
+var _px_light: Control          # pixelfx sheets, light (additive, smooth)
 var _items: Array = []          # every live particle: Dictionary with "k" (kind)
 var _spots: Array = []          # lasting firelight that flickers until clear_spots()
 var _t := 0.0
@@ -40,6 +47,21 @@ func _init() -> void:
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_light.material = add
 	_light.draw.connect(_draw_kind.bind(_light, true))
+	_px = Control.new()
+	_px.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_px.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_px.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_px.draw.connect(_draw_sheets.bind(_px, false))
+	add_child(_px)
+	_px_light = Control.new()
+	_px_light.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_px_light.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_px_light.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var add2 := CanvasItemMaterial.new()
+	add2.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_px_light.material = add2
+	_px_light.draw.connect(_draw_sheets.bind(_px_light, true))
+	add_child(_px_light)
 	add_child(_light)
 
 
@@ -69,8 +91,16 @@ static func _radial(n: int, sharp: float) -> Texture2D:
 ## Ends every running effect at once (the lasting firelight stays).
 func clear() -> void:
 	_items.clear()
+	_frozen = 0.0
 	_shade.queue_redraw()
 	_light.queue_redraw()
+	_px.queue_redraw()
+	_px_light.queue_redraw()
+
+
+## Holds every effect still for `sec` seconds: the freeze on contact that sells a blow.
+func freeze(sec: float) -> void:
+	_frozen = maxf(_frozen, sec)
 
 
 func clear_spots() -> void:
@@ -181,6 +211,35 @@ func aura(at: Vector2, col: Color, size := 1.0, dur := 0.6) -> void:
 			"dur": randf_range(0.5, 0.9), "ph": randf() * TAU, "light": true})
 
 
+## A pixelfx effect baked into a sheet (FxSheet, decision 0018), placed with its pivot at `at`.
+## Returns how long it plays, delay included, in this layer's time (0 when the sheet is missing,
+## so callers can fall back to the drawn effects above). Options:
+##   size     times the sheet's scale (and this layer's sheet_scale)
+##   flip     mirror it (pixelfx effects face right)
+##   angle    turn it, radians
+##   to       slide it from `at` to this point over its life (a bolt in flight)
+##   hold     seconds to play a loop for (one-shots play once)
+##   stretch  widen it along its own x (a flame that must reach its target)
+##   speed    playback speed; delay  seconds before it starts
+##   tint     multiply its colour
+##   px       screen pixels per sheet pixel, instead of size x the sheet's scale x sheet_scale
+##   follow   a Callable giving its position every frame (a jet under a leaping squad)
+##   fade     seconds over which a held loop fades out at its end
+func sheet(name: String, at: Vector2, o := {}) -> float:
+	var inf := FxSheet.info(name)
+	if inf.is_empty():
+		return 0.0
+	var looped: bool = inf.get("loop", false)
+	var speed: float = o.get("speed", 1.0)
+	var dur: float = float(o.get("hold", 0.8)) if looped else float(inf["duration"]) / speed
+	var px: float = o.get("px", float(o.get("size", 1.0)) * float(inf.get("scale", 2.0)) * sheet_scale)
+	_add({"k": "sheet", "name": name, "p": at, "from": at, "to": o.get("to", at), "dur": dur, "loop": looped, "speed": speed,
+		"follow": o.get("follow", Callable()), "size": px, "flip": bool(o.get("flip", false)),
+		"angle": float(o.get("angle", 0.0)), "stretch": float(o.get("stretch", 1.0)), "tint": o.get("tint", Color.WHITE),
+		"delay": float(o.get("delay", 0.0)), "light": false, "fade": float(o.get("fade", 0.0))})
+	return dur + float(o.get("delay", 0.0))
+
+
 func _add(it: Dictionary) -> void:
 	it["t"] = -float(it.get("delay", 0.0))
 	_items.append(it)
@@ -197,11 +256,20 @@ func _process(delta: float) -> void:
 	if _items.is_empty():
 		return
 	var dt := delta * time_scale
+	if _frozen > 0.0:
+		_frozen -= delta
+		return
 	for it in _items:
 		it["t"] += dt
 		if it["t"] < 0.0:
 			continue
 		match String(it["k"]):
+			"sheet":
+				var follow: Callable = it["follow"]
+				if follow.is_valid():
+					it["p"] = follow.call()
+				else:
+					it["p"] = (it["from"] as Vector2).lerp(it["to"], clampf(it["t"] / it["dur"], 0.0, 1.0))
 			"puff":
 				it["p"] += it["v"] * dt
 				it["v"] *= pow(0.25, dt)
@@ -215,6 +283,24 @@ func _process(delta: float) -> void:
 	_items = _items.filter(func(it): return it["t"] < it["dur"])
 	_shade.queue_redraw()
 	_light.queue_redraw()
+	_px.queue_redraw()
+	_px_light.queue_redraw()
+
+
+func _draw_sheets(ci: Control, light: bool) -> void:
+	for it in _items:
+		if it["k"] != "sheet" or it["t"] < 0.0:
+			continue
+		var name: String = it["name"]
+		var f := FxSheet.frame_at(name, it["t"] * float(it["speed"]), it["loop"])
+		if f < 0:
+			continue
+		var tint: Color = it["tint"]
+		var fade: float = it["fade"]
+		if fade > 0.0:
+			# loops held for a while fade out over their last `fade` seconds
+			tint.a *= clampf((float(it["dur"]) - float(it["t"])) / fade, 0.0, 1.0)
+		FxSheet.draw_frame(ci, name, f, it["p"], it["size"], it["flip"], it["angle"], tint, light, it["stretch"])
 
 
 func _draw_kind(ci: Control, light: bool) -> void:
@@ -230,7 +316,7 @@ func _draw_kind(ci: Control, light: bool) -> void:
 			ci.draw_texture_rect(soft, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(sp["col"], 0.34 * fl))
 			ci.draw_texture_rect(soft, Rect2(p - Vector2(r, r) * 0.35, Vector2(r, r) * 0.7), false, Color(sp["col"].lightened(0.3), 0.5 * fl))
 	for it in _items:
-		if bool(it.get("light", false)) != light or it["t"] < 0.0:
+		if bool(it.get("light", false)) != light or it["t"] < 0.0 or it["k"] == "sheet":
 			continue
 		var f: float = clampf(it["t"] / it["dur"], 0.0, 1.0)
 		var col: Color = it["col"]

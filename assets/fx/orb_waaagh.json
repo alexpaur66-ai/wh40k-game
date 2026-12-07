@@ -1,0 +1,25 @@
+{
+ "name": "orb_waaagh",
+ "set": "battle",
+ "id": "arcane/arcane-orb",
+ "fps": 16,
+ "loop": true,
+ "frames": 38,
+ "columns": 6,
+ "size": [
+  106,
+  90
+ ],
+ "pivot": [
+  53,
+  42
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.2,
+ "duration": 2.375,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 arcane/arcane-orb, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

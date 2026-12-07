@@ -1,0 +1,25 @@
+{
+ "name": "map_bless",
+ "set": "map",
+ "id": "holy/holy-pillar",
+ "fps": 16,
+ "loop": false,
+ "frames": 39,
+ "columns": 7,
+ "size": [
+  192,
+  230
+ ],
+ "pivot": [
+  96,
+  204
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 0.9,
+ "duration": 2.438,
+ "peak": 0.688,
+ "act": null,
+ "source": "pixelfx local holy/holy-pillar, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

@@ -1,0 +1,25 @@
+{
+ "name": "hit_bullet",
+ "set": "battle",
+ "id": "impacts/bullet-impact",
+ "fps": 24,
+ "loop": false,
+ "frames": 20,
+ "columns": 4,
+ "size": [
+  114,
+  75
+ ],
+ "pivot": [
+  81,
+  62
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.8,
+ "duration": 0.833,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 impacts/bullet-impact, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

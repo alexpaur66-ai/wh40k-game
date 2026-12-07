@@ -1,0 +1,25 @@
+{
+ "name": "map_loot",
+ "set": "map",
+ "id": "pickups/loot-beam",
+ "fps": 16,
+ "loop": true,
+ "frames": 38,
+ "columns": 10,
+ "size": [
+  67,
+  172
+ ],
+ "pivot": [
+  33,
+  161
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1,
+ "duration": 2.375,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx local pickups/loot-beam, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

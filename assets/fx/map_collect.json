@@ -1,0 +1,25 @@
+{
+ "name": "map_collect",
+ "set": "map",
+ "id": "pickups/collect-burst",
+ "fps": 20,
+ "loop": false,
+ "frames": 22,
+ "columns": 5,
+ "size": [
+  79,
+  89
+ ],
+ "pivot": [
+  37,
+  82
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.3,
+ "duration": 1.1,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx local pickups/collect-burst, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}
