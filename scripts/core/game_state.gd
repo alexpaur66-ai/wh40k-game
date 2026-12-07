@@ -106,11 +106,8 @@ func _add_town(pos: Vector2i, owner: int, faction: String) -> Dictionary:
 
 func _create_hero(owner: int, class_id: String, pos: Vector2i) -> Dictionary:
 	var cls: Dictionary = GameData.hero_classes[class_id]
-	var used := {}
-	for h in data["heroes"]:
-		used[h["name"]] = true
 	var name: String = cls["names"][0]
-	var pool: Array = cls["names"].filter(func(n): return not used.has(cls["name"] + " " + n))
+	var pool := _free_hero_names(cls)
 	if not pool.is_empty():
 		name = pool[_rng().randi_range(0, pool.size() - 1)]
 	var hero := {
@@ -129,6 +126,17 @@ func _create_hero(owner: int, class_id: String, pos: Vector2i) -> Dictionary:
 	hero["pp"] = Powers.max_points(hero)
 	data["heroes"].append(hero)
 	return hero
+
+
+## The names of a hero class that no hero bears. A Chaos Spawn still bears the name it
+## had as a hero of that class, so nobody new is given it.
+func _free_hero_names(cls: Dictionary) -> Array:
+	var used := {}
+	for h in data["heroes"]:
+		used[h["name"]] = true
+		if String(h["class_id"]) == "chaos_spawn":
+			used[cls["name"] + " " + String(h["name"]).trim_prefix("Spawn of ")] = true
+	return cls["names"].filter(func(n): return not used.has(cls["name"] + " " + n))
 
 
 # --- Lookups -----------------------------------------------------------------
