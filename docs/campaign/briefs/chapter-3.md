@@ -77,18 +77,18 @@ So nobody walks into an undefended stronghold in the first days, and nobody reac
 
 **The Penitent as units.** Sisters Repentia strike harder than any second-tier unit and are armoured like a first-tier one (attack 13, defence 4, 26 health); a Penitent Engine is about as strong as the Possessed. Neither can be recruited. A quarter of the Penitent of a beaten gate follow a Sororitas hero: 7 Sisters Repentia and 1 Penitent Engine from a great gate, 5 and 1 from a postern.
 
-**How hard the guards are.** Measured with the game's own battle rules; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back; when the hero falls the whole army counts as lost.
+**How hard the guards are.** Measured with the quick battle, on the game as it is with played battles, powers and relics in; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back; when the hero falls the whole army counts as lost.
 
 | Guarded place | With the starting escort | With one week of recruits | With two weeks | With three weeks |
 |---|---|---|---|---|
-| Camps of the home quarter | Won, 3 to 27% lost | Won, 2 to 15% | | |
-| Camps of the far wing | Won, but 36 to 86% lost | Won, 14 to 48% | Won, 6 to 27% | |
-| Penitent Postern (22 Repentia, 5 Engines, 1 Exorcist) | Lost, or won with nothing left | Won, but 49 to 83% lost | Won, 19 to 45% | Won, 9 to 26% |
-| Penitent Gate (28 Repentia, 7 Engines, 2 Exorcists) | Lost | Lost, or won with almost nothing left | Won, but 42 to 79% lost | Won, 16 to 43% |
+| Camps of the home quarter | Won, 4 to 27% lost | Won, 2 to 13% | | |
+| Camps of the far wing | Won, but 38 to 86% lost | Won, 13 to 46% | Won, 6 to 25% | |
+| Penitent Postern (22 Repentia, 5 Engines, 1 Exorcist) | Won with a tenth left by the Sororitas and Chaos; the Orks win two fights in three and the Space Marines two in five, with nothing left | Won, but 50 to 78% lost | Won, 19 to 44% | Won, 10 to 25% |
+| Penitent Gate (28 Repentia, 7 Engines, 2 Exorcists) | Lost; the Sororitas win and have nothing left | Lost, or won with almost nothing left | Won, but 40 to 73% lost | Won, 16 to 38% |
 
-So a postern is a fight for the second week and a great gate one for the third. A player who storms the great gate a week early can do it, and arrives in the Sanctorum with between a fifth and a half of the army left to hold it. I first set the gates a third stronger; measured, they cost the Sororitas and the Orks most of a three-week army, so I brought them down to these numbers.
+So a postern is a fight for the second week and a great gate one for the third. A player who storms the great gate a week early can do it, and arrives in the Sanctorum with between a quarter and three fifths of the army left to hold it. I first set the gates a third stronger; measured, they cost the Sororitas and the Orks most of a three-week army, so I brought them down to these numbers.
 
-As in chapter 2 the Space Marines lose least at every guard and the Sororitas most. Here the Sororitas get something back: the Penitent who join them.
+As in chapter 2 the Space Marines lose least at every guard, and the Sororitas and the Orks the most. Here the Sororitas get something back: the Penitent who join them.
 
 ## Objective, Legend and rules
 
@@ -96,7 +96,7 @@ As in chapter 2 the Space Marines lose least at every guard and the Sororitas mo
 - **Story objective: hold the Sanctorum.** Take the Sanctorum and still own it when your turn begins, three turns in a row. The count starts again whenever the other player takes it back. This is the outline's "hold the Sanctorum for three consecutive turns".
 - **A hero beaten on the Sanctorum loses it.** In this game a site stays with its owner until another hero walks in, and a hero who wins a battle cannot walk in on the same day. For a place that has to be held that would let a dead defender go on holding it. So the banner falls with the defender: the place is nobody's until a hero walks in, and the count stops. This holds for the three shrines of chapter 1 as well.
 - **The other player is told.** When a player's turn begins and the other player holds the Sanctorum, they read "They are inside" once, and a line under it says how many turns are left. After that the side panel keeps the count for both: "Red holds it and completes the objective in 2 turns."
-- **Legend: the Unburnt Hand.** The outline says "Sororitas get Faith, others get hero defence". In this game Faith is the skill Acts of Faith. For the Sororitas every army the campaign hero leads has +4% healing per battle round and takes 15% less psychic damage, on top of what she has learned (the first rank of Acts of Faith gives 9% and 15%). For everybody else the campaign hero has +3 defence and 15% more health, which is what the first rank of Fortitude gives. The other factions do not carry the Hand as a relic of faith, and name what they took: the Fallen Captain's Halo, Da 'Ard 'And, the Caged Hand.
+- **Legend: the Unburnt Hand.** The outline says "Sororitas get Faith, others get hero defence". In this game Faith is the skill Acts of Faith. For the Sororitas every army the campaign hero leads has +4% healing per battle round and takes 15% less psychic damage, on top of what she has learned (the first rank of Acts of Faith gives 6% and 10% since the powers and relics work trimmed it; when the Hand was set it gave 9% and 15%). For everybody else the campaign hero has +3 defence and 15% more health, which is what the first rank of Fortitude gives. The other factions do not carry the Hand as a relic of faith, and name what they took: the Fallen Captain's Halo, Da 'Ard 'And, the Caged Hand.
 - If nobody holds the Sanctorum for three turns before the chapter ends, the Legend goes to the chapter's winner.
 - **No special rule** in this chapter. The wall and the three-turn count are the chapter.
 - **Level cap: 12.**

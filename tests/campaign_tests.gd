@@ -34,6 +34,7 @@ const TESTS := [
 	"the_endings",
 	"the_story_follows_a_spawn",
 	"carry_over_between_chapters",
+	"powers_and_relics_between_chapters",
 	"the_first_day_of_a_chapter",
 	"save_and_load",
 	"whole_campaign_by_random_play",
@@ -2021,6 +2022,145 @@ func carry_over_between_chapters() -> bool:
 	var endings := Campaign.ending_cards(c7)
 	t.check(endings.size() == 2 and endings[0]["cp"] == 0 and endings[0]["title"] == "The Eighth Hour: Defeat" and endings[0]["by"] == "From the grimoire of Ahzrael" and endings[1]["cp"] == 1 and endings[1]["title"] == "The Debt of the Ancient: Victory", "the loser's ending is told first, and a Spawn's is told by the sorcerer")
 	t.check(endings.size() == 2 and endings[1]["text"].contains("beaten on Cindrael more often than not") and endings[1]["text"].contains("was held open for about the length of a word") and endings[0]["text"].contains("We won more fields on this world than we lost."), "and both endings count the chapters as they were won")
+	return true
+
+
+## A first chapter in which the first campaign player's hero has risen to level 9, has
+## studied in a Great Shrine, holds one power back, wears five relics and has two more in
+## the pack. Returns [the game, the hero].
+func _learned_and_laden(f0: String, f1: String, seed: int) -> Array:
+	var gs := Campaign.start(players(f0, f1), seed)
+	var hero := campaign_hero(gs, 0)
+	gs.data["level_cap"] = 0
+	var saved_chance = GameData.chaos_boons["spawn_chance_pct"]
+	GameData.chaos_boons["spawn_chance_pct"] = 0
+	gs.grant_xp(hero, HeroStats.xp_for_level(9) - int(hero["xp"]))
+	GameData.chaos_boons["spawn_chance_pct"] = saved_chance
+	while hero["pending_levels"] > 0 and not hero["offer"].is_empty():
+		gs.choose_skill(hero, 0)
+	hero["skills"][String(Powers.discipline(hero)["skill"])] = 3
+	Powers.sync(hero, 4)
+	gs.set_power_enabled(hero, String(hero["powers"][-1]), false)
+	for id in GameData.artifacts:
+		if GameState.artifact_problem(hero, id) != "":
+			continue
+		var free: bool = GameState.artifact_slots(id).any(func(slot): return not hero["artifacts"].has(slot))
+		if free or (hero["artifacts"].size() == 5 and hero["pack"].size() < 2):
+			gs.give_artifact(hero, id)
+	return [gs, hero]
+
+
+## What a hero takes from chapter to chapter of powers and relics is one line of the
+## campaign's data ("carry"). Every setting of it is tried here, so that the line can be
+## changed without a change to the rules.
+func powers_and_relics_between_chapters() -> bool:
+	var saved: Dictionary = Campaign.data.get("carry", {}).duplicate(true)
+	t.check(saved.get("powers", false) is bool and ["worn", "all", "none"].has(String(saved.get("relics", "none"))), "the campaign's data says what a hero keeps of powers and relics (%s)" % str(saved))
+	for setting in [{"powers": true, "relics": "worn"}, {"powers": true, "relics": "all"}, {"powers": true, "relics": "none"}, {"powers": false, "relics": "worn"}, {"powers": false, "relics": "none"}, {}]:
+		Campaign.data["carry"] = setting
+		var keeps_powers := bool(setting.get("powers", false))
+		var relics := String(setting.get("relics", "none"))
+		var what := "powers %s, relics %s" % ["kept" if keeps_powers else "not kept", relics]
+		var made := _learned_and_laden("sororitas", "space_marines", 21)
+		var gs: GameState = made[0]
+		var hero: Dictionary = made[1]
+		var powers: Array = hero["powers"].duplicate()
+		var off: Array = hero["powers_off"].duplicate()
+		var worn: Dictionary = hero["artifacts"].duplicate()
+		var pack: Array = hero["pack"].duplicate()
+		var stats := HeroStats.compute(hero)
+		t.check(powers.size() >= 4 and off.size() == 1 and int(hero["studied"]) == 4 and worn.size() == 5 and pack.size() == 2, "a hero of the first chapter has learned powers, holds one back, wears five relics and packs two (%d powers, %d worn, %d packed)" % [powers.size(), worn.size(), pack.size()])
+		var c: Dictionary = gs.data["campaign"]
+		# The other player wins the chapter and its Legend: nothing here depends on winning.
+		Campaign.chapter_finished(gs, Campaign.seat_of(c, 1))
+		t.check(c["players"][0]["hero"].has("powers") == keeps_powers and c["players"][0]["hero"].has("artifacts") == (relics != "none") and c["players"][0]["hero"].has("pack") == (relics == "all"), "the record of the chapter holds what is carried and nothing else (%s)" % what)
+		var gs2 := Campaign.next_chapter(c, 22)
+		var c2: Dictionary = gs2.data["campaign"]
+		var seat := Campaign.seat_of(c2, 0)
+		var h2 := campaign_hero(gs2, seat)
+		play_to(gs2, 1, seat)
+		if keeps_powers:
+			t.check(h2["powers"] == powers and h2["powers_off"] == off and int(h2["studied"]) == 4, "the powers learned, the one held back and the hall studied in come along (%s)" % what)
+		else:
+			t.check(h2["powers"].size() < powers.size() and h2["powers"].has(String(Powers.discipline(h2)["starter"])) and h2["powers_off"].is_empty() and int(h2["studied"]) == 0, "the hero begins with what a new hero of her rank knows, and no more (%s)" % what)
+		t.check(h2["artifacts"] == (worn if relics != "none" else {}) and h2["pack"] == (pack if relics == "all" else []), "the relics worn and the pack are as the rule has them (%s: %d worn, %d packed)" % [what, h2["artifacts"].size(), h2["pack"].size()])
+		t.check((HeroStats.compute(h2) == stats) == (relics != "none"), "and the hero is as strong as she was only with her relics on (%s)" % what)
+		t.check(Powers.points(h2) == Powers.max_points(h2) and Powers.max_points(h2) > 0, "her pool is full on her first day, whatever she wears (%s: %d of %d)" % [what, Powers.points(h2), Powers.max_points(h2)])
+		t.check(int(h2["level"]) == 9 and h2["army"].size() == 2 and h2["bonus"]["attack"] == 0, "and nothing else of the carry-over changes (%s)" % what)
+	# A Lord who has become a Spawn has no mind for powers and wears nothing, whatever the
+	# rule says: what he wore went into his pack, and comes along only if packs do.
+	for setting in [{"powers": true, "relics": "all"}, {"powers": true, "relics": "worn"}, {"powers": false, "relics": "none"}]:
+		Campaign.data["carry"] = setting
+		var what := str(setting)
+		var made := _learned_and_laden("chaos", "space_marines", 23)
+		var gs: GameState = made[0]
+		var lord: Dictionary = made[1]
+		var owned := GameState.artifacts_of(lord).size()
+		var saved_chance = GameData.chaos_boons["spawn_chance_pct"]
+		GameData.chaos_boons["spawn_chance_pct"] = 100
+		gs.grant_xp(lord, HeroStats.xp_for_level(int(lord["level"]) + 1) - int(lord["xp"]))
+		GameData.chaos_boons["spawn_chance_pct"] = saved_chance
+		t.check(lord["class_id"] == "chaos_spawn" and owned == 7 and lord["artifacts"].is_empty() and lord["pack"].size() == 7, "a Lord with seven relics becomes a Spawn, and all seven are in its pack")
+		var c: Dictionary = gs.data["campaign"]
+		Campaign.chapter_finished(gs, Campaign.seat_of(c, 1))
+		var gs2 := Campaign.next_chapter(c, 24)
+		var c2: Dictionary = gs2.data["campaign"]
+		var seat := Campaign.seat_of(c2, 0)
+		var spawn := campaign_hero(gs2, seat)
+		play_to(gs2, 1, seat)
+		t.check(spawn["class_id"] == "chaos_spawn" and spawn["powers"].is_empty() and spawn["powers_off"].is_empty() and Powers.max_points(spawn) == 0 and Powers.points(spawn) == 0, "a Spawn begins the next chapter with no power on its list (%s)" % what)
+		t.check(spawn["artifacts"].is_empty() and spawn["pack"].size() == (7 if String(setting["relics"]) == "all" else 0), "it wears nothing, and drags its pack along only where packs are carried (%s: %d)" % [what, spawn["pack"].size()])
+	# A campaign saved before the rule was there has heroes on record without those keys.
+	Campaign.data["carry"] = {"powers": true, "relics": "all"}
+	var old := _learned_and_laden("orks", "sororitas", 25)
+	var old_gs: GameState = old[0]
+	var old_c: Dictionary = old_gs.data["campaign"]
+	Campaign.chapter_finished(old_gs, Campaign.seat_of(old_c, 0))
+	for k in ["powers", "powers_off", "studied", "artifacts", "pack"]:
+		old_c["players"][0]["hero"].erase(k)
+	var old_gs2 := Campaign.next_chapter(old_c, 26)
+	var boss := campaign_hero(old_gs2, Campaign.seat_of(old_gs2.data["campaign"], 0))
+	t.check(int(boss["level"]) == 9 and boss["powers"].has(String(Powers.discipline(boss)["starter"])) and boss["artifacts"].is_empty() and boss["pack"].is_empty(), "a hero recorded before the rule existed begins the next chapter as a hero did then")
+	# A chapter's usual end: the loser's last stronghold is stormed with the loser's hero in
+	# it. The game then counts every hero of the loser as fallen, so the loser's record is a
+	# dead hero's, and the victor has taken the finest relic from the body. He wears it at
+	# once only if his faction can use it and the slot is free; a trophy in the pack stays
+	# behind like the rest of the pack.
+	Campaign.data["carry"] = {"powers": true, "relics": "worn"}
+	for case in [{"victor": "space_marines", "usable": true, "laden": false}, {"victor": "space_marines", "usable": true, "laden": true}, {"victor": "orks", "usable": false, "laden": false}]:
+		var what := "the victor is of the %s, %s use the trophy and has his slots %s" % [case["victor"], "can" if case["usable"] else "cannot", "taken" if case["laden"] else "free"]
+		var made := _learned_and_laden("sororitas", String(case["victor"]), 27)
+		var gs: GameState = made[0]
+		var loser: Dictionary = made[1]
+		var c: Dictionary = gs.data["campaign"]
+		var victor := campaign_hero(gs, Campaign.seat_of(c, 1))
+		loser["artifacts"] = {}
+		loser["pack"] = []
+		for id in GameData.artifacts:
+			if GameState.artifact_problem(loser, id) == "" and (GameState.artifact_problem(victor, id) == "") == bool(case["usable"]):
+				gs.give_artifact(loser, id)
+		if case["laden"]:
+			for id in GameData.artifacts:
+				if GameState.artifact_problem(victor, id) == "" and not GameState.artifacts_of(loser).has(id) and GameState.artifact_slots(id).any(func(slot): return not victor["artifacts"].has(slot)):
+					gs.give_artifact(victor, id)
+		var powers: Array = loser["powers"].duplicate()
+		var towns: Array = gs.towns_of(Campaign.seat_of(c, 0))
+		t.check(towns.size() == 1 and gs.hero_at(towns[0]["pos"]) == loser and loser["artifacts"].size() == 5 and victor["artifacts"].size() == (5 if case["laden"] else 0), "the loser's hero stands in her last stronghold with five relics on (%s)" % what)
+		var battle := gs._siege_battle(victor, towns[0])
+		var trophies: Array = gs.finish_battle(battle, _decided(battle, true)).filter(func(e): return e["type"] == "message" and e["title"] == "Trophy")
+		t.check(trophies.size() == 1 and int(gs.data["winner"]) == Campaign.seat_of(c, 1) and not loser["alive"], "the stronghold falls, the chapter is won and the victor takes a trophy (%s)" % what)
+		var trophy: String = trophies[0]["artifact"]
+		var left: Dictionary = loser["artifacts"].duplicate()
+		var kept: Dictionary = victor["artifacts"].duplicate()
+		t.check(not GameState.artifacts_of(loser).has(trophy) and kept.values().has(trophy) == (bool(case["usable"]) and not case["laden"]) and victor["pack"].has(trophy) != kept.values().has(trophy), "the trophy is worn at once only by a victor who can use it and has the slot free (%s)" % what)
+		Campaign.chapter_finished(gs, int(gs.data["winner"]))
+		var gs2 := Campaign.next_chapter(c, 28)
+		var c2: Dictionary = gs2.data["campaign"]
+		var loser2 := campaign_hero(gs2, Campaign.seat_of(c2, 0))
+		var victor2 := campaign_hero(gs2, Campaign.seat_of(c2, 1))
+		t.check(loser2["alive"] and int(loser2["level"]) == 9 and loser2["powers"] == powers and loser2["artifacts"] == left and loser2["pack"].is_empty(), "a hero who lay dead when the chapter ended brings her powers and the relics that the victor left on her (%s: %d worn)" % [what, loser2["artifacts"].size()])
+		t.check(victor2["artifacts"] == kept and victor2["pack"].is_empty() and not GameState.artifacts_of(loser2).has(trophy), "the victor has the trophy in the next chapter only if he wore it when the chapter ended, and the loser never has it back (%s)" % what)
+	Campaign.data["carry"] = saved
 	return true
 
 

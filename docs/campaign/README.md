@@ -8,7 +8,7 @@ Seven linked two-player chapters on the invented shrine world Cindrael. The stor
 |---|---|
 | `chapter-N-<name>.md` | One chapter: the story, the lore basis, the map brief, the map as built, and the full vignette script. The file of chapter 7 also holds the campaign's endings |
 | `shared-texts.md` | Texts used in more than one chapter (camps that join a hero, the Chaos Lord's fall into Spawndom) |
-| `guard-report.md` | How hard every guarded place on each map is for each faction, measured with the game's battle rules |
+| `guard-report.md` | How hard every guarded place on each map is for each faction, measured with the game's quick battle |
 | `briefs/chapter-N.md` | The hand-written part of each chapter file (repository only) |
 
 The chapter files are generated. The words the game shows are in `data/campaign_script.json`, the rules in `data/campaign.json`, and the maps come from `tools/campaign/make_maps.py`. After changing any of them, run:
@@ -18,6 +18,8 @@ python3 tools/campaign/make_maps.py
 python3 tools/campaign/render_script.py --out /mnt/project-files/design/campaign
 godot --headless --path . -s res://tools/campaign/guard_report.gd | grep -v "^Godot Engine" > docs/campaign/guard-report.md
 ```
+
+`tools/campaign/hero_probe.gd` lets the two campaign heroes meet in the quick battle at a chapter's level, and says what a Legend changes in that fight. Its first lines list what it can be asked; `docs/decisions/0013-campaign.md` ("Measured again on main") was written from it.
 
 ## Playing it
 
@@ -62,7 +64,7 @@ These are the readings of the outline the script was written to. Each is a numbe
 - **A place can have a warden.** In chapter 4 the Chained One is bound to the Great Forge. It wakes when the Forge is taken and attacks the hero who stands there when the owner's next turn begins, before the objective is counted. The fight is settled by the quick-battle rules and shown to the player as a battle. A hero who wins has destroyed it for good; a beaten hero, or a Forge with no hero on it, loses the place, and the warden waits as strong as before. Both players are told what is coming: the one who takes the place at once, with a forecast of the fight, the other on a card ("It wakes") and in the side panel.
 - **The places of a story objective are on both players' maps from day 1**, seen through the fog. Everything else has to be explored.
 - **The companion** (Amalthea, Ezekar, Wazzdakka, Ahzrael) is not on the map at the start. The first hero of that class a player hires takes the companion's name.
-- **Carry-over.** The campaign hero keeps level, experience, skills, Chaos boons and Legends. Armies, map bonuses and resources do not carry over. A level cap applies inside each chapter: 6, 9, 12, 15, 18, 21, and none in chapter 7.
+- **Carry-over.** The campaign hero keeps level, experience, skills, Chaos boons and Legends. Armies, map bonuses and resources do not carry over. What a hero keeps of powers and relics is one line, `"carry"`: as it stands, the powers learned (with the hall studied in and the powers held back) and the relics worn come along, and the pack stays behind. The chapter's card says so before the chapter begins, and the result card says it again. A Lord who has become a Spawn keeps no power and wears nothing. A level cap applies inside each chapter: 6, 9, 12, 15, 18, 21, and none in chapter 7.
 - **Escorts of the same worth.** An ordinary game sizes a hero's escort by the weekly growth of the first unit, which makes it worth about 2,200 Requisition for the Sororitas and the Space Marines, about 1,800 for Chaos and about 900 for the Orks. In the campaign every faction's hero starts a chapter with the same worth instead: 2,200 Requisition in chapter 1 and 3,000 in chapter 2, 60% of it in the first unit and 40% in the second, then 3,800 in chapter 3, split 50, 30 and 20% over the first three units, then 4,600 in chapter 4, 5,400 in chapter 5, 6,200 in chapter 6 and 7,000 in chapter 7, each split 45, 30 and 25%. It is one line per chapter in `data/campaign.json` (`escort`); take the line out and the game's own escorts come back.
 - **Camps that join.** Feral Orks join an Ork hero who beats them and the Turned join a Chaos hero, at half the camp's strength. A quarter of the Great Congregation of chapter 2 follows a Sororitas or Chaos hero who beats it, and a quarter of the Penitent of every beaten gate of chapter 3 follow a Sororitas hero. In chapter 4 a quarter of the keepers of a works gate or a forge door follow a Chaos hero, and a quarter of a scrap gate joins an Ork hero. In chapter 5 the same holds for a sluice gate and a sump tribe. In chapter 6 a quarter of the Ring Wardens of a beaten gap follow a Sororitas or Chaos hero. In chapter 7 a quarter of a Garrison Redoubt follows a Chaos hero and a quarter of a Feral Stockade joins an Ork hero. The Space Marines have no such camp; they lose the least against every guard.
 - **A chapter can have one special rule.** Chapter 2 has the Vigil: every third day is dark, heroes move and see less, and whoever completes the story objective is spared. The chapter card states the rule, the side panel counts down to it, and the map is drawn dark on the day. Chapter 4's rule is its warden, the Chained One. Chapter 5's is the stair that mends. Chapter 6's is the Pall. Chapter 7 has none.

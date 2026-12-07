@@ -79,15 +79,15 @@ Nobody can walk into an undefended stronghold in the first days, which was possi
 
 **Economy, per side.** In the basin: a Manufactorum, a Promethium Refinery and two supply caches. In the wing: the named site, a Manufactorum, a Reliquary, a Battlefield Memorial, an Ancient Waystone and four caches.
 
-**How hard the guards are.** Measured with the game's own battle rules; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back; when the hero falls the whole army counts as lost, because its survivors scatter.
+**How hard the guards are.** Measured with the quick battle, on the game as it is with played battles, powers and relics in; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back; when the hero falls the whole army counts as lost, because its survivors scatter.
 
 | Guarded place | With the starting escort | With one week of recruits | With two weeks | With three weeks |
 |---|---|---|---|---|
-| Basin camps | Won, 3 to 25% lost | Won, 1 to 15% | | |
-| Weak watch | Won, but 55 to 60% lost (Space Marines 19%) | Won, 7 to 34% | Won, 2 to 17% | |
-| Camps and the band in the wing | Won, but 63 to 89% lost (Space Marines 28 to 38%) | Won, 9 to 53% | Won, 3 to 23% | |
-| Strong watch | Lost, or won with nothing left | Won, but 68 to 88% lost (Space Marines 27%) | Won, 8 to 38% | Won, 4 to 22% |
-| Great Congregation | Lost | Lost, or won with almost nothing left | Won, 44 to 59% (Space Marines 17%) | Won, 7 to 29% |
+| Basin camps | Won, 1 to 26% lost | Won, 1 to 12% | | |
+| Weak watch | Won, but 53 to 69% lost (Space Marines 20%) | Won, 7 to 39% | Won, 3 to 17% | |
+| Camps and the band in the wing | Won, but 64 to 87% lost (Space Marines 28 to 42%); a Warboss loses one fight in ten at the larger camp | Won, 10 to 48% | Won, 4 to 23% | |
+| Strong watch | Lost, or won with nothing left | Won, but 68 to 83% lost (Space Marines 29%); the Orks lose one fight in five | Won, 11 to 40% | Won, 4 to 21% |
+| Great Congregation | Lost; the Sororitas win two fights in five and have nothing left | Won by the Sororitas with 92% lost and by the Space Marines with 48%; Chaos wins every second time and the Orks one time in four, with almost nothing left | Won, 48 to 59% (Space Marines 21%) | Won, 8 to 30% |
 
 So the weak watch is a fight for the second week, and the strong watch and the congregation are fights for the third: a player can afford one of the two then, not both. That is the chapter's choice: the Hollow and its Legend, or the door to the enemy.
 

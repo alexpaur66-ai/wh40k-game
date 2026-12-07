@@ -27,6 +27,9 @@ class_name Campaign
 
 ## Carried from chapter to chapter (outline: level, skills, Chaos boons; not armies or map bonuses).
 const HERO_KEYS := ["level", "xp", "skills", "boons", "class_id", "name", "pending_levels", "offer"]
+## What "carry" in data/campaign.json adds to them (see carried_keys): the powers a hero
+## has learned, with the best hall it studied in and the powers it holds back.
+const POWER_KEYS := ["powers", "powers_off", "studied"]
 
 static var data: Dictionary = {}
 static var texts: Dictionary = {}
@@ -222,13 +225,35 @@ static func _opening_key(c: Dictionary, cp: int) -> String:
 	return "opening_won" if int(c["results"][-1]["winner"]) == cp else "opening_lost"
 
 
+## The keys of a hero that go from one chapter to the next. "carry" in data/campaign.json
+## decides about powers and relics: "powers": true keeps what the hero has learned;
+## "relics" is "worn" (what the hero wears comes along and the pack stays behind), "all"
+## (the pack as well) or "none".
+static func carried_keys() -> Array:
+	var keys: Array = HERO_KEYS.duplicate()
+	var carry: Dictionary = data.get("carry", {})
+	if bool(carry.get("powers", false)):
+		keys.append_array(POWER_KEYS)
+	var relics := String(carry.get("relics", "none"))
+	if relics == "worn" or relics == "all":
+		keys.append("artifacts")
+	if relics == "all":
+		keys.append("pack")
+	return keys
+
+
 static func _restore_hero(c: Dictionary, cp: int, hero: Dictionary) -> void:
 	var p: Dictionary = c["players"][cp]
 	hero["name"] = "%s %s" % [GameData.hero_classes[hero["class_id"]]["name"], p["hero_name"]]
 	var snap: Dictionary = p["hero"]
-	for k in HERO_KEYS:
+	for k in carried_keys():
 		if snap.has(k):
 			hero[k] = snap[k].duplicate(true) if snap[k] is Dictionary or snap[k] is Array else snap[k]
+	# The game made this hero new, with its class's first power. A Lord who comes back as
+	# a Spawn has no mind for powers, whatever "carry" says.
+	if Powers.discipline_id(hero) == "":
+		hero["powers"] = []
+		hero["powers_off"] = []
 
 
 ## Records the end of the chapter: who won, who holds its Legend, and both campaign
@@ -256,7 +281,7 @@ static func chapter_finished(gs: GameState, winner_seat: int) -> Dictionary:
 		var hero = gs.hero_by_id(int(c["hero_ids"][seat_of(c, cp)]))
 		if hero != null:
 			var snap := {}
-			for k in HERO_KEYS:
+			for k in carried_keys():
 				if hero.has(k):
 					snap[k] = hero[k].duplicate(true) if hero[k] is Dictionary or hero[k] is Array else hero[k]
 			c["players"][cp]["hero"] = snap
