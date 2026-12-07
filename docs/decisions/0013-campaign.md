@@ -293,7 +293,7 @@ A chapter ends when a stronghold falls, and most are decided when the two campai
 - **The computer marches through a pass it has purged.** `AIPlayer._look` leaves the ruins of a purged lair out of the places that end a march, as `GameState._is_stop` has done since chapter 2 ("Added with chapter 2" above). This changes the computer player in every game, not only in the campaign.
 - **The computer searches for a stronghold it has not found.** While no stronghold of another player lies in the land it knows, its main hero goes looking for one, from the day it may attack a stronghold (`no_assault_before_day`) and with an army worth that march (`assault_min_value`): an edge of the known land is then worth `find_town` more to it (`data/ai.json`: 6000, as much as a look at a stronghold it knows), and the leash that keeps the main hero near home does not hold it. This too changes the computer in every game.
 - **`SAVE_VERSION` stays at 4.** `"ai"` is read only if it is there, so a campaign begun before this change is one between two people.
-- **Whether the campaign should be playable alone is Saša's to say.** Saša was asked on 2026-12-07. This section was built while the question was open, as the first step of the answer recommended.
+- **Saša said yes on 2026-12-07.** Whether the campaign should be playable alone was Saša's to say. This section was built while the question was open, as the first step of the answer recommended, and went into main on Saša's yes (PR #26).
 
 ### Why
 - Saša chose a campaign of two players against each other when the game had no computer player (campaign outline, section 10). The computer opponent came later (decision 0010), and the campaign was the one part of the game that a person could not play alone.
