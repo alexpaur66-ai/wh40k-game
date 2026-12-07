@@ -1,0 +1,17 @@
+{
+ "_comment": "Stronghold town effects baked from pixelfx by tools/fx/import_pixelfx.py (decision 0018); scripts/ui/town_scene.gd plays them (decision 0019). Palettes run dark to bright.",
+ "town_flame":       {"id": "fire/spirit-flame", "palette": ["#2a0c08", "#5a1a0e", "#8a2a12", "#c9481a", "#f27a22", "#ffb03d", "#ffe07a", "#fff6c8", "#ffffff"], "fps": 20, "smooth": true},
+ "town_flame_warp":  {"id": "fire/spirit-flame", "palette": ["#14040e", "#3a0a1e", "#6a0e26", "#a8142a", "#e0302a", "#ff6a3a", "#ffa070", "#ffd8c0", "#ffffff"], "fps": 20, "smooth": true},
+ "town_glow_holy":   {"id": "holy/sunburst", "fps": 15, "smooth": true},
+ "town_glow_blue":   {"id": "holy/sunburst", "palette": ["#0a1428", "#16305a", "#2a5a9a", "#4a8ad8", "#8ac0ff", "#d0e8ff", "#ffffff"], "fps": 15, "smooth": true},
+ "town_glow_waaagh": {"id": "lightning/ball-lightning", "palette": ["#06140a", "#0c2e12", "#14541a", "#22882a", "#44c040", "#9cf080", "#ffffff"], "fps": 15, "smooth": true},
+ "town_glow_warp":   {"id": "shadow/shadow-flames", "fps": 20, "smooth": true},
+ "town_sparks":      {"id": "impacts/hit-spark", "fps": 20, "smooth": true},
+ "town_build_dust":  {"id": "impacts/ground-slam", "palette": ["#1e1612", "#3e2e24", "#6a5240", "#9a7e62", "#c8ae8c", "#ece0c8", "#ffffff"], "opts": {"stone": "#6a5c4e"}, "fps": 20, "smooth": true},
+ "town_build_holy":  {"id": "holy/holy-pillar", "fps": 20, "until": 3.0, "smooth": true},
+ "town_build_blue":  {"id": "holy/holy-pillar", "palette": ["#0a1428", "#16305a", "#2a5a9a", "#4a8ad8", "#8ac0ff", "#d0e8ff", "#ffffff"], "fps": 20, "until": 3.0, "smooth": true},
+ "town_build_boom":  {"id": "explosions/small-explosion", "opts": {"stone": "#5a4a3a"}, "fps": 20, "until": 2.4, "smooth": true},
+ "town_build_warp":  {"id": "shadow/dark-explosion", "palette": ["#12040a", "#3a0a14", "#7a1420", "#c02a26", "#ff6040", "#ffb090", "#ffffff"], "fps": 20, "until": 2.8, "smooth": true},
+ "town_crow":        {"id": "critters/bat", "palette": ["#08070a", "#14111a", "#221c28", "#342a3a", "#4a3e50", "#6a5c70", "#8a7c90"], "fps": 20, "smooth": true},
+ "town_skull":       {"id": "critters/flying-skull", "fps": 20, "smooth": true}
+}

@@ -1,0 +1,23 @@
+{
+ "name": "town_sparks",
+ "set": "town",
+ "id": "impacts/hit-spark",
+ "fps": 20,
+ "loop": false,
+ "frames": 9,
+ "columns": 3,
+ "size": [
+  121,
+  73
+ ],
+ "pivot": [
+  35,
+  57
+ ],
+ "light": true,
+ "smooth": true,
+ "scale": 2,
+ "duration": 0.45,
+ "act": null,
+ "source": "pixelfx 5294518 impacts/hit-spark, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

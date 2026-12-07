@@ -1,13 +1,14 @@
 # All game art: asset list for wiring
 
-331 images to make (87 of them sheets holding 516 pieces), 760 game pictures in all.
+327 images to make (87 of them sheets holding 516 pieces), 756 game pictures in all.
 
 Written 3 Dec 2026. Companion to [all-art-prompt.txt](all-art-prompt.txt), which is the text Saša pastes into ChatGPT. Same items, same order, same file names. Machine-readable copy: [all-art-assets.json](all-art-assets.json).
 
 ## How the game loads art
 - `scripts/ui/art.gd` looks for `res://assets/art/<kind>/<id>.png` first and falls back to the code-drawn `res://assets/gen/<kind>/<id>.png` (list of those in `assets/art-manifest.json`). So anything marked *replaces code-drawn* only needs cropping, resizing and copying to the **Game file** path below.
-- Items marked *new* have no slot in the game yet. They need code (a later thread): GUI frames and buttons (the UI is drawn by `scripts/ui/ui_kit.gd` today), one icon per power and per relic (PR #15 tints six power-kind and 27 relic-kind icons), building cards, town backdrops, battle obstacles and effects, campaign chapter art.
+- Items marked *new* have no slot in the game yet. They need code (a later thread): GUI frames and buttons (the UI is drawn by `scripts/ui/ui_kit.gd` today), one icon per power and per relic (PR #15 tints six power-kind and 27 relic-kind icons), battle obstacles and effects, campaign chapter art.
 - Sheets: cut each cell into its own file named by the cell id, then treat it like a single item. Cells are counted left to right, top to bottom.
+- Building pictures (`B-`) are cut out like map sites and stand on their plots in the town screen: `tools/art/import_painted.py` (kind `buildings`) makes them.
 - `H-canoness-01` is already done (uploads/art/H-canoness-01.png) and is the style anchor, so it is not in the prompt.
 - Sources: *main* = on main (d25fa16); *PR #12* tactical battles; *PR #14* campaign chapters 1 to 5; *PR #15* powers, relics, sub-factions, dwelling choice; *GUI* = interface art the game does not use yet; *planned* = campaign chapters 6 and 7 (not built yet; chapter 6 sites from design/campaign/chapter-6-black-hour.md).
 - Text-free: every button, banner and frame is blank. The game writes the words with its own fonts (Cinzel, EB Garamond).
@@ -308,132 +309,128 @@ Written 3 Dec 2026. Companion to [all-art-prompt.txt](all-art-prompt.txt), which
 - `BM-hero_sorcerer.png`: 1 `BM-hero_sorcerer-idle` → `assets/art/figures/hero_sorcerer_idle.png`, 2 `BM-hero_sorcerer-move` → `assets/art/figures/hero_sorcerer_move.png`, 3 `BM-hero_sorcerer-attack` → `assets/art/figures/hero_sorcerer_attack.png`, 4 `BM-hero_sorcerer-hit` → `assets/art/figures/hero_sorcerer_hit.png`, 5 `BM-hero_sorcerer-death` → `assets/art/figures/hero_sorcerer_death.png`
 - `BM-hero_chaos_spawn.png`: 1 `BM-hero_chaos_spawn-idle` → `assets/art/figures/hero_chaos_spawn_idle.png`, 2 `BM-hero_chaos_spawn-move` → `assets/art/figures/hero_chaos_spawn_move.png`, 3 `BM-hero_chaos_spawn-attack` → `assets/art/figures/hero_chaos_spawn_attack.png`, 4 `BM-hero_chaos_spawn-hit` → `assets/art/figures/hero_chaos_spawn_hit.png`, 5 `BM-hero_chaos_spawn-death` → `assets/art/figures/hero_chaos_spawn_death.png`
 
-## Part 5. Strongholds: map tokens, town views and buildings
+## Part 5. Strongholds: map tokens and the buildings of the town screen
 
 | # | File from ChatGPT | Shape | Game file | Size in game | Source | Status |
 |---|---|---|---|---|---|---|
-| 178 | `ST-sororitas.png` | Square | `assets/art/strongholds/sororitas_token.png` | 192 x 192 | main | replaces code-drawn token |
-| 179 | `ST-space_marines.png` | Square | `assets/art/strongholds/space_marines_token.png` | 192 x 192 | main | replaces code-drawn token |
-| 180 | `ST-orks.png` | Square | `assets/art/strongholds/orks_token.png` | 192 x 192 | main | replaces code-drawn token |
-| 181 | `ST-chaos.png` | Square | `assets/art/strongholds/chaos_token.png` | 192 x 192 | main | replaces code-drawn token |
-| 182 | `SS-sororitas.png` | Wide | `assets/art/screens/town_sororitas.jpg` | 1600 x 900 | main | new: town screen backdrop like Heroes 4 (needs the town window to show it) |
-| 183 | `SS-space_marines.png` | Wide | `assets/art/screens/town_space_marines.jpg` | 1600 x 900 | main | new: town screen backdrop like Heroes 4 (needs the town window to show it) |
-| 184 | `SS-orks.png` | Wide | `assets/art/screens/town_orks.jpg` | 1600 x 900 | main | new: town screen backdrop like Heroes 4 (needs the town window to show it) |
-| 185 | `SS-chaos.png` | Wide | `assets/art/screens/town_chaos.jpg` | 1600 x 900 | main | new: town screen backdrop like Heroes 4 (needs the town window to show it) |
-| 186 | `B-sororitas-dwelling_1.png` | Wide | `assets/art/buildings/sororitas_dwelling_1.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 187 | `B-sororitas-dwelling_2.png` | Wide | `assets/art/buildings/sororitas_dwelling_2.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 188 | `B-sororitas-dwelling_2b.png` | Wide | `assets/art/buildings/sororitas_dwelling_2b.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 189 | `B-sororitas-dwelling_3.png` | Wide | `assets/art/buildings/sororitas_dwelling_3.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 190 | `B-sororitas-dwelling_3b.png` | Wide | `assets/art/buildings/sororitas_dwelling_3b.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 191 | `B-sororitas-dwelling_4.png` | Wide | `assets/art/buildings/sororitas_dwelling_4.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 192 | `B-sororitas-dwelling_4b.png` | Wide | `assets/art/buildings/sororitas_dwelling_4b.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 193 | `B-sororitas-treasury.png` | Wide | `assets/art/buildings/sororitas_treasury.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 194 | `B-sororitas-walls.png` | Wide | `assets/art/buildings/sororitas_walls.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 195 | `B-sororitas-power_hall_1.png` | Wide | `assets/art/buildings/sororitas_power_hall_1.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 196 | `B-sororitas-power_hall_2.png` | Wide | `assets/art/buildings/sororitas_power_hall_2.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 197 | `B-sororitas-relic_vault.png` | Wide | `assets/art/buildings/sororitas_relic_vault.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 198 | `B-space_marines-dwelling_1.png` | Wide | `assets/art/buildings/space_marines_dwelling_1.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 199 | `B-space_marines-dwelling_2.png` | Wide | `assets/art/buildings/space_marines_dwelling_2.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 200 | `B-space_marines-dwelling_2b.png` | Wide | `assets/art/buildings/space_marines_dwelling_2b.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 201 | `B-space_marines-dwelling_3.png` | Wide | `assets/art/buildings/space_marines_dwelling_3.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 202 | `B-space_marines-dwelling_3b.png` | Wide | `assets/art/buildings/space_marines_dwelling_3b.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 203 | `B-space_marines-dwelling_4.png` | Wide | `assets/art/buildings/space_marines_dwelling_4.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 204 | `B-space_marines-dwelling_4b.png` | Wide | `assets/art/buildings/space_marines_dwelling_4b.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 205 | `B-space_marines-treasury.png` | Wide | `assets/art/buildings/space_marines_treasury.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 206 | `B-space_marines-walls.png` | Wide | `assets/art/buildings/space_marines_walls.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 207 | `B-space_marines-power_hall_1.png` | Wide | `assets/art/buildings/space_marines_power_hall_1.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 208 | `B-space_marines-power_hall_2.png` | Wide | `assets/art/buildings/space_marines_power_hall_2.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 209 | `B-space_marines-relic_vault.png` | Wide | `assets/art/buildings/space_marines_relic_vault.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 210 | `B-orks-dwelling_1.png` | Wide | `assets/art/buildings/orks_dwelling_1.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 211 | `B-orks-dwelling_2.png` | Wide | `assets/art/buildings/orks_dwelling_2.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 212 | `B-orks-dwelling_2b.png` | Wide | `assets/art/buildings/orks_dwelling_2b.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 213 | `B-orks-dwelling_3.png` | Wide | `assets/art/buildings/orks_dwelling_3.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 214 | `B-orks-dwelling_3b.png` | Wide | `assets/art/buildings/orks_dwelling_3b.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 215 | `B-orks-dwelling_4.png` | Wide | `assets/art/buildings/orks_dwelling_4.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 216 | `B-orks-dwelling_4b.png` | Wide | `assets/art/buildings/orks_dwelling_4b.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 217 | `B-orks-treasury.png` | Wide | `assets/art/buildings/orks_treasury.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 218 | `B-orks-walls.png` | Wide | `assets/art/buildings/orks_walls.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 219 | `B-orks-power_hall_1.png` | Wide | `assets/art/buildings/orks_power_hall_1.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 220 | `B-orks-power_hall_2.png` | Wide | `assets/art/buildings/orks_power_hall_2.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 221 | `B-orks-relic_vault.png` | Wide | `assets/art/buildings/orks_relic_vault.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 222 | `B-chaos-dwelling_1.png` | Wide | `assets/art/buildings/chaos_dwelling_1.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 223 | `B-chaos-dwelling_2.png` | Wide | `assets/art/buildings/chaos_dwelling_2.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 224 | `B-chaos-dwelling_2b.png` | Wide | `assets/art/buildings/chaos_dwelling_2b.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 225 | `B-chaos-dwelling_3.png` | Wide | `assets/art/buildings/chaos_dwelling_3.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 226 | `B-chaos-dwelling_3b.png` | Wide | `assets/art/buildings/chaos_dwelling_3b.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 227 | `B-chaos-dwelling_4.png` | Wide | `assets/art/buildings/chaos_dwelling_4.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 228 | `B-chaos-dwelling_4b.png` | Wide | `assets/art/buildings/chaos_dwelling_4b.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 229 | `B-chaos-treasury.png` | Wide | `assets/art/buildings/chaos_treasury.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 230 | `B-chaos-walls.png` | Wide | `assets/art/buildings/chaos_walls.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 231 | `B-chaos-power_hall_1.png` | Wide | `assets/art/buildings/chaos_power_hall_1.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 232 | `B-chaos-power_hall_2.png` | Wide | `assets/art/buildings/chaos_power_hall_2.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
-| 233 | `B-chaos-relic_vault.png` | Wide | `assets/art/buildings/chaos_relic_vault.png` | about 400 x 225 | main + PR #15 | replaces the code-drawn building card in the town window |
+| 178 | `ST-sororitas.png` | Square | `assets/art/strongholds/sororitas_token.png` | 192 x 192 | main | replaces code-drawn token; also the keep in the middle of the town screen |
+| 179 | `ST-space_marines.png` | Square | `assets/art/strongholds/space_marines_token.png` | 192 x 192 | main | replaces code-drawn token; also the keep in the middle of the town screen |
+| 180 | `ST-orks.png` | Square | `assets/art/strongholds/orks_token.png` | 192 x 192 | main | replaces code-drawn token; also the keep in the middle of the town screen |
+| 181 | `ST-chaos.png` | Square | `assets/art/strongholds/chaos_token.png` | 192 x 192 | main | replaces code-drawn token; also the keep in the middle of the town screen |
+| 182 | `B-sororitas-dwelling_1.png` | Square | `assets/art/buildings/sororitas_dwelling_1.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 183 | `B-sororitas-dwelling_2.png` | Square | `assets/art/buildings/sororitas_dwelling_2.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 184 | `B-sororitas-dwelling_2b.png` | Square | `assets/art/buildings/sororitas_dwelling_2b.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 185 | `B-sororitas-dwelling_3.png` | Square | `assets/art/buildings/sororitas_dwelling_3.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 186 | `B-sororitas-dwelling_3b.png` | Square | `assets/art/buildings/sororitas_dwelling_3b.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 187 | `B-sororitas-dwelling_4.png` | Square | `assets/art/buildings/sororitas_dwelling_4.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 188 | `B-sororitas-dwelling_4b.png` | Square | `assets/art/buildings/sororitas_dwelling_4b.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 189 | `B-sororitas-treasury.png` | Square | `assets/art/buildings/sororitas_treasury.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 190 | `B-sororitas-power_hall_1.png` | Square | `assets/art/buildings/sororitas_power_hall_1.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 191 | `B-sororitas-power_hall_2.png` | Square | `assets/art/buildings/sororitas_power_hall_2.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 192 | `B-sororitas-relic_vault.png` | Square | `assets/art/buildings/sororitas_relic_vault.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 193 | `B-sororitas-walls.png` | Wide | `assets/art/buildings/sororitas_walls.png` | build card, 3:2 | main | the walls' build card (the town screen keeps its rendered walls) |
+| 194 | `B-space_marines-dwelling_1.png` | Square | `assets/art/buildings/space_marines_dwelling_1.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 195 | `B-space_marines-dwelling_2.png` | Square | `assets/art/buildings/space_marines_dwelling_2.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 196 | `B-space_marines-dwelling_2b.png` | Square | `assets/art/buildings/space_marines_dwelling_2b.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 197 | `B-space_marines-dwelling_3.png` | Square | `assets/art/buildings/space_marines_dwelling_3.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 198 | `B-space_marines-dwelling_3b.png` | Square | `assets/art/buildings/space_marines_dwelling_3b.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 199 | `B-space_marines-dwelling_4.png` | Square | `assets/art/buildings/space_marines_dwelling_4.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 200 | `B-space_marines-dwelling_4b.png` | Square | `assets/art/buildings/space_marines_dwelling_4b.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 201 | `B-space_marines-treasury.png` | Square | `assets/art/buildings/space_marines_treasury.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 202 | `B-space_marines-power_hall_1.png` | Square | `assets/art/buildings/space_marines_power_hall_1.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 203 | `B-space_marines-power_hall_2.png` | Square | `assets/art/buildings/space_marines_power_hall_2.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 204 | `B-space_marines-relic_vault.png` | Square | `assets/art/buildings/space_marines_relic_vault.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 205 | `B-space_marines-walls.png` | Wide | `assets/art/buildings/space_marines_walls.png` | build card, 3:2 | main | the walls' build card (the town screen keeps its rendered walls) |
+| 206 | `B-orks-dwelling_1.png` | Square | `assets/art/buildings/orks_dwelling_1.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 207 | `B-orks-dwelling_2.png` | Square | `assets/art/buildings/orks_dwelling_2.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 208 | `B-orks-dwelling_2b.png` | Square | `assets/art/buildings/orks_dwelling_2b.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 209 | `B-orks-dwelling_3.png` | Square | `assets/art/buildings/orks_dwelling_3.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 210 | `B-orks-dwelling_3b.png` | Square | `assets/art/buildings/orks_dwelling_3b.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 211 | `B-orks-dwelling_4.png` | Square | `assets/art/buildings/orks_dwelling_4.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 212 | `B-orks-dwelling_4b.png` | Square | `assets/art/buildings/orks_dwelling_4b.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 213 | `B-orks-treasury.png` | Square | `assets/art/buildings/orks_treasury.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 214 | `B-orks-power_hall_1.png` | Square | `assets/art/buildings/orks_power_hall_1.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 215 | `B-orks-power_hall_2.png` | Square | `assets/art/buildings/orks_power_hall_2.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 216 | `B-orks-relic_vault.png` | Square | `assets/art/buildings/orks_relic_vault.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 217 | `B-orks-walls.png` | Wide | `assets/art/buildings/orks_walls.png` | build card, 3:2 | main | the walls' build card (the town screen keeps its rendered walls) |
+| 218 | `B-chaos-dwelling_1.png` | Square | `assets/art/buildings/chaos_dwelling_1.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 219 | `B-chaos-dwelling_2.png` | Square | `assets/art/buildings/chaos_dwelling_2.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 220 | `B-chaos-dwelling_2b.png` | Square | `assets/art/buildings/chaos_dwelling_2b.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 221 | `B-chaos-dwelling_3.png` | Square | `assets/art/buildings/chaos_dwelling_3.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 222 | `B-chaos-dwelling_3b.png` | Square | `assets/art/buildings/chaos_dwelling_3b.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 223 | `B-chaos-dwelling_4.png` | Square | `assets/art/buildings/chaos_dwelling_4.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 224 | `B-chaos-dwelling_4b.png` | Square | `assets/art/buildings/chaos_dwelling_4b.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 225 | `B-chaos-treasury.png` | Square | `assets/art/buildings/chaos_treasury.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 226 | `B-chaos-power_hall_1.png` | Square | `assets/art/buildings/chaos_power_hall_1.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 227 | `B-chaos-power_hall_2.png` | Square | `assets/art/buildings/chaos_power_hall_2.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 228 | `B-chaos-relic_vault.png` | Square | `assets/art/buildings/chaos_relic_vault.png` | about 512 x 512, cut out | main | replaces the rendered building on its plot in the town screen and on its build card |
+| 229 | `B-chaos-walls.png` | Wide | `assets/art/buildings/chaos_walls.png` | build card, 3:2 | main | the walls' build card (the town screen keeps its rendered walls) |
 
 ## Part 6. Adventure map: terrain and sites
 
 | # | File from ChatGPT | Shape | Game file | Size in game | Source | Status |
 |---|---|---|---|---|---|---|
-| 234 | `T-ASH_01.png` | Square | `assets/art/terrain/ash_plains_01.png` | 256 x 256 | main | replaces code-drawn tile |
-| 235 | `T-ASH_02.png` | Square | `assets/art/terrain/ash_plains_02.png` | 256 x 256 | main | replaces code-drawn tile |
-| 236 | `T-ASH_03.png` | Square | `assets/art/terrain/ash_plains_03.png` | 256 x 256 | main | replaces code-drawn tile |
-| 237 | `T-ROAD_01.png` | Square | `assets/art/terrain/imperial_road_01.png` | 256 x 256 | main | replaces code-drawn tile |
-| 238 | `T-ROAD_02.png` | Square | `assets/art/terrain/imperial_road_02.png` | 256 x 256 | main | replaces code-drawn tile |
-| 239 | `T-ROAD_03.png` | Square | `assets/art/terrain/imperial_road_03.png` | 256 x 256 | main | replaces code-drawn tile |
-| 240 | `T-RUIN_01.png` | Square | `assets/art/terrain/hive_ruins_01.png` | 256 x 256 | main | replaces code-drawn tile |
-| 241 | `T-RUIN_02.png` | Square | `assets/art/terrain/hive_ruins_02.png` | 256 x 256 | main | replaces code-drawn tile |
-| 242 | `T-RUIN_03.png` | Square | `assets/art/terrain/hive_ruins_03.png` | 256 x 256 | main | replaces code-drawn tile |
-| 243 | `T-HILL_01.png` | Square | `assets/art/terrain/hills_01.png` | 256 x 256 | main | replaces code-drawn tile |
-| 244 | `T-HILL_02.png` | Square | `assets/art/terrain/hills_02.png` | 256 x 256 | main | replaces code-drawn tile |
-| 245 | `T-HILL_03.png` | Square | `assets/art/terrain/hills_03.png` | 256 x 256 | main | replaces code-drawn tile |
-| 246 | `T-CRAG_01.png` | Square | `assets/art/terrain/crags_01.png` | 256 x 256 | main | replaces code-drawn tile |
-| 247 | `T-CRAG_02.png` | Square | `assets/art/terrain/crags_02.png` | 256 x 256 | main | replaces code-drawn tile |
-| 248 | `T-CRAG_03.png` | Square | `assets/art/terrain/crags_03.png` | 256 x 256 | main | replaces code-drawn tile |
-| 249 | `T-SLUDGE_01.png` | Square | `assets/art/terrain/toxic_sludge_01.png` | 256 x 256 | main | replaces code-drawn tile |
-| 250 | `T-SLUDGE_02.png` | Square | `assets/art/terrain/toxic_sludge_02.png` | 256 x 256 | main | replaces code-drawn tile |
-| 251 | `T-SLUDGE_03.png` | Square | `assets/art/terrain/toxic_sludge_03.png` | 256 x 256 | main | replaces code-drawn tile |
-| 252 | `T-SHROUD.png` | Square | `assets/art/terrain/shroud.png` | 512 x 512 | main | replaces code-drawn tile |
-| 253 | `O-MANU.png` | Square | `assets/art/objects/manufactorum.png` | 128 x 128 | main | replaces code-drawn site |
-| 254 | `O-REFINE.png` | Square | `assets/art/objects/refinery.png` | 128 x 128 | main | replaces code-drawn site |
-| 255 | `O-RELIQ.png` | Square | `assets/art/objects/reliquary.png` | 128 x 128 | main | replaces code-drawn site |
-| 256 | `O-MEMORIAL.png` | Square | `assets/art/objects/memorial.png` | 128 x 128 | main | replaces code-drawn site |
-| 257 | `O-WAYSTONE.png` | Square | `assets/art/objects/waystone.png` | 128 x 128 | main | replaces code-drawn site |
-| 258 | `O-CACHE.png` | Square | `assets/art/objects/cache.png` | 128 x 128 | main | replaces code-drawn site |
-| 259 | `O-HABBLOCK.png` | Square | `assets/art/objects/hab_outbreak.png` | 128 x 128 | main | replaces code-drawn site |
-| 260 | `O-PLAGUEPIT.png` | Square | `assets/art/objects/zombie_pit.png` | 128 x 128 | main | replaces code-drawn site |
-| 261 | `O-GSLAIR.png` | Square | `assets/art/objects/genestealer_lair.png` | 128 x 128 | main | replaces code-drawn site |
-| 262 | `O-TOMB.png` | Square | `assets/art/objects/necron_tomb.png` | 128 x 128 | main | replaces code-drawn site |
-| 263 | `O-WARGEAR.png` | Square | `assets/art/objects/lost_wargear.png` | 128 x 128 | PR #15 | replaces code-drawn site |
-| 264 | `O-pilgrims_gate.png` | Square | `assets/art/objects/pilgrims_gate.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 265 | `O-candle_mile.png` | Square | `assets/art/objects/candle_mile.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 266 | `O-kneeling_stone.png` | Square | `assets/art/objects/kneeling_stone.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 267 | `O-choir_band.png` | Square | `assets/art/objects/choir_band.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 268 | `O-feral_camp.png` | Square | `assets/art/objects/feral_camp.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 269 | `O-turned_den.png` | Square | `assets/art/objects/turned_den.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 270 | `O-choir_watch.png` | Square | `assets/art/objects/choir_watch.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 271 | `O-great_congregation.png` | Square | `assets/art/objects/great_congregation.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 272 | `O-hymnal_wall.png` | Square | `assets/art/objects/hymnal_wall.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 273 | `O-lantern_stair.png` | Square | `assets/art/objects/lantern_stair.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 274 | `O-sanctorum.png` | Square | `assets/art/objects/sanctorum.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 275 | `O-penitent_gate.png` | Square | `assets/art/objects/penitent_gate.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 276 | `O-penitent_postern.png` | Square | `assets/art/objects/penitent_postern.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 277 | `O-field_of_staves.png` | Square | `assets/art/objects/field_of_staves.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 278 | `O-last_well.png` | Square | `assets/art/objects/last_well.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 279 | `O-great_forge.png` | Square | `assets/art/objects/great_forge.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 280 | `O-forge_door.png` | Square | `assets/art/objects/forge_door.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 281 | `O-works_gate.png` | Square | `assets/art/objects/works_gate.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 282 | `O-scrap_gate.png` | Square | `assets/art/objects/scrap_gate.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 283 | `O-muster_square.png` | Square | `assets/art/objects/muster_square.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 284 | `O-iron_graves.png` | Square | `assets/art/objects/iron_graves.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 285 | `O-sanctum_stair.png` | Square | `assets/art/objects/sanctum_stair.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 286 | `O-gun_gallery.png` | Square | `assets/art/objects/gun_gallery.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 287 | `O-sergeants_post.png` | Square | `assets/art/objects/sergeants_post.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 288 | `O-hall_of_slabs.png` | Square | `assets/art/objects/hall_of_slabs.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 289 | `O-sluice_gate.png` | Square | `assets/art/objects/sluice_gate.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 290 | `O-sump_tribe.png` | Square | `assets/art/objects/sump_tribe.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
-| 291 | `O-ring_wardens.png` | Square | `assets/art/objects/ring_wardens.png` | 128 x 128 | chapter 6 (planned) | new (campaign chapter 6, not built yet) |
-| 292 | `O-standing_choir.png` | Square | `assets/art/objects/standing_choir.png` | 128 x 128 | chapter 6 (planned) | new (campaign chapter 6, not built yet) |
-| 293 | `O-null_spire.png` | Square | `assets/art/objects/null_spire.png` | 128 x 128 | chapter 6 (planned) | new (campaign chapter 6, not built yet) |
-| 294 | `SHEET-M-DECOR.png` | Square | sheet, see cells below | 64 to 128 px | GUI | new: decoration for empty map hexes, needs code |
+| 230 | `T-ASH_01.png` | Square | `assets/art/terrain/ash_plains_01.png` | 256 x 256 | main | replaces code-drawn tile |
+| 231 | `T-ASH_02.png` | Square | `assets/art/terrain/ash_plains_02.png` | 256 x 256 | main | replaces code-drawn tile |
+| 232 | `T-ASH_03.png` | Square | `assets/art/terrain/ash_plains_03.png` | 256 x 256 | main | replaces code-drawn tile |
+| 233 | `T-ROAD_01.png` | Square | `assets/art/terrain/imperial_road_01.png` | 256 x 256 | main | replaces code-drawn tile |
+| 234 | `T-ROAD_02.png` | Square | `assets/art/terrain/imperial_road_02.png` | 256 x 256 | main | replaces code-drawn tile |
+| 235 | `T-ROAD_03.png` | Square | `assets/art/terrain/imperial_road_03.png` | 256 x 256 | main | replaces code-drawn tile |
+| 236 | `T-RUIN_01.png` | Square | `assets/art/terrain/hive_ruins_01.png` | 256 x 256 | main | replaces code-drawn tile |
+| 237 | `T-RUIN_02.png` | Square | `assets/art/terrain/hive_ruins_02.png` | 256 x 256 | main | replaces code-drawn tile |
+| 238 | `T-RUIN_03.png` | Square | `assets/art/terrain/hive_ruins_03.png` | 256 x 256 | main | replaces code-drawn tile |
+| 239 | `T-HILL_01.png` | Square | `assets/art/terrain/hills_01.png` | 256 x 256 | main | replaces code-drawn tile |
+| 240 | `T-HILL_02.png` | Square | `assets/art/terrain/hills_02.png` | 256 x 256 | main | replaces code-drawn tile |
+| 241 | `T-HILL_03.png` | Square | `assets/art/terrain/hills_03.png` | 256 x 256 | main | replaces code-drawn tile |
+| 242 | `T-CRAG_01.png` | Square | `assets/art/terrain/crags_01.png` | 256 x 256 | main | replaces code-drawn tile |
+| 243 | `T-CRAG_02.png` | Square | `assets/art/terrain/crags_02.png` | 256 x 256 | main | replaces code-drawn tile |
+| 244 | `T-CRAG_03.png` | Square | `assets/art/terrain/crags_03.png` | 256 x 256 | main | replaces code-drawn tile |
+| 245 | `T-SLUDGE_01.png` | Square | `assets/art/terrain/toxic_sludge_01.png` | 256 x 256 | main | replaces code-drawn tile |
+| 246 | `T-SLUDGE_02.png` | Square | `assets/art/terrain/toxic_sludge_02.png` | 256 x 256 | main | replaces code-drawn tile |
+| 247 | `T-SLUDGE_03.png` | Square | `assets/art/terrain/toxic_sludge_03.png` | 256 x 256 | main | replaces code-drawn tile |
+| 248 | `T-SHROUD.png` | Square | `assets/art/terrain/shroud.png` | 512 x 512 | main | replaces code-drawn tile |
+| 249 | `O-MANU.png` | Square | `assets/art/objects/manufactorum.png` | 128 x 128 | main | replaces code-drawn site |
+| 250 | `O-REFINE.png` | Square | `assets/art/objects/refinery.png` | 128 x 128 | main | replaces code-drawn site |
+| 251 | `O-RELIQ.png` | Square | `assets/art/objects/reliquary.png` | 128 x 128 | main | replaces code-drawn site |
+| 252 | `O-MEMORIAL.png` | Square | `assets/art/objects/memorial.png` | 128 x 128 | main | replaces code-drawn site |
+| 253 | `O-WAYSTONE.png` | Square | `assets/art/objects/waystone.png` | 128 x 128 | main | replaces code-drawn site |
+| 254 | `O-CACHE.png` | Square | `assets/art/objects/cache.png` | 128 x 128 | main | replaces code-drawn site |
+| 255 | `O-HABBLOCK.png` | Square | `assets/art/objects/hab_outbreak.png` | 128 x 128 | main | replaces code-drawn site |
+| 256 | `O-PLAGUEPIT.png` | Square | `assets/art/objects/zombie_pit.png` | 128 x 128 | main | replaces code-drawn site |
+| 257 | `O-GSLAIR.png` | Square | `assets/art/objects/genestealer_lair.png` | 128 x 128 | main | replaces code-drawn site |
+| 258 | `O-TOMB.png` | Square | `assets/art/objects/necron_tomb.png` | 128 x 128 | main | replaces code-drawn site |
+| 259 | `O-WARGEAR.png` | Square | `assets/art/objects/lost_wargear.png` | 128 x 128 | PR #15 | replaces code-drawn site |
+| 260 | `O-pilgrims_gate.png` | Square | `assets/art/objects/pilgrims_gate.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 261 | `O-candle_mile.png` | Square | `assets/art/objects/candle_mile.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 262 | `O-kneeling_stone.png` | Square | `assets/art/objects/kneeling_stone.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 263 | `O-choir_band.png` | Square | `assets/art/objects/choir_band.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 264 | `O-feral_camp.png` | Square | `assets/art/objects/feral_camp.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 265 | `O-turned_den.png` | Square | `assets/art/objects/turned_den.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 266 | `O-choir_watch.png` | Square | `assets/art/objects/choir_watch.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 267 | `O-great_congregation.png` | Square | `assets/art/objects/great_congregation.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 268 | `O-hymnal_wall.png` | Square | `assets/art/objects/hymnal_wall.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 269 | `O-lantern_stair.png` | Square | `assets/art/objects/lantern_stair.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 270 | `O-sanctorum.png` | Square | `assets/art/objects/sanctorum.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 271 | `O-penitent_gate.png` | Square | `assets/art/objects/penitent_gate.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 272 | `O-penitent_postern.png` | Square | `assets/art/objects/penitent_postern.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 273 | `O-field_of_staves.png` | Square | `assets/art/objects/field_of_staves.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 274 | `O-last_well.png` | Square | `assets/art/objects/last_well.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 275 | `O-great_forge.png` | Square | `assets/art/objects/great_forge.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 276 | `O-forge_door.png` | Square | `assets/art/objects/forge_door.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 277 | `O-works_gate.png` | Square | `assets/art/objects/works_gate.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 278 | `O-scrap_gate.png` | Square | `assets/art/objects/scrap_gate.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 279 | `O-muster_square.png` | Square | `assets/art/objects/muster_square.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 280 | `O-iron_graves.png` | Square | `assets/art/objects/iron_graves.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 281 | `O-sanctum_stair.png` | Square | `assets/art/objects/sanctum_stair.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 282 | `O-gun_gallery.png` | Square | `assets/art/objects/gun_gallery.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 283 | `O-sergeants_post.png` | Square | `assets/art/objects/sergeants_post.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 284 | `O-hall_of_slabs.png` | Square | `assets/art/objects/hall_of_slabs.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 285 | `O-sluice_gate.png` | Square | `assets/art/objects/sluice_gate.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 286 | `O-sump_tribe.png` | Square | `assets/art/objects/sump_tribe.png` | 128 x 128 | PR #14 | replaces code-drawn site (campaign) |
+| 287 | `O-ring_wardens.png` | Square | `assets/art/objects/ring_wardens.png` | 128 x 128 | chapter 6 (planned) | new (campaign chapter 6, not built yet) |
+| 288 | `O-standing_choir.png` | Square | `assets/art/objects/standing_choir.png` | 128 x 128 | chapter 6 (planned) | new (campaign chapter 6, not built yet) |
+| 289 | `O-null_spire.png` | Square | `assets/art/objects/null_spire.png` | 128 x 128 | chapter 6 (planned) | new (campaign chapter 6, not built yet) |
+| 290 | `SHEET-M-DECOR.png` | Square | sheet, see cells below | 64 to 128 px | GUI | new: decoration for empty map hexes, needs code |
 
 **Sheet cells**
 
@@ -443,18 +440,18 @@ Written 3 Dec 2026. Companion to [all-art-prompt.txt](all-art-prompt.txt), which
 
 | # | File from ChatGPT | Shape | Game file | Size in game | Source | Status |
 |---|---|---|---|---|---|---|
-| 295 | `S-BATTLE-field.png` | Wide | `assets/art/screens/battle_field.jpg` | 1600 x 900 | main | replaces code-drawn backdrop |
-| 296 | `S-BATTLE-lair.png` | Wide | `assets/art/screens/battle_lair.jpg` | 1600 x 900 | main | replaces code-drawn backdrop |
-| 297 | `S-BATTLE-siege.png` | Wide | `assets/art/screens/battle_siege.jpg` | 1600 x 900 | main | replaces code-drawn backdrop |
-| 298 | `BO-rubble.png` | Square | `assets/art/battle/rubble.png` | 128 x 128 | PR #12 | new: obstacles on the tactical hex field (drawn as shapes today) |
-| 299 | `BO-crater.png` | Square | `assets/art/battle/crater.png` | 128 x 128 | PR #12 | new: obstacles on the tactical hex field (drawn as shapes today) |
-| 300 | `BO-wreck.png` | Square | `assets/art/battle/wreck.png` | 128 x 128 | PR #12 | new: obstacles on the tactical hex field (drawn as shapes today) |
-| 301 | `BO-ruin.png` | Square | `assets/art/battle/ruin.png` | 128 x 128 | PR #12 | new: obstacles on the tactical hex field (drawn as shapes today) |
-| 302 | `BO-bones.png` | Square | `assets/art/battle/bones.png` | 128 x 128 | PR #12 | new: obstacles on the tactical hex field (drawn as shapes today) |
-| 303 | `BO-siege_wall.png` | Square | `assets/art/battle/siege_wall.png` | 128 x 128 | PR #12 | new: obstacles on the tactical hex field (drawn as shapes today) |
-| 304 | `BO-siege_breach.png` | Square | `assets/art/battle/siege_breach.png` | 128 x 128 | PR #12 | new: obstacles on the tactical hex field (drawn as shapes today) |
-| 305 | `BO-siege_tower.png` | Square | `assets/art/battle/siege_tower.png` | 128 x 128 | PR #12 | new: obstacles on the tactical hex field (drawn as shapes today) |
-| 306 | `SHEET-FX.png` | Square | sheet, see cells below | 128 to 256 px | PR #12 | new: battle effects (added with additive blending, so the black disappears) |
+| 291 | `S-BATTLE-field.png` | Wide | `assets/art/screens/battle_field.jpg` | 1600 x 900 | main | replaces code-drawn backdrop |
+| 292 | `S-BATTLE-lair.png` | Wide | `assets/art/screens/battle_lair.jpg` | 1600 x 900 | main | replaces code-drawn backdrop |
+| 293 | `S-BATTLE-siege.png` | Wide | `assets/art/screens/battle_siege.jpg` | 1600 x 900 | main | replaces code-drawn backdrop |
+| 294 | `BO-rubble.png` | Square | `assets/art/battle/rubble.png` | 128 x 128 | PR #12 | new: obstacles on the tactical hex field (drawn as shapes today) |
+| 295 | `BO-crater.png` | Square | `assets/art/battle/crater.png` | 128 x 128 | PR #12 | new: obstacles on the tactical hex field (drawn as shapes today) |
+| 296 | `BO-wreck.png` | Square | `assets/art/battle/wreck.png` | 128 x 128 | PR #12 | new: obstacles on the tactical hex field (drawn as shapes today) |
+| 297 | `BO-ruin.png` | Square | `assets/art/battle/ruin.png` | 128 x 128 | PR #12 | new: obstacles on the tactical hex field (drawn as shapes today) |
+| 298 | `BO-bones.png` | Square | `assets/art/battle/bones.png` | 128 x 128 | PR #12 | new: obstacles on the tactical hex field (drawn as shapes today) |
+| 299 | `BO-siege_wall.png` | Square | `assets/art/battle/siege_wall.png` | 128 x 128 | PR #12 | new: obstacles on the tactical hex field (drawn as shapes today) |
+| 300 | `BO-siege_breach.png` | Square | `assets/art/battle/siege_breach.png` | 128 x 128 | PR #12 | new: obstacles on the tactical hex field (drawn as shapes today) |
+| 301 | `BO-siege_tower.png` | Square | `assets/art/battle/siege_tower.png` | 128 x 128 | PR #12 | new: obstacles on the tactical hex field (drawn as shapes today) |
+| 302 | `SHEET-FX.png` | Square | sheet, see cells below | 128 to 256 px | PR #12 | new: battle effects (added with additive blending, so the black disappears) |
 
 **Sheet cells**
 
@@ -464,34 +461,34 @@ Written 3 Dec 2026. Companion to [all-art-prompt.txt](all-art-prompt.txt), which
 
 | # | File from ChatGPT | Shape | Game file | Size in game | Source | Status |
 |---|---|---|---|---|---|---|
-| 307 | `S-TITLE.png` | Wide | `assets/art/screens/title.jpg` | 1600 x 900 | main | replaces code-drawn screen |
-| 308 | `S-HANDOVER.png` | Wide | `assets/art/screens/handover.jpg` | 1600 x 900 | main | replaces code-drawn screen |
-| 309 | `S-SETUP.png` | Wide | `assets/art/screens/setup.jpg` | 1600 x 900 | main | new |
-| 310 | `S-WEEK.png` | Wide | `assets/art/screens/week.jpg` | 1600 x 900 | main | new |
-| 311 | `S-LEVEL.png` | Wide | `assets/art/screens/level_up.jpg` | 1600 x 900 | main | new |
-| 312 | `S-SPAWN.png` | Wide | `assets/art/screens/spawn.jpg` | 1600 x 900 | main | new |
-| 313 | `S-REVIVE.png` | Wide | `assets/art/screens/revive.jpg` | 1600 x 900 | main | new |
-| 314 | `S-HERO.png` | Wide | `assets/art/screens/hero.jpg` | 1600 x 900 | main | new: hero screen backdrop |
-| 315 | `S-BATTLE-sororitas.png` | Wide | `assets/art/screens/faction_sororitas.jpg` | 1600 x 900 | main | replaces code-drawn screen |
-| 316 | `S-BATTLE-space_marines.png` | Wide | `assets/art/screens/faction_space_marines.jpg` | 1600 x 900 | main | replaces code-drawn screen |
-| 317 | `S-BATTLE-orks.png` | Wide | `assets/art/screens/faction_orks.jpg` | 1600 x 900 | main | replaces code-drawn screen |
-| 318 | `S-BATTLE-chaos.png` | Wide | `assets/art/screens/faction_chaos.jpg` | 1600 x 900 | main | replaces code-drawn screen |
-| 319 | `S-VICTORY-sororitas.png` | Wide | `assets/art/screens/victory_sororitas.jpg` | 1600 x 900 | main | new |
-| 320 | `S-VICTORY-space_marines.png` | Wide | `assets/art/screens/victory_space_marines.jpg` | 1600 x 900 | main | new |
-| 321 | `S-VICTORY-orks.png` | Wide | `assets/art/screens/victory_orks.jpg` | 1600 x 900 | main | new |
-| 322 | `S-VICTORY-chaos.png` | Wide | `assets/art/screens/victory_chaos.jpg` | 1600 x 900 | main | new |
-| 323 | `S-DEFEAT.png` | Wide | `assets/art/screens/defeat.jpg` | 1600 x 900 | main | new |
+| 303 | `S-TITLE.png` | Wide | `assets/art/screens/title.jpg` | 1600 x 900 | main | replaces code-drawn screen |
+| 304 | `S-HANDOVER.png` | Wide | `assets/art/screens/handover.jpg` | 1600 x 900 | main | replaces code-drawn screen |
+| 305 | `S-SETUP.png` | Wide | `assets/art/screens/setup.jpg` | 1600 x 900 | main | new |
+| 306 | `S-WEEK.png` | Wide | `assets/art/screens/week.jpg` | 1600 x 900 | main | new |
+| 307 | `S-LEVEL.png` | Wide | `assets/art/screens/level_up.jpg` | 1600 x 900 | main | new |
+| 308 | `S-SPAWN.png` | Wide | `assets/art/screens/spawn.jpg` | 1600 x 900 | main | new |
+| 309 | `S-REVIVE.png` | Wide | `assets/art/screens/revive.jpg` | 1600 x 900 | main | new |
+| 310 | `S-HERO.png` | Wide | `assets/art/screens/hero.jpg` | 1600 x 900 | main | new: hero screen backdrop |
+| 311 | `S-BATTLE-sororitas.png` | Wide | `assets/art/screens/faction_sororitas.jpg` | 1600 x 900 | main | replaces code-drawn screen |
+| 312 | `S-BATTLE-space_marines.png` | Wide | `assets/art/screens/faction_space_marines.jpg` | 1600 x 900 | main | replaces code-drawn screen |
+| 313 | `S-BATTLE-orks.png` | Wide | `assets/art/screens/faction_orks.jpg` | 1600 x 900 | main | replaces code-drawn screen |
+| 314 | `S-BATTLE-chaos.png` | Wide | `assets/art/screens/faction_chaos.jpg` | 1600 x 900 | main | replaces code-drawn screen |
+| 315 | `S-VICTORY-sororitas.png` | Wide | `assets/art/screens/victory_sororitas.jpg` | 1600 x 900 | main | new |
+| 316 | `S-VICTORY-space_marines.png` | Wide | `assets/art/screens/victory_space_marines.jpg` | 1600 x 900 | main | new |
+| 317 | `S-VICTORY-orks.png` | Wide | `assets/art/screens/victory_orks.jpg` | 1600 x 900 | main | new |
+| 318 | `S-VICTORY-chaos.png` | Wide | `assets/art/screens/victory_chaos.jpg` | 1600 x 900 | main | new |
+| 319 | `S-DEFEAT.png` | Wide | `assets/art/screens/defeat.jpg` | 1600 x 900 | main | new |
 
 ## Part 9. Campaign: Crusade of Embers on Cindrael
 
 | # | File from ChatGPT | Shape | Game file | Size in game | Source | Status |
 |---|---|---|---|---|---|---|
-| 324 | `CH-1-landfall.png` | Wide | `assets/art/screens/ch-1-landfall.jpg` | 1600 x 900 | PR #14 | new: chapter card art |
-| 325 | `CH-2-ash_choirs.png` | Wide | `assets/art/screens/ch-2-ash_choirs.jpg` | 1600 x 900 | PR #14 | new: chapter card art |
-| 326 | `CH-3-sanctorum.png` | Wide | `assets/art/screens/ch-3-sanctorum.jpg` | 1600 x 900 | PR #14 | new: chapter card art |
-| 327 | `CH-4-cinder_forges.png` | Wide | `assets/art/screens/ch-4-cinder_forges.jpg` | 1600 x 900 | PR #14 | new: chapter card art |
-| 328 | `CH-5-sleeping_ancient.png` | Wide | `assets/art/screens/ch-5-sleeping_ancient.jpg` | 1600 x 900 | PR #14 | new: chapter card art |
-| 329 | `CH-6-black_hour.png` | Wide | `assets/art/screens/ch-6-black_hour.jpg` | 1600 x 900 | chapters 6-7 (planned) | new: chapter card art |
-| 330 | `CH-7-crusade_of_embers.png` | Wide | `assets/art/screens/ch-7-crusade_of_embers.jpg` | 1600 x 900 | chapters 6-7 (planned) | new: chapter card art |
-| 331 | `CMP-WORLD.png` | Wide | `assets/art/screens/campaign_world.jpg` | 1600 x 900 | PR #14 | new: campaign menu backdrop |
+| 320 | `CH-1-landfall.png` | Wide | `assets/art/screens/ch-1-landfall.jpg` | 1600 x 900 | PR #14 | new: chapter card art |
+| 321 | `CH-2-ash_choirs.png` | Wide | `assets/art/screens/ch-2-ash_choirs.jpg` | 1600 x 900 | PR #14 | new: chapter card art |
+| 322 | `CH-3-sanctorum.png` | Wide | `assets/art/screens/ch-3-sanctorum.jpg` | 1600 x 900 | PR #14 | new: chapter card art |
+| 323 | `CH-4-cinder_forges.png` | Wide | `assets/art/screens/ch-4-cinder_forges.jpg` | 1600 x 900 | PR #14 | new: chapter card art |
+| 324 | `CH-5-sleeping_ancient.png` | Wide | `assets/art/screens/ch-5-sleeping_ancient.jpg` | 1600 x 900 | PR #14 | new: chapter card art |
+| 325 | `CH-6-black_hour.png` | Wide | `assets/art/screens/ch-6-black_hour.jpg` | 1600 x 900 | chapters 6-7 (planned) | new: chapter card art |
+| 326 | `CH-7-crusade_of_embers.png` | Wide | `assets/art/screens/ch-7-crusade_of_embers.jpg` | 1600 x 900 | chapters 6-7 (planned) | new: chapter card art |
+| 327 | `CMP-WORLD.png` | Wide | `assets/art/screens/campaign_world.jpg` | 1600 x 900 | PR #14 | new: campaign menu backdrop |
 

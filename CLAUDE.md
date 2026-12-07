@@ -19,6 +19,7 @@ Private hotseat turn-based strategy game in the Warhammer 40,000 setting, inspir
 - `tests/ai_tests.gd` and `tests/ai_smoke.gd`: the computer player, headless and through the UI.
 - The interface look (decision 0017, `docs/ui-design.md`): `tools/ui/make_ui.py` forges every frame, bar, button, ornament, top-bar icon and faction emblem into `assets/ui/` and writes `scripts/ui/ui_slices.gd`; `scripts/ui/forged_box.gd` draws a piece; `scripts/ui/ui_kit.gd` (UIKit) holds the theme, fonts, colours and one function per piece. Screens use UIKit's pieces, not their own StyleBoxFlat. Never edit `assets/ui/` by hand: change the forge and run it again.
 - Effects from pixelfx (decision 0018): `tools/fx/sets/*.json` lists which pixelfx effect, palette and timing each named effect uses (one file per area: battle, map, town); `tools/fx/import_pixelfx.py` bakes them into `assets/fx/<name>.png`, `<name>_light.png` (additive) and `<name>.json`; `scripts/ui/fx_sheet.gd` (FxSheet) plays or draws them. Never edit `assets/fx/` by hand.
+- The stronghold town (decision 0019): `scripts/ui/town_scene.gd` (TownScene) draws the town like Heroes 4: sky, ground, walls, the keep painting and each built building on its plot (`tools/town/layout.py`), rising out of dust when built; `scripts/ui/town_window.gd` puts the bars and the Build, Recruit, Heroes and vault panels over it. `tools/town/` renders the 48 buildings with Blender's Python module (`make_town.py`; models in `models_<faction>.py` from `kit.py` and `parts.py`; light, fog and materials in `styles.py`), and `finish.py` paints the renders into `assets/gen/town/` and writes `scripts/ui/town_layout.gd`. A painting of a building (`assets/art/buildings/<faction>_<id>`, cut out by `tools/art/import_painted.py`) replaces its render on the plot. Never edit `assets/gen/town/` or `town_layout.gd` by hand.
 - Art and animation (decision 0016): `scripts/ui/art.gd` finds a picture by kind and id (painted `assets/art/` first, code-drawn `assets/gen/` as the fallback; for icons and emblems the forged `assets/ui/` comes first). `tools/art/painted.json` says which painting feeds which file; `tools/art/import_painted.py` makes them. `scripts/ui/fx_layer.gd` draws dust, smoke, embers, flashes and fire on the battlefield and the map; `split_art.gd` shows the two armies' paintings when a battle opens.
 
 ## Commands
@@ -49,6 +50,10 @@ python3 tools/art/import_painted.py     # Saša's paintings (named by asset id, 
 python3 tools/art/import_settings.py    # lossy WebP and mipmaps for assets/art, then --import again (keeps the build small)
 python3 tools/fx/import_pixelfx.py      # bakes the pixelfx effects listed in tools/fx/sets/*.json into assets/fx (needs git and node); then --import
 python3 tools/ui/make_ui.py             # forges the interface pieces into assets/ui and writes scripts/ui/ui_slices.gd (needs numpy and Pillow); then --import
+uv venv -p 3.13 /tmp/bpyenv && uv pip install --python /tmp/bpyenv/bin/python bpy==5.3.0 scipy Pillow   # Blender as a Python module, for tools/town
+/tmp/bpyenv/bin/python tools/town/make_town.py --faction orks   # renders one town (about 4 min on 4 cores); --preview for a quick look, --only base,dwelling_1 for a part
+python3 tools/town/finish.py [--faction orks]   # paints the renders into assets/gen/town and writes scripts/ui/town_layout.gd; then --import
+xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tools/dev/town_shots.gd -- out=/tmp/tshots factions=orks   # a town empty, built, hovered, with the build panel and a building rising
 ```
 
 ## Rules for working here
