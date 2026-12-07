@@ -663,8 +663,11 @@ func _look() -> void:
 	_income = gs.daily_income(me)
 	_stops = {}
 	_static = {}
+	# What ends a march here is what ends one in GameState._is_stop. The ruins of a purged
+	# lair stop nobody: a pass whose guards are beaten is a way through, for it as well.
 	for o in gs.data["objects"]:
-		if gs.object_at(o["pos"]) != null:
+		var standing = gs.object_at(o["pos"])
+		if standing != null and not gs._is_ruin(standing):
 			_static[o["pos"]] = STOP
 	for t in gs.data["towns"]:
 		_static[t["pos"]] = STOP

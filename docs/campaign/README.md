@@ -1,6 +1,6 @@
 # The campaign: Crusade of Embers
 
-Seven linked two-player chapters on the invented shrine world Cindrael. The story outline, and Saša's answers to its key choices, are in `/mnt/project-files/design/campaign-outline.md`. This folder holds the script and the map briefs, one file per chapter.
+Seven linked chapters on the invented shrine world Cindrael, for two players at one PC or for one person against the computer. The story outline, and Saša's answers to its key choices, are in `/mnt/project-files/design/campaign-outline.md`. This folder holds the script and the map briefs, one file per chapter.
 
 ## Files
 
@@ -9,6 +9,7 @@ Seven linked two-player chapters on the invented shrine world Cindrael. The stor
 | `chapter-N-<name>.md` | One chapter: the story, the lore basis, the map brief, the map as built, and the full vignette script. The file of chapter 7 also holds the campaign's endings |
 | `shared-texts.md` | Texts used in more than one chapter (camps that join a hero, the Chaos Lord's fall into Spawndom) |
 | `guard-report.md` | How hard every guarded place on each map is for each faction, measured with the game's quick battle |
+| `computer-report.md` | The whole campaign played by two computer players, once for every two factions in each order: which chapters ended and when, who won, when the way between the strongholds was opened, who completed the story objective |
 | `briefs/chapter-N.md` | The hand-written part of each chapter file (repository only) |
 
 The chapter files are generated. The words the game shows are in `data/campaign_script.json`, the rules in `data/campaign.json`, and the maps come from `tools/campaign/make_maps.py`. After changing any of them, run:
@@ -19,13 +20,23 @@ python3 tools/campaign/render_script.py --out /mnt/project-files/design/campaign
 godot --headless --path . -s res://tools/campaign/guard_report.gd | grep -v "^Godot Engine" > docs/campaign/guard-report.md
 ```
 
+After changing a map or the computer player (`scripts/core/ai_player.gd`, `data/ai.json`), also run this one, which takes about ten minutes, and read what it prints:
+
+```
+godot --headless --path . -s res://tools/campaign/computer_report.gd | grep -v "^Godot Engine" > docs/campaign/computer-report.md
+```
+
 `tools/campaign/hero_probe.gd` lets the two campaign heroes meet in the quick battle at a chapter's level, and says what a Legend changes in that fight. Its first lines list what it can be asked; `docs/decisions/0013-campaign.md` ("Measured again on main") was written from it.
 
 ## Playing it
 
-On the title screen choose **The campaign**. Two players pick two different factions and a sub-faction each, and may rename their hero. The campaign saves itself whenever a turn is handed over; **Continue the campaign** on the same screen carries on from there. The side panel shows the chapter's story objective, the Legends your hero holds, and a **Chronicle** button with everything your side has been told so far.
+On the title screen choose **The campaign**. Two players pick two different factions and a sub-faction each, and may rename their hero. One of the two can be given to the computer, at Easy, Normal or Hard; the other has to be a person. The campaign saves itself whenever a turn is handed over; **Continue the campaign** on the same screen carries on from there. The side panel shows the chapter's story objective, the Legends your hero holds, and a **Chronicle** button with everything your side has been told so far.
 
 The campaign ends when the last stronghold of chapter 7 falls. Each player reads the ending of their own story, the loser first, and a closing card names the winner and counts the chapters that each player won. A finished campaign can be opened again with **Continue the campaign**, and tells its endings once more.
+
+**Against the computer** the screen is the person's from the first day to the last: their bars, their side panel, their chronicle. Nothing is told to the computer. No card waits for it, it keeps no chronicle, a place's inscription stays for the person, and the campaign ends on one ending, the person's. In every second chapter the computer moves first: the person reads the chapter card and their opening, and then watches the computer's first move from their own side of the map. The campaign also saves itself when the computer's turn begins, so one left at that moment carries on with the computer's move.
+
+The computer plays a chapter as it plays any other map (`docs/ai-opponent.md`): it explores, purges the guards of a pass when the fight is safe enough, marches through, and storms the other stronghold when it likes its chances. It knows nothing of a chapter's story objective, Legend or special rule, and completes an objective only where the place is worth something to it as a place. `computer-report.md` shows how two computers get through all seven chapters.
 
 How it is built: `docs/decisions/0013-campaign.md`.
 
@@ -49,7 +60,7 @@ How it is built: `docs/decisions/0013-campaign.md`.
 - Many texts end with an extra paragraph that depends on who the other player is, so the two factions in play tell the story between them.
 - From chapter 2 on, an opening starts with a paragraph for the player who won the last chapter or one for the player who lost it.
 - **The Chaos story follows a Lord who becomes a Chaos Spawn.** In this game any level-up can turn a Chaos hero into a Spawn, and over seven chapters that is likely to happen to the campaign hero. When it does, the Chaos player reads "Paid in full" once, and from then on every Chaos text in which the Lord acts or speaks is replaced by a twin about what Ahzrael now leads on a chain. `render_script.py` refuses a Chaos text that has one of the two versions and not the other, and `render_script.py --look` lists the Chaos paragraphs that name the Lord and are shown either way.
-- **The campaign ends on two cards.** Each faction's story has a name ("The Pilgrimage of Embers", "The Debt of the Ancient", "Da Big Fizz", "The Eighth Hour") and two endings under it, a victory and a defeat. The loser's is told first. Each ending is put together from what this campaign did: who answered the Null Spire or whether nobody did, who holds the Unburnt Hand and the Ancient, whether the Chained One was destroyed, what became of the Chaos Lord, how the chapters went and how the hero came through them.
+- **The campaign ends on two cards**, or on one against the computer: only a person's ending is told. Each faction's story has a name ("The Pilgrimage of Embers", "The Debt of the Ancient", "Da Big Fizz", "The Eighth Hour") and two endings under it, a victory and a defeat. The loser's is told first. Each ending is put together from what this campaign did: who answered the Null Spire or whether nobody did, who holds the Unburnt Hand and the Ancient, whether the Chained One was destroyed, what became of the Chaos Lord, how the chapters went and how the hero came through them.
 - **A card can be headed by a line of its own** in place of the narrator's usual one, and that line can depend on the state of the campaign. The defeat of Chaos is the one card that uses it: it is headed "From the grimoire of Ahzrael" if the Lord has become a Spawn, and "Written in the grimoire of Ahzrael, in another hand" if he has not.
 - Tags in the briefs: **[canon]** published lore with its source, **[invented]** our own story, **[general knowledge, check]** setting vocabulary not checked against a source.
 

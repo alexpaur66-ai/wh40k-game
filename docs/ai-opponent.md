@@ -7,6 +7,7 @@ A computer can play any side on the adventure map: it explores, takes sites and 
 - On screen: `scripts/ui/ai_turn.gd` (`AITurn`).
 - Tests: `tests/ai_tests.gd` (rules and whole games), `tests/ai_smoke.gd` (through the UI).
 - Report: `tools/ai_report.gd` plays every faction pairing and writes `docs/ai-report.md`.
+- In the campaign: one of the two players can be the computer (see "In the campaign" below). `tools/campaign/computer_report.gd` lets two computers play every chapter and writes `docs/campaign/computer-report.md`.
 
 Battles are not its business. It asks `GameState.battle_forecast` how a fight would go and walks into it; how the fight is fought belongs to the battle resolver (see `docs/battle-interface.md`).
 
@@ -14,7 +15,7 @@ Battles are not its business. It asks `GameState.battle_forecast` how a fight wo
 
 It plays by the player's rules and with the player's knowledge:
 
-- It knows only the land it has explored, and plans marches over that land only.
+- It knows only the land it has explored, and plans marches over that land only. What ends a march for it is what ends one for a person (`GameState._is_stop`): a stronghold, a hero in its sight, a place on the map. The ruins of a purged lair stop nobody, so a pass whose guards are beaten is a way through.
 - It sees enemy heroes and garrisons only inside its own sight. Before it storms a stronghold it has to march there and look.
 - It judges every fight with the same forecast the "attack or withdraw" window shows a person.
 - It pays for everything. The one thing a level changes outside the rules is income (`income_pct`): Easy gets 75%, Hard 125%, Normal exactly what a person gets.
@@ -57,6 +58,17 @@ Caution (`caution`, off on Easy): a hero that an enemy in sight could catch and 
 
 A skill offer is scored by what one more rank adds: each effect times its weight in `skill_weights` (`default`, overridden per hero role: `warrior`, `support`, `psyker`). On Easy, half the choices are random (`random_skill_pct`).
 
+## In the campaign
+
+One of the two campaign players can be the computer; the setup screen of the campaign offers it, and the other player has to be a person. The choice is kept with the campaign and given to every chapter's game, so nothing here is different from an ordinary game: the same brain, the same levels, the same rules.
+
+- **It plays a chapter as a map.** It knows nothing of the story objective, the Legend, the warden of chapter 4, the stair of chapter 5 that mends, or the dark days of chapters 2 and 6. It completes an objective only where the place is worth something to it as a place: a site for its income, a camp for its loot.
+- **Nothing is told to it.** The campaign keeps no card, chronicle or ending for a computer (`Campaign.is_computer`), and the screen shows the person's side of the story throughout (`Campaign.reader_seat`).
+- **The passes.** The campaign's maps put guards in single-hex passes between the two strongholds. The computer purges such a guard like any lair, when the forecast is at least `min_safe_lair` and the losses at most `max_losses`, and then marches through the ruins.
+- **How it does** is in `docs/campaign/computer-report.md`: two computers at Normal, the whole campaign, once for every two factions in each order. `docs/decisions/0013-campaign.md` ("The computer in a seat") says what was found.
+
+A chapter's story would be taught where sites and lairs get their worth (`_object_worth`, `_add_object_targets`): an objective's place is one more thing worth marching to. None of that is built.
+
 ## Settings (`data/ai.json`)
 
 `defaults` is where every level starts, `levels.<id>` what a level changes, `tempers.<faction>` what a faction adds on top of the level's numbers. `order` lists the levels for the setup screen, `default` is used for an unknown level id.
@@ -82,7 +94,7 @@ A skill offer is scored by what one more rank adds: each effect times its weight
 
 `values` are the worths in the table above, plus: `loss_weight` (how much a lost soldier counts against a fight), `min_fight_value` (fights worth less are skipped), `kill_army` (share of an enemy army's worth counted as gain), `town`, `last_town` (prize for a stronghold, and for a player's last one), `scout_town` (worth of marching over for a look), `defend`, `retreat` (worth of holding a threatened stronghold and of falling back), `predator_safe` (forecast at which an enemy counts as a danger), `threat_min_win` (win share at which an enemy counts as a threat to a stronghold), `guard_max_share` (largest share of the army left behind as a home guard when no tier rule applies), `hero_level_value` (worth of a hero level when picking the main hero), `unknown_loot` (worth of a loot entry it cannot price).
 
-After changing anything here or in `ai_player.gd`, run `tests/ai_tests.gd` and regenerate `docs/ai-report.md`.
+After changing anything here or in `ai_player.gd`, run `tests/ai_tests.gd` and regenerate `docs/ai-report.md` and `docs/campaign/computer-report.md`.
 
 ## Teaching it new content
 
@@ -115,4 +127,4 @@ gs.end_turn()
 
 A player is a computer when its dictionary has `"ai"` set to a level id (`""` or no key means a person; old saves load as people). What it remembers between turns is in the player's `"ai_mem"`, so it is saved with the game.
 
-`AITurn.run(main)` plays the turn on the game screen. With one person in the game the map stays open on that person's side, the computer's heroes are shown wherever the person has sight, and an attack on the person is fought on screen through `main._run_battle`, watched from the defender's side. With several people at the PC the map stays hidden and the attack arrives as news and a replay, like another person's attack.
+`AITurn.run(main)` plays the turn on the game screen. With one person in the game the map stays open on that person's side, the computer's heroes are shown wherever the person has sight, and an attack on the person is fought on screen through `main._run_battle`, watched from the defender's side. The bars at the top, the side panel and the line under the cursor stay the person's while the computer moves (`main._shown_player`). When the computer makes the first move of a game, before the person has had a turn, the map is opened on the person's side first (`main.open_on_side`). With several people at the PC the map stays hidden and the attack arrives as news and a replay, like another person's attack.
