@@ -1,0 +1,23 @@
+{
+ "name": "town_build_warp",
+ "set": "town",
+ "id": "shadow/dark-explosion",
+ "fps": 20,
+ "loop": false,
+ "frames": 57,
+ "columns": 8,
+ "size": [
+  249,
+  242
+ ],
+ "pivot": [
+  125,
+  200
+ ],
+ "light": true,
+ "smooth": true,
+ "scale": 2,
+ "duration": 2.85,
+ "act": null,
+ "source": "pixelfx 5294518 shadow/dark-explosion, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

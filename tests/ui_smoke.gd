@@ -69,17 +69,36 @@ func _run() -> void:
 	main._open_first_town()
 	await _frames(5)
 	await _shot_as("town")
+	# The stronghold is a place (decision 0019): what it has built stands in the scene.
+	var tw = main.town_window  # untyped: TownWindow uses the Audio autoload, which this script compiles before
+	var start_built: Array = gs.towns_of(0)[0]["buildings"]
+	for bid in start_built:
+		_check(tw.scene.shown.has(bid), "%s stands in the town" % bid)
+	_check(tw.scene.has_picture("dwelling_2") and not tw.scene.shown.has("dwelling_2"), "nothing stands that is not built")
+	tw.scene._on_click_for_test("keep")
+	await _frames(3)
+	_check(tw.panel == "build", "clicking the keep opens the build list")
+	await _shot_as("town_build_panel")
 	# Every price carries the icons of its resources (UIKit.cost_row).
-	_check(_priced(main.town_window) >= 4, "the stronghold's prices show resource icons (%d)" % _priced(main.town_window))
+	_check(_priced(tw) >= 4, "the stronghold's prices show resource icons (%d)" % _priced(tw))
 	_check(_press("Build Company Barracks"), "build barracks")
 	await _frames(3)
 	await _shot_as("dwelling_choice")
 	_check(_press("Build it"), "the dwelling choice asks before it rules the other out")
 	await _frames(3)
 	_check(gs.towns_of(0)[0]["buildings"].has("dwelling_2"), "the chosen dwelling stands")
-	_check(_press("Recruit"), "recruit")
+	_check(tw.panel == "", "the build list closes so the new building is seen")
+	_check(tw.scene.shown.has("dwelling_2"), "the barracks stands on its plot")
+	_check(tw.scene.busy(), "the barracks rises out of its dust")
+	await _frames(12)
+	await _shot_as("town_rising")
+	tw.scene._on_click_for_test("dwelling_2")
+	await _frames(2)
+	_check(tw.panel == "recruit", "clicking a dwelling opens recruiting")
+	_check(_press_in(tw._panel_layer, "Recruit"), "recruit")
 	await _frames(3)
 	await _shot_as("town_after_recruit")
+	tw.close_panel()
 
 	# Powers and relics in the stronghold: a hall teaches the visiting hero, a vault sells.
 	var town: Dictionary = gs.towns_of(0)[0]
@@ -87,26 +106,42 @@ func _run() -> void:
 	gs.player(0)["res"] = {"req": 60000, "prom": 60, "relics": 30}
 	h["skills"]["command"] = 2
 	town["built_today"] = false
-	main.town_window.refresh()
+	tw.refresh()
+	tw.show_panel("build")
 	await _frames(2)
 	_check(_press("Build Reclusiam"), "build the hall of powers")
 	await _frames(3)
 	_check(h["powers"].has("rites_of_battle"), "the visiting hero studies in the new hall")
 	_check(_find_label(main, "masters Rites of Battle"), "the stronghold says what the hero learned")
+	_check(tw.scene.shown.has("power_hall_1"), "the hall stands in the town")
+	tw.scene._on_click_for_test("power_hall_1")
+	await _frames(3)
+	_check(tw.panel == "info:power_hall_1", "clicking the hall says what it does")
+	_check(tw._body.get_parent().size.y >= 200.0, "the hall's picture and text can be seen (%d px)" % int(tw._body.get_parent().size.y))
+	_check(tw._panel_box.get_rect().end.y <= 900.0, "the hall's window fits on the screen (ends at %d px)" % int(tw._panel_box.get_rect().end.y))
+	tw.close_panel()
 	town["built_today"] = false
-	main.town_window.refresh()
+	tw.refresh()
+	tw.show_panel("build")
 	await _frames(2)
 	_check(_press("Build Relic Vault"), "build the relic vault")
 	await _frames(3)
+	tw.scene._on_click_for_test("relic_vault")
+	await _frames(2)
+	_check(tw.panel == "vault", "clicking the vault opens it")
 	var on_sale: String = gs.vault_stock(town)[0]
 	await _shot_as("town_relic_vault")
 	_check(_press("Buy " + String(GameData.artifact(on_sale)["name"])), "buy a relic")
 	await _frames(3)
 	_check(GameState.artifacts_of(h).has(on_sale), "the hero carries the relic bought")
-	_scroll_to(main.town_window, 0.56)
+	tw.close_panel()
+	await _frames(40)
+	await _shot_as("town_grown")
+	tw.show_panel("build")
+	_scroll_to(tw, 0.56)
 	await _frames(3)
 	await _shot_as("town_dwellings")
-	_scroll_to(main.town_window, 1.0)
+	_scroll_to(tw, 1.0)
 	await _frames(3)
 	await _shot_as("town_buildings")
 	main._close_town()
@@ -370,6 +405,17 @@ func _has_button(prefix: String) -> bool:
 	var all: Array = []
 	_buttons(root, all)
 	return all.any(func(b): return b.text.begins_with(prefix))
+
+
+## Presses the first visible button under `node` whose text starts with `prefix`.
+func _press_in(node: Node, prefix: String) -> bool:
+	var all: Array = []
+	_buttons(node, all)
+	for b in all:
+		if b.text.begins_with(prefix):
+			b.pressed.emit()
+			return true
+	return false
 
 
 func _press(prefix: String) -> bool:

@@ -1,0 +1,23 @@
+{
+ "name": "town_glow_blue",
+ "set": "town",
+ "id": "holy/sunburst",
+ "fps": 15,
+ "loop": true,
+ "frames": 60,
+ "columns": 8,
+ "size": [
+  112,
+  112
+ ],
+ "pivot": [
+  56,
+  56
+ ],
+ "light": true,
+ "smooth": true,
+ "scale": 2,
+ "duration": 4,
+ "act": null,
+ "source": "pixelfx 5294518 holy/sunburst, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

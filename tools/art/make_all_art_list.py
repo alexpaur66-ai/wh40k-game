@@ -469,8 +469,8 @@ for cls, f, d in HF:
           "main", "new: animated hero model for the battlefield and for the hero on the adventure map, needs code")
 
 # ---------------------------------------------------------------- Strongholds and buildings
-part("Part 5. Strongholds: map tokens, town views and buildings",
-     "Map tokens: one object centred, three-quarter top-down view from about 45 degrees, isolated on a plain flat light-grey background, soft contact shadow, bold silhouette that reads when small. Town views: wide establishing paintings. Building pictures: the building alone with its surroundings, wide shot, fire-lit.")
+part("Part 5. Strongholds: map tokens and the buildings of the town screen",
+     "Map tokens: one object centred, three-quarter top-down view from about 45 degrees, isolated on a plain flat light-grey background, soft contact shadow, bold silhouette that reads when small. Buildings: the town screen shows the stronghold as a place, like the town screens of classic hero-and-town strategy games, and each building stands on its own plot there as soon as it is built. So each building is painted alone, as an exterior: seen from the front and a little from one side, from about 25 degrees above, the whole building from its foundation to the top of its highest spire with a little ground around its base, nothing cut off at the edges, isolated on a plain flat light-grey background, soft contact shadow, no other buildings, no sky, no scenery, no people bigger than a doorway. Evening light, warm firelight in its windows and braziers, the same painterly finish as the stronghold paintings (ST-). The walls are the one exception: a wide view.")
 ST = [
  ("sororitas", "a fortified gothic convent-cathedral on a rocky outcrop, tall spires, glowing stained-glass windows, braziers burning on the walls, crimson banners, bone-white stone with black and gold trim"),
  ("space_marines", "a massive fortress-monastery on a mountain crag, gothic cathedral spires behind thick bastions and gun batteries, blue and gold banners, searchlights"),
@@ -478,79 +478,75 @@ ST = [
  ("chaos", "a dark citadel of black stone and tarnished brass, jagged spiked towers, an eight-pointed star on the great gate, red fires burning in windows, chains hanging from the walls"),
 ]
 for f, d in ST:
-    item(f"ST-{f}.png", "Square", d, target=f"strongholds/{f}_token.png", size="192 x 192", source="main", status="replaces code-drawn token")
-SS = [
- ("sororitas", "wide view inside the walls of a fortified gothic convent at dusk, a cathedral facade with a glowing rose window, a training yard where novice sisters drill with rifles, an armoury chapel, a statue of a winged armoured saint, braziers, crimson banners, pilgrims, warm candlelight against a cold sky"),
- ("space_marines", "wide view of the courtyard of a vast fortress-monastery, an armoured gate, a dark chapel of relics, forge chimneys glowing, a landing pad with a gunship, giant statues of armoured heroes, blue and gold banners, storm clouds"),
- ("orks", "wide view inside a sprawling scrap-metal Ork town, a workshop showering sparks, pens of round toothy critters, a crowded fighting pit, a boss bunker made of tank hulls, small goblins hauling junk, smoke and fires, yellow and black hazard paint everywhere"),
- ("chaos", "wide view inside a dark citadel of black stone and brass, an altar beneath a giant eight-pointed star, a soul forge where a chained daemonic war machine is being built, slave pens, chanting cultists, a red and purple warp-storm sky"),
-]
-for f, d in SS:
-    item(f"SS-{f}.png", "Wide", d + ", the lower third darker and calmer so panels can sit over it", target=f"screens/town_{f}.jpg", size="1600 x 900",
-         source="main", status="new: town screen backdrop like Heroes 4 (needs the town window to show it)")
+    item(f"ST-{f}.png", "Square", d, target=f"strongholds/{f}_token.png", size="192 x 192", source="main", status="replaces code-drawn token; also the keep in the middle of the town screen")
 B = {
  "sororitas": [
-  ("dwelling_1", "Schola Progenium", "a stern gothic training hall where young novice sisters drill with rifles under a watchful instructor"),
-  ("dwelling_2", "Seraphim Aerie", "a tall gothic tower with launch platforms where armoured sisters with flaming jump packs take off"),
-  ("dwelling_2b", "Dominion Preceptory", "a fortified chapel-garage where armoured transports wait with ramps down and assault sisters with flamers mount up"),
-  ("dwelling_3", "Battle Sanctum", "an armoury chapel where priests anoint heavy flamers and bulky heat-ray cannons with oil, weapons on racks, candles"),
-  ("dwelling_3b", "Celestian Sanctum", "a sanctum of honour where elite sisters stand vigil with tall shields and maces before an altar"),
-  ("dwelling_4", "Exorcist Organ-Chapel", "a cathedral hangar where a tank with a golden pipe-organ missile turret is blessed with incense"),
-  ("dwelling_4b", "Paragon Forge", "a gothic forge-chapel where armoured walker suits stand in cradles, sisters climbing into them, sparks and candles"),
-  ("treasury", "Administratum Office", "a tithe hall full of scribes at tall desks, mountains of parchment, wax seals, candles"),
-  ("walls", "Void-Shielded Walls", "high convent walls with gun turrets under a shimmering golden energy dome, crimson banners"),
-  ("power_hall_1", "Scriptorium", "a candlelit scriptorium where sisters copy holy texts at long desks, shelves of scrolls"),
-  ("power_hall_2", "Convent-Shrine", "a great shrine within the convent, a gilded altar under a vaulted roof, hundreds of candles, sisters kneeling in prayer"),
-  ("relic_vault", "Relic Vault", "a guarded vault of relic cases behind iron grilles, golden light on holy weapons and reliquaries"),
+  ("dwelling_1", "Schola Progenium", "a stern gothic training hall of pale stone with a walled drill yard in front of it, practice targets and a small bell tower"),
+  ("dwelling_2", "Seraphim Aerie", "a tall slender gothic tower crowned by an open stone launching platform with carved golden wings, braziers burning at its top"),
+  ("dwelling_2b", "Dominion Preceptory", "a fortified gothic hall with four squat corner turrets and a wide armoured gate for transports"),
+  ("dwelling_3", "Battle Sanctum", "a gothic chapel with a great glowing rose window above a heavy door, fuel tanks for flamers along its side, candles in the niches"),
+  ("dwelling_3b", "Celestian Sanctum", "a gilded dome over a round colonnade of white stone, a golden statue of a winged armoured saint on top"),
+  ("dwelling_4", "Exorcist Organ-Chapel", "a tall chapel whose front is a giant gilded pipe organ, its brass pipes rising above the roof, incense smoke"),
+  ("dwelling_4b", "Paragon Forge", "a gothic forge-chapel with tall chimneys and a great arched door glowing with forge light, an armoured walker suit standing by the door"),
+  ("treasury", "Administratum Office", "a severe columned office of grey stone with a wide stair up to its portico, sealed parchment crates stacked by the door"),
+  ("power_hall_1", "Scriptorium", "a square library tower of pale stone with tall pointed windows lit by candlelight, a steep slate roof"),
+  ("power_hall_2", "Convent-Shrine", "the library tower grown into a great shrine spire, gilded pinnacles, rows of glowing windows, a golden fleur-de-lys at its peak"),
+  ("relic_vault", "Relic Vault", "a squat stone vault with iron-barred doors, crowned by a gilded reliquary casket under a small canopy"),
  ],
  "space_marines": [
-  ("dwelling_1", "Scout Barracks", "a rocky proving ground where young recruits in light armour train with sniper rifles"),
-  ("dwelling_2", "Company Barracks", "a vaulted barracks hall with rows of armour racks and huge rifles, armoured warriors at prayer"),
-  ("dwelling_2b", "Assault Cloister", "a cloister yard where super-soldiers spar with chainswords and pistols under stone arches"),
-  ("dwelling_3", "Teleportarium", "a circular chamber with a glowing teleport ring where massive armoured veterans stand ready"),
-  ("dwelling_3b", "Chapter Armoury", "an armoury of racked plasma rifles glowing with coolant light, servants checking each weapon"),
-  ("dwelling_4", "Sanctum of Ancients", "a dark crypt where ancient walking war machines sleep in alcoves, carved sarcophagi lit by candles"),
-  ("dwelling_4b", "Chapter Forge", "a huge forge hangar where a slab-sided battle tank is assembled under cranes, sparks and molten light"),
-  ("treasury", "Administratum Office", "a counting hall where robed servants keep ledgers under banners"),
-  ("walls", "Void-Shielded Walls", "massive bastion walls with gun batteries under a shimmering blue energy shield"),
-  ("power_hall_1", "Reclusiam", "a dark chapel of the warrior-priests with a black altar, skull candles and a great carved skull above it"),
-  ("power_hall_2", "Librarius", "a vast library of chained books and glowing data-crystals where battle-psykers study in blue light"),
-  ("relic_vault", "Relic Vault", "a sealed vault of ancient wargear on stands behind blast doors, golden light on master-crafted armour"),
+  ("dwelling_1", "Scout Barracks", "low rockcrete bunker-barracks with a sandbagged firing range in front of it, targets and a sniper's watchtower"),
+  ("dwelling_2", "Company Barracks", "a massive gothic barracks hall of grey stone with a square tower, blue and gold company banners, a two-headed eagle over the gate"),
+  ("dwelling_2b", "Assault Cloister", "an arcaded stone cloister around a yard, a round raised launch pad for jump-pack warriors beside it"),
+  ("dwelling_3", "Teleportarium", "a domed hall ringed by tall metal pylons crackling with blue-white energy"),
+  ("dwelling_3b", "Chapter Armoury", "a fortified armoury with heavy blast doors and a gantry crane, ammunition crates, coolant glowing blue through its vents"),
+  ("dwelling_4", "Sanctum of Ancients", "a dark stone mausoleum hall with carved sarcophagi by its doors and an ancient armoured walking war machine standing guard before it, candles"),
+  ("dwelling_4b", "Chapter Forge", "forge halls of dark stone under tall smoking stacks, a great cog on the gable, molten light in the doors, a half-built slab-sided battle tank outside"),
+  ("treasury", "Administratum Office", "a grim columned office of dark grey stone with a stair and bronze doors, blue banners"),
+  ("power_hall_1", "Reclusiam", "a dark chapel of black stone with a huge carved skull above its door, black and gold banners, skull candles"),
+  ("power_hall_2", "Librarius", "a tall slender tower of grey stone with a great crystal burning with blue psychic light at its top, glowing blue windows"),
+  ("relic_vault", "Relic Vault", "a squat sealed vault of grey stone with a heavy round door bearing a golden two-headed eagle"),
  ],
  "orks": [
-  ("dwelling_1", "Grot Pens", "fenced scrap-metal pens full of small green goblins, an overseer with a whip and a toothy hound-critter"),
-  ("dwelling_2", "Da Mob Hut", "a big ramshackle hut of welded scrap where a mob of green-skinned brutes brawl and drink around a fire"),
-  ("dwelling_2b", "Burna Works", "a scorched scrap workshop full of fuel drums where brutes test flamethrowers on a heap of junk"),
-  ("dwelling_3", "Fightin' Pit", "a roaring fighting pit made of scrap walls where big armoured brutes brawl, crowd cheering"),
-  ("dwelling_3b", "Mek Shop", "a smoky workshop showering sparks where green-skinned mechanics weld small clanking walkers, goblins fetching parts"),
-  ("dwelling_4", "Mek's Foundry", "a huge scrap foundry with a crane lowering a giant clanking walker, molten metal and smoke"),
-  ("dwelling_4b", "Da Bossbunka", "a bunker built from tank hulls where huge brutes in piston-driven armour stomp out of the gate"),
-  ("treasury", "Teef Bank", "a crude bank where a green-skinned brute counts big piles of fangs into sacks, armed guard at the door"),
-  ("walls", "Scrap Ramparts", "crooked walls of welded scrap and tyres under a crackling green force-field dome projected by a crude machine"),
+  ("dwelling_1", "Grot Pens", "fenced scrap-metal pens full of small green goblins and round toothy critters, a leaning shack with a watch post"),
+  ("dwelling_2", "Da Mob Hut", "a big ramshackle hut of welded scrap plates with a rusty corrugated roof, a smoking chimney and a crude glyph banner"),
+  ("dwelling_2b", "Burna Works", "a scorched scrap workshop of fuel tanks and pipes, a tall stack belching flame, fuel drums piled around it"),
+  ("dwelling_3", "Fightin' Pit", "a sunken ring of welded scrap walls with spiked posts and floodlights, a crude glyph banner over its gate"),
+  ("dwelling_3b", "Mek Shop", "a scrap workshop with a crane, a big cog sign on its roof and sparks flying from the open door, a small clanking walker half-built outside"),
+  ("dwelling_4", "Mek's Foundry", "a huge scrap foundry with a glowing furnace mouth and smokestacks, a giant clanking walker half-built beside it under a crane"),
+  ("dwelling_4b", "Da Bossbunka", "a bunker of tank hulls welded together, gun barrels sticking out, yellow and black hazard stripes, a heavy gate"),
+  ("treasury", "Teef Bank", "a squat scrap strongroom with a vault door and a big painted tooth sign on its roof, sacks of fangs by the door"),
   ("power_hall_1", "Weirdboy Tower", "a tall crooked scrap tower with copper rods on top crackling with green lightning"),
-  ("power_hall_2", "Idol of Gork", "a giant scrap-metal idol of a roaring tusked god towering over the town, fires burning in its eyes"),
-  ("relic_vault", "Da Loot Pile", "a huge heap of looted weapons, helmets and trophies guarded by a brute with a big gun"),
+  ("power_hall_2", "Idol of Gork", "the weirdboy tower grown into a giant scrap-metal idol, the head of a roaring tusked god, fires burning in its eyes, green lightning"),
+  ("relic_vault", "Da Loot Pile", "a huge heap of looted weapons, helmets and trophies under a crooked tin roof on poles"),
  ],
  "chaos": [
-  ("dwelling_1", "Cult Shrine", "a desecrated shrine where hooded cultists kneel before an eight-pointed star painted in blood"),
-  ("dwelling_2", "Legion Barracks", "a black stone barracks where fallen armoured warriors in spiked armour sharpen chainswords"),
-  ("dwelling_2b", "Havoc Redoubt", "a spiked black redoubt bristling with heavy guns on its battlements, warriors loading ammunition"),
-  ("dwelling_3", "Chapel of the Dark Gods", "a dark chapel where a sorcerer performs a rite and a daemon enters an armoured warrior, flesh tearing"),
-  ("dwelling_3b", "Chosen Hall", "a hall of trophies where elite fallen warriors kneel before a throne, skulls and banners on the walls"),
-  ("dwelling_4", "Helbrute Pit", "a deep pit of black stone where a mad walking war machine is held by chains, cultists feeding the chains"),
-  ("dwelling_4b", "Soul Forge", "a soul forge of brass and black stone where a six-legged daemonic war machine is built, sparks and warp fire"),
-  ("treasury", "Slave Pens", "cages and pens of captives beneath a black citadel, overseers with whips, braziers"),
-  ("walls", "Noctilith Crown", "jagged walls crowned with tall black stone spires that hum with dark energy"),
-  ("power_hall_1", "Dark Fane", "a small fane of black stone lit by red candles, a sorcerer reading from a skin-bound book"),
-  ("power_hall_2", "Sorcerer's Spire", "a tall twisted spire of black stone with warp-fire swirling around its peak"),
-  ("relic_vault", "Trophy Vault", "a vault of brass cages holding stolen relics and daemon weapons that glow and whisper"),
+  ("dwelling_1", "Cult Shrine", "a desecrated stone altar under a brass eight-pointed star on a pole, the ragged tents of cultists, candles and bones"),
+  ("dwelling_2", "Legion Barracks", "a brutal black stone hall with spiked buttresses and brass trim, a horned helm carved above its heavy gate"),
+  ("dwelling_2b", "Havoc Redoubt", "a spiked black redoubt bristling with heavy gun barrels on its battlements, ammunition crates"),
+  ("dwelling_3", "Chapel of the Dark Gods", "a spiked black chapel, its round window shaped as an eight-pointed star burning red, chains on the walls"),
+  ("dwelling_3b", "Chosen Hall", "a pillared hall of black stone and brass, skull trophies and tattered banners between the pillars"),
+  ("dwelling_4", "Helbrute Pit", "a deep pit walled in black stone, glowing red from below, great chains running down into it from iron posts"),
+  ("dwelling_4b", "Soul Forge", "an infernal forge of brass and black stone, horned chimneys spewing warp fire, a six-legged daemonic war machine half-built beside it"),
+  ("treasury", "Slave Pens", "iron cages and pens of captives beside a counting house of black stone, braziers"),
+  ("power_hall_1", "Dark Fane", "a slender black stone spire lit by red candles, a burning eight-pointed star at its tip"),
+  ("power_hall_2", "Sorcerer's Spire", "a tall twisted spire of black stone with rings of warp fire floating around its peak"),
+  ("relic_vault", "Trophy Vault", "a brass-doored vault of black stone heaped with skulls, stolen relics glowing in iron cages beside it"),
  ],
+}
+WALLS = {
+ "sororitas": ("Void-Shielded Walls", "high convent walls with gun turrets, seen from inside the stronghold, a shimmering golden energy dome rising over them, crimson banners"),
+ "space_marines": ("Void-Shielded Walls", "massive bastion walls with gun batteries, seen from inside the fortress, a shimmering blue energy shield over them"),
+ "orks": ("Scrap Ramparts", "crooked walls of welded scrap and tyres, seen from inside the town, a crackling green force-field dome over them projected by a crude machine"),
+ "chaos": ("Noctilith Crown", "jagged black walls crowned with tall black stone spires that hum with dark energy, seen from inside the citadel"),
 }
 FCOL = {"sororitas": "Sororitas colours", "space_marines": "Space Marine colours", "orks": "Ork colours", "chaos": "Chaos colours"}
 for f, rows in B.items():
     for bid, name, d in rows:
-        item(f"B-{f}-{bid}.png", "Wide", f"{name}: {d} ({FCOL[f]})", target=f"buildings/{f}_{bid}.png", size="about 400 x 225",
-             source="main + PR #15", status="replaces the code-drawn building card in the town window")
+        item(f"B-{f}-{bid}.png", "Square", f"{name}: {d} ({FCOL[f]})", target=f"buildings/{f}_{bid}.png", size="about 512 x 512, cut out",
+             source="main", status="replaces the rendered building on its plot in the town screen and on its build card")
+    name, d = WALLS[f]
+    item(f"B-{f}-walls.png", "Wide", f"{name}: {d} ({FCOL[f]}); a wide view, not cut out", target=f"buildings/{f}_walls.png", size="build card, 3:2",
+         source="main", status="the walls' build card (the town screen keeps its rendered walls)")
 
 # ---------------------------------------------------------------- Map
 part("Part 6. Adventure map: terrain and sites",
@@ -741,8 +737,9 @@ md = ["# All game art: asset list for wiring",
       "",
       "## How the game loads art",
       "- `scripts/ui/art.gd` looks for `res://assets/art/<kind>/<id>.png` first and falls back to the code-drawn `res://assets/gen/<kind>/<id>.png` (list of those in `assets/art-manifest.json`). So anything marked *replaces code-drawn* only needs cropping, resizing and copying to the **Game file** path below.",
-      "- Items marked *new* have no slot in the game yet. They need code (a later thread): GUI frames and buttons (the UI is drawn by `scripts/ui/ui_kit.gd` today), one icon per power and per relic (PR #15 tints six power-kind and 27 relic-kind icons), building cards, town backdrops, battle obstacles and effects, campaign chapter art.",
+      "- Items marked *new* have no slot in the game yet. They need code (a later thread): GUI frames and buttons (the UI is drawn by `scripts/ui/ui_kit.gd` today), one icon per power and per relic (PR #15 tints six power-kind and 27 relic-kind icons), battle obstacles and effects, campaign chapter art.",
       "- Sheets: cut each cell into its own file named by the cell id, then treat it like a single item. Cells are counted left to right, top to bottom.",
+      "- Building pictures (`B-`) are cut out like map sites and stand on their plots in the town screen: `tools/art/import_painted.py` (kind `buildings`) makes them.",
       "- `H-canoness-01` is already done (uploads/art/H-canoness-01.png) and is the style anchor, so it is not in the prompt.",
       "- Sources: *main* = on main (d25fa16); *PR #12* tactical battles; *PR #14* campaign chapters 1 to 5; *PR #15* powers, relics, sub-factions, dwelling choice; *GUI* = interface art the game does not use yet; *planned* = campaign chapters 6 and 7 (not built yet; chapter 6 sites from design/campaign/chapter-6-black-hour.md).",
       "- Text-free: every button, banner and frame is blank. The game writes the words with its own fonts (Cinzel, EB Garamond).",

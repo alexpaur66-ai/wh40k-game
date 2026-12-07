@@ -24,6 +24,8 @@ What it makes:
   objects/<id>.webp           256 x 256 cut-out, grey background removed, standing on the bottom
   strongholds/<f>_token.webp  320 x 320 cut-out for the map
   strongholds/<f>.webp        768 x 768 cut-out for the stronghold screen
+  buildings/<f>_<id>.webp     up to 512 px cut-out, trimmed, standing on its plot in the town
+                              screen (decision 0019); the walls ("card": true) stay a 3:2 picture
   terrain/<name>_0N.webp      512 x 512 tiles, three turns of one painting
   screens/<id>.webp           the painting at its own size (about 1672 x 941)
 and where flames burn on the cut-outs, for the map's flicker and embers: kept in
@@ -224,6 +226,20 @@ def make_stronghold(img, fid, spec, anchors):
     return [save(standing(cut, 320), "strongholds", fid + "_token"), save(standing(cut, 768, 0.01), "strongholds", fid)]
 
 
+def make_building(img, bid, spec):
+    """A building for the town screen: cut out and trimmed to its shape, its foot on the
+    bottom edge, so TownScene can stand it on its plot. The walls are a wide picture for
+    the build card only."""
+    if spec.get("card"):
+        return [save(lanczos(fit_aspect(img, 1.5), (600, 400)).convert("RGB"), "buildings", bid, 88)]
+    cut, _ = cutout(img)
+    bbox = cut.split()[-1].point(lambda v: 255 if v > 10 else 0).getbbox()
+    cut = cut.crop(bbox)
+    s = min(1.0, 512.0 / max(cut.size))
+    cut = cut.resize((max(1, round(cut.size[0] * s)), max(1, round(cut.size[1] * s))), Image.LANCZOS)
+    return [save(cut, "buildings", bid, Q_ALPHA)]
+
+
 # --- Terrain and screens --------------------------------------------------------
 
 def make_terrain(img, tid, spec):
@@ -241,6 +257,7 @@ MAKERS = {
     "units": make_unit,
     "terrain": make_terrain,
     "screens": make_screen,
+    "buildings": make_building,
 }
 
 
@@ -297,7 +314,7 @@ def main():
                 continue
             p = src_path(src, spec["src"])
             if p is None:
-                missing.append(spec["src"])
+                missing.append((kind, spec["src"]))
                 continue
             img = Image.open(p)
             img.load()
@@ -314,7 +331,13 @@ def main():
             json.dump(dict(sorted(anchors.items())), f, indent=1)
         write_anchors_gd(anchors)
     if missing:
-        print("not found in %s: %s" % (src, ", ".join(sorted(set(missing)))))
+        # Building paintings come one by one: count them instead of naming all 48.
+        names = sorted({n for k, n in missing if k != "buildings"})
+        nb = len({n for k, n in missing if k == "buildings"})
+        if names:
+            print("not found in %s: %s" % (src, ", ".join(names)))
+        if nb:
+            print("%d building paintings (B-<faction>-<id>) not painted yet" % nb)
     print("%d files in assets/art" % made)
     if sheet_dir:
         contact_sheets(sheet_dir, table)

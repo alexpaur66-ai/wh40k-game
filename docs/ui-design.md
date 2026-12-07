@@ -17,14 +17,14 @@ godot --headless --path . --import
 ## Pieces
 | Piece | In UIKit | Used for |
 |---|---|---|
-| `frame_window` with `title_plaque` | `window(title)`, `dress_window(p, title)`, `plaque(text)` | dialogs, the stronghold and hero windows, skirmish, sound settings |
+| `frame_window` with `title_plaque` | `window(title)`, `dress_window(p, title)`, `plaque(text)` | dialogs, the stronghold's panels, the hero window, skirmish, sound settings; a plaque names the building under the mouse in the town |
 | `frame_panel` with `crest` | `panel()` (the theme's PanelContainer) | the map's side panel, the battlefield's columns |
 | `frame_card` | `card()` | a card inside a window: a skill to learn, a building, a unit to recruit, a tooltip |
 | `frame_well` | `well()`, `res_well()` | sunk fields: resources (see Resources below), text entry |
 | `parchment` with `purity_seal` | `parchment()` | the turn handover |
 | `frame_portrait`, `frame_unit` | `portrait_card()`, `overlay_frame()` | a hero's portrait (gilt), a unit's picture (iron) |
 | `frame_map` | `overlay_frame("frame_map")` | the edge of the adventure map |
-| `bar_top`, `bar_bottom` | `piece("bar_top")` | the top and bottom bars of the map and of both battle screens |
+| `bar_top`, `bar_bottom` | `piece("bar_top")` | the top and bottom bars of the map, the stronghold town and both battle screens |
 | `button_*` | the theme's Button and OptionButton | every button |
 | `primary_*` | `make_primary(button)` | the one main step of a screen |
 | `menu_*` | `menu_button(button)` | the title menu |

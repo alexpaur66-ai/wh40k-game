@@ -1,8 +1,10 @@
 class_name TownWindow
-extends PanelContainer
-## Stronghold screen: build, recruit, move units between garrison and hero, hire heroes,
-## buy and sell relics. Laid out as cards with art from the art library (Art), over the
-## faction's screen art.
+extends Control
+## Stronghold screen, laid out like a Heroes 4 town (decision 0019): the stronghold itself
+## fills the screen (TownScene), every building it has raised standing in place, and a new
+## one rising out of its dust when built. Click a building to use it: a dwelling recruits,
+## the vault trades relics, the keep opens the list of what can be built. The bottom bar
+## holds the garrison and the visiting hero, and buttons for the same panels.
 ##
 ## Tiers 2 to 4 each offer two dwellings and the stronghold may raise only one: the two
 ## are shown side by side with their troops, and building one asks first (through `ask`)
@@ -11,12 +13,22 @@ extends PanelContainer
 signal closed
 signal changed
 
-const ARMY_CARD := Vector2(84, 105)
+const ARMY_CARD := Vector2(74, 92)
+const TOP_H := 64.0
+const BOTTOM_H := 168.0
 
 var gs: GameState
 var town: Dictionary
+var scene: TownScene
+## The panel open over the town ("build", "recruit", "heroes", "vault", "info:<building>"
+## or "" for none).
+var panel := ""
 var _body: VBoxContainer
-var _header: HBoxContainer
+var _panel_layer: Control
+var _panel_box: PanelContainer
+var _top_row: HBoxContainer
+var _army_row_box: HBoxContainer
+var _buttons_box: GridContainer
 var _status: Label
 var _counts := {}
 var _req := "Req"
@@ -32,80 +44,263 @@ func setup(state: GameState, t: Dictionary) -> void:
 	gs = state
 	town = t
 	theme = UIKit.theme()
-	UIKit.dress_window(self, String(town["name"]))
-	custom_minimum_size = Vector2(1240, 0)
-	var outer := UIKit.vbox(10)
-	add_child(outer)
-	_header = UIKit.hbox(16)
-	outer.add_child(_header)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(1220, 640)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	outer.add_child(scroll)
-	_body = UIKit.vbox(12)
-	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_body)
-	var footer := UIKit.hbox()
-	_status = UIKit.label("", 15, UIKit.BAD)
-	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	footer.add_child(_status)
-	footer.add_child(UIKit.icon_button("Close  [Esc]", "close", func(): closed.emit()))
-	outer.add_child(footer)
+	custom_minimum_size = TownScene.SIZE
+	size = TownScene.SIZE
+	clip_contents = true
+	scene = TownScene.new()
+	scene.setup(String(town["faction"]), town["buildings"])
+	scene.building_clicked.connect(_on_building_clicked)
+	add_child(scene)
+
+	# Top bar: the faction and its creed on the left, the stronghold's name on a plaque,
+	# the treasury on the right.
+	var top := Panel.new()
+	top.add_theme_stylebox_override("panel", UIKit.piece("bar_top"))
+	top.position = Vector2.ZERO
+	top.size = Vector2(TownScene.SIZE.x, TOP_H)
+	add_child(top)
+	_top_row = UIKit.hbox(14)
+	_top_row.position = Vector2(24, 4)
+	_top_row.size = Vector2(TownScene.SIZE.x - 40, TOP_H - 8)
+	top.add_child(_top_row)
+
+	# Bottom bar: garrison and visiting hero, the panels' buttons, a line of news.
+	var bottom := Panel.new()
+	bottom.add_theme_stylebox_override("panel", UIKit.piece("bar_bottom"))
+	bottom.position = Vector2(0, TownScene.SIZE.y - BOTTOM_H)
+	bottom.size = Vector2(TownScene.SIZE.x, BOTTOM_H)
+	add_child(bottom)
+	var brow := UIKit.hbox(18)
+	brow.position = Vector2(26, 16)
+	brow.size = Vector2(TownScene.SIZE.x - 48, BOTTOM_H - 26)
+	bottom.add_child(brow)
+	_army_row_box = UIKit.hbox(24)
+	_army_row_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	brow.add_child(_army_row_box)
+	_buttons_box = GridContainer.new()
+	_buttons_box.columns = 2
+	_buttons_box.add_theme_constant_override("h_separation", 8)
+	_buttons_box.add_theme_constant_override("v_separation", 6)
+	_buttons_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	brow.add_child(_buttons_box)
+	_status = UIKit.outline(UIKit.label("", 17, UIKit.BAD), 5)
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status.position = Vector2(0, TownScene.SIZE.y - BOTTOM_H - 34)
+	_status.size = Vector2(TownScene.SIZE.x, 28)
+	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_status)
+
+	# Panels open over the town; clicking beside one closes it.
+	_panel_layer = Control.new()
+	_panel_layer.position = Vector2.ZERO
+	_panel_layer.size = TownScene.SIZE
+	_panel_layer.visible = false
+	add_child(_panel_layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.45)
+	dim.size = TownScene.SIZE
+	dim.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			close_panel())
+	_panel_layer.add_child(dim)
 	refresh()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and not _asking:
-		closed.emit()
+	if _asking:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		if panel != "":
+			close_panel()
+		else:
+			closed.emit()
 		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and panel == "":
+		var keys := {KEY_B: "build", KEY_R: "recruit", KEY_H: "heroes", KEY_V: "vault"}
+		if keys.has(event.keycode) and (keys[event.keycode] != "vault" or gs.has_vault(town)):
+			show_panel(keys[event.keycode])
+			get_viewport().set_input_as_handled()
 
 
 func refresh() -> void:
-	UIKit.clear(_body)
-	UIKit.clear(_header)
 	_counts.clear()
 	var faction: Dictionary = GameData.factions[town["faction"]]
-	var res: Dictionary = gs.player(town["owner"])["res"]
 	var cur := GameData.currency(gs.player(town["owner"])["faction"])
 	_req = "Teef" if cur == "Teef" else "Req"
 	_payer = String(gs.player(town["owner"])["faction"])
+	scene.town_name = String(town["name"])
+	scene.set_built(town["buildings"])
+	_fill_top(faction, cur)
+	_fill_bottom()
+	if panel != "":
+		_fill_panel()
 
-	# Header: the stronghold's painting (or the emblem) in a frame, the faction and its
-	# creed, and the treasury. The stronghold's name is on the window's plaque.
-	var pic := Art.tex("strongholds", String(town["faction"]))
-	if pic == null:
-		pic = Art.emblem(town["faction"])
-	if pic != null:
-		var r := UIKit.portrait_card(pic, "", String(town["name"]), Vector2(116, 80), true)
-		r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_header.add_child(r)
-	var names := UIKit.vbox(2)
-	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+func _fill_top(faction: Dictionary, cur: String) -> void:
+	UIKit.clear(_top_row)
+	var res: Dictionary = gs.player(town["owner"])["res"]
+	var em := Art.emblem(town["faction"])
+	if em != null:
+		_top_row.add_child(UIKit.medallion(em, 52))
+	var names := UIKit.vbox(0)
 	names.alignment = BoxContainer.ALIGNMENT_CENTER
-	names.add_child(UIKit.caps(String(faction["name"]), 15, UIKit.faction_text(town["faction"])))
-	var fl := UIKit.label(faction["flavour"], 17, UIKit.PARCHMENT)
-	fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	fl.custom_minimum_size = Vector2(640, 0)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var title := UIKit.outline(UIKit.title(String(town["name"]), 22), 5)
+	names.add_child(title)
+	var fl := UIKit.label("%s  ·  %s" % [faction["name"], faction["flavour"]], 15, UIKit.PARCHMENT)
+	fl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	fl.custom_minimum_size = Vector2(700, 0)
 	names.add_child(fl)
-	_header.add_child(names)
+	_top_row.add_child(names)
 	var treasury := UIKit.hbox(10)
 	treasury.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	treasury.add_child(UIKit.res_well("req", res["req"], -1, "Treasury: %d %s" % [res["req"], cur], _payer))
 	treasury.add_child(UIKit.res_well("prom", res["prom"], -1, "Promethium"))
 	treasury.add_child(UIKit.res_well("relics", res["relics"], -1, "Relics"))
-	_header.add_child(treasury)
+	_top_row.add_child(treasury)
 
-	_recruit_section()
-	_army_section()
-	_vault_section()
-	_build_section()
-	_hero_section(faction)
+
+func _fill_bottom() -> void:
+	UIKit.clear(_army_row_box)
+	UIKit.clear(_buttons_box)
+	var hero = gs.hero_at(town["pos"])
+	var has_hero: bool = hero != null and hero["owner"] == town["owner"]
+	_army_row_box.add_child(_army_row("Garrison", town["garrison"], true, has_hero))
+	if has_hero:
+		_army_row_box.add_child(_army_row(hero["name"], hero["army"], false, true, hero))
+	else:
+		var none := UIKit.label("No hero in the stronghold.", 15, UIKit.DIM)
+		none.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_army_row_box.add_child(none)
+	var builds := "Build  [B]" if not town["built_today"] else "Build (done today)  [B]"
+	for spec in [[builds, "stronghold", "build"], ["Recruit  [R]", "recruit", "recruit"],
+			["Heroes  [H]", "hero", "heroes"], ["%s  [V]" % GameData.building_name("relic_vault", town["faction"]), "relics", "vault"]]:
+		var b := UIKit.icon_button(spec[0], spec[1], show_panel.bind(spec[2]))
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(230, 0)
+		b.clip_text = true
+		if spec[2] == "vault" and not gs.has_vault(town):
+			b.disabled = true
+			b.tooltip_text = "Build the %s first." % GameData.building_name("relic_vault", town["faction"])
+		_buttons_box.add_child(b)
+	var leave := UIKit.icon_button("Leave  [Esc]", "close", func(): closed.emit())
+	leave.focus_mode = Control.FOCUS_NONE
+	leave.custom_minimum_size = Vector2(230, 0)
+	_buttons_box.add_child(leave)
+
+
+# --- Panels ----------------------------------------------------------------------
+
+## Opens one of the panels over the town: "build", "recruit", "heroes", "vault" or
+## "info:<building id>".
+func show_panel(which: String) -> void:
+	panel = which
+	_panel_layer.visible = true
+	_fill_panel()
+
+
+func close_panel() -> void:
+	panel = ""
+	_panel_layer.visible = false
+	if _panel_box != null:
+		_panel_box.queue_free()
+		_panel_box = null
+
+
+func _fill_panel() -> void:
+	if _panel_box != null:
+		_panel_layer.remove_child(_panel_box)
+		_panel_box.queue_free()
+	var titles := {"build": "Build", "recruit": "Recruit", "heroes": "Heroes",
+		"vault": GameData.building_name("relic_vault", town["faction"])}
+	var title: String = titles.get(panel, "")
+	if panel.begins_with("info:"):
+		title = GameData.building_name(panel.substr(5), town["faction"])
+	_panel_box = UIKit.window(title)
+	_panel_layer.add_child(_panel_box)
+	var v := UIKit.vbox(8)
+	_panel_box.add_child(v)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(1300, 0 if panel.begins_with("info:") else 560)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	_body = UIKit.vbox(12)
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_body)
+	match panel:
+		"build":
+			_build_section()
+		"recruit":
+			_recruit_section()
+		"heroes":
+			_hero_section(GameData.factions[town["faction"]])
+		"vault":
+			_vault_section()
+		_:
+			if panel.begins_with("info:"):
+				# Short: no scrolling, so the window grows to the picture and text (a
+				# ScrollContainer does not take its child's height on a scrolling axis).
+				scroll.custom_minimum_size = Vector2(760, 0)
+				scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+				_info_section(panel.substr(5))
+	var foot := UIKit.hbox()
+	foot.alignment = BoxContainer.ALIGNMENT_END
+	foot.add_child(UIKit.icon_button("Back to the stronghold  [Esc]", "close", close_panel))
+	v.add_child(foot)
+	_panel_box.reset_size()
+	_panel_box.position = Vector2((TownScene.SIZE.x - _panel_box.size.x) / 2.0, maxf(TOP_H + 26.0, (TownScene.SIZE.y - BOTTOM_H - _panel_box.size.y) / 2.0 + 10.0))
+
+
+## What a building that recruits nothing does, with its picture.
+func _info_section(bid: String) -> void:
+	var row := UIKit.hbox(16)
+	var pic := building_picture(bid)
+	if pic != null:
+		var box := Control.new()
+		box.custom_minimum_size = Vector2(320, 220)
+		box.clip_contents = true
+		_town_view(box, bid, pic, box.custom_minimum_size)
+		var framed := Control.new()
+		framed.custom_minimum_size = box.custom_minimum_size
+		framed.add_child(box)
+		framed.add_child(UIKit.overlay_frame("frame_unit"))
+		row.add_child(framed)
+	var v := UIKit.vbox(6)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var t := UIKit.label(String(GameData.building(bid)["text"]), 18, UIKit.PARCHMENT)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size = Vector2(400, 0)
+	v.add_child(t)
+	var b := GameData.building(bid)
+	if b.has("teaches"):
+		var hero = gs.hero_at(town["pos"])
+		var who := "Heroes of this faction who stand in the stronghold learn here."
+		if hero != null:
+			who = ("%s stands in the stronghold and learns what the hall teaches." if gs.hall_level(town, hero) > 0
+				else "%s stands in the stronghold but cannot study here: only its own faction's heroes can.") % hero["name"]
+		var w := UIKit.label(who, 15, UIKit.DIM)
+		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		w.custom_minimum_size = Vector2(400, 0)  # a wrapping label needs a width, or it stands a word per line
+		v.add_child(w)
+	row.add_child(v)
+	_body.add_child(row)
+
+
+func _on_building_clicked(bid: String) -> void:
+	if bid == "keep":
+		show_panel("build")
+	elif bid.begins_with("dwelling"):
+		show_panel("recruit")
+	elif bid == "relic_vault":
+		show_panel("vault")
+	else:
+		show_panel("info:" + bid)
 
 
 # --- Buildings -----------------------------------------------------------------
 
 func _build_section() -> void:
-	_section("Dwellings", "One building per day." + ("  Already built today." if town["built_today"] else "") + "  From tier 2 on, each tier offers two dwellings and the stronghold may raise only one.")
+	_section("Dwellings", "One building per day." + ("  Already built today." if town["built_today"] else "") + "  From tier 2 on, each tier offers two dwellings and the stronghold may raise only one.", true)
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 10)
 	flow.add_theme_constant_override("v_separation", 10)
@@ -167,29 +362,22 @@ func _building_card(bid: String, width: int) -> Control:
 	card.add_child(v)
 	var inner := width - 24
 	var grows: Array = GameData.dwelling_units(town["faction"], bid)
-	var pic: Texture2D = Art.unit(grows[0]) if not grows.is_empty() else Art.icon(_building_icon(b))
+	# The building where it stands in the town, and the troops it raises in the corner.
 	var pic_box := Control.new()
-	pic_box.custom_minimum_size = Vector2(inner, 96)
+	pic_box.custom_minimum_size = Vector2(inner, 116)
 	pic_box.clip_contents = true
-	if grows.size() > 1:
-		# Tier 1 raises two kinds of troops: show both.
-		for i in grows.size():
-			var half := Art.rect(Art.unit(grows[i]), Vector2(inner / 2.0, inner / 2.0 * 1.25))
-			half.size = Vector2(inner / 2.0, inner / 2.0 * 1.25)
-			half.position = Vector2(i * inner / 2.0, -16)
-			pic_box.add_child(half)
-	elif pic != null:
-		var r := Art.rect(pic, Vector2(inner, 96))
-		r.size = Vector2(inner, 96)
-		if grows.is_empty():
-			r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		else:
-			# Unit art is a tall portrait: show its upper body, not its feet.
-			r.size = Vector2(inner, inner * 1.25)
-			r.position = Vector2(0, -40)
-		if ruled_out:
-			r.modulate = Color(0.35, 0.35, 0.35)
-		pic_box.add_child(r)
+	var bpic := building_picture(bid)
+	if bpic != null:
+		_town_view(pic_box, bid, bpic, Vector2(inner, 116))
+	elif grows.is_empty():
+		var ic := Art.rect(Art.icon(_building_icon(b)), Vector2(inner, 96))
+		ic.size = Vector2(inner, 96)
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic_box.add_child(ic)
+	for i in grows.size():
+		var pc := UIKit.portrait_card(Art.unit(grows[i]), "", GameData.unit(grows[i])["name"], Vector2(42, 52))
+		pc.position = Vector2(inner - 46.0 * (i + 1), 116 - 56)
+		pic_box.add_child(pc)
 	if ruled_out:
 		pic_box.modulate = Color(0.4, 0.4, 0.4)
 	var banner := Control.new()
@@ -241,6 +429,58 @@ func _troop_lines(uid: String, dim: bool) -> Control:
 	return v
 
 
+## A building's picture: Saša's painting if there is one, else the rendered one.
+func building_picture(bid: String) -> Texture2D:
+	var f := String(town["faction"])
+	if bid == "walls" and Art.tex("buildings", "%s_walls" % f) != null:
+		return Art.tex("buildings", "%s_walls" % f)
+	return TownScene.picture(f, bid)
+
+
+## Fills `box` with the spot of the town where `bid` stands: its sky and ground, and the
+## building on them as the town screen draws it. A painting of the walls fills the box.
+func _town_view(box: Control, bid: String, pic: Texture2D, sz: Vector2) -> void:
+	var f := String(town["faction"])
+	var at := TownScene.place(f, bid)
+	if at.size.x <= 0.0 or (bid == "walls" and Art.tex("buildings", "%s_walls" % f) != null):
+		var r := Art.rect(pic, sz)
+		r.size = sz
+		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if bid == "walls" else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		box.add_child(r)
+		return
+	# The view: the building's picture with a margin, widened to the box's shape and
+	# kept inside the screen.
+	var w := minf(maxf(at.size.x * 1.12, at.size.y * 1.12 * sz.x / sz.y), 520.0 if bid == "walls" else 1600.0)
+	var h := w * sz.y / sz.x
+	var c := at.get_center() + Vector2(0, at.size.y * 0.04)
+	var view := Rect2(c - Vector2(w, h) / 2.0, Vector2(w, h))
+	view.position = view.position.clamp(Vector2.ZERO, TownScene.SIZE - view.size)
+	var k := sz.x / view.size.x
+	for layer in ["_sky", "_base"]:
+		var full := Art.tex("town", f + layer)
+		if full == null:
+			continue
+		var s := float(full.get_width()) / TownScene.SIZE.x
+		var at_tex := AtlasTexture.new()
+		at_tex.atlas = full
+		at_tex.region = Rect2(view.position * s, view.size * s)
+		var bg := TextureRect.new()
+		bg.texture = at_tex
+		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg.stretch_mode = TextureRect.STRETCH_SCALE
+		bg.size = sz
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(bg)
+	var r := TextureRect.new()
+	r.texture = pic
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.position = (at.position - view.position) * k
+	r.size = at.size * k
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(r)
+
+
 func _building_icon(b: Dictionary) -> String:
 	if b.has("income_req"):
 		return UIKit.res_icon("req", _payer)
@@ -256,7 +496,7 @@ func _building_icon(b: Dictionary) -> String:
 # --- Recruiting ----------------------------------------------------------------
 
 func _recruit_section() -> void:
-	_section("Recruit", "New units join the garrison.")
+	_section("Recruit", "New units join the garrison.", true)
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 10)
 	flow.add_theme_constant_override("v_separation", 10)
@@ -313,23 +553,13 @@ func _unit_card(uid: String) -> Control:
 
 # --- Garrison and hero -------------------------------------------------------
 
-func _army_section() -> void:
-	var hero = gs.hero_at(town["pos"])
-	var has_hero: bool = hero != null and hero["owner"] == town["owner"]
-	_section("Garrison and visiting hero", "Click a unit to move it across." if has_hero else "A hero in the stronghold can take units from the garrison.")
-	var cols := UIKit.hbox(30)
-	cols.add_child(_army_row("Garrison", town["garrison"], true, has_hero))
-	if has_hero:
-		cols.add_child(_army_row(hero["name"], hero["army"], false, true, hero))
-	else:
-		cols.add_child(UIKit.label("No hero in the stronghold.", 15, UIKit.DIM))
-	_body.add_child(cols)
-
-
 func _army_row(heading: String, army: Array, is_garrison: bool, can_move: bool, hero = null) -> Control:
-	var v := UIKit.vbox(4)
-	v.add_child(UIKit.label(heading, 16, UIKit.PARCHMENT))
-	var row := UIKit.hbox(6)
+	var v := UIKit.vbox(2)
+	var hl := UIKit.caps(heading, 14, UIKit.GOLD)
+	hl.tooltip_text = "Click a unit to move it across." if can_move else "A hero in the stronghold can take units from the garrison."
+	hl.mouse_filter = Control.MOUSE_FILTER_PASS
+	v.add_child(hl)
+	var row := UIKit.hbox(5)
 	if hero != null:
 		row.add_child(UIKit.portrait_card(Art.hero_of(hero), "L%d" % hero["level"], hero["name"], ARMY_CARD, true))
 	if army.is_empty():
@@ -361,10 +591,11 @@ func _army_row(heading: String, army: Array, is_garrison: bool, can_move: bool, 
 ## The vault's three relics of the week, and what the visiting hero could sell.
 func _vault_section() -> void:
 	if not gs.has_vault(town):
+		_body.add_child(UIKit.label("Build the %s first." % GameData.building_name("relic_vault", town["faction"]), 16, UIKit.DIM))
 		return
 	var hero = gs.hero_at(town["pos"])
 	var has_hero: bool = hero != null and hero["owner"] == town["owner"]
-	_section(GameData.building_name("relic_vault", town["faction"]), "Three relics each week. A hero in the stronghold buys them, and sells spares from the pack for half their worth.")
+	_section(GameData.building_name("relic_vault", town["faction"]), "Three relics each week. A hero in the stronghold buys them, and sells spares from the pack for half their worth.", true)
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 10)
 	flow.add_theme_constant_override("v_separation", 10)
@@ -426,7 +657,7 @@ func _relic_card(id: String, price: Dictionary, verb: String, on_press: Callable
 # --- Heroes ----------------------------------------------------------------------
 
 func _hero_section(faction: Dictionary) -> void:
-	_section("Heroes", "Hire a new hero, or bring a fallen one back for free.")
+	_section("Heroes", "Hire a new hero, or bring a fallen one back for free.", true)
 	var hire_err := gs.can_hire(town)
 	var row := UIKit.hbox(10)
 	for cid in faction["hero_classes"]:
@@ -480,8 +711,9 @@ func _hero_section(faction: Dictionary) -> void:
 
 # --- Helpers ---------------------------------------------------------------------
 
-func _section(text: String, hint := "") -> void:
-	_body.add_child(UIKit.spacer(6))
+func _section(text: String, hint := "", first := false) -> void:
+	if not first:
+		_body.add_child(UIKit.spacer(6))
 	_body.add_child(UIKit.heading(text, 17))
 	if hint != "":
 		var l := UIKit.label(hint, 15, UIKit.DIM)
@@ -526,7 +758,11 @@ func _on_build(bid: String) -> void:
 	var visitor = gs.hero_at(town["pos"])
 	var knew: int = visitor.get("powers", []).size() if visitor != null else 0
 	var err := gs.build(town, bid)
+	if err == "":
+		close_panel()
 	_done(err, "build")
+	if err == "":
+		_note("%s rises in %s." % [GameData.building_name(bid, town["faction"]), town["name"]])
 	if err == "" and visitor != null and visitor.get("powers", []).size() > knew:
 		var names: Array = visitor["powers"].slice(knew).map(func(id): return String(GameData.powers[id]["name"]))
 		_note("%s studies there and masters %s." % [visitor["name"], ", ".join(names)])
