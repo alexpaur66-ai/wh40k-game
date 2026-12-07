@@ -118,7 +118,7 @@ func _play() -> bool:
 	_stand_next_to(gs, varn, gate["pos"])
 	main._select_hero(varn["id"], true)
 	main._move_selected([gate["pos"]])
-	await t._frames(5)
+	await _message_up()
 	t._check(t._find_label(main, "Pilgrim's Gate") and await _continue(), "the shrine is captured")
 	await t._frames(5)
 	t._check(_find_rich(main, "HERE THE ROAD BEGINS"), "the shrine's inscription is shown")
@@ -268,7 +268,7 @@ func _play() -> bool:
 	_stand_next_to(gs, varn, shrine["pos"])
 	main._select_hero(varn["id"], true)
 	main._move_selected([shrine["pos"]])
-	await t._frames(5)
+	await _message_up()
 	t._check(t._find_label(main, "Sanctorum") and await _continue(), "the Sanctorum is captured")
 	await t._frames(5)
 	t._check(_find_rich(main, "to be given to the Captain who comes"), "what the player finds there is told in their own voice")
@@ -320,7 +320,7 @@ func _play() -> bool:
 	_stand_next_to(gs, vorkan, forge["pos"])
 	main._select_hero(vorkan["id"], true)
 	main._move_selected([forge["pos"]])
-	await t._frames(5)
+	await _message_up()
 	t._check(_find_rich(main, "raises your banner over the Great Forge") and await _continue(), "the Great Forge is captured")
 	await t._frames(5)
 	t._check(_find_rich(main, "three words long"), "what the player finds there is told in their own voice")
@@ -551,7 +551,7 @@ func _play() -> bool:
 	_stand_next_to(gs, vorkan, spire["pos"])
 	main._select_hero(vorkan["id"], true)
 	main._move_selected([spire["pos"]])
-	await t._frames(5)
+	await _message_up()
 	t._check(_find_rich(main, "raises your banner over the Null Spire") and await _continue(), "the Null Spire is captured")
 	await t._frames(5)
 	t._check(t._find_label(main, "The Null Spire") and _find_rich(main, "It is tired.") and _dialog_fits(), "what the player finds there is told in their own voice")
@@ -693,7 +693,7 @@ func _play() -> bool:
 	_stand_next_to(gs, varn, stair_head["pos"])
 	main._select_hero(varn["id"], true)
 	main._move_selected([stair_head["pos"]])
-	await t._frames(5)
+	await _message_up()
 	t._check(_find_rich(main, "raises your banner over the Stair Head") and await _continue(), "the Stair Head is captured")
 	await t._frames(5)
 	t._check(t._find_label(main, "The Stair Head") and _find_rich(main, "worn into two hollows") and _find_rich(main, "I held the foot of this stair. I never saw the head of it.") and _dialog_fits(), "what the player finds there is told in their own voice, with the paragraph for the Ancient he holds")
@@ -845,6 +845,13 @@ func _on_screen(text: String) -> bool:
 		if b.text == text and b.is_visible_in_tree():
 			return main.get_viewport().get_visible_rect().encloses(b.get_global_rect())
 	return false
+
+
+## Waits for the message a visit opens: the map lets the visit's effect show for a moment
+## first when there is a screen (decision 0018).
+func _message_up() -> void:
+	await t._until(func(): return main.overlay.get_children().any(func(c): return not c.is_queued_for_deletion()), 300)
+	await t._frames(5)
 
 
 ## Closes the story card or message that is up. A long one is read through its pages first.

@@ -21,6 +21,11 @@ const DIR := "res://assets/fx/"
 static var _info := {}
 static var _tex := {}
 
+
+## Lets go of every loaded sheet (a battle calls it when it closes, so its effects leave video memory).
+static func forget() -> void:
+	_tex.clear()
+
 var sheet := ""
 var loop := false
 var speed := 1.0
@@ -55,7 +60,8 @@ func play(name: String, looped := false, random_start := false) -> void:
 	var inf := info(name)
 	if playing:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if inf.get("smooth", false) else CanvasItem.TEXTURE_FILTER_NEAREST
-		_light.texture_filter = texture_filter
+		# Light is soft and stored smaller: always filtered smoothly.
+		_light.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		if random_start and looped:
 			t = randf() * float(inf["duration"])
 	set_process(playing)
@@ -150,13 +156,17 @@ static func frame_at(name: String, t: float, looped := false) -> int:
 	return f if f < n and t >= 0.0 else -1
 
 
-## Where frame `i` sits in the sheet.
-static func region(name: String, i: int) -> Rect2:
+## Where frame `i` sits in the sheet (`light`: in the light sheet, which is `light_div` times smaller).
+static func region(name: String, i: int, light := false) -> Rect2:
 	var inf := info(name)
 	var size: Array = inf["size"]
 	var cols := int(inf["columns"])
 	var w := float(size[0])
 	var h := float(size[1])
+	if light:
+		var div := float(inf.get("light_div", 1))
+		w = ceilf(w / div)
+		h = ceilf(h / div)
 	return Rect2(Vector2(float(i % cols) * w, float(i / cols) * h), Vector2(w, h))
 
 
@@ -170,8 +180,10 @@ static func draw_frame(ci: CanvasItem, name: String, i: int, pos: Vector2, scale
 	if t == null:
 		return
 	var inf := info(name)
-	var size: Array = inf["size"]
 	var pivot: Array = inf["pivot"]
+	var src := region(name, i, light)
+	# A light sheet is smaller (light_div); it covers the same ground as the colour frame.
+	var k := float(inf.get("light_div", 1)) if light else 1.0
 	ci.draw_set_transform(pos, angle, Vector2(scale * stretch * (-1.0 if flip else 1.0), scale))
-	ci.draw_texture_rect_region(t, Rect2(Vector2(-float(pivot[0]), -float(pivot[1])), Vector2(float(size[0]), float(size[1]))), region(name, i), modulate)
+	ci.draw_texture_rect_region(t, Rect2(Vector2(-float(pivot[0]), -float(pivot[1])), src.size * k), src, modulate)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

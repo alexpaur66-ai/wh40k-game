@@ -6,13 +6,19 @@
 //
 // Every entry of tools/fx/sets/*.json becomes, under --out:
 //   <name>.png        the effect's colour buffer (normal blend), frames in a grid, cropped to what the effect touches
-//   <name>_light.png  its light buffer (draw it with additive blend), only when the effect gives off light
+//   <name>_light.png  its light buffer (draw it with additive blend), only when the effect gives off light; at half
+//                     the size by default ("light_div"), each pixel the brightest of the four it covers, as light
+//                     is soft and the game draws it smoothly: a quarter of the video memory
 //   <name>.json       frames, columns, frame size, fps, loop, the pivot (the effect's origin in a frame) and,
 //                     for effects with a body, pixelfx's act timing (wind-up, hits with their freeze, shake, push)
 //
 // An entry: { "id": "fire/brazier", "palette": [...dark to bright], "opts": {...}, "fps": 24, "seed": 1,
 //             "until": 1.6 (seconds kept of a one-shot), "scale": 2.5 (how big the game draws it),
-//             "smooth": false (true: the game filters it smoothly instead of as crisp pixels) }
+//             "smooth": false (true: the game filters it smoothly instead of as crisp pixels),
+//             "light_div": 2 (1 keeps the light sheet at full size),
+//             "body": "none" | "card:W:H:#rrggbb" (what effects that paint pixelfx's grey dummy paint instead),
+//             "crop": [x0, y0, x1, y1] (keep only this box around the effect's origin),
+//             "anchor": [x, y] (the pivot the game places, relative to the effect's origin; default the origin) }
 
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -45,11 +51,33 @@ function entries() {
   return out;
 }
 
+/**
+ * The body an effect plays on. pixelfx paints some effects onto its stock grey dummy (a dissolve, a warp-in);
+ * the game's figures are its own, so "none" gives an empty body of the dummy's size (only the light, sparks and
+ * smoke are left) and "card:W:H:#rrggbb" a W x H card of one colour (a card that burns away).
+ */
+function body(spec) {
+  const stock = core.stockActor(2);
+  let w = stock.w, h = stock.h, fill = 0;
+  if (spec.startsWith("card")) {
+    const [, W, H, col] = spec.split(":");
+    w = +W; h = +H;
+    const c = parseInt((col ?? "#1a1512").slice(1), 16);
+    fill = (0xff000000 | ((c & 255) << 16) | (c & 0xff00) | ((c >> 16) & 255)) >>> 0;
+  }
+  const data = new Uint8Array(w * h).fill(fill ? 1 : 0), pixels = new Uint32Array(w * h).fill(fill);
+  // An empty body still has one clear pixel in its chest, for effects that pick where to start from its pixels.
+  if (!fill) data[Math.round(h * 0.32) * w + Math.floor(w / 2)] = 1;
+  const x = -Math.floor(w / 2), y = -h;
+  return { ...stock, mask: { w, h, data }, pixels, x, y, w, h, head: [0, y], chest: [0, Math.round(y * 0.68)], eyes: undefined };
+}
+
 /** Frames of one entry, cropped to the box every kept frame fits in. */
 function bake(fx, e) {
   const fps = e.fps ?? Math.min(fx.meta.fps ?? 30, 24);
   const options = { ...(e.opts ?? {}) };
   if (e.palette) options.palette = e.palette;
+  if (e.body) options.actor = body(e.body);
   const r = lib.renderFrames(fx, { fps, seed: e.seed, bg: "none", actor: false, options });
   const { w, h } = r;
   let frames = r.frames;
@@ -58,6 +86,18 @@ function bake(fx, e) {
   if (!fx.meta.loop) {
     // a one-shot ends on its last frame that shows anything
     while (frames.length > 1 && !frames[frames.length - 1].raw.some((_, i) => touched(frames[frames.length - 1], i))) frames.pop();
+  }
+  const [ox, oy] = fx.meta.origin;
+  if (e.crop) {
+    // keep only [x0, y0, x1, y1] around the origin: a jet without its pack, an orb without its floor
+    const [cx0, cy0, cx1, cy1] = e.crop;
+    for (const f of frames)
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++)
+          if (x - ox < cx0 || x - ox > cx1 || y - oy < cy0 || y - oy > cy1) {
+            f.raw[y * w + x] = 0;
+            f.light[y * w + x] = 0;
+          }
   }
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
   for (const f of frames)
@@ -86,8 +126,36 @@ function bake(fx, e) {
       }
     return { col, lit };
   });
-  const [ox, oy] = fx.meta.origin;
-  return { fps, frames: out, w: cw, h: ch, pivot: [ox - x0, oy - y0], hasLight };
+  const [ax, ay] = e.anchor ?? [0, 0];
+  // the frame that brightens most suddenly: when the effect strikes, for the game to land its numbers on
+  let peak = 0, best = -Infinity, prev = 0;
+  out.forEach((f, i) => {
+    let sum = 0;
+    for (let j = 0; j < f.lit.length; j += 4) sum += f.lit[j] + f.lit[j + 1] + f.lit[j + 2] + f.col[j + 3];
+    if (sum - prev > best) { best = sum - prev; peak = i; }
+    prev = sum;
+  });
+  return { fps, frames: out, w: cw, h: ch, pivot: [ox + ax - x0, oy + ay - y0], hasLight, peak: +(peak / fps).toFixed(3) };
+}
+
+/** The light frames shrunk `div` times, each pixel the brightest of those it covers, so sparks stay bright. */
+function shrinkLight(b, div) {
+  if (div <= 1) return { ...b };
+  const w = Math.ceil(b.w / div), h = Math.ceil(b.h / div);
+  const frames = b.frames.map((f) => {
+    const lit = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const d = (y * w + x) * 4;
+        for (let yy = y * div; yy < Math.min(b.h, (y + 1) * div); yy++)
+          for (let xx = x * div; xx < Math.min(b.w, (x + 1) * div); xx++) {
+            const s = (yy * b.w + xx) * 4;
+            for (let c = 0; c < 4; c++) if (f.lit[s + c] > lit[d + c]) lit[d + c] = f.lit[s + c];
+          }
+      }
+    return { lit };
+  });
+  return { ...b, w, h, frames };
 }
 
 function sheet(b, key) {
@@ -114,17 +182,23 @@ for (const e of entries()) {
     const c = sheet(b, "col");
     writeFileSync(join(OUT, `${e.name}.png`), c.png);
     const lightFile = join(OUT, `${e.name}_light.png`);
-    if (b.hasLight) writeFileSync(lightFile, sheet(b, "lit").png);
+    const div = e.light_div ?? 2;
+    let lightPixels = 0;
+    if (b.hasLight) {
+      const l = sheet(shrinkLight(b, div), "lit");
+      writeFileSync(lightFile, l.png);
+      lightPixels = l.W * l.H;
+    }
     const timing = fx.mod.act ? core.actTiming(fx.mod) : null;
     if (timing) delete timing.poses; // the stock dummy's poses mean nothing to the game's figures
     const meta = {
       name: e.name, set: e.set, id: e.id, fps: b.fps, loop: !!fx.meta.loop, frames: b.frames.length, columns: c.cols,
-      size: [b.w, b.h], pivot: b.pivot, light: b.hasLight, smooth: !!e.smooth, scale: e.scale ?? 2,
-      duration: +(b.frames.length / b.fps).toFixed(3), act: timing,
+      size: [b.w, b.h], pivot: b.pivot, light: b.hasLight, light_div: div, smooth: !!e.smooth, scale: e.scale ?? 2,
+      duration: +(b.frames.length / b.fps).toFixed(3), peak: b.peak, act: timing, ...(e.body ? { body: e.body.split(":").slice(0, 3).map((v, i) => (i ? +v : v)) } : {}),
       source: `pixelfx ${flags.commit ?? "local"} ${e.id}, MIT, Copyright (c) 2026 Patch and Hugo Duprez`,
     };
     writeFileSync(join(OUT, `${e.name}.json`), JSON.stringify(meta, null, 1) + "\n");
-    pixels += c.W * c.H * (b.hasLight ? 2 : 1);
+    pixels += c.W * c.H + lightPixels;
     console.log(`${e.name.padEnd(22)} ${e.id.padEnd(28)} ${String(b.frames.length).padStart(3)} frames ${b.w}x${b.h}  sheet ${c.W}x${c.H}${b.hasLight ? " +light" : ""}`);
   } catch (err) {
     failed++;

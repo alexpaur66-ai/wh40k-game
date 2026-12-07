@@ -1,0 +1,25 @@
+{
+ "name": "cast_command",
+ "set": "battle",
+ "id": "holy/sunburst",
+ "fps": 16,
+ "loop": true,
+ "frames": 64,
+ "columns": 8,
+ "size": [
+  112,
+  112
+ ],
+ "pivot": [
+  56,
+  56
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.3,
+ "duration": 4,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 holy/sunburst, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

@@ -15,9 +15,11 @@
   57
  ],
  "light": true,
+ "light_div": 2,
  "smooth": false,
- "scale": 2.2,
+ "scale": 2,
  "duration": 0.458,
+ "peak": 0,
  "act": null,
  "source": "pixelfx 5294518 impacts/hit-spark, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
 }

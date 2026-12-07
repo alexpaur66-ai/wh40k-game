@@ -1008,6 +1008,7 @@ func _move_selected(path: Array) -> void:
 				Audio.visit(gs.object_at(step))
 			if not pv.is_empty() and not await _confirm_battle(h, pv):
 				break
+		var found = gs.object_at(step)   # read before the move: a cache or relic is gone once taken
 		var res := gs.move_hero(h, [step])
 		map_view.invalidate()
 		refresh_hud()
@@ -1015,7 +1016,8 @@ func _move_selected(path: Array) -> void:
 			await _run_battle(res["battle"])
 			break
 		if not res["events"].is_empty():
-			Audio.visit(gs.object_at(h["pos"]))
+			Audio.visit(found)
+			await _let_fx_show(map_view.visit_fx(h, found, res["events"]))
 			await show_events(res["events"])
 			break
 		if h["pos"] == before:
@@ -1050,6 +1052,7 @@ func _cast_map_power(hero_id: int, power_id: String) -> void:
 	if h == null or busy or modal_count > 0 or gs.is_game_over():
 		return
 	var err := gs.can_cast_map_power(h, power_id)
+	var from := map_view.hero_shown(h)
 	if err == "" and GameData.powers[power_id]["effect"]["type"] == "teleport":
 		var cells := gs.map_power_cells(h, power_id)
 		if cells.is_empty():
@@ -1065,7 +1068,7 @@ func _cast_map_power(hero_id: int, power_id: String) -> void:
 			return
 	if err == "":
 		err = gs.cast_map_power(h, power_id)
-	_after_map_power(h, power_id, err)
+	_after_map_power(h, power_id, err, from)
 
 
 func _aim_at(c: Vector2i) -> void:
@@ -1077,17 +1080,19 @@ func _aim_at(c: Vector2i) -> void:
 		return
 	var power_id: String = aiming["power"]
 	aiming = {}
-	_after_map_power(h, power_id, gs.cast_map_power(h, power_id, c))
+	var from := map_view.hero_shown(h)
+	_after_map_power(h, power_id, gs.cast_map_power(h, power_id, c), from)
 	camera.position = map_view.cell_center(h["pos"]) + _field_offset()
 	_clamp_camera()
 
 
-func _after_map_power(h: Dictionary, power_id: String, err: String) -> void:
+func _after_map_power(h: Dictionary, power_id: String, err: String, from: Vector2) -> void:
 	if err != "":
 		Audio.sfx("ui_deny")
 		hover_label.text = "[color=#d65a4a]%s[/color]" % err
 	else:
 		Audio.sfx("warp_blast" if Powers.discipline(h).get("psychic", false) else "shrine", -4.0)
+		map_view.power_fx(h, power_id, from)
 		hover_label.text = "[color=#d4a64a]%s[/color] casts %s." % [h["name"], GameData.powers[power_id]["name"]]
 	_clear_path()
 	map_view.reach = gs.reachable(h)
@@ -1292,6 +1297,13 @@ func _army_column(title: String, side: Dictionary, exact: bool) -> Control:
 	return v
 
 
+## Lets a map effect play for `sec` before a window covers the map (nothing when the map is
+## hidden, or when there is no screen to watch it on, as in the headless tests).
+func _let_fx_show(sec: float) -> void:
+	if sec > 0.0 and map_view.visible and DisplayServer.get_name() != "headless":
+		await get_tree().create_timer(sec).timeout
+
+
 func show_events(events: Array) -> void:
 	for e in events:
 		match e["type"]:
@@ -1308,6 +1320,7 @@ func show_events(events: Array) -> void:
 			"level_up":
 				var h = gs.hero_by_id(e["hero_id"])
 				if h != null and h["owner"] == gs.current_index():
+					await _let_fx_show(map_view.level_fx(h))
 					await _resolve_level_ups(h)
 			"game_over":
 				await _game_over(e["winner"])

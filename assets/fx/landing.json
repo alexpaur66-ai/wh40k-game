@@ -1,0 +1,39 @@
+{
+ "name": "landing",
+ "set": "battle",
+ "id": "impacts/heavy-landing",
+ "fps": 20,
+ "loop": false,
+ "frames": 21,
+ "columns": 3,
+ "size": [
+  138,
+  43
+ ],
+ "pivot": [
+  70,
+  28
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.9,
+ "duration": 1.05,
+ "peak": 0,
+ "act": {
+  "windup": 0.26,
+  "recovery": 0,
+  "onBody": false,
+  "targets": [],
+  "hits": [
+   {
+    "t": 0.005,
+    "freeze": 0.13,
+    "shake": 0.32,
+    "amp": 3,
+    "push": 1.2
+   }
+  ]
+ },
+ "source": "pixelfx 5294518 impacts/heavy-landing, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

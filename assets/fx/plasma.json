@@ -1,0 +1,25 @@
+{
+ "name": "plasma",
+ "set": "battle",
+ "id": "projectiles/plasma-shot",
+ "fps": 24,
+ "loop": true,
+ "frames": 19,
+ "columns": 3,
+ "size": [
+  126,
+  58
+ ],
+ "pivot": [
+  95,
+  29
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.8,
+ "duration": 0.792,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 projectiles/plasma-shot, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

@@ -1,0 +1,25 @@
+{
+ "name": "strike_waaagh",
+ "set": "battle",
+ "id": "lightning/lightning-strike",
+ "fps": 16,
+ "loop": false,
+ "frames": 25,
+ "columns": 6,
+ "size": [
+  233,
+  264
+ ],
+ "pivot": [
+  116,
+  228
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.5,
+ "duration": 1.563,
+ "peak": 1.063,
+ "act": null,
+ "source": "pixelfx 5294518 lightning/lightning-strike, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

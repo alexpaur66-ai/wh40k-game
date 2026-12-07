@@ -76,6 +76,24 @@ static func _hero_key(h: Dictionary) -> String:
 	return cid if pick == 0 else "%s_%02d" % [cid, pick + 1]
 
 
+## The five poses a battle model is painted in (pose sheets BM-*, docs/art part 4b; decision 0018).
+const POSES := ["idle", "move", "attack", "hit", "death"]
+
+
+## A battle model's poses, {pose: Texture2D}, from assets/art/figures/<id>_<pose> (made by
+## tools/art/import_figures.py); empty when the model has no idle pose, so the card is drawn instead.
+## `id` is a unit id, or "hero_<class>" for a hero.
+static func figure(id: String) -> Dictionary:
+	var idle := tex("figures", id + "_idle")
+	if idle == null:
+		return {}
+	var out := {}
+	for p: String in POSES:
+		var t := tex("figures", id + "_" + p)
+		out[p] = t if t != null else idle
+	return out
+
+
 static func icon(id: String) -> Texture2D:
 	return tex("icons", id)
 

@@ -1,0 +1,34 @@
+{
+ "name": "warp_out_waaagh",
+ "set": "battle",
+ "id": "scifi/warp-out",
+ "fps": 16,
+ "loop": false,
+ "frames": 23,
+ "columns": 6,
+ "size": [
+  126,
+  168
+ ],
+ "pivot": [
+  63,
+  128
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.6,
+ "duration": 1.438,
+ "peak": 0.438,
+ "act": {
+  "windup": 0.3,
+  "recovery": 0,
+  "onBody": true,
+  "targets": [],
+  "hits": []
+ },
+ "body": [
+  "none"
+ ],
+ "source": "pixelfx 5294518 scifi/warp-out, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

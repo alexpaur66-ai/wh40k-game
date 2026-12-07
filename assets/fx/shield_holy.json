@@ -1,0 +1,34 @@
+{
+ "name": "shield_holy",
+ "set": "battle",
+ "id": "holy/divine-shield",
+ "fps": 16,
+ "loop": true,
+ "frames": 38,
+ "columns": 7,
+ "size": [
+  74,
+  78
+ ],
+ "pivot": [
+  37,
+  63
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.8,
+ "duration": 2.375,
+ "peak": 0,
+ "act": {
+  "windup": 0,
+  "recovery": 0,
+  "onBody": true,
+  "targets": [],
+  "hits": []
+ },
+ "body": [
+  "none"
+ ],
+ "source": "pixelfx 5294518 holy/divine-shield, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

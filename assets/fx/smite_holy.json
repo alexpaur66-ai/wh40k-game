@@ -2,9 +2,9 @@
  "name": "smite_holy",
  "set": "battle",
  "id": "holy/smite",
- "fps": 20,
+ "fps": 16,
  "loop": false,
- "frames": 37,
+ "frames": 29,
  "columns": 6,
  "size": [
   182,
@@ -15,9 +15,11 @@
   148
  ],
  "light": true,
+ "light_div": 2,
  "smooth": false,
- "scale": 2.2,
- "duration": 1.85,
+ "scale": 1.7,
+ "duration": 1.813,
+ "peak": 0.563,
  "act": null,
  "source": "pixelfx 5294518 holy/smite, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
 }

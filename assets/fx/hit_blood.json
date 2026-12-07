@@ -1,0 +1,25 @@
+{
+ "name": "hit_blood",
+ "set": "battle",
+ "id": "impacts/blunt-hit",
+ "fps": 24,
+ "loop": false,
+ "frames": 22,
+ "columns": 5,
+ "size": [
+  93,
+  83
+ ],
+ "pivot": [
+  48,
+  67
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 2,
+ "duration": 0.917,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 impacts/blunt-hit, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

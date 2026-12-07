@@ -1,0 +1,25 @@
+{
+ "name": "zap_psy",
+ "set": "battle",
+ "id": "lightning/zap-hit",
+ "fps": 20,
+ "loop": false,
+ "frames": 18,
+ "columns": 4,
+ "size": [
+  127,
+  102
+ ],
+ "pivot": [
+  76,
+  51
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.8,
+ "duration": 0.9,
+ "peak": 0.1,
+ "act": null,
+ "source": "pixelfx 5294518 lightning/zap-hit, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}
