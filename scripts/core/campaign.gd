@@ -24,6 +24,12 @@ class_name Campaign
 ## turn (a site captured, a camp beaten) come back as ordinary "message" events. Things
 ## decided when a turn begins, and news for the other player, wait as cards in
 ## campaign["cards"][seat] until the UI takes them with take_cards() at the handover.
+##
+## One of the two campaign players can be the computer (is_computer()). It plays its
+## chapters by the game's rules, through AIPlayer, and wins what it wins. Nothing is told
+## to it: no card waits for it, its side has no chronicle and no ending, and a place's
+## inscription stays for the person. The screen shows the person's side throughout
+## (reader_seat()).
 
 ## Carried from chapter to chapter (outline: level, skills, Chaos boons; not armies or map bonuses).
 const HERO_KEYS := ["level", "xp", "skills", "boons", "class_id", "name", "pending_levels", "offer"]
@@ -63,8 +69,10 @@ static func register(units: Dictionary, objects: Dictionary) -> void:
 # --- Starting and moving between chapters ------------------------------------------
 
 ## Starts a campaign and returns the GameState of its first chapter.
-## players: two Dictionaries {"name", "faction", "subfaction" (optional), "hero_name" (optional)}.
-## The two factions must differ: the story is told by two different narrators.
+## players: two Dictionaries {"name", "faction", "subfaction" (optional), "hero_name" (optional),
+## "ai" (optional: "" for a person, or a level of data/ai.json for the computer)}.
+## The two factions must differ: the story is told by two different narrators. One of the
+## two can be the computer; see setup_problem() and is_computer().
 static func start(players: Array, seed: int = 0) -> GameState:
 	GameData.ensure_loaded()
 	var c := {"version": 1, "chapter": 0, "players": [], "results": [], "counters": {}}
@@ -78,6 +86,7 @@ static func start(players: Array, seed: int = 0) -> GameState:
 			"subfaction": String(p.get("subfaction", GameData.subfaction_ids(p["faction"])[0])),
 			"hero_name": String(f["hero_name"]) if is_default else given,
 			"hero_short": String(f["hero_short"]) if is_default else given,
+			"ai": String(p.get("ai", "")),  # "" for a person, or the computer's level (data/ai.json)
 			"hero": {},
 			"legends": [],
 			"deaths": 0,
@@ -88,10 +97,13 @@ static func start(players: Array, seed: int = 0) -> GameState:
 	return _start_chapter(c, seed)
 
 
-## "" if a campaign can start with these two factions, otherwise the reason.
-static func setup_problem(faction_a: String, faction_b: String) -> String:
+## "" if a campaign can start with these two factions, otherwise the reason. `ai_a` and
+## `ai_b` say who plays them: "" for a person, or a computer's level.
+static func setup_problem(faction_a: String, faction_b: String, ai_a := "", ai_b := "") -> String:
 	if faction_a == faction_b:
 		return "The campaign needs two different factions: each one tells its own side of the story."
+	if ai_a != "" and ai_b != "":
+		return "One of the two players has to be a person: the story is told to somebody."
 	return ""
 
 
@@ -132,6 +144,22 @@ static func cp_of(c: Dictionary, seat: int) -> int:
 	return 0 if int(c["seats"][0]) == seat else 1
 
 
+## True if the computer plays this campaign player. A campaign begun before the computer
+## could take a seat has no "ai" on record, and both its players are people.
+static func is_computer(c: Dictionary, cp: int) -> bool:
+	return String(c["players"][cp].get("ai", "")) != ""
+
+
+## The seat whose side of the story the screen shows: the player whose turn it is, or,
+## while the computer moves, the person who plays against it.
+static func reader_seat(gs: GameState) -> int:
+	var c: Dictionary = gs.data["campaign"]
+	var seat := gs.current_index()
+	if is_computer(c, cp_of(c, seat)) and not is_computer(c, cp_of(c, 1 - seat)):
+		return 1 - seat
+	return seat
+
+
 static func _start_chapter(c: Dictionary, seed: int = 0) -> GameState:
 	var ch := chapter_def(c)
 	# The player who moves first alternates, so neither side keeps that edge all campaign.
@@ -142,6 +170,7 @@ static func _start_chapter(c: Dictionary, seed: int = 0) -> GameState:
 		setups[seat_of(c, cp)] = {
 			"name": p["name"], "faction": p["faction"], "subfaction": p["subfaction"],
 			"hero_class": data["factions"][p["faction"]]["hero_class"],
+			"ai": String(p.get("ai", "")),
 		}
 	var gs := GameState.new_game(String(ch["map"]), setups, seed)
 	# new_game has begun the first turn already, for a game that was not yet a campaign's
@@ -335,10 +364,11 @@ static func site_captured(gs: GameState, hero: Dictionary, obj: Dictionary) -> A
 	var cp := cp_of(c, seat)
 	var def := GameData.object_def(obj["type"])
 	var title := String(def.get("title", def["name"]))
-	# What is written on the place itself: read once, by whoever comes first.
+	# What is written on the place itself: read once, by whoever comes first. The computer
+	# reads nothing, so the line is still there for the person who comes after it.
 	var line = chapter_texts(c).get("sites", {}).get(obj["type"])
 	var key := "site:" + String(obj["type"])
-	if line != null and not c["seen"].has(key):
+	if line != null and not c["seen"].has(key) and not is_computer(c, cp):
 		c["seen"][key] = true
 		var card := {"title": title, "by": "", "text": resolve(c, cp, line), "footer": ""}
 		_journal(c, cp, card)
@@ -1153,13 +1183,16 @@ static func chapter_card(gs: GameState) -> Dictionary:
 	}
 
 
-## The ending cards, the loser's first: [{"cp", "title", "by", "text", "footer"}].
+## The ending cards, the loser's first: [{"cp", "title", "by", "text", "footer"}]. Against
+## the computer there is one, the person's.
 static func ending_cards(c: Dictionary) -> Array:
 	var out: Array = []
 	if c["results"].is_empty():
 		return out
 	var winner: int = c["results"][-1]["winner"]
 	for cp in [1 - winner, winner]:
+		if is_computer(c, cp):
+			continue   # nobody is there to read it
 		var key := "victory" if cp == winner else "defeat"
 		var faction: String = c["players"][cp]["faction"]
 		var value = texts.get("endings", {}).get(key, {}).get(faction)
@@ -1209,7 +1242,11 @@ static func _queue_story(c: Dictionary, seat: int, key: String, title: String) -
 		_queue(c, seat, _story_card(c, cp, title, value))
 
 
+## A card waits for the player in `seat` until their next turn begins. The computer reads
+## nothing, so nothing waits for it.
 static func _queue(c: Dictionary, seat: int, card: Dictionary) -> void:
+	if is_computer(c, cp_of(c, seat)):
+		return
 	c["cards"][seat].append(card)
 
 
@@ -1221,6 +1258,8 @@ static func journal_of(gs: GameState, seat: int) -> Array:
 
 
 static func _journal(c: Dictionary, cp: int, card: Dictionary) -> void:
+	if is_computer(c, cp):
+		return   # a chronicle keeps what its player has read
 	c["players"][cp]["journal"].append({"chapter": int(c["chapter"]), "title": card["title"], "by": card["by"], "text": card["text"]})
 
 

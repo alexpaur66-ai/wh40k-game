@@ -928,6 +928,17 @@ func test_chaos_gifts_and_spawn() -> void:
 	check(ev.is_empty(), "spawn level-ups are silent")
 	GameData.chaos_boons["spawn_chance_pct"] = saved_chance
 
+	# The Spawn still bears the name it had: no new hero is given that name.
+	var lords: Dictionary = GameData.hero_classes["chaos_lord"]
+	var bore: String = String(lord["name"]).trim_prefix("Spawn of ")
+	check(lords["names"].has(bore), "the scene is set: the Spawn bore one of the Chaos Lords' names")
+	var free: Array = gs._free_hero_names(lords)
+	check(not free.has(bore) and free.size() == lords["names"].size() - 1, "the name a Spawn bore is not free for a new hero")
+	for i in free.size():
+		var hired: Dictionary = gs._create_hero(0, "chaos_lord", lord["pos"])
+		check(hired["name"] != "Chaos Lord " + bore, "a Chaos Lord hired after it gets a name of his own (%s)" % hired["name"])
+	check(gs._free_hero_names(lords).is_empty(), "until every name is taken")
+
 	var orks := new_game("orks", "chaos")
 	var boss: Dictionary = orks.heroes_of(0)[0]
 	orks.grant_xp(boss, HeroStats.xp_for_level(5))

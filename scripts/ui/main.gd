@@ -127,7 +127,7 @@ func show_setup() -> void:
 	cont.disabled = GameState.save_problem(SAVE_PATH) != ""
 	cont.tooltip_text = "" if not cont.disabled else GameState.save_problem(SAVE_PATH)
 	menu.add_child(UIKit.menu_button(cont))
-	menu.add_child(UIKit.menu_button(UIKit.button("The campaign", func(): CampaignUI.open_setup(self), "Crusade of Embers: linked chapters for two players, each with one hero who grows from chapter to chapter.")))
+	menu.add_child(UIKit.menu_button(UIKit.button("The campaign", func(): CampaignUI.open_setup(self), "Crusade of Embers: linked chapters for two players, or for one against the computer. Each side has one hero who grows from chapter to chapter.")))
 	menu.add_child(UIKit.menu_button(UIKit.button("Skirmish: a quick battle", _open_skirmish, "Pick two armies and watch them fight.")))
 	menu.add_child(UIKit.menu_button(UIKit.button("Sound and music", _open_settings)))
 	menu.add_child(UIKit.menu_button(UIKit.button("Credits", _open_credits)))
@@ -471,13 +471,42 @@ func _expander() -> Control:
 	return c
 
 
+## Whose side the bars, the side panel and the hover line show: the player whose turn it
+## is or, while the computer moves in a game with one person, that person.
+func _shown_player() -> int:
+	var pi := gs.current_index()
+	if AIPlayer.is_ai(gs, pi):
+		var humans := AIPlayer.humans(gs)
+		if humans.size() == 1:
+			return humans[0]
+	return pi
+
+
+## Opens the screen on the side of `player_index`, the one person in a game that opens on
+## the computer's move: what is in their sight is on their map, the bars and the side
+## panel are theirs, and the map is centred on their first hero or stronghold, all as
+## their own first turn will show it.
+func open_on_side(player_index: int) -> void:
+	gs.update_explored(player_index)
+	refresh_hud()
+	var heroes := gs.heroes_of(player_index)
+	var towns := gs.towns_of(player_index)
+	if heroes.is_empty() and towns.is_empty():
+		return
+	var cell: Vector2i = heroes[0]["pos"] if not heroes.is_empty() else towns[0]["pos"]
+	camera.position = map_view.cell_center(cell) + _field_offset()
+	_clamp_camera()
+	camera.reset_smoothing()
+
+
 func refresh_hud() -> void:
 	if gs == null or hud == null:
 		return
-	if AIPlayer.is_ai(gs, gs.current_index()):
-		return  # the bars keep showing the person's side while the computer moves
-	var p := gs.current_player()
-	var inc := gs.daily_income(gs.current_index())
+	var pi := _shown_player()
+	if AIPlayer.is_ai(gs, pi):
+		return  # the computer moves among several people: the screen is hidden, the bars stay as they are
+	var p := gs.player(pi)
+	var inc := gs.daily_income(pi)
 	top_name.text = String(p["name"])
 	top_name.add_theme_color_override("font_color", UIKit.faction_text(p["faction"]))
 	top_faction.text = String(GameData.factions[p["faction"]]["name"])
@@ -497,22 +526,23 @@ func refresh_hud() -> void:
 
 
 func _refresh_side() -> void:
+	var pi := _shown_player()
 	UIKit.clear(hero_body)
 	CampaignUI.side_block(self, hero_body)
 	var h = gs.hero_by_id(map_view.selected_hero_id)
-	if h != null and h["alive"] and h["owner"] == gs.current_index():
+	if h != null and h["alive"] and h["owner"] == pi:
 		_hero_details(h)
 	else:
 		hero_body.add_child(UIKit.label("Select a hero on the map.", 15, UIKit.DIM))
 	hero_body.add_child(UIKit.rule())
 	hero_body.add_child(UIKit.heading("Your heroes"))
-	for hero in gs.heroes_of(gs.current_index()):
+	for hero in gs.heroes_of(pi):
 		var b := _hud_button("%s · L%d · %d move" % [hero["name"], hero["level"], hero["move_left"]], _select_hero.bind(hero["id"], true))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # a long name wraps, and cannot widen the panel past the window
 		hero_body.add_child(b)
 	hero_body.add_child(UIKit.heading("Your strongholds"))
-	for t in gs.towns_of(gs.current_index()):
+	for t in gs.towns_of(pi):
 		var b := _hud_button(t["name"], _open_town.bind(t["id"]))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		hero_body.add_child(b)
@@ -656,11 +686,17 @@ func show_handover(new_week: bool) -> void:
 	_stop_aiming()
 	_clear_path()
 	if AIPlayer.is_ai(gs, gs.current_index()):
-		AITurn.run(self)   # plays the computer's turn, then comes back here for the next player
+		# A campaign is saved here as well, and what waits for the person is read before the
+		# computer moves.
+		var game := gs
+		await CampaignUI.turn_cards(self)
+		if gs == game:
+			AITurn.run(self)   # plays the computer's turn, then comes back here for the next player
 		return
-	# One person against the computer: nobody to hide the map from.
+	# One person against the computer: nobody to hide the map from. A campaign's chapter
+	# card has opened its first day already.
 	var solo: bool = AIPlayer.humans(gs).size() == 1 and gs.data["players"].size() > 1
-	if solo and not new_week and int(gs.data["day"]) > 1:
+	if solo and not new_week and (int(gs.data["day"]) > 1 or Campaign.active(gs)):
 		_begin_turn()
 		return
 	map_view.visible = false
@@ -916,7 +952,7 @@ func _on_hex_hovered(c: Vector2i) -> void:
 func _describe(c: Vector2i) -> String:
 	if not gs.in_bounds(c):
 		return ""
-	var pi := gs.current_index()
+	var pi := _shown_player()
 	if not gs.player(pi)["explored"].has(c):
 		return "Unexplored"
 	var t := GameData.terrain(gs.terrain_at(c))

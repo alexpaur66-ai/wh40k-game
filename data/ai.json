@@ -119,6 +119,7 @@
 		"town": 20000,
 		"last_town": 100000,
 		"scout_town": 6000,
+		"find_town": 6000,
 		"min_win_floor": 0.4,
 		"defend": 50000,
 		"retreat": 4000,
