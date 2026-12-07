@@ -544,17 +544,17 @@ static func pips(today: int, days := 7) -> HBoxContainer:
 
 
 ## A treasury number in a well: icon, the amount and what comes in each day (left out
-## when `income` is below 0).
-static func res_well(icon_id: String, amount: int, income: int, tooltip: String) -> Control:
+## when `income` is below 0). `key` is a resource (RES_KEYS); `faction` picks its icon.
+static func res_well(key: String, amount: int, income: int, tooltip: String, faction := "") -> Control:
 	var w := well(null, [4, 2, 10, 2])
-	w.name = "Res_" + icon_id  # tests find a resource by it
+	w.name = "Res_" + key  # tests find a resource by it
 	w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	w.tooltip_text = tooltip
 	w.mouse_filter = Control.MOUSE_FILTER_PASS
 	var h := hbox(6)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	w.add_child(h)
-	var t := Art.icon(icon_id)
+	var t := Art.icon(res_icon(key, faction))
 	if t != null:
 		h.add_child(picture(t, Vector2(28, 28)))
 	var a := label(str(amount), 18, Color("#f3e7c9"))
@@ -885,6 +885,148 @@ static func clear(node: Node) -> void:
 		c.queue_free()
 
 
+# --- Resources -------------------------------------------------------------------------
+# Every amount of Requisition, Promethium or Relics on screen carries its forged icon
+# (assets/ui/icons: req, prom, relics, and teef for the Orks, who pay in teef).
+
+## The resources, in the order every screen lists them.
+const RES_KEYS := ["req", "prom", "relics"]
+## Words in texts that name a resource, and the resource they name.
+const _RES_WORDS := {"Requisition": "req", "Req": "req", "Teef": "req", "Promethium": "prom", "Prom": "prom",
+	"Relics": "relics", "Relic": "relics"}
+
+static var _res_regex: RegEx
+
+
+## The icon of a resource for a side of `faction` ("" for no side): an Ork's
+## Requisition is teef.
+static func res_icon(key: String, faction := "") -> String:
+	if key == "req" and faction != "" and GameData.currency(faction) == "Teef":
+		return "teef"
+	return key
+
+
+## A resource's name for a side of `faction` ("" for no side).
+static func res_name(key: String, faction := "", amount := 2) -> String:
+	match key:
+		"req":
+			return GameData.currency(faction)
+		"prom":
+			return "Promethium"
+	return "Relic" if absi(amount) == 1 else "Relics"
+
+
+## A price or a gain as icons with their numbers, in RES_KEYS order: "(coin) 90  (drop) 2".
+## `prefix` goes before each number ("+" for a gain); `none` shows when it holds nothing.
+## Hovering it names the resources in words.
+static func cost_row(cost: Dictionary, faction := "", size := 14, color := GOLD, prefix := "", none := "Free") -> HBoxContainer:
+	var h := hbox(10)
+	h.name = "Cost"  # tests find a price by it
+	h.mouse_filter = Control.MOUSE_FILTER_PASS
+	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var words: Array = []
+	for k: String in RES_KEYS:
+		var n := int(cost.get(k, 0))
+		if n == 0:
+			continue
+		var pair := hbox(3)
+		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var t := Art.icon(res_icon(k, faction))
+		if t != null:
+			pair.add_child(picture(t, Vector2(size + 7, size + 7)))
+		var l := label("%s%d" % [prefix, n], size, color)
+		l.add_theme_font_override("font", caps_font(0))
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pair.add_child(l)
+		h.add_child(pair)
+		words.append("%s%d %s" % [prefix, n, res_name(k, faction, n)])
+	if words.is_empty():
+		var l := label(none, size, color)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(l)
+	h.tooltip_text = ", ".join(words)
+	return h
+
+
+## A line of words around a price: `before`, the price as cost_row(), then `after`.
+static func cost_line(before: String, cost: Dictionary, after: String, faction := "", size := 13, color := DIM) -> HBoxContainer:
+	var h := hbox(5)
+	h.mouse_filter = Control.MOUSE_FILTER_PASS
+	if before != "":
+		h.add_child(label(before, size, color))
+	var row := cost_row(cost, faction, size, color)
+	h.add_child(row)
+	h.tooltip_text = row.tooltip_text
+	if after != "":
+		h.add_child(label(after, size, color))
+	return h
+
+
+## Found or won resources shown large, one icon over its amount each, the way a
+## treasure is shown when a hero finds it. `suffix` follows each amount (" a day").
+static func loot_row(loot: Dictionary, faction := "", size := 56.0, suffix := "") -> HBoxContainer:
+	var row := hbox(26)
+	row.name = "Loot"  # tests find it by name
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	for k: String in RES_KEYS:
+		var n := int(loot.get(k, 0))
+		if n == 0:
+			continue
+		var v := vbox(2)
+		v.tooltip_text = res_name(k, faction, n)
+		v.mouse_filter = Control.MOUSE_FILTER_PASS
+		var t := Art.icon(res_icon(k, faction))
+		if t != null:
+			v.add_child(picture(t, Vector2(size, size)))
+		var l := label("%s%d%s" % ["+" if n > 0 else "", n, suffix], 20, GOOD if n > 0 else BAD)
+		l.add_theme_font_override("font", caps_font(0))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		outline(l, 4)
+		v.add_child(l)
+		row.add_child(v)
+	return row
+
+
+## A forged icon for rich text, `size` pixels high ("" when there is none).
+static func icon_bbcode(icon_id: String, size := 18) -> String:
+	var t := Art.icon(icon_id)
+	if t == null or t.resource_path == "":
+		return ""
+	return "[img=%dx%d]%s[/img]" % [size, size, t.resource_path]
+
+
+## A price or a gain for rich text: "(coin) 90  (drop) 2".
+static func cost_bbcode(cost: Dictionary, faction := "", size := 18, prefix := "") -> String:
+	var parts: Array = []
+	for k: String in RES_KEYS:
+		var n := int(cost.get(k, 0))
+		if n != 0:
+			parts.append("%s %s%d" % [icon_bbcode(res_icon(k, faction), size), prefix, n])
+	return "  ".join(parts)
+
+
+## `text` (rich text or plain) with the resource's icon put before every amount of a
+## resource it names, as in "Capture for (drop) +2 Promethium per day". For an Ork side
+## an amount of Requisition is called Teef and shows a tooth.
+static func res_rich(text: String, faction := "", size := 18) -> String:
+	if _res_regex == null:
+		_res_regex = RegEx.new()
+		_res_regex.compile("([+-]?\\d+)\\s+(%s)\\b" % "|".join(_RES_WORDS.keys()))
+	var out := ""
+	var at := 0
+	for m: RegExMatch in _res_regex.search_all(text):
+		var word := m.get_string(2)
+		var key: String = _RES_WORDS[word]
+		if key == "req" and faction != "":
+			word = GameData.currency(faction)
+		out += text.substr(at, m.get_start() - at)
+		out += "%s %s %s" % [icon_bbcode(res_icon(key, faction), size), m.get_string(1), word]
+		at = m.get_end()
+	return out + text.substr(at)
+
+
+## A price in words ("90 Req, 2 Prom"), for tooltips and plain text.
 static func cost_text(cost: Dictionary, req_name := "Req") -> String:
 	var parts: Array = []
 	if cost.get("req", 0) > 0:
