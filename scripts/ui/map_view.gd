@@ -12,7 +12,10 @@ extends Node2D
 ## outline, lair markers with threat badges, hero tokens (they slide between hexes),
 ## the selection ring, the planned path and the hover outline. MapLights adds the
 ## flicker of the fires painted on sites and strongholds, and an FxLayer the embers
-## that rise from them and the dust of marching heroes.
+## that rise from them, the dust of marching heroes and the pixelfx effects of visits,
+## level-ups and map powers (decision 0018). MapSky flies crows over everything.
+## A marching hero bobs in step under a waving pennant of its faction; a hero class with
+## a battle model (BM-hero_<class>, Art.figure) stands on the map as that figure.
 ##
 ## main.gd calls invalidate() after any change to the game state.
 
@@ -30,6 +33,7 @@ const OBJECT_SIZE := 84.0
 const TOWN_SIZE := 128.0
 const HERO_SIZE := 46.0
 const SLIDE_SPEED := 16.0     # how quickly a hero token catches up with its hex
+const STRIDE := 9.0           # stride phase per second of a marching hero (bob and rock)
 ## Edge i of a hex faces Hex.neighbors()[i] and runs between these two corners.
 const EDGE_CORNERS := [[0, 1], [5, 0], [4, 5], [3, 4], [2, 3], [1, 2]]
 
@@ -73,6 +77,11 @@ var _fx: FxLayer
 var _fires: Array = []        # [world position, radius] of every fire painted on a site in sight
 var _ember_t := 0.0
 var _dust_at := {}            # hero id -> where its last dust was kicked up
+var _march := {}              # hero id -> {"t": stride phase, "on": 0..1 how much it marches, "face": 1 right, -1 left}
+var _hide_until := {}         # hero id -> _time until its token is hidden (between a teleport's leaving and arriving)
+var _sky: MapSky
+var _crows: Array = []        # flocks crossing the map: {"p", "v", "t", "offs"}
+var _crow_t := 3.0
 var _puff: Texture2D
 var _time := 0.0
 
@@ -96,12 +105,22 @@ func _ready() -> void:
 	_fx = FxLayer.new()
 	_fx.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 	add_child(_fx)
+	_sky = MapSky.new()
+	_sky.map = self
+	_sky.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
+	_sky.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(_sky)
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	if gs == null or not visible:
 		return
+	# Godot culls a Control by its own rectangle: the effect layer must span the map, or
+	# dust, embers and effects vanish whenever the map's top-left corner leaves the screen.
+	var span := map_pixel_size()
+	if _fx.size != span:
+		_fx.size = span
 	var k := 1.0 - exp(-delta * SLIDE_SPEED)
 	for h in gs.data["heroes"]:
 		if not h["alive"]:
@@ -113,10 +132,15 @@ func _process(delta: float) -> void:
 			continue
 		var cur: Vector2 = _shown[id]
 		var d := cur.distance_to(target)
+		var m: Dictionary = _march.get(id, {"t": 0.0, "on": 0.0, "face": 1.0})
+		var moving := false
 		if d > HEX_SIZE * 7.0 or d < 0.4:
 			_shown[id] = target   # far jumps (load, revive) and the last half pixel snap
 			_dust_at[id] = target
 		else:
+			moving = true
+			if absf(target.x - cur.x) > 1.0:
+				m["face"] = signf(target.x - cur.x)
 			_shown[id] = cur.lerp(target, k)
 			# A marching hero kicks up dust every few strides.
 			var last: Vector2 = _dust_at.get(id, cur)
@@ -124,6 +148,10 @@ func _process(delta: float) -> void:
 				_dust_at[id] = _shown[id]
 				if h["owner"] == viewer or visible_now().has(h["pos"]):
 					_fx.dust(_shown[id] + Vector2(0, HERO_SIZE * 0.45), 0.45)
+		# The stride keeps going through the short halt between two hexes, then settles.
+		m["on"] = move_toward(float(m["on"]), 1.0 if moving else 0.0, delta * (6.0 if moving else 2.2))
+		m["t"] = float(m["t"]) + delta * STRIDE * float(m["on"])
+		_march[id] = m
 	# Embers rise from the fires on sites and strongholds in sight.
 	_ember_t -= delta
 	if _ember_t <= 0.0:
@@ -131,8 +159,92 @@ func _process(delta: float) -> void:
 		if not _fires.is_empty():
 			var f: Array = _fires[randi() % _fires.size()]
 			_fx.drift(f[0] + Vector2(randf_range(-2, 2), -2.0))
+	_fly_crows(delta)
 	_overlay.queue_redraw()   # sliding heroes, pulsing ring, lair markers, cloud shadows
 	_lights.queue_redraw()
+	_sky.queue_redraw()
+
+
+## Now and then a few crows cross the map, high over the land.
+func _fly_crows(delta: float) -> void:
+	_crow_t -= delta
+	if _crow_t <= 0.0 and FxSheet.has(FxRecipes.MAP["crow"]):
+		_crow_t = randf_range(9.0, 20.0)
+		var size := map_pixel_size()
+		var dir := 1.0 if randf() < 0.5 else -1.0
+		var offs: Array = []
+		for i in randi_range(1, 4):
+			offs.append(Vector2(randf_range(-55, 55), randf_range(-30, 30)) * (1.0 if i > 0 else 0.0))
+		_crows.append({"p": Vector2(-80.0 if dir > 0 else size.x + 80.0, randf_range(0.1, 0.9) * size.y),
+			"v": Vector2(dir * randf_range(48.0, 72.0), randf_range(-10.0, 10.0)), "t": randf() * 3.0, "offs": offs})
+	for c in _crows:
+		c["p"] += c["v"] * delta
+		c["t"] += delta
+	var w := map_pixel_size().x
+	_crows = _crows.filter(func(c): return c["p"].x > -200.0 and c["p"].x < w + 200.0)
+
+
+## How a hero's token moves this frame: {"t": stride phase, "on": 0..1 marching, "face": 1 or -1}.
+func march_of(id: int) -> Dictionary:
+	return _march.get(id, {"t": 0.0, "on": 0.0, "face": 1.0})
+
+
+## True while a teleporting hero is gone between its leaving and its arrival.
+func hero_hidden(id: int) -> bool:
+	return float(_hide_until.get(id, -1.0)) > _time
+
+
+## Plays the effect of what a hero found where it stopped (events of GameState.move_hero):
+## gold sparks for a cache, a beam for a relic, a pillar of light for a shrine, a sunburst for
+## a captured site. Returns how long to let it show before a message covers the map (0: nothing played).
+func visit_fx(h: Dictionary, obj: Variant, events: Array) -> float:
+	var kind := ""
+	if obj is Dictionary and obj.has("type"):
+		kind = String(GameData.object_def(obj["type"]).get("kind", ""))
+	for e in events:
+		if e is Dictionary and e.has("artifact"):
+			kind = "relic"
+	var name := String(FxRecipes.MAP.get(kind, ""))
+	if name == "" or not FxSheet.has(name) or not (h["owner"] == viewer or visible_now().has(h["pos"])):
+		return 0.0
+	var hold := {"relic": 2.4, "site": 1.8}.get(kind, 1.0) as float
+	_fx_on_hero(h, name, {"hold": hold, "fade": 0.6})
+	return 0.7
+
+
+## A hero's level-up on the map, played as its level-up window closes; returns how long it shows.
+func level_fx(h: Dictionary) -> float:
+	var name := String(FxRecipes.MAP["level"])
+	if not FxSheet.has(name) or not h["alive"] or not (h["owner"] == viewer or visible_now().has(h["pos"])):
+		return 0.0
+	_fx_on_hero(h, name, {"speed": 1.4})
+	return 1.5
+
+
+## A map power cast by a hero. `from` is where its token stood before (a teleport moves it):
+## it fades out there in a warp flash and appears at its new hex; a march power wraps it in
+## its family's glow for a while. Returns how long the effect wants before the next thing.
+func power_fx(h: Dictionary, power_id: String, from: Vector2) -> float:
+	var fx := FxRecipes.map_power(power_id)
+	var id: int = h["id"]
+	if fx.has("out"):
+		var to := hero_anchor(h)
+		_shown[id] = to
+		_dust_at[id] = to
+		_hide_until[id] = _time + 0.55
+		var feet := Vector2(0, HERO_SIZE * 0.45)
+		_fx.sheet(String(fx["out"]), from + feet, {"size": 0.75})
+		_fx.sheet(String(fx["in"]), to + feet, {"size": 0.75, "delay": 0.45})
+		return 1.3
+	_fx_on_hero(h, String(fx["march"]), {"hold": 2.2, "fade": 0.8})
+	return 0.0
+
+
+func _fx_on_hero(h: Dictionary, name: String, o: Dictionary) -> void:
+	var feet := FxRecipes.grounded(name)
+	var off := Vector2(0, HERO_SIZE * 0.45) if feet else Vector2(0, -HERO_SIZE * 0.1)
+	o["follow"] = func(): return hero_shown(h) + off
+	_fx.sheet(name, hero_shown(h) + off, o)
 
 
 func cell_center(c: Vector2i) -> Vector2:
@@ -740,6 +852,8 @@ class MapOverlay:
 				heroes.append(h)
 		heroes.sort_custom(func(a, b): return a["pos"].y < b["pos"].y)
 		for h in heroes:
+			if map.hero_hidden(int(h["id"])):
+				continue
 			var at := map.hero_shown(h)
 			if h["id"] == map.selected_hero_id:
 				draw_arc(at, MapView.HERO_SIZE / 2 + 7 + pulse * 2, 0, TAU, 48, Color(UIKit.GOLD, 0.6 + 0.4 * pulse), 2.5, true)
@@ -762,18 +876,35 @@ class MapOverlay:
 			var y := fposmod(i * 0.717 + 0.1, 1.0) * size.y + sin(t * 0.05 + i) * 30.0
 			draw_texture_rect(map._puff, Rect2(Vector2(x, y) - Vector2(r * 1.6, r), Vector2(r * 3.2, r * 2.0)), false, Color(0.0, 0.0, 0.02, 0.16))
 
-	func _draw_hero(h: Dictionary, c: Vector2) -> void:
+	func _draw_hero(h: Dictionary, ground: Vector2) -> void:
 		var gs := map.gs
 		var col := GameData.faction_color(gs.player(h["owner"])["faction"])
 		var r := MapView.HERO_SIZE / 2
-		draw_circle(c + Vector2(2, 4), r + 3, Color(0, 0, 0, 0.5))
-		draw_circle(c, r + 3, col.lightened(0.15))
-		var med := Art.medallion_of(h)
-		if med != null:
-			draw_texture_rect(med, Rect2(c - Vector2(r, r), Vector2(r, r) * 2), false)
+		var m := map.march_of(int(h["id"]))
+		var on: float = m["on"]
+		var ph: float = m["t"]
+		var face: float = m["face"]
+		# A marching hero bobs in step and rocks a little; its shadow stays on the ground.
+		var bob := absf(sin(ph)) * 3.5 * on
+		var c := ground - Vector2(0, bob)
+		var fig := Art.figure("hero_" + String(h["class_id"]))
+		draw_set_transform(ground + Vector2(2, r + 1), 0.0, Vector2(1.0, 0.36))
+		draw_circle(Vector2.ZERO, r * (1.05 - 0.08 * bob / 3.5), Color(0, 0, 0, 0.45))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_pennant(c, r, col, h, on, face)
+		if not fig.is_empty():
+			_figure(fig, ground, c, r, col, on, face, ph)
 		else:
-			draw_circle(c, r, col)
-		draw_arc(c, r + 3, 0, TAU, 40, UIKit.GOLD.darkened(0.2), 1.5, true)
+			draw_set_transform(c, sin(ph) * 0.07 * on, Vector2.ONE)
+			draw_circle(Vector2(2, 4), r + 3, Color(0, 0, 0, 0.5))
+			draw_circle(Vector2.ZERO, r + 3, col.lightened(0.15))
+			var med := Art.medallion_of(h)
+			if med != null:
+				draw_texture_rect(med, Rect2(-Vector2(r, r), Vector2(r, r) * 2), false)
+			else:
+				draw_circle(Vector2.ZERO, r, col)
+			draw_arc(Vector2.ZERO, r + 3, 0, TAU, 40, UIKit.GOLD.darkened(0.2), 1.5, true)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# level badge
 		var bp := c + Vector2(r * 0.8, -r * 0.8)
 		draw_circle(bp, 9, Color(0.08, 0.06, 0.05))
@@ -781,8 +912,65 @@ class MapOverlay:
 		draw_string(UIKit.caps_font(0), bp + Vector2(-10, 4.5), str(h["level"]), HORIZONTAL_ALIGNMENT_CENTER, 20, 13, UIKit.GOLD)
 		if h["owner"] == map.viewer:
 			var frac: float = float(h["move_left"]) / maxf(1.0, HeroStats.compute(h)["move"])
-			draw_rect(Rect2(c + Vector2(-r, r + 6), Vector2(r * 2, 5)), Color(0, 0, 0, 0.7))
-			draw_rect(Rect2(c + Vector2(-r, r + 6), Vector2(r * 2 * frac, 5)), UIKit.GOOD)
+			draw_rect(Rect2(ground + Vector2(-r, r + 6), Vector2(r * 2, 5)), Color(0, 0, 0, 0.7))
+			draw_rect(Rect2(ground + Vector2(-r, r + 6), Vector2(r * 2 * frac, 5)), UIKit.GOOD)
+
+	## The hero's battle model standing on a small base in its faction's colour: the march pose
+	## while it marches, facing the way it goes, breathing while it waits.
+	func _figure(fig: Dictionary, ground: Vector2, c: Vector2, r: float, col: Color, on: float, face: float, ph: float) -> void:
+		draw_set_transform(ground + Vector2(0, r * 0.82), 0.0, Vector2(1.0, 0.38))
+		draw_circle(Vector2.ZERO, r * 0.95, Color(col.darkened(0.35), 0.9))
+		draw_arc(Vector2.ZERO, r * 0.95, 0, TAU, 32, UIKit.GOLD.darkened(0.15), 2.0, true)
+		var tex: Texture2D = fig["move"] if on > 0.35 else fig["idle"]
+		var ts := tex.get_size()
+		var hgt := MapView.HERO_SIZE * 1.6
+		var w := hgt * ts.x / maxf(1.0, ts.y)
+		var breath := 1.0 + (0.015 * sin(map._time * 1.7) if on < 0.1 else 0.0)
+		var feet := c + Vector2(0, r * 0.82)
+		draw_set_transform(feet, sin(ph) * 0.05 * on, Vector2(face, breath))
+		draw_texture_rect(tex, Rect2(Vector2(-w / 2.0, -hgt), Vector2(w, hgt)), false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	## A swallow-tailed pennant in the faction's colour on a pole at the hero's back, its emblem on
+	## the cloth. It streams back and waves quickly on the march, and stirs slowly at rest.
+	func _pennant(c: Vector2, r: float, col: Color, h: Dictionary, on: float, face: float) -> void:
+		var base := c + Vector2(-r * 0.8 * face, -r * 0.2)
+		var top := base + Vector2(0, -r * 1.9)
+		draw_line(base, top, Color(0.1, 0.07, 0.05, 0.9), 3.4)
+		draw_line(base, top, UIKit.GOLD.darkened(0.3), 1.6)
+		draw_circle(top, 2.6, UIKit.GOLD)
+		var length := r * (1.3 + 0.2 * on)
+		var high := r * 0.7
+		var n := 8
+		var w := map._time * (2.2 + 5.5 * on) + float(int(h["id"])) * 1.7
+		var up := PackedVector2Array()
+		var down := PackedVector2Array()
+		for i in n + 1:
+			var u := float(i) / n
+			var wave := sin(w - u * 4.2) * (1.0 + 3.0 * u) * (0.55 + 0.6 * on)
+			var droop := u * u * r * 0.55 * (1.0 - on)
+			var x := -face * length * u * (1.0 - 0.12 * (1.0 - on))
+			up.append(top + Vector2(x, 2.0 + wave + droop))
+			down.append(top + Vector2(x, 2.0 + high * (1.0 - 0.3 * u) + wave + droop))
+		var cloth := col.darkened(0.12)
+		for i in n:
+			if i == n - 1:
+				# the swallow tail: the cloth's end is notched
+				var notch := up[n - 1].lerp(down[n - 1], 0.5).lerp(up[n].lerp(down[n], 0.5), 0.55)
+				draw_colored_polygon(PackedVector2Array([up[i], up[i + 1], notch]), cloth)
+				draw_colored_polygon(PackedVector2Array([down[i], notch, down[i + 1]]), cloth)
+				draw_colored_polygon(PackedVector2Array([up[i], notch, down[i]]), cloth)
+				draw_polyline(PackedVector2Array([up[i], up[i + 1], notch, down[i + 1], down[i]]), UIKit.GOLD.darkened(0.25), 1.2, true)
+			else:
+				var shade := 1.0 - 0.18 * absf(sin(w - float(i) / n * 4.2 + 1.2))
+				draw_colored_polygon(PackedVector2Array([up[i], up[i + 1], down[i + 1], down[i]]), Color(cloth.r * shade, cloth.g * shade, cloth.b * shade))
+				draw_line(up[i], up[i + 1], UIKit.GOLD.darkened(0.25), 1.2, true)
+				draw_line(down[i], down[i + 1], UIKit.GOLD.darkened(0.25), 1.2, true)
+		var emblem := Art.emblem(String(map.gs.player(h["owner"])["faction"]))
+		if emblem != null:
+			var mid := up[3].lerp(down[3], 0.5)
+			var es := high * 0.72
+			draw_texture_rect(emblem, Rect2(mid - Vector2(es, es) / 2.0, Vector2(es, es)), false, Color(1, 1, 1, 0.95))
 
 	func _blades(p: Vector2, col: Color, s: float) -> void:
 		draw_circle(p, 11 * s, Color(0.08, 0.04, 0.03, 0.9))
@@ -848,3 +1036,24 @@ class MapLights:
 			var fl := 0.72 + 0.16 * sin(t * 7.3 + ph) + 0.12 * sin(t * 17.0 + ph * 2.3)
 			draw_texture_rect(map._puff, Rect2(p - Vector2(r, r) * 2.4 * fl, Vector2(r, r) * 4.8 * fl), false, Color(1.0, 0.48, 0.14, 0.26 * fl))
 			draw_texture_rect(map._puff, Rect2(p - Vector2(r, r) * 0.9, Vector2(r, r) * 1.8), false, Color(1.0, 0.78, 0.42, 0.4 * fl))
+
+
+## Crows crossing the map high over the land (pixelfx bird, decision 0018), with their faint
+## shadows far below. Drawn last, crisp, above everything.
+class MapSky:
+	extends Node2D
+	var map: MapView
+
+	func _draw() -> void:
+		if map == null or map._crows.is_empty():
+			return
+		var name := String(FxRecipes.MAP["crow"])
+		var inf := FxSheet.info(name)
+		var px: float = inf.get("scale", 0.55)
+		for c in map._crows:
+			var offs: Array = c["offs"]
+			for i in offs.size():
+				var t: float = c["t"] + i * 0.41
+				var p: Vector2 = c["p"] + offs[i] + Vector2(0, sin(t * 1.3 + i) * 6.0)
+				draw_texture_rect(map._puff, Rect2(p + Vector2(26, 70) - Vector2(9, 4), Vector2(18, 8)), false, Color(0, 0, 0, 0.16))
+				FxSheet.draw_frame(self, name, FxSheet.frame_at(name, t, true), p, px, c["v"].x < 0.0)

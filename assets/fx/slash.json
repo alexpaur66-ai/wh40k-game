@@ -1,0 +1,41 @@
+{
+ "name": "slash",
+ "set": "battle",
+ "id": "melee/sword-slash",
+ "fps": 24,
+ "loop": false,
+ "frames": 15,
+ "columns": 4,
+ "size": [
+  130,
+  104
+ ],
+ "pivot": [
+  44,
+  92
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 2.2,
+ "duration": 0.625,
+ "peak": 0.042,
+ "act": {
+  "windup": 0.55,
+  "recovery": 0.10999999999999999,
+  "onBody": false,
+  "targets": [
+   58
+  ],
+  "hits": [
+   {
+    "t": 0.06,
+    "freeze": 0.14,
+    "shake": 0.18,
+    "amp": 2,
+    "push": 2.8
+   }
+  ]
+ },
+ "source": "pixelfx 5294518 melee/sword-slash, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

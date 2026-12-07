@@ -260,6 +260,42 @@ func _run() -> void:
 	scene.queue_free()
 	await _frames(3)
 
+	# 4b. Effects and battle models (decision 0018). Every effect the battlefield and the map
+	# ask for is baked; a stack or hero with a battle model stands as its figure and goes
+	# through its poses (blank stand-in poses here, put in Art's cache for this battle only).
+	var missing: Array = FxRecipes.all_names().filter(func(n): return FxSheet.tex(String(n)) == null)
+	_check(missing.is_empty(), "every effect asked for is baked (missing: %s)" % ", ".join(missing))
+	var stand_in := ImageTexture.create_from_image(Image.create(48, 80, false, Image.FORMAT_RGBA8))
+	var fig_keys: Array = []
+	var model_ids: Array = GameData.units.keys() + GameData.hero_classes.keys().map(func(c): return "hero_" + c)
+	for id in model_ids:
+		for p in Art.POSES:
+			var key := "figures/%s_%s" % [id, p]
+			if Art.tex("figures", "%s_%s" % [id, p]) == null:
+				Art._cache[key] = stand_in
+				fig_keys.append(key)
+	battle = Balance.skirmish(sides, 2, 21)
+	scene = _open(battle, {"attacker": "ai", "defender": "ai"}, "attacker", speed)
+	playing = _start(scene)
+	var poses := {}
+	for i in 8000:
+		if playing[0] or scene._ended:
+			break
+		for t in scene._toks.values():
+			poses[t.pose] = true
+		await process_frame
+	_check(scene._toks.values().all(func(t): return not t.fig.is_empty()), "every stack and hero with a battle model stands as its figure")
+	_check(poses.has("move") and poses.has("attack") and poses.has("hit"), "figures march, strike and take blows in their poses (seen: %s)" % [poses.keys()])
+	await _until(func(): return _has_button("Continue  [Space]"), 6000)
+	await _shot_as("tactical_figures")
+	_check(_press("Continue  [Space]"), "the battle of figures ends")
+	await _until(func(): return playing[0], 600)
+	_check_result(battle, scene.result)
+	scene.queue_free()
+	for key in fig_keys:
+		Art._cache.erase(key)
+	await _frames(3)
+
 	# 5. Through the game itself: Attack! opens the battlefield, the attacked player is
 	# asked to take command, the result lands on the map, and the battle can be watched
 	# again at the start of the defender's turn.

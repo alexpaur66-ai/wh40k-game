@@ -1,0 +1,25 @@
+{
+ "name": "blast_plasma",
+ "set": "battle",
+ "id": "explosions/plasma-explosion",
+ "fps": 16,
+ "loop": false,
+ "frames": 23,
+ "columns": 5,
+ "size": [
+  203,
+  192
+ ],
+ "pivot": [
+  104,
+  96
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.4,
+ "duration": 1.438,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 explosions/plasma-explosion, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

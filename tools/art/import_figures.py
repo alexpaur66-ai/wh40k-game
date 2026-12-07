@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Cuts Saša's battle model pose sheets (BM-<id>.png, docs/art part 4b) into the game's figures (decision 0018).
+
+A pose sheet shows one unit five times in a row on a plain light-grey ground: idle, move, attack, hit,
+death, facing right, feet on one ground line. This takes the ground away (rembg, isnet-general-use, the
+same cut-out as tools/art/import_painted.py), finds the five figures, scales them all by the same amount
+so the idle pose is FIG_H pixels tall, and puts each on a canvas of the same size with its feet on the
+bottom edge, centred, so the poses can swap without the figure jumping. It writes
+assets/art/figures/<id>_<pose>.webp, which Art.figure(id) finds; a unit with figures is drawn as a model
+on the battlefield instead of as a card, and a hero's (BM-hero_<class>) walks the adventure map too.
+
+    python3 tools/art/import_figures.py                       # every BM-*.png in /mnt/project-files
+    python3 tools/art/import_figures.py --only intercessors,hero_captain
+    python3 tools/art/import_figures.py --src DIR --out DIR   # elsewhere, to try sheets without touching the game
+Then run `godot --headless --path . --import`.
+"""
+import argparse
+import glob
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DEFAULT_SRC = "/mnt/project-files"
+OUT = os.path.join(ROOT, "assets", "art", "figures")
+POSES = ["idle", "move", "attack", "hit", "death"]
+FIG_H = 320          # idle height of a unit's figure in the file (the battlefield draws it about 100 px tall)
+HERO_H = 360
+ALPHA_MIN = 24       # alpha below this counts as background when finding figures
+
+
+def cut_out(img: Image.Image, plain: bool) -> Image.Image:
+    """The sheet with its background made clear."""
+    if plain:
+        # a flat light-grey ground: anything close to the corner colour goes
+        a = np.asarray(img.convert("RGB")).astype(np.int32)
+        corners = np.array([a[0, 0], a[0, -1], a[-1, 0], a[-1, -1]]).mean(axis=0)
+        dist = np.abs(a - corners).sum(axis=2)
+        alpha = np.clip((dist - 18) * 8, 0, 255).astype(np.uint8)
+        out = img.convert("RGBA")
+        out.putalpha(Image.fromarray(alpha))
+        return out
+    from rembg import new_session, remove
+    return remove(img.convert("RGB"), session=new_session("isnet-general-use"))
+
+
+def split_poses(rgba: Image.Image) -> list:
+    """Five boxes (x0, x1) along the sheet: split at the four widest empty gaps, else in equal fifths."""
+    a = np.asarray(rgba)[:, :, 3] >= ALPHA_MIN
+    cols = a.sum(axis=0) > max(2, a.shape[0] // 200)
+    w = a.shape[1]
+    gaps = []
+    x = 0
+    while x < w:
+        if not cols[x]:
+            s = x
+            while x < w and not cols[x]:
+                x += 1
+            if s > 0 and x < w:
+                gaps.append((x - s, s, x))
+        else:
+            x += 1
+    gaps = sorted(sorted(gaps, reverse=True)[:4], key=lambda g: g[1])
+    if len(gaps) == 4:
+        cuts = [0] + [(g[1] + g[2]) // 2 for g in gaps] + [w]
+    else:
+        cuts = [round(i * w / 5) for i in range(6)]
+    return [(cuts[i], cuts[i + 1]) for i in range(5)]
+
+
+def bbox(rgba: Image.Image):
+    a = np.asarray(rgba)[:, :, 3] >= ALPHA_MIN
+    ys, xs = np.nonzero(a)
+    if len(xs) == 0:
+        return None
+    return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+
+
+def make(src: str, uid: str, out_dir: str, plain: bool) -> list:
+    sheet = Image.open(src)
+    rgba = cut_out(sheet, plain)
+    figs = []
+    for x0, x1 in split_poses(rgba):
+        cell = rgba.crop((x0, 0, x1, rgba.height))
+        b = bbox(cell)
+        if b is None:
+            raise SystemExit(f"{src}: a pose cell is empty")
+        figs.append(cell.crop(b))
+    target = HERO_H if uid.startswith("hero_") else FIG_H
+    k = target / figs[0].height                      # one scale for all five, set by the idle pose
+    figs = [f.resize((max(1, round(f.width * k)), max(1, round(f.height * k))), Image.LANCZOS) for f in figs]
+    cw = max(f.width for f in figs) + 8
+    ch = max(f.height for f in figs) + 4
+    os.makedirs(out_dir, exist_ok=True)
+    written = []
+    for pose, f in zip(POSES, figs):
+        canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        canvas.paste(f, ((cw - f.width) // 2, ch - f.height), f)
+        path = os.path.join(out_dir, f"{uid}_{pose}.webp")
+        canvas.save(path, "WEBP", quality=90, method=6)
+        written.append(path)
+    return written
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--src", default=DEFAULT_SRC, help="folder holding BM-<id>.png sheets")
+    ap.add_argument("--out", default=OUT)
+    ap.add_argument("--only", help="comma-separated ids (unit ids, or hero_<class>)")
+    ap.add_argument("--plain", action="store_true", help="key out a flat ground by colour instead of using rembg")
+    a = ap.parse_args()
+    only = set(a.only.split(",")) if a.only else None
+    sheets = sorted(glob.glob(os.path.join(a.src, "BM-*.png")))
+    done = 0
+    for src in sheets:
+        uid = os.path.basename(src)[3:-4]
+        if only and uid not in only:
+            continue
+        for p in make(src, uid, a.out, a.plain):
+            print("wrote", os.path.relpath(p, ROOT))
+        done += 1
+    if done == 0:
+        print("no BM-*.png pose sheets found in", a.src)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

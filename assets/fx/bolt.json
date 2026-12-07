@@ -1,0 +1,25 @@
+{
+ "name": "bolt",
+ "set": "battle",
+ "id": "projectiles/bullet-tracer",
+ "fps": 24,
+ "loop": true,
+ "frames": 14,
+ "columns": 2,
+ "size": [
+  159,
+  39
+ ],
+ "pivot": [
+  143,
+  18
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.6,
+ "duration": 0.583,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 projectiles/bullet-tracer, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

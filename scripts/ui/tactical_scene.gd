@@ -162,6 +162,9 @@ class Tok:
 	var phase := 0.0              # where in its idle breathing this token is
 	var burn := 0.0               # 0..1: how far a fallen stack has charred to black
 	var lean := 0.0               # forward lean while striking, in radians
+	var fig := {}                 # its battle model's poses (Art.figure), empty: drawn as a card
+	var pose := "idle"            # the pose its model shows now
+	var face := 1.0               # 1 faces right, -1 left (models are painted facing right)
 
 
 ## A canvas that hands its drawing and input to the scene.
@@ -244,6 +247,7 @@ func _build() -> void:
 	_unit_layer.mouse_exited.connect(func(): _set_hover(Vector2i(-1, -1)))
 	_stage.add_child(_unit_layer)
 	_vfx = FxLayer.new()
+	_vfx.sheet_scale = _hex / 50.0   # the pixelfx sheets' scales suit a hex of 50 pixels
 	_stage.add_child(_vfx)
 	_tint = ColorRect.new()
 	_tint.color = Color(PSY_COLOR, 0.0)
@@ -635,6 +639,7 @@ func _make_tokens(deploy: Dictionary) -> void:
 			t.name = String(hero["name"])
 			t.count = 1
 			t.tex = Art.hero_of(hero)
+			t.fig = Art.figure("hero_" + String(hero["class_id"]))
 			t.sfx = String(GameData.hero_classes[hero["class_id"]].get("sfx", "chainsword"))
 			t.hp_now = int(HeroStats.compute(hero)["hp"])
 		else:
@@ -644,10 +649,12 @@ func _make_tokens(deploy: Dictionary) -> void:
 			t.name = String(u["name"])
 			t.count = int(st["count"])
 			t.tex = Art.unit(t.unit_id)
+			t.fig = Art.figure(t.unit_id)
 			t.big = int(u["tier"]) >= 4
 			t.sfx = String(u.get("sfx", "bolter" if u["ranged"] else "blade"))
 		t.start = maxi(t.count, 1)
 		t.phase = randf() * TAU
+		t.face = -1.0 if side == "defender" else 1.0
 		_toks[t.key] = t
 	_grid.queue_redraw()
 	_light_obstacles()
@@ -1475,6 +1482,33 @@ func _wait(sec: float) -> void:
 	await get_tree().create_timer(_dt(sec)).timeout
 
 
+## Loads the effect sheets this battle's units and heroes will use, while the armies face off,
+## so the first blow does not wait on the disk.
+func _preload_fx() -> void:
+	var names := {}
+	for k in _toks:
+		var t: Tok = _toks[k]
+		names[FxRecipes.melee(t.sfx)] = true
+		var shot := FxRecipes.shot(t.sfx)
+		for part in ["muzzle", "fly", "hit", "flame"]:
+			if shot.has(part):
+				names[shot[part]] = true
+		if t.is_hero:
+			var h: Variant = battle[t.side].get("hero")
+			if h is Dictionary:
+				for ab in (h as Dictionary).get("powers", []):
+					for kind in ["blast", "buff", "curse", "heal"]:
+						var look := FxRecipes.power(String(ab), kind)
+						for part in ["cast", "fly", "hit", "then", "raise"]:
+							if String(look[part]) != "":
+								names[look[part]] = true
+	for n in ["hit_spark", "hit_blood", "hit_crit", "blast_small", FxRecipes.MACHINE_DEATH, FxRecipes.HERO_DEATH]:
+		names[n] = true
+	for n in names:
+		FxSheet.tex(String(n))
+		FxSheet.tex(String(n), true)
+
+
 func _face_off() -> void:
 	Audio.music("battle")
 	Audio.sfx("battle_horn")
@@ -1552,6 +1586,8 @@ func _show(evs: Array) -> void:
 		match String(e["t"]):
 			"deploy":
 				_make_tokens(e)
+				if not _fast:
+					_preload_fx()
 				await _march_in()
 			"round":
 				_round_n = int(e["n"])
@@ -1616,6 +1652,15 @@ func _anim_move(e: Dictionary) -> void:
 			Audio.sfx("march", -4.0, 0.2)
 			_vfx.dust(_foot(t), 1.5)
 			_vfx.embers(_foot(t), 6, 14.0, Color(1.0, 0.7, 0.35))
+			# Jump packs fire under the squad and carry it over (pixelfx's jet, decision 0018).
+			t.pose = "move"
+			if absf(_cell_pos(path[-1]).x - t.pos.x) > 1.0:
+				t.face = signf(_cell_pos(path[-1]).x - t.pos.x)
+			var cs := _card_size()
+			var jet := func() -> Vector2: return t.pos + t.offset + Vector2(0, _hex * 0.56 - 6.0 - t.lift)
+			for side in [-1.0, 1.0]:
+				_vfx.sheet(FxRecipes.JET, jet.call(), {"follow": func() -> Vector2: return jet.call() + Vector2(side * cs.x * 0.22, -4.0),
+					"hold": dur + 0.1, "fade": 0.15, "size": 0.8})
 			var tw := _tw()
 			tw.tween_property(t, "pos", to, _dt(dur)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			var up := _tw()
@@ -1625,6 +1670,10 @@ func _anim_move(e: Dictionary) -> void:
 			if not _fast:
 				Audio.sfx("stomp", -8.0)
 				_vfx.dust(to + Vector2(0, _hex * 0.52), 1.7)
+				_vfx.sheet(FxRecipes.LANDING, to + Vector2(0, _hex * 0.52), {"size": 0.9})
+				var squash := _tw()
+				squash.tween_property(t, "lift", -_hex * 0.05, _dt(0.05))
+				squash.tween_property(t, "lift", 0.0, _dt(0.12)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		else:
 			var heavy := t.unit_id in WALKERS
 			var i := 0
@@ -1638,13 +1687,28 @@ func _anim_move(e: Dictionary) -> void:
 				var bob := _tw()
 				bob.tween_property(t, "lift", _hex * (0.05 if heavy else 0.1), _dt(STEP * 0.5)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 				bob.tween_property(t, "lift", 0.0, _dt(STEP * 0.5)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+				# A stride: the figure leans into its march and rocks from foot to foot.
+				var going := signf(_cell_pos(c).x - t.pos.x)
+				if going != 0.0:
+					t.face = going
+				t.pose = "move" if i % 2 == 0 else "idle"
+				var rock := _tw()
+				rock.tween_property(t, "lean", going * 0.07 + (0.05 if i % 2 == 0 else -0.05) * (0.5 if heavy else 1.0), _dt(STEP * 0.5))
 				if heavy or i % 2 == 1:
 					_vfx.dust(_foot(t), 1.1 if heavy else 0.6)
+				if heavy:
+					_vfx.sheet(FxRecipes.LANDING, _cell_pos(c) + Vector2(0, _hex * 0.52), {"size": 0.45, "delay": STEP * 0.5})
 				await _wait(STEP)
 				i += 1
 	t.cell = path[-1]
 	t.pos = _cell_pos(t.cell)
 	t.lift = 0.0
+	t.pose = "idle"
+	if not _fast:
+		var stand := _tw()
+		stand.tween_property(t, "lean", 0.0, _dt(0.12))
+	else:
+		t.lean = 0.0
 
 
 func _anim_note(e: Dictionary, text: String, col: Color) -> void:
@@ -1669,77 +1733,130 @@ func _anim_blow(e: Dictionary) -> void:
 	if not is_back:
 		_active_key = a.key
 		a.defending = false
+	var ranged: bool = e.get("ranged", false)
+	var by := "psy" if kind == "psy" else (a.sfx if ranged else "")
 	if _fast:
-		_apply_blow(t, e, after)
+		_apply_blow(t, e, after, by)
 		return
 	var is_last: bool = e.get("last", false)
 	var scale := (BACK_SCALE if is_back else 1.0) * (LAST_BLOW_SCALE if is_last else 1.0)
-	var ranged: bool = e.get("ranged", false)
 	var from_c := _chest(a)
 	var to_c := _chest(t)
 	var dir := (t.pos - a.pos).normalized()
 	if dir == Vector2.ZERO:
 		dir = Vector2.RIGHT if a.side == "attacker" else Vector2.LEFT
+	var away := dir.x < 0.0       # pixelfx effects face right: mirror those that go left
 	var lean := 0.13 * signf(dir.x) if absf(dir.x) > 0.2 else 0.0
 	var col := PSY_COLOR if kind == "psy" else (BACK_COLOR if is_back else _tracer_color(a))
+	var share := clampf(before - after, 0.0, 1.0)
+	var dead := int(e["left"]) <= 0
+	var big := share >= BIG_HIT or dead
+	var steel := t.unit_id in MACHINES
+	# What lands on the target, and pixelfx's freeze on contact (decision 0018).
+	var hit_fx := ""
+	var stop := HITSTOP if big else 0.0
+	var push := 1.0
+	var psy_look := {}
 
-	# Wind-up: the striker rises and draws back.
+	# Wind-up: the striker rises and draws back; a psyker gathers the warp about them.
+	a.face = -1.0 if away else 1.0
+	a.pose = "attack"
 	var wind := _tw()
 	wind.tween_property(a, "lift", _hex * 0.14, _dt(WIND_UP * scale))
 	wind.parallel().tween_property(a, "lean", -lean * 0.5, _dt(WIND_UP * scale))
 	if kind == "psy":
-		_vfx.aura(from_c, PSY_COLOR, 0.8, _dt(0.5))
+		psy_look = FxRecipes.warp_blast(_faction_of(a.side))
+		_vfx.aura(from_c, PSY_COLOR, 0.6, _dt(0.5))
+		_sheet(psy_look["cast"], a, {"size": 0.6})
 	await _wait(WIND_UP * scale)
 
 	# Delivery.
 	if kind == "psy":
 		Audio.sfx("warp_blast")
-		_fx.bolt(from_c, to_c, PSY_COLOR, _dt(DELIVERY_PSY * scale * 1.2))
+		var fly := _fly(String(psy_look["fly"]), from_c, to_c, 9.0)
+		if fly <= 0.0:
+			_fx.bolt(from_c, to_c, PSY_COLOR, _dt(DELIVERY_PSY * scale * 1.2))
 		var tint := _tw()
 		tint.tween_property(_tint, "color:a", 0.16, _dt(DELIVERY_PSY * scale * 0.4))
 		tint.tween_property(_tint, "color:a", 0.0, _dt(DELIVERY_PSY * scale))
-		await _wait(DELIVERY_PSY * scale)
+		await _wait(maxf(DELIVERY_PSY * scale, fly))
+		hit_fx = String(psy_look["hit"])
 	elif ranged:
 		Audio.sfx(a.sfx, -3.0 if is_back else 0.0)
 		var muzzle := from_c + dir * _card_size().x * 0.55
-		if a.sfx in ["flamer", "burna"]:
-			_vfx.flame(muzzle, to_c, _dt(DELIVERY_RANGED * scale * 2.2))
+		var shot := FxRecipes.shot(a.sfx)
+		var travel := DELIVERY_RANGED * scale
+		if shot.has("flame"):
+			var reach := _flame(String(shot["flame"]), muzzle, to_c, DELIVERY_RANGED * scale * 2.6)
+			if reach <= 0.0:
+				_vfx.flame(muzzle, to_c, _dt(DELIVERY_RANGED * scale * 2.2))
 		else:
-			_vfx.muzzle(muzzle, dir, col.lightened(0.25), 1.3 if a.big else 1.0)
-			_fx.tracer(muzzle, to_c, col, _dt(DELIVERY_RANGED * scale * 1.4), 2.0 if is_back else 3.5)
-			if a.big and not is_back:
-				_fx.tracer(muzzle + Vector2(0, 8), to_c + Vector2(0, 8), col, _dt(DELIVERY_RANGED * scale * 1.6), 2.5)
+			if not shot.has("muzzle") or _muzzle(String(shot["muzzle"]), muzzle, away, 1.2 if a.big else 1.0) <= 0.0:
+				_vfx.muzzle(muzzle, dir, col.lightened(0.25), 1.3 if a.big else 1.0)
+			var fly := _fly(String(shot.get("fly", "")), muzzle, to_c, float(shot.get("speed", 20.0)))
+			if fly > 0.0:
+				travel = maxf(travel, fly)
+				for v in int(shot.get("volley", 1)) - 1:
+					var off := Vector2(0, 7.0 * (v + 1))
+					_fly(String(shot["fly"]), muzzle + off, to_c + off, float(shot.get("speed", 20.0)), 0.05 * (v + 1))
+			else:
+				_fx.tracer(muzzle, to_c, col, _dt(DELIVERY_RANGED * scale * 1.4), 2.0 if is_back else 3.5)
+				if a.big and not is_back:
+					_fx.tracer(muzzle + Vector2(0, 8), to_c + Vector2(0, 8), col, _dt(DELIVERY_RANGED * scale * 1.6), 2.5)
+		hit_fx = String(shot.get("hit", ""))
 		var kick := _tw()
 		kick.tween_property(a, "offset", -dir * _hex * 0.08, _dt(0.04))
 		kick.tween_property(a, "offset", Vector2.ZERO, _dt(0.16)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		await _wait(DELIVERY_RANGED * scale)
+		await _wait(travel)
 	else:
+		var lunge_t := DELIVERY_MELEE * scale
+		var swing := FxRecipes.melee(a.sfx)
+		var act := FxRecipes.act_hit(swing)
 		var lunge := _tw()
-		lunge.tween_property(a, "offset", dir * _hex * (0.45 if is_back else 0.7), _dt(DELIVERY_MELEE * scale)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		lunge.parallel().tween_property(a, "lean", lean, _dt(DELIVERY_MELEE * scale * 0.6))
+		lunge.tween_property(a, "offset", dir * _hex * (0.45 if is_back else 0.7), _dt(lunge_t)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		lunge.parallel().tween_property(a, "lean", lean, _dt(lunge_t * 0.6))
 		if a.unit_id in WALKERS:
 			Audio.sfx("stomp", -2.0)
 		Audio.sfx(a.sfx, -3.0 if is_back else 0.0)
 		_vfx.dust(_foot(a), 0.8)
-		await _wait(DELIVERY_MELEE * scale)
-		_vfx.slash(to_c - dir * _hex * 0.25, dir, Color(1.0, 0.92, 0.75), 1.3 if a.big else 1.0)
+		# The swing is laid so that the blow pixelfx times lands on the target as the lunge ends.
+		var hit_at: float = minf(float(act["t"]), 0.45)
+		var dist := maxf(_hex, a.pos.distance_to(t.pos))
+		var px := clampf(dist / float(act["target_x"]), 1.2, 3.2) * (1.15 if a.big or a.is_hero else 1.0)
+		var at := _foot(t) - Vector2((-1.0 if away else 1.0) * float(act["target_x"]) * px, 0.0)
+		var played := _vfx.sheet(swing, at, {"px": px, "flip": away, "delay": maxf(0.0, lunge_t - hit_at)})
+		await _wait(maxf(lunge_t, hit_at))
+		if played <= 0.0:
+			_vfx.slash(to_c - dir * _hex * 0.25, dir, Color(1.0, 0.92, 0.75), 1.3 if a.big else 1.0)
+		else:
+			stop = clampf(float(act["freeze"]), 0.03, 0.14) * (1.0 if big else 0.5)
+			push = clampf(float(act["push"]) / 2.0, 0.6, 1.8)
+		hit_fx = "hit_crit" if big and not is_back else ("hit_spark" if steel or t.is_hero else "hit_blood")
 		var back := _tw()
 		back.tween_property(a, "offset", Vector2.ZERO, _dt(DELIVERY_MELEE * scale)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	var settle := _tw()
 	settle.tween_property(a, "lift", 0.0, _dt(0.15))
 	settle.parallel().tween_property(a, "lean", 0.0, _dt(0.2))
+	settle.tween_callback(_to_idle.bind(a, "attack"))
 
-	# Impact: flesh bleeds, steel sparks, big guns burst.
-	var share := clampf(before - after, 0.0, 1.0)
-	var dead := int(e["left"]) <= 0
-	var big := share >= BIG_HIT or dead
-	var steel := t.unit_id in MACHINES
-	var hit_at := to_c + Vector2(randf_range(-10, 10), randf_range(-14, 8))
-	_vfx.impact(hit_at, col, 0.8 + share * 0.8, not steel and kind != "psy")
-	if kind == "psy":
+	# Impact: the effect bursts on the target, everything holds still for a heartbeat, then it reels.
+	if t.alive:
+		t.pose = "hit"
+		t.face = 1.0 if away else -1.0
+		var recover := _tw()
+		recover.tween_interval(_dt(0.45))
+		recover.tween_callback(_to_idle.bind(t, "hit"))
+	var hit_at_p := to_c + Vector2(randf_range(-10, 10), randf_range(-14, 8))
+	var drawn := 0.0
+	if hit_fx != "":
+		drawn = _sheet(hit_fx, t, {"flip": away, "size": 1.15 if big else 0.9})
+	if drawn <= 0.0 or kind != "psy":
+		_vfx.impact(hit_at_p, col, (0.8 + share * 0.8) * (0.6 if drawn > 0.0 else 1.0), not steel and kind != "psy")
+	if kind == "psy" and drawn <= 0.0:
 		_vfx.aura(to_c, PSY_COLOR, 0.9, _dt(0.5))
-	elif ranged and a.big and not is_back and not (a.sfx in ["flamer", "burna"]):
-		_vfx.blast(hit_at, 0.55 + share * 0.6)
+	elif ranged and a.big and not is_back and not (a.sfx in ["flamer", "burna"]) and not hit_fx.begins_with("blast"):
+		if _sheet("blast_small", t, {"size": 0.55 + share * 0.5}) <= 0.0:
+			_vfx.blast(hit_at_p, 0.55 + share * 0.6)
 	Audio.sfx("hit_armour" if (t.is_hero or t.big) and Audio.has_sfx("hit_armour") else "hit_flesh", -8.0 if is_back else -5.0)
 	t.flash_col = col
 	t.flash = 0.75
@@ -1747,8 +1864,8 @@ func _anim_blow(e: Dictionary) -> void:
 	fl.tween_property(t, "flash", 0.0, _dt(0.25))
 	if big:
 		_screen_shake(SHAKE_MAX * clampf(share * 2.0, 0.35, 1.0))
-		await _wait(HITSTOP)
-	_shake_tok(t, 3.0 + 6.0 * share, dir)
+	await _hit_stop(stop)
+	_shake_tok(t, (3.0 + 6.0 * share) * push, dir)
 
 	# Result: the number rises, the count ticks down, the bar drops.
 	var label := "-%d" % int(e["dmg"])
@@ -1757,7 +1874,7 @@ func _anim_blow(e: Dictionary) -> void:
 	_float_text(t.pos + Vector2(0, -_hex * (1.25 if not is_back else 1.0)), label, BACK_COLOR if is_back else HIT_COLOR, maxf(0.5, _dt(1.1)), 21, HORIZONTAL_ALIGNMENT_CENTER, 26.0)
 	if e.get("charge", false):
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Charge!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
-	_apply_blow(t, e, after)
+	_apply_blow(t, e, after, by)
 	await _wait(RESULT * scale)
 	if dead and t.is_hero and not _fast:
 		_round_label.text = "%s has fallen!" % t.name
@@ -1765,16 +1882,86 @@ func _anim_blow(e: Dictionary) -> void:
 		_round_label.text = "Round %d" % _round_n
 
 
-func _apply_blow(t: Tok, e: Dictionary, after: float) -> void:
+## A living model still in `pose` stands easy again.
+func _to_idle(t: Tok, pose: String) -> void:
+	if t.alive and t.pose == pose:
+		t.pose = "idle"
+
+
+# --- pixelfx effects (decision 0018) -------------------------------------------------
+
+## Plays a baked effect on a token: at its feet if the effect stands on the ground, else at its
+## chest. Returns how long it plays, or 0 if there is no such sheet (callers then draw their own).
+func _sheet(name: String, t: Tok, o := {}) -> float:
+	if name == "" or _fast or t == null:
+		return 0.0
+	return _vfx.sheet(name, _foot(t) if FxRecipes.grounded(name) else _chest(t), o)
+
+
+## Sends a projectile sheet (a bolt, a plasma ball, a rocket, a psychic orb) from `a` to `b` at
+## `hexes_per_sec`. Returns its flight time, or 0 if there is no such sheet.
+func _fly(name: String, a: Vector2, b: Vector2, hexes_per_sec: float, delay := 0.0) -> float:
+	if name == "" or _fast or not FxSheet.has(name):
+		return 0.0
+	var dur := clampf(a.distance_to(b) / maxf(1.0, hexes_per_sec * _hex * Hex.SQRT3), 0.08, 0.7)
+	var looped: bool = FxSheet.info(name).get("loop", false)
+	var o := {"to": b, "hold": dur, "delay": delay}
+	if looped:
+		o["angle"] = (b - a).angle()
+	_vfx.sheet(name, a, o)
+	return dur + delay
+
+
+## A flamer's jet from the muzzle `a` that reaches `b`, held for `dur`. Returns `dur`, or 0.
+func _flame(name: String, a: Vector2, b: Vector2, dur: float) -> float:
+	var inf := FxSheet.info(name)
+	if inf.is_empty() or _fast:
+		return 0.0
+	var px := float(inf.get("scale", 2.0)) * _vfx.sheet_scale
+	var reach := 112.0 * px      # fire/flamethrower's own reach, in its pixels
+	var away := b.x < a.x
+	var d := b - a
+	var ang := d.angle() if not away else (Vector2(-d.x, d.y)).angle() * -1.0
+	_vfx.sheet(name, a, {"hold": dur, "fade": dur * 0.3, "flip": away, "angle": ang, "stretch": clampf(d.length() / reach, 0.5, 2.5)})
+	return dur
+
+
+## The flash at a muzzle at `at` (the sheet stands on the ground with its flash 26 of its pixels up).
+func _muzzle(name: String, at: Vector2, away: bool, size: float) -> float:
+	var inf := FxSheet.info(name)
+	if inf.is_empty() or _fast:
+		return 0.0
+	var px := float(inf.get("scale", 2.0)) * _vfx.sheet_scale * size
+	return _vfx.sheet(name, at + Vector2((4.0 if away else -4.0) * px, 26.0 * px), {"px": px, "flip": away})
+
+
+## pixelfx's freeze on contact: every tween and effect holds still for `sec`, then goes on.
+func _hit_stop(sec: float) -> void:
+	if _fast or sec <= 0.0:
+		return
+	var held: Array = []
+	for tw in _tweens:
+		if tw != null and tw.is_valid() and tw.is_running():
+			tw.pause()
+			held.append(tw)
+	_vfx.freeze(_dt(sec))
+	await get_tree().create_timer(_dt(sec)).timeout
+	for tw in held:
+		if tw.is_valid():
+			tw.play()
+
+
+func _apply_blow(t: Tok, e: Dictionary, after: float, by := "") -> void:
 	t.hp_frac = after
 	t.hp_now = maxi(0, int(e.get("hp", 0)))
 	t.count = int(e["left"])
 	if t.count <= 0 and t.alive:
-		_fall(t, _fast)
+		_fall(t, _fast, by)
 
 
-## A stack or hero dies: it tips over, greys out and leaves a mark on its hex.
-func _fall(t: Tok, at_once: bool) -> void:
+## A stack or hero dies: it tips over, greys out and leaves a mark on its hex. `by` is the
+## weapon that killed it ("gauss" flays it apart in green light).
+func _fall(t: Tok, at_once: bool, by := "") -> void:
 	t.alive = false
 	t.hp_frac = 0.0
 	t.count = 0
@@ -1789,9 +1976,27 @@ func _fall(t: Tok, at_once: bool) -> void:
 	# It chars from the foot up, sinks and tips, and is gone in smoke and embers.
 	var c := _chest(t)
 	if t.unit_id in MACHINES or t.big:
-		_vfx.blast(c, 1.1)
+		if _sheet(FxRecipes.MACHINE_DEATH, t) <= 0.0:
+			_vfx.blast(c, 1.1)
+	elif t.is_hero:
+		_sheet(FxRecipes.HERO_DEATH, t, {"size": 1.2})
+	elif by == "gauss" and FxSheet.has(FxRecipes.GAUSS_DEATH):
+		# The card itself comes apart: pixelfx's card is 30 of its pixels wide.
+		var cs := _card_size()
+		_vfx.sheet(FxRecipes.GAUSS_DEATH, t.pos + t.offset + Vector2(0, _hex * 0.56 - 6.0 - t.lift), {"px": cs.x / 30.0})
+		var gone := _tw()
+		gone.tween_property(t, "alpha", 0.0, _dt(0.12))
+		return
 	_vfx.smoke(_foot(t) - Vector2(0, _hex * 0.2), 1.3 if t.big else 1.0)
 	_vfx.embers(c, 18, _card_size().x * 0.35)
+	if not t.fig.is_empty():
+		# A model falls in its own death pose, lies a moment, chars and fades.
+		t.pose = "death"
+		var fade := _tw()
+		fade.tween_interval(_dt(0.7))
+		fade.tween_property(t, "burn", 0.85, _dt(0.5))
+		fade.tween_property(t, "alpha", 0.0, _dt(0.4))
+		return
 	var tw := _tw()
 	tw.tween_property(t, "burn", 1.0, _dt(0.6)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(t, "tilt", deg_to_rad(-22.0 if t.side == "attacker" else 22.0), _dt(0.6)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -1832,8 +2037,9 @@ func _anim_heal(e: Dictionary) -> void:
 		await _wait(HEAL_TIME)
 
 
-## A hero's power from the spell rules (scripts/core/powers.gd): a bolt for blasts,
-## a wash of light for blessings, curses and healing, then each target's new numbers.
+## A hero's power from the spell rules (scripts/core/powers.gd). The hero rises and the power
+## gathers about them in its discipline's colour (FxRecipes, decision 0018); a bolt flies to each
+## target of a blast; it strikes, blesses, curses or heals each target; then each target's new numbers.
 func _anim_power(e: Dictionary) -> void:
 	var a := _tok(e["side"], e.get("from", -1))
 	var kind := String(e.get("kind", "blast"))
@@ -1841,13 +2047,22 @@ func _anim_power(e: Dictionary) -> void:
 	var col: Color = {"blast": PSY_COLOR, "heal": HEAL_COLOR, "curse": BattleScene.CURSE_COLOR}.get(kind, BattleScene.BUFF_COLOR)
 	var disc: Dictionary = GameData.disciplines.get(String(GameData.powers.get(e.get("power", ""), {}).get("discipline", "")), {})
 	var psychic: bool = disc.get("psychic", false)
+	var look := FxRecipes.power(String(e.get("power", "")), kind)
+	var targets: Array = e.get("targets", [])
 	if a != null:
 		_active_key = a.key
 		a.defending = false
 	if not _fast:
 		if a != null:
 			_float_text(a.pos + Vector2(0, -_hex * 1.35), String(e.get("name", "")), col.lightened(0.3), maxf(0.6, _dt(1.2)), 19, HORIZONTAL_ALIGNMENT_CENTER, 20.0)
-			_vfx.aura(_chest(a), col, 1.2, _dt(0.8))
+			# Casting: the hero rises a little and the power gathers.
+			a.pose = "attack"
+			var up := _tw()
+			up.tween_property(a, "lift", _hex * 0.16, _dt(0.2)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			if _sheet(String(look["cast"]), a, {"size": 0.85}) > 0.0:
+				_vfx.aura(_chest(a), col, 0.7, _dt(0.6))
+			else:
+				_vfx.aura(_chest(a), col, 1.2, _dt(0.8))
 		match kind:
 			"blast":
 				Audio.sfx("warp_blast" if psychic else "explosion")
@@ -1862,14 +2077,53 @@ func _anim_power(e: Dictionary) -> void:
 			_tint.color = Color(col, 0.0)
 			tint.tween_property(_tint, "color:a", 0.14, _dt(0.12))
 			tint.tween_property(_tint, "color:a", 0.0, _dt(0.3))
-	for tg in e.get("targets", []):
+		if a != null:
+			await _wait(0.3)
+		# The bolts fly, one to each target, a little apart.
+		var flight := 0.0
+		if a != null and kind in ["blast", "curse"]:
+			var k := 0
+			for tg in targets:
+				var t := _tok(tg["side"], tg["slot"])
+				if t == null or t == a:
+					continue
+				var f := _fly(String(look["fly"]), _chest(a), _chest(t), 9.0, 0.06 * k)
+				if f <= 0.0 and look["fly"] == "" and FxSheet.has(String(look["hit"])):
+					pass  # the power falls from above: no bolt
+				elif f <= 0.0:
+					_fx.bolt(_chest(a), _chest(t), col, _dt(0.3))
+				flight = maxf(flight, f)
+				k += 1
+		await _wait(flight)
+		# It lands: each target gets its effect, and the numbers come at the effect's strike.
+		var strike := 0.0
+		var k2 := 0
+		for tg in targets:
+			var t := _tok(tg["side"], tg["slot"])
+			if t == null:
+				continue
+			var name := String(look["hit"])
+			if int(tg.get("raised", 0)) > 0 and look["raise"] != "":
+				name = String(look["raise"])
+			var delay := 0.05 * k2
+			var played := _sheet(name, t, {"size": look["hit_size"], "delay": delay, "hold": look["hold"], "fade": 0.4})
+			if played > 0.0:
+				strike = maxf(strike, delay + minf(float(FxSheet.info(name).get("peak", 0.2)), 0.8))
+				if look["then"] != "":
+					_sheet(String(look["then"]), t, {"size": 0.8, "delay": delay + 0.35})
+			k2 += 1
+		await _wait(strike)
+		if a != null:
+			var down := _tw()
+			down.tween_property(a, "lift", 0.0, _dt(0.25))
+			down.tween_callback(_to_idle.bind(a, "attack"))
+	for tg in targets:
 		var t := _tok(tg["side"], tg["slot"])
 		if t == null:
 			continue
 		if not _fast:
-			if a != null and kind in ["blast", "curse"]:
-				_fx.bolt(_chest(a), _chest(t), col, _dt(0.3))
-			_vfx.aura(_chest(t), col, 0.9, _dt(0.6))
+			if not FxSheet.has(String(look["hit"])):
+				_vfx.aura(_chest(t), col, 0.9, _dt(0.6))
 			t.flash_col = col
 			t.flash = 0.6
 			var tw := _tw()
@@ -1881,7 +2135,8 @@ func _anim_power(e: Dictionary) -> void:
 				if int(tg.get("slain", 0)) > 0 and not t.is_hero:
 					label += "  (%d slain)" % int(tg["slain"])
 				_float_text(t.pos + Vector2(0, -_hex * 1.25), label, HIT_COLOR, maxf(0.5, _dt(1.1)), 21, HORIZONTAL_ALIGNMENT_CENTER, 26.0)
-				_vfx.impact(_chest(t), col, 1.0, false)
+				_vfx.impact(_chest(t), col, 0.7, false)
+				_shake_tok(t, 4.0)
 			elif healed > 0:
 				var raised := int(tg.get("raised", 0))
 				_float_text(t.pos + Vector2(0, -_hex * 1.25), "+%d" % raised if raised > 0 else "+%d health" % healed, HEAL_COLOR, maxf(0.5, _dt(1.0)), 20, HORIZONTAL_ALIGNMENT_CENTER, 22.0)
@@ -1900,9 +2155,10 @@ func _anim_power(e: Dictionary) -> void:
 				t.tilt = 0.0
 				t.burn = 0.0
 				t.lift = 0.0
+				t.pose = "idle"
 			t.count = left
 			if left <= 0 and t.alive:
-				_fall(t, _fast)
+				_fall(t, _fast, "psy")
 	if a != null and e.has("backfire"):
 		# The power kicked back at its caster.
 		var top := float(e.get("caster_hp_max", float(a.hp_now) / maxf(a.hp_frac, 0.001)))
@@ -1910,8 +2166,9 @@ func _anim_power(e: Dictionary) -> void:
 		a.hp_frac = clampf(float(a.hp_now) / maxf(top, 1.0), 0.0, 1.0)
 		if not _fast:
 			_fx.float_text(a.pos + Vector2(0, -_hex * 1.0), "-%d" % int(e["backfire"]), BACK_COLOR, maxf(0.5, _dt(1.0)), 19, HORIZONTAL_ALIGNMENT_CENTER, 22.0)
+			_sheet("zap_waaagh", a, {"size": 0.8})
 			_shake_tok(a, 5.0)
-	await _wait(0.45)
+	await _wait(0.5)
 
 
 ## The round limit is reached and the side with less left quits the field.
@@ -1941,6 +2198,8 @@ func _flee(t: Tok) -> void:
 		t.alpha = 0.0
 		return
 	_vfx.dust(_foot(t), 1.2)
+	t.pose = "move"
+	t.face = -1.0 if t.side == "attacker" else 1.0
 	var away := Vector2(-1.0 if t.side == "attacker" else 1.0, 0.0) * _hex * 3.0
 	var tw := _tw()
 	tw.tween_property(t, "offset", away, _dt(0.7)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -2084,6 +2343,7 @@ func _losses_line() -> String:
 
 func _close() -> void:
 	_closed = true
+	FxSheet.forget()
 
 
 ## Ends the scene at once with no outcome (the game is being left).
@@ -2426,6 +2686,9 @@ func _paint_token(ci: Control, t: Tok, acting: bool) -> void:
 		var mid := pivot - Vector2(0, cs.y * 0.5)
 		ci.draw_texture_rect(soft, Rect2(mid - Vector2(g, g * 1.15), Vector2(g, g * 1.15) * 2.0), false, Color(1.0, 0.72, 0.3, (0.2 + 0.06 * sin(_t * 4.0)) * a))
 
+	if not t.fig.is_empty():
+		_paint_figure(ci, t, pivot, a)
+		return
 	var breath := 1.0 + (0.012 * sin(_t * 1.7 + t.phase) if t.alive else 0.0)
 	var flip := -1.0 if t.side == "defender" else 1.0
 	ci.draw_set_transform(pivot, t.tilt + t.lean, Vector2(flip * breath, breath))
@@ -2460,6 +2723,25 @@ func _paint_token(ci: Control, t: Tok, acting: bool) -> void:
 	if t.tex == null and t.alpha > 0.5:
 		var font := UIKit.display_font()
 		ci.draw_string(font, pivot + Vector2(-cs.x / 2.0, -cs.y * 0.45), t.name.substr(0, 2), HORIZONTAL_ALIGNMENT_CENTER, cs.x, 22, Color(UIKit.GOLD, 0.7))
+
+
+## A battle model (pose sheets BM-*, decision 0018) standing on its hex: the pose its action
+## calls for, facing the way it goes, breathing while it waits, tinted by blows and charred when it falls.
+func _paint_figure(ci: Control, t: Tok, pivot: Vector2, a: float) -> void:
+	var tex: Texture2D = t.fig.get(t.pose, t.fig["idle"])
+	var ts := tex.get_size()
+	var h := _hex * (2.4 if t.big else 1.95) * (1.12 if t.is_hero else 1.0)
+	var w := h * ts.x / maxf(1.0, ts.y)
+	var breath := 1.0 + (0.014 * sin(_t * 1.7 + t.phase) if t.alive and t.pose == "idle" else 0.0)
+	ci.draw_set_transform(pivot + Vector2(0, 6.0), t.lean * 0.6, Vector2(t.face, breath))
+	var col := Color.WHITE
+	if t.flash > 0.01:
+		col = col.lerp(t.flash_col.lightened(0.45), clampf(t.flash, 0.0, 1.0) * 0.75)
+	if t.burn > 0.0:
+		col = col.lerp(Color(0.12, 0.08, 0.06), t.burn)
+	col.a = a
+	ci.draw_texture_rect(tex, Rect2(Vector2(-w / 2.0, -h), Vector2(w, h)), false, col)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Brackets on a card's corners; studs on a hero's.

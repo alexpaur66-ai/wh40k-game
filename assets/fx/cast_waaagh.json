@@ -1,0 +1,39 @@
+{
+ "name": "cast_waaagh",
+ "set": "battle",
+ "id": "lightning/charge-up",
+ "fps": 20,
+ "loop": false,
+ "frames": 33,
+ "columns": 6,
+ "size": [
+  128,
+  111
+ ],
+ "pivot": [
+  48,
+  79
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.4,
+ "duration": 1.65,
+ "peak": 1.4,
+ "act": {
+  "windup": 0.36,
+  "recovery": 0,
+  "onBody": true,
+  "targets": [],
+  "hits": [
+   {
+    "t": 1.6,
+    "freeze": 0.14,
+    "shake": 0.3,
+    "amp": 3,
+    "push": 1.2
+   }
+  ]
+ },
+ "source": "pixelfx 5294518 lightning/charge-up, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

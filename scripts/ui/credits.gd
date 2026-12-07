@@ -52,6 +52,9 @@ static func bbcode() -> String:
 		t += "Other music was synthesised for this game.\n"
 	t += "\n[color=%s]Sound[/color]\n" % gold
 	t += "Sound effects and ambience were synthesised for this game.\n"
+	t += "\n[color=%s]Visual effects[/color]\n" % gold
+	t += "Many battle and map effects are baked from %s by Patch, which adapts parts of Hugo Duprez's Sprite Fusion effects, under the MIT licence (its text ships in assets/fx/NOTICE.md). " % _link("pixelfx", "https://github.com/patch-gg/pixelfx")
+	t += "Other effects were drawn in code for this game.\n"
 	t += "\n[color=#9a917f]Warhammer 40,000 and its names are trademarks of Games Workshop Limited. "
 	t += "This fan game is not affiliated with or endorsed by Games Workshop.[/color]"
 	return t

@@ -1,0 +1,25 @@
+{
+ "name": "lance_orbital",
+ "set": "battle",
+ "id": "holy/holy-pillar",
+ "fps": 16,
+ "loop": false,
+ "frames": 29,
+ "columns": 6,
+ "size": [
+  192,
+  230
+ ],
+ "pivot": [
+  96,
+  204
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.6,
+ "duration": 1.813,
+ "peak": 0.688,
+ "act": null,
+ "source": "pixelfx 5294518 holy/holy-pillar, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

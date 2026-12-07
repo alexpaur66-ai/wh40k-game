@@ -1,0 +1,42 @@
+{
+ "name": "curse_warp",
+ "set": "battle",
+ "id": "shadow/curse",
+ "fps": 16,
+ "loop": false,
+ "frames": 33,
+ "columns": 6,
+ "size": [
+  110,
+  119
+ ],
+ "pivot": [
+  55,
+  108
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.7,
+ "duration": 2.063,
+ "peak": 0.563,
+ "act": {
+  "windup": 0.2,
+  "recovery": 0,
+  "onBody": true,
+  "targets": [],
+  "hits": [
+   {
+    "t": 0.55,
+    "freeze": 0.09,
+    "shake": 0.2,
+    "amp": 2,
+    "push": 1.2
+   }
+  ]
+ },
+ "body": [
+  "none"
+ ],
+ "source": "pixelfx 5294518 shadow/curse, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

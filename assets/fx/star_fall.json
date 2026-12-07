@@ -1,0 +1,25 @@
+{
+ "name": "star_fall",
+ "set": "battle",
+ "id": "arcane/star-fall",
+ "fps": 16,
+ "loop": false,
+ "frames": 39,
+ "columns": 6,
+ "size": [
+  176,
+  156
+ ],
+ "pivot": [
+  99,
+  134
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.5,
+ "duration": 2.438,
+ "peak": 1.063,
+ "act": null,
+ "source": "pixelfx 5294518 arcane/star-fall, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

@@ -1,0 +1,25 @@
+{
+ "name": "null_zone",
+ "set": "battle",
+ "id": "scifi/emp-blast",
+ "fps": 20,
+ "loop": false,
+ "frames": 33,
+ "columns": 6,
+ "size": [
+  152,
+  116
+ ],
+ "pivot": [
+  76,
+  84
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.6,
+ "duration": 1.65,
+ "peak": 0.45,
+ "act": null,
+ "source": "pixelfx 5294518 scifi/emp-blast, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

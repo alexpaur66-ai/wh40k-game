@@ -1,0 +1,25 @@
+{
+ "name": "rocket",
+ "set": "battle",
+ "id": "projectiles/rocket",
+ "fps": 20,
+ "loop": true,
+ "frames": 24,
+ "columns": 3,
+ "size": [
+  252,
+  76
+ ],
+ "pivot": [
+  222,
+  42
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.4,
+ "duration": 1.2,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 projectiles/rocket, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

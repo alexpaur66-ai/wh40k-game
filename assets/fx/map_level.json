@@ -1,0 +1,42 @@
+{
+ "name": "map_level",
+ "set": "map",
+ "id": "ui/level-up",
+ "fps": 20,
+ "loop": false,
+ "frames": 65,
+ "columns": 8,
+ "size": [
+  164,
+  138
+ ],
+ "pivot": [
+  82,
+  114
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1,
+ "duration": 3.25,
+ "peak": 0.3,
+ "act": {
+  "windup": 0.3,
+  "recovery": 0,
+  "onBody": true,
+  "targets": [],
+  "hits": [
+   {
+    "t": 0.28,
+    "freeze": 0.05,
+    "shake": 0.14,
+    "amp": 2,
+    "push": 1.2
+   }
+  ]
+ },
+ "body": [
+  "none"
+ ],
+ "source": "pixelfx local ui/level-up, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

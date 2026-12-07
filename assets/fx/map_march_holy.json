@@ -1,0 +1,31 @@
+{
+ "name": "map_march_holy",
+ "set": "map",
+ "id": "holy/blessing",
+ "fps": 16,
+ "loop": true,
+ "frames": 48,
+ "columns": 11,
+ "size": [
+  54,
+  127
+ ],
+ "pivot": [
+  27,
+  108
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 0.9,
+ "duration": 3,
+ "peak": 0,
+ "act": {
+  "windup": 0,
+  "recovery": 0,
+  "onBody": true,
+  "targets": [],
+  "hits": []
+ },
+ "source": "pixelfx local holy/blessing, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}
