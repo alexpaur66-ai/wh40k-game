@@ -239,8 +239,6 @@ func _run() -> void:
 	_press("Close")
 	await _frames(3)
 	_check(_press("Continue"), "hero slain message")
-	# The map shows the hero's level-up for a moment before its window opens.
-	await _until(func(): return main.overlay.get_children().any(func(c): return not c.is_queued_for_deletion()), 600)
 	await _frames(3)
 	await _shot_as("level_up")
 	_check(_press_first_dialog_option(), "level-up choice")

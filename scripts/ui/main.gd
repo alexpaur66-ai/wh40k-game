@@ -1320,8 +1320,8 @@ func show_events(events: Array) -> void:
 			"level_up":
 				var h = gs.hero_by_id(e["hero_id"])
 				if h != null and h["owner"] == gs.current_index():
-					await _let_fx_show(map_view.level_fx(h))
 					await _resolve_level_ups(h)
+					map_view.level_fx(h)   # the hero flashes on the map once the new skill is chosen
 			"game_over":
 				await _game_over(e["winner"])
 				return

@@ -212,12 +212,12 @@ func visit_fx(h: Dictionary, obj: Variant, events: Array) -> float:
 	return 0.7
 
 
-## A hero's level-up on the map; returns how long to let it show.
+## A hero's level-up on the map, played as its level-up window closes; returns how long it shows.
 func level_fx(h: Dictionary) -> float:
 	var name := String(FxRecipes.MAP["level"])
 	if not FxSheet.has(name) or not h["alive"] or not (h["owner"] == viewer or visible_now().has(h["pos"])):
 		return 0.0
-	_fx_on_hero(h, name, {"speed": 1.4})   # quicker, so its words rise before the level-up window opens
+	_fx_on_hero(h, name, {"speed": 1.4})
 	return 1.5
 
 
