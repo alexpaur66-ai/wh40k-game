@@ -112,6 +112,12 @@ func _run() -> void:
 	_check(h["powers"].has("rites_of_battle"), "the visiting hero studies in the new hall")
 	_check(_find_label(main, "masters Rites of Battle"), "the stronghold says what the hero learned")
 	_check(tw.scene.shown.has("power_hall_1"), "the hall stands in the town")
+	tw.scene._on_click_for_test("power_hall_1")
+	await _frames(3)
+	_check(tw.panel == "info:power_hall_1", "clicking the hall says what it does")
+	_check(tw._body.get_parent().size.y >= 200.0, "the hall's picture and text can be seen (%d px)" % int(tw._body.get_parent().size.y))
+	_check(tw._panel_box.get_rect().end.y <= 900.0, "the hall's window fits on the screen (ends at %d px)" % int(tw._panel_box.get_rect().end.y))
+	tw.close_panel()
 	town["built_today"] = false
 	tw.refresh()
 	tw.show_panel("build")

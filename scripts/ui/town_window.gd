@@ -235,7 +235,10 @@ func _fill_panel() -> void:
 			_vault_section()
 		_:
 			if panel.begins_with("info:"):
+				# Short: no scrolling, so the window grows to the picture and text (a
+				# ScrollContainer does not take its child's height on a scrolling axis).
 				scroll.custom_minimum_size = Vector2(760, 0)
+				scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 				_info_section(panel.substr(5))
 	var foot := UIKit.hbox()
 	foot.alignment = BoxContainer.ALIGNMENT_END
@@ -274,6 +277,7 @@ func _info_section(bid: String) -> void:
 				else "%s stands in the stronghold but cannot study here: only its own faction's heroes can.") % hero["name"]
 		var w := UIKit.label(who, 15, UIKit.DIM)
 		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		w.custom_minimum_size = Vector2(400, 0)  # a wrapping label needs a width, or it stands a word per line
 		v.add_child(w)
 	row.add_child(v)
 	_body.add_child(row)
