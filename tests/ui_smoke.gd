@@ -79,6 +79,8 @@ func _run() -> void:
 	await _frames(3)
 	_check(tw.panel == "build", "clicking the keep opens the build list")
 	await _shot_as("town_build_panel")
+	# Every price carries the icons of its resources (UIKit.cost_row).
+	_check(_priced(tw) >= 4, "the stronghold's prices show resource icons (%d)" % _priced(tw))
 	_check(_press("Build Company Barracks"), "build barracks")
 	await _frames(3)
 	await _shot_as("dwelling_choice")
@@ -206,6 +208,48 @@ func _run() -> void:
 		_check(wargear["cleared"], "the wargear is taken")
 		h["pos"] = back
 		main._select_hero(h["id"], true)
+
+	# Found supplies and a captured refinery show their resources as icons.
+	for kind in ["cache", "refinery"]:
+		var site = null
+		for o in gs.data["objects"]:
+			if o["type"] == kind and not o.get("cleared", false) and int(o.get("owner", -1)) != 0:
+				site = o
+				break
+		_check(site != null, "the map holds a %s" % kind)
+		if site == null:
+			continue
+		var back: Vector2i = h["pos"]
+		h["pos"] = Hex.neighbors(site["pos"]).filter(func(c): return gs.move_cost(c) > 0 and not gs._is_stop(c) and gs.hero_at(c) == null)[0]
+		h["move_left"] = 10
+		gs.update_explored(0)
+		main._select_hero(h["id"], true)
+		await _frames(2)
+		if kind == "refinery":
+			_check(String(main._describe(site["pos"])).contains("icons/prom.png"), "the map's hover text shows Promethium's icon")
+			main._on_hex_hovered(site["pos"])
+			await _shot_as("hover_refinery")
+		main._move_selected([site["pos"]])
+		await _until(func(): return _has_button("Continue"), 300)
+		var loot: Node = main.overlay.find_child("Loot", true, false)
+		_check(loot != null and loot.find_children("*", "TextureRect", true, false).size() >= 1, "the %s message shows its resources as icons" % kind)
+		await _shot_as("found_" + kind)
+		_check(_press("Continue"), "the %s message closes" % kind)
+		await _until(func(): return not main.busy, 300)
+		h["pos"] = back
+		main._select_hero(h["id"], true)
+	# UIKit is loaded here, not named: the test script compiles before the Audio
+	# autoload that UIKit uses exists.
+	var kit: GDScript = load("res://scripts/ui/ui_kit.gd")
+	var site_text: String = kit.res_rich("Capture for +2 Promethium per day.")
+	_check(site_text.contains("[img=") and site_text.contains("icons/prom.png") and site_text.contains("+2 Promethium per day."), "an amount of Promethium in a text gets its icon")
+	var bank: String = kit.res_rich("+500 Requisition per day.", "orks")
+	_check(bank.contains("icons/teef.png") and bank.contains("+500 Teef per day."), "an Ork reads Teef, with a tooth")
+	_check(kit.res_rich("Learn Requisition at rank 2.") == "Learn Requisition at rank 2.", "a skill's name is left alone")
+	_check(String(kit.cost_bbcode({"req": 90, "prom": 1})).count("[img=") == 2, "a price in rich text has one icon per resource")
+	var well: Control = kit.res_well("req", 500, 100, "Teef", "orks")
+	_check(well.find_children("*", "TextureRect", true, false).any(func(r): return r.texture == Art.icon("teef")), "an Ork treasury shows teef")
+	well.free()
 
 	# A Librarian steps through the warp: Gate of Infinity asks for a hex on the map.
 	_check(gs.hire_hero(town, "librarian") == "", "hire a Librarian")
@@ -395,6 +439,16 @@ func _press_first_dialog_option() -> bool:
 		return false
 	all[0].pressed.emit()
 	return true
+
+
+## How many prices under `node` show resource icons (UIKit.cost_row rows).
+func _priced(node: Node) -> int:
+	var n := 0
+	if String(node.name).contains("Cost") and node is HBoxContainer and not node.find_children("*", "TextureRect", true, false).is_empty():
+		n += 1
+	for c in node.get_children():
+		n += _priced(c)
+	return n
 
 
 func _find_label(node: Node, text: String) -> bool:

@@ -32,6 +32,8 @@ var _buttons_box: GridContainer
 var _status: Label
 var _counts := {}
 var _req := "Req"
+## The faction of the side that pays here (its icons: an Ork side pays in teef).
+var _payer := ""
 var _asking := false
 ## Optional modal question from the host screen:
 ## ask.call(title, bbcode, options, extra_control) -> index of the option picked.
@@ -125,6 +127,7 @@ func refresh() -> void:
 	var faction: Dictionary = GameData.factions[town["faction"]]
 	var cur := GameData.currency(gs.player(town["owner"])["faction"])
 	_req = "Teef" if cur == "Teef" else "Req"
+	_payer = String(gs.player(town["owner"])["faction"])
 	scene.town_name = String(town["name"])
 	scene.set_built(town["buildings"])
 	_fill_top(faction, cur)
@@ -151,7 +154,7 @@ func _fill_top(faction: Dictionary, cur: String) -> void:
 	_top_row.add_child(names)
 	var treasury := UIKit.hbox(10)
 	treasury.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	treasury.add_child(UIKit.res_well("req", res["req"], -1, "Treasury: %d %s" % [res["req"], cur]))
+	treasury.add_child(UIKit.res_well("req", res["req"], -1, "Treasury: %d %s" % [res["req"], cur], _payer))
 	treasury.add_child(UIKit.res_well("prom", res["prom"], -1, "Promethium"))
 	treasury.add_child(UIKit.res_well("relics", res["relics"], -1, "Relics"))
 	_top_row.add_child(treasury)
@@ -398,7 +401,7 @@ func _building_card(bid: String, width: int) -> Control:
 	elif ruled_out:
 		v.add_child(UIKit.label("Ruled out", 15, UIKit.DIM))
 	else:
-		v.add_child(UIKit.label(UIKit.cost_text(b["cost"], _req) if not b["cost"].is_empty() else "Free", 14, UIKit.GOLD))
+		v.add_child(UIKit.cost_row(b["cost"], _payer, 15))
 		var btn := UIKit.button("Build " + bname, _on_build.bind(bid), card.tooltip_text)
 		btn.disabled = err != ""
 		btn.clip_text = true
@@ -420,7 +423,7 @@ func _troop_lines(uid: String, dim: bool) -> Control:
 	stats.add_child(UIKit.icon_label("damage", "%d-%d" % [u["damage"][0], u["damage"][1]], 13, col, "Damage"))
 	stats.add_child(UIKit.icon_label("speed", "%d" % u["speed"], 13, col, "Speed"))
 	v.add_child(stats)
-	v.add_child(UIKit.label("%d a week  ·  %s each" % [gs.weekly_growth(town, uid), UIKit.cost_text(u["cost"], _req)], 13, UIKit.DIM))
+	v.add_child(UIKit.cost_line("%d a week  ·" % gs.weekly_growth(town, uid), u["cost"], "each", _payer))
 	if dim:
 		v.modulate = Color(0.7, 0.7, 0.7)
 	return v
@@ -480,7 +483,7 @@ func _town_view(box: Control, bid: String, pic: Texture2D, sz: Vector2) -> void:
 
 func _building_icon(b: Dictionary) -> String:
 	if b.has("income_req"):
-		return "req"
+		return UIKit.res_icon("req", _payer)
 	if b.has("siege_defense"):
 		return "defense"
 	if b.has("teaches"):
@@ -530,7 +533,7 @@ func _unit_card(uid: String) -> Control:
 	stats.add_child(UIKit.icon_label("speed", "%d" % u["speed"], 14, UIKit.PARCHMENT, "Speed"))
 	stats.add_child(UIKit.label("Ranged" if u["ranged"] else "", 13, UIKit.GOLD))
 	v.add_child(stats)
-	v.add_child(UIKit.label("%s each · %d available" % [UIKit.cost_text(u["cost"], _req), town["available"].get(uid, 0)], 13, UIKit.DIM))
+	v.add_child(UIKit.cost_line("", u["cost"], "each  ·  %d available" % town["available"].get(uid, 0), _payer))
 	var row := UIKit.hbox(6)
 	var mx := gs.max_recruit(town, uid)
 	var spin := SpinBox.new()
@@ -608,7 +611,7 @@ func _vault_section() -> void:
 			err = "Not enough %s." % _req
 		else:
 			warn = GameState.artifact_problem(hero, id)
-		flow.add_child(_relic_card(id, "%d %s" % [price, _req], "Buy", _on_buy.bind(i), err, warn))
+		flow.add_child(_relic_card(id, {"req": price}, "Buy", _on_buy.bind(i), err, warn))
 	if stock.is_empty():
 		flow.add_child(UIKit.label("Sold out until next week.", 15, UIKit.DIM))
 	_body.add_child(flow)
@@ -618,11 +621,11 @@ func _vault_section() -> void:
 		sell.add_theme_constant_override("h_separation", 10)
 		sell.add_theme_constant_override("v_separation", 10)
 		for id in hero["pack"]:
-			sell.add_child(_relic_card(id, "+%d %s" % [GameState.artifact_sale_value(id), _req], "Sell", _on_sell.bind(id), "", ""))
+			sell.add_child(_relic_card(id, {"req": GameState.artifact_sale_value(id)}, "Sell", _on_sell.bind(id), "", ""))
 		_body.add_child(sell)
 
 
-func _relic_card(id: String, price: String, verb: String, on_press: Callable, err: String, warn: String) -> Control:
+func _relic_card(id: String, price: Dictionary, verb: String, on_press: Callable, err: String, warn: String) -> Control:
 	var a: Dictionary = GameData.artifact(id)
 	var card := _card(Vector2(396, 0))
 	var h := UIKit.hbox(8)
@@ -643,7 +646,7 @@ func _relic_card(id: String, price: String, verb: String, on_press: Callable, er
 		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(w)
 	var row := UIKit.hbox(10)
-	row.add_child(UIKit.label(price, 14, UIKit.GOLD))
+	row.add_child(UIKit.cost_row(price, _payer, 15, UIKit.GOLD, "+" if verb == "Sell" else ""))
 	var b := UIKit.button("%s %s" % [verb, a["name"]], on_press, err)
 	b.disabled = err != ""
 	row.add_child(b)
@@ -675,7 +678,7 @@ func _hero_section(faction: Dictionary) -> void:
 			dl.tooltip_text = disc["text"]
 			dl.mouse_filter = Control.MOUSE_FILTER_PASS
 			v.add_child(dl)
-		v.add_child(UIKit.label("%d %s" % [GameData.world["hire_cost"], _req], 14, UIKit.GOLD))
+		v.add_child(UIKit.cost_row({"req": GameData.world["hire_cost"]}, _payer, 15))
 		var hb := UIKit.button("Hire %s" % cls["name"], _on_hire.bind(cid), hire_err)
 		hb.disabled = hire_err != ""
 		v.add_child(hb)

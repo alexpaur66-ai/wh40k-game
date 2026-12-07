@@ -938,6 +938,15 @@ def ic_drop(p, P, s):
     im = p.poly(inner)
     p.add("amber", im, p.dome(im, 6 * s), raise_by=1.0)
     p.add_glow(im, "#ff8a20", radius=3 * s, strength=0.35)
+    # a flame burning in the fuel: this is Promethium, not water or blood
+    flame = [P(50, 44)] + O.bezier(P(50, 44), P(56, 56), P(64, 62), P(62, 72), 8)[1:] + \
+        O.bezier(P(62, 72), P(61, 79), P(56, 82), P(50, 82), 6)[1:] + O.bezier(P(50, 82), P(44, 82), P(38, 78), P(38, 71), 6)[1:] + \
+        O.bezier(P(38, 71), P(38, 64), P(44, 60), P(45, 54), 6)[1:] + O.bezier(P(45, 54), P(48, 58), P(48, 50), P(50, 44), 4)[1:]
+    fm = p.poly(flame)
+    p.paint((1.0, 0.86, 0.45), fm * 0.85)
+    core = p.ellipse(*P(50, 73), 6 * s, 7 * s)
+    p.paint((1.0, 0.97, 0.82), core * 0.8)
+    p.add_glow(fm, "#ffd070", radius=2 * s, strength=0.5)
 
 
 def ic_reliquary(p, P, s):
@@ -945,6 +954,32 @@ def ic_reliquary(p, P, s):
     _gold(p, base, s, 2.5, 2.5)
     O.skull(p, 50 * s, 38 * s, 50 * s)
     O.gem(p, 50 * s, 85 * s, 4 * s, "ruby", prongs=False)
+
+
+def _fang(p, P, s, mat="ivory"):
+    fang = [P(28, 30)] + O.bezier(P(28, 30), P(26, 56), P(36, 78), P(30, 97), 14)[1:] + \
+        O.bezier(P(30, 97), P(58, 80), P(76, 56), P(72, 30), 16)[1:]
+    root = [P(31, 32)] + O.bezier(P(31, 32), P(30, 16), P(38, 4), P(50, 4), 8)[1:] + \
+        O.bezier(P(50, 4), P(62, 4), P(70, 16), P(69, 32), 8)[1:]
+    fm = p.poly(fang)
+    m = np.clip(fm + p.poly(root), 0, 1)
+    p.add(mat, m, p.bevel(m, 10 * s, 7 * s) + p.dome(fm, 5 * s))
+    return m
+
+
+def ic_tooth(p, P, s):
+    """Two big Ork fangs bound with a crude gilt band: teef are what Orks pay with."""
+    back = _fang(p, lambda x, y: P((100 - x) * 0.84 + 22, y * 0.84 + 2), s * 0.84)
+    front = _fang(p, lambda x, y: P(x * 0.9 - 4, y * 0.9 + 6), s * 0.9)
+    p.lift(front, 4 * s)
+    m = np.clip(back + front, 0, 1)
+    cracks = p.lines([[P(40, 50), P(37, 61), P(40, 69)], [P(28, 64), P(30, 72)], [P(70, 44), P(73, 54)]], 1.4 * s)
+    p.engrave(cracks * m, 0.9 * s, 1.5 * s, 0.85)
+    band = p.poly([P(12, 26), P(90, 22), P(91, 35), P(13, 39)])
+    _gold(p, band, s, 2.6, 2.6, 6.0)
+    wire = p.lines([[P(14, 30), P(89, 26)], [P(14, 35), P(90, 31)]], 1.5 * s)
+    p.engrave(wire * band, 0.7 * s, 1.3 * s, 0.75)
+    O.rivets(p, [(18 * s, 32 * s), (51 * s, 30.5 * s), (85 * s, 28.5 * s)], 4 * s, mat="bronze")
 
 
 def ic_swords(p, P, s):
@@ -987,7 +1022,7 @@ def ic_boot(p, P, s):
 
 @group("icons")
 def stat_icons():
-    for name, fn in (("req", ic_coin), ("prom", ic_drop), ("relics", ic_reliquary), ("attack", ic_swords),
+    for name, fn in (("req", ic_coin), ("teef", ic_tooth), ("prom", ic_drop), ("relics", ic_reliquary), ("attack", ic_swords),
                      ("defense", ic_shield), ("health", ic_heart), ("damage", ic_sword), ("move", ic_boot)):
         _icon(name, fn)
 
