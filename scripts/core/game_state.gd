@@ -106,11 +106,8 @@ func _add_town(pos: Vector2i, owner: int, faction: String) -> Dictionary:
 
 func _create_hero(owner: int, class_id: String, pos: Vector2i) -> Dictionary:
 	var cls: Dictionary = GameData.hero_classes[class_id]
-	var used := {}
-	for h in data["heroes"]:
-		used[h["name"]] = true
 	var name: String = cls["names"][0]
-	var pool: Array = cls["names"].filter(func(n): return not used.has(cls["name"] + " " + n))
+	var pool := _free_hero_names(cls)
 	if not pool.is_empty():
 		name = pool[_rng().randi_range(0, pool.size() - 1)]
 	var hero := {
@@ -129,6 +126,17 @@ func _create_hero(owner: int, class_id: String, pos: Vector2i) -> Dictionary:
 	hero["pp"] = Powers.max_points(hero)
 	data["heroes"].append(hero)
 	return hero
+
+
+## The names of a hero class that no hero bears. A Chaos Spawn still bears the name it
+## had as a hero of that class, so nobody new is given it.
+func _free_hero_names(cls: Dictionary) -> Array:
+	var used := {}
+	for h in data["heroes"]:
+		used[h["name"]] = true
+		if String(h["class_id"]) == "chaos_spawn":
+			used[cls["name"] + " " + String(h["name"]).trim_prefix("Spawn of ")] = true
+	return cls["names"].filter(func(n): return not used.has(cls["name"] + " " + n))
 
 
 # --- Lookups -----------------------------------------------------------------
@@ -506,7 +514,10 @@ func _visit(hero: Dictionary, obj: Dictionary) -> Array:
 		"site":
 			if obj["owner"] != hero["owner"]:
 				obj["owner"] = hero["owner"]
-				events.append(_msg(def["name"], "%s raises your banner over the %s. %s" % [hero["name"], def["name"], def["text"]]))
+				var taken := _msg(def["name"], "%s raises your banner over the %s. %s" % [hero["name"], def["name"], def["text"]])
+				if not def.get("income", {}).is_empty():
+					taken["income"] = _int_dict(def["income"])
+				events.append(taken)
 				events.append_array(Campaign.site_captured(self, hero, obj))
 		"shrine":
 			if obj["visited"].has(hero["id"]):
@@ -525,7 +536,9 @@ func _visit(hero: Dictionary, obj: Dictionary) -> Array:
 				obj["cleared"] = true
 				var loot: Dictionary = _spoils(hero, obj.get("loot", {"req": 1000}))
 				_give(hero["owner"], loot)
-				events.append(_msg(def["name"], "%s finds supplies: %s." % [hero["name"], res_text(loot)]))
+				var found := _msg(def["name"], "%s finds supplies: %s." % [hero["name"], res_text(loot, String(player(hero["owner"])["faction"]))])
+				found["loot"] = loot
+				events.append(found)
 		"artifact":
 			if not obj["cleared"]:
 				obj["cleared"] = true
@@ -787,7 +800,10 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 					attacker["pos"] = obj["pos"]
 				var loot: Dictionary = _spoils(attacker, obj.get("loot", {}))
 				_give(attacker["owner"], loot)
-				events.append(_msg(GameData.object_def(obj["type"])["name"], "The lair is purged. Spoils: %s." % res_text(loot)))
+				var purged := _msg(GameData.object_def(obj["type"])["name"], "The lair is purged. Spoils: %s." % res_text(loot, String(player(attacker["owner"])["faction"])))
+				if loot.values().any(func(n): return int(n) != 0):
+					purged["loot"] = loot
+				events.append(purged)
 				if obj.has("artifact"):
 					if attacker["alive"]:
 						events.append(_award_artifact(attacker, obj, "Among the dead, %s" % attacker["name"]))
@@ -1532,12 +1548,15 @@ func _give(player_index: int, loot: Dictionary) -> void:
 		res[k] = res.get(k, 0) + int(loot[k])
 
 
-static func res_text(res: Dictionary) -> String:
-	var names := {"req": "Requisition", "prom": "Promethium", "relics": "Relics"}
+## Resources in words ("1000 Requisition, 1 Relic"); `faction` names its Requisition
+## (an Ork side counts Teef).
+static func res_text(res: Dictionary, faction := "") -> String:
 	var parts: Array = []
 	for k in ["req", "prom", "relics"]:
-		if res.get(k, 0) != 0:
-			parts.append("%d %s" % [res[k], names[k]])
+		var n := int(res.get(k, 0))
+		if n != 0:
+			var word: String = GameData.currency(faction) if k == "req" else ("Promethium" if k == "prom" else ("Relic" if absi(n) == 1 else "Relics"))
+			parts.append("%d %s" % [n, word])
 	return ", ".join(parts) if not parts.is_empty() else "nothing"
 
 

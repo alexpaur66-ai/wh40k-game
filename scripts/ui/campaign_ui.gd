@@ -54,14 +54,18 @@ static func resume(main: Node, gs: GameState) -> void:
 
 
 ## Called when a turn is handed over, after "Begin turn": saves the campaign and shows
-## the story cards waiting for the player whose turn begins. Does nothing in other games.
+## the story cards waiting for the player whose turn begins. Against the computer it is
+## called before the computer moves as well: the campaign is saved there too, so that a
+## turn the person has ended is kept, and whatever waits for the person is read first (the
+## opening of a chapter in which the computer moves first, an objective the computer has
+## just completed). Does nothing in other games.
 static func turn_cards(main: Node) -> void:
 	var gs: GameState = main.gs
 	if not Campaign.active(gs):
 		return
 	# Saved before the cards are taken, so a reloaded game shows them again.
 	gs.save_to(Campaign.save_path)
-	var seat := gs.current_index()
+	var seat := Campaign.reader_seat(gs)
 	var faction := String(gs.player(seat)["faction"])
 	for card in Campaign.take_cards(gs, seat):
 		if card.has("battle"):
@@ -289,7 +293,7 @@ static func side_block(main: Node, body: VBoxContainer) -> void:
 	if not Campaign.active(gs):
 		return
 	var c: Dictionary = gs.data["campaign"]
-	var seat := gs.current_index()
+	var seat := Campaign.reader_seat(gs)   # the person's side, also while the computer moves
 	# "Chapter Three" beside the Chronicle button, the chapter's name on a line of its own:
 	# a long name wraps there and cannot widen the panel.
 	var words := Campaign.chapter_heading(c).split(": ", true, 1)
@@ -371,7 +375,7 @@ static func show_chronicle(main: Node) -> void:
 	var gs: GameState = main.gs
 	if main.busy or main.modal_count > 0 or not Campaign.active(gs):
 		return
-	var seat := gs.current_index()
+	var seat := Campaign.reader_seat(gs)
 	var parts: Array = []
 	var chapter := -1
 	for entry in Campaign.journal_of(gs, seat):

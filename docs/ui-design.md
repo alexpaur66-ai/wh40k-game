@@ -20,7 +20,7 @@ godot --headless --path . --import
 | `frame_window` with `title_plaque` | `window(title)`, `dress_window(p, title)`, `plaque(text)` | dialogs, the stronghold and hero windows, skirmish, sound settings |
 | `frame_panel` with `crest` | `panel()` (the theme's PanelContainer) | the map's side panel, the battlefield's columns |
 | `frame_card` | `card()` | a card inside a window: a skill to learn, a building, a unit to recruit, a tooltip |
-| `frame_well` | `well()`, `res_well()` | sunk fields: resources, text entry |
+| `frame_well` | `well()`, `res_well()` | sunk fields: resources (see Resources below), text entry |
 | `parchment` with `purity_seal` | `parchment()` | the turn handover |
 | `frame_portrait`, `frame_unit` | `portrait_card()`, `overlay_frame()` | a hero's portrait (gilt), a unit's picture (iron) |
 | `frame_map` | `overlay_frame("frame_map")` | the edge of the adventure map |
@@ -33,6 +33,18 @@ godot --headless --path . --import
 | `divider_line`, `divider_knot` | `rule()`, `heading(text)` | dividers, and section headings with a gilt line |
 | `pip_on`, `pip_off` | `pips(today)` | the days of the week in the top bar |
 | `check_*`, `knob`, `bar_track`, `bar_fill`, `scroll_*`, `arrow_*` | the theme | check boxes, sliders, scroll bars, option buttons |
+
+## Resources
+Every amount of Requisition, Promethium or Relics on screen carries its forged icon: `req` (a skull coin), `prom` (a drop of burning Promethium), `relics` (a skull reliquary). Orks pay in Teef, so an Ork side sees `teef` (two bound fangs) and the word Teef instead. `UIKit.res_icon(key, faction)` picks the icon; the resources are always listed in `UIKit.RES_KEYS` order.
+
+| Where | In UIKit |
+|---|---|
+| The treasury (top bar, stronghold) | `res_well(key, amount, income, tooltip, faction)` |
+| A price: a building, a troop, a hero to hire, a relic | `cost_row(cost, faction)`, or `cost_line(before, cost, after, faction)` inside words |
+| Found supplies, lair spoils, a captured site's income | `loot_row(loot, faction)`, large, above the message; the rules put `loot` or `income` on the message |
+| An amount inside rich text (messages, the map's hover line) | `res_rich(text, faction)` puts the icon before each amount it finds ("Capture for (drop) +2 Promethium per day"); `cost_bbcode(cost, faction)` writes a price |
+
+A tooltip cannot show a picture, so a price's tooltip names the resources in words; `cost_text(cost)` gives a price in words for other plain text.
 
 ## Type
 - **Cinzel** (`display_font`, `display_spaced`): names and titles only, such as a hero, a faction, a window's title or VICTORY.

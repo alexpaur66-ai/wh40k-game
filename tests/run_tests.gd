@@ -25,6 +25,7 @@ func _initialize() -> void:
 		"test_healing_and_warp_limits",
 		"test_field_battle_applies_result",
 		"test_lair_clear_and_loot",
+		"test_resource_icons_and_words",
 		"test_first_fight_in_sight",
 		"test_battle_preview_and_events",
 		"test_threat_at_and_defender_replay",
@@ -427,6 +428,35 @@ func test_lair_clear_and_loot() -> void:
 	check(lair["cleared"], "lair cleared")
 	check(a["pos"] == lair["pos"], "hero moved into lair")
 	check(gs.current_player()["res"]["req"] == req_before + int(lair["loot"]["req"]), "loot paid")
+
+
+## Every resource has a forged icon, an Ork side counts Teef, and found or captured
+## resources travel with their message so the screen can show them as icons
+## (tests/ui_smoke.gd checks the icons on screen).
+func test_resource_icons_and_words() -> void:
+	for ic in ["req", "teef", "prom", "relics"]:
+		check(Art.icon(ic) is Texture2D, "resource icon: %s" % ic)
+	check(GameData.currency("orks") == "Teef" and GameData.currency("sororitas") == "Requisition", "Orks pay in Teef")
+	check(GameState.res_text({"req": 500, "relics": 1}) == "500 Requisition, 1 Relic", "resources in words: %s" % GameState.res_text({"req": 500, "relics": 1}))
+	check(GameState.res_text({"req": 500, "prom": 2}, "orks") == "500 Teef, 2 Promethium", "an Ork side counts Teef")
+	check(GameState.res_text({}) == "nothing", "no resources are nothing")
+	# A cache's message carries its haul; a captured site's message its income.
+	var gs := GameState.new_game("ember_reach", [
+		{"name": "A", "faction": "orks", "hero_class": "warboss"},
+		{"name": "B", "faction": "space_marines", "hero_class": "captain"}], 3)
+	var h: Dictionary = gs.heroes_of(0)[0]
+	var cache = gs.data["objects"].filter(func(o): return o["type"] == "cache")[0]
+	h["pos"] = Hex.neighbors(cache["pos"]).filter(func(cell): return gs.move_cost(cell) > 0 and not gs._is_stop(cell))[0]
+	h["move_left"] = 10
+	var req: int = gs.player(0)["res"]["req"]
+	var found: Array = gs.move_hero(h, [cache["pos"]])["events"].filter(func(e): return e.has("loot"))
+	check(found.size() == 1 and int(found[0]["loot"]["req"]) == gs.player(0)["res"]["req"] - req, "the supplies message carries what was paid")
+	check(found.size() == 1 and String(found[0]["text"]).contains("Teef"), "and names an Ork's Requisition Teef")
+	var refinery = gs.data["objects"].filter(func(o): return o["type"] == "refinery")[0]
+	h["pos"] = Hex.neighbors(refinery["pos"]).filter(func(cell): return gs.move_cost(cell) > 0 and not gs._is_stop(cell))[0]
+	h["move_left"] = 10
+	var taken: Array = gs.move_hero(h, [refinery["pos"]])["events"].filter(func(e): return e.has("income"))
+	check(taken.size() == 1 and taken[0]["income"] == {"prom": 2}, "a captured refinery's message carries its income")
 
 
 ## Saša could not find a fight in the first play-test: every player must see a lair
@@ -897,6 +927,17 @@ func test_chaos_gifts_and_spawn() -> void:
 	check(lord["level"] == level_before + 2 and lord["pending_levels"] == 0, "spawn keeps growing without skills")
 	check(ev.is_empty(), "spawn level-ups are silent")
 	GameData.chaos_boons["spawn_chance_pct"] = saved_chance
+
+	# The Spawn still bears the name it had: no new hero is given that name.
+	var lords: Dictionary = GameData.hero_classes["chaos_lord"]
+	var bore: String = String(lord["name"]).trim_prefix("Spawn of ")
+	check(lords["names"].has(bore), "the scene is set: the Spawn bore one of the Chaos Lords' names")
+	var free: Array = gs._free_hero_names(lords)
+	check(not free.has(bore) and free.size() == lords["names"].size() - 1, "the name a Spawn bore is not free for a new hero")
+	for i in free.size():
+		var hired: Dictionary = gs._create_hero(0, "chaos_lord", lord["pos"])
+		check(hired["name"] != "Chaos Lord " + bore, "a Chaos Lord hired after it gets a name of his own (%s)" % hired["name"])
+	check(gs._free_hero_names(lords).is_empty(), "until every name is taken")
 
 	var orks := new_game("orks", "chaos")
 	var boss: Dictionary = orks.heroes_of(0)[0]
