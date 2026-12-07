@@ -20,7 +20,7 @@ python3 tools/campaign/render_script.py --out /mnt/project-files/design/campaign
 godot --headless --path . -s res://tools/campaign/guard_report.gd | grep -v "^Godot Engine" > docs/campaign/guard-report.md
 ```
 
-After changing a map or the computer player (`scripts/core/ai_player.gd`, `data/ai.json`), also run this one, which takes about ten minutes, and read what it prints:
+After changing a map or the computer player (`scripts/core/ai_player.gd`, `data/ai.json`), also run this one, which takes about five minutes, and read what it prints:
 
 ```
 godot --headless --path . -s res://tools/campaign/computer_report.gd | grep -v "^Godot Engine" > docs/campaign/computer-report.md
@@ -36,7 +36,7 @@ The campaign ends when the last stronghold of chapter 7 falls. Each player reads
 
 **Against the computer** the screen is the person's from the first day to the last: their bars, their side panel, their chronicle. Nothing is told to the computer. No card waits for it, it keeps no chronicle, a place's inscription stays for the person, and the campaign ends on one ending, the person's. In every second chapter the computer moves first: the person reads the chapter card and their opening, and then watches the computer's first move from their own side of the map. The campaign also saves itself when the computer's turn begins, so one left at that moment carries on with the computer's move.
 
-The computer plays a chapter as it plays any other map (`docs/ai-opponent.md`): it explores, purges the guards of a pass when the fight is safe enough, marches through, and storms the other stronghold when it likes its chances. It knows nothing of a chapter's story objective, Legend or special rule, and completes an objective only where the place is worth something to it as a place. `computer-report.md` shows how two computers get through all seven chapters.
+The computer plays a chapter as it plays any other map (`docs/ai-opponent.md`): it explores, purges the guards of a pass when the fight is safe enough, marches through, searches for the other stronghold from the day it may attack one, and storms it when it likes its chances. It knows nothing of a chapter's story objective, Legend or special rule, and completes an objective only where the place is worth something to it as a place. `computer-report.md` shows how two computers get through all seven chapters.
 
 How it is built: `docs/decisions/0013-campaign.md`.
 

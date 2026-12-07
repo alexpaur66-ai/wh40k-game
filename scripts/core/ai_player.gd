@@ -869,7 +869,7 @@ func _decide(hero: Dictionary) -> Dictionary:
 		_add_town_targets(cands, hero, dist, my_value)
 		_add_object_targets(cands, hero, dist, my_value)
 		_add_home_targets(cands, hero, dist, my_value)
-		_add_frontier_targets(cands, hero, dist)
+		_add_frontier_targets(cands, hero, dist, my_value)
 		if bool(cfg["caution"]):
 			predators = _predators(hero)
 			if _in_danger(here, predators):
@@ -1128,8 +1128,10 @@ func _add_home_targets(cands: Array, hero: Dictionary, dist: Dictionary, my_valu
 			cands.append({"cell": town["pos"], "value": 60.0, "safe_spot": true, "why": "returns to the %s" % town["name"]})
 
 
-## The edge of the known land: the more shroud a step would lift, the better.
-func _add_frontier_targets(cands: Array, hero: Dictionary, dist: Dictionary) -> void:
+## The edge of the known land: the more shroud a step would lift, the better. A hero that
+## searches for a stronghold (see _searches) counts that edge for `find_town` more, however
+## far from home it lies: somewhere behind it the enemy lives.
+func _add_frontier_targets(cands: Array, hero: Dictionary, dist: Dictionary, my_value: float) -> void:
 	if _frontier_key != _explored.size():
 		_frontier_key = _explored.size()
 		_unseen = {}
@@ -1147,12 +1149,33 @@ func _add_frontier_targets(cands: Array, hero: Dictionary, dist: Dictionary) -> 
 		return
 	frontier.sort_custom(func(a, b): return int(dist[a]) < int(dist[b]))
 	var sight: int = int(HeroStats.compute(hero)["sight"])
+	var searching := _searches(hero, my_value)
 	for i in mini(frontier.size(), FRONTIER_SAMPLES):
 		var c: Vector2i = frontier[i]
 		var worth := float(_unseen_around(c, sight)) * float(val["explore_cell"])
 		if gs.move_cost(c) == 1:
 			worth += float(val["explore_road_bonus"])   # roads lead somewhere
-		cands.append({"cell": c, "value": worth, "why": "explores"})
+		if searching:
+			cands.append({"cell": c, "value": worth + float(val["find_town"]), "far_ok": true, "why": "searches for the enemy's stronghold"})
+		else:
+			cands.append({"cell": c, "value": worth, "why": "explores"})
+
+
+## True when `hero` is the one that would march over for a look at a stronghold (the main
+## hero, from the day it may, with an army worth the march) and no stronghold of another
+## player lies in the land it knows. A person in that place goes looking for one.
+## `find_town` at 0 switches the search off.
+func _searches(hero: Dictionary, my_value: float) -> bool:
+	if float(val.get("find_town", 0.0)) <= 0.0:
+		return false
+	if hero["id"] != _main_id or int(gs.data["day"]) < int(cfg["no_assault_before_day"]):
+		return false
+	if my_value < float(cfg["assault_min_value"]) or not _all_in().is_empty():
+		return false
+	for town in gs.data["towns"]:
+		if town["owner"] != me and _explored.has(town["pos"]):
+			return false
+	return true
 
 
 func _unseen_around(c: Vector2i, radius: int) -> int:

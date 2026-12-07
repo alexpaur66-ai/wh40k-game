@@ -1,7 +1,7 @@
 extends SceneTree
 ## Plays the whole campaign between two computer players, chapter after chapter with the
 ## heroes carried over, and prints how each chapter went, as Markdown: the campaign's
-## version of tools/ai_report.gd. Run from the repo root (about ten minutes):
+## version of tools/ai_report.gd. Run from the repo root (about five minutes):
 ##   godot --headless --path . -s res://tools/campaign/computer_report.gd | grep -v "^Godot Engine" > docs/campaign/computer-report.md
 ## Options after "--": days=N (a chapter is stopped after this day; default 120),
 ## levels=normal,normal (the two players' difficulty), seed=N, log (print every turn),

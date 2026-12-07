@@ -36,7 +36,7 @@ python3 tools/audio/import_music.py --src DIR     # cut licensed music (tools/au
 python3 tools/campaign/make_maps.py                         # rebuilds the campaign maps in data/maps/cindrael_*.json
 python3 tools/campaign/render_script.py --out /mnt/project-files/design/campaign   # checks the story texts and writes docs/campaign/chapter-*.md
 godot --headless --path . -s res://tools/campaign/guard_report.gd | grep -v "^Godot Engine" > docs/campaign/guard-report.md   # how hard each campaign map's guards are
-godot --headless --path . -s res://tools/campaign/computer_report.gd | grep -v "^Godot Engine" > docs/campaign/computer-report.md   # two computers play the whole campaign, every pairing (about ten minutes); after changing a campaign map, data/ai.json or ai_player.gd; "-- pairs=sororitas:orks days=40" for a quick look
+godot --headless --path . -s res://tools/campaign/computer_report.gd | grep -v "^Godot Engine" > docs/campaign/computer-report.md   # two computers play the whole campaign, every pairing (about five minutes); after changing a campaign map, data/ai.json or ai_player.gd; "-- pairs=sororitas:orks days=40" for a quick look
 godot --headless --path . -s res://tools/balance_report.gd > docs/balance-report.md   # after any balance change
 godot --headless --path . -s res://tools/tune_costs.gd     # suggests fair unit prices
 godot --headless --path . -s res://tools/tune_costs.gd -- alt   # fair prices for the alternate dwelling units

@@ -42,7 +42,7 @@ What goes on the list:
 | Enemy hero in sight | its army plus `kill_hero` plus `kill_hero_per_level` per level, minus expected losses; only if the forecast is at least `min_safe` |
 | Enemy stronghold | see below |
 | Own stronghold | the troops waiting there (`reinforce_weight`), when they are worth the trip (`reinforce_min`, `reinforce_min_share`) |
-| Edge of the known land | `explore_cell` per hex a step would uncover, `explore_road_bonus` on a road |
+| Edge of the known land | `explore_cell` per hex a step would uncover, `explore_road_bonus` on a road; `find_town` more while the hero searches for a stronghold (see below) |
 | Something it has no name for | `unknown_object`, once per hero |
 
 Caution (`caution`, off on Easy): a hero that an enemy in sight could catch and beat next turn falls back to a stronghold, and targets inside that enemy's reach count for a quarter (`danger_factor`). The main hero prefers targets within `leash_days` of home (`leash_factor`) until it marches on the enemy.
@@ -52,6 +52,7 @@ Caution (`caution`, off on Easy): a hero that an enemy in sight could catch and 
 - Not before `no_assault_before_day`.
 - An undefended stronghold in sight is simply walked into. A defended one is stormed when the forecast says it wins at least `min_win_assault` of the time. That bar drops by `boldness_per_week` each week after the third, down to `min_win_floor`, so two careful sides do not wait forever.
 - A stronghold out of sight: the main hero marches over for a look once its army is worth `assault_min_value`, and again when the army has grown by a quarter or a week has passed.
+- A stronghold it has never seen: while no stronghold of another player lies in the land it knows, the main hero searches for one, from the same day and with the same army as it would march over for a look. The edge of the known land is then worth `find_town` more to it, and the leash does not hold it back. Without this, retaking nearby sites can outweigh the last unknown land for a whole game: on the campaign's large maps two computers traded sites for 120 days and never saw each other's walls.
 - If the look says "not with this army, but with everything at home it would work", it goes "all in": back home, buy everything, take every stack, march. If that is still not enough when it arrives, it calls the assault off.
 
 ### Hero skills
@@ -92,7 +93,7 @@ A chapter's story would be taught where sites and lairs get their worth (`_objec
 | `leash_days` | how far (days of marching) the main hero likes to stray from home; 0 = no leash |
 | `field_min_tier` | lowest unit tier the main hero takes along; lower tiers hold the walls |
 
-`values` are the worths in the table above, plus: `loss_weight` (how much a lost soldier counts against a fight), `min_fight_value` (fights worth less are skipped), `kill_army` (share of an enemy army's worth counted as gain), `town`, `last_town` (prize for a stronghold, and for a player's last one), `scout_town` (worth of marching over for a look), `defend`, `retreat` (worth of holding a threatened stronghold and of falling back), `predator_safe` (forecast at which an enemy counts as a danger), `threat_min_win` (win share at which an enemy counts as a threat to a stronghold), `guard_max_share` (largest share of the army left behind as a home guard when no tier rule applies), `hero_level_value` (worth of a hero level when picking the main hero), `unknown_loot` (worth of a loot entry it cannot price).
+`values` are the worths in the table above, plus: `loss_weight` (how much a lost soldier counts against a fight), `min_fight_value` (fights worth less are skipped), `kill_army` (share of an enemy army's worth counted as gain), `town`, `last_town` (prize for a stronghold, and for a player's last one), `scout_town` (worth of marching over for a look), `find_town` (worth added to an edge of the known land while the main hero searches for a stronghold; 0 switches the search off), `defend`, `retreat` (worth of holding a threatened stronghold and of falling back), `predator_safe` (forecast at which an enemy counts as a danger), `threat_min_win` (win share at which an enemy counts as a threat to a stronghold), `guard_max_share` (largest share of the army left behind as a home guard when no tier rule applies), `hero_level_value` (worth of a hero level when picking the main hero), `unknown_loot` (worth of a loot entry it cannot price).
 
 After changing anything here or in `ai_player.gd`, run `tests/ai_tests.gd` and regenerate `docs/ai-report.md` and `docs/campaign/computer-report.md`.
 

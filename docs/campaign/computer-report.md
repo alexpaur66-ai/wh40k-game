@@ -10,96 +10,96 @@ Way open tells when a hero could first walk from one stronghold to the other wit
 | Players | Chapter | Ended | Winner | Way open | Story objective | Hero levels | Hero falls | Sites |
 |---|---|---|---|---|---|---|---|---|
 | Adepta Sororitas, Space Marines | 1 Landfall | day 15 | Adepta Sororitas | from the start | nobody | 6, 3 | 0, 3 | 6, 3 |
-| Adepta Sororitas, Space Marines | 2 The Ash Choirs | day 18 | Adepta Sororitas | day 12 | nobody | 9, 6 | 0, 4 | 3, 7 |
-| Adepta Sororitas, Space Marines | 3 The Sanctorum of Saint Ilsabet | day 16 | Adepta Sororitas | day 8 | nobody | 12, 8 | 0, 6 | 5, 5 |
-| Adepta Sororitas, Space Marines | 4 The Cinder Forges | day 46 | Adepta Sororitas | day 5 | nobody | 15, 12 | 0, 8 | 11, 3 |
-| Adepta Sororitas, Space Marines | 5 The Sleeping Ancient | day 18 | Adepta Sororitas | day 8 | nobody | 17, 15 | 0, 8 | 3, 3 |
-| Adepta Sororitas, Space Marines | 6 The Black Hour | day 45 | Adepta Sororitas | from the start | Adepta Sororitas, day 41 | 19, 16 | 0, 8 | 11, 3 |
-| Adepta Sororitas, Space Marines | 7 Crusade of Embers | day 60 | Adepta Sororitas | day 22 | none in this chapter | 23, 18 | 0, 12 | 20, 7 |
+| Adepta Sororitas, Space Marines | 2 The Ash Choirs | day 20 | Adepta Sororitas | day 12 | nobody | 9, 6 | 0, 5 | 3, 7 |
+| Adepta Sororitas, Space Marines | 3 The Sanctorum of Saint Ilsabet | day 18 | Adepta Sororitas | day 8 | nobody | 12, 8 | 0, 8 | 5, 5 |
+| Adepta Sororitas, Space Marines | 4 The Cinder Forges | day 18 | Adepta Sororitas | day 6 | nobody | 15, 11 | 0, 9 | 7, 7 |
+| Adepta Sororitas, Space Marines | 5 The Sleeping Ancient | day 17 | Adepta Sororitas | day 5 | nobody | 17, 13 | 0, 9 | 2, 2 |
+| Adepta Sororitas, Space Marines | 6 The Black Hour | day 18 | Adepta Sororitas | from the start | Adepta Sororitas, day 17 | 19, 14 | 0, 10 | 8, 6 |
+| Adepta Sororitas, Space Marines | 7 Crusade of Embers | day 29 | Space Marines | day 22 | none in this chapter | 21, 16 | 0, 10 | 18, 8 |
 | Adepta Sororitas, Orks | 1 Landfall | day 15 | Adepta Sororitas | from the start | nobody | 5, 2 | 0, 1 | 6, 3 |
-| Adepta Sororitas, Orks | 2 The Ash Choirs | day 21 | Adepta Sororitas | day 16 | nobody | 9, 6 | 0, 2 | 6, 4 |
-| Adepta Sororitas, Orks | 3 The Sanctorum of Saint Ilsabet | day 27 | Adepta Sororitas | day 15 | nobody | 12, 8 | 0, 6 | 7, 3 |
-| Adepta Sororitas, Orks | 4 The Cinder Forges | day 67 | Adepta Sororitas | day 8 | Adepta Sororitas, day 39 | 15, 12 | 0, 12 | 11, 4 |
-| Adepta Sororitas, Orks | 5 The Sleeping Ancient | day 15 | Adepta Sororitas | day 9 | nobody | 18, 14 | 0, 14 | 4, 2 |
-| Adepta Sororitas, Orks | 6 The Black Hour | day 23 | Adepta Sororitas | from the start | Adepta Sororitas, day 18 | 19, 16 | 0, 14 | 10, 5 |
-| Adepta Sororitas, Orks | 7 Crusade of Embers | no | nobody | day 16 | none in this chapter | 23, 20 | 0, 21 | 12, 13 |
-| Adepta Sororitas, Chaos Space Marines | 1 Landfall | day 32 | Chaos Space Marines | from the start | nobody | 5, 6 | 2, 0 | 4, 5 |
-| Adepta Sororitas, Chaos Space Marines | 2 The Ash Choirs | day 38 | Chaos Space Marines | day 9 | Chaos Space Marines, day 17 | 8, 9 | 4, 0 | 4, 6 |
-| Adepta Sororitas, Chaos Space Marines | 3 The Sanctorum of Saint Ilsabet | day 26 | Adepta Sororitas | day 11 | Chaos Space Marines, day 19 | 12, 12 | 4, 0 | 3, 8 |
-| Adepta Sororitas, Chaos Space Marines | 4 The Cinder Forges | no | nobody | day 3 | Adepta Sororitas, day 17 | 15, 15 | 9, 0 | 11, 4 |
-| Adepta Sororitas, Chaos Space Marines | 5 The Sleeping Ancient | day 20 | Chaos Space Marines | day 7 | nobody | 16, 18 | 13, 0 | 3, 3 |
-| Adepta Sororitas, Chaos Space Marines | 6 The Black Hour | day 20 | Chaos Space Marines | from the start | nobody | 17, 21 | 16, 0 | 5, 9 |
-| Adepta Sororitas, Chaos Space Marines | 7 Crusade of Embers | day 39 | Chaos Space Marines | day 20 | none in this chapter | 18, 24 | 16, 0 | 8, 19 |
-| Space Marines, Adepta Sororitas | 1 Landfall | day 30 | Space Marines | from the start | Space Marines, day 11 | 6, 3 | 0, 1 | 3, 6 |
-| Space Marines, Adepta Sororitas | 2 The Ash Choirs | day 26 | Space Marines | day 10 | Space Marines, day 14 | 9, 7 | 0, 3 | 5, 5 |
-| Space Marines, Adepta Sororitas | 3 The Sanctorum of Saint Ilsabet | day 39 | Space Marines | day 9 | Space Marines, day 36 | 12, 10 | 0, 6 | 8, 3 |
-| Space Marines, Adepta Sororitas | 4 The Cinder Forges | day 80 | Adepta Sororitas | day 4 | Adepta Sororitas, day 29 | 15, 15 | 0, 8 | 3, 12 |
-| Space Marines, Adepta Sororitas | 5 The Sleeping Ancient | day 16 | Space Marines | day 5 | nobody | 17, 18 | 2, 8 | 2, 3 |
-| Space Marines, Adepta Sororitas | 6 The Black Hour | day 99 | Adepta Sororitas | from the start | Space Marines, day 24 | 18, 20 | 3, 8 | 3, 12 |
-| Space Marines, Adepta Sororitas | 7 Crusade of Embers | day 84 | Space Marines | day 22 | none in this chapter | 21, 23 | 6, 8 | 17, 9 |
+| Adepta Sororitas, Orks | 2 The Ash Choirs | day 29 | Orks | day 17 | nobody | 9, 6 | 0, 2 | 4, 6 |
+| Adepta Sororitas, Orks | 3 The Sanctorum of Saint Ilsabet | day 18 | Adepta Sororitas | day 16 | nobody | 12, 8 | 0, 3 | 5, 5 |
+| Adepta Sororitas, Orks | 4 The Cinder Forges | day 15 | Orks | day 8 | nobody | 14, 11 | 0, 3 | 6, 6 |
+| Adepta Sororitas, Orks | 5 The Sleeping Ancient | day 45 | Adepta Sororitas | day 12 | nobody | 18, 13 | 0, 6 | 4, 2 |
+| Adepta Sororitas, Orks | 6 The Black Hour | day 17 | Adepta Sororitas | from the start | nobody | 20, 14 | 0, 6 | 7, 6 |
+| Adepta Sororitas, Orks | 7 Crusade of Embers | day 51 | Adepta Sororitas | day 43 | none in this chapter | 22, 17 | 1, 7 | 18, 9 |
+| Adepta Sororitas, Chaos Space Marines | 1 Landfall | day 24 | Chaos Space Marines | from the start | nobody | 4, 4 | 0, 0 | 4, 5 |
+| Adepta Sororitas, Chaos Space Marines | 2 The Ash Choirs | day 18 | Chaos Space Marines | day 9 | nobody | 8, 8 (Spawn) | 0, 0 | 5, 5 |
+| Adepta Sororitas, Chaos Space Marines | 3 The Sanctorum of Saint Ilsabet | day 31 | Adepta Sororitas | day 13 | nobody | 12, 10 (Spawn) | 0, 1 | 6, 4 |
+| Adepta Sororitas, Chaos Space Marines | 4 The Cinder Forges | day 19 | Adepta Sororitas | day 6 | nobody | 15, 13 (Spawn) | 0, 2 | 8, 7 |
+| Adepta Sororitas, Chaos Space Marines | 5 The Sleeping Ancient | day 22 | Chaos Space Marines | day 8 | nobody | 16, 15 (Spawn) | 0, 2 | 2, 2 |
+| Adepta Sororitas, Chaos Space Marines | 6 The Black Hour | day 18 | Chaos Space Marines | from the start | Chaos Space Marines, day 17 | 17, 16 (Spawn) | 0, 2 | 5, 7 |
+| Adepta Sororitas, Chaos Space Marines | 7 Crusade of Embers | day 25 | Adepta Sororitas | day 22 | none in this chapter | 19, 17 (Spawn) | 0, 2 | 6, 15 |
+| Space Marines, Adepta Sororitas | 1 Landfall | day 26 | Adepta Sororitas | from the start | Space Marines, day 11 | 5, 4 | 1, 1 | 2, 7 |
+| Space Marines, Adepta Sororitas | 2 The Ash Choirs | day 15 | Space Marines | day 9 | nobody | 9, 7 | 1, 1 | 5, 5 |
+| Space Marines, Adepta Sororitas | 3 The Sanctorum of Saint Ilsabet | day 16 | Space Marines | day 8 | nobody | 12, 9 | 1, 1 | 7, 3 |
+| Space Marines, Adepta Sororitas | 4 The Cinder Forges | day 18 | Space Marines | day 8 | nobody | 15, 11 | 1, 1 | 8, 6 |
+| Space Marines, Adepta Sororitas | 5 The Sleeping Ancient | day 28 | Space Marines | day 9 | nobody | 18, 12 | 1, 4 | 3, 3 |
+| Space Marines, Adepta Sororitas | 6 The Black Hour | day 21 | Space Marines | from the start | nobody | 20, 13 | 1, 4 | 7, 6 |
+| Space Marines, Adepta Sororitas | 7 Crusade of Embers | day 31 | Space Marines | day 18 | none in this chapter | 23, 16 | 1, 7 | 12, 13 |
 | Space Marines, Orks | 1 Landfall | day 20 | Space Marines | from the start | nobody | 6, 3 | 0, 2 | 4, 5 |
-| Space Marines, Orks | 2 The Ash Choirs | day 43 | Space Marines | day 10 | Space Marines, day 25 | 9, 7 | 0, 12 | 8, 2 |
-| Space Marines, Orks | 3 The Sanctorum of Saint Ilsabet | day 29 | Orks | day 9 | Space Marines, day 28 | 12, 10 | 0, 15 | 5, 6 |
-| Space Marines, Orks | 4 The Cinder Forges | day 43 | Orks | day 9 | nobody | 15, 13 | 0, 18 | 4, 11 |
-| Space Marines, Orks | 5 The Sleeping Ancient | day 26 | Orks | day 8 | nobody | 18, 15 | 0, 21 | 3, 3 |
-| Space Marines, Orks | 6 The Black Hour | day 40 | Orks | from the start | Orks, day 20 | 21, 16 | 0, 25 | 5, 10 |
-| Space Marines, Orks | 7 Crusade of Embers | day 31 | Space Marines | day 29 | none in this chapter | 23, 17 | 0, 25 | 20, 6 |
-| Space Marines, Chaos Space Marines | 1 Landfall | day 18 | Space Marines | from the start | nobody | 6, 4 | 0, 0 | 4, 5 |
-| Space Marines, Chaos Space Marines | 2 The Ash Choirs | day 25 | Space Marines | day 8 | Space Marines, day 18 | 9, 7 | 0, 1 | 6, 4 |
-| Space Marines, Chaos Space Marines | 3 The Sanctorum of Saint Ilsabet | day 31 | Chaos Space Marines | day 9 | Space Marines, day 20 | 12, 12 | 3, 1 | 4, 7 |
-| Space Marines, Chaos Space Marines | 4 The Cinder Forges | day 60 | Chaos Space Marines | day 5 | Chaos Space Marines, day 18 | 15, 15 | 6, 1 | 8, 7 |
-| Space Marines, Chaos Space Marines | 5 The Sleeping Ancient | day 19 | Chaos Space Marines | day 3 | nobody | 16, 18 | 6, 1 | 2, 3 |
-| Space Marines, Chaos Space Marines | 6 The Black Hour | day 25 | Chaos Space Marines | from the start | Chaos Space Marines, day 17 | 18, 20 | 6, 1 | 4, 11 |
-| Space Marines, Chaos Space Marines | 7 Crusade of Embers | day 36 | Chaos Space Marines | day 18 | none in this chapter | 19, 24 | 10, 1 | 6, 21 |
-| Orks, Adepta Sororitas | 1 Landfall | day 23 | Adepta Sororitas | from the start | nobody | 4, 6 | 4, 0 | 3, 6 |
-| Orks, Adepta Sororitas | 2 The Ash Choirs | day 17 | Adepta Sororitas | day 11 | Adepta Sororitas, day 16 | 7, 9 | 5, 0 | 5, 5 |
-| Orks, Adepta Sororitas | 3 The Sanctorum of Saint Ilsabet | day 26 | Adepta Sororitas | day 14 | nobody | 11, 12 | 7, 0 | 3, 8 |
-| Orks, Adepta Sororitas | 4 The Cinder Forges | day 33 | Adepta Sororitas | day 7 | nobody | 13, 15 | 9, 0 | 3, 12 |
-| Orks, Adepta Sororitas | 5 The Sleeping Ancient | day 39 | Adepta Sororitas | day 8 | nobody | 15, 18 | 11, 0 | 1, 5 |
-| Orks, Adepta Sororitas | 6 The Black Hour | day 75 | Adepta Sororitas | from the start | Orks, day 17 | 17, 21 | 15, 0 | 7, 8 |
-| Orks, Adepta Sororitas | 7 Crusade of Embers | day 91 | Orks | day 15 | none in this chapter | 20, 24 | 18, 0 | 10, 16 |
+| Space Marines, Orks | 2 The Ash Choirs | day 25 | Space Marines | day 10 | Space Marines, day 23 | 9, 7 | 0, 6 | 5, 4 |
+| Space Marines, Orks | 3 The Sanctorum of Saint Ilsabet | day 22 | Space Marines | day 9 | Orks, day 21 | 12, 8 | 0, 9 | 5, 6 |
+| Space Marines, Orks | 4 The Cinder Forges | day 16 | Space Marines | day 9 | nobody | 15, 10 | 0, 10 | 9, 6 |
+| Space Marines, Orks | 5 The Sleeping Ancient | day 25 | Space Marines | day 20 | nobody | 18, 11 | 0, 11 | 4, 2 |
+| Space Marines, Orks | 6 The Black Hour | day 20 | Space Marines | from the start | nobody | 19, 12 | 0, 11 | 7, 7 |
+| Space Marines, Orks | 7 Crusade of Embers | day 28 | Space Marines | day 27 | none in this chapter | 21, 12 | 0, 11 | 10, 6 |
+| Space Marines, Chaos Space Marines | 1 Landfall | day 26 | Space Marines | from the start | nobody | 6, 4 | 0, 3 | 3, 6 |
+| Space Marines, Chaos Space Marines | 2 The Ash Choirs | day 19 | Space Marines | day 8 | Space Marines, day 17 | 9, 8 (Spawn) | 0, 4 | 5, 5 |
+| Space Marines, Chaos Space Marines | 3 The Sanctorum of Saint Ilsabet | day 17 | Space Marines | day 9 | nobody | 12, 9 (Spawn) | 0, 7 | 7, 3 |
+| Space Marines, Chaos Space Marines | 4 The Cinder Forges | day 30 | Space Marines | day 8 | nobody | 15, 12 (Spawn) | 0, 8 | 7, 6 |
+| Space Marines, Chaos Space Marines | 5 The Sleeping Ancient | day 32 | Space Marines | day 8 | nobody | 18, 13 (Spawn) | 0, 11 | 2, 2 |
+| Space Marines, Chaos Space Marines | 6 The Black Hour | day 19 | Space Marines | from the start | nobody | 20, 14 (Spawn) | 0, 14 | 7, 6 |
+| Space Marines, Chaos Space Marines | 7 Crusade of Embers | day 44 | Space Marines | day 36 | none in this chapter | 22, 16 (Spawn) | 0, 16 | 21, 6 |
+| Orks, Adepta Sororitas | 1 Landfall | day 18 | Adepta Sororitas | from the start | nobody | 4, 6 | 4, 0 | 5, 4 |
+| Orks, Adepta Sororitas | 2 The Ash Choirs | day 20 | Adepta Sororitas | day 13 | nobody | 6, 9 | 6, 0 | 4, 5 |
+| Orks, Adepta Sororitas | 3 The Sanctorum of Saint Ilsabet | day 18 | Adepta Sororitas | day 14 | nobody | 9, 12 | 7, 0 | 5, 5 |
+| Orks, Adepta Sororitas | 4 The Cinder Forges | day 17 | Orks | day 4 | nobody | 12, 14 | 7, 0 | 6, 8 |
+| Orks, Adepta Sororitas | 5 The Sleeping Ancient | day 18 | Adepta Sororitas | day 8 | nobody | 14, 16 | 8, 0 | 2, 4 |
+| Orks, Adepta Sororitas | 6 The Black Hour | day 33 | Adepta Sororitas | from the start | Adepta Sororitas, day 17 | 15, 20 | 12, 0 | 4, 8 |
+| Orks, Adepta Sororitas | 7 Crusade of Embers | day 24 | Adepta Sororitas | day 22 | none in this chapter | 16, 22 | 12, 0 | 7, 14 |
 | Orks, Space Marines | 1 Landfall | day 17 | Space Marines | from the start | Space Marines, day 8 | 3, 6 | 3, 0 | 5, 4 |
-| Orks, Space Marines | 2 The Ash Choirs | day 21 | Orks | day 9 | Space Marines, day 17 | 8, 9 | 4, 0 | 7, 3 |
-| Orks, Space Marines | 3 The Sanctorum of Saint Ilsabet | day 27 | Orks | day 9 | nobody | 11, 12 | 6, 0 | 7, 4 |
-| Orks, Space Marines | 4 The Cinder Forges | day 62 | Space Marines | day 8 | Orks, day 30 | 14, 15 | 9, 0 | 4, 11 |
-| Orks, Space Marines | 5 The Sleeping Ancient | day 16 | Orks | day 3 | nobody | 16, 17 | 9, 0 | 2, 2 |
-| Orks, Space Marines | 6 The Black Hour | day 55 | Space Marines | from the start | Space Marines, day 52 | 17, 21 | 18, 0 | 4, 11 |
-| Orks, Space Marines | 7 Crusade of Embers | day 94 | Orks | day 25 | none in this chapter | 21, 25 | 29, 0 | 19, 8 |
-| Orks, Chaos Space Marines | 1 Landfall | day 41 | Chaos Space Marines | from the start | nobody | 3, 6 | 2, 0 | 3, 6 |
-| Orks, Chaos Space Marines | 2 The Ash Choirs | day 26 | Orks | day 9 | Orks, day 23 | 9, 9 (Spawn) | 3, 0 | 5, 5 |
-| Orks, Chaos Space Marines | 3 The Sanctorum of Saint Ilsabet | day 75 | Orks | day 58 | Chaos Space Marines, day 61 | 12, 12 (Spawn) | 3, 1 | 6, 5 |
-| Orks, Chaos Space Marines | 4 The Cinder Forges | no | nobody | day 7 | Orks, day 80 | 15, 15 (Spawn) | 3, 5 | 13, 2 |
-| Orks, Chaos Space Marines | 5 The Sleeping Ancient | day 20 | Orks | day 11 | nobody | 16, 17 (Spawn) | 3, 5 | 2, 2 |
-| Orks, Chaos Space Marines | 6 The Black Hour | day 50 | Orks | from the start | Orks, day 31 | 21, 18 (Spawn) | 3, 13 | 13, 2 |
-| Orks, Chaos Space Marines | 7 Crusade of Embers | day 97 | Orks | day 25 | none in this chapter | 25, 19 (Spawn) | 3, 22 | 20, 7 |
-| Chaos Space Marines, Adepta Sororitas | 1 Landfall | day 36 | Chaos Space Marines | from the start | Adepta Sororitas, day 10 | 6, 3 | 0, 1 | 5, 3 |
-| Chaos Space Marines, Adepta Sororitas | 2 The Ash Choirs | day 36 | Adepta Sororitas | day 13 | Adepta Sororitas, day 19 | 9 (Spawn), 9 | 5, 2 | 3, 7 |
-| Chaos Space Marines, Adepta Sororitas | 3 The Sanctorum of Saint Ilsabet | day 24 | Adepta Sororitas | day 9 | nobody | 12 (Spawn), 12 | 7, 2 | 4, 7 |
-| Chaos Space Marines, Adepta Sororitas | 4 The Cinder Forges | day 18 | Adepta Sororitas | day 6 | nobody | 14 (Spawn), 15 | 7, 2 | 8, 4 |
-| Chaos Space Marines, Adepta Sororitas | 5 The Sleeping Ancient | day 16 | Adepta Sororitas | day 15 | nobody | 14 (Spawn), 17 | 7, 2 | 1, 3 |
-| Chaos Space Marines, Adepta Sororitas | 6 The Black Hour | day 22 | Adepta Sororitas | from the start | Adepta Sororitas, day 18 | 15 (Spawn), 20 | 10, 2 | 2, 13 |
-| Chaos Space Marines, Adepta Sororitas | 7 Crusade of Embers | day 27 | Adepta Sororitas | day 24 | none in this chapter | 16 (Spawn), 22 | 11, 2 | 5, 21 |
+| Orks, Space Marines | 2 The Ash Choirs | day 20 | Space Marines | day 9 | nobody | 7, 9 | 6, 0 | 8, 2 |
+| Orks, Space Marines | 3 The Sanctorum of Saint Ilsabet | day 16 | Space Marines | day 9 | nobody | 9, 12 | 8, 0 | 5, 5 |
+| Orks, Space Marines | 4 The Cinder Forges | day 17 | Orks | day 8 | nobody | 11, 15 | 9, 0 | 7, 5 |
+| Orks, Space Marines | 5 The Sleeping Ancient | day 20 | Space Marines | day 11 | nobody | 12, 18 | 11, 0 | 2, 2 |
+| Orks, Space Marines | 6 The Black Hour | day 23 | Space Marines | from the start | nobody | 13, 19 | 11, 0 | 6, 7 |
+| Orks, Space Marines | 7 Crusade of Embers | day 34 | Space Marines | day 33 | none in this chapter | 13, 21 | 11, 0 | 6, 20 |
+| Orks, Chaos Space Marines | 1 Landfall | day 15 | Chaos Space Marines | from the start | nobody | 3, 4 | 1, 1 | 5, 4 |
+| Orks, Chaos Space Marines | 2 The Ash Choirs | day 24 | Chaos Space Marines | day 15 | Chaos Space Marines, day 23 | 7, 9 | 1, 1 | 6, 4 |
+| Orks, Chaos Space Marines | 3 The Sanctorum of Saint Ilsabet | day 24 | Chaos Space Marines | day 11 | nobody | 9, 12 | 3, 1 | 5, 5 |
+| Orks, Chaos Space Marines | 4 The Cinder Forges | day 15 | Chaos Space Marines | day 9 | nobody | 10, 15 | 5, 1 | 5, 8 |
+| Orks, Chaos Space Marines | 5 The Sleeping Ancient | day 31 | Chaos Space Marines | day 10 | nobody | 11, 18 | 9, 1 | 2, 4 |
+| Orks, Chaos Space Marines | 6 The Black Hour | day 16 | Orks | from the start | nobody | 13, 20 | 9, 1 | 8, 6 |
+| Orks, Chaos Space Marines | 7 Crusade of Embers | day 15 | Chaos Space Marines | day 9 | none in this chapter | 15, 23 | 11, 1 | 9, 10 |
+| Chaos Space Marines, Adepta Sororitas | 1 Landfall | day 39 | Adepta Sororitas | from the start | Adepta Sororitas, day 10 | 3, 4 | 0, 0 | 4, 4 |
+| Chaos Space Marines, Adepta Sororitas | 2 The Ash Choirs | day 25 | Chaos Space Marines | day 16 | nobody | 8 (Spawn), 8 | 1, 0 | 4, 6 |
+| Chaos Space Marines, Adepta Sororitas | 3 The Sanctorum of Saint Ilsabet | day 18 | Adepta Sororitas | day 14 | nobody | 11 (Spawn), 12 | 4, 0 | 7, 3 |
+| Chaos Space Marines, Adepta Sororitas | 4 The Cinder Forges | day 21 | Adepta Sororitas | day 6 | nobody | 13 (Spawn), 15 | 4, 0 | 8, 6 |
+| Chaos Space Marines, Adepta Sororitas | 5 The Sleeping Ancient | day 15 | Adepta Sororitas | day 13 | nobody | 13 (Spawn), 17 | 6, 0 | 1, 5 |
+| Chaos Space Marines, Adepta Sororitas | 6 The Black Hour | day 20 | Adepta Sororitas | from the start | Adepta Sororitas, day 17 | 14 (Spawn), 19 | 8, 0 | 6, 9 |
+| Chaos Space Marines, Adepta Sororitas | 7 Crusade of Embers | day 38 | Adepta Sororitas | day 36 | none in this chapter | 16 (Spawn), 21 | 8, 0 | 6, 20 |
 | Chaos Space Marines, Space Marines | 1 Landfall | day 26 | Chaos Space Marines | from the start | Chaos Space Marines, day 15 | 6 (Spawn), 6 | 1, 4 | 7, 2 |
-| Chaos Space Marines, Space Marines | 2 The Ash Choirs | day 33 | Space Marines | day 10 | Space Marines, day 18 | 9 (Spawn), 9 | 6, 4 | 3, 7 |
-| Chaos Space Marines, Space Marines | 3 The Sanctorum of Saint Ilsabet | day 19 | Chaos Space Marines | day 9 | nobody | 12 (Spawn), 12 | 6, 4 | 5, 5 |
-| Chaos Space Marines, Space Marines | 4 The Cinder Forges | no | nobody | day 9 | Space Marines, day 115 | 14 (Spawn), 15 | 30, 4 | 2, 13 |
-| Chaos Space Marines, Space Marines | 5 The Sleeping Ancient | day 19 | Space Marines | day 8 | nobody | 15 (Spawn), 17 | 30, 4 | 2, 2 |
-| Chaos Space Marines, Space Marines | 6 The Black Hour | day 27 | Space Marines | from the start | Space Marines, day 22 | 16 (Spawn), 20 | 32, 4 | 5, 9 |
-| Chaos Space Marines, Space Marines | 7 Crusade of Embers | day 25 | Space Marines | day 24 | none in this chapter | 16 (Spawn), 22 | 32, 4 | 6, 20 |
+| Chaos Space Marines, Space Marines | 2 The Ash Choirs | day 19 | Chaos Space Marines | day 10 | nobody | 9 (Spawn), 9 | 1, 4 | 4, 6 |
+| Chaos Space Marines, Space Marines | 3 The Sanctorum of Saint Ilsabet | day 19 | Space Marines | day 9 | nobody | 11 (Spawn), 12 | 3, 4 | 5, 5 |
+| Chaos Space Marines, Space Marines | 4 The Cinder Forges | day 16 | Space Marines | day 5 | nobody | 13 (Spawn), 15 | 4, 4 | 8, 6 |
+| Chaos Space Marines, Space Marines | 5 The Sleeping Ancient | day 18 | Space Marines | day 11 | nobody | 13 (Spawn), 18 | 6, 4 | 2, 2 |
+| Chaos Space Marines, Space Marines | 6 The Black Hour | day 24 | Space Marines | from the start | Space Marines, day 19 | 14 (Spawn), 20 | 8, 4 | 7, 6 |
+| Chaos Space Marines, Space Marines | 7 Crusade of Embers | day 25 | Space Marines | day 24 | none in this chapter | 16 (Spawn), 22 | 8, 4 | 6, 20 |
 | Chaos Space Marines, Orks | 1 Landfall | day 15 | Chaos Space Marines | from the start | nobody | 5 (Spawn), 3 | 2, 3 | 5, 4 |
-| Chaos Space Marines, Orks | 2 The Ash Choirs | day 35 | Chaos Space Marines | day 17 | Chaos Space Marines, day 17 | 9 (Spawn), 7 | 2, 3 | 7, 3 |
-| Chaos Space Marines, Orks | 3 The Sanctorum of Saint Ilsabet | day 54 | Orks | day 18 | Orks, day 21 | 12 (Spawn), 12 | 9, 3 | 3, 8 |
-| Chaos Space Marines, Orks | 4 The Cinder Forges | day 69 | Orks | day 5 | nobody | 15 (Spawn), 15 | 16, 3 | 3, 11 |
-| Chaos Space Marines, Orks | 5 The Sleeping Ancient | day 30 | Orks | day 12 | Orks, day 27 | 16 (Spawn), 18 | 20, 3 | 2, 3 |
-| Chaos Space Marines, Orks | 6 The Black Hour | day 36 | Orks | from the start | Orks, day 17 | 17 (Spawn), 21 | 24, 3 | 6, 9 |
-| Chaos Space Marines, Orks | 7 Crusade of Embers | day 61 | Orks | day 22 | none in this chapter | 18 (Spawn), 24 | 27, 3 | 7, 20 |
+| Chaos Space Marines, Orks | 2 The Ash Choirs | day 20 | Orks | day 17 | Chaos Space Marines, day 17 | 9 (Spawn), 6 | 2, 3 | 5, 5 |
+| Chaos Space Marines, Orks | 3 The Sanctorum of Saint Ilsabet | day 26 | Orks | day 13 | nobody | 11 (Spawn), 12 | 4, 3 | 5, 5 |
+| Chaos Space Marines, Orks | 4 The Cinder Forges | day 23 | Orks | day 5 | nobody | 13 (Spawn), 15 | 6, 4 | 7, 7 |
+| Chaos Space Marines, Orks | 5 The Sleeping Ancient | day 38 | Orks | day 9 | nobody | 14 (Spawn), 17 | 6, 4 | 3, 3 |
+| Chaos Space Marines, Orks | 6 The Black Hour | day 20 | Orks | from the start | Orks, day 17 | 15 (Spawn), 18 | 6, 4 | 6, 8 |
+| Chaos Space Marines, Orks | 7 Crusade of Embers | day 44 | Orks | day 30 | none in this chapter | 16 (Spawn), 21 | 8, 4 | 6, 20 |
 
-12 campaigns, 84 chapters: 80 ended by day 120. How many of the 12 campaigns ended each chapter: 1 Landfall 12, 2 The Ash Choirs 12, 3 The Sanctorum of Saint Ilsabet 12, 4 The Cinder Forges 9, 5 The Sleeping Ancient 12, 6 The Black Hour 12, 7 Crusade of Embers 11.
+12 campaigns, 84 chapters: 84 ended by day 120. How many of the 12 campaigns ended each chapter: 1 Landfall 12, 2 The Ash Choirs 12, 3 The Sanctorum of Saint Ilsabet 12, 4 The Cinder Forges 12, 5 The Sleeping Ancient 12, 6 The Black Hour 12, 7 Crusade of Embers 12.
 
-A way counts as never opened when guards that neither computer had beaten still stood across every way between the two strongholds on the last day. That was so in 0 of the 4 chapters that did not end and in 0 of the 80 that ended. By chapter, the campaigns in which it was so: 1 Landfall 0, 2 The Ash Choirs 0, 3 The Sanctorum of Saint Ilsabet 0, 4 The Cinder Forges 0, 5 The Sleeping Ancient 0, 6 The Black Hour 0, 7 Crusade of Embers 0.
+A way counts as never opened when guards that neither computer had beaten still stood across every way between the two strongholds on the last day. That was so in 0 of the 0 chapters that did not end and in 0 of the 84 that ended. By chapter, the campaigns in which it was so: 1 Landfall 0, 2 The Ash Choirs 0, 3 The Sanctorum of Saint Ilsabet 0, 4 The Cinder Forges 0, 5 The Sleeping Ancient 0, 6 The Black Hour 0, 7 Crusade of Embers 0.
 
-Chapters won: Adepta Sororitas 28 of 42, Space Marines 17 of 42, Orks 19 of 42, Chaos Space Marines 16 of 42. Campaigns won, which is the last chapter won: Adepta Sororitas 2, Space Marines 3, Orks 4, Chaos Space Marines 2; 1 undecided.
+Chapters won: Adepta Sororitas 27 of 42, Space Marines 32 of 42, Orks 11 of 42, Chaos Space Marines 14 of 42. Campaigns won, which is the last chapter won: Adepta Sororitas 4, Space Marines 6, Orks 1, Chaos Space Marines 1; 0 undecided.
 
-The story objective was completed in 39 of the 72 chapters played that have one.
+The story objective was completed in 15 of the 72 chapters played that have one.
 
-Slowest single turn: 560 ms. Whole report: 601 s.
+Slowest single turn: 445 ms. Whole report: 330 s.
