@@ -1,0 +1,6 @@
+{
+ "_comment": "Battlefield effects baked from pixelfx by tools/fx/import_pixelfx.py (decision 0018). Names are what scripts/ui/battle_fx_map.gd plays. Palettes run dark to bright.",
+ "slash":      {"id": "melee/sword-slash", "scale": 2.4},
+ "hit_spark":  {"id": "impacts/hit-spark", "scale": 2.2},
+ "smite_holy": {"id": "holy/smite", "scale": 2.2, "fps": 20, "until": 1.8}
+}
