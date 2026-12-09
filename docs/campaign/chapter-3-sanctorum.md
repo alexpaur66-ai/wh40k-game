@@ -77,6 +77,8 @@ So nobody walks into an undefended stronghold in the first days, and nobody reac
 
 **Each half** has a home quarter round the stronghold (a Manufactorum, a Promethium Refinery, a Battlefield Memorial, three caches, an easy Feral Ork camp and an easy Den of the Turned) and a far wing behind the pilgrim road (a Manufactorum, a Reliquary, an Ancient Waystone, three caches, and a larger camp and den). The enemy's postern opens into your far wing.
 
+**A relic in each far wing (added 2026-12-09).** The larger Feral Ork camp in each far wing holds a relic for the hero who beats it: a common one three times in five, a rare one two times in five. The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
 **Named sites.** The Field of Staves before the first player's gate and the Last Well before the second player's are each other's mirror image: +300 Requisition a day, and a line of text for whoever takes them first. The Sanctorum itself gives its owner +1 Relic a day.
 
 **The Penitent as units.** Sisters Repentia strike harder than any second-tier unit and are armoured like a first-tier one (attack 13, defence 4, 26 health); a Penitent Engine is about as strong as the Possessed. Neither can be recruited. A quarter of the Penitent of a beaten gate follow a Sororitas hero: 7 Sisters Repentia and 1 Penitent Engine from a great gate, 5 and 1 from a postern.

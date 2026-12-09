@@ -446,7 +446,8 @@
    "loot": {
     "prom": 4,
     "relics": 2
-   }
+   },
+   "artifact": "rare"
   },
   {
    "type": "feral_camp",
@@ -471,7 +472,8 @@
    "loot": {
     "prom": 4,
     "relics": 2
-   }
+   },
+   "artifact": "rare"
   },
   {
    "type": "cache",

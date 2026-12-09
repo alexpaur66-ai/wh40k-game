@@ -1284,15 +1284,20 @@ func _stock_vault(town: Dictionary) -> void:
 
 
 ## An artifact id for a pool name (data/artifacts.json "pools") that `faction` can use,
-## or `pool` itself when it already is an artifact id.
-func _roll_artifact(pool: String, faction: String, avoid: Array = []) -> String:
+## or `pool` itself when it already is an artifact id. With a `finder`, the hero who
+## takes it, the relic is one that this hero can wear.
+func _roll_artifact(pool: String, faction: String, avoid: Array = [], finder: Dictionary = {}) -> String:
 	if GameData.artifacts.has(pool):
 		return pool
 	var pools: Dictionary = GameData.artifact_rules["pools"]
-	return _pick_artifact(_rng(), pools.get(pool, pools["common"]), faction, avoid)
+	return _pick_artifact(_rng(), pools.get(pool, pools["common"]), faction, avoid, finder)
 
 
-func _pick_artifact(rng: RandomNumberGenerator, weights: Dictionary, faction: String, avoid: Array) -> String:
+## A relic of a rarity drawn by `weights`, from those `faction` can use, and not one of
+## `avoid` while another is left. With a `finder` it comes from those this hero can wear,
+## so that a relic for psykers alone waits for a psyker; a hero who can wear nothing (a
+## Chaos Spawn) finds what its faction can use.
+func _pick_artifact(rng: RandomNumberGenerator, weights: Dictionary, faction: String, avoid: Array, finder: Dictionary = {}) -> String:
 	var total := 0.0
 	for r in weights:
 		total += float(weights[r])
@@ -1308,6 +1313,10 @@ func _pick_artifact(rng: RandomNumberGenerator, weights: Dictionary, faction: St
 		var who: Array = GameData.artifacts[id]["who"]
 		if who.has("any") or who.has(faction):
 			usable.append(id)
+	if not finder.is_empty():
+		var wearable: Array = usable.filter(func(id): return artifact_problem(finder, id) == "")
+		if not wearable.is_empty():
+			usable = wearable
 	var fits: Array = usable.filter(func(id): return GameData.artifacts[id]["rarity"] == rarity and not avoid.has(id))
 	if fits.is_empty():
 		fits = usable.filter(func(id): return GameData.artifacts[id]["rarity"] == rarity)
@@ -1316,11 +1325,24 @@ func _pick_artifact(rng: RandomNumberGenerator, weights: Dictionary, faction: St
 	return fits[rng.randi_range(0, fits.size() - 1)]
 
 
+## What waits in a place that holds a relic, in words for the map: "a rare relic" for a
+## pool (data/artifacts.json "pool_names"), "the Iron Halo" for one named relic, "" when
+## the place holds none.
+static func relic_words(obj: Dictionary) -> String:
+	if not obj.has("artifact"):
+		return ""
+	var what := String(obj["artifact"])
+	if GameData.artifacts.has(what):
+		return "the %s" % GameData.artifact(what)["name"]
+	var names: Dictionary = GameData.artifact_rules.get("pool_names", {})
+	return String(names.get(what, "a relic"))
+
+
 ## The hero takes the relic waiting in `obj`. Returns the message event (with
 ## "artifact" and "hero_id" so the UI can show the relic).
 func _award_artifact(hero: Dictionary, obj: Dictionary, lead: String) -> Dictionary:
 	var faction: String = GameData.hero_classes[hero["class_id"]].get("faction", "")
-	var id := _roll_artifact(obj["artifact"], faction, artifacts_of(hero))
+	var id := _roll_artifact(obj["artifact"], faction, artifacts_of(hero), hero)
 	obj.erase("artifact")
 	var worn := give_artifact(hero, id)
 	var a: Dictionary = GameData.artifact(id)

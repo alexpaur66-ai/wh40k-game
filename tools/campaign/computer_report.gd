@@ -6,7 +6,8 @@ extends SceneTree
 ## Options after "--": days=N (a chapter is stopped after this day; default 120),
 ## levels=normal,normal (the two players' difficulty), seed=N, log (print every turn),
 ## pairs=sororitas:orks,space_marines:chaos (default: every two different factions, in
-## both orders; the faction named first is the campaign's first player).
+## both orders; the faction named first is the campaign's first player), relics=0 (the
+## guards hold no relic: the same campaigns without them, to see what the relics change).
 ##
 ## The game lets only one of the two players be the computer; the rules allow both, and
 ## here both are, because no person can be scripted. A chapter that nobody has won by the
@@ -22,6 +23,7 @@ func _initialize() -> void:
 	var levels := ["normal", "normal"]
 	var seed0 := 1
 	var chatty := false
+	var bare := false
 	var every := true
 	var pairs: Array = []
 	var factions := GameData.faction_ids()
@@ -43,6 +45,8 @@ func _initialize() -> void:
 				pairs.append(Array(s.split(":")))
 		elif a == "log":
 			chatty = true
+		elif a == "relics=0":
+			bare = true
 	var t0 := Time.get_ticks_msec()
 	var chapters: Array = Campaign.data["chapters"]
 	var which := "once for every two different factions in each order" if every else "in the campaigns asked for"
@@ -52,17 +56,24 @@ func _initialize() -> void:
 	print("")
 	print("The game itself lets only one of the two players be the computer. Both are here because a person cannot be scripted: the report shows how the computer plays these maps, not how a game against it goes.")
 	print("")
-	print("Way open tells when a hero could first walk from one stronghold to the other without fighting a guard: from the start, on the day the last guard across some way was beaten, or never, when guards still stood across every way as the chapter stopped. Hero levels, hero falls and sites are given for the first player and then the second. Hero falls are counted from the start of the campaign. Sites are every place on the map that the player owns when the chapter stops.")
+	print("Way open tells when a hero could first walk from one stronghold to the other without fighting a guard: from the start, on the day the last guard across some way was beaten, or never, when guards still stood across every way as the chapter stopped. Hero levels, hero falls, sites and relics are given for the first player and then the second. Hero falls are counted from the start of the campaign. Sites are every place on the map that the player owns when the chapter stops. Relics are those the player's campaign hero wears when the chapter stops, which go with it into the next; in brackets, how many of the relics that the map's guards held were taken in the chapter, by either player.")
 	print("")
-	print("| Players | Chapter | Ended | Winner | Way open | Story objective | Hero levels | Hero falls | Sites |")
-	print("|---|---|---|---|---|---|---|---|---|")
+	if bare:
+		print("**Run with relics=0: the guards of these maps hold no relic here.** This is the campaign without them, for comparing, not the game as it is.")
+		print("")
+	print("| Players | Chapter | Ended | Winner | Way open | Story objective | Hero levels | Hero falls | Sites | Relics |")
+	print("|---|---|---|---|---|---|---|---|---|---|")
 	var ended: Array = []
 	var objectives: Array = []
 	var shut: Array = []          # per chapter: campaigns in which the way was never open
+	var relics_held: Array = []   # per chapter: relics that the maps' guards held, all campaigns together
+	var relics_taken: Array = []  # per chapter: how many of them were taken
 	for i in chapters.size():
 		ended.append(0)
 		objectives.append(0)
 		shut.append(0)
+		relics_held.append(0)
+		relics_taken.append(0)
 	var with_objective := 0
 	var slowest := 0
 	var unended := 0
@@ -84,9 +95,13 @@ func _initialize() -> void:
 		AIPlayer.forget_forecasts()
 		var gs := Campaign.start([{"name": names[0], "faction": pair[0], "ai": levels[0]}, {"name": names[1], "faction": pair[1], "ai": levels[1]}], seed0)
 		for chapter in chapters.size():
+			if bare:
+				for o in gs.data["objects"]:
+					o.erase("artifact")
 			var c: Dictionary = gs.data["campaign"]
 			var done_day := -1
 			var open_day := 0 if _way_open(gs) else -1
+			var held: int = gs.data["objects"].filter(func(o): return o.has("artifact")).size()
 			while not gs.is_game_over() and int(gs.data["day"]) <= max_days:
 				var t1 := Time.get_ticks_msec()
 				var who := gs.current_index()
@@ -105,11 +120,16 @@ func _initialize() -> void:
 			var w: int = int(gs.data["winner"])
 			var lv: Array = []
 			var sites: Array = []
+			var worn: Array = []
 			for cp in 2:
 				var seat := Campaign.seat_of(c, cp)
 				var hero = gs.hero_by_id(int(c["hero_ids"][seat]))
 				lv.append("%d%s" % [int(hero["level"]), " (Spawn)" if String(hero["class_id"]) == "chaos_spawn" else ""])
 				sites.append(str(gs.data["objects"].filter(func(o): return int(o.get("owner", -1)) == seat).size()))
+				worn.append(str(hero.get("artifacts", {}).size()))
+			var taken: int = held - gs.data["objects"].filter(func(o): return o.has("artifact")).size()
+			relics_held[chapter] += held
+			relics_taken[chapter] += taken
 			var ch := Campaign.chapter_def(c)
 			var told := "none in this chapter"
 			if not ch.get("objective", {}).is_empty():
@@ -138,10 +158,10 @@ func _initialize() -> void:
 				if chapter + 1 == chapters.size():
 					undecided += 1
 			var falls := "%d, %d" % [int(c["players"][0]["deaths"]), int(c["players"][1]["deaths"])]
-			print("| %s, %s | %d %s | %s | %s | %s | %s | %s | %s | %s |" % [names[0], names[1], chapter + 1, ch["title"],
+			print("| %s, %s | %d %s | %s | %s | %s | %s | %s | %s | %s | %s (%d of %d) |" % [names[0], names[1], chapter + 1, ch["title"],
 				("day %d" % int(gs.data["day"])) if w >= 0 else "no",
 				names[Campaign.cp_of(c, w)] if w >= 0 else "nobody",
-				way, told, ", ".join(lv), falls, ", ".join(sites)])
+				way, told, ", ".join(lv), falls, ", ".join(sites), ", ".join(worn), taken, held])
 			Campaign.chapter_finished(gs, w if w >= 0 else Campaign.seat_of(c, 0))
 			if chapter + 1 < chapters.size():
 				gs = Campaign.next_chapter(c, seed0 + chapter + 1)
@@ -169,6 +189,15 @@ func _initialize() -> void:
 	print("Chapters won: %s. Campaigns won, which is the last chapter won: %s; %d undecided." % [", ".join(won_text), ", ".join(crowned), undecided])
 	print("")
 	print("The story objective was completed in %d of the %d chapters played that have one." % [reached, with_objective])
+	print("")
+	var all_held := 0
+	var all_taken := 0
+	var taken_by_chapter: Array = []
+	for i in chapters.size():
+		all_held += int(relics_held[i])
+		all_taken += int(relics_taken[i])
+		taken_by_chapter.append("%d %s %d of %d" % [i + 1, chapters[i]["title"], relics_taken[i], relics_held[i]])
+	print("Relics: the guards of these maps held %d, and the computers took %d of them. By chapter: %s. The computer gives a relic no worth of its own: it fights such a guard when the guard's other loot is worth the fight." % [all_held, all_taken, ", ".join(taken_by_chapter)])
 	print("")
 	print("Slowest single turn: %d ms. Whole report: %d s." % [slowest, (Time.get_ticks_msec() - t0) / 1000])
 	quit(0)

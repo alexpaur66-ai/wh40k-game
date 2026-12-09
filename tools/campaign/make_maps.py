@@ -9,9 +9,13 @@ the side of the player who moves second. A cell and its mirror image always cost
 same to cross; they need not look the same (crags or sludge, hills or ruins), so
 that a map can have a north and a south.
 
+A guarded place can hold a relic for the hero who beats it: artifact="<pool>", a pool of
+data/artifacts.json ("common", "uncommon", "rare", "great", "legendary"). Only places with
+guards hold one, and a place and its twin always hold the same.
+
 Run from the repo root:  python3 tools/campaign/make_maps.py [map id ...]
-It prints each map, the travel cost from both strongholds to every named site, and
-fails loudly if anything is unreachable or unfair.
+It prints each map, the travel cost from both strongholds to every named site, the relics
+that wait on it, and fails loudly if anything is unreachable or unfair.
 """
 import heapq
 import json
@@ -209,6 +213,16 @@ class Map:
         for o in self.objects:
             pos = tuple(o["pos"])
             assert pos in d0 and pos in d1, "%s: %s cannot be reached" % (self.id, o)
+        # A relic waits only where guards stand, and a place and its twin hold the same.
+        with open("data/artifacts.json") as f:
+            pools = json.load(f)["rules"]["pools"]
+        relics = {tuple(o["pos"]): o for o in self.objects if "artifact" in o}
+        for pos, o in relics.items():
+            assert o["artifact"] in pools, "%s: %s is no relic pool (%s)" % (self.id, o["artifact"], o)
+            assert o.get("guards"), "%s: a relic without guards at %s" % (self.id, pos)
+            twin = relics.get(self.mirror(*pos))
+            assert twin is not None and twin is not o and (twin["type"], twin["artifact"]) == (o["type"], o["artifact"]), \
+                "%s: the relic at %s has no twin that holds the same" % (self.id, pos)
         rows = ["".join(row) for row in self.grid]
         out = {"id": self.id, "name": self.name, "description": self.description,
                "width": self.w, "height": self.h, "rows": rows, "objects": self.objects}
@@ -229,6 +243,11 @@ class Map:
                     pos = tuple(o["pos"])
                     print("  %-22s at %-9s travel cost from stronghold 1: %3d, from stronghold 2: %3d" % (name, pos, d0[pos], d1[pos]))
         print("  stronghold to stronghold: %d" % d0[tuple(towns[1]["pos"])])
+        told = set()
+        for pos, o in relics.items():
+            if self.mirror(*pos) not in told:
+                told.add(pos)
+                print("  a relic (%s) with %s at %s and with its twin: travel cost from stronghold 1: %3d, from stronghold 2: %3d" % (o["artifact"], o["type"], pos, d0[pos], d1[pos]))
         return out
 
 
@@ -257,7 +276,7 @@ def landfall():
     m.add("pilgrims_gate", gate, mirrored=False)
     m.add("kneeling_stone", stone, mirrored=False)
     m.add("candle_mile", mile, mirrored=False)
-    m.add("choir_band", choir_gate, guards=[["choir_pilgrims", 50], ["choir_wardens", 24]], loot={"req": 2000, "relics": 1})
+    m.add("choir_band", choir_gate, guards=[["choir_pilgrims", 50], ["choir_wardens", 24]], loot={"req": 2000, "relics": 1}, artifact="common")
     m.add("choir_band", (6, 11), guards=[["choir_pilgrims", 18], ["choir_wardens", 6]], loot={"req": 1000})
     m.add("feral_camp", (6, 4), guards=[["gretchin", 16], ["boyz", 4]], loot={"req": 800})
     m.add("turned_den", (1, 10), guards=[["cultists", 20], ["chaos_marines", 2]], loot={"req": 1000, "prom": 2})
@@ -319,7 +338,7 @@ def ash_choirs():
     m.add("memorial", (9, 8))
     m.add("waystone", (0, 6))
     m.add("feral_camp", (12, 1), guards=[["gretchin", 50], ["boyz", 20], ["nobz", 4]], loot={"prom": 4, "relics": 1})
-    m.add("turned_den", (2, 6), guards=[["cultists", 50], ["chaos_marines", 10], ["havocs", 3]], loot={"req": 2500, "prom": 2})
+    m.add("turned_den", (2, 6), guards=[["cultists", 50], ["chaos_marines", 10], ["havocs", 3]], loot={"req": 2500, "prom": 2}, artifact="common")
     m.add("cache", (0, 0), loot={"relics": 1})
     m.add("cache", (6, 0), loot={"req": 2000})
     m.add("cache", (15, 7), loot={"prom": 4})
@@ -375,7 +394,7 @@ def sanctorum():
     m.add("reliquary", (2, 3))
     m.add("manufactorum", (10, 2))
     m.add("waystone", (4, 8))
-    m.add("feral_camp", (6, 2), guards=[["gretchin", 60], ["boyz", 26], ["nobz", 6]], loot={"prom": 4, "relics": 1})
+    m.add("feral_camp", (6, 2), guards=[["gretchin", 60], ["boyz", 26], ["nobz", 6]], loot={"prom": 4, "relics": 1}, artifact="uncommon")
     m.add("turned_den", (2, 6), guards=[["cultists", 60], ["chaos_marines", 12], ["havocs", 4]], loot={"req": 3000, "prom": 2})
     m.add("cache", (12, 0), loot={"relics": 1})
     m.add("cache", (0, 5), loot={"req": 2000})
@@ -451,7 +470,7 @@ def cinder_forges():
     # The floor before the works gate.
     m.add("refinery", (13, 15))
     m.add("manufactorum", (14, 19))
-    m.add("turned_den", (15, 16), guards=[["cultists", 80], ["chaos_marines", 16], ["havocs", 6]], loot={"req": 3000, "prom": 3})
+    m.add("turned_den", (15, 16), guards=[["cultists", 80], ["chaos_marines", 16], ["havocs", 6]], loot={"req": 3000, "prom": 3}, artifact="rare")
     m.add("cache", (12, 21), loot={"prom": 4})
     m.add("cache", (12, 11), loot={"req": 2000})
     out = m.finish(report=["great_forge", "forge_door", "works_gate", "scrap_gate", "muster_square", "iron_graves"])
@@ -522,7 +541,7 @@ def sleeping_ancient():
     m.add("refinery", (6, 2))
     m.add("waystone", (1, 1))
     m.add("memorial", (8, 5))
-    m.add("feral_camp", (2, 3), guards=[["gretchin", 90], ["boyz", 40], ["nobz", 12]], loot={"prom": 4, "relics": 2})
+    m.add("feral_camp", (2, 3), guards=[["gretchin", 90], ["boyz", 40], ["nobz", 12]], loot={"prom": 4, "relics": 2}, artifact="rare")
     m.add("cache", (5, 5), loot={"req": 2500})
     # The low road.
     m.add("cache", (14, 5), loot={"relics": 1})
@@ -608,8 +627,8 @@ def black_hour():
     m.add("manufactorum", (8, 2))
     m.add("refinery", (1, 7))
     m.add("waystone", (11, 6))
-    m.add("feral_camp", (5, 3), guards=[["gretchin", 110], ["boyz", 50], ["nobz", 14]], loot={"prom": 5, "relics": 2})
-    m.add("turned_den", (9, 8), guards=[["cultists", 100], ["chaos_marines", 22], ["havocs", 8], ["possessed", 5]], loot={"req": 3500, "prom": 3})
+    m.add("feral_camp", (5, 3), guards=[["gretchin", 110], ["boyz", 50], ["nobz", 14]], loot={"prom": 5, "relics": 2}, artifact="great")
+    m.add("turned_den", (9, 8), guards=[["cultists", 100], ["chaos_marines", 22], ["havocs", 8], ["possessed", 5]], loot={"req": 3500, "prom": 3}, artifact="rare")
     m.add("cache", (0, 0), loot={"relics": 1})
     m.add("cache", (5, 9), loot={"req": 2500})
     m.add("cache", (14, 1), loot={"prom": 4})
@@ -687,13 +706,13 @@ def crusade_of_embers():
     # The hills north of it.
     m.add("reliquary", (3, 1))
     m.add("manufactorum", (9, 1))
-    m.add("turned_den", (6, 2), guards=[["cultists", 120], ["chaos_marines", 26], ["havocs", 10], ["possessed", 6]], loot={"req": 4000, "prom": 3})
+    m.add("turned_den", (6, 2), guards=[["cultists", 120], ["chaos_marines", 26], ["havocs", 10], ["possessed", 6]], loot={"req": 4000, "prom": 3}, artifact="great")
     m.add("cache", (0, 0), loot={"relics": 1})
     # The wilds south of it, on the way to the stockade.
     m.add("refinery", (2, 17))
     m.add("manufactorum", (4, 22))
     m.add("waystone", (1, 21))
-    m.add("feral_camp", (6, 20), guards=[["gretchin", 130], ["boyz", 60], ["nobz", 18]], loot={"prom": 5, "relics": 2})
+    m.add("feral_camp", (6, 20), guards=[["gretchin", 130], ["boyz", 60], ["nobz", 18]], loot={"prom": 5, "relics": 2}, artifact="legendary")
     m.add("cache", (9, 15), loot={"prom": 4})
     m.add("cache", (10, 24), loot={"req": 3000})
     m.add("cache", (0, 19), loot={"relics": 1})
