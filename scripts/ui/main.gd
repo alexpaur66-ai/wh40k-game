@@ -10,6 +10,10 @@ const START_ZOOM := 1.5
 const SIDE_PANEL_W := 368
 const TOP_BAR_H := 56
 const BOTTOM_BAR_H := 54
+const MINIMAP_H := 188
+## The side panel's army row: the hero's portrait beside six places in two rows.
+const ARMY_SLOT := Vector2(68, 84)
+const ARMY_HERO := Vector2(92, 173)
 
 
 class Picker:
@@ -31,6 +35,7 @@ var top_pips: HBoxContainer
 var top_medallion: Control
 var res_row: HBoxContainer
 var hero_body: VBoxContainer
+var minimap: Minimap
 var hover_label: RichTextLabel
 var setup_root: Control
 var town_window: TownWindow
@@ -42,6 +47,7 @@ var busy := false
 var modal_count := 0
 ## Battle playback speed multiplier; tests raise it so battles flash by.
 var battle_time_scale := 1.0
+var _cursor_key := 0
 var _battle_choice := ""   # "play" or "quick": what the attacker picked before the battle now starting
 
 
@@ -49,6 +55,7 @@ func _ready() -> void:
 	GameData.ensure_loaded()
 	get_window().title = "Crusade of Embers"
 	_fit_window_to_screen()
+	Cursors.install(minf(get_window().size.x / 1600.0, get_window().size.y / 900.0))
 	overlay = CanvasLayer.new()
 	overlay.layer = 10
 	add_child(overlay)
@@ -360,9 +367,20 @@ func _build_hud() -> void:
 	side.offset_top = TOP_BAR_H + 4
 	side.offset_bottom = -BOTTOM_BAR_H + 2
 	root.add_child(side)
+	# As in Heroes: the whole map in small at the top, the side's heroes and the chosen
+	# hero's army below it.
+	var col := UIKit.vbox(8)
+	side.add_child(col)
+	var mm_well := UIKit.well(null, [5, 5, 5, 5])
+	mm_well.custom_minimum_size = Vector2(0, MINIMAP_H)
+	minimap = Minimap.new()
+	minimap.main = self
+	mm_well.add_child(minimap)
+	col.add_child(mm_well)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	side.add_child(scroll)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(scroll)
 	hero_body = UIKit.vbox(6)
 	hero_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(hero_body)
@@ -444,6 +462,9 @@ func _build_hud() -> void:
 	brow.add_child(_bar_button("Next hero [Tab]", "next_hero", _next_hero))
 	brow.add_child(_bar_button("Stronghold [T]", "stronghold", _open_first_town))
 	brow.add_child(UIKit.make_primary(_bar_button("End turn [E]", "end_turn", _end_turn)))
+	var watcher := Cursors.Watcher.new()
+	watcher.check = _update_cursor
+	hud.add_child(watcher)
 
 
 ## Map-screen buttons never keep keyboard focus. A focused button would swallow Space
@@ -529,67 +550,120 @@ func _refresh_side() -> void:
 	var pi := _shown_player()
 	UIKit.clear(hero_body)
 	CampaignUI.side_block(self, hero_body)
+	_roster(pi)
 	var h = gs.hero_by_id(map_view.selected_hero_id)
 	if h != null and h["alive"] and h["owner"] == pi:
 		_hero_details(h)
 	else:
 		hero_body.add_child(UIKit.label("Select a hero on the map.", 15, UIKit.DIM))
-	hero_body.add_child(UIKit.rule())
-	hero_body.add_child(UIKit.heading("Your heroes"))
+
+
+## The side's heroes and strongholds as a row of portraits, as in Heroes: under each hero
+## how far it can still march today (gold) and its power points (its discipline's colour).
+## A click picks a hero, a second click on the chosen one opens its screen; a stronghold
+## opens. Each button's words are its name (kept for keyboard readers and tests).
+func _roster(pi: int) -> void:
+	hero_body.add_child(UIKit.heading("Your heroes and strongholds"))
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
 	for hero in gs.heroes_of(pi):
-		var b := _hud_button("%s · L%d · %d move" % [hero["name"], hero["level"], hero["move_left"]], _select_hero.bind(hero["id"], true))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # a long name wraps, and cannot widen the panel past the window
-		hero_body.add_child(b)
-	hero_body.add_child(UIKit.heading("Your strongholds"))
+		flow.add_child(_roster_hero(hero))
 	for t in gs.towns_of(pi):
-		var b := _hud_button(t["name"], _open_town.bind(t["id"]))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		hero_body.add_child(b)
+		flow.add_child(_roster_town(t))
+	hero_body.add_child(flow)
+
+
+func _roster_hero(hero: Dictionary) -> Control:
+	var hs := HeroStats.compute(hero)
+	var chosen: bool = int(hero["id"]) == map_view.selected_hero_id
+	var v := UIKit.vbox(2)
+	var card := UIKit.portrait_card(Art.hero_of(hero), "L%d" % hero["level"], "", Vector2(56, 70), true)
+	var tip := "%s\nLevel %d %s\n%d of %d move left today" % [hero["name"], hero["level"], GameData.hero_classes[hero["class_id"]]["name"], hero["move_left"], hs["move"]]
+	var b := UIKit.slot_button(card, _on_roster_hero.bind(hero["id"]), tip + ("\nClick again for the hero screen." if chosen else ""))
+	_name_button(b, "%s · L%d · %d move" % [hero["name"], hero["level"], hero["move_left"]])
+	if chosen:
+		b.get_node("Glow").visible = true
+		b.mouse_exited.connect(func(): b.get_node("Glow").visible = true)
+	v.add_child(b)
+	v.add_child(UIKit.mini_bar(float(hero["move_left"]) / maxf(1.0, hs["move"]), UIKit.GOLD, Vector2(56, 5)))
+	var disc := Powers.discipline(hero)
+	if not disc.is_empty():
+		v.add_child(UIKit.mini_bar(float(Powers.points(hero)) / maxf(1.0, Powers.max_points(hero)), Color(String(disc["color"])), Vector2(56, 5)))
+	return v
+
+
+func _roster_town(t: Dictionary) -> Control:
+	var tex := Art.tex("strongholds", String(t["faction"]) + "_token")
+	var card := UIKit.portrait_card(tex, "", "", Vector2(56, 70))
+	var b := UIKit.slot_button(card, _open_town.bind(t["id"]), "%s\nOpen the stronghold." % t["name"])
+	_name_button(b, String(t["name"]))
+	return b
+
+
+## Gives a picture button its name as words nobody sees: the picture says it.
+func _name_button(b: Button, words: String) -> void:
+	b.text = words
+	b.clip_text = true
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
+		b.add_theme_color_override(c, Color(0, 0, 0, 0))
+
+
+func _on_roster_hero(id: int) -> void:
+	if id == map_view.selected_hero_id:
+		_open_hero(id)
+	else:
+		_select_hero(id, true)
 
 
 func _hero_details(h: Dictionary) -> void:
 	var cls: Dictionary = GameData.hero_classes[h["class_id"]]
 	var hs := HeroStats.compute(h)
-	var head := UIKit.hbox(10)
-	hero_body.add_child(head)
-	head.add_child(UIKit.portrait_card(Art.hero_of(h), "", cls["name"], Vector2(132, 165), true))
-	var info := UIKit.vbox(3)
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(info)
+	hero_body.add_child(UIKit.rule())
 	var nm := UIKit.title(h["name"], 19)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.add_child(nm)
-	info.add_child(UIKit.label("Level %d %s" % [h["level"], cls["name"]], 16))
+	hero_body.add_child(nm)
+	# Flowing rows: a long title or a high level's large numbers wrap, never widen the panel.
+	var line := HFlowContainer.new()
+	line.add_theme_constant_override("h_separation", 8)
+	line.add_child(UIKit.label("Level %d %s" % [h["level"], cls["name"]], 16))
 	var ht := HeroStats.title(h)
 	if not ht.is_empty():
 		var tl := UIKit.label(ht["name"], 16, UIKit.GOLD)
 		tl.tooltip_text = ht["bonus"]
 		tl.mouse_filter = Control.MOUSE_FILTER_PASS
-		info.add_child(tl)
+		line.add_child(tl)
+	hero_body.add_child(line)
+	# The army as in Heroes: the hero's portrait beside the six places of the army.
+	var army := UIKit.army_row(h, h["army"], ARMY_SLOT, 3, Callable(), _open_hero.bind(h["id"]), "", ARMY_HERO)
+	hero_body.add_child(army)
 	var next_xp := HeroStats.xp_for_level(h["level"] + 1)
 	var prev_xp := HeroStats.xp_for_level(h["level"])
-	info.add_child(UIKit.bar(float(h["xp"] - prev_xp) / maxf(1.0, next_xp - prev_xp), UIKit.GOLD, "XP %d / %d" % [h["xp"], next_xp]))
-	info.add_child(UIKit.icon_label("move", "%d / %d" % [h["move_left"], hs["move"]], 16, UIKit.PARCHMENT, "Movement left today"))
+	hero_body.add_child(UIKit.bar(float(h["xp"] - prev_xp) / maxf(1.0, next_xp - prev_xp), UIKit.GOLD, "XP %d / %d" % [h["xp"], next_xp]))
+	var mv := UIKit.bar(float(h["move_left"]) / maxf(1.0, hs["move"]), UIKit.GOLD.darkened(0.25), "Move %d / %d" % [h["move_left"], hs["move"]])
+	mv.tooltip_text = "Movement left today"
+	hero_body.add_child(mv)
 	var disc := Powers.discipline(h)
 	if not disc.is_empty():
 		var pool := UIKit.bar(float(Powers.points(h)) / maxf(1.0, Powers.max_points(h)), Color(String(disc["color"])).darkened(0.4), "%s %d / %d" % [disc["points"], Powers.points(h), Powers.max_points(h)])
 		pool.tooltip_text = "%s: spent on the powers of %s. +%d each morning in the field, all of it in your own stronghold." % [disc["points"], disc["name"], Powers.daily_regen(h)]
-		info.add_child(pool)
-	var grid := GridContainer.new()
-	grid.columns = 2
+		hero_body.add_child(pool)
+	var grid := HFlowContainer.new()
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_child(UIKit.icon_label("attack", str(hs["attack"]), 17, UIKit.PARCHMENT, "Attack"))
 	grid.add_child(UIKit.icon_label("defense", str(hs["defense"]), 17, UIKit.PARCHMENT, "Defence"))
-	grid.add_child(UIKit.icon_label("health", str(hs["hp"]), 17, UIKit.PARCHMENT, "Health"))
 	grid.add_child(UIKit.icon_label("damage", "%d-%d" % [hs["damage"][0], hs["damage"][1]], 17, UIKit.PARCHMENT, "Damage"))
+	grid.add_child(UIKit.icon_label("health", str(hs["hp"]), 17, UIKit.PARCHMENT, "Health"))
 	hero_body.add_child(grid)
 	var extra := HeroWindow.bonus_lines(hs)
 	if not extra.is_empty():
-		hero_body.add_child(UIKit.rich("\n".join(extra)))
+		var bl := UIKit.rich("\n".join(extra))
+		bl.add_theme_font_size_override("normal_font_size", 15)
+		bl.add_theme_font_size_override("bold_font_size", 15)
+		hero_body.add_child(bl)
 	var sd := GameData.subfaction(cls["faction"], h.get("subfaction", ""))
 	if not sd.is_empty():
-		var sl := UIKit.label("%s: %s" % [sd["name"], sd["bonus"]], 16, UIKit.DIM)
+		var sl := UIKit.label("%s: %s" % [sd["name"], sd["bonus"]], 15, UIKit.DIM)
 		sl.tooltip_text = sd["text"]
 		sl.mouse_filter = Control.MOUSE_FILTER_PASS
 		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -605,37 +679,31 @@ func _hero_details(h: Dictionary) -> void:
 			counts[b] = counts.get(b, 0) + 1
 		for b in counts:
 			hero_body.add_child(UIKit.label("%s%s" % [GameData.chaos_boons["boons"][b]["name"], " ×%d" % counts[b] if counts[b] > 1 else ""], 16))
-	hero_body.add_child(UIKit.heading("Skills"))
-	var chips := HFlowContainer.new()
-	chips.add_theme_constant_override("h_separation", 6)
-	chips.add_theme_constant_override("v_separation", 6)
-	for sid in h["skills"]:
-		var sk: Dictionary = GameData.skills[sid]
-		chips.add_child(UIKit.chip("%s %s" % [sk["name"], "●".repeat(int(h["skills"][sid]))], sk["text"] + "\nRank: " + GameData.skill_ranks[h["skills"][sid] - 1]))
-	hero_body.add_child(chips)
+	if not h["skills"].is_empty():
+		hero_body.add_child(UIKit.heading("Skills"))
+		var chips := HFlowContainer.new()
+		chips.add_theme_constant_override("h_separation", 6)
+		chips.add_theme_constant_override("v_separation", 6)
+		for sid in h["skills"]:
+			var sk: Dictionary = GameData.skills[sid]
+			chips.add_child(UIKit.chip("%s %s" % [sk["name"], "●".repeat(int(h["skills"][sid]))], sk["text"] + "\nRank: " + GameData.skill_ranks[h["skills"][sid] - 1]))
+		hero_body.add_child(chips)
 	_hero_powers(h)
 	_hero_relics(h)
+	var buttons := HFlowContainer.new()
+	buttons.add_theme_constant_override("h_separation", 6)
+	buttons.add_theme_constant_override("v_separation", 6)
 	var hero_btn := _hud_button("Hero screen [H]", _open_hero.bind(h["id"]))
 	hero_btn.icon = Art.icon("hero")
-	hero_body.add_child(hero_btn)
-	hero_body.add_child(UIKit.heading("Army"))
-	if h["army"].is_empty():
-		hero_body.add_child(UIKit.label("Travelling alone.", 16, UIKit.DIM))
-	else:
-		var cards := GridContainer.new()
-		cards.columns = 4
-		cards.add_theme_constant_override("h_separation", 6)
-		cards.add_theme_constant_override("v_separation", 6)
-		for st in h["army"]:
-			var u := GameData.unit(st["unit"])
-			var tip := "%s\nAttack %d  Defence %d  Health %d\nDamage %d-%d  Speed %d%s" % [u["name"], u["attack"], u["defense"], u["hp"], u["damage"][0], u["damage"][1], u["speed"], "  Ranged" if u["ranged"] else ""]
-			cards.add_child(UIKit.portrait_card(Art.unit(st["unit"]), str(st["count"]), tip, Vector2(74, 93)))
-		hero_body.add_child(cards)
+	hero_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buttons.add_child(hero_btn)
 	var town = gs.town_at(h["pos"])
 	if town != null and town["owner"] == h["owner"]:
 		var enter := _hud_button("Enter stronghold", _open_town.bind(town["id"]))
 		enter.icon = Art.icon("stronghold")
-		hero_body.add_child(enter)
+		enter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		buttons.add_child(enter)
+	hero_body.add_child(buttons)
 
 
 ## Hero panel: the powers the hero knows as small tiles, and a button for each map
@@ -895,6 +963,24 @@ func show_place(cell: Vector2i) -> void:
 	_clamp_camera()
 
 
+## Centres the open field on a point of the map (the minimap's click and drag).
+func look_at_world(p: Vector2) -> void:
+	if camera == null or map_view == null:
+		return
+	camera.position = p + _field_offset()
+	_clamp_camera()
+
+
+## The part of the map the open field shows now, in map space (the minimap's view box).
+func field_world_rect() -> Rect2:
+	var vp := get_viewport().get_visible_rect().size
+	var field := Rect2(Vector2(0, TOP_BAR_H), Vector2(vp.x - SIDE_PANEL_W, vp.y - TOP_BAR_H - BOTTOM_BAR_H))
+	var to_map := map_view.get_global_transform_with_canvas().affine_inverse()
+	var a: Vector2 = to_map * field.position
+	var b: Vector2 = to_map * field.end
+	return Rect2(a, b - a)
+
+
 ## The camera may travel until any map edge or corner sits in the middle of the
 ## open field (the shroud continues past the map), but no further.
 func _clamp_camera() -> void:
@@ -945,8 +1031,60 @@ func _on_hex_hovered(c: Vector2i) -> void:
 	if not aiming.is_empty():
 		var ok: bool = map_view.reach.has(c)
 		hover_label.text = "[color=#d4a64a]%s[/color]: %s   ·   Right-click or Esc to cancel." % [GameData.powers[aiming["power"]]["name"], "click to arrive here" if ok else "pick a marked hex"]
+		_update_cursor()
 		return
 	hover_label.text = _describe(c)
+	_cursor_key = 0
+	_update_cursor()
+
+
+## The cursor over the map says what a click there would do (decision 0021): march,
+## attack, enter a stronghold, claim a site, cast the power being aimed, or nothing.
+## While a march or the computer is busy it is an hourglass.
+func _update_cursor() -> void:
+	var c: Vector2i = map_view.hover if map_view != null else Vector2i(-1, -1)
+	var sel = gs.hero_by_id(map_view.selected_hero_id) if gs != null and map_view != null else null
+	var key := hash([c, busy, modal_count, aiming.get("power", ""), map_view.selected_hero_id if map_view != null else -1,
+		sel["pos"] if sel != null else Vector2i(-1, -1), map_view.visible if map_view != null else false])
+	if key == _cursor_key:
+		return
+	_cursor_key = key
+	Cursors.on_map(map_cursor(c))
+
+
+func map_cursor(c: Vector2i) -> String:
+	if gs == null or map_view == null or not map_view.visible:
+		return "pointer"
+	if busy:
+		return "busy"
+	if modal_count > 0 or gs.is_game_over() or not gs.in_bounds(c):
+		return "pointer"
+	if not aiming.is_empty():
+		return "cast" if map_view.reach.has(c) else "blocked"
+	var pi := gs.current_index()
+	var h = gs.hero_at(c)
+	if h != null and h["owner"] == pi:
+		var own_town = gs.town_at(c)
+		if h["id"] == map_view.selected_hero_id and own_town != null and own_town["owner"] == pi:
+			return "enter"
+		return "pointer"
+	var sel = gs.hero_by_id(map_view.selected_hero_id)
+	var town = gs.town_at(c)
+	if sel == null or not sel["alive"] or sel["owner"] != pi:
+		return "enter" if town != null and town["owner"] == pi else "pointer"
+	if not gs.player(pi)["explored"].has(c):
+		return "move"
+	if gs.move_cost(c) < 0:
+		return "blocked"
+	var pv: Dictionary = gs.battle_preview(sel, c)
+	if not pv.is_empty() and (pv["context"] == "lair" or map_view.visible_now().has(c)):
+		return "attack"
+	if town != null:
+		return "enter" if town["owner"] == pi else "visit"
+	var obj = gs.object_at(c)
+	if obj != null and not gs._is_ruin(obj):
+		return "visit"
+	return "move"
 
 
 func _describe(c: Vector2i) -> String:
@@ -1665,7 +1803,17 @@ func _modal_layer(dim_color: Color, bg: Texture2D) -> CenterContainer:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(center)
 	overlay.add_child(root)
+	# It fades in over the map, and the window put in it settles into place.
+	ScreenFade.fade_in(root)
+	center.child_entered_tree.connect(_settle_window.bind(center))
 	return center
+
+
+## The window put in a modal layer settles into place (ScreenFade.pop), once.
+func _settle_window(n: Node, center: Node) -> void:
+	if n is Control and n.get_parent() == center and not n.has_meta("settled"):
+		n.set_meta("settled", true)
+		ScreenFade.pop(n)
 
 
 ## Shows a modal message and returns the index of the button pressed.

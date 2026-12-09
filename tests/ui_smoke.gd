@@ -66,6 +66,35 @@ func _run() -> void:
 	_check(not main.map_view._fires.is_empty(), "the fires painted on the stronghold flicker on the map")
 	var face: Texture2D = Art.hero_of(gs.heroes_of(0)[0])
 	_check(face != null and face == Art.hero_of(gs.heroes_of(0)[0].duplicate()), "a hero keeps one portrait")
+	# Laid out like Heroes 4 (decision 0021): the map in small, the hero's army in its
+	# places, and a cursor that says what a click would do.
+	var mm: Control = main.minimap
+	_check(mm != null and mm.is_visible_in_tree() and mm.size.x > 200.0, "the side panel shows the whole map in small")
+	var first: Dictionary = gs.heroes_of(0)[0]
+	var places: int = int(GameData.world["max_stacks"])
+	_check(_empty_places(main.hero_body) == places - first["army"].size(), "the chosen hero's army shows its %d free places" % (places - first["army"].size()))
+	var cam_before: Vector2 = main.camera.position
+	mm._look(mm.size - Vector2(8, 8))
+	_check(main.camera.position.distance_to(cam_before) > 100.0, "a click on the small map moves the view")
+	main.show_place(first["pos"])
+	var open_cell := Vector2i(-1, -1)
+	var wall := Vector2i(-1, -1)
+	for c in gs.reachable(first):
+		if gs.object_at(c) == null and gs.town_at(c) == null and gs.hero_at(c) == null and open_cell.x < 0:
+			open_cell = c
+	for y in gs.height():
+		for x in gs.width():
+			if gs.move_cost(Vector2i(x, y)) < 0 and gs.player(0)["explored"].has(Vector2i(x, y)) and wall.x < 0:
+				wall = Vector2i(x, y)
+	_check(main.map_cursor(open_cell) == "move", "the cursor marches over open ground")
+	_check(wall.x < 0 or main.map_cursor(wall) == "blocked", "and is barred over ground nobody can cross")
+	_check(main.map_cursor(gs.towns_of(0)[0]["pos"]) == "enter", "and enters over the hero's own stronghold")
+	var lair_cell := Vector2i(-1, -1)
+	for o in gs.data["objects"]:
+		if GameData.object_def(o["type"])["kind"] == "lair" and not o["cleared"] and gs.player(0)["explored"].has(o["pos"]):
+			lair_cell = o["pos"]
+			break
+	_check(lair_cell.x < 0 or main.map_cursor(lair_cell) == "attack", "and attacks over a lair")
 	main._open_first_town()
 	await _frames(5)
 	await _shot_as("town")
@@ -75,6 +104,9 @@ func _run() -> void:
 	for bid in start_built:
 		_check(tw.scene.shown.has(bid), "%s stands in the town" % bid)
 	_check(tw.scene.has_picture("dwelling_2") and not tw.scene.shown.has("dwelling_2"), "nothing stands that is not built")
+	var garrison_free: int = int(GameData.world["max_stacks"]) - gs.towns_of(0)[0]["garrison"].size()
+	var hero_free: int = int(GameData.world["max_stacks"]) - gs.heroes_of(0)[0]["army"].size()
+	_check(_empty_places(tw._army_row_box) == garrison_free + hero_free, "the garrison and the visiting hero show their free places as in Heroes")
 	tw.scene._on_click_for_test("keep")
 	await _frames(3)
 	_check(tw.panel == "build", "clicking the keep opens the build list")
@@ -392,6 +424,15 @@ func _scroll_to(node: Node, share: float) -> void:
 			c.scroll_vertical = int((bar.max_value - bar.page) * share)
 			return
 		_scroll_to(c, share)
+
+
+## Empty army places (UIKit.empty_slot) under `node`.
+func _empty_places(node: Node) -> int:
+	var n := 0
+	for c in node.find_children("*", "Control", true, false):
+		if c.tooltip_text == "An empty place in the army.":
+			n += 1
+	return n
 
 
 func _buttons(node: Node, out: Array) -> void:
