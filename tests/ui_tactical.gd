@@ -52,6 +52,7 @@ func _run() -> void:
 	await _until(func(): return scene._awaiting, 2000)
 	_check(scene._awaiting, "the first unit waits for an order")
 	_check(scene._toks.size() == scene.tb.units.size(), "every stack and hero stands on the field")
+	_check_figures(scene)
 	await _shot_as("tactical_start")
 	# Hover an enemy: the plan and its forecast show.
 	var u: Dictionary = scene.tb.active()
@@ -419,6 +420,23 @@ func _check_result(battle: Dictionary, r: Dictionary) -> void:
 	for st in r[loser]["stacks"]:
 		left += int(st["count"])
 	_check(left == 0 and not r[loser]["hero_alive"], "the losing side is wiped out")
+
+
+## Figures (decision 0020): a unit with no battle model stands as the figure cut out of its painting,
+## a painted battle model wins over that, and a squad's figures fall as it loses models.
+func _check_figures(scene: Node) -> void:
+	var cut: Array = scene._toks.values().filter(func(t): return not t.is_hero and Art.figure(t.unit_id).is_empty() and Art.cutout(t.unit_id) != null)
+	_check(not cut.is_empty() and cut.all(func(t): return t.rig != null and t.rig.cutout), "units without a battle model stand as the figures cut from their paintings")
+	var hero: Array = scene._toks.values().filter(func(t): return t.is_hero and Art.cutout(Art.hero_cutout_id(scene.battle[t.side]["hero"])) != null)
+	_check(not hero.is_empty() and hero.all(func(t): return t.rig != null and t.rig.squad == 1), "and heroes as theirs, alone")
+	var tok = load(SCENE).Tok.new()
+	var tex: Texture2D = Art.cutout(String(cut[0].unit_id))
+	tok.fig = {"idle": tex, "move": tex, "attack": tex, "hit": tex, "death": tex}
+	tok.start = 12
+	tok.count = 12
+	scene._make_rig(tok, String(cut[0].unit_id))
+	_check(tok.rig != null and not tok.rig.cutout and tok.rig.squad == 3, "a painted battle model wins over the cut-out, three to a squad")
+	_check(FigureRig.standing(3, 12, 12) == 3 and FigureRig.standing(3, 8, 12) == 2 and FigureRig.standing(3, 1, 12) == 1 and FigureRig.standing(3, 0, 12) == 0, "a squad's figures fall as it loses models")
 
 
 func _check(cond: bool, what: String) -> void:
