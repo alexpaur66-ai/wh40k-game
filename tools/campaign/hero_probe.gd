@@ -141,10 +141,13 @@ func _initialize() -> void:
 ## of them) wears the relics of haul `kit`. Returns [the first's hero, the second's hero, the game].
 func _two_heroes(f: String, foe: String, held: Array, level: int, kit := -1) -> Array:
 	var c := {"version": 1, "chapter": chapter, "players": [], "results": [], "counters": {}}
-	for fac in [f, foe]:
+	# The first holds the Legends by its place, not by its faction: with mirror=1 the two are of one faction.
+	var sides: Array = [f, foe]
+	for i in sides.size():
+		var fac: String = sides[i]
 		var fd: Dictionary = Campaign.data["factions"][fac]
 		c["players"].append({"name": fac, "faction": fac, "subfaction": GameData.subfaction_ids(fac)[0], "hero_name": fd["hero_name"], "hero_short": fd["hero_short"],
-			"hero": {}, "legends": held.duplicate() if fac == f else [], "deaths": 0, "wins": 0, "spawn": false, "journal": []})
+			"hero": {}, "legends": held.duplicate() if i == 0 else [], "deaths": 0, "wins": 0, "spawn": false, "journal": []})
 	var gs := Campaign._start_chapter(c, 91)
 	gs.data["level_cap"] = 0
 	var heroes: Array = []
