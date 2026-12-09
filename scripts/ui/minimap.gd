@@ -86,7 +86,9 @@ func _signature() -> int:
 		owners.append([o.get("owner", -1), o.get("cleared", false)])
 	for t in gs.data["towns"]:
 		owners.append(t["owner"])
-	return hash([pi, gs.player(pi)["explored"].size(), main.map_view.visible_now().size(), owners, size])
+	# The cells in sight by identity, not count: a hero walking through explored land
+	# keeps the count but moves the bright patch.
+	return hash([pi, gs.player(pi)["explored"].size(), main.map_view.visible_now().hash(), owners, size])
 
 
 func _gui_input(event: InputEvent) -> void:
