@@ -878,6 +878,9 @@ func _keep_in_view(delta: float) -> void:
 	if h == null or not h["alive"] or (_follow_t <= 0.0 and map_view.march_lag(h) < 2.0):
 		_follow_id = -1
 		return
+	if h["owner"] != map_view.viewer and not map_view.visible_now().has(h["pos"]):
+		_follow_id = -1   # an enemy gone into the fog is not followed: that would give its road away
+		return
 	var vp := get_viewport().get_visible_rect().size
 	var field := Rect2(Vector2(0, TOP_BAR_H), Vector2(vp.x - SIDE_PANEL_W, vp.y - TOP_BAR_H - BOTTOM_BAR_H))
 	var inner := field.grow_individual(-field.size.x * 0.3, -field.size.y * 0.3, -field.size.x * 0.3, -field.size.y * 0.3)
