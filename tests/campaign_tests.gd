@@ -35,6 +35,7 @@ const TESTS := [
 	"the_story_follows_a_spawn",
 	"carry_over_between_chapters",
 	"powers_and_relics_between_chapters",
+	"relics_with_the_guards",
 	"the_first_day_of_a_chapter",
 	"the_computer_takes_a_seat",
 	"save_and_load",
@@ -337,7 +338,8 @@ func maps_are_fair() -> bool:
 			elif not named.has(o["type"]) and twin == null and pos == Vector2i(w >> 1, h >> 1) and not o.has("guards") and not o.has("loot"):
 				lone += 1
 			elif not named.has(o["type"]):
-				t.check(twin != null and _same_thing(twin["type"], o["type"]) and str(twin.get("guards", [])) == str(o.get("guards", [])) and str(twin.get("loot", {})) == str(o.get("loot", {})),
+				t.check(twin != null and _same_thing(twin["type"], o["type"]) and str(twin.get("guards", [])) == str(o.get("guards", [])) and str(twin.get("loot", {})) == str(o.get("loot", {}))
+					and String(twin.get("artifact", "")) == String(o.get("artifact", "")),
 					"%s: %s at %s has an identical twin" % [ch["map"], o["type"], pos])
 		t.check(lone <= 1, "%s has at most one place without a twin besides those of its story objective" % ch["map"])
 		t.check(towns == 2, "%s has two strongholds" % ch["map"])
@@ -2162,6 +2164,62 @@ func powers_and_relics_between_chapters() -> bool:
 		t.check(loser2["alive"] and int(loser2["level"]) == 9 and loser2["powers"] == powers and loser2["artifacts"] == left and loser2["pack"].is_empty(), "a hero who lay dead when the chapter ended brings her powers and the relics that the victor left on her (%s: %d worn)" % [what, loser2["artifacts"].size()])
 		t.check(victor2["artifacts"] == kept and victor2["pack"].is_empty() and not GameState.artifacts_of(loser2).has(trophy), "the victor has the trophy in the next chapter only if he wore it when the chapter ended, and the loser never has it back (%s)" % what)
 	Campaign.data["carry"] = saved
+	return true
+
+
+## Some guards hold a relic for the hero who beats them (decision 0013, "Relics with the
+## guards"): on every map and on both sides of it, only where guards stand, never at a
+## place of the story objective, and of a kind that does not get poorer as the campaign
+## goes on. The relic is one that the hero who wins it can wear, and what a campaign hero
+## wears goes with it into the next chapter.
+func relics_with_the_guards() -> bool:
+	var kinds: Array = ["common", "uncommon", "rare", "great", "legendary"]
+	var names: Dictionary = GameData.artifact_rules["pool_names"]
+	var best_so_far := 0
+	for ch in Campaign.data["chapters"]:
+		var places: Array = GameData.load_map(ch["map"])["objects"].filter(func(o): return o.has("artifact"))
+		t.check(places.size() >= 2 and places.size() % 2 == 0, "%s: guards on both sides hold a relic (%d places)" % [ch["map"], places.size()])
+		var best := 0
+		for o in places:
+			var def := GameData.object_def(o["type"])
+			t.check(def["kind"] == "lair" and not o.get("guards", []).is_empty(), "%s: the relic at %s has guards" % [ch["map"], str(o["pos"])])
+			t.check(not Campaign.objective_places(ch).has(o["type"]), "%s: no relic waits at a place of the story objective (%s)" % [ch["map"], o["type"]])
+			t.check(GameData.artifact_rules["pools"].has(o["artifact"]) and names.has(o["artifact"]), "%s: %s is a kind of relic that the map can name" % [ch["map"], o["artifact"]])
+			# The map tells of the relic (the hover line and the glint), so the definition's text must not.
+			t.check(not def.has("artifact") and not def.has("pool") and not "relic" in String(def["text"]), "%s: %s is not said to hold a relic wherever it stands" % [ch["map"], o["type"]])
+			best = maxi(best, kinds.find(o["artifact"]))
+		t.check(best >= best_so_far, "%s: its best relic is no poorer than the chapter's before (%s)" % [ch["map"], kinds[best]])
+		best_so_far = best
+	t.check(best_so_far == kinds.find("legendary"), "the last chapter holds the best there is")
+
+	# In a game, chapter 2: the larger Den of the Turned on each side.
+	var gs := start_at(1, "space_marines", "orks")
+	var c: Dictionary = gs.data["campaign"]
+	var dens: Array = gs.data["objects"].filter(func(o): return o.has("artifact"))
+	t.check(dens.size() == 2 and dens.all(func(o): return o["type"] == "turned_den" and GameState.relic_words(o) == "a common relic"), "chapter 2 begins with a common relic in the larger Den of the Turned on each side")
+	t.check(int(Campaign.chapter_card(gs)["relic_guards"]) == 1 and int(Campaign.chapter_card(start_at(6))["relic_guards"]) == 2, "the chapter's card can say how many guards on each side hold a relic: one in chapter 2, two in chapter 7")
+	for seat in 2:
+		var hero := campaign_hero(gs, seat)
+		var town: Dictionary = gs.towns_of(seat)[0]
+		var mine: Array = dens.duplicate()
+		mine.sort_custom(func(a, b): return Hex.distance(a["pos"], town["pos"]) < Hex.distance(b["pos"], town["pos"]))
+		var den: Dictionary = mine[0]
+		var found: Array = _win_lair(gs, hero, den).filter(func(e): return e["type"] == "message" and e.get("title", "") == "Relic found")
+		t.check(found.size() == 1 and den["cleared"] and GameState.relic_words(den) == "", "the hero who beats the den finds its relic, and the den holds none after")
+		if found.is_empty():
+			continue
+		var id: String = found[0]["artifact"]
+		t.check(GameData.artifact(id)["rarity"] == "common" and GameState.artifact_problem(hero, id) == "" and hero["artifacts"].values().has(id) and hero["pack"].is_empty(),
+			"it is a common relic that this hero can wear, and it is put on at once (%s)" % id)
+	t.check(dens[0]["pos"] != dens[1]["pos"] and not gs.data["objects"].any(func(o): return o.has("artifact")), "each side had its own")
+	t.check(int(Campaign.chapter_card(gs)["relic_guards"]) == 1, "the card counts the guards as the map was made: its number is the same when both relics are won")
+	var first := campaign_hero(gs, Campaign.seat_of(c, 0))
+	var worn: Dictionary = first["artifacts"].duplicate()
+	Campaign.chapter_finished(gs, Campaign.seat_of(c, 0))
+	var gs3 := Campaign.next_chapter(c, 9)
+	var c3: Dictionary = gs3.data["campaign"]
+	t.check(worn.size() == 1 and campaign_hero(gs3, Campaign.seat_of(c3, 0))["artifacts"] == worn, "and the hero wears it in the next chapter")
+	t.check(gs3.data["objects"].filter(func(o): return o.has("artifact") and o["type"] == "feral_camp").size() == 2, "where the larger Feral Ork Camp on each side holds the next")
 	return true
 
 

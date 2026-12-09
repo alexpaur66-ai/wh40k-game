@@ -968,13 +968,20 @@ func _describe(c: Vector2i) -> String:
 		if def["kind"] == "site":
 			s += " Owner: %s." % ("nobody" if obj["owner"] < 0 else gs.player(obj["owner"])["name"])
 		if def["kind"] == "lair":
+			var relic := GameState.relic_words(obj)
 			if obj["cleared"]:
 				s = "[color=#d4a64a]%s[/color] (purged)" % def["name"]
+				if relic != "":
+					# Its victor fell in the fight: the relic waits for the next hero to enter.
+					s += ". [color=#d4a64a]%s still lies here.[/color]" % (relic.left(1).to_upper() + relic.substr(1))
 			else:
 				var g: Array = []
 				for st in obj["guards"]:
 					g.append("%s %s" % [UIKit.size_word(st["count"]), GameData.unit(st["unit"])["name"]])
 				s += " Guards: " + ", ".join(g) + "."
+				# A relic that this place alone holds (a campaign map's): its definition does not tell of it.
+				if relic != "" and not def.has("artifact") and not def.has("pool"):
+					s += " [color=#d4a64a]They hold %s.[/color]" % relic
 		parts.append(s)
 	var h = gs.hero_at(c)
 	if h != null and (h["owner"] == pi or gs.visible_cells(pi).has(c)):

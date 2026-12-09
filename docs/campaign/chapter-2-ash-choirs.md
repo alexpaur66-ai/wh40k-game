@@ -81,6 +81,8 @@ Nobody can walk into an undefended stronghold in the first days, which was possi
 
 **Neutrals, per side.** In the basin: a Feral Ork camp and a Den of the Turned, both easy. In the wing: an Ash Choir band, a larger Feral Ork camp and a larger Den of the Turned. As before, Feral Orks join an Ork hero who beats them and the Turned join a Chaos hero, at half the camp's strength.
 
+**A relic in each wing (added 2026-12-09).** The larger Den of the Turned in each wing holds a common relic for the hero who beats it. The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
 **Economy, per side.** In the basin: a Manufactorum, a Promethium Refinery and two supply caches. In the wing: the named site, a Manufactorum, a Reliquary, a Battlefield Memorial, an Ancient Waystone and four caches.
 
 **How hard the guards are.** Measured with the quick battle, on the game as it is with played battles, powers and relics in; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back; when the hero falls the whole army counts as lost, because its survivors scatter.

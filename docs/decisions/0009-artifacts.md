@@ -12,7 +12,7 @@ Heroes wear **relics** (the game's artifacts) in five slots: weapon, armour, sta
   - *Lairs*: the Plague Pit holds a common relic, the Genestealer Lair a common or rare one, the Necron Tomb a rare or legendary one. The hero who clears the lair takes it; if that hero fell in the fight, the relic waits in the purged lair.
   - *Beaten heroes*: the victor takes the fallen hero's most valuable relic as a trophy.
   - *The Relic Vault*, a stronghold building (Da Loot Pile for Orks, Trophy Vault for Chaos): three relics each week that the stronghold's faction can use, sold at their worth to a hero standing in the stronghold. It buys spares for half their worth.
-- **Finding one.** A found relic is put on at once when the hero can use it and the slot is free; otherwise it goes to the pack. Relics are rolled from those the finder's faction can use.
+- **Finding one.** A found relic is put on at once when the hero can use it and the slot is free; otherwise it goes to the pack. A relic that waits at a place or with a guard is drawn, when it is taken, from those the finder can wear: its faction's, and a relic for psykers only if the finder is a psyker. (Until 2026-12-09 it was drawn from everything the finder's faction can use; see decision 0013, "Relics with the guards".) A Relic Vault stocks what its faction can use, whoever comes to buy.
 
 New effect keys came with this pass and are open to skills, titles and sub-factions too, among them `hero_ward_pct` (the hero takes less damage), `raise_pct` (after a won battle, that share of the losses returns to the ranks), `power_points` and `power_pct` (a bigger pool, stronger powers) and `loot_pct` (more spoils).
 

@@ -79,7 +79,8 @@
    "loot": {
     "req": 2000,
     "relics": 1
-   }
+   },
+   "artifact": "common"
   },
   {
    "type": "choir_band",
@@ -100,7 +101,8 @@
    "loot": {
     "req": 2000,
     "relics": 1
-   }
+   },
+   "artifact": "common"
   },
   {
    "type": "choir_band",

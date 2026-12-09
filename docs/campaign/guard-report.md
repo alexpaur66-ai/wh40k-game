@@ -12,11 +12,13 @@ Each cell reads: battles won % / army lost % / hero falls %, over 60 quick battl
 
 A chapter's warden is listed last. It is the one who attacks, and the hero defends the place. Two more armies are tried against it: **+ week 4**, with a fourth week of every unit, and **hero alone**, the hero of week 3 without any troops.
 
+The heroes wear no relics here. A guarded place that holds a relic for the hero who beats it says so after its guards.
+
 ## Chapter 1: Landfall (heroes start at level 1)
 
 | Guarded place | Army | Adepta Sororitas | Space Marines | Orks | Chaos Space Marines |
 |---|---|---|---|---|---|
-| Ash Choir Band (50 Ash Choir Pilgrims, 24 Ash Choir Wardens) | escort | 38 / 92 / 70 | 47 / 93 / 72 | 37 / 97 / 67 | 42 / 94 / 70 |
+| Ash Choir Band (50 Ash Choir Pilgrims, 24 Ash Choir Wardens); holds a common relic | escort | 38 / 92 / 70 | 47 / 93 / 72 | 37 / 97 / 67 | 42 / 94 / 70 |
 |  | + week 1 | 100 / 26 / 0 | 100 / 20 / 0 | 100 / 52 / 10 | 100 / 33 / 0 |
 |  | + week 2 | 100 / 7 / 0 | 100 / 3 / 0 | 100 / 20 / 0 | 100 / 13 / 0 |
 |  | + week 3 | 100 / 2 / 0 | 100 / 1 / 0 | 100 / 12 / 0 | 100 / 6 / 0 |
@@ -65,7 +67,7 @@ A chapter's warden is listed last. It is the one who attacks, and the hero defen
 |  | + week 1 | 100 / 35 / 0 | 100 / 10 / 0 | 100 / 43 / 0 | 100 / 39 / 0 |
 |  | + week 2 | 100 / 14 / 0 | 100 / 4 / 0 | 100 / 23 / 0 | 100 / 20 / 0 |
 |  | + week 3 | 100 / 8 / 0 | 100 / 2 / 0 | 100 / 12 / 0 | 100 / 9 / 0 |
-| Den of the Turned (50 Cultists, 10 Chaos Space Marines, 3 Havocs) | escort | 100 / 87 / 0 | 100 / 42 / 0 | 100 / 87 / 0 | 100 / 80 / 0 |
+| Den of the Turned (50 Cultists, 10 Chaos Space Marines, 3 Havocs); holds a common relic | escort | 100 / 87 / 0 | 100 / 42 / 0 | 100 / 87 / 0 | 100 / 80 / 0 |
 |  | + week 1 | 100 / 34 / 0 | 100 / 12 / 0 | 100 / 39 / 0 | 100 / 38 / 0 |
 |  | + week 2 | 100 / 12 / 0 | 100 / 6 / 0 | 100 / 17 / 0 | 100 / 12 / 0 |
 |  | + week 3 | 100 / 6 / 0 | 100 / 2 / 0 | 100 / 8 / 0 | 100 / 5 / 0 |
@@ -90,7 +92,7 @@ A chapter's warden is listed last. It is the one who attacks, and the hero defen
 |  | + week 1 | 100 / 12 / 0 | 100 / 3 / 0 | 100 / 13 / 0 | 100 / 9 / 0 |
 |  | + week 2 | 100 / 3 / 0 | 100 / 1 / 0 | 100 / 8 / 0 | 100 / 2 / 0 |
 |  | + week 3 | 100 / 2 / 0 | 100 / 1 / 0 | 100 / 5 / 0 | 100 / 1 / 0 |
-| Feral Ork Camp (60 Gretchin, 26 Boyz, 6 Nobz) | escort | 100 / 73 / 0 | 100 / 54 / 0 | 100 / 73 / 0 | 100 / 70 / 0 |
+| Feral Ork Camp (60 Gretchin, 26 Boyz, 6 Nobz); holds a common or rare relic | escort | 100 / 73 / 0 | 100 / 54 / 0 | 100 / 73 / 0 | 100 / 70 / 0 |
 |  | + week 1 | 100 / 45 / 0 | 100 / 20 / 0 | 100 / 46 / 0 | 100 / 42 / 0 |
 |  | + week 2 | 100 / 19 / 0 | 100 / 7 / 0 | 100 / 25 / 0 | 100 / 13 / 0 |
 |  | + week 3 | 100 / 11 / 0 | 100 / 3 / 0 | 100 / 16 / 0 | 100 / 7 / 0 |
@@ -127,7 +129,7 @@ A chapter's warden is listed last. It is the one who attacks, and the hero defen
 |  | + week 1 | 100 / 63 / 0 | 100 / 32 / 0 | 100 / 62 / 0 | 100 / 33 / 0 |
 |  | + week 2 | 100 / 33 / 0 | 100 / 13 / 0 | 100 / 37 / 0 | 100 / 17 / 0 |
 |  | + week 3 | 100 / 17 / 0 | 100 / 4 / 0 | 100 / 22 / 0 | 100 / 9 / 0 |
-| Den of the Turned (80 Cultists, 16 Chaos Space Marines, 6 Havocs) | escort | 100 / 92 / 0 | 100 / 50 / 0 | 100 / 88 / 0 | 100 / 29 / 0 |
+| Den of the Turned (80 Cultists, 16 Chaos Space Marines, 6 Havocs); holds a rare relic | escort | 100 / 92 / 0 | 100 / 50 / 0 | 100 / 88 / 0 | 100 / 29 / 0 |
 |  | + week 1 | 100 / 60 / 0 | 100 / 21 / 0 | 100 / 56 / 0 | 100 / 24 / 0 |
 |  | + week 2 | 100 / 24 / 0 | 100 / 8 / 0 | 100 / 23 / 0 | 100 / 8 / 0 |
 |  | + week 3 | 100 / 12 / 0 | 100 / 3 / 0 | 100 / 15 / 0 | 100 / 4 / 0 |
@@ -166,7 +168,7 @@ A chapter's warden is listed last. It is the one who attacks, and the hero defen
 |  | + week 1 | 100 / 16 / 0 | 100 / 4 / 0 | 100 / 14 / 0 | 100 / 14 / 0 |
 |  | + week 2 | 100 / 5 / 0 | 100 / 2 / 0 | 100 / 11 / 0 | 100 / 8 / 0 |
 |  | + week 3 | 100 / 2 / 0 | 100 / 1 / 0 | 100 / 7 / 0 | 100 / 5 / 0 |
-| Feral Ork Camp (90 Gretchin, 40 Boyz, 12 Nobz) | escort | 100 / 82 / 0 | 100 / 52 / 0 | 100 / 84 / 0 | 100 / 73 / 0 |
+| Feral Ork Camp (90 Gretchin, 40 Boyz, 12 Nobz); holds a rare relic | escort | 100 / 82 / 0 | 100 / 52 / 0 | 100 / 84 / 0 | 100 / 73 / 0 |
 |  | + week 1 | 100 / 64 / 0 | 100 / 28 / 0 | 100 / 65 / 0 | 100 / 57 / 0 |
 |  | + week 2 | 100 / 34 / 0 | 100 / 11 / 0 | 100 / 47 / 0 | 100 / 35 / 0 |
 |  | + week 3 | 100 / 14 / 0 | 100 / 5 / 0 | 100 / 26 / 0 | 100 / 20 / 0 |
@@ -187,11 +189,11 @@ A chapter's warden is listed last. It is the one who attacks, and the hero defen
 |  | + week 1 | 100 / 11 / 0 | 100 / 4 / 0 | 100 / 14 / 0 | 100 / 6 / 0 |
 |  | + week 2 | 100 / 5 / 0 | 100 / 2 / 0 | 100 / 11 / 0 | 100 / 2 / 0 |
 |  | + week 3 | 100 / 2 / 0 | 100 / 1 / 0 | 100 / 6 / 0 | 100 / 2 / 0 |
-| Feral Ork Camp (110 Gretchin, 50 Boyz, 14 Nobz) | escort | 100 / 82 / 0 | 100 / 63 / 0 | 100 / 88 / 0 | 100 / 61 / 0 |
+| Feral Ork Camp (110 Gretchin, 50 Boyz, 14 Nobz); holds a rare or legendary relic | escort | 100 / 82 / 0 | 100 / 63 / 0 | 100 / 88 / 0 | 100 / 61 / 0 |
 |  | + week 1 | 100 / 63 / 0 | 100 / 34 / 0 | 100 / 79 / 0 | 100 / 43 / 0 |
 |  | + week 2 | 100 / 30 / 0 | 100 / 15 / 0 | 100 / 53 / 0 | 100 / 27 / 0 |
 |  | + week 3 | 100 / 13 / 0 | 100 / 7 / 0 | 100 / 28 / 0 | 100 / 14 / 0 |
-| Den of the Turned (100 Cultists, 22 Chaos Space Marines, 8 Havocs, 5 Possessed) | escort | 100 / 90 / 0 | 100 / 59 / 0 | 100 / 87 / 0 | 100 / 54 / 0 |
+| Den of the Turned (100 Cultists, 22 Chaos Space Marines, 8 Havocs, 5 Possessed); holds a rare relic | escort | 100 / 90 / 0 | 100 / 59 / 0 | 100 / 87 / 0 | 100 / 54 / 0 |
 |  | + week 1 | 100 / 71 / 0 | 100 / 31 / 0 | 100 / 66 / 0 | 100 / 41 / 0 |
 |  | + week 2 | 100 / 30 / 0 | 100 / 16 / 0 | 100 / 42 / 0 | 100 / 17 / 0 |
 |  | + week 3 | 100 / 12 / 0 | 100 / 8 / 0 | 100 / 22 / 0 | 100 / 10 / 0 |
@@ -224,11 +226,11 @@ A chapter's warden is listed last. It is the one who attacks, and the hero defen
 |  | + week 1 | 100 / 9 / 0 | 100 / 5 / 0 | 100 / 12 / 0 | 100 / 12 / 0 |
 |  | + week 2 | 100 / 4 / 0 | 100 / 3 / 0 | 100 / 5 / 0 | 100 / 6 / 0 |
 |  | + week 3 | 100 / 1 / 0 | 100 / 2 / 0 | 100 / 3 / 0 | 100 / 2 / 0 |
-| Den of the Turned (120 Cultists, 26 Chaos Space Marines, 10 Havocs, 6 Possessed) | escort | 100 / 91 / 0 | 100 / 67 / 0 | 100 / 84 / 0 | 100 / 85 / 0 |
+| Den of the Turned (120 Cultists, 26 Chaos Space Marines, 10 Havocs, 6 Possessed); holds a rare or legendary relic | escort | 100 / 91 / 0 | 100 / 67 / 0 | 100 / 84 / 0 | 100 / 85 / 0 |
 |  | + week 1 | 100 / 66 / 0 | 100 / 39 / 0 | 100 / 72 / 0 | 100 / 57 / 0 |
 |  | + week 2 | 100 / 20 / 0 | 100 / 20 / 0 | 100 / 28 / 0 | 100 / 26 / 0 |
 |  | + week 3 | 100 / 8 / 0 | 100 / 9 / 0 | 100 / 12 / 0 | 100 / 12 / 0 |
-| Feral Ork Camp (130 Gretchin, 60 Boyz, 18 Nobz) | escort | 100 / 83 / 0 | 100 / 70 / 0 | 100 / 84 / 0 | 100 / 69 / 0 |
+| Feral Ork Camp (130 Gretchin, 60 Boyz, 18 Nobz); holds a legendary relic | escort | 100 / 83 / 0 | 100 / 70 / 0 | 100 / 84 / 0 | 100 / 69 / 0 |
 |  | + week 1 | 100 / 62 / 0 | 100 / 40 / 0 | 100 / 77 / 0 | 100 / 60 / 0 |
 |  | + week 2 | 100 / 24 / 0 | 100 / 23 / 0 | 100 / 41 / 0 | 100 / 39 / 0 |
 |  | + week 3 | 100 / 12 / 0 | 100 / 10 / 0 | 100 / 19 / 0 | 100 / 18 / 0 |

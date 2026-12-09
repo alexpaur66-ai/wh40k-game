@@ -510,7 +510,8 @@
    "loot": {
     "req": 2500,
     "prom": 2
-   }
+   },
+   "artifact": "common"
   },
   {
    "type": "turned_den",
@@ -535,7 +536,8 @@
    "loot": {
     "req": 2500,
     "prom": 2
-   }
+   },
+   "artifact": "common"
   },
   {
    "type": "cache",

@@ -1160,7 +1160,8 @@ static func take_cards(gs: GameState, seat: int) -> Array:
 ## The chapter card both players see before the first turn:
 ## {"heading", "epigraph", "epigraph_source", "situation", "objective_title", "objective_text", "legend",
 ##  "rule_name", "rule_text" (the chapter's special rule, or ""), "level_cap", "first",
-##  "last" (true in the chapter that decides the campaign)}.
+##  "last" (true in the chapter that decides the campaign),
+##  "relic_guards" (how many guarded places on each side of the map hold a relic)}.
 static func chapter_card(gs: GameState) -> Dictionary:
 	var c: Dictionary = gs.data["campaign"]
 	var ch := chapter_def(c)
@@ -1180,7 +1181,16 @@ static func chapter_card(gs: GameState) -> Dictionary:
 		"level_cap": int(ch.get("level_cap", 0)),
 		"first": String(gs.player(0)["name"]),
 		"last": is_last_chapter(c),
+		"relic_guards": relic_guards(String(ch["map"])),
 	}
+
+
+## How many guarded places on each side of a map hold a relic for the hero who beats them,
+## as the map was made: the number stays the same when one has been won. Every such place
+## has a twin on the other side (tools/campaign/make_maps.py).
+static func relic_guards(map_id: String) -> int:
+	var objects: Array = GameData.load_map(map_id).get("objects", [])
+	return objects.filter(func(o): return o.has("artifact") and GameData.object_def(o["type"])["kind"] == "lair").size() >> 1
 
 
 ## The ending cards, the loser's first: [{"cp", "title", "by", "text", "footer"}]. Against

@@ -220,6 +220,12 @@ static func chapter_bbcode(gs: GameState) -> String:
 		last = "Heroes can rise to level %d in this chapter. %s" % [card["level_cap"], last]
 	elif card["last"]:
 		last = "Heroes rise without limit in this chapter. %s" % last
+	var guards := int(card["relic_guards"])
+	if guards == 1:
+		last += " On each side of this map one guard holds a relic for the hero who beats it; a gold glint marks it on the map."
+	elif guards > 1:
+		var count: String = ["two", "three", "four"][guards - 2] if guards <= 4 else str(guards)
+		last += " On each side of this map %s guards hold a relic for the hero who beats them; a gold glint marks them on the map." % count
 	var carried := Campaign.carried_keys()
 	if not card["last"] and carried.has("artifacts") and not carried.has("pack"):
 		last += " When the chapter ends, a hero keeps the relics worn and leaves the pack behind."

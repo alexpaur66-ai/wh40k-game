@@ -1415,7 +1415,7 @@ func test_artifacts() -> void:
 		check(res["events"].size() == 1 and res["events"][0].has("artifact") and GameState.artifacts_of(cap).size() == owned + 1, "the hero picks the relic up")
 		var found: String = res["events"][0]["artifact"]
 		var who: Array = GameData.artifact(found)["who"]
-		check(who.has("any") or who.has("space_marines"), "the find is something the finder's faction can use (%s)" % found)
+		check((who.has("any") or who.has("space_marines")) and GameState.artifact_problem(cap, found) == "", "the find is something the finder can wear (%s)" % found)
 		check(relic["cleared"] and gs.object_at(relic["pos"]) == null, "the pickup vanishes")
 	# Lairs give a relic to the hero who purges them.
 	var lair = gs.data["objects"].filter(func(o): return o["type"] == "zombie_pit")[0]
@@ -1427,6 +1427,48 @@ func test_artifacts() -> void:
 	var fight := gs.move_hero(cap, [lair["pos"]])
 	var events := gs.finish_battle(fight["battle"], AutoResolver.new().resolve_now(fight["battle"]))
 	check(GameState.artifacts_of(cap).size() == owned2 + 1 and not lair.has("artifact") and events.any(func(e): return e.has("artifact")), "purging the lair yields its relic")
+	# The relic of a place is drawn for the hero who takes it: what only a psyker can
+	# wear waits for a psyker. A Relic Vault stocks for its faction, whoever comes to buy.
+	var lib := make_hero(gs, "librarian", 5, {"psychic_mastery": 1}, [])
+	var spawn := make_hero(gs, "chaos_spawn", 5, {}, [])
+	var rare: Dictionary = GameData.artifact_rules["pools"]["rare"]
+	var for_cap := {}
+	var for_lib := {}
+	var for_any := {}
+	var for_spawn := {}
+	for i in 200:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = i
+		for_cap[gs._pick_artifact(rng, rare, "space_marines", [], cap)] = true
+		rng.seed = i
+		for_lib[gs._pick_artifact(rng, rare, "space_marines", [], lib)] = true
+		rng.seed = i
+		for_any[gs._pick_artifact(rng, rare, "space_marines", [])] = true
+		rng.seed = i
+		for_spawn[gs._pick_artifact(rng, rare, "chaos", [], spawn)] = true
+	check(for_cap.keys().all(func(id): return GameState.artifact_problem(cap, id) == "" and GameData.artifact(id)["rarity"] == "rare") and not for_cap.has("force_staff") and not for_cap.has("psychic_hood"),
+		"a Captain never finds a relic that only a psyker can wear")
+	check(for_lib.has("force_staff") and for_lib.has("psychic_hood") and for_lib.size() > for_cap.size(), "a Librarian finds those too")
+	check(for_any.has("force_staff") and for_any.size() == for_lib.size(), "and so does a draw for the faction alone, as a Relic Vault makes")
+	check(for_spawn.keys().all(func(id): return GameData.artifact(id)["who"].has("chaos") or GameData.artifact(id)["who"].has("any")) and for_spawn.has("eye_of_tzeentch"),
+		"a Chaos Spawn, which can wear nothing, finds what its faction can use")
+	# The game's own award draws that way: every place and every guard hands its relic out
+	# through it. In a game of its own, so that the dice of this one are not touched.
+	var gs2 := GameState.new_game("ember_reach", [
+		{"name": "A", "faction": "space_marines", "hero_class": "captain"},
+		{"name": "B", "faction": "orks", "hero_class": "warboss"}], 22)
+	for finder in [gs2.heroes_of(0)[0], gs2.heroes_of(1)[0]]:
+		var given := {}
+		for i in 100:
+			finder["artifacts"] = {}
+			finder["pack"] = []
+			given[String(gs2._award_artifact(finder, {"artifact": "rare"}, "The hero")["artifact"])] = true
+		check(given.size() > 3 and given.keys().all(func(id): return GameState.artifact_problem(finder, id) == ""),
+			"a %s can wear every one of a hundred rare relics the game awards (%d kinds)" % [GameData.hero_classes[finder["class_id"]]["name"], given.size()])
+	check(GameState.relic_words({"artifact": "great"}) == "a rare or legendary relic" and GameState.relic_words({"artifact": "iron_halo"}) == "the Iron Halo" and GameState.relic_words({}) == "",
+		"a place that holds a relic can say in words what waits there")
+	for pool in GameData.artifact_rules["pools"]:
+		check(GameData.artifact_rules["pool_names"].has(pool), "every relic pool has its words (%s)" % pool)
 	# Trophy: the victor takes the fallen hero's finest relic.
 	gs.give_artifact(boss, "boss_pole")
 	gs.give_artifact(boss, "shokk_attack_gun")

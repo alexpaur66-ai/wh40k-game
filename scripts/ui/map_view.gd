@@ -832,12 +832,18 @@ class MapOverlay:
 		if map._reach_edges.size() >= 2:
 			draw_multiline(map._reach_edges, Color(UIKit.GOLD, 0.5), 1.6)
 
-		# Lair markers: crossed blades over uncleared lairs, with a threat word when known.
+		# Lair markers: crossed blades over uncleared lairs, with a threat word when known,
+		# and a gold glint beside them where the guards hold a relic (alone over a purged
+		# lair whose relic still lies there).
 		var explored: Dictionary = gs.player(map.viewer)["explored"]
 		for o in gs.data["objects"]:
-			if GameData.object_def(o["type"])["kind"] != "lair" or o["cleared"] or not explored.has(o["pos"]):
+			if GameData.object_def(o["type"])["kind"] != "lair" or not explored.has(o["pos"]):
 				continue
 			var p: Vector2 = map.cell_center(o["pos"]) + Vector2(0, -MapView.OBJECT_SIZE * 0.62)
+			if o.has("artifact"):
+				_glint(p if o["cleared"] else p + Vector2(25, 0), pulse)
+			if o["cleared"]:
+				continue
 			_blades(p, Color(0.85, 0.2, 0.15), 1.0 + 0.12 * pulse)
 			var th := map.threat_for(o["pos"])
 			if not th.is_empty():
@@ -977,6 +983,19 @@ class MapOverlay:
 		draw_arc(p, 11 * s, 0, TAU, 24, col, 1.5, true)
 		draw_line(p + Vector2(-6, 6) * s, p + Vector2(6, -6) * s, col.lightened(0.3), 2.2)
 		draw_line(p + Vector2(6, 6) * s, p + Vector2(-6, -6) * s, col.lightened(0.3), 2.2)
+
+	## The mark of a relic that waits: a four-pointed gold star in a dark disc, twinkling.
+	func _glint(p: Vector2, pulse: float) -> void:
+		draw_circle(p, 11, Color(0.08, 0.06, 0.03, 0.9))
+		draw_arc(p, 11, 0, TAU, 24, UIKit.GOLD, 1.5, true)
+		var long := 7.5 + 1.5 * pulse
+		var short := 2.4
+		var star := PackedVector2Array()
+		for i in 8:
+			var r := long if i % 2 == 0 else short
+			star.append(p + Vector2(0, -r).rotated(i * TAU / 8.0))
+		draw_colored_polygon(star, UIKit.GOLD.lightened(0.25 + 0.25 * pulse))
+		draw_circle(p, 1.6, Color(1, 1, 0.9, 0.9))
 
 	func _threat_badge(p: Vector2, word: String) -> void:
 		var col: Color = {"Easy": UIKit.GOOD, "Favourable": UIKit.GOOD, "Even": UIKit.GOLD, "Risky": Color(0.95, 0.55, 0.2), "Deadly": UIKit.BAD}.get(word, UIKit.PARCHMENT)

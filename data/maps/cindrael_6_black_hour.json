@@ -381,7 +381,8 @@
    "loot": {
     "prom": 5,
     "relics": 2
-   }
+   },
+   "artifact": "great"
   },
   {
    "type": "feral_camp",
@@ -406,7 +407,8 @@
    "loot": {
     "prom": 5,
     "relics": 2
-   }
+   },
+   "artifact": "great"
   },
   {
    "type": "turned_den",
@@ -435,7 +437,8 @@
    "loot": {
     "req": 3500,
     "prom": 3
-   }
+   },
+   "artifact": "rare"
   },
   {
    "type": "turned_den",
@@ -464,7 +467,8 @@
    "loot": {
     "req": 3500,
     "prom": 3
-   }
+   },
+   "artifact": "rare"
   },
   {
    "type": "cache",

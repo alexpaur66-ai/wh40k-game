@@ -96,6 +96,7 @@ func _play() -> bool:
 	t._check(_find_rich(main, "Story objective"), "the chapter card states the objective")
 	var packs_stay := Campaign.carried_keys().has("artifacts") and not Campaign.carried_keys().has("pack")
 	t._check(_find_rich(main, "leaves the pack behind") == packs_stay, "and warns that the pack stays behind, where the campaign's rule has it so")
+	t._check(_find_rich(main, "one guard holds a relic for the hero who beats it"), "and says that a guard on each side holds a relic")
 	await t._shot_as("campaign_chapter_card")
 	t._press("Begin the chapter")
 	await t._frames(5)
@@ -139,6 +140,26 @@ func _play() -> bool:
 	await t._shot_as("campaign_chronicle")
 	t._press("Close")
 	await t._frames(3)
+
+	# --- A guard that holds a relic: the map marks it and the hover line says what it holds ---
+	var bands: Array = gs.data["objects"].filter(func(o): return o["type"] == "choir_band" and o.has("artifact"))
+	t._check(bands.size() == 2, "the Choir band at each end of the Candle Mile holds a relic")
+	if bands.size() == 2:
+		var home: Vector2i = gs.towns_of(0)[0]["pos"]
+		bands.sort_custom(func(a, b): return Hex.distance(a["pos"], home) < Hex.distance(b["pos"], home))
+		var band: Dictionary = bands[0]
+		var stood: Vector2i = varn["pos"]
+		_stand_next_to(gs, varn, band["pos"])
+		gs.update_explored(0)
+		main._select_hero(varn["id"], true)
+		main._on_hex_hovered(band["pos"])
+		await t._frames(20)
+		t._check(String(main._describe(band["pos"])).contains("They hold a common relic."), "the hover line of a guard that holds a relic says so (%s)" % main._describe(band["pos"]))
+		await t._shot_as("campaign_relic_guard")
+		varn["pos"] = stood
+		gs.update_explored(0)
+		main._select_hero(varn["id"], true)
+		await t._frames(3)
 
 	# --- The other player's turn, then the objective is completed ---
 	for o in gs.data["objects"]:
