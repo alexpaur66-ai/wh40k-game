@@ -437,6 +437,11 @@ func _check_figures(scene: Node) -> void:
 	scene._make_rig(tok, String(cut[0].unit_id))
 	_check(tok.rig != null and not tok.rig.cutout and tok.rig.squad == 3, "a painted battle model wins over the cut-out, three to a squad")
 	_check(FigureRig.standing(3, 12, 12) == 3 and FigureRig.standing(3, 8, 12) == 2 and FigureRig.standing(3, 1, 12) == 1 and FigureRig.standing(3, 0, 12) == 0, "a squad's figures fall as it loses models")
+	var rig := FigureRig.from_cutout(tex, null, 1.0, 3)
+	rig.sync_losses(4, 12)
+	var after_losses := rig.shown()
+	rig.sync_losses(12, 12)
+	_check(after_losses == 1 and rig.shown() == 3, "and stand again when it is healed or raised")
 
 
 func _check(cond: bool, what: String) -> void:

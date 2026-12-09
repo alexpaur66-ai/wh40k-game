@@ -101,14 +101,9 @@ func draw(ci: CanvasItem, t, pivot: Vector2, h: float, max_w: float, hex: float,
 		w = max_w
 	var alive: bool = t.alive
 	var count: int = t.count
-	var start: int = maxi(1, t.start)
-	# How many of the squad still stand; each one lost falls where it stood.
-	if alive and squad > 1:
-		var want := standing(squad, count, start)
-		while _shown > want:
-			# The back figures fall first; the one in front stands to the last.
-			_shown -= 1
-			_figs[squad - _shown - 1]["fell"] = _clock
+	var start: int = t.start
+	if alive:
+		sync_losses(count, start)
 	# Back figures first, so the front one stands before them.
 	var order := range(_figs.size())
 	order.sort_custom(func(a, b): return float(_figs[a]["dy"]) < float(_figs[b]["dy"]))
@@ -127,7 +122,31 @@ func draw(ci: CanvasItem, t, pivot: Vector2, h: float, max_w: float, hex: float,
 		var a: float = t.alpha
 		if fell >= 0.0:
 			a *= clampf(1.0 - (since - 0.8) / 0.6, 0.0, 1.0)
+		elif f.has("rose"):
+			a *= clampf((_clock - float(f["rose"])) / 0.35, 0.0, 1.0)   # a figure healed back fades in
 		_draw_one(ci, t, at, h * k, w * k, float(f["phase"]), dying, maxf(0.0, since), a, rim, leader)
+
+
+## Lets a squad's figures fall, or stand again, to match `count` of its `start` models: the back
+## figures fall first and the one in front stands to the last; a squad healed or raised gets its
+## fallen figures back, the last to fall first.
+func sync_losses(count: int, start: int) -> void:
+	if squad <= 1:
+		return
+	var want := standing(squad, count, start)
+	while _shown > want:
+		_shown -= 1
+		_figs[squad - _shown - 1]["fell"] = _clock
+	while _shown < want:
+		var f: Dictionary = _figs[squad - _shown - 1]
+		f["fell"] = -1.0
+		f["rose"] = _clock
+		_shown += 1
+
+
+## How many figures of the squad stand now.
+func shown() -> int:
+	return _shown
 
 
 ## How many of a squad's `figures` still stand with `count` of its `start` models left: one falls
