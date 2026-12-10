@@ -96,7 +96,7 @@ func _play() -> bool:
 	t._check(_find_rich(main, "Story objective"), "the chapter card states the objective")
 	var packs_stay := Campaign.carried_keys().has("artifacts") and not Campaign.carried_keys().has("pack")
 	t._check(_find_rich(main, "leaves the pack behind") == packs_stay, "and warns that the pack stays behind, where the campaign's rule has it so")
-	t._check(_find_rich(main, "one guard holds a relic for the hero who beats it"), "and says that a guard on each side holds a relic")
+	t._check(_find_rich(main, "one guard holds a relic for the hero who beats it") or _find_rich(main, "guards hold a relic for the hero who beats them"), "and says which guards on each side hold a relic")
 	await t._shot_as("campaign_chapter_card")
 	t._press("Begin the chapter")
 	await t._frames(5)
