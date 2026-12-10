@@ -943,6 +943,9 @@ func _purge_lair(attacker: Dictionary, obj: Dictionary, host: Array = []) -> Arr
 		obj["rises_week"] = week() + weeks
 		obj["host"] = host.map(func(s): return {"unit": s["unit"], "count": int(s["count"])})
 		var fam := GameData.family(guard_family(host))
+		# A boss slain in an earlier, failed assault rises with its host all the same.
+		if not obj["host"].any(func(s): return GameData.is_boss(String(s["unit"]))) and String(fam.get("boss", "")) != "":
+			obj["host"].push_front({"unit": fam["boss"], "count": 1})
 		events.append(_msg(GameData.object_def(obj["type"])["name"], ("%s It will rise again in week %d, stronger, with a new relic." % [String(fam.get("rise_text", "")), int(obj["rises_week"])]).strip_edges()))
 	return events
 

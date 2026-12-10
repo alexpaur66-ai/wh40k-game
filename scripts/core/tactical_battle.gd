@@ -499,6 +499,7 @@ func act(a: Dictionary) -> String:
 		"defend":
 			u["defending"] = true
 			events.append({"t": "defend", "side": u["side"], "slot": u["index"]})
+	Monsters.refresh(sides)  # a fallen Patriarch's Brood mind ends at once
 	# The warp blast leaves the hero its turn; so does waiting, until later in the round.
 	var keeps_turn: bool = String(a["type"]) == "cast" and String(a["power"]) == WARP_BLAST
 	if String(a["type"]) != "wait" and not keeps_turn:
@@ -642,7 +643,7 @@ func _begin_round() -> void:
 		u["waited"] = false
 		u["retaliated"] = false
 		u["blasted"] = false
-	Monsters.round_start(sides)
+	Monsters.refresh(sides)
 	_queue = _round_order()
 	_waiting = []
 

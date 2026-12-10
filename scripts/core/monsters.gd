@@ -9,8 +9,9 @@ class_name Monsters
 ##   brood_mind   while it stands, the units of its family on its side deal more damage
 ##   shadow_warp  the enemy hero's warp blasts and the powers that wound or heal are weaker
 ##
-## Both kinds of battle call begin() once the sides are built, round_start() when a round
-## begins and round_end() after Acts of Faith. round_end() returns "heal" events in the
+## Both kinds of battle call begin() once the sides are built, refresh() when a round
+## begins and after every turn (so Brood mind ends the moment its boss falls) and
+## round_end() after Acts of Faith. round_end() returns "heal" events in the
 ## shape the battle screens already play. A side may hold several bosses: each rule
 ## counts once, at its strongest.
 
@@ -61,8 +62,9 @@ static func begin(sides: Dictionary) -> Array:
 
 
 ## Brood mind: the units of a brood-minded boss's family deal more damage while it
-## stands. Kept in each combatant's "dmg_pct", so every damage roll and forecast counts it.
-static func round_start(sides: Dictionary) -> void:
+## stands. Kept in each combatant's "dmg_pct", so every damage roll and forecast counts it;
+## called again after every turn, it takes the bonus away once the boss has fallen.
+static func refresh(sides: Dictionary) -> void:
 	for side_key in ["attacker", "defender"]:
 		var side: Array = sides[side_key]
 		var bonus := {}  # family -> pct

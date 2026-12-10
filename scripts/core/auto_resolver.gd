@@ -49,7 +49,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 		rounds += 1
 		log.append("— Round %d —" % rounds)
 		events.append({"t": "round", "n": rounds})
-		Monsters.round_start(sides)
+		Monsters.refresh(sides)
 		for side_key in ["attacker", "defender"]:
 			var foe_key := _other(side_key)
 			for c in sides[side_key]:
@@ -74,6 +74,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 		while turn < order.size():  # a hero that waits joins the end of the order
 			var c: Dictionary = order[turn]
 			turn += 1
+			Monsters.refresh(sides)  # a fallen Patriarch's Brood mind ends at once
 			if c["total_hp"] <= 0:
 				continue
 			var own: Array = sides[c["side"]]

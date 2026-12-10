@@ -1846,10 +1846,10 @@ func test_boss_rules() -> void:
 	# Brood mind: the cult hits harder while the Patriarch stands.
 	s = mon.call([{"unit": "patriarch", "count": 1}, {"unit": "genestealers", "count": 10}, {"unit": "termagants", "count": 10}])
 	var gs_dmg: int = s["defender"][1]["dmg_pct"]
-	Monsters.round_start(s)
+	Monsters.refresh(s)
 	check(s["defender"][1]["dmg_pct"] == gs_dmg + Monsters.pct("brood_mind") and s["defender"][2]["dmg_pct"] == 0 and s["defender"][0]["dmg_pct"] == 0, "Genestealers strike a third harder; Termagants and the Patriarch do not")
 	s["defender"][0]["total_hp"] = 0
-	Monsters.round_start(s)
+	Monsters.refresh(s)
 	check(s["defender"][1]["dmg_pct"] == gs_dmg, "and no more once it has fallen")
 	# Shadow in the Warp: the hero's warp blast and wounding powers are half as strong.
 	s = mon.call([{"unit": "hive_tyrant", "count": 1}])
@@ -1918,6 +1918,20 @@ func test_bosses_rise() -> void:
 	res = gs.move_hero(h, [tomb["pos"]])
 	gs.finish_battle(res["battle"], _result("attacker", [{"unit": "terminators", "count": 25}], true, [], false))
 	check(tomb["cleared"] and not tomb.has("rises_week"), "an ordinary lair does not rise")
+	# A boss slain in a failed assault still rises with its host.
+	var rift := _guarded_of(gs, "plague_rift")
+	h["pos"] = _beside(gs, rift["pos"])
+	h["move_left"] = 10
+	res = gs.move_hero(h, [rift["pos"]])
+	gs.finish_battle(res["battle"], _result("defender", [], true, [{"unit": "great_unclean_one", "count": 0}, {"unit": "plaguebearers", "count": 3}, {"unit": "beasts_of_nurgle", "count": 1}], false))
+	check(GameState.is_guarded(rift) and not rift["guards"].any(func(s): return GameData.is_boss(s["unit"])), "the Great Unclean One fell, its host holds the rift")
+	h["army"] = [{"unit": "terminators", "count": 30}]
+	h["move_left"] = 10
+	h["alive"] = true
+	h["pos"] = _beside(gs, rift["pos"])
+	res = gs.move_hero(h, [rift["pos"]])
+	gs.finish_battle(res["battle"], _result("attacker", [{"unit": "terminators", "count": 25}], true, [], false))
+	check(rift["cleared"] and rift.get("host", []).any(func(s): return s["unit"] == "great_unclean_one" and int(s["count"]) == 1), "and it will rise with the rest: %s" % str(rift.get("host", [])))
 
 ## The campaign has its own file of tests: tests/campaign_tests.gd.
 func test_campaign() -> void:

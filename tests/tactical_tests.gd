@@ -1073,11 +1073,8 @@ func test_neutral_bosses() -> void:
 	check(int(patriarch["dmg_pct"]) == 0 and int(stack(tb, "defender", "necron_warriors")["dmg_pct"]) == 0, "the Patriarch and other families do not")
 	patriarch["total_hp"] = 0
 	patriarch["count"] = 0
-	guard = 0
-	while not tb.over and tb.round_no == 1 and guard < 100:
-		guard += 1
-		tb.act({"type": "defend"})
-	check(tb.round_no == 2 and int(stealers["dmg_pct"]) == 0, "once the Patriarch falls the bonus is gone")
+	tb.act({"type": "defend"})
+	check(tb.round_no == 1 and int(stealers["dmg_pct"]) == 0, "once the Patriarch falls the bonus is gone at once, not at the next round")
 
 	# Shadow in the Warp: the Hive Tyrant halves the enemy hero's warp blast and powers.
 	var lib := master("librarian")
