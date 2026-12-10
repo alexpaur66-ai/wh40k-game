@@ -48,7 +48,7 @@
   "seraphim":             {"src": "U-seraphim"},
   "stormboyz":            {"src": "U-stormboyz"},
   "terminators":          {"src": "U-terminators"},
-  "tactical_marines":     {"src": "U-devastators", "stand_in": "U-tactical_marines"}
+  "tactical_marines":     {"src": "U-tactical_marines"}
  },
  "objects": {
   "cache":            {"src": "O-CACHE"},
@@ -56,7 +56,7 @@
   "manufactorum":     {"src": "O-MANU"},
   "memorial":         {"src": "O-MEMORIAL"},
   "zombie_pit":       {"src": "O-PLAGUEPIT"},
-  "hab_outbreak":     {"src": "O-PLAGUEPIT", "stand_in": "O-HABBLOCK"},
+  "hab_outbreak":     {"src": "O-HABBLOCK"},
   "refinery":         {"src": "O-REFINE"},
   "reliquary":        {"src": "O-RELIQ"},
   "necron_tomb":      {"src": "O-TOMB"},
