@@ -969,3 +969,102 @@ def ancient(cv, cx, base, H, rng, style="ancient"):
         _chain(cv, P(40, -13), P(63, 5), u, sag=3)
         for x in (-86, 86, -64, 63):
             cv.poly([P(x - 7, 1), P(x + 7, 1), P(x + 8, 8), P(x - 8, 8)], P_DARK)
+
+
+def beast(cv, cx, base, H, rng, style="nurgle"):
+    """The great neutral monsters (data/neutrals.json), facing right: "nurgle" a bloated
+    plague daemon with a horn and one eye (Beasts of Nurgle and the Great Unclean One get
+    "slug" and "nurgle"), "carnifex" a four-legged bone-armoured brute with scything
+    talons, "tyrant" an upright winged monster lord, "patriarch" a hunched four-armed
+    giant of the Genestealer Cult."""
+    u = H / 100.0
+
+    def P(x, y):
+        return _pt(cx, base, u, x, y)
+
+    if style == "slug":
+        cv.ellipse([*P(-62, -40), *P(40, 0)], P_SKIN)              # the long slimy body
+        cv.ellipse([*P(10, -62), *P(58, -18)], P_SKIN)               # the head end
+        cv.poly([P(30, -30), P(58, -34), P(54, -22), P(30, -24)], P_DARK)   # the grinning maw
+        for k in range(6):
+            cv.poly([P(40 + k * 3, -30), P(42 + k * 3, -30), P(41 + k * 3, -26)], P_PARCH, outline=False)
+        for k in range(5):
+            a = -math.pi * (0.55 + 0.35 * k / 4)
+            start = P(30 + math.cos(a) * 14, -58 + math.sin(a) * 10)
+            pts = [start]
+            x, y = start
+            ang = a
+            for _j in range(6):
+                ang += rng.uniform(-0.5, 0.5)
+                x += math.cos(ang) * 5 * u
+                y += math.sin(ang) * 5 * u
+                pts.append((x, y))
+            for j in range(len(pts) - 1):
+                cv.line([pts[j], pts[j + 1]], P_SKIN, (4 - j * 0.5) * u, outline=False)
+        for x in (-40, -20, 0, 20):
+            cv.ellipse([*P(x - 6, -36), *P(x + 6, -26)], P_ARMOUR)  # boils
+        cv.glow_dot(P(44, -48), 2.6 * u)
+        cv.glow_dot(P(36, -50), 2.2 * u)
+        return
+    if style == "nurgle":
+        for sx, x in ((-1, -20), (1, 18)):                          # stumpy legs
+            _limb(cv, P(x, -30), P(x + sx * 4, -2), 16 * u, P_SKIN)
+        cv.ellipse([*P(-40, -78), *P(40, -18)], P_SKIN)              # the great belly
+        cv.ellipse([*P(-16, -58), *P(14, -32)], P_DARK)              # split open
+        for k in range(4):
+            cv.glow_dot(P(rng.uniform(-10, 8), rng.uniform(-52, -38)), 1.8 * u)   # tiny daemons inside
+        cv.ellipse([*P(-12, -100), *P(18, -72)], P_SKIN)            # the head
+        cv.poly([P(0, -98), P(4, -122), P(10, -96)], P_TRIM)        # one horn
+        cv.glow_dot(P(8, -88), 3.0 * u)                              # one eye
+        cv.poly([P(-2, -80), P(16, -80), P(12, -76), P(0, -76)], P_DARK)
+        _limb(cv, P(34, -64), P(52, -44), 11 * u, P_SKIN)           # arm with a rusted blade
+        weapon(cv, "daemon_sword", P(52, -44), u, -0.9, scale=1.8, rng=rng)
+        _limb(cv, P(-34, -64), P(-48, -40), 11 * u, P_SKIN)
+        cv.ellipse([*P(-56, -42), *P(-40, -26)], P_METAL)            # a cracked bell
+        for k in range(9):
+            cv.glow_dot(P(rng.uniform(-60, 60), rng.uniform(-120, -60)), rng.uniform(0.8, 1.4) * u)   # flies
+        return
+    if style == "carnifex":
+        for k in range(4):                                            # four thick legs
+            hip = P(-34 + k * 20, -40)
+            foot = P(-40 + k * 22, -2)
+            _limb(cv, hip, foot, 12 * u, P_SKIN)
+        cv.ellipse([*P(-48, -70), *P(36, -28)], P_SKIN)
+        for k in range(5):                                            # the bone carapace
+            x = -44 + k * 18
+            cv.poly([P(x, -58), P(x + 20, -60), P(x + 16, -76), P(x + 2, -74)], P_ARMOUR)
+        cv.poly([P(24, -62), P(54, -66), P(60, -48), P(30, -40)], P_ARMOUR)   # the armoured head
+        cv.glow_dot(P(48, -56), 2.4 * u)
+        for sx in (0, 1):                                             # two pairs of scything talons
+            c = P(40 + sx * 6, -70 + sx * 18)
+            weapon(cv, "bone_claws", c, u, -0.6 + sx * 0.7, scale=1.9, rng=rng)
+        return
+    if style == "tyrant":
+        cv.poly([P(-10, -86), P(-70, -120), P(-56, -78), P(-74, -60), P(-20, -64)], P_TRIM)   # wings
+        cv.poly([P(-6, -84), P(-50, -112), P(-40, -74), P(-12, -66)], P_CLOTH)
+        for sx, x in ((-1, -12), (1, 12)):
+            _limb(cv, P(x, -46), P(x + sx * 10, -24), 12 * u, P_SKIN)
+            _limb(cv, P(x + sx * 10, -24), P(x + sx * 4, -2), 10 * u, P_ARMOUR)
+        cv.ellipse([*P(-22, -80), *P(22, -40)], P_SKIN)
+        for k in range(4):
+            cv.poly([P(-18 + k * 9, -78), P(-10 + k * 9, -78), P(-12 + k * 9, -50), P(-18 + k * 9, -52)], P_ARMOUR)
+        cv.poly([P(-6, -84), P(20, -92), P(30, -84), P(22, -74), P(-2, -76)], P_ARMOUR)  # the crested head
+        cv.poly([P(-2, -88), P(-14, -104), P(4, -92)], P_ARMOUR)
+        cv.glow_dot(P(22, -84), 2.4 * u)
+        weapon(cv, "bone_claws", P(24, -64), u, -0.4, scale=2.2, rng=rng)
+        weapon(cv, "bone_claws", P(20, -52), u, 0.4, scale=1.8, rng=rng)
+        return
+    # "patriarch": a hunched giant genestealer with four arms and a swollen skull
+    for sx, x in ((-1, -14), (1, 12)):
+        _limb(cv, P(x, -40), P(x + sx * 12, -20), 11 * u, P_SKIN)
+        _limb(cv, P(x + sx * 12, -20), P(x + sx * 6, -2), 9 * u, P_SKIN)
+    cv.ellipse([*P(-30, -70), *P(22, -32)], P_ARMOUR)
+    cv.ellipse([*P(4, -96), *P(40, -64)], P_ARMOUR)                  # the great ridged skull
+    for k in range(4):
+        cv.detail([P(10 + k * 7, -94), P(12 + k * 7, -70)])
+    cv.poly([P(28, -76), P(46, -72), P(40, -66), P(26, -68)], P_DARK)   # jaws
+    cv.glow_dot(P(30, -82), 2.6 * u)
+    for k, (y, ang) in enumerate(((-66, -0.7), (-54, -0.2), (-46, 0.3), (-60, -1.1))):
+        part = P_SKIN if k % 2 == 0 else P_ARMOUR
+        _limb(cv, P(10, y), P(30, y + 8), 8 * u, part)
+        weapon(cv, "bone_claws", P(30, y + 8), u, ang, scale=1.3, rng=rng)

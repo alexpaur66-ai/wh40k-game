@@ -53,6 +53,7 @@ The player who does not beat the congregation reads what they missed: the hymnal
 | Sergeant Hael, the year 712.M41 and the lost company's last signal | [invented] | The name and the year are from the outline's voice samples (section 6). The signal is new |
 | The Vigil, the Singing Hollow, the great congregation, the Hymnal Wall, the Lantern Stair, the cantors and the watches | [invented] | "Vigil" echoes one of the outline's alternative names for the Choirs (the Vigil Cantors) |
 | Skabgob | [invented] | An Ork who falls down a hole in one line. No published use of the name found in a web search on 3 Dec 2026 |
+| A Genestealer Cult among the ridge folk, its Patriarch in a hidden temple (added 2026-12-10) | [invented] | Genestealer Cults, Neophyte Hybrids, Aberrants and Patriarchs are established names (decision 0023, "Lore"); a cult on Cindrael is ours |
 
 ## Map brief
 
@@ -82,6 +83,8 @@ Nobody can walk into an undefended stronghold in the first days, which was possi
 **Neutrals, per side.** In the basin: a Feral Ork camp and a Den of the Turned, both easy. In the wing: an Ash Choir band, a larger Feral Ork camp and a larger Den of the Turned. As before, Feral Orks join an Ork hero who beats them and the Turned join a Chaos hero, at half the camp's strength.
 
 **A relic in each wing (added 2026-12-09).** The larger Den of the Turned in each wing holds a common relic for the hero who beats it. The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
+**Monsters (added 2026-12-10).** A Genestealer Cult hides among the ridge folk (decision 0023, "In the campaign"). The easy Den of the Turned in each basin is now a Genestealer Lair (24 Neophyte Hybrids, 8 Genestealers), about as hard: it costs an escort 10 to 31% of its worth. A Chaos Lord has one den fewer to gain troops from; monsters join nobody. Each side also has a Brood Temple, 23 moves from its own stronghold and 34 from the other: a Patriarch at 55% of its full strength, 14 Genestealers and 2 Aberrants, with 3,000 Requisition, 3 Promethium, a Relic and a rare relic for the hero who beats it. Measured (`guard-report.md`): with the escort only a Canoness wins, about half the time, and she falls in most fights; with one week of recruits the Canoness wins and the others in 5 to 77 fights of 100; with two weeks everyone wins.
 
 **Economy, per side.** In the basin: a Manufactorum, a Promethium Refinery and two supply caches. In the wing: the named site, a Manufactorum, a Reliquary, a Battlefield Memorial, an Ancient Waystone and four caches.
 
@@ -116,7 +119,7 @@ The Space Marines are about a week ahead of everyone at every guard, because few
 `cindrael_2_ash_choirs`, 30 by 20 hexes. North is up; odd rows sit half a hex to the right.
 
 ```
-c . . . . . c r . . . r . . r r # # c . . . r . r . . . . .
+c . L . . . c r . . . r . . r r # # c . . . r . r . . . . .
  . . . . . . r . . . . h L . r . # # . . S . . r . . . . L r
 . . S . ~ ~ . . . . . . . . S . . # . . . . . . . . . . . .
  . . . . . ~ . h S . . . . h . . . # . . r . . . . . . . . h
@@ -135,7 +138,7 @@ h h . . . = r h r . . . # . . . . = = = = = . . h . . . . .
 h . . . . . . . . r . . # . . . h . . . . S h . ~ . . . . .
  . . . . . . . . . . . . # . . S . . . . . . . . ~ ~ . S . .
 r L . . . . r . . S . . # # . r . L h . . . . r . . . . . .
- . . . . . r . r . . . c # # r r . . r . . . r c . . . . . c
+ . . . . . r . r . . . c # # r r . . r . . . r c . . . L . c
 ```
 
 Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply cache, L guarded lair, `.` ash plain, `=` road, `r` hive ruins, `h` hills, `#` crags (impassable), `~` burning sludge (impassable).
@@ -149,11 +152,11 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Manufactorum | 9, 18 |  | Capture for +500 Requisition per day. | 8 / 31 |
 | Promethium Refinery | 1, 12 |  | Capture for +2 Promethium per day. | 10 / 33 |
 | Supply Cache | 0, 15 |  | Loot: 3 Promethium. | 11 / 38 |
-| Den of the Turned | 1, 18 | 36 Cultists, 5 Chaos Space Marines | Loot: 1500 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 12 / 40 |
+| Genestealer Lair | 1, 18 | 24 Neophyte Hybrids, 8 Genestealers | Loot: 1500 Requisition, 2 Promethium. A nest of a Genestealer Cult. Defeat it for loot. | 12 / 40 |
 | Supply Cache | 11, 19 |  | Loot: 1500 Requisition. | 12 / 32 |
 | Ash Choir Band | 9, 6 | 50 Ash Choir Pilgrims, 30 Ash Choir Wardens, 8 Ash Choir Cantors | Loot: 2000 Requisition, 1 Relic. Pilgrim road-wardens who trust nobody. Defeat them for their offerings. | 14 / 18 |
 | Manufactorum | 15, 17 |  | Capture for +500 Requisition per day. | 14 / 23 |
-| Den of the Turned | 2, 6 | 50 Cultists, 10 Chaos Space Marines, 3 Havocs | Loot: 2500 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 15 / 28 |
+| Den of the Turned | 2, 6 | 50 Cultists, 10 Chaos Space Marines, 3 Havocs | Loot: 2500 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. Holds a common relic. | 15 / 28 |
 | Supply Cache | 5, 4 |  | Loot: 1500 Requisition. | 15 / 25 |
 | Battlefield Memorial | 9, 8 |  | Each hero gains 1000 experience, once. | 16 / 22 |
 | Supply Cache | 14, 12 |  | Loot: 4 Promethium. | 16 / 23 |
@@ -167,13 +170,14 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Battlefield Memorial | 20, 11 |  | Each hero gains 1000 experience, once. | 22 / 16 |
 | Supply Cache | 6, 0 |  | Loot: 2000 Requisition. | 22 / 29 |
 | Choir Watch | 17, 4 | 70 Ash Choir Pilgrims, 50 Ash Choir Wardens, 16 Ash Choir Cantors | Loot: 3000 Requisition, 1 Relic. Wardens of the Ash Choir hold this pass and let nobody through. Defeat them to open it. | 23 / 8 |
+| Brood Temple | 2, 0 | 1 Patriarch at 55% strength, 14 Genestealers, 2 Aberrants | Loot: 3000 Requisition, 3 Promethium, 1 Relic. The hidden temple of a Genestealer Cult, where its Patriarch broods among its children. Defeat it for great spoils. Holds a rare relic. | 23 / 34 |
 | Manufactorum | 14, 2 |  | Capture for +500 Requisition per day. | 23 / 14 |
 | Supply Cache | 15, 7 |  | Loot: 4 Promethium. | 23 / 16 |
 | Feral Ork Camp | 12, 1 | 50 Gretchin, 20 Boyz, 4 Nobz | Loot: 4 Promethium, 1 Relic. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 24 / 19 |
 | Choir Watch | 25, 9 | 40 Ash Choir Pilgrims, 30 Ash Choir Wardens, 6 Ash Choir Cantors | Loot: 2000 Requisition. Wardens of the Ash Choir hold this pass and let nobody through. Defeat them to open it. | 25 / 6 |
 | Supply Cache | 24, 15 |  | Loot: 1500 Requisition. | 25 / 15 |
 | Supply Cache | 0, 0 |  | Loot: 1 Relic. | 26 / 38 |
-| Den of the Turned | 27, 13 | 50 Cultists, 10 Chaos Space Marines, 3 Havocs | Loot: 2500 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 28 / 15 |
+| Den of the Turned | 27, 13 | 50 Cultists, 10 Chaos Space Marines, 3 Havocs | Loot: 2500 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. Holds a common relic. | 28 / 15 |
 | Feral Ork Camp | 20, 6 | 30 Gretchin, 10 Boyz | Loot: 1200 Requisition. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 29 / 7 |
 | Supply Cache | 23, 19 |  | Loot: 2000 Requisition. | 29 / 22 |
 | Stronghold of player 2 | 24, 4 |  |  | 31 / 0 |
@@ -182,9 +186,10 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Reliquary | 27, 17 |  | Capture for +1 Relic per day. | 32 / 21 |
 | Promethium Refinery | 28, 7 |  | Capture for +2 Promethium per day. | 33 / 10 |
 | Ancient Waystone | 29, 13 |  | Each hero gains +1 attack and defence, once. | 33 / 19 |
+| Brood Temple | 27, 19 | 1 Patriarch at 55% strength, 14 Genestealers, 2 Aberrants | Loot: 3000 Requisition, 3 Promethium, 1 Relic. The hidden temple of a Genestealer Cult, where its Patriarch broods among its children. Defeat it for great spoils. Holds a rare relic. | 34 / 23 |
 | Supply Cache | 29, 4 |  | Loot: 3 Promethium. | 38 / 11 |
 | Supply Cache | 29, 19 |  | Loot: 1 Relic. | 38 / 26 |
-| Den of the Turned | 28, 1 | 36 Cultists, 5 Chaos Space Marines | Loot: 1500 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 40 / 12 |
+| Genestealer Lair | 28, 1 | 24 Neophyte Hybrids, 8 Genestealers | Loot: 1500 Requisition, 2 Promethium. A nest of a Genestealer Cult. Defeat it for loot. | 40 / 12 |
 
 Travel cost is in movement points: a hero has 18 a day before skills, road costs 1 a hex, ash plain 2, ruins and hills 3. Stronghold to stronghold is 31.
 

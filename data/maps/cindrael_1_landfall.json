@@ -145,6 +145,102 @@
    }
   },
   {
+   "type": "necron_tomb",
+   "pos": [
+    10,
+    12
+   ],
+   "guards": [
+    [
+     "canoptek_scarabs",
+     14
+    ],
+    [
+     "necron_warriors",
+     3
+    ]
+   ],
+   "loot": {
+    "req": 1000
+   }
+  },
+  {
+   "type": "necron_tomb",
+   "pos": [
+    13,
+    3
+   ],
+   "guards": [
+    [
+     "canoptek_scarabs",
+     14
+    ],
+    [
+     "necron_warriors",
+     3
+    ]
+   ],
+   "loot": {
+    "req": 1000
+   }
+  },
+  {
+   "type": "overlord_vault",
+   "pos": [
+    9,
+    0
+   ],
+   "guards": [
+    [
+     "necron_overlord",
+     1
+    ],
+    [
+     "necron_warriors",
+     8
+    ],
+    [
+     "lychguard",
+     2
+    ]
+   ],
+   "boss_pct": -60,
+   "artifact": "rare",
+   "loot": {
+    "req": 2500,
+    "prom": 2,
+    "relics": 1
+   }
+  },
+  {
+   "type": "overlord_vault",
+   "pos": [
+    14,
+    15
+   ],
+   "guards": [
+    [
+     "necron_overlord",
+     1
+    ],
+    [
+     "necron_warriors",
+     8
+    ],
+    [
+     "lychguard",
+     2
+    ]
+   ],
+   "boss_pct": -60,
+   "artifact": "rare",
+   "loot": {
+    "req": 2500,
+    "prom": 2,
+    "relics": 1
+   }
+  },
+  {
    "type": "feral_camp",
    "pos": [
     6,

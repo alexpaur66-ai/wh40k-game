@@ -1,0 +1,11 @@
+{
+	"_comment": "Neutral monster families (decision 0023). Each unit of a family names it in data/units.json ('family'); 'units' lists the ordinary ones by tier and 'boss' the family's boss, a single great monster with a rule of its own (data/tactics.json 'traits'). 'growth' is how lair guards grow on maps that say \"guards_grow\": every week each stack of an unpurged guard grows by pct percent (at least one model), for at most 'weeks' weeks; bosses do not grow. 'rise' is how a beaten boss comes back (Saša's pick, 2026-12-10): at the start of the week 'weeks' weeks after its fall it rises again in its lair with the host that fell beside it, each escort stack host_pct percent larger, the boss itself boss_pct percent stronger in health and damage for every time it has risen, and a new relic of the lair's rarity. A family's 'rise_text' is told when its boss falls. Unit and lair names are established Warhammer 40,000 names; the boss lairs' names are our own.",
+	"families": {
+		"plague": {"name": "Plague of Nurgle", "units": ["plague_zombies", "plaguebearers", "beasts_of_nurgle"], "boss": "great_unclean_one", "rise_text": "Its body bursts, and the daemon is cast back into the warp, but the rift stays open."},
+		"cult": {"name": "Genestealer Cult", "units": ["neophyte_hybrids", "genestealers", "aberrants"], "boss": "patriarch", "rise_text": "The Patriarch is dead, but the brood beneath the temple lives on."},
+		"necrons": {"name": "Necrons", "units": ["canoptek_scarabs", "necron_warriors", "lychguard"], "boss": "necron_overlord", "rise_text": "The Overlord's body phases out before it can be destroyed, back into the vault's repair crypts."},
+		"tyranids": {"name": "Tyranids", "units": ["termagants", "tyranid_warriors", "carnifex"], "boss": "hive_tyrant", "rise_text": "The Tyrant falls, but the capillary towers still feed the swarm."}
+	},
+	"growth": {"pct": 10, "weeks": 8},
+	"rise": {"weeks": 4, "host_pct": 25, "boss_pct": 25}
+}

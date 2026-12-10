@@ -49,6 +49,7 @@ The player who does not beat the congregation reads what they missed: the hymnal
 | Sergeant Hael, the year 712.M41 and the lost company's last signal | [invented] | The name and the year are from the outline's voice samples (section 6). The signal is new |
 | The Vigil, the Singing Hollow, the great congregation, the Hymnal Wall, the Lantern Stair, the cantors and the watches | [invented] | "Vigil" echoes one of the outline's alternative names for the Choirs (the Vigil Cantors) |
 | Skabgob | [invented] | An Ork who falls down a hole in one line. No published use of the name found in a web search on 3 Dec 2026 |
+| A Genestealer Cult among the ridge folk, its Patriarch in a hidden temple (added 2026-12-10) | [invented] | Genestealer Cults, Neophyte Hybrids, Aberrants and Patriarchs are established names (decision 0023, "Lore"); a cult on Cindrael is ours |
 
 ## Map brief
 
@@ -78,6 +79,8 @@ Nobody can walk into an undefended stronghold in the first days, which was possi
 **Neutrals, per side.** In the basin: a Feral Ork camp and a Den of the Turned, both easy. In the wing: an Ash Choir band, a larger Feral Ork camp and a larger Den of the Turned. As before, Feral Orks join an Ork hero who beats them and the Turned join a Chaos hero, at half the camp's strength.
 
 **A relic in each wing (added 2026-12-09).** The larger Den of the Turned in each wing holds a common relic for the hero who beats it. The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
+**Monsters (added 2026-12-10).** A Genestealer Cult hides among the ridge folk (decision 0023, "In the campaign"). The easy Den of the Turned in each basin is now a Genestealer Lair (24 Neophyte Hybrids, 8 Genestealers), about as hard: it costs an escort 10 to 31% of its worth. A Chaos Lord has one den fewer to gain troops from; monsters join nobody. Each side also has a Brood Temple, 23 moves from its own stronghold and 34 from the other: a Patriarch at 55% of its full strength, 14 Genestealers and 2 Aberrants, with 3,000 Requisition, 3 Promethium, a Relic and a rare relic for the hero who beats it. Measured (`guard-report.md`): with the escort only a Canoness wins, about half the time, and she falls in most fights; with one week of recruits the Canoness wins and the others in 5 to 77 fights of 100; with two weeks everyone wins.
 
 **Economy, per side.** In the basin: a Manufactorum, a Promethium Refinery and two supply caches. In the wing: the named site, a Manufactorum, a Reliquary, a Battlefield Memorial, an Ancient Waystone and four caches.
 
