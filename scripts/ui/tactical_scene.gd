@@ -567,6 +567,10 @@ func _add_button(parent: Control, id: String, text: String, on_press: Callable, 
 	b.focus_mode = Control.FOCUS_NONE
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size = Vector2(0, 40)
+	# The column is narrow: its labels are set a size smaller, and one that is still too
+	# long is cut short instead of widening the column past the window's edge.
+	b.add_theme_font_size_override("font_size", 15)
+	b.clip_text = true
 	parent.add_child(b)
 	_buttons[id] = b
 
@@ -1041,7 +1045,7 @@ func _refresh_buttons() -> void:
 	var auto: Button = _buttons["auto"]
 	var side := _automate_side()
 	var handed_over: bool = _auto[side] if side != "" else not _humans_in_command()
-	auto.text = "Take command  [A]" if handed_over else "Automate  [A]"
+	auto.text = "Take over  [A]" if handed_over else "Automate  [A]"
 	auto.visible = control["attacker"] == "human" or control["defender"] == "human"
 	(_buttons["finish"] as Button).visible = not _humans_in_command()
 

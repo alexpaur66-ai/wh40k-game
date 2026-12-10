@@ -30,6 +30,7 @@ func _initialize() -> void:
 		"test_events_replay_to_the_result",
 		"test_same_seed_same_battle",
 		"test_round_limit_routs_the_weaker_side",
+		"test_both_sides_falling_together",
 		"test_siege_wall",
 		"test_lair_without_a_hero",
 		"test_ai_gives_legal_orders_and_finishes",
@@ -762,6 +763,41 @@ func test_round_limit_routs_the_weaker_side() -> void:
 		elif e["t"] == "rout" and e["side"] == "defender" and 0 in e["slots"]:
 			left = 0
 	check(left == int(r["defender"]["stacks"][0]["count"]) and left == 0, "the replay ends with the routed stack gone")
+
+
+## The last blow and the blow struck back can empty the field together. The attacker then
+## has the field, exactly as a quick battle rules it, so the lair it came for is purged.
+func test_both_sides_falling_together() -> void:
+	var tb := TacticalBattle.new(battle_of([{"unit": "gretchin", "count": 1}], [{"unit": "gretchin", "count": 1}], null, null, 3, "lair"))
+	clear_obstacles(tb)
+	var a := stack(tb, "attacker", "gretchin")
+	var d := stack(tb, "defender", "gretchin")
+	put(tb, a, Vector2i(5, 4))
+	put(tb, d, Vector2i(6, 4))
+	# One blow each way is enough to kill, whatever the dice say.
+	a["damage"] = [50, 50]
+	d["damage"] = [50, 50]
+	bring_up(tb, a)
+	check(tb.act({"type": "attack", "target": d["uid"], "from": a["cell"]}) == "", "the blow is struck")
+	check(tb.over and int(a["total_hp"]) <= 0 and int(d["total_hp"]) <= 0, "both units fall to the blow and the blow back")
+	check(tb.winner == "attacker", "the attacker has the field when nobody is left (%s)" % tb.winner)
+	var r := tb.result()
+	check(r["events"][-1] == {"t": "end", "winner": "attacker"}, "and the events end the same way")
+	# On the map the lair is purged, and nothing is left to walk into an empty fight.
+	var gs := GameState.new_game("ember_reach", [{"name": "Red", "faction": "space_marines"}, {"name": "Blue", "faction": "orks"}], 5)
+	var h: Dictionary = gs.heroes_of(0)[0]
+	var lair = null
+	for o in gs.data["objects"]:
+		if GameData.object_def(o["type"])["kind"] == "lair":
+			lair = o
+			break
+	var b := gs._lair_battle(h, lair)
+	var res := {"winner": "attacker", "rounds": 1, "log": [],
+		"attacker": {"stacks": b["attacker"]["stacks"].map(func(st): return {"unit": st["unit"], "count": 0}), "hero_alive": false, "kills_xp": 0},
+		"defender": {"stacks": b["defender"]["stacks"].map(func(st): return {"unit": st["unit"], "count": 0}), "hero_alive": false, "kills_xp": 0}}
+	gs.finish_battle(b, res)
+	check(lair["cleared"] and not h["alive"], "a lair whose guards and attackers all fell is purged")
+	check(gs.battle_preview(gs.heroes_of(1)[0], lair["pos"]).is_empty(), "and the next hero meets no battle there")
 
 
 func test_same_seed_same_battle() -> void:

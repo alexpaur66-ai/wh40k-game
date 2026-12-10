@@ -110,7 +110,7 @@ func _init(b: Dictionary) -> void:
 		obs.append({"cell": cell, "kind": obstacles[cell]})
 	events.append({"t": "deploy", "cols": cols, "rows": rows, "obstacles": obs, "units": placed})
 	if not _alive("attacker") or not _alive("defender"):
-		_finish("defender" if not _alive("attacker") else "attacker")
+		_finish(_survivor())
 		return
 	_begin_round()
 	_advance()
@@ -503,7 +503,7 @@ func act(a: Dictionary) -> String:
 	if String(a["type"]) != "wait" and not keeps_turn:
 		u["acted"] = true
 	if not _alive("attacker") or not _alive("defender"):
-		_finish("defender" if not _alive("attacker") else "attacker")
+		_finish(_survivor())
 	elif not keeps_turn:
 		_advance()
 	return ""
@@ -881,6 +881,13 @@ func _hero(side_key: String) -> Dictionary:
 		if c["is_hero"]:
 			return c
 	return {}
+
+
+## The side left standing. When the last blow and the blow struck back empty the field
+## together, the attacker has it, as in a quick battle (AutoResolver): the place it came
+## for falls, though nobody is left to hold it.
+func _survivor() -> String:
+	return "defender" if _alive("defender") and not _alive("attacker") else "attacker"
 
 
 func _alive(side_key: String) -> bool:
