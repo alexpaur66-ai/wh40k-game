@@ -669,11 +669,11 @@ func _make_tokens(deploy: Dictionary) -> void:
 
 ## The token's figure (decision 0020): its battle model when that is painted (pose sheet BM-*),
 ## else the figure cut out of its painting, animated in code; with neither it stays a card.
-## A squad shows several figures, a hero or a big machine one.
+## A squad cut from a painting of one model shows several figures; a hero or a big machine one.
 func _make_rig(t: Tok, cut_id: String) -> void:
 	var many := not t.is_hero and not t.big and t.start > 1
 	if not t.fig.is_empty():
-		t.rig = FigureRig.from_sheet(t.fig, many)
+		t.rig = FigureRig.from_sheet(t.fig)
 		return
 	var tex := Art.cutout(cut_id)
 	if tex == null:

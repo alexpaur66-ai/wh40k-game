@@ -52,7 +52,7 @@ func _run() -> void:
 		t.pos = Vector2(lerpf(view.x * 0.11, view.x * 0.86, float(i) / maxf(1.0, ids.size() - 1.0)) - HEX * 0.6, view.y * 0.62)
 		t.fig = Art.figure(id)
 		if not t.fig.is_empty():
-			t.rig = FigureRig.from_sheet(t.fig, not t.is_hero and not t.big)
+			t.rig = FigureRig.from_sheet(t.fig)
 		else:
 			var row := Art.cutout_row(id)
 			var many: bool = not t.is_hero and not t.big

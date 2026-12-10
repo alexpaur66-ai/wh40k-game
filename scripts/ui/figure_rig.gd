@@ -12,8 +12,8 @@ extends RefCounted
 ##   - hit, it flashes white, bends away from the blow and springs back;
 ##   - falling, it topples backwards (a machine shudders and sinks instead), chars from the
 ##     feet up and sinks into the ash.
-## A squad shows up to three figures (cutouts.json "squad", three for a real model's sheet), and
-## one of them falls each time the squad loses its share of models.
+## A squad cut from a painting of one model shows up to three figures (cutouts.json "squad"), and
+## one of them falls each time the squad loses its share of models. A pose sheet already shows a group.
 ##
 ## The rig reads the token's state, which the battle's animations set (pose, lean, lift, offset,
 ## flash, burn, alpha, face); it keeps its own clocks so it needs nothing else from them.
@@ -53,11 +53,12 @@ var _figs: Array = []        # one per figure: {dx, dy, k, phase, fell}
 var _shown := 0
 
 
-## A rig for a real battle model: `fig` is Art.figure(id).
-static func from_sheet(fig: Dictionary, many: bool) -> FigureRig:
+## A rig for a real battle model: `fig` is Art.figure(id). Saša's pose sheets paint a squad as a
+## group of three, so a sheet stands once; `figures` > 1 is for a sheet that shows one model.
+static func from_sheet(fig: Dictionary, figures := 1) -> FigureRig:
 	var r := FigureRig.new()
 	r.poses = fig
-	r.squad = 3 if many else 1
+	r.squad = clampi(figures, 1, 3)
 	r._place()
 	return r
 
