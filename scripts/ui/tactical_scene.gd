@@ -163,6 +163,7 @@ class Tok:
 	var burn := 0.0               # 0..1: how far a fallen stack has charred to black
 	var lean := 0.0               # forward lean while striking, in radians
 	var fig := {}                 # its battle model's poses (Art.figure), empty: drawn as a card
+	var rig: FigureRig            # draws and animates its figure(s) (decision 0020); null: a card
 	var pose := "idle"            # the pose its model shows now
 	var face := 1.0               # 1 faces right, -1 left (models are painted facing right)
 
@@ -642,6 +643,7 @@ func _make_tokens(deploy: Dictionary) -> void:
 			t.fig = Art.figure("hero_" + String(hero["class_id"]))
 			t.sfx = String(GameData.hero_classes[hero["class_id"]].get("sfx", "chainsword"))
 			t.hp_now = int(HeroStats.compute(hero)["hp"])
+			_make_rig(t, Art.hero_cutout_id(hero))
 		else:
 			var st: Dictionary = b["stacks"][slot]
 			var u: Dictionary = GameData.unit(st["unit"])
@@ -652,12 +654,34 @@ func _make_tokens(deploy: Dictionary) -> void:
 			t.fig = Art.figure(t.unit_id)
 			t.big = int(u["tier"]) >= 4
 			t.sfx = String(u.get("sfx", "bolter" if u["ranged"] else "blade"))
+			t.start = maxi(t.count, 1)
+			_make_rig(t, t.unit_id)
 		t.start = maxi(t.count, 1)
 		t.phase = randf() * TAU
 		t.face = -1.0 if side == "defender" else 1.0
 		_toks[t.key] = t
 	_grid.queue_redraw()
 	_light_obstacles()
+	# Figures are drawn at a third of their size: smooth that with mipmaps.
+	if _unit_layer != null:
+		_unit_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+## The token's figure (decision 0020): its battle model when that is painted (pose sheet BM-*),
+## else the figure cut out of its painting, animated in code; with neither it stays a card.
+## A squad cut from a painting of one model shows several figures; a hero or a big machine one.
+func _make_rig(t: Tok, cut_id: String) -> void:
+	var many := not t.is_hero and not t.big and t.start > 1
+	if not t.fig.is_empty():
+		t.rig = FigureRig.from_sheet(t.fig)
+		return
+	var tex := Art.cutout(cut_id)
+	if tex == null:
+		return
+	var row := Art.cutout_row(cut_id)
+	var figures := mini(int(row.get("squad", 1)), t.start) if many else 1
+	t.rig = FigureRig.from_cutout(tex, Art.cutout_mask(cut_id), float(row.get("face", 1)), figures)
+	t.fig = t.rig.poses       # so the battle's animations treat it as a figure (a death pose, not a card's tip)
 
 
 func _sync_from_rules() -> void:
@@ -2686,8 +2710,8 @@ func _paint_token(ci: Control, t: Tok, acting: bool) -> void:
 		var mid := pivot - Vector2(0, cs.y * 0.5)
 		ci.draw_texture_rect(soft, Rect2(mid - Vector2(g, g * 1.15), Vector2(g, g * 1.15) * 2.0), false, Color(1.0, 0.72, 0.3, (0.2 + 0.06 * sin(_t * 4.0)) * a))
 
-	if not t.fig.is_empty():
-		_paint_figure(ci, t, pivot, a)
+	if t.rig != null:
+		_paint_figure(ci, t, pivot, acting)
 		return
 	var breath := 1.0 + (0.012 * sin(_t * 1.7 + t.phase) if t.alive else 0.0)
 	var flip := -1.0 if t.side == "defender" else 1.0
@@ -2725,23 +2749,15 @@ func _paint_token(ci: Control, t: Tok, acting: bool) -> void:
 		ci.draw_string(font, pivot + Vector2(-cs.x / 2.0, -cs.y * 0.45), t.name.substr(0, 2), HORIZONTAL_ALIGNMENT_CENTER, cs.x, 22, Color(UIKit.GOLD, 0.7))
 
 
-## A battle model (pose sheets BM-*, decision 0018) standing on its hex: the pose its action
-## calls for, facing the way it goes, breathing while it waits, tinted by blows and charred when it falls.
-func _paint_figure(ci: Control, t: Tok, pivot: Vector2, a: float) -> void:
-	var tex: Texture2D = t.fig.get(t.pose, t.fig["idle"])
-	var ts := tex.get_size()
-	var h := _hex * (2.4 if t.big else 1.95) * (1.12 if t.is_hero else 1.0)
-	var w := h * ts.x / maxf(1.0, ts.y)
-	var breath := 1.0 + (0.014 * sin(_t * 1.7 + t.phase) if t.alive and t.pose == "idle" else 0.0)
-	ci.draw_set_transform(pivot + Vector2(0, 6.0), t.lean * 0.6, Vector2(t.face, breath))
-	var col := Color.WHITE
-	if t.flash > 0.01:
-		col = col.lerp(t.flash_col.lightened(0.45), clampf(t.flash, 0.0, 1.0) * 0.75)
-	if t.burn > 0.0:
-		col = col.lerp(Color(0.12, 0.08, 0.06), t.burn)
-	col.a = a
-	ci.draw_texture_rect(tex, Rect2(Vector2(-w / 2.0, -h), Vector2(w, h)), false, col)
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+## A battle model (pose sheets BM-*, decision 0018) or the figure cut out of its painting (decision
+## 0020) standing on its hex, animated by its FigureRig from what the battle's animations set.
+func _paint_figure(ci: Control, t: Tok, pivot: Vector2, acting: bool) -> void:
+	var h := _hex * (3.0 if t.big else 2.5) * (1.12 if t.is_hero else 1.0)
+	var max_w := _hex * (3.2 if t.big else 2.6)
+	var rim := Color(0.0, 0.0, 0.0, 0.5)
+	if acting:
+		rim = Color(UIKit.GOLD, 0.55 + 0.35 * sin(_t * 4.0))
+	t.rig.draw(ci, t, pivot + Vector2(0, 6.0), h, max_w, _hex, _t, _speed * time_scale, rim)
 
 
 ## Brackets on a card's corners; studs on a hero's.
