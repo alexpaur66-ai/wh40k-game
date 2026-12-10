@@ -1,6 +1,6 @@
 # ART_TODO: every picture the game still needs
 
-Written by `tools/art/make_art_todo.py` on 2026-12-10 from the repository at df918a4 2026-12-10 and the uploads in `/mnt/project-files`. Run it again after new art is uploaded or imported, and the list shrinks.
+Written by `tools/art/make_art_todo.py` on 2026-12-10 from the repository at f825cf2 2026-12-10 and the uploads in `/mnt/project-files`. Run it again after new art is uploaded or imported, and the list shrinks.
 
 ## In short
 
@@ -72,8 +72,8 @@ EVERY IMAGE: no text, letters, numbers, runes that look like writing, signatures
 | `BM-dominions.png` | assets/art/figures/dominions_{idle,move,attack,hit,death}.webp |
 | `BM-celestian_sacresants.png` | assets/art/figures/celestian_sacresants_{idle,move,attack,hit,death}.webp |
 | `BM-paragon_warsuits.png` | assets/art/figures/paragon_warsuits_{idle,move,attack,hit,death}.webp |
+| `U-tactical_marines.png` | assets/art/units/tactical_marines.webp + tactical_marines_full.webp (replaces the stand-in `U-devastators`: change its line in `tools/art/painted.json`) |
 | `O-HABBLOCK.png` | assets/art/objects/hab_outbreak.webp (replaces the stand-in `O-PLAGUEPIT`: change its line in `tools/art/painted.json`) |
-| `U-tactical_marines.png` | assets/art/units/tactical_marines.webp (replaces the stand-in `U-devastators`: change its line in `tools/art/painted.json`) |
 
 Pose sheets: `python3 tools/art/import_figures.py`. Paintings: `python3 tools/art/import_painted.py`, then `python3 tools/art/import_settings.py` and `godot --headless --path . --import`.
 

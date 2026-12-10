@@ -129,10 +129,16 @@ def items_bm():
 
 
 def items_units():
+    """Units whose card is a stand-in, then units with no painting: the main game's first, then the campaign's."""
     out = []
-    for uid in ["land_raider"] + CAMPAIGN_ORDER:
-        f = "U-%s.png" % uid
-        out.append({"file": f, "shape": "Tall", "prompt": ASSETS[f]["prompt"], "done": game_has("units/" + uid),
+    main = [u for f in FACTION_ORDER for u in FACTIONS[f]["units"] + FACTIONS[f]["alt_units"]]
+    main += [u for u, v in UNITS.items() if v.get("faction") == "neutral"]
+    stand_ins = [u for u in main if stand_in("units", u)]
+    for uid in stand_ins + [u for u in main if u not in stand_ins] + CAMPAIGN_ORDER:
+        si = stand_in("units", uid)
+        f = (si or "U-" + uid) + ".png"
+        out.append({"file": f, "shape": "Tall", "prompt": ASSETS[f]["prompt"],
+                    "done": game_has("units/" + uid) and not si,
                     "game": "assets/art/units/%s.webp + %s_full.webp" % (uid, uid)})
     return out
 
@@ -545,8 +551,6 @@ def main():
                 if isinstance(spec, dict) and spec.get("stand_in"):
                     stand_ins.append((kind, gid, spec["src"], spec["stand_in"]))
 
-    listed = {it["file"] for it in pending}
-    extra = [x for x in stand_ins if up.has(x[3] + ".png") and x[3] + ".png" not in listed]
     n_ready = sum(len(t) for i, s, t in sections if s["pickup"].startswith("**Ready"))
     n_code = sum(len(t) for i, s, t in sections if not s["pickup"].startswith("**Ready"))
     n_pieces = sum(len(it.get("cells") or [1]) for i, s, t in sections for it in t)
@@ -567,7 +571,7 @@ def main():
       "the importer, sometimes after adding a line to a table). **%d need a little code first**, said in "
       "each section." % (n_ready, n_code))
     w("- **%d are uploaded but not in the game yet.** Nothing to paint: Claude imports them (list below)."
-      % (len(pending) + len(extra)))
+      % len(pending))
     w("- **Already done:** %d unit cards, %d hero portraits, %d map sites, %d strongholds, %d terrain "
       "paintings, %d screens (title and the four factions); the whole interface (forged in code); %d animated "
       "effects for weapons, powers, deaths and map and town events (pixelfx); 48 rendered town buildings that "
@@ -624,9 +628,6 @@ def main():
                 if want + ".png" == it["file"]:
                     note = " (replaces the stand-in `%s`: change its line in `tools/art/painted.json`)" % src
             w("| `%s` | %s%s |" % (it["file"], it["game"], note))
-        for kind, gid, src, want in extra:
-            w("| `%s.png` | assets/art/%s/%s.webp (replaces the stand-in `%s`: change its line in "
-              "`tools/art/painted.json`) |" % (want, kind, gid, src))
         w("")
         w("Pose sheets: `python3 tools/art/import_figures.py`. Paintings: `python3 tools/art/import_painted.py`, "
           "then `python3 tools/art/import_settings.py` and `godot --headless --path . --import`.")
@@ -684,7 +685,7 @@ def main():
     with open(args.out, "w", encoding="utf-8") as f:
         f.write("\n".join(L))
     print("wrote %s: %d to make (%d ready, %d need code), %d uploaded and waiting"
-          % (os.path.relpath(args.out, ROOT), n_ready + n_code, n_ready, n_code, len(pending) + len(extra)))
+          % (os.path.relpath(args.out, ROOT), n_ready + n_code, n_ready, n_code, len(pending)))
 
 
 def slug(title):
