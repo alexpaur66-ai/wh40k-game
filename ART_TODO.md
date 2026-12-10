@@ -1,6 +1,6 @@
 # ART_TODO: every picture the game still needs
 
-Written by `tools/art/make_art_todo.py` on 2026-12-10 from the repository at de5f10c 2026-12-09 and the uploads in `/mnt/project-files`. Run it again after new art is uploaded or imported, and the list shrinks.
+Written by `tools/art/make_art_todo.py` on 2026-12-10 from the repository at df918a4 2026-12-10 and the uploads in `/mnt/project-files`. Run it again after new art is uploaded or imported, and the list shrinks.
 
 ## In short
 
@@ -509,7 +509,7 @@ S-BATTLE-lair_necron_tomb.png | Wide | the floor of a black stone tomb, carved w
 
 - **PR #28 Battle and map feel.** Needs no new pictures (decision 0022): camera shake, numbers, volleys, scorches, smoke, flags on sites and map ambience are drawn in code over the existing art.
 - **PR #29 Screens like Heroes 4.** Forges 9 mouse cursors (`assets/ui/cursors/`), so `SHEET-G-CURSORS.png` is not needed. The minimap, army rows and order list are drawn in code with the forged pieces; no painting needed.
-- **PR #30 Figures cut from the paintings.** Until a unit has a pose sheet, it fights as a figure cut from its card painting and bent in code. Units with no painting (section 2) stay cards, so painting them helps twice (once Claude cuts their figures too). **One thing to fix in code, not in the art:** #30 stands a pose sheet three times in the hex for any squad, but the 10 squad sheets already uploaded paint 3 figures in every pose, so a squad would show 9. On main a sheet is drawn once. Keep painting 3 figures per squad and change #30 to draw a sheet once.
+- **PR #30 Figures cut from the paintings.** Imports all of the uploaded pictures listed above: the 16 pose sheets (each drawn once in its hex, so a squad shows the three figures painted on its sheet) and the Tactical Marines card and hab-block in place of their stand-ins. Once it is merged, run this tool again and that list empties. Until a unit has a pose sheet, it fights as a figure cut from its card painting and bent in code; units with no painting (section 2) stay cards, so painting them helps twice. There `tools/art/import_figures.py` cuts with BiRefNet by default (`--model` to change it).
 
 ## Every file, one line each
 
