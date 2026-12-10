@@ -214,7 +214,8 @@
    ],
    "loot": {
     "req": 2000
-   }
+   },
+   "artifact": "common"
   },
   {
    "type": "zombie_pit",
@@ -230,7 +231,8 @@
    ],
    "loot": {
     "req": 2000
-   }
+   },
+   "artifact": "common"
   },
   {
    "type": "genestealer_lair",
@@ -251,7 +253,8 @@
    "loot": {
     "prom": 6,
     "relics": 1
-   }
+   },
+   "artifact": "uncommon"
   },
   {
    "type": "genestealer_lair",
@@ -272,7 +275,8 @@
    "loot": {
     "prom": 6,
     "relics": 1
-   }
+   },
+   "artifact": "uncommon"
   },
   {
    "type": "reliquary",
@@ -365,7 +369,8 @@
    "loot": {
     "relics": 3,
     "req": 3000
-   }
+   },
+   "artifact": "great"
   },
   {
    "type": "necron_tomb",
@@ -390,7 +395,8 @@
    "loot": {
     "relics": 3,
     "req": 3000
-   }
+   },
+   "artifact": "great"
   },
   {
    "type": "spore_crater",
@@ -411,7 +417,8 @@
    "loot": {
     "prom": 4,
     "req": 1500
-   }
+   },
+   "artifact": "uncommon"
   },
   {
    "type": "spore_crater",
@@ -432,7 +439,8 @@
    "loot": {
     "prom": 4,
     "req": 1500
-   }
+   },
+   "artifact": "uncommon"
   },
   {
    "type": "cache",
@@ -529,6 +537,7 @@
     "prom": 5,
     "relics": 2
    },
+   "artifact": "legendary",
    "guards": [
     [
      "great_unclean_one",
@@ -555,6 +564,7 @@
     "prom": 5,
     "relics": 2
    },
+   "artifact": "legendary",
    "guards": [
     [
      "patriarch",
@@ -581,6 +591,7 @@
     "prom": 5,
     "relics": 2
    },
+   "artifact": "legendary",
    "guards": [
     [
      "necron_overlord",
@@ -607,6 +618,7 @@
     "prom": 5,
     "relics": 2
    },
+   "artifact": "legendary",
    "guards": [
     [
      "hive_tyrant",

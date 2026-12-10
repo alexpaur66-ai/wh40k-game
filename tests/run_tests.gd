@@ -1700,7 +1700,7 @@ func test_neutral_families() -> void:
 			bosses[o["type"]] = int(bosses.get(o["type"], 0)) + 1
 			var held: Array = o["guards"].filter(func(g): return GameData.is_boss(g[0]))
 			check(held.size() == 1 and int(held[0][1]) == 1, "%s holds one boss" % o["type"])
-			check(GameData.object_def(o["type"])["artifact"] == "legendary", "%s holds a legendary relic" % o["type"])
+			check(String(o.get("artifact", "")) == "legendary", "%s holds a legendary relic" % o["type"])
 	check(bosses.size() == 4 and bosses.values().all(func(n): return n == 1), "each boss lair stands once: %s" % str(bosses))
 	# The campaign's maps keep their guards as they are.
 	for f in DirAccess.get_files_at("res://data/maps"):

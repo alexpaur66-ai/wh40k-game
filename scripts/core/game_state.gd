@@ -74,11 +74,15 @@ static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 					obj["guards"].append({"unit": g[0], "count": int(g[1])})
 			if o.has("loot"):
 				obj["loot"] = _int_dict(o["loot"])
+			if o.has("boss_pct"):
+				obj["boss_pct"] = int(o["boss_pct"])   # how strong this map's boss is (boss_strength_pct)
 			# A relic waits here: a rarity pool (data/artifacts.json) or one artifact id.
 			var odef: Dictionary = GameData.object_def(o["type"])
 			var relic: String = o.get("artifact", odef.get("artifact", odef.get("pool", "")))
 			if relic != "":
 				obj["artifact"] = relic
+				if bool(odef.get("boss", false)):
+					obj["boss_relic"] = relic   # a new one of this kind waits when the boss rises again
 			gs.data["objects"].append(obj)
 	for town in gs.data["towns"]:
 		gs._weekly_growth(town)
@@ -361,8 +365,8 @@ func _bosses_rise() -> void:
 		o["guards"] = guards
 		o["cleared"] = false
 		o["risen"] = int(o.get("risen", 0)) + 1
-		if def.has("artifact"):
-			o["artifact"] = def["artifact"]
+		if o.has("boss_relic"):
+			o["artifact"] = o["boss_relic"]
 		o.erase("rises_week")
 		o.erase("host")
 		var who := String(GameData.unit(boss)["name"]) if boss != "" else "Its master"
@@ -371,9 +375,11 @@ func _bosses_rise() -> void:
 				_news(pi, "The %s has risen again in the %s, stronger than before. A new relic waits there." % [who, def["name"]])
 
 
-## How much stronger a risen boss is, in percent of its health and damage (0 if it never fell).
-static func boss_risen_pct(obj: Dictionary) -> int:
-	return int(obj.get("risen", 0)) * int(GameData.neutrals.get("rise", {}).get("boss_pct", 0))
+## How much stronger (or, below 0, weaker) a lair's boss is than its unit, in percent of
+## its health and damage: the map's "boss_pct" (a campaign chapter sets its bosses to the
+## heroes' levels there) plus a share for every time it has risen again.
+static func boss_strength_pct(obj: Dictionary) -> int:
+	return int(obj.get("boss_pct", 0)) + int(obj.get("risen", 0)) * int(GameData.neutrals.get("rise", {}).get("boss_pct", 0))
 
 
 func week() -> int:
@@ -771,13 +777,13 @@ func _lair_battle(attacker: Dictionary, obj: Dictionary, preview := false) -> Di
 	var def := GameData.object_def(obj["type"])
 	b["title"] = ("Assault on the %s" if def["kind"] == "lair" else "The guards of the %s") % def["name"]
 	b["defender"] = {"player": -1, "hero": null, "stacks": obj["guards"].duplicate(true), "defense_bonus": 0}
-	# A boss that has risen again comes back stronger (_bosses_rise).
-	var risen := boss_risen_pct(obj)
-	if risen > 0:
+	# A boss set to its chapter, or risen again (_bosses_rise), is stronger or weaker.
+	var strength := boss_strength_pct(obj)
+	if strength != 0:
 		for st in b["defender"]["stacks"]:
 			if GameData.is_boss(String(st["unit"])):
-				st["hp_pct"] = risen
-				st["dmg_pct"] = risen
+				st["hp_pct"] = strength
+				st["dmg_pct"] = strength
 	var fam := guard_family(obj["guards"])
 	if fam != "":
 		b["defender"]["name"] = String(GameData.family(fam)["name"])  # shown as the side's name

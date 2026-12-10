@@ -986,8 +986,11 @@ func _describe(c: Vector2i) -> String:
 				for st in obj["guards"]:
 					g.append("%s %s" % [UIKit.size_word(st["count"]), GameData.unit(st["unit"])["name"]])
 				s += " Guards: " + ", ".join(g) + "."
-				if GameState.boss_risen_pct(obj) > 0:
-					s += " Risen again: its master is %d%% stronger." % GameState.boss_risen_pct(obj)
+				var strength := GameState.boss_strength_pct(obj)
+				if int(obj.get("risen", 0)) > 0:
+					s += " Risen again."
+				if strength != 0:
+					s += " Its master is %d%% %s than at full strength." % [absi(strength), "stronger" if strength > 0 else "weaker"]
 				# A relic that this place alone holds (a campaign map's): its definition does not tell of it.
 				if relic != "" and not def.has("artifact") and not def.has("pool"):
 					s += " [color=#d4a64a]They hold %s.[/color]" % relic

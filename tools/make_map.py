@@ -85,22 +85,22 @@ objects = [
     {"type": "waystone", "pos": [12, 1]},
     # A weak lair in sight of each stronghold, so a first battle is on offer on day 1.
     {"type": "hab_outbreak", "pos": [6, 2], "guards": [["plague_zombies", 8], ["plague_zombies", 8], ["plague_zombies", 8]], "loot": {"req": 1000}},
-    {"type": "zombie_pit", "pos": [10, 8], "guards": [["plague_zombies", 35]], "loot": {"req": 2000}},
-    {"type": "genestealer_lair", "pos": [3, 15], "guards": [["neophyte_hybrids", 14], ["genestealers", 10]], "loot": {"prom": 6, "relics": 1}},
+    {"type": "zombie_pit", "pos": [10, 8], "guards": [["plague_zombies", 35]], "loot": {"req": 2000}, "artifact": "common"},
+    {"type": "genestealer_lair", "pos": [3, 15], "guards": [["neophyte_hybrids", 14], ["genestealers", 10]], "loot": {"prom": 6, "relics": 1}, "artifact": "uncommon"},
     {"type": "reliquary", "pos": [2, 17], "guards": [["canoptek_scarabs", 16], ["necron_warriors", 8]]},
     {"type": "manufactorum", "pos": [19, 2], "guards": [["termagants", 20], ["tyranid_warriors", 5]]},
-    {"type": "necron_tomb", "pos": [12, 10], "guards": [["canoptek_scarabs", 20], ["necron_warriors", 20], ["lychguard", 6]], "loot": {"relics": 3, "req": 3000}},
-    {"type": "spore_crater", "pos": [9, 14], "guards": [["termagants", 30], ["tyranid_warriors", 10]], "loot": {"prom": 4, "req": 1500}},
+    {"type": "necron_tomb", "pos": [12, 10], "guards": [["canoptek_scarabs", 20], ["necron_warriors", 20], ["lychguard", 6]], "loot": {"relics": 3, "req": 3000}, "artifact": "great"},
+    {"type": "spore_crater", "pos": [9, 14], "guards": [["termagants", 30], ["tyranid_warriors", 10]], "loot": {"prom": 4, "req": 1500}, "artifact": "uncommon"},
     {"type": "cache", "pos": [15, 7], "loot": {"relics": 1}, "guards": [["plaguebearers", 6]]},
     # Relics: a common one a short walk from home, a rare one in the contested middle.
     {"type": "lost_wargear", "pos": [5, 6], "artifact": "common"},
     {"type": "lost_wargear", "pos": [14, 8], "artifact": "rare", "guards": [["neophyte_hybrids", 10], ["genestealers", 6]]},
     # The four bosses, two in each far corner, at the same walking distance from both
     # strongholds (24 and 28 moves).
-    {"type": "plague_rift", "twin": "brood_temple", "pos": [4, 17], "loot": {"req": 5000, "prom": 5, "relics": 2},
+    {"type": "plague_rift", "twin": "brood_temple", "pos": [4, 17], "loot": {"req": 5000, "prom": 5, "relics": 2}, "artifact": "legendary",
      "guards": [["great_unclean_one", 1], ["plaguebearers", 14], ["beasts_of_nurgle", 3]],
      "twin_guards": [["patriarch", 1], ["genestealers", 18], ["aberrants", 5]]},
-    {"type": "overlord_vault", "twin": "capillary_towers", "pos": [6, 15], "loot": {"req": 5000, "prom": 5, "relics": 2},
+    {"type": "overlord_vault", "twin": "capillary_towers", "pos": [6, 15], "loot": {"req": 5000, "prom": 5, "relics": 2}, "artifact": "legendary",
      "guards": [["necron_overlord", 1], ["necron_warriors", 14], ["lychguard", 4]],
      "twin_guards": [["hive_tyrant", 1], ["tyranid_warriors", 16], ["carnifex", 4]]},
 ]
