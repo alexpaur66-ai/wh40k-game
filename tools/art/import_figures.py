@@ -2,8 +2,9 @@
 """Cuts Saša's battle model pose sheets (BM-<id>.png, docs/art part 4b) into the game's figures (decision 0018).
 
 A pose sheet shows one unit five times in a row on a plain light-grey ground: idle, move, attack, hit,
-death, facing right, feet on one ground line. This takes the ground away (rembg, isnet-general-use, the
-same cut-out as tools/art/import_painted.py), finds the five figures, scales them all by the same amount
+death, facing right, feet on one ground line. This takes the ground away (rembg with BiRefNet, as
+tools/art/cut_figures.py does: isnet lost the whole death pose of the Boyz and the Seraphim; the sheets'
+grey is too noisy for --plain), finds the five figures, scales them all by the same amount
 so the idle pose is FIG_H pixels tall, and puts each on a canvas of the same size with its feet on the
 bottom edge, centred, so the poses can swap without the figure jumping. It writes
 assets/art/figures/<id>_<pose>.webp, which Art.figure(id) finds; a unit with figures is drawn as a model
@@ -31,7 +32,27 @@ HERO_H = 360
 ALPHA_MIN = 24       # alpha below this counts as background when finding figures
 
 
-def cut_out(img: Image.Image, plain: bool) -> Image.Image:
+_session = None
+
+
+def _rembg_session(model: str):
+    """One model session for every sheet. BiRefNet runs with onnxruntime's memory arena off, or it
+    runs out of memory after two sheets (see tools/art/cut_figures.py)."""
+    global _session
+    if _session is None:
+        if model == "birefnet-general":
+            import onnxruntime as ort
+            from rembg.sessions.birefnet_general import BiRefNetSessionGeneral
+            opts = ort.SessionOptions()
+            opts.enable_cpu_mem_arena = False
+            _session = BiRefNetSessionGeneral(model, opts)
+        else:
+            from rembg import new_session
+            _session = new_session(model)
+    return _session
+
+
+def cut_out(img: Image.Image, plain: bool, model: str = "birefnet-general") -> Image.Image:
     """The sheet with its background made clear."""
     if plain:
         # a flat light-grey ground: anything close to the corner colour goes
@@ -42,8 +63,8 @@ def cut_out(img: Image.Image, plain: bool) -> Image.Image:
         out = img.convert("RGBA")
         out.putalpha(Image.fromarray(alpha))
         return out
-    from rembg import new_session, remove
-    return remove(img.convert("RGB"), session=new_session("isnet-general-use"))
+    from rembg import remove
+    return remove(img.convert("RGB"), session=_rembg_session(model))
 
 
 def split_poses(rgba: Image.Image) -> list:
@@ -78,9 +99,9 @@ def bbox(rgba: Image.Image):
     return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
 
 
-def make(src: str, uid: str, out_dir: str, plain: bool) -> list:
+def make(src: str, uid: str, out_dir: str, plain: bool, model: str = "birefnet-general") -> list:
     sheet = Image.open(src)
-    rgba = cut_out(sheet, plain)
+    rgba = cut_out(sheet, plain, model)
     figs = []
     for x0, x1 in split_poses(rgba):
         cell = rgba.crop((x0, 0, x1, rgba.height))
@@ -110,6 +131,7 @@ def main() -> int:
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--only", help="comma-separated ids (unit ids, or hero_<class>)")
     ap.add_argument("--plain", action="store_true", help="key out a flat ground by colour instead of using rembg")
+    ap.add_argument("--model", default="birefnet-general", help="rembg model (isnet-general-use is faster, but lost whole death poses of the first sheets)")
     a = ap.parse_args()
     only = set(a.only.split(",")) if a.only else None
     sheets = sorted(glob.glob(os.path.join(a.src, "BM-*.png")))
@@ -118,7 +140,7 @@ def main() -> int:
         uid = os.path.basename(src)[3:-4]
         if only and uid not in only:
             continue
-        for p in make(src, uid, a.out, a.plain):
+        for p in make(src, uid, a.out, a.plain, a.model):
             print("wrote", os.path.relpath(p, ROOT))
         done += 1
     if done == 0:
