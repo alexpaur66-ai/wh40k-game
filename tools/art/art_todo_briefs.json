@@ -1,5 +1,5 @@
 {
- "_comment": "Briefs for tools/art/make_art_todo.py that docs/art/all-art-assets.json does not have. bm: subjects of the battle-model pose sheets still to paint, from Saša's art orchestrator V5 queue (remaining-art-queue-after-batch-02.md, 9 Dec 2026), with the scenery words taken out because a pose sheet has a plain background. sf: one painting per playable sub-faction, palette and scene from the same orchestrator V5. sites: map sites the campaign has but the art list lacks, written from the campaign docs (chapter 6 and 7 'Stand-in art' paragraphs). lair_backdrops: optional battle backdrops per lair type, which the game already looks for (screens/battle_lair_<type>).",
+ "_comment": "Briefs for tools/art/make_art_todo.py that docs/art/all-art-assets.json does not have. bm: subjects of the battle-model pose sheets still to paint, from Saša's art orchestrator V5 queue (remaining-art-queue-after-batch-02.md, 9 Dec 2026), with the scenery words taken out because a pose sheet has a plain background. sf: one painting per playable sub-faction, palette and scene from the same orchestrator V5. sites: map sites the campaign has but the art list lacks, written from the campaign docs (chapter 6 and 7 'Stand-in art' paragraphs). lair_backdrops: optional battle backdrops per lair type, which the game already looks for (screens/battle_lair_<type>). units: cards of the neutral monster families (decision 0023), and the same families' lines in bm and the four boss lairs in sites, from the proposal 'Neutral monsters and bosses: audit and proposal' (10 Dec 2026); the Spore Crater's site line and the new lairs' backdrop lines are written from decision 0023 in the same words.",
  "bm": {
   "intercessors": "pose sheet (idle, move, attack, hit, destroyed) of a squad of newer, taller super-soldiers in sleek power armour firing long rifles (Space Marine colours)",
   "assault_intercessors": "pose sheet (idle, move, attack, hit, destroyed) of super-soldiers charging with pistols and roaring chainswords (Space Marine colours)",
@@ -40,7 +40,35 @@
   "hero_librarian": "pose sheet (idle, move, attack, hit, destroyed) of the Librarian: a battle-psyker super-soldier with a crystal psychic hood, a carved staff, blue lightning in his hand (Space Marine colours)",
   "hero_weirdboy": "pose sheet (idle, move, attack, hit, destroyed) of the Weirdboy: a wild-eyed green-skinned brute shaman with a copper staff, crackling with green lightning (Ork colours)",
   "hero_sorcerer": "pose sheet (idle, move, attack, hit, destroyed) of the Sorcerer: a fallen super-soldier sorcerer in baroque armour and robes with a tall horned crest, a staff topped with an eight-pointed star, warp fire in his hand (Chaos colours)",
-  "hero_chaos_spawn": "pose sheet (idle, move, attack, hit, destroyed) of the Chaos Spawn: a heaving mass of mutated flesh with tentacles, fanged mouths and fragments of armour"
+  "hero_chaos_spawn": "pose sheet (idle, move, attack, hit, destroyed) of the Chaos Spawn: a heaving mass of mutated flesh with tentacles, fanged mouths and fragments of armour",
+  "neophyte_hybrids": "pose sheet (idle, move, attack, hit, destroyed) of part-alien hive miners with pale purplish skin and ridged skulls, in worn overalls, firing autoguns",
+  "aberrants": "pose sheet (idle, move, attack, hit, destroyed) of hulking deformed hybrid brutes with ridged skulls, swinging heavy power picks and hammers",
+  "patriarch": "pose sheet (idle, move, attack, hit, destroyed) of an enormous ancient four-armed alien predator, purple and blue chitin, a huge ridged skull, long scything claws",
+  "plaguebearers": "pose sheet (idle, move, attack, hit, destroyed) of one-eyed single-horned plague daemons with rotting green skin and rusted blades, flies around them",
+  "beasts_of_nurgle": "pose sheet (idle, move, attack, hit, destroyed) of a huge slug-like plague daemon with a grinning maw, tentacles and stubby claws, slimy boil-covered hide",
+  "great_unclean_one": "pose sheet (idle, move, attack, hit, destroyed) of a towering bloated horned greater daemon of plague with a rusted cleaver and a cracked bell, flies and green mist",
+  "canoptek_scarabs": "pose sheet (idle, move, attack, hit, destroyed) of a swarm of small beetle-like silver metal constructs with glowing green eyes",
+  "lychguard": "pose sheet (idle, move, attack, hit, destroyed) of tall elite skeletal silver metal androids in ornate armour with scythe-bladed staves, green light in their eyes",
+  "necron_overlord": "pose sheet (idle, move, attack, hit, destroyed) of a regal skeletal silver metal android lord with a high crest, a tattered dark cloak and a staff of green light",
+  "termagants": "pose sheet (idle, move, attack, hit, destroyed) of small six-limbed alien hunters with pale bone carapace and dark purple flesh, firing living guns",
+  "tyranid_warriors": "pose sheet (idle, move, attack, hit, destroyed) of tall six-limbed alien warrior-beasts with bone blades and living guns, pale bone carapace and dark purple flesh",
+  "carnifex": "pose sheet (idle, move, attack, hit, destroyed) of a huge armoured alien beast with scything talons and crushing claws, pale bone carapace and dark purple flesh",
+  "hive_tyrant": "pose sheet (idle, move, attack, hit, destroyed) of a towering winged alien monster lord with bone swords and a lash whip, pale bone carapace and dark purple flesh"
+ },
+ "units": {
+  "neophyte_hybrids": "hive-world miners who are part alien: pale purplish skin, ridged bald skulls, some with a third arm, in worn industrial overalls with autoguns and mining tools, a ragged cult banner behind them in the dark",
+  "aberrants": "hulking, deformed hybrid brutes with ridged skulls and hunched shoulders, swinging heavy power picks and hammers, tattered mining gear, purple-grey skin",
+  "patriarch": "an enormous ancient four-armed alien predator, bloated, purple and blue chitin, a huge ridged skull, long scything claws, crouched on a mound of bones in a dark cavern under a hive, its hybrid brood kneeling in the shadows",
+  "plaguebearers": "a mob of one-eyed plague daemons with a single horn, rotting green skin split open, swollen bellies, rusted blades, swarms of flies and a sickly green mist, in a ruined hive street",
+  "beasts_of_nurgle": "huge slug-like plague daemons with wide grinning maws, waving tentacles and stubby claws, slimy green-grey hide covered in boils, a trail of slime, flies around them",
+  "great_unclean_one": "a towering bloated greater daemon of plague, a horned head, a split belly spilling tiny daemons, a rusted cleaver and a cracked bell, rotting green flesh, a cloud of flies and green mist, ruins dwarfed at its feet",
+  "canoptek_scarabs": "a swarm of small beetle-like silver metal constructs with glowing green eyes, scuttling over black stone, sparks of green energy",
+  "lychguard": "tall elite skeletal silver metal androids in ornate armour, carrying great scythe-bladed staves or glowing green blades with shields, green light in their eye sockets, a black stone tomb behind them",
+  "necron_overlord": "a regal skeletal silver metal android lord with a high ornate crest and a tattered dark cloak, holding a staff crackling with green light, green eyes burning, standing in a vast black tomb",
+  "termagants": "a pack of small six-limbed alien hunters with pale bone carapace and dark purple flesh, living guns in their claws, swarming over rubble",
+  "tyranid_warriors": "tall six-limbed alien warrior-beasts with pale bone carapace and dark purple flesh, bone blades and living guns, a spore-filled sky behind them",
+  "carnifex": "a huge armoured alien living battering ram with pale bone carapace and dark purple flesh, two pairs of scything talons and crushing claws, charging through ruins",
+  "hive_tyrant": "a towering winged alien monster lord with pale bone carapace and dark purple flesh, bone swords and a lash whip, a swarm of smaller creatures at its feet, a dark spore-filled sky"
  },
  "sf": {
   "ultramarines": {
@@ -188,12 +216,22 @@
   "long_trace": "the survey station of a dead forge-hive: a squat blockhouse with a tall mast of weather vanes on its roof, and under a raised shutter a drum of parchment where a quill draws one long line broken by gaps, ash drifting around it",
   "stair_head": "the head of a deep shaft: a low blockhouse of forge-steel plate with one firing slit, its blast door standing open, steps going down into a cold light, a round seal over the lintel, one lamp alight on a mast",
   "garrison_redoubt": "a redoubt dug across a mountain pass: a rampart of gabions and sandbags behind a row of sharpened stakes, two heavy guns, a watch fire, a ragged regimental colour with its central emblem cut out, leaving a hole",
-  "feral_stockade": "a stockade of wrecks across a mountain pass: a palisade of girders and hull plates with a crude gate, two skulls on poles, a fire burning behind it (Ork colours)"
+  "feral_stockade": "a stockade of wrecks across a mountain pass: a palisade of girders and hull plates with a crude gate, two skulls on poles, a fire burning behind it (Ork colours)",
+  "plague_rift": "a torn rift in the air over a ruined hive square, green light and flies pouring out, rotting ground and bubbling pools, a vast bloated shape in the glow",
+  "brood_temple": "a hidden cult shrine under a ruined hab-block, a dark pit entrance lit purple from below, ragged banners and bones, hybrid sentries in the shadows",
+  "overlord_vault": "the great sealed door of a black stone tomb half buried in ash, glowing green lines across it, metal skeletons standing guard",
+  "capillary_towers": "tall ribbed organic towers of alien flesh rising from a stripped, dead landscape, feeding tubes reaching into the sky, purple mist",
+  "spore_crater": "a fresh blast crater in an ash waste where alien spore pods have fallen, pale bone-like growths and dark purple flesh spreading over the rim, purple spore mist, small six-limbed creatures moving in the haze"
  },
  "lair_backdrops": {
   "hab_outbreak": "the rubble-strewn ground floor of an infested hab-block, boarded windows and broken stairwells around the edges, a sickly mist creeping from the doorways",
   "zombie_pit": "the rim of a plague pit in a ruined hive street, bones and rags around the edges, green-brown toxic mist rising from the pit at the far back",
   "genestealer_lair": "the floor of a dark tunnel cavern under the hive, broken pipes and bones around the edges, a cold purple-blue gloom in the shadows",
-  "necron_tomb": "the floor of a black stone tomb, carved walls and sealed sarcophagi around the edges, green light glowing from the carvings"
+  "necron_tomb": "the floor of a black stone tomb, carved walls and sealed sarcophagi around the edges, green light glowing from the carvings",
+  "spore_crater": "the floor of a blast crater in an ash waste, burst spore pods and pale bone-like alien growths around the edges, purple spore mist drifting at the far back",
+  "plague_rift": "a rotting hive square under a torn rift in the air, broken walls and bubbling green pools around the edges, green light and flies pouring from the rift at the far back",
+  "brood_temple": "the floor of a hidden cult shrine under a hab-block, ragged banners and bones around the edges, a dark pit lit purple from below at the far back",
+  "overlord_vault": "the floor before the great sealed door of a black stone tomb, carved pillars around the edges, green lines glowing across the door at the far back",
+  "capillary_towers": "stripped, dead ground among tall ribbed towers of alien flesh, feeding tubes rising around the edges, a purple mist at the far back"
  }
 }

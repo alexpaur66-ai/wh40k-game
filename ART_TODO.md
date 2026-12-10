@@ -1,20 +1,20 @@
 # ART_TODO: every picture the game still needs
 
-Written by `tools/art/make_art_todo.py` on 2026-12-10 from the repository at 3d0386b 2026-12-10 and the uploads in `/mnt/project-files`. Run it again after new art is uploaded or imported, and the list shrinks.
+Written by `tools/art/make_art_todo.py` on 2026-12-10 from the repository at b456078 2026-12-10 and the uploads in `/mnt/project-files`. Run it again after new art is uploaded or imported, and the list shrinks.
 
 ## In short
 
-- **212 images to make**, in 15 sections below, most important first. A few are sheets of icons or badges; counted one by one that is 349 pictures.
-- **148 of them work as soon as they are uploaded** (the game already looks for them; Claude only runs the importer, sometimes after adding a line to a table). **64 need a little code first**, said in each section.
+- **232 images to make**, in 15 sections below, most important first. A few are sheets of icons or badges; counted one by one that is 369 pictures.
+- **168 of them work as soon as they are uploaded** (the game already looks for them; Claude only runs the importer, sometimes after adding a line to a table). **64 need a little code first**, said in each section.
 - **Nothing is waiting to be imported:** every picture in the project folder is in the game.
-- **Already done:** 24 battle-model pose sheets, 46 figures cut from the paintings (they fight until their unit's sheet comes), 34 unit cards, 12 hero portraits, 10 map sites, 4 strongholds, 6 terrain paintings, 5 screens (title and the four factions); the whole interface (forged in code); 81 animated effects for weapons, powers, deaths and map and town events (pixelfx); 48 rendered town buildings that work until their paintings come.
+- **Already done:** 40 battle-model pose sheets, 46 figures cut from the paintings (they fight until their unit's sheet comes), 34 unit cards, 12 hero portraits, 10 map sites, 4 strongholds, 6 terrain paintings, 5 screens (title and the four factions); the whole interface (forged in code); 81 animated effects for weapons, powers, deaths and map and town events (pixelfx); 48 rendered town buildings that work until their paintings come.
 - **Animation** comes from the battle-model pose sheets (section 1): five poses per unit, moved, squashed and blended in code. Spells and effects are code (pixelfx), so the only spell pictures still missing are the power icons (section 6).
 
 | # | Section | Images | Picked up |
 |---|---|---|---|
-| 1 | [Battle models: pose sheets (the animation)](#1-battle-models-pose-sheets-the-animation) | 32 | ready |
-| 2 | [Unit cards still missing](#2-unit-cards-still-missing) | 13 | ready |
-| 3 | [Map sites still missing](#3-map-sites-still-missing) | 35 | ready |
+| 1 | [Battle models: pose sheets (the animation)](#1-battle-models-pose-sheets-the-animation) | 29 | ready |
+| 2 | [Unit cards still missing](#2-unit-cards-still-missing) | 26 | ready |
+| 3 | [Map sites still missing](#3-map-sites-still-missing) | 40 | ready |
 | 4 | [Battle backdrops](#4-battle-backdrops) | 3 | ready |
 | 5 | [Fog over unexplored land](#5-fog-over-unexplored-land) | 1 | needs code first |
 | 6 | [Power icons, one per power (the spells)](#6-power-icons-one-per-power-the-spells) | 4 (43 pieces) | needs code first |
@@ -26,7 +26,7 @@ Written by `tools/art/make_art_todo.py` on 2026-12-10 from the repository at 3d0
 | 12 | [Battlefield obstacles](#12-battlefield-obstacles) | 6 | needs code first |
 | 13 | [Other icons](#13-other-icons) | 5 (35 pieces) | needs code first |
 | 14 | [Map decoration](#14-map-decoration) | 1 (9 pieces) | needs code first |
-| 15 | [Optional: a battle backdrop per lair](#15-optional-a-battle-backdrop-per-lair) | 4 | ready |
+| 15 | [Optional: a battle backdrop per lair](#15-optional-a-battle-backdrop-per-lair) | 9 | ready |
 
 ## How to use this with an image model
 
@@ -54,7 +54,7 @@ EVERY IMAGE: no text, letters, numbers, runes that look like writing, signatures
 
 ## 1. Battle models: pose sheets (the animation)
 
-- **Count:** 32 images.
+- **Count:** 29 images.
 - **Where it shows:** Every played battle: the unit stands, marches, strikes, flinches and falls as these five poses instead of a sliding card. A hero's sheet also walks the adventure map. Heroes first (they lead the armies and walk the map), then each faction's main four units, the guards of the lairs on the map, the alternate dwelling units, and the campaign's own units last. Until its sheet exists, a unit with a card painting fights as the figure cut from that painting and bent into the poses in code (decision 0020); a unit with no painting fights as its card.
 - **Make:** One Wide 3:2 PNG per line, like the sheets already uploaded (1536 × 1024).
 - **In the game as:** `tools/art/import_figures.py` cuts the five poses out: `assets/art/figures/<id>_idle.webp`, `_move`, `_attack`, `_hit`, `_death`, transparent, the idle pose 320 px tall (heroes 360).
@@ -63,22 +63,19 @@ EVERY IMAGE: no text, letters, numbers, runes that look like writing, signatures
 ```text
 RULES: Battle models: unlike the painted cards, these look like pre-rendered 3D game models turned into 2D sprites, like the units of classic hero-and-town strategy games: solid 3D volume, crisp form lighting from the upper left, detailed hand-painted textures, the same black, red, gold and firelight palette. Each model is ONE SHEET of five poses in one row: 1) idle, standing ready; 2) moving, mid-stride; 3) attacking (firing or striking); 4) hit, recoiling; 5) destroyed, fallen on the ground. In all five poses: exactly the same unit, same size, same camera angle (three-quarter view from about 30 degrees above), facing RIGHT, full body from head to feet, feet on the same ground line, each pose centred in its own equal cell with wide empty gaps, plain flat light-grey background, soft shadow under the feet, no background scenery. Squads are 3 figures in a tight group; walkers and tanks one machine; heroes one figure, larger and more ornate. Also: exactly five equal cells with broad empty gaps, every body and weapon inside its own cell. No scenery, even where a line below seems to name some. Attach BM-tactical_marines.png (or another uploaded sheet) as a reference so the camera, scale and grey match.
 
-BM-hero_hospitaller.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of the Hospitaller: a female battlefield surgeon of a militant church order in power armour with white surgical robes, surgeon's tools on her harness, a pistol (Sororitas colours)
-BM-hero_librarian.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of the Librarian: a battle-psyker super-soldier with a crystal psychic hood, a carved staff, blue lightning in his hand (Space Marine colours)
-BM-hero_weirdboy.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of the Weirdboy: a wild-eyed green-skinned brute shaman with a copper staff, crackling with green lightning (Ork colours)
-BM-hero_sorcerer.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of the Sorcerer: a fallen super-soldier sorcerer in baroque armour and robes with a tall horned crest, a staff topped with an eight-pointed star, warp fire in his hand (Chaos colours)
-BM-hero_chaos_spawn.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of the Chaos Spawn: a heaving mass of mutated flesh with tentacles, fanged mouths and fragments of armour
-BM-terminators.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of three huge veteran warriors in bulky ornate terminator-style armour, one with a twin-barrelled gun and a crackling power fist, one with a thunder hammer and a tall storm shield, one with long lightning claws, blue-white teleport energy crackling around them as they appear (Space Marine colours)
-BM-dreadnought.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of an ancient walking war machine, a carved sarcophagus of a fallen hero set into its armoured front, one arm a rotary heavy gun, the other a huge crackling fist, battle honours and parchment seals hanging from it (Space Marine colours)
-BM-gretchin.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a mob of small scrawny green goblin-like creatures with big noses and pointed ears, ragged clothes, crude oversized pistols and blunderbusses, cunning nervous grins (Ork colours)
-BM-nobz.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of three even bigger, meaner green-skinned brute bodyguards in heavy riveted scrap armour, gold teeth, trophy poles with skulls and glyph banners, huge crude axes and a mechanical crushing claw (Ork colours)
-BM-deff_dread.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a clanking walker made from scrap metal, a barrel-shaped riveted body with a green-skinned brute pilot visible through a slit, four mechanical arms with giant claws and buzz saws, exhaust stacks belching smoke, dents everywhere (Ork colours)
-BM-cultists.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a mob of ragged mortal cultists in hooded robes and scraps of stolen armour, rifles and long knives, an eight-pointed star smeared in blood on their rags, chanting by torchlight (Chaos colours)
-BM-intercessors.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a squad of newer, taller super-soldiers in sleek power armour firing long rifles (Space Marine colours)
-BM-assault_intercessors.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of super-soldiers charging with pistols and roaring chainswords (Space Marine colours)
-BM-hellblasters.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of super-soldiers firing glowing plasma rifles, coils venting steam (Space Marine colours)
-BM-land_raider.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a massive slab-sided armoured battle tank with tracks running around its whole hull, twin laser cannons in armoured side mounts, a heavy twin gun on top, a front assault ramp, battle honours and parchment seals on the hull (Space Marine colours)
-BM-stormboyz.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of green-skinned brutes flying on crude rocket packs in disciplined formation (Ork colours)
+BM-plaguebearers.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of one-eyed single-horned plague daemons with rotting green skin and rusted blades, flies around them
+BM-beasts_of_nurgle.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a huge slug-like plague daemon with a grinning maw, tentacles and stubby claws, slimy boil-covered hide
+BM-great_unclean_one.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a towering bloated horned greater daemon of plague with a rusted cleaver and a cracked bell, flies and green mist
+BM-neophyte_hybrids.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of part-alien hive miners with pale purplish skin and ridged skulls, in worn overalls, firing autoguns
+BM-aberrants.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of hulking deformed hybrid brutes with ridged skulls, swinging heavy power picks and hammers
+BM-patriarch.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of an enormous ancient four-armed alien predator, purple and blue chitin, a huge ridged skull, long scything claws
+BM-canoptek_scarabs.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a swarm of small beetle-like silver metal constructs with glowing green eyes
+BM-lychguard.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of tall elite skeletal silver metal androids in ornate armour with scythe-bladed staves, green light in their eyes
+BM-necron_overlord.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a regal skeletal silver metal android lord with a high crest, a tattered dark cloak and a staff of green light
+BM-termagants.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of small six-limbed alien hunters with pale bone carapace and dark purple flesh, firing living guns
+BM-tyranid_warriors.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of tall six-limbed alien warrior-beasts with bone blades and living guns, pale bone carapace and dark purple flesh
+BM-carnifex.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a huge armoured alien beast with scything talons and crushing claws, pale bone carapace and dark purple flesh
+BM-hive_tyrant.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a towering winged alien monster lord with bone swords and a lash whip, pale bone carapace and dark purple flesh
 BM-raptors.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of fallen super-soldiers diving on jump packs, screaming vox grilles, lightning claws (Chaos colours)
 BM-havocs.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of fallen super-soldiers firing heavy weapons (Chaos colours)
 BM-chosen.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of the elite veterans of a fallen warband, ornate spiked armour, trophy-laden (Chaos colours)
@@ -99,8 +96,8 @@ BM-ancient_chaos.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of
 
 ## 2. Unit cards still missing
 
-- **Count:** 13 images.
-- **Where it shows:** Wherever the unit appears: the army row, the battle order list, recruiting and the quick battle. The Land Raider is a main-game unit (the Space Marines' alternate tier-4 dwelling); the other twelve fight in the campaign. Today they show a code-drawn card, on the battlefield too. A painted card also gives the unit a cut-out battle figure until its pose sheet exists, so each of these pictures helps twice.
+- **Count:** 26 images.
+- **Where it shows:** Wherever the unit appears: the army row, the battle order list, recruiting and the quick battle. The main game's units come first: the alternate dwelling units, then the neutral monster families that guard the lairs and the boss lairs (decision 0023), on the skirmish map and in the campaign. The campaign's own units come last. Today they show a code-drawn card, on the battlefield too. A painted card also gives the unit a cut-out battle figure until its pose sheet exists, so each of these pictures helps twice.
 - **Make:** One Tall PNG per line (4:5 like the uploaded cards, about 1120 × 1400, or 2:3).
 - **In the game as:** `assets/art/units/<id>.webp` (256 × 320 card, cropped round the subject) and `<id>_full.webp` (512 × 640).
 - **Picked up:** **Ready.** Drop the file in the project folder; Claude adds one line per picture to `tools/art/painted.json` and runs the importer. No game code needed. `Art.unit()` finds them everywhere a unit is shown.
@@ -109,6 +106,19 @@ BM-ancient_chaos.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of
 RULES: Unit cards: a small group of the unit (the stack), full figures in action, the most readable figure large in front, finely detailed.
 
 U-land_raider.png | Tall | a massive slab-sided armoured battle tank with tracks running around its whole hull, twin laser cannons in armoured side mounts, a heavy twin gun on top, a front assault ramp, battle honours and parchment seals on the hull, crashing through rubble (Space Marine colours)
+U-plaguebearers.png | Tall | a mob of one-eyed plague daemons with a single horn, rotting green skin split open, swollen bellies, rusted blades, swarms of flies and a sickly green mist, in a ruined hive street
+U-beasts_of_nurgle.png | Tall | huge slug-like plague daemons with wide grinning maws, waving tentacles and stubby claws, slimy green-grey hide covered in boils, a trail of slime, flies around them
+U-great_unclean_one.png | Tall | a towering bloated greater daemon of plague, a horned head, a split belly spilling tiny daemons, a rusted cleaver and a cracked bell, rotting green flesh, a cloud of flies and green mist, ruins dwarfed at its feet
+U-neophyte_hybrids.png | Tall | hive-world miners who are part alien: pale purplish skin, ridged bald skulls, some with a third arm, in worn industrial overalls with autoguns and mining tools, a ragged cult banner behind them in the dark
+U-aberrants.png | Tall | hulking, deformed hybrid brutes with ridged skulls and hunched shoulders, swinging heavy power picks and hammers, tattered mining gear, purple-grey skin
+U-patriarch.png | Tall | an enormous ancient four-armed alien predator, bloated, purple and blue chitin, a huge ridged skull, long scything claws, crouched on a mound of bones in a dark cavern under a hive, its hybrid brood kneeling in the shadows
+U-canoptek_scarabs.png | Tall | a swarm of small beetle-like silver metal constructs with glowing green eyes, scuttling over black stone, sparks of green energy
+U-lychguard.png | Tall | tall elite skeletal silver metal androids in ornate armour, carrying great scythe-bladed staves or glowing green blades with shields, green light in their eye sockets, a black stone tomb behind them
+U-necron_overlord.png | Tall | a regal skeletal silver metal android lord with a high ornate crest and a tattered dark cloak, holding a staff crackling with green light, green eyes burning, standing in a vast black tomb
+U-termagants.png | Tall | a pack of small six-limbed alien hunters with pale bone carapace and dark purple flesh, living guns in their claws, swarming over rubble
+U-tyranid_warriors.png | Tall | tall six-limbed alien warrior-beasts with pale bone carapace and dark purple flesh, bone blades and living guns, a spore-filled sky behind them
+U-carnifex.png | Tall | a huge armoured alien living battering ram with pale bone carapace and dark purple flesh, two pairs of scything talons and crushing claws, charging through ruins
+U-hive_tyrant.png | Tall | a towering winged alien monster lord with pale bone carapace and dark purple flesh, bone swords and a lash whip, a swarm of smaller creatures at its feet, a dark spore-filled sky
 U-choir_pilgrims.png | Tall | a band of ragged pilgrims in ash-grey robes with hoods, carrying staves, candles and improvised blades, singing hymns as they march, faces smeared with ash, an ash-covered road behind them
 U-choir_wardens.png | Tall | ash-grey robed pilgrim guards with old military rifles and scraps of stolen armour, holding a line on a road and singing, candles fixed to their shoulders
 U-choir_cantors.png | Tall | tall robed pilgrim hymn-leaders in ash-grey vestments carrying flamers, mouths open in song, fire roaring from their weapons
@@ -125,8 +135,8 @@ U-ancient_chaos.png | Tall | an ancient walking war machine rebuilt by fallen wa
 
 ## 3. Map sites still missing
 
-- **Count:** 35 images.
-- **Where it shows:** The adventure map. Lost Wargear lies on every map; the rest are the campaign's named places, camps and gates, in chapter order. Today they are code-drawn symbols.
+- **Count:** 40 images.
+- **Where it shows:** The adventure map. First the main game's sites: Lost Wargear and the monster lairs of decision 0023 (the Spore Crater and the four boss lairs), which stand on the skirmish map and in every campaign chapter. Then the campaign's named places, camps and gates, in chapter order. Today they are code-drawn symbols.
 - **Make:** One Square PNG per line (about 1254 × 1254, like the uploaded O- sites).
 - **In the game as:** `assets/art/objects/<id>.webp`, 256 × 256, cut out of the grey background and standing on the bottom edge; fires on it flicker by themselves.
 - **Picked up:** **Ready.** Drop the file in the project folder; Claude adds one line per picture to `tools/art/painted.json` and runs the importer. No game code needed. The map asks `Art.tex("objects", <type>)` for every site.
@@ -135,6 +145,11 @@ U-ancient_chaos.png | Tall | an ancient walking war machine rebuilt by fallen wa
 RULES: Map sites: one object centred, three-quarter top-down view from about 45 degrees, isolated on a plain flat light-grey background, soft contact shadow, bold silhouette that reads when small.
 
 O-WARGEAR.png | Square | a single ornate weapon and helmet lying on an old battlefield among bones and spent shell casings, a faint golden glow on them
+O-spore_crater.png | Square | a fresh blast crater in an ash waste where alien spore pods have fallen, pale bone-like growths and dark purple flesh spreading over the rim, purple spore mist, small six-limbed creatures moving in the haze
+O-plague_rift.png | Square | a torn rift in the air over a ruined hive square, green light and flies pouring out, rotting ground and bubbling pools, a vast bloated shape in the glow
+O-brood_temple.png | Square | a hidden cult shrine under a ruined hab-block, a dark pit entrance lit purple from below, ragged banners and bones, hybrid sentries in the shadows
+O-overlord_vault.png | Square | the great sealed door of a black stone tomb half buried in ash, glowing green lines across it, metal skeletons standing guard
+O-capillary_towers.png | Square | tall ribbed organic towers of alien flesh rising from a stripped, dead landscape, feeding tubes reaching into the sky, purple mist
 O-pilgrims_gate.png | Square | a road-shrine gate: a stone arch over a pilgrim road, hung with prayer strips and candles, a small statue of a saint in a niche
 O-candle_mile.png | Square | a road-shrine: a stretch of road lined with hundreds of melted candles on stone posts, a small shrine at its head
 O-kneeling_stone.png | Square | a road-shrine: a great worn stone where pilgrims kneel, its top polished by hands, offerings and candles around it
@@ -444,8 +459,8 @@ SHEET-M-DECOR.png | Square | one sheet of 9 separate small decorative map props,
 
 ## 15. Optional: a battle backdrop per lair
 
-- **Count:** 4 images.
-- **Where it shows:** Fights at the main game's four kinds of lair. The game already asks for `battle_lair_<type>` first and falls back to the general lair backdrop, so these are extras after section 4.
+- **Count:** 9 images.
+- **Where it shows:** Fights at a lair, one line per kind of lair (the four boss lairs and the Spore Crater included). The game already asks for `battle_lair_<type>` first and falls back to the general lair backdrop, so these are extras after section 4.
 - **Make:** One Wide PNG per line, 16:9.
 - **In the game as:** `assets/art/screens/battle_lair_<type>.webp`.
 - **Picked up:** **Ready.** Drop the file in the project folder; Claude adds one line per picture to `tools/art/painted.json` and runs the importer. No game code needed.
@@ -457,6 +472,11 @@ S-BATTLE-lair_hab_outbreak.png | Wide | the rubble-strewn ground floor of an inf
 S-BATTLE-lair_zombie_pit.png | Wide | the rim of a plague pit in a ruined hive street, bones and rags around the edges, green-brown toxic mist rising from the pit at the far back
 S-BATTLE-lair_genestealer_lair.png | Wide | the floor of a dark tunnel cavern under the hive, broken pipes and bones around the edges, a cold purple-blue gloom in the shadows
 S-BATTLE-lair_necron_tomb.png | Wide | the floor of a black stone tomb, carved walls and sealed sarcophagi around the edges, green light glowing from the carvings
+S-BATTLE-lair_spore_crater.png | Wide | the floor of a blast crater in an ash waste, burst spore pods and pale bone-like alien growths around the edges, purple spore mist drifting at the far back
+S-BATTLE-lair_plague_rift.png | Wide | a rotting hive square under a torn rift in the air, broken walls and bubbling green pools around the edges, green light and flies pouring from the rift at the far back
+S-BATTLE-lair_brood_temple.png | Wide | the floor of a hidden cult shrine under a hab-block, ragged banners and bones around the edges, a dark pit lit purple from below at the far back
+S-BATTLE-lair_overlord_vault.png | Wide | the floor before the great sealed door of a black stone tomb, carved pillars around the edges, green lines glowing across the door at the far back
+S-BATTLE-lair_capillary_towers.png | Wide | stripped, dead ground among tall ribbed towers of alien flesh, feeding tubes rising around the edges, a purple mist at the far back
 ```
 
 ## Not needed (already made another way)
@@ -483,22 +503,19 @@ For checking off and for the importer. *Proposed* paths need the code named in t
 
 | # | File to make | Game file |
 |---|---|---|
-| 1 | `BM-hero_hospitaller.png` | assets/art/figures/hero_hospitaller_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-hero_librarian.png` | assets/art/figures/hero_librarian_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-hero_weirdboy.png` | assets/art/figures/hero_weirdboy_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-hero_sorcerer.png` | assets/art/figures/hero_sorcerer_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-hero_chaos_spawn.png` | assets/art/figures/hero_chaos_spawn_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-terminators.png` | assets/art/figures/terminators_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-dreadnought.png` | assets/art/figures/dreadnought_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-gretchin.png` | assets/art/figures/gretchin_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-nobz.png` | assets/art/figures/nobz_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-deff_dread.png` | assets/art/figures/deff_dread_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-cultists.png` | assets/art/figures/cultists_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-intercessors.png` | assets/art/figures/intercessors_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-assault_intercessors.png` | assets/art/figures/assault_intercessors_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-hellblasters.png` | assets/art/figures/hellblasters_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-land_raider.png` | assets/art/figures/land_raider_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-stormboyz.png` | assets/art/figures/stormboyz_{idle,move,attack,hit,death}.webp |
+| 1 | `BM-plaguebearers.png` | assets/art/figures/plaguebearers_{idle,move,attack,hit,death}.webp |
+| 1 | `BM-beasts_of_nurgle.png` | assets/art/figures/beasts_of_nurgle_{idle,move,attack,hit,death}.webp |
+| 1 | `BM-great_unclean_one.png` | assets/art/figures/great_unclean_one_{idle,move,attack,hit,death}.webp |
+| 1 | `BM-neophyte_hybrids.png` | assets/art/figures/neophyte_hybrids_{idle,move,attack,hit,death}.webp |
+| 1 | `BM-aberrants.png` | assets/art/figures/aberrants_{idle,move,attack,hit,death}.webp |
+| 1 | `BM-patriarch.png` | assets/art/figures/patriarch_{idle,move,attack,hit,death}.webp |
+| 1 | `BM-canoptek_scarabs.png` | assets/art/figures/canoptek_scarabs_{idle,move,attack,hit,death}.webp |
+| 1 | `BM-lychguard.png` | assets/art/figures/lychguard_{idle,move,attack,hit,death}.webp |
+| 1 | `BM-necron_overlord.png` | assets/art/figures/necron_overlord_{idle,move,attack,hit,death}.webp |
+| 1 | `BM-termagants.png` | assets/art/figures/termagants_{idle,move,attack,hit,death}.webp |
+| 1 | `BM-tyranid_warriors.png` | assets/art/figures/tyranid_warriors_{idle,move,attack,hit,death}.webp |
+| 1 | `BM-carnifex.png` | assets/art/figures/carnifex_{idle,move,attack,hit,death}.webp |
+| 1 | `BM-hive_tyrant.png` | assets/art/figures/hive_tyrant_{idle,move,attack,hit,death}.webp |
 | 1 | `BM-raptors.png` | assets/art/figures/raptors_{idle,move,attack,hit,death}.webp |
 | 1 | `BM-havocs.png` | assets/art/figures/havocs_{idle,move,attack,hit,death}.webp |
 | 1 | `BM-chosen.png` | assets/art/figures/chosen_{idle,move,attack,hit,death}.webp |
@@ -516,6 +533,19 @@ For checking off and for the importer. *Proposed* paths need the code named in t
 | 1 | `BM-ancient_ork.png` | assets/art/figures/ancient_ork_{idle,move,attack,hit,death}.webp |
 | 1 | `BM-ancient_chaos.png` | assets/art/figures/ancient_chaos_{idle,move,attack,hit,death}.webp |
 | 2 | `U-land_raider.png` | assets/art/units/land_raider.webp + land_raider_full.webp |
+| 2 | `U-plaguebearers.png` | assets/art/units/plaguebearers.webp + plaguebearers_full.webp |
+| 2 | `U-beasts_of_nurgle.png` | assets/art/units/beasts_of_nurgle.webp + beasts_of_nurgle_full.webp |
+| 2 | `U-great_unclean_one.png` | assets/art/units/great_unclean_one.webp + great_unclean_one_full.webp |
+| 2 | `U-neophyte_hybrids.png` | assets/art/units/neophyte_hybrids.webp + neophyte_hybrids_full.webp |
+| 2 | `U-aberrants.png` | assets/art/units/aberrants.webp + aberrants_full.webp |
+| 2 | `U-patriarch.png` | assets/art/units/patriarch.webp + patriarch_full.webp |
+| 2 | `U-canoptek_scarabs.png` | assets/art/units/canoptek_scarabs.webp + canoptek_scarabs_full.webp |
+| 2 | `U-lychguard.png` | assets/art/units/lychguard.webp + lychguard_full.webp |
+| 2 | `U-necron_overlord.png` | assets/art/units/necron_overlord.webp + necron_overlord_full.webp |
+| 2 | `U-termagants.png` | assets/art/units/termagants.webp + termagants_full.webp |
+| 2 | `U-tyranid_warriors.png` | assets/art/units/tyranid_warriors.webp + tyranid_warriors_full.webp |
+| 2 | `U-carnifex.png` | assets/art/units/carnifex.webp + carnifex_full.webp |
+| 2 | `U-hive_tyrant.png` | assets/art/units/hive_tyrant.webp + hive_tyrant_full.webp |
 | 2 | `U-choir_pilgrims.png` | assets/art/units/choir_pilgrims.webp + choir_pilgrims_full.webp |
 | 2 | `U-choir_wardens.png` | assets/art/units/choir_wardens.webp + choir_wardens_full.webp |
 | 2 | `U-choir_cantors.png` | assets/art/units/choir_cantors.webp + choir_cantors_full.webp |
@@ -529,6 +559,11 @@ For checking off and for the importer. *Proposed* paths need the code named in t
 | 2 | `U-ancient_ork.png` | assets/art/units/ancient_ork.webp + ancient_ork_full.webp |
 | 2 | `U-ancient_chaos.png` | assets/art/units/ancient_chaos.webp + ancient_chaos_full.webp |
 | 3 | `O-WARGEAR.png` | assets/art/objects/lost_wargear.webp |
+| 3 | `O-spore_crater.png` | assets/art/objects/spore_crater.webp |
+| 3 | `O-plague_rift.png` | assets/art/objects/plague_rift.webp |
+| 3 | `O-brood_temple.png` | assets/art/objects/brood_temple.webp |
+| 3 | `O-overlord_vault.png` | assets/art/objects/overlord_vault.webp |
+| 3 | `O-capillary_towers.png` | assets/art/objects/capillary_towers.webp |
 | 3 | `O-pilgrims_gate.png` | assets/art/objects/pilgrims_gate.webp |
 | 3 | `O-candle_mile.png` | assets/art/objects/candle_mile.webp |
 | 3 | `O-kneeling_stone.png` | assets/art/objects/kneeling_stone.webp |
@@ -850,3 +885,8 @@ For checking off and for the importer. *Proposed* paths need the code named in t
 | 15 | `S-BATTLE-lair_zombie_pit.png` | assets/art/screens/battle_lair_zombie_pit.webp |
 | 15 | `S-BATTLE-lair_genestealer_lair.png` | assets/art/screens/battle_lair_genestealer_lair.webp |
 | 15 | `S-BATTLE-lair_necron_tomb.png` | assets/art/screens/battle_lair_necron_tomb.webp |
+| 15 | `S-BATTLE-lair_spore_crater.png` | assets/art/screens/battle_lair_spore_crater.webp |
+| 15 | `S-BATTLE-lair_plague_rift.png` | assets/art/screens/battle_lair_plague_rift.webp |
+| 15 | `S-BATTLE-lair_brood_temple.png` | assets/art/screens/battle_lair_brood_temple.webp |
+| 15 | `S-BATTLE-lair_overlord_vault.png` | assets/art/screens/battle_lair_overlord_vault.webp |
+| 15 | `S-BATTLE-lair_capillary_towers.png` | assets/art/screens/battle_lair_capillary_towers.webp |

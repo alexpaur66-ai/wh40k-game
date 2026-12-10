@@ -137,7 +137,8 @@ def items_units():
     for uid in stand_ins + [u for u in main if u not in stand_ins] + CAMPAIGN_ORDER:
         si = stand_in("units", uid)
         f = (si or "U-" + uid) + ".png"
-        out.append({"file": f, "shape": "Tall", "prompt": ASSETS[f]["prompt"],
+        prompt = ASSETS[f]["prompt"] if f in ASSETS else BRIEFS["units"].get(uid, "")
+        out.append({"file": f, "shape": "Tall", "prompt": prompt,
                     "done": game_has("units/" + uid) and not si,
                     "game": "assets/art/units/%s.webp + %s_full.webp" % (uid, uid)})
     return out
@@ -306,9 +307,10 @@ SECTIONS = [
     {
         "key": "units", "title": "Unit cards still missing", "items": items_units,
         "where": "Wherever the unit appears: the army row, the battle order list, recruiting and the quick "
-                 "battle. The "
-                 "Land Raider is a main-game unit (the Space Marines' alternate tier-4 dwelling); the other twelve "
-                 "fight in the campaign. Today they show a code-drawn card, on the battlefield too. A painted "
+                 "battle. The main game's units come first: the alternate dwelling units, then the neutral monster "
+                 "families that guard the lairs and the boss lairs (decision 0023), on the skirmish map and in the "
+                 "campaign. The campaign's own units come last. Today they show a code-drawn card, on the "
+                 "battlefield too. A painted "
                  "card also gives the unit a cut-out battle figure until its pose sheet exists, so each of "
                  "these pictures helps twice.",
         "make": "One Tall PNG per line (4:5 like the uploaded cards, about 1120 × 1400, or 2:3).",
@@ -319,8 +321,10 @@ SECTIONS = [
     },
     {
         "key": "sites", "title": "Map sites still missing", "items": items_sites,
-        "where": "The adventure map. Lost Wargear lies on every map; the rest are the campaign's named places, "
-                 "camps and gates, in chapter order. Today they are code-drawn symbols.",
+        "where": "The adventure map. First the main game's sites: Lost Wargear and the monster lairs of decision "
+                 "0023 (the Spore Crater and the four boss lairs), which stand on the skirmish map and in every "
+                 "campaign chapter. Then the campaign's named places, camps and gates, in chapter order. Today "
+                 "they are code-drawn symbols.",
         "make": "One Square PNG per line (about 1254 × 1254, like the uploaded O- sites).",
         "ingame": "`assets/art/objects/<id>.webp`, 256 × 256, cut out of the grey background and standing on "
                   "the bottom edge; fires on it flicker by themselves.",
@@ -451,7 +455,8 @@ SECTIONS = [
     },
     {
         "key": "lairs", "title": "Optional: a battle backdrop per lair", "items": items_lair_backdrops,
-        "where": "Fights at the main game's four kinds of lair. The game already asks for "
+        "where": "Fights at a lair, one line per kind of lair (the four boss lairs and the Spore Crater "
+                 "included). The game already asks for "
                  "`battle_lair_<type>` first and falls back to the general lair backdrop, so these are extras "
                  "after section 4.",
         "make": "One Wide PNG per line, 16:9.",
@@ -540,6 +545,9 @@ def main():
             else:
                 todo.append(it)
         sections.append((i, s, todo))
+    no_prompt = [it["file"] for i, s, t in sections for it in t if not it["prompt"].strip()]
+    if no_prompt:
+        raise SystemExit("no prompt for %s: add one to tools/art/art_todo_briefs.json" % ", ".join(no_prompt))
 
     stand_ins = []
     for kind, table in PAINTED.items():
