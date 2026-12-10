@@ -1,5 +1,5 @@
 {
-	"_comment": "Terrain, buildings and map objects shared by every map. A building's 'faction_names' is what each faction calls it (GameData.building_name); these names are our own wording built from lore terms in the research notes. 'teaches' is the highest power level a building teaches visiting heroes; an object's or lair's 'pool' / 'artifact' names a rarity pool in data/artifacts.json.",
+	"_comment": "Terrain, buildings and map objects shared by every map. A building's 'faction_names' is what each faction calls it (GameData.building_name); these names are our own wording built from lore terms in the research notes. 'teaches' is the highest power level a building teaches visiting heroes; an object's or lair's 'pool' / 'artifact' names a rarity pool in data/artifacts.json. A lair with 'boss' holds one of the neutral bosses (data/neutrals.json). Sites, caches and relic finds may have guards on a map as well; they must be beaten before the place can be taken.",
 	"terrain": {
 		".": {"name": "Ash Plains", "cost": 2, "color": "#5f5947"},
 		"=": {"name": "Imperial Road", "cost": 1, "color": "#8d7f63"},
@@ -40,6 +40,11 @@
 		"hab_outbreak": {"kind": "lair", "name": "Infested Hab-Block", "text": "A handful of plague zombies. An easy first fight."},
 		"zombie_pit": {"kind": "lair", "name": "Plague Pit", "artifact": "common", "text": "Guarded. Defeat the guards for loot and a common relic."},
 		"genestealer_lair": {"kind": "lair", "name": "Genestealer Lair", "artifact": "uncommon", "text": "Guarded. Defeat the guards for loot and a relic."},
-		"necron_tomb": {"kind": "lair", "name": "Necron Tomb", "artifact": "great", "text": "Heavily guarded. Defeat the guards for loot and a rare or legendary relic."}
+		"necron_tomb": {"kind": "lair", "name": "Necron Tomb", "artifact": "great", "text": "Heavily guarded. Defeat the guards for loot and a rare or legendary relic."},
+		"spore_crater": {"kind": "lair", "name": "Spore Crater", "artifact": "uncommon", "text": "A Tyranid spore came down here and its brood has spread out. Defeat them for loot and a relic."},
+		"plague_rift": {"kind": "lair", "boss": true, "name": "Plague Rift", "artifact": "legendary", "text": "A wound in the world where a Great Unclean One has come through, with its plague host. Defeat it for great spoils and a legendary relic."},
+		"brood_temple": {"kind": "lair", "boss": true, "name": "Brood Temple", "artifact": "legendary", "text": "The hidden temple of a Genestealer Cult, where its Patriarch broods among its children. Defeat it for great spoils and a legendary relic."},
+		"overlord_vault": {"kind": "lair", "boss": true, "name": "Overlord's Vault", "artifact": "legendary", "text": "A Necron Overlord has woken in this vault with his guard. Defeat him for great spoils and a legendary relic."},
+		"capillary_towers": {"kind": "lair", "boss": true, "name": "Capillary Towers", "artifact": "legendary", "text": "Living towers that feed the swarm, watched over by a Hive Tyrant. Defeat it for great spoils and a legendary relic."}
 	}
 }

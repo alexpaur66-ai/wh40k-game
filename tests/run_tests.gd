@@ -54,6 +54,11 @@ func _initialize() -> void:
 		"test_subfaction_packages",
 		"test_save_upgrade_adds_powers",
 		"test_heroes_hold_back",
+		"test_neutral_families",
+		"test_guarded_places",
+		"test_guards_grow",
+		"test_boss_rules",
+		"test_bosses_rise",
 		"test_campaign",
 	]
 	for t in tests:
@@ -453,6 +458,7 @@ func test_resource_icons_and_words() -> void:
 	check(found.size() == 1 and int(found[0]["loot"]["req"]) == gs.player(0)["res"]["req"] - req, "the supplies message carries what was paid")
 	check(found.size() == 1 and String(found[0]["text"]).contains("Teef"), "and names an Ork's Requisition Teef")
 	var refinery = gs.data["objects"].filter(func(o): return o["type"] == "refinery")[0]
+	refinery["guards"] = []   # its guards beaten
 	h["pos"] = Hex.neighbors(refinery["pos"]).filter(func(cell): return gs.move_cost(cell) > 0 and not gs._is_stop(cell))[0]
 	h["move_left"] = 10
 	var taken: Array = gs.move_hero(h, [refinery["pos"]])["events"].filter(func(e): return e.has("income"))
@@ -1661,6 +1667,257 @@ func test_heroes_hold_back() -> void:
 	var without := Powers.auto_pick(vet, vets, weak, rng, false)
 	check(with_blow.is_empty() and not without.is_empty(), "a hero with no blow to give uses a power it would otherwise save (%s, %s)" % [with_blow.get("power", "-"), without.get("power", "-")])
 
+
+# --- Neutral monsters (decision 0023) ------------------------------------------------
+
+## Every family names real units of its own, a boss with a rule, and the map holds each
+## boss lair once, with its boss.
+func test_neutral_families() -> void:
+	var fams: Dictionary = GameData.neutrals["families"]
+	check(fams.size() == 4, "four neutral families")
+	var listed := {}
+	for fid in fams:
+		var fam: Dictionary = fams[fid]
+		check(String(fam.get("name", "")) != "", "family %s has a name" % fid)
+		for uid in fam["units"] + [fam["boss"]]:
+			check(GameData.units.has(uid), "%s unit %s exists" % [fid, uid])
+			check(String(GameData.unit(uid).get("family", "")) == fid and GameData.unit(uid)["faction"] == "neutral", "%s belongs to %s" % [uid, fid])
+			listed[uid] = true
+		check(GameData.is_boss(fam["boss"]) and TacticalBattle.unit_traits(fam["boss"]).size() == 1, "%s's boss has one rule" % fid)
+		var rule: String = TacticalBattle.unit_traits(fam["boss"])[0]
+		check(Monsters.pct(rule) > 0 and String(TacticalBattle.trait_info(rule)["text"]) != "", "the rule %s has a strength and words" % rule)
+		check(fam["units"].size() == 3, "%s has three ordinary units" % fid)
+	for uid in GameData.units:
+		if String(GameData.unit(uid).get("family", "")) != "":
+			check(listed.has(uid), "%s is listed by its family" % uid)
+		if GameData.is_boss(uid):
+			check(int(GameData.unit(uid)["growth"]) == 0 and GameData.unit(uid)["cost"].is_empty(), "boss %s cannot be recruited" % uid)
+	var map := GameData.load_map("ember_reach")
+	check(bool(map.get("guards_grow", false)), "the skirmish map's guards grow")
+	var bosses := {}
+	for o in map["objects"]:
+		if bool(GameData.world["objects"].get(o["type"], {}).get("boss", false)):
+			bosses[o["type"]] = int(bosses.get(o["type"], 0)) + 1
+			var held: Array = o["guards"].filter(func(g): return GameData.is_boss(g[0]))
+			check(held.size() == 1 and int(held[0][1]) == 1, "%s holds one boss" % o["type"])
+			check(GameData.object_def(o["type"])["artifact"] == "legendary", "%s holds a legendary relic" % o["type"])
+	check(bosses.size() == 4 and bosses.values().all(func(n): return n == 1), "each boss lair stands once: %s" % str(bosses))
+	# The campaign's maps keep their guards as they are.
+	for f in DirAccess.get_files_at("res://data/maps"):
+		if f.begins_with("cindrael_") and f.ends_with(".json"):
+			check(not bool(GameData.load_map(f.get_basename()).get("guards_grow", false)), "campaign map %s's guards do not grow" % f)
+
+
+func _guarded_of(gs: GameState, type: String) -> Dictionary:
+	for o in gs.data["objects"]:
+		if o["type"] == type and not o.get("guards", []).is_empty():
+			return o
+	return {}
+
+
+func _beside(gs: GameState, cell: Vector2i) -> Vector2i:
+	return Hex.neighbors(cell).filter(func(c): return gs.in_bounds(c) and gs.move_cost(c) > 0 and not gs._is_stop(c))[0]
+
+
+## A site, cache or relic find with guards must be fought for, like a lair; once its
+## guards are beaten it is taken at once and stays open.
+func test_guarded_places() -> void:
+	var gs := new_game()
+	var a: Dictionary = gs.heroes_of(0)[0]
+	var site := _guarded_of(gs, "refinery")
+	check(not site.is_empty() and GameState.is_guarded(site), "a guarded refinery on the map")
+	a["pos"] = _beside(gs, site["pos"])
+	a["move_left"] = 10
+	a["army"] = [{"unit": "terminators", "count": 10}]
+	var pv := gs.battle_preview(a, site["pos"])
+	check(not pv.is_empty() and pv["context"] == "lair" and pv["title"] == "The guards of the Promethium Refinery", "stepping on it means a fight: %s" % str(pv.get("title", "")))
+	check(pv["defender"].get("name", "") == "Genestealer Cult", "the guards fight under their family's name")
+	check(not gs.threat_at(a, site["pos"]).is_empty(), "the map rates the guards")
+	# Beaten back first: the guards are fewer, the place still theirs.
+	var res := gs.move_hero(a, [site["pos"]])
+	check(res["battle"] != null, "the march stops for the battle")
+	var before: int = site["guards"][0]["count"]
+	gs.finish_battle(res["battle"], _result("defender", [], true, [{"unit": "neophyte_hybrids", "count": before - 5}], false))
+	check(GameState.is_guarded(site) and site["guards"][0]["count"] == before - 5 and site["owner"] == -1, "a failed assault leaves the survivors on guard")
+	a["army"] = [{"unit": "terminators", "count": 10}]
+	a["move_left"] = 10
+	res = gs.move_hero(a, [site["pos"]])
+	var events := gs.finish_battle(res["battle"], AutoResolver.new().resolve_now(res["battle"]))
+	check(not GameState.is_guarded(site) and site["owner"] == 0 and a["pos"] == site["pos"], "the guards beaten, the refinery is taken at once")
+	check(events.any(func(e): return String(e.get("title", "")) == "Promethium Refinery" and String(e.get("text", "")).contains("raises your banner")), "and the capture is told")
+	check(gs.battle_preview(a, site["pos"]).is_empty(), "no more fight there")
+	# A guarded relic find: the relic goes to the victor.
+	var find := _guarded_of(gs, "lost_wargear")
+	check(not find.is_empty() and find.has("artifact"), "a guarded relic find")
+	a["pos"] = _beside(gs, find["pos"])
+	a["move_left"] = 10
+	a["army"] = [{"unit": "terminators", "count": 12}]
+	var worn: int = GameState.artifacts_of(a).size()
+	res = gs.move_hero(a, [find["pos"]])
+	check(res["battle"] != null and res["battle"]["title"] == "The guards of the Lost Wargear", "the relic is guarded")
+	gs.finish_battle(res["battle"], _result("attacker", [{"unit": "terminators", "count": 12}], true, [], false))
+	check(GameState.artifacts_of(a).size() == worn + 1 and GameState.is_gone(find), "the victor takes the relic")
+	# A guarded cache whose victor fell stays for the next hero, unguarded.
+	var cache := _guarded_of(gs, "cache")
+	a["pos"] = _beside(gs, cache["pos"])
+	a["move_left"] = 10
+	a["army"] = [{"unit": "terminators", "count": 12}]
+	res = gs.move_hero(a, [cache["pos"]])
+	gs.finish_battle(res["battle"], _result("attacker", [{"unit": "terminators", "count": 3}], false, [], false))
+	check(not a["alive"] and not GameState.is_guarded(cache) and not cache["cleared"], "a fallen victor leaves the cache open, not taken")
+	# A boss lair: the boss and its family.
+	var gs2 := new_game()
+	var h: Dictionary = gs2.heroes_of(0)[0]
+	var rift := _guarded_of(gs2, "plague_rift")
+	h["pos"] = _beside(gs2, rift["pos"])
+	h["move_left"] = 10
+	var bpv := gs2.battle_preview(h, rift["pos"])
+	check(bpv["title"] == "Assault on the Plague Rift" and bpv["defender"]["name"] == "Plague of Nurgle", "a boss lair is assaulted like any lair")
+
+
+## Guards grow every week on a map that says so, a tenth (at least one model) a week for
+## a limited number of weeks; bosses do not grow. A save from before keeps them as they are.
+func test_guards_grow() -> void:
+	var gs := new_game()
+	check(gs.data["guards_grow"], "the skirmish map's guards grow")
+	var pit := _guarded_of(gs, "zombie_pit")
+	var rift := _guarded_of(gs, "plague_rift")
+	var zombies: int = pit["guards"][0]["count"]
+	var bearers: int = rift["guards"][1]["count"]
+	while gs.data["day"] < 8:
+		gs.end_turn()
+	check(pit["guards"][0]["count"] == zombies + maxi(1, int(round(zombies * 0.1))), "the plague pit grew by a tenth: %d -> %d" % [zombies, pit["guards"][0]["count"]])
+	check(rift["guards"][0]["count"] == 1 and rift["guards"][1]["count"] == bearers + maxi(1, int(round(bearers * 0.1))), "the boss stays alone, its host grows")
+	var weeks := int(GameData.neutrals["growth"]["weeks"])
+	while gs.data["day"] < 7 * (weeks + 3) + 1:
+		gs.end_turn()
+	check(int(pit.get("grown", 0)) == weeks, "growth stops after %d weeks" % weeks)
+	var hab := _guarded_of(gs, "hab_outbreak")
+	check(hab["guards"].all(func(g): return int(g["count"]) > 8), "small stacks grow by at least one a week")
+	# Not in a game saved before it.
+	var path := "user://test_save4.tres"
+	var old: Dictionary = new_game().data.duplicate(true)
+	old["version"] = 4
+	old.erase("guards_grow")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(var_to_str(old))
+	f.close()
+	var loaded := GameState.load_from(path)
+	check(loaded != null and loaded.data["version"] == GameState.SAVE_VERSION and not loaded.data["guards_grow"], "a version 4 save loads with its guards as they are")
+	if loaded != null:
+		var p2 := _guarded_of(loaded, "zombie_pit")
+		var n2: int = p2["guards"][0]["count"]
+		while loaded.data["day"] < 8:
+			loaded.end_turn()
+		check(p2["guards"][0]["count"] == n2, "and they do not grow")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## The bosses' rules in a quick battle (the battlefield's are in tests/tactical_tests.gd).
+func test_boss_rules() -> void:
+	var gs := new_game()
+	var mon := func(stacks: Array) -> Dictionary:
+		return {"attacker": _side(gs, Balance.typical_hero("librarian", 8), [{"unit": "tactical_marines", "count": 10}], "attacker"), "defender": _side(gs, null, stacks, "defender")}
+	# Regeneration: wounds close at the end of a round, never beyond full health.
+	var s: Dictionary = mon.call([{"unit": "great_unclean_one", "count": 1}])
+	var guo: Dictionary = s["defender"][0]
+	guo["total_hp"] = int(guo["start_hp"]) - 500
+	var log: Array = []
+	var ev: Array = Monsters.round_end(s, log)
+	check(ev.size() == 1 and ev[0]["t"] == "heal" and ev[0]["rule"] == "regenerate" and int(guo["total_hp"]) == int(guo["start_hp"]) - 500 + int(ceil(guo["start_hp"] * 0.1)), "the Great Unclean One heals a tenth a round")
+	check(not log.is_empty() and String(log[0]).contains("Great Unclean One"), "the log says so: %s" % str(log))
+	guo["total_hp"] = int(guo["start_hp"]) - 10
+	Monsters.round_end(s, log)
+	check(int(guo["total_hp"]) == int(guo["start_hp"]), "but never beyond its full health")
+	# Reanimation: the Overlord's Necrons stand up again, others do not.
+	s = mon.call([{"unit": "necron_overlord", "count": 1}, {"unit": "necron_warriors", "count": 20}, {"unit": "genestealers", "count": 10}])
+	var warriors: Dictionary = s["defender"][1]
+	var stealers: Dictionary = s["defender"][2]
+	for c in [warriors, stealers]:
+		c["total_hp"] = int(c["start_hp"]) / 2
+		c["count"] = int(ceil(float(c["total_hp"]) / c["hp_each"]))
+	var was: int = warriors["count"]
+	log.clear()
+	ev = Monsters.round_end(s, log)
+	check(warriors["count"] == was + 2 and stealers["total_hp"] == int(stealers["start_hp"]) / 2, "two Necron Warriors stand up, the Genestealers do not: %d -> %d" % [was, warriors["count"]])
+	check(not log.is_empty() and String(log[0]).contains("2 Necron Warriors stand up again"), "the log tells it: %s" % str(log))
+	s["defender"][0]["total_hp"] = 0
+	check(Monsters.round_end(s, log).is_empty(), "no reanimation once the Overlord has fallen")
+	# Brood mind: the cult hits harder while the Patriarch stands.
+	s = mon.call([{"unit": "patriarch", "count": 1}, {"unit": "genestealers", "count": 10}, {"unit": "termagants", "count": 10}])
+	var gs_dmg: int = s["defender"][1]["dmg_pct"]
+	Monsters.round_start(s)
+	check(s["defender"][1]["dmg_pct"] == gs_dmg + Monsters.pct("brood_mind") and s["defender"][2]["dmg_pct"] == 0 and s["defender"][0]["dmg_pct"] == 0, "Genestealers strike a third harder; Termagants and the Patriarch do not")
+	s["defender"][0]["total_hp"] = 0
+	Monsters.round_start(s)
+	check(s["defender"][1]["dmg_pct"] == gs_dmg, "and no more once it has fallen")
+	# Shadow in the Warp: the hero's warp blast and wounding powers are half as strong.
+	s = mon.call([{"unit": "hive_tyrant", "count": 1}])
+	var hero: Dictionary = s["attacker"][0]
+	var psy: int = hero["psy"]
+	var pct: int = hero["power_pct"]
+	var lines := Monsters.begin(s)
+	check(psy > 0 and hero["psy"] == int(round(psy * 0.5)) and hero["power_pct"] == int(round((100 + pct) * 0.5)) - 100, "the Librarian's warp is halved: %d -> %d" % [psy, hero["psy"]])
+	check(lines.size() == 1 and String(lines[0]).contains("Shadow in the Warp"), "and the log says why")
+	# The rules count in a whole quick battle.
+	var b := {"context": "lair", "seed": 3,
+		"attacker": {"player": 0, "hero": null, "stacks": [{"unit": "scouts", "count": 40}], "defense_bonus": 0},
+		"defender": {"player": -1, "hero": null, "stacks": [{"unit": "great_unclean_one", "count": 1}], "defense_bonus": 0}}
+	var r := AutoResolver.new().resolve_now(b)
+	check(r["events"].any(func(e): return e["t"] == "heal" and e.get("rule", "") == "regenerate"), "a quick battle plays the regeneration")
+
+
+## A beaten boss rises again (Saša's pick, 2026-12-10): some weeks later, at the start of
+## a week, in its lair, with a larger host, itself stronger, and a new relic.
+func test_bosses_rise() -> void:
+	var gs := new_game()
+	var h: Dictionary = gs.heroes_of(0)[0]
+	var vault := _guarded_of(gs, "overlord_vault")
+	var host: Array = vault["guards"].duplicate(true)
+	h["pos"] = _beside(gs, vault["pos"])
+	h["move_left"] = 10
+	h["army"] = [{"unit": "terminators", "count": 30}]
+	var worn: int = GameState.artifacts_of(h).size()
+	var res := gs.move_hero(h, [vault["pos"]])
+	check(res["battle"] != null, "the vault is assaulted")
+	var events := gs.finish_battle(res["battle"], _result("attacker", [{"unit": "terminators", "count": 25}], true, [], false))
+	var rise := int(GameData.neutrals["rise"]["weeks"])
+	check(vault["cleared"] and int(vault.get("rises_week", 0)) == gs.week() + rise, "the vault is purged until week %d" % (gs.week() + rise))
+	check(events.any(func(e): return String(e.get("text", "")).contains("phases out") and String(e.get("text", "")).contains("rise again in week %d" % (gs.week() + rise))), "the victor is told when the Overlord comes back")
+	check(GameState.artifacts_of(h).size() == worn + 1 and not vault.has("artifact"), "the victor took the legendary relic")
+	# It stays empty while the hero stands in it, and until the week comes.
+	var target := int(vault["rises_week"])
+	h["pos"] = _beside(gs, vault["pos"])
+	while gs.week() < target - 1 or (gs.data["day"] - 1) % 7 != 6 or gs.data["current"] != gs.data["players"].size() - 1:
+		gs.end_turn()
+	check(vault["cleared"] and not GameState.is_guarded(vault), "still empty the day before week %d" % target)
+	gs.end_turn()
+	check(gs.week() == target and not vault["cleared"] and GameState.is_guarded(vault), "the Overlord has risen at the start of week %d" % target)
+	check(vault.get("artifact", "") == "legendary" and int(vault.get("risen", 0)) == 1, "with a new legendary relic, risen once")
+	var bigger := true
+	for i in host.size():
+		var was := int(host[i]["count"])
+		var now := int(vault["guards"][i]["count"])
+		if GameData.is_boss(host[i]["unit"]):
+			bigger = bigger and now == 1
+		else:
+			bigger = bigger and now == maxi(was + 1, int(round(was * 1.25)))
+	check(bigger, "its host is a quarter larger, the Overlord still alone: %s -> %s" % [str(host), str(vault["guards"])])
+	check(gs.data["players"].all(func(p): return p["news"].any(func(t): return String(t).contains("has risen again in the Overlord's Vault"))), "every player hears of it")
+	# The risen Overlord is a quarter stronger, in both kinds of battle.
+	var pv := gs.battle_preview(h, vault["pos"])
+	var boss_st: Dictionary = pv["defender"]["stacks"].filter(func(s): return GameData.is_boss(s["unit"]))[0]
+	check(int(boss_st.get("hp_pct", 0)) == 25 and int(boss_st.get("dmg_pct", 0)) == 25, "the risen boss carries its strength into the battle")
+	var c: Dictionary = AutoResolver.new()._build_side(pv["defender"], "defender").filter(func(c): return c["unit"] == "necron_overlord")[0]
+	check(int(c["hp_each"]) == int(round(int(GameData.unit("necron_overlord")["hp"]) * 1.25)) and int(c["dmg_pct"]) == 25, "a quarter more health and damage")
+	check(int(vault["guards"].filter(func(s): return GameData.is_boss(s["unit"]))[0].size()) == 2, "the map keeps only unit and count")
+	# A lair that is not a boss's stays purged.
+	var tomb := _guarded_of(gs, "necron_tomb")
+	h["pos"] = _beside(gs, tomb["pos"])
+	h["move_left"] = 10
+	res = gs.move_hero(h, [tomb["pos"]])
+	gs.finish_battle(res["battle"], _result("attacker", [{"unit": "terminators", "count": 25}], true, [], false))
+	check(tomb["cleared"] and not tomb.has("rises_week"), "an ordinary lair does not rise")
 
 ## The campaign has its own file of tests: tests/campaign_tests.gd.
 func test_campaign() -> void:

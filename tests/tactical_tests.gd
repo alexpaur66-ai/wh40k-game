@@ -37,6 +37,7 @@ func _initialize() -> void:
 		"test_ai_keeps_a_hero_with_troops_out_of_harm",
 		"test_ai_does_not_hold_still_under_fire",
 		"test_played_result_applies_to_the_map",
+		"test_neutral_bosses",
 	]
 	for t in tests:
 		_current = t
@@ -1004,3 +1005,119 @@ func test_played_result_applies_to_the_map() -> void:
 	# A played battle survives a save: its events hold hex positions.
 	var back = str_to_var(var_to_str(r))
 	check(typeof(back) == TYPE_DICTIONARY and back["events"][0]["units"][0]["cell"] is Vector2i, "the result survives a save file")
+
+
+## The neutral bosses' rules (scripts/core/monsters.gd, decision 0023) on the battlefield;
+## the quick battle runs the same code.
+func test_neutral_bosses() -> void:
+	var foes := [{"unit": "terminators", "count": 4}, {"unit": "tactical_marines", "count": 10}]
+	# Disgustingly resilient: the Great Unclean One closes a tenth of its wounds each round.
+	var b := battle_of(foes, [{"unit": "great_unclean_one", "count": 1}], Balance.typical_hero("captain", 3), null, 5, "lair")
+	b["defender"]["player"] = -1
+	var tb := TacticalBattle.new(b)
+	var guo := stack(tb, "defender", "great_unclean_one")
+	var full: int = guo["start_hp"]
+	guo["total_hp"] = full - 500
+	var guard := 0
+	while not tb.over and tb.round_no == 1 and guard < 100:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(int(guo["total_hp"]) == full - 500 + int(ceil(full * Monsters.pct("regenerate") / 100.0)), "the Great Unclean One regains a tenth of its health at the round's end (%d of %d)" % [int(guo["total_hp"]), full])
+	var heals: Array = tb.events.filter(func(e): return e["t"] == "heal" and e.get("rule", "") == "regenerate")
+	check(heals.size() == 1 and heals[0]["side"] == "defender" and int(heals[0]["hp"][guo["index"]]) == int(guo["total_hp"]), "a heal event shows it to the screen")
+	check(tb.log_lines.any(func(l): return "wounds close" in l), "and the log says so")
+	# It never heals past its full health.
+	guo["total_hp"] = full - 5
+	guard = 0
+	while not tb.over and tb.round_no == 2 and guard < 100:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(int(guo["total_hp"]) == full, "no more than it lost")
+
+	# Reanimation protocols: fallen necron warriors stand up again while the Overlord stands.
+	b = battle_of(foes, [{"unit": "necron_overlord", "count": 1}, {"unit": "necron_warriors", "count": 10}], Balance.typical_hero("captain", 3), null, 5, "lair")
+	b["defender"]["player"] = -1
+	tb = TacticalBattle.new(b)
+	var warriors := stack(tb, "defender", "necron_warriors")
+	var each: int = warriors["hp_each"]
+	warriors["total_hp"] = 4 * each
+	warriors["count"] = 4
+	guard = 0
+	while not tb.over and tb.round_no == 1 and guard < 100:
+		guard += 1
+		tb.act({"type": "defend"})
+	var back := int(ceil(int(warriors["start_hp"]) * Monsters.pct("reanimate") / 100.0))
+	check(int(warriors["total_hp"]) == 4 * each + back and int(warriors["count"]) == int(ceil(float(4 * each + back) / each)), "the warriors regain a tenth of their health: %d of 10 stand" % int(warriors["count"]))
+	check(tb.log_lines.any(func(l): return "Reanimation protocols" in l and "stand up again" in l), "the log names those who stood up")
+	var ev: Array = tb.events.filter(func(e): return e["t"] == "heal" and e.get("rule", "") == "reanimate")
+	check(ev.size() == 1 and int(ev[0]["left"][warriors["index"]]) == int(warriors["count"]), "the heal event carries the new count")
+	# Once the Overlord falls, nothing stands up.
+	var overlord := stack(tb, "defender", "necron_overlord")
+	overlord["total_hp"] = 0
+	overlord["count"] = 0
+	var before: int = warriors["total_hp"]
+	warriors["total_hp"] = before - each
+	guard = 0
+	while not tb.over and tb.round_no == 2 and guard < 100:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(int(warriors["total_hp"]) == before - each, "without the Overlord the warriors stay down")
+
+	# Brood mind: the cult hits harder while its Patriarch stands; the Patriarch itself does not.
+	b = battle_of(foes, [{"unit": "patriarch", "count": 1}, {"unit": "genestealers", "count": 10}, {"unit": "necron_warriors", "count": 5}], Balance.typical_hero("captain", 3), null, 5, "lair")
+	b["defender"]["player"] = -1
+	tb = TacticalBattle.new(b)
+	var stealers := stack(tb, "defender", "genestealers")
+	var patriarch := stack(tb, "defender", "patriarch")
+	check(int(stealers["dmg_pct"]) == Monsters.pct("brood_mind"), "genestealers deal a third more damage (%d%%)" % int(stealers["dmg_pct"]))
+	check(int(patriarch["dmg_pct"]) == 0 and int(stack(tb, "defender", "necron_warriors")["dmg_pct"]) == 0, "the Patriarch and other families do not")
+	patriarch["total_hp"] = 0
+	patriarch["count"] = 0
+	guard = 0
+	while not tb.over and tb.round_no == 1 and guard < 100:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(tb.round_no == 2 and int(stealers["dmg_pct"]) == 0, "once the Patriarch falls the bonus is gone")
+
+	# Shadow in the Warp: the Hive Tyrant halves the enemy hero's warp blast and powers.
+	var lib := master("librarian")
+	var plain := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 10}], [{"unit": "carnifex", "count": 2}], lib, null, 5, "lair"))
+	var shadowed := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 10}], [{"unit": "hive_tyrant", "count": 1}], lib, null, 5, "lair"))
+	var h0 := hero(plain, "attacker")
+	var h1 := hero(shadowed, "attacker")
+	check(int(h0["psy"]) > 0 and int(h1["psy"]) == int(round(int(h0["psy"]) * (100 - Monsters.pct("shadow_warp")) / 100.0)), "the Librarian's warp blast is halved (%d against %d)" % [int(h1["psy"]), int(h0["psy"])])
+	check(absi((100 + int(h1["power_pct"])) * 2 - (100 + int(h0["power_pct"]))) <= 1, "its powers are half as strong (%d%% against %d%%)" % [int(h1["power_pct"]), int(h0["power_pct"])])
+	check(shadowed.log_lines.any(func(l): return "Shadow in the Warp" in l), "the log says so")
+
+	# Every boss battle, played out, ends where its events say.
+	for boss in ["great_unclean_one", "patriarch", "necron_overlord", "hive_tyrant"]:
+		var fam := GameData.family(String(GameData.unit(boss)["family"]))
+		var guards := [{"unit": boss, "count": 1}, {"unit": fam["units"][1], "count": 12}, {"unit": fam["units"][2], "count": 3}]
+		var bb := battle_of([{"unit": "terminators", "count": 8}, {"unit": "tactical_marines", "count": 20}, {"unit": "assault_intercessors", "count": 12}], guards, master("captain", 8), null, 9, "lair")
+		bb["defender"]["player"] = -1
+		var r := TacticalResolver.new().resolve_now(bb)
+		_check_result(bb, r, boss)
+		var left := {}
+		for i in guards.size():
+			left[i] = int(guards[i]["count"])
+		for e in r["events"]:
+			if e["t"] in ["hit", "back", "psy"] and e["to_side"] == "defender":
+				left[int(e["to"])] = int(e["left"])
+			elif e["t"] == "heal" and e["side"] == "defender":
+				for slot in e["left"]:
+					if int(slot) >= 0:
+						left[int(slot)] = int(e["left"][slot])
+			elif e["t"] == "power":
+				for t in e["targets"]:
+					if t["side"] == "defender":
+						left[int(t["slot"])] = int(t["left"])
+			elif e["t"] == "rout" and e["side"] == "defender":
+				for slot in e["slots"]:
+					left[int(slot)] = 0
+		for i in guards.size():
+			check(left[i] == int(r["defender"]["stacks"][i]["count"]), "%s: the replay ends at the result's count for stack %d" % [boss, i])
+		# The quick battle knows the same rules.
+		var q := AutoResolver.new().resolve_now(bb)
+		check(q["winner"] in ["attacker", "defender"] and q["defender"]["stacks"].size() == guards.size(), "%s: the quick battle finishes" % boss)
+		for i in guards.size():
+			check(int(q["defender"]["stacks"][i]["count"]) <= int(guards[i]["count"]), "%s: nobody stands up beyond what was there" % boss)

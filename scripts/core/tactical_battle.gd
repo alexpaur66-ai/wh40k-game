@@ -99,6 +99,7 @@ func _init(b: Dictionary) -> void:
 			if u["is_hero"]:
 				_bring_held_back(u, b[side_key].get("hero"))
 			units.append(u)
+	log_lines.append_array(Monsters.begin(sides))  # the neutral bosses' rules (decision 0023)
 	_scatter_obstacles()
 	_deploy("attacker")
 	_deploy("defender")
@@ -641,6 +642,7 @@ func _begin_round() -> void:
 		u["waited"] = false
 		u["retaliated"] = false
 		u["blasted"] = false
+	Monsters.round_start(sides)
 	_queue = _round_order()
 	_waiting = []
 
@@ -727,6 +729,8 @@ func _end_round() -> void:
 				hp[c["index"]] = maxi(0, c["total_hp"])
 				hp_max[c["index"]] = c["start_hp"]
 			events.append({"t": "heal", "side": side_key, "amount": healed, "left": left, "hp": hp, "hp_max": hp_max})
+	# Regeneration and reanimation of the neutral bosses, as in a quick battle.
+	events.append_array(Monsters.round_end(sides, log_lines))
 
 
 func _finish(w: String) -> void:

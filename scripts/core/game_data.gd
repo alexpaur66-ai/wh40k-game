@@ -21,6 +21,8 @@ static var power_rules: Dictionary = {}
 static var artifacts: Dictionary = {}
 ## {"slots": [...], "sell_pct": int, "market": {...}, "pools": {...}}
 static var artifact_rules: Dictionary = {}
+## Neutral monster families and how lair guards grow (data/neutrals.json).
+static var neutrals: Dictionary = {}
 static var _class_discipline: Dictionary = {}
 static var _loaded := false
 
@@ -56,6 +58,7 @@ static func ensure_loaded() -> void:
 	var ar := _read("res://data/artifacts.json")
 	artifacts = ar["artifacts"]
 	artifact_rules = ar["rules"]
+	neutrals = _read("res://data/neutrals.json")
 	_loaded = true
 
 
@@ -104,6 +107,16 @@ static func currency(faction_id: String) -> String:
 
 static func unit(unit_id: String) -> Dictionary:
 	return units[unit_id]
+
+
+## A neutral family ("plague", "cult", ...) from data/neutrals.json, or {} for none.
+static func family(family_id: String) -> Dictionary:
+	return neutrals.get("families", {}).get(family_id, {})
+
+
+## True for a neutral boss: a single great monster that leads its family's strongest lair.
+static func is_boss(unit_id: String) -> bool:
+	return bool(units.get(unit_id, {}).get("boss", false))
 
 
 static func terrain(symbol: String) -> Dictionary:

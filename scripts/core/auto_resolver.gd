@@ -3,7 +3,8 @@ extends BattleResolver
 ## Simulates a battle in rounds without player input.
 ##
 ## Each round: psykers unleash warp power, then every hero and stack acts in speed
-## order and hits a random enemy, then Acts of Faith heals. On its turn a hero casts a
+## order and hits a random enemy, then Acts of Faith heals. The neutral bosses' rules
+## (Monsters) work at the start and the end of each round. On its turn a hero casts a
 ## power instead of striking when Powers.auto_pick finds one worth the points. The fight
 ## goes on until one side is destroyed. Heroes fight as their own unit and can die.
 ##
@@ -41,12 +42,14 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 		"attacker": _build_side(battle["attacker"], "attacker"),
 		"defender": _build_side(battle["defender"], "defender"),
 	}
+	log.append_array(Monsters.begin(sides))  # the neutral bosses' rules (decision 0023)
 
 	var rounds := 0
 	while rounds < MAX_ROUNDS and _alive(sides["attacker"]) and _alive(sides["defender"]):
 		rounds += 1
 		log.append("— Round %d —" % rounds)
 		events.append({"t": "round", "n": rounds})
+		Monsters.round_start(sides)
 		for side_key in ["attacker", "defender"]:
 			var foe_key := _other(side_key)
 			for c in sides[side_key]:
@@ -153,6 +156,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 					hp[c["index"]] = maxi(0, c["total_hp"])
 					hp_max[c["index"]] = c["start_hp"]
 				events.append({"t": "heal", "side": side_key, "amount": healed, "left": left, "hp": hp, "hp_max": hp_max})
+		events.append_array(Monsters.round_end(sides, log))
 
 	var attacker_alive := _alive(sides["attacker"])
 	var defender_alive := _alive(sides["defender"])
@@ -279,7 +283,8 @@ func _build_side(side: Dictionary, side_key: String) -> Array:
 		# Favoured troops of the side's sub-faction ("units" in data/subfactions.json).
 		var fav: Dictionary = GameData.subfaction(u["faction"], sub_id).get("units", {}).get(s["unit"], {})
 		var hp_each := int(u["hp"])
-		var hp_pct: int = army_hp + int(fav.get("hp_pct", 0))
+		# A stack may carry its own "hp_pct" and "dmg_pct" (a risen neutral boss).
+		var hp_pct: int = army_hp + int(fav.get("hp_pct", 0)) + int(s.get("hp_pct", 0))
 		if hp_pct != 0:
 			hp_each = maxi(1, int(round(hp_each * (100 + hp_pct) / 100.0)))
 		var is_ranged := bool(u["ranged"])
@@ -290,7 +295,7 @@ func _build_side(side: Dictionary, side_key: String) -> Array:
 			"hp_each": hp_each, "count": count, "start_count": count, "total_hp": count * hp_each,
 			"start_hp": count * hp_each, "damage": u["damage"], "speed": int(u["speed"]) + army_spd + int(fav.get("speed", 0)), "ranged": is_ranged,
 			"psy": 0, "xp": int(u["xp"]), "tiebreak": out.size(),
-			"dmg_pct": army_dmg + int(fav.get("damage_pct", 0)), "ward_pct": army_ward, "vulnerable_pct": 0, "resist_pct": resist, "effects": [],
+			"dmg_pct": army_dmg + int(fav.get("damage_pct", 0)) + int(s.get("dmg_pct", 0)), "ward_pct": army_ward, "vulnerable_pct": 0, "resist_pct": resist, "effects": [],
 		})
 		i += 1
 	return out
