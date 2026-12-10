@@ -64,6 +64,13 @@ func _run() -> void:
 	# Painted art (decision 0016): fires flicker on the stronghold in sight, and a hero
 	# keeps one portrait for life.
 	_check(not main.map_view._fires.is_empty(), "the fires painted on the stronghold flicker on the map")
+	# The map's own life (decision 0024): a lair's guards stand outside it, drawn from their figure.
+	_check(main.map_view._life != null, "the map's life runs")
+	var shown_guard := false
+	for o in gs.data["objects"]:
+		if GameData.object_def(o["type"])["kind"] == "lair" and not main.map_view._life.guard_shown(o).is_empty():
+			shown_guard = true
+	_check(shown_guard, "a lair's guards stand outside it on the map")
 	var face: Texture2D = Art.hero_of(gs.heroes_of(0)[0])
 	_check(face != null and face == Art.hero_of(gs.heroes_of(0)[0].duplicate()), "a hero keeps one portrait")
 	main._open_first_town()
@@ -75,6 +82,11 @@ func _run() -> void:
 	for bid in start_built:
 		_check(tw.scene.shown.has(bid), "%s stands in the town" % bid)
 	_check(tw.scene.has_picture("dwelling_2") and not tw.scene.shown.has("dwelling_2"), "nothing stands that is not built")
+	# The town's life (decision 0024): its pictures' windows glow, its garrison is about.
+	for bid in start_built:
+		if tw.scene._pieces.has(bid):
+			_check(tw.scene._pieces[bid].glow.material is ShaderMaterial, "%s's windows glow" % bid)
+	_check(tw.scene.life != null and tw.scene.life.walkers.size() >= 2, "the garrison stands at the gate and walks the town")
 	tw.scene._on_click_for_test("keep")
 	await _frames(3)
 	_check(tw.panel == "build", "clicking the keep opens the build list")
@@ -90,6 +102,7 @@ func _run() -> void:
 	_check(tw.panel == "", "the build list closes so the new building is seen")
 	_check(tw.scene.shown.has("dwelling_2"), "the barracks stands on its plot")
 	_check(tw.scene.busy(), "the barracks rises out of its dust")
+	_check(tw.scene.life._doors.has("dwelling_2"), "the barracks' troops walk to its door")
 	await _frames(12)
 	await _shot_as("town_rising")
 	tw.scene._on_click_for_test("dwelling_2")
