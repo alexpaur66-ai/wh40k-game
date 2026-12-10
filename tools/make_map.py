@@ -71,25 +71,38 @@ for c, r in [(6, 10), (7, 10), (6, 11), (20, 9), (21, 9), (12, 15), (13, 15)]:
     put(c, r, "~")
 
 TOWN = (3, 3)
+# Guards are [unit, count] stacks of the neutral families in data/neutrals.json. An
+# object with "twin" puts that type at the mirrored cell instead of its own: the four
+# bosses stand in two such pairs, each boss as far from both strongholds as the other.
 objects = [
     {"type": "town", "pos": list(TOWN), "player": 0},
     {"type": "manufactorum", "pos": [7, 6]},
-    {"type": "refinery", "pos": [7, 1]},
+    # Each side's refinery is held by a few cult hybrids, as Heroes 4 guards its mines.
+    {"type": "refinery", "pos": [7, 1], "guards": [["neophyte_hybrids", 12]]},
     {"type": "cache", "pos": [2, 7], "loot": {"req": 1500}},
     {"type": "cache", "pos": [11, 5], "loot": {"prom": 4}},
     {"type": "memorial", "pos": [4, 9]},
     {"type": "waystone", "pos": [12, 1]},
     # A weak lair in sight of each stronghold, so a first battle is on offer on day 1.
     {"type": "hab_outbreak", "pos": [6, 2], "guards": [["plague_zombies", 8], ["plague_zombies", 8], ["plague_zombies", 8]], "loot": {"req": 1000}},
-    {"type": "zombie_pit", "pos": [10, 8], "guards": [["plague_zombies", 35]], "loot": {"req": 2000}},
-    {"type": "genestealer_lair", "pos": [3, 15], "guards": [["genestealers", 12]], "loot": {"prom": 6, "relics": 1}},
-    {"type": "reliquary", "pos": [2, 17]},
-    {"type": "manufactorum", "pos": [19, 2]},
-    {"type": "necron_tomb", "pos": [12, 10], "guards": [["necron_warriors", 22], ["genestealers", 8]], "loot": {"relics": 3, "req": 3000}},
-    {"type": "cache", "pos": [15, 7], "loot": {"relics": 1}},
+    {"type": "zombie_pit", "pos": [10, 8], "guards": [["plague_zombies", 35]], "loot": {"req": 2000}, "artifact": "common"},
+    {"type": "genestealer_lair", "pos": [3, 15], "guards": [["neophyte_hybrids", 14], ["genestealers", 10]], "loot": {"prom": 6, "relics": 1}, "artifact": "uncommon"},
+    {"type": "reliquary", "pos": [2, 17], "guards": [["canoptek_scarabs", 16], ["necron_warriors", 8]]},
+    {"type": "manufactorum", "pos": [19, 2], "guards": [["termagants", 20], ["tyranid_warriors", 5]]},
+    {"type": "necron_tomb", "pos": [12, 10], "guards": [["canoptek_scarabs", 20], ["necron_warriors", 20], ["lychguard", 6]], "loot": {"relics": 3, "req": 3000}, "artifact": "great"},
+    {"type": "spore_crater", "pos": [9, 14], "guards": [["termagants", 30], ["tyranid_warriors", 10]], "loot": {"prom": 4, "req": 1500}, "artifact": "uncommon"},
+    {"type": "cache", "pos": [15, 7], "loot": {"relics": 1}, "guards": [["plaguebearers", 6]]},
     # Relics: a common one a short walk from home, a rare one in the contested middle.
     {"type": "lost_wargear", "pos": [5, 6], "artifact": "common"},
-    {"type": "lost_wargear", "pos": [14, 8], "artifact": "rare"},
+    {"type": "lost_wargear", "pos": [14, 8], "artifact": "rare", "guards": [["neophyte_hybrids", 10], ["genestealers", 6]]},
+    # The four bosses, two in each far corner, at the same walking distance from both
+    # strongholds (24 and 28 moves).
+    {"type": "plague_rift", "twin": "brood_temple", "pos": [4, 17], "loot": {"req": 5000, "prom": 5, "relics": 2}, "artifact": "legendary",
+     "guards": [["great_unclean_one", 1], ["plaguebearers", 14], ["beasts_of_nurgle", 3]],
+     "twin_guards": [["patriarch", 1], ["genestealers", 18], ["aberrants", 5]]},
+    {"type": "overlord_vault", "twin": "capillary_towers", "pos": [6, 15], "loot": {"req": 5000, "prom": 5, "relics": 2}, "artifact": "legendary",
+     "guards": [["necron_overlord", 1], ["necron_warriors", 14], ["lychguard", 4]],
+     "twin_guards": [["hive_tyrant", 1], ["tyranid_warriors", 16], ["carnifex", 4]]},
 ]
 
 # Roads: from below each town toward the centre and to the side lane.
@@ -128,6 +141,12 @@ for o in objects:
     m["pos"] = list(mirror(c, r))
     if "player" in o:
         m["player"] = 1
+    if "twin" in o:
+        m["type"] = o["twin"]
+        m["guards"] = o["twin_guards"]
+        for d in (o, m):
+            d.pop("twin", None)
+            d.pop("twin_guards", None)
     all_objects.append(m)
 
 # Clear terrain around towns so heroes can step out.
@@ -146,9 +165,11 @@ for o in all_objects:
 out = {
     "id": "ember_reach",
     "name": "The Ember Reach",
-    "description": "A shattered hive world split by crags. Two strongholds, a Necron tomb at its heart.",
+    "description": "A shattered hive world split by crags. Two strongholds, a Necron tomb at its heart, and great monsters in its far corners.",
     "width": W,
     "height": H,
+    # Lair guards grow every week (data/neutrals.json "growth").
+    "guards_grow": True,
     "rows": ["".join(row) for row in grid],
     "objects": all_objects,
 }

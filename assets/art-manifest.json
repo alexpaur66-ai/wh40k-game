@@ -578,6 +578,15 @@
    "note": ""
   },
   {
+   "file": "objects/brood_temple.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/cache.png",
    "prompt_id": "O-CACHE",
    "size": [
@@ -588,6 +597,15 @@
   },
   {
    "file": "objects/candle_mile.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/capillary_towers.png",
    "prompt_id": null,
    "size": [
     128,
@@ -821,6 +839,15 @@
    "note": ""
   },
   {
+   "file": "objects/overlord_vault.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/penitent_gate.png",
    "prompt_id": null,
    "size": [
@@ -840,6 +867,15 @@
   },
   {
    "file": "objects/pilgrims_gate.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/plague_rift.png",
    "prompt_id": null,
    "size": [
     128,
@@ -912,6 +948,15 @@
   },
   {
    "file": "objects/sluice_gate.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/spore_crater.png",
    "prompt_id": null,
    "size": [
     128,
@@ -1271,6 +1316,15 @@
    "note": "seamless tile"
   },
   {
+   "file": "units/aberrants.png",
+   "prompt_id": "U-aberrants",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
    "file": "units/ancient.png",
    "prompt_id": "U-ancient",
    "size": [
@@ -1325,6 +1379,15 @@
    "note": ""
   },
   {
+   "file": "units/beasts_of_nurgle.png",
+   "prompt_id": "U-beasts_of_nurgle",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
    "file": "units/boyz.png",
    "prompt_id": "U-boyz",
    "size": [
@@ -1336,6 +1399,24 @@
   {
    "file": "units/burna_boyz.png",
    "prompt_id": "U-burna_boyz",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/canoptek_scarabs.png",
+   "prompt_id": "U-canoptek_scarabs",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/carnifex.png",
+   "prompt_id": "U-carnifex",
    "size": [
     256,
     320
@@ -1469,6 +1550,15 @@
    "note": ""
   },
   {
+   "file": "units/great_unclean_one.png",
+   "prompt_id": "U-great_unclean_one",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
    "file": "units/gretchin.png",
    "prompt_id": "U-gretchin",
    "size": [
@@ -1498,6 +1588,15 @@
   {
    "file": "units/hellblasters.png",
    "prompt_id": "U-hellblasters",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/hive_tyrant.png",
+   "prompt_id": "U-hive_tyrant",
    "size": [
     256,
     320
@@ -1541,6 +1640,15 @@
    "note": ""
   },
   {
+   "file": "units/lychguard.png",
+   "prompt_id": "U-lychguard",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
    "file": "units/meganobz.png",
    "prompt_id": "U-meganobz",
    "size": [
@@ -1550,8 +1658,26 @@
    "note": ""
   },
   {
+   "file": "units/necron_overlord.png",
+   "prompt_id": "U-necron_overlord",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
    "file": "units/necron_warriors.png",
    "prompt_id": "U-necron_warriors",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/neophyte_hybrids.png",
+   "prompt_id": "U-neophyte_hybrids",
    "size": [
     256,
     320
@@ -1586,6 +1712,15 @@
    "note": ""
   },
   {
+   "file": "units/patriarch.png",
+   "prompt_id": "U-patriarch",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
    "file": "units/penitent_engine.png",
    "prompt_id": "U-penitent_engine",
    "size": [
@@ -1597,6 +1732,15 @@
   {
    "file": "units/plague_zombies.png",
    "prompt_id": "U-plague_zombies",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/plaguebearers.png",
+   "prompt_id": "U-plaguebearers",
    "size": [
     256,
     320
@@ -1685,8 +1829,26 @@
    "note": ""
   },
   {
+   "file": "units/termagants.png",
+   "prompt_id": "U-termagants",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
    "file": "units/terminators.png",
    "prompt_id": "U-terminators",
+   "size": [
+    256,
+    320
+   ],
+   "note": ""
+  },
+  {
+   "file": "units/tyranid_warriors.png",
+   "prompt_id": "U-tyranid_warriors",
    "size": [
     256,
     320
