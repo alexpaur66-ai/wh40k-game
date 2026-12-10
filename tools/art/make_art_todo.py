@@ -291,7 +291,9 @@ SECTIONS = [
         "where": "Every played battle: the unit stands, marches, strikes, flinches and falls as these five poses "
                  "instead of a sliding card. A hero's sheet also walks the adventure map. Heroes first (they "
                  "lead the armies and walk the map), then each faction's main four units, the guards of the "
-                 "lairs on the map, the alternate dwelling units, and the campaign's own units last.",
+                 "lairs on the map, the alternate dwelling units, and the campaign's own units last. Until "
+                 "its sheet exists, a unit with a card painting fights as the figure cut from that painting and "
+                 "bent into the poses in code (decision 0020); a unit with no painting fights as its card.",
         "make": "One Wide 3:2 PNG per line, like the sheets already uploaded (1536 × 1024).",
         "ingame": "`tools/art/import_figures.py` cuts the five poses out: `assets/art/figures/<id>_idle.webp`, "
                   "`_move`, `_attack`, `_hit`, `_death`, transparent, the idle pose 320 px tall (heroes 360).",
@@ -306,8 +308,9 @@ SECTIONS = [
         "where": "Wherever the unit appears: the army row, the battle order list, recruiting and the quick "
                  "battle. The "
                  "Land Raider is a main-game unit (the Space Marines' alternate tier-4 dwelling); the other twelve "
-                 "fight in the campaign. Today they show a code-drawn card. With PR #30 merged, a painted card "
-                 "also gives the unit a cut-out battle figure until its pose sheet exists.",
+                 "fight in the campaign. Today they show a code-drawn card, on the battlefield too. A painted "
+                 "card also gives the unit a cut-out battle figure until its pose sheet exists, so each of "
+                 "these pictures helps twice.",
         "make": "One Tall PNG per line (4:5 like the uploaded cards, about 1120 × 1400, or 2:3).",
         "ingame": "`assets/art/units/<id>.webp` (256 × 320 card, cropped round the subject) and "
                   "`<id>_full.webp` (512 × 640).",
@@ -492,12 +495,6 @@ PR_NOTES = [
     ("#29 Screens like Heroes 4", "Forges 9 mouse cursors (`assets/ui/cursors/`), so `SHEET-G-CURSORS.png` is "
      "not needed. The minimap, army rows and order list are drawn in code with the forged pieces; no "
      "painting needed."),
-    ("#30 Figures cut from the paintings", "Imports all of the uploaded pictures listed above: the 16 pose "
-     "sheets (each drawn once in its hex, so a squad shows the three figures painted on its sheet) and the "
-     "Tactical Marines card and hab-block in place of their stand-ins. Once it is merged, run this tool again "
-     "and that list empties. Until a unit has a pose sheet, it fights as a figure cut from its card painting "
-     "and bent in code; units with no painting (section 2) stay cards, so painting them helps twice. There "
-     "`tools/art/import_figures.py` cuts with BiRefNet by default (`--model` to change it)."),
 ]
 
 
@@ -570,13 +567,19 @@ def main():
     w("- **%d of them work as soon as they are uploaded** (the game already looks for them; Claude only runs "
       "the importer, sometimes after adding a line to a table). **%d need a little code first**, said in "
       "each section." % (n_ready, n_code))
-    w("- **%d are uploaded but not in the game yet.** Nothing to paint: Claude imports them (list below)."
-      % len(pending))
-    w("- **Already done:** %d unit cards, %d hero portraits, %d map sites, %d strongholds, %d terrain "
+    if pending:
+        w("- **%d %s uploaded but not in the game yet.** Nothing to paint: Claude imports them (list below)."
+          % (len(pending), "is" if len(pending) == 1 else "are"))
+    else:
+        w("- **Nothing is waiting to be imported:** every picture in the project folder is in the game.")
+    w("- **Already done:** %d battle-model pose sheets, %d figures cut from the paintings (they fight until "
+      "their unit's sheet comes), %d unit cards, %d hero portraits, %d map sites, %d strongholds, %d terrain "
       "paintings, %d screens (title and the four factions); the whole interface (forged in code); %d animated "
       "effects for weapons, powers, deaths and map and town events (pixelfx); 48 rendered town buildings that "
       "work until their paintings come."
-      % (count_files("assets/art/units") - len([1 for k, *_ in stand_ins if k == "units"]),
+      % (count_files("assets/art/figures", skip=("_move", "_attack", "_hit", "_death")),
+         count_files("assets/art/cutouts"),
+         count_files("assets/art/units") - len([1 for k, *_ in stand_ins if k == "units"]),
          count_files("assets/art/heroes"),
          count_files("assets/art/objects") - len([1 for k, *_ in stand_ins if k == "objects"]),
          len(PAINTED["strongholds"]), len(PAINTED["terrain"]), count_files("assets/art/screens"), n_fx()))

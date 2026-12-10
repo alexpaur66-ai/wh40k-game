@@ -1,18 +1,18 @@
 # ART_TODO: every picture the game still needs
 
-Written by `tools/art/make_art_todo.py` on 2026-12-10 from the repository at f825cf2 2026-12-10 and the uploads in `/mnt/project-files`. Run it again after new art is uploaded or imported, and the list shrinks.
+Written by `tools/art/make_art_todo.py` on 2026-12-10 from the repository at 3d0386b 2026-12-10 and the uploads in `/mnt/project-files`. Run it again after new art is uploaded or imported, and the list shrinks.
 
 ## In short
 
-- **220 images to make**, in 15 sections below, most important first. A few are sheets of icons or badges; counted one by one that is 357 pictures.
-- **156 of them work as soon as they are uploaded** (the game already looks for them; Claude only runs the importer, sometimes after adding a line to a table). **64 need a little code first**, said in each section.
-- **18 are uploaded but not in the game yet.** Nothing to paint: Claude imports them (list below).
-- **Already done:** 33 unit cards, 12 hero portraits, 9 map sites, 4 strongholds, 6 terrain paintings, 5 screens (title and the four factions); the whole interface (forged in code); 81 animated effects for weapons, powers, deaths and map and town events (pixelfx); 48 rendered town buildings that work until their paintings come.
+- **212 images to make**, in 15 sections below, most important first. A few are sheets of icons or badges; counted one by one that is 349 pictures.
+- **148 of them work as soon as they are uploaded** (the game already looks for them; Claude only runs the importer, sometimes after adding a line to a table). **64 need a little code first**, said in each section.
+- **Nothing is waiting to be imported:** every picture in the project folder is in the game.
+- **Already done:** 24 battle-model pose sheets, 46 figures cut from the paintings (they fight until their unit's sheet comes), 34 unit cards, 12 hero portraits, 10 map sites, 4 strongholds, 6 terrain paintings, 5 screens (title and the four factions); the whole interface (forged in code); 81 animated effects for weapons, powers, deaths and map and town events (pixelfx); 48 rendered town buildings that work until their paintings come.
 - **Animation** comes from the battle-model pose sheets (section 1): five poses per unit, moved, squashed and blended in code. Spells and effects are code (pixelfx), so the only spell pictures still missing are the power icons (section 6).
 
 | # | Section | Images | Picked up |
 |---|---|---|---|
-| 1 | [Battle models: pose sheets (the animation)](#1-battle-models-pose-sheets-the-animation) | 40 | ready |
+| 1 | [Battle models: pose sheets (the animation)](#1-battle-models-pose-sheets-the-animation) | 32 | ready |
 | 2 | [Unit cards still missing](#2-unit-cards-still-missing) | 13 | ready |
 | 3 | [Map sites still missing](#3-map-sites-still-missing) | 35 | ready |
 | 4 | [Battle backdrops](#4-battle-backdrops) | 3 | ready |
@@ -52,35 +52,10 @@ FACTION COLOURS (used where an item names them):
 EVERY IMAGE: no text, letters, numbers, runes that look like writing, signatures, watermarks or logos. No cartoon, anime, cute, flat cel shading, glossy 3D render, neon, pastel or photo look. No extra limbs or fingers, no cropped heads.
 ```
 
-## Uploaded, waiting to be imported (Claude's job, nothing to paint)
-
-| File | Becomes |
-|---|---|
-| `BM-hero_canoness.png` | assets/art/figures/hero_canoness_{idle,move,attack,hit,death}.webp |
-| `BM-hero_captain.png` | assets/art/figures/hero_captain_{idle,move,attack,hit,death}.webp |
-| `BM-hero_warboss.png` | assets/art/figures/hero_warboss_{idle,move,attack,hit,death}.webp |
-| `BM-hero_chaos_lord.png` | assets/art/figures/hero_chaos_lord_{idle,move,attack,hit,death}.webp |
-| `BM-battle_sisters.png` | assets/art/figures/battle_sisters_{idle,move,attack,hit,death}.webp |
-| `BM-seraphim.png` | assets/art/figures/seraphim_{idle,move,attack,hit,death}.webp |
-| `BM-retributors.png` | assets/art/figures/retributors_{idle,move,attack,hit,death}.webp |
-| `BM-exorcist.png` | assets/art/figures/exorcist_{idle,move,attack,hit,death}.webp |
-| `BM-scouts.png` | assets/art/figures/scouts_{idle,move,attack,hit,death}.webp |
-| `BM-tactical_marines.png` | assets/art/figures/tactical_marines_{idle,move,attack,hit,death}.webp |
-| `BM-boyz.png` | assets/art/figures/boyz_{idle,move,attack,hit,death}.webp |
-| `BM-chaos_marines.png` | assets/art/figures/chaos_marines_{idle,move,attack,hit,death}.webp |
-| `BM-novitiates.png` | assets/art/figures/novitiates_{idle,move,attack,hit,death}.webp |
-| `BM-dominions.png` | assets/art/figures/dominions_{idle,move,attack,hit,death}.webp |
-| `BM-celestian_sacresants.png` | assets/art/figures/celestian_sacresants_{idle,move,attack,hit,death}.webp |
-| `BM-paragon_warsuits.png` | assets/art/figures/paragon_warsuits_{idle,move,attack,hit,death}.webp |
-| `U-tactical_marines.png` | assets/art/units/tactical_marines.webp + tactical_marines_full.webp (replaces the stand-in `U-devastators`: change its line in `tools/art/painted.json`) |
-| `O-HABBLOCK.png` | assets/art/objects/hab_outbreak.webp (replaces the stand-in `O-PLAGUEPIT`: change its line in `tools/art/painted.json`) |
-
-Pose sheets: `python3 tools/art/import_figures.py`. Paintings: `python3 tools/art/import_painted.py`, then `python3 tools/art/import_settings.py` and `godot --headless --path . --import`.
-
 ## 1. Battle models: pose sheets (the animation)
 
-- **Count:** 40 images.
-- **Where it shows:** Every played battle: the unit stands, marches, strikes, flinches and falls as these five poses instead of a sliding card. A hero's sheet also walks the adventure map. Heroes first (they lead the armies and walk the map), then each faction's main four units, the guards of the lairs on the map, the alternate dwelling units, and the campaign's own units last.
+- **Count:** 32 images.
+- **Where it shows:** Every played battle: the unit stands, marches, strikes, flinches and falls as these five poses instead of a sliding card. A hero's sheet also walks the adventure map. Heroes first (they lead the armies and walk the map), then each faction's main four units, the guards of the lairs on the map, the alternate dwelling units, and the campaign's own units last. Until its sheet exists, a unit with a card painting fights as the figure cut from that painting and bent into the poses in code (decision 0020); a unit with no painting fights as its card.
 - **Make:** One Wide 3:2 PNG per line, like the sheets already uploaded (1536 × 1024).
 - **In the game as:** `tools/art/import_figures.py` cuts the five poses out: `assets/art/figures/<id>_idle.webp`, `_move`, `_attack`, `_hit`, `_death`, transparent, the idle pose 320 px tall (heroes 360).
 - **Picked up:** **Ready.** Drop the file in the project folder; Claude runs the importer. No code needed. `Art.figure()` finds the poses; the battlefield and the map draw them.
@@ -99,19 +74,11 @@ BM-gretchin.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a mo
 BM-nobz.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of three even bigger, meaner green-skinned brute bodyguards in heavy riveted scrap armour, gold teeth, trophy poles with skulls and glyph banners, huge crude axes and a mechanical crushing claw (Ork colours)
 BM-deff_dread.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a clanking walker made from scrap metal, a barrel-shaped riveted body with a green-skinned brute pilot visible through a slit, four mechanical arms with giant claws and buzz saws, exhaust stacks belching smoke, dents everywhere (Ork colours)
 BM-cultists.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a mob of ragged mortal cultists in hooded robes and scraps of stolen armour, rifles and long knives, an eight-pointed star smeared in blood on their rags, chanting by torchlight (Chaos colours)
-BM-possessed.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of armoured warriors whose bodies are possessed by daemons, armour split open by mutated flesh, extra clawed limbs, tentacles, horns and fanged maws, lunging forward fast, warp-light glowing from the cracks (Chaos colours)
-BM-helbrute.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a mad walking war machine entombing a broken traitor, trailing broken heavy chains, a huge fist and a heavy gun arm, a screaming metal face on its hull, sparks and smoke (Chaos colours)
-BM-plague_zombies.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a shambling horde of diseased infected humans in rags, grey rotting skin, blank eyes, reaching hands, green-brown toxic mist around their feet
-BM-genestealers.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a pack of four-armed purple and blue chitinous alien predators with long scything claws, ridged elongated skulls and fanged jaws, crouched to pounce
-BM-necron_warriors.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a phalanx of skeletal silver metal androids marching in step, carrying long rifles that glow green, green light shining from their eye sockets
 BM-intercessors.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a squad of newer, taller super-soldiers in sleek power armour firing long rifles (Space Marine colours)
 BM-assault_intercessors.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of super-soldiers charging with pistols and roaring chainswords (Space Marine colours)
 BM-hellblasters.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of super-soldiers firing glowing plasma rifles, coils venting steam (Space Marine colours)
 BM-land_raider.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of a massive slab-sided armoured battle tank with tracks running around its whole hull, twin laser cannons in armoured side mounts, a heavy twin gun on top, a front assault ramp, battle honours and parchment seals on the hull (Space Marine colours)
 BM-stormboyz.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of green-skinned brutes flying on crude rocket packs in disciplined formation (Ork colours)
-BM-burna_boyz.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of pyromaniac green-skinned brutes with flamethrowers that double as cutting torches (Ork colours)
-BM-killa_kans.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of two small clanking walkers each piloted by a goblin wired inside, claws and guns (Ork colours)
-BM-meganobz.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of huge brutes in piston-driven mega armour with giant crushing claws and arm-mounted guns (Ork colours)
 BM-raptors.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of fallen super-soldiers diving on jump packs, screaming vox grilles, lightning claws (Chaos colours)
 BM-havocs.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of fallen super-soldiers firing heavy weapons (Chaos colours)
 BM-chosen.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of the elite veterans of a fallen warband, ornate spiked armour, trophy-laden (Chaos colours)
@@ -133,7 +100,7 @@ BM-ancient_chaos.png | Wide | pose sheet (idle, move, attack, hit, destroyed) of
 ## 2. Unit cards still missing
 
 - **Count:** 13 images.
-- **Where it shows:** Wherever the unit appears: the army row, the battle order list, recruiting and the quick battle. The Land Raider is a main-game unit (the Space Marines' alternate tier-4 dwelling); the other twelve fight in the campaign. Today they show a code-drawn card. With PR #30 merged, a painted card also gives the unit a cut-out battle figure until its pose sheet exists.
+- **Where it shows:** Wherever the unit appears: the army row, the battle order list, recruiting and the quick battle. The Land Raider is a main-game unit (the Space Marines' alternate tier-4 dwelling); the other twelve fight in the campaign. Today they show a code-drawn card, on the battlefield too. A painted card also gives the unit a cut-out battle figure until its pose sheet exists, so each of these pictures helps twice.
 - **Make:** One Tall PNG per line (4:5 like the uploaded cards, about 1120 × 1400, or 2:3).
 - **In the game as:** `assets/art/units/<id>.webp` (256 × 320 card, cropped round the subject) and `<id>_full.webp` (512 × 640).
 - **Picked up:** **Ready.** Drop the file in the project folder; Claude adds one line per picture to `tools/art/painted.json` and runs the importer. No game code needed. `Art.unit()` finds them everywhere a unit is shown.
@@ -509,7 +476,6 @@ S-BATTLE-lair_necron_tomb.png | Wide | the floor of a black stone tomb, carved w
 
 - **PR #28 Battle and map feel.** Needs no new pictures (decision 0022): camera shake, numbers, volleys, scorches, smoke, flags on sites and map ambience are drawn in code over the existing art.
 - **PR #29 Screens like Heroes 4.** Forges 9 mouse cursors (`assets/ui/cursors/`), so `SHEET-G-CURSORS.png` is not needed. The minimap, army rows and order list are drawn in code with the forged pieces; no painting needed.
-- **PR #30 Figures cut from the paintings.** Imports all of the uploaded pictures listed above: the 16 pose sheets (each drawn once in its hex, so a squad shows the three figures painted on its sheet) and the Tactical Marines card and hab-block in place of their stand-ins. Once it is merged, run this tool again and that list empties. Until a unit has a pose sheet, it fights as a figure cut from its card painting and bent in code; units with no painting (section 2) stay cards, so painting them helps twice. There `tools/art/import_figures.py` cuts with BiRefNet by default (`--model` to change it).
 
 ## Every file, one line each
 
@@ -528,19 +494,11 @@ For checking off and for the importer. *Proposed* paths need the code named in t
 | 1 | `BM-nobz.png` | assets/art/figures/nobz_{idle,move,attack,hit,death}.webp |
 | 1 | `BM-deff_dread.png` | assets/art/figures/deff_dread_{idle,move,attack,hit,death}.webp |
 | 1 | `BM-cultists.png` | assets/art/figures/cultists_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-possessed.png` | assets/art/figures/possessed_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-helbrute.png` | assets/art/figures/helbrute_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-plague_zombies.png` | assets/art/figures/plague_zombies_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-genestealers.png` | assets/art/figures/genestealers_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-necron_warriors.png` | assets/art/figures/necron_warriors_{idle,move,attack,hit,death}.webp |
 | 1 | `BM-intercessors.png` | assets/art/figures/intercessors_{idle,move,attack,hit,death}.webp |
 | 1 | `BM-assault_intercessors.png` | assets/art/figures/assault_intercessors_{idle,move,attack,hit,death}.webp |
 | 1 | `BM-hellblasters.png` | assets/art/figures/hellblasters_{idle,move,attack,hit,death}.webp |
 | 1 | `BM-land_raider.png` | assets/art/figures/land_raider_{idle,move,attack,hit,death}.webp |
 | 1 | `BM-stormboyz.png` | assets/art/figures/stormboyz_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-burna_boyz.png` | assets/art/figures/burna_boyz_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-killa_kans.png` | assets/art/figures/killa_kans_{idle,move,attack,hit,death}.webp |
-| 1 | `BM-meganobz.png` | assets/art/figures/meganobz_{idle,move,attack,hit,death}.webp |
 | 1 | `BM-raptors.png` | assets/art/figures/raptors_{idle,move,attack,hit,death}.webp |
 | 1 | `BM-havocs.png` | assets/art/figures/havocs_{idle,move,attack,hit,death}.webp |
 | 1 | `BM-chosen.png` | assets/art/figures/chosen_{idle,move,attack,hit,death}.webp |
