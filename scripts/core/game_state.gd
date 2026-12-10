@@ -6,7 +6,7 @@ extends RefCounted
 ## file is just var_to_str(data). Heroes, towns and map objects are Dictionaries and
 ## are referenced by their "id".
 
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 const NOWHERE := Vector2i(-1, -1)
 ## Battles kept per player for the "watch the battle" replay at turn start.
 const MAX_REPLAYS := 3
@@ -43,6 +43,8 @@ static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 		"rng_calls": 0,
 		"battles": 0,
 		"winner": -1,
+		# Lair guards grow every week on maps that say so (data/neutrals.json "growth").
+		"guards_grow": bool(map.get("guards_grow", false)),
 	}
 	for i in setups.size():
 		var s: Dictionary = setups[i]
@@ -72,11 +74,15 @@ static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 					obj["guards"].append({"unit": g[0], "count": int(g[1])})
 			if o.has("loot"):
 				obj["loot"] = _int_dict(o["loot"])
+			if o.has("boss_pct"):
+				obj["boss_pct"] = int(o["boss_pct"])   # how strong this map's boss is (boss_strength_pct)
 			# A relic waits here: a rarity pool (data/artifacts.json) or one artifact id.
 			var odef: Dictionary = GameData.object_def(o["type"])
 			var relic: String = o.get("artifact", odef.get("artifact", odef.get("pool", "")))
 			if relic != "":
 				obj["artifact"] = relic
+				if bool(odef.get("boss", false)):
+					obj["boss_relic"] = relic   # a new one of this kind waits when the boss rises again
 			gs.data["objects"].append(obj)
 	for town in gs.data["towns"]:
 		gs._weekly_growth(town)
@@ -223,6 +229,16 @@ static func is_gone(obj: Dictionary) -> bool:
 	return obj["cleared"] and GameData.object_def(obj["type"])["kind"] in ["cache", "artifact"]
 
 
+## True while guards stand on `obj` and a hero who steps there must fight them first: an
+## unpurged lair, or a site, cache or relic find whose guards are not beaten yet.
+static func is_guarded(obj) -> bool:
+	if obj == null:
+		return false
+	if GameData.object_def(obj["type"])["kind"] == "lair":
+		return not obj["cleared"]
+	return not obj["cleared"] and not obj.get("guards", []).is_empty()
+
+
 func heroes_of(player_index: int) -> Array:
 	return data["heroes"].filter(func(h): return h["alive"] and h["owner"] == player_index)
 
@@ -299,9 +315,71 @@ func end_turn() -> Dictionary:
 			new_week = true
 			for t in data["towns"]:
 				_weekly_growth(t)
+			_guards_grow()
+			_bosses_rise()
 	data["current"] = next
 	begin_turn()
 	return {"new_day": new_day, "new_week": new_week}
+
+
+## Every week the guards of each unpurged lair and guarded place grow by a share
+## (data/neutrals.json "growth", at least one model a stack), on maps that say
+## "guards_grow", for a limited number of weeks. Bosses do not grow.
+func _guards_grow() -> void:
+	if not bool(data.get("guards_grow", false)):
+		return
+	var g: Dictionary = GameData.neutrals.get("growth", {})
+	var pct := int(g.get("pct", 0))
+	var weeks := int(g.get("weeks", 0))
+	if pct <= 0:
+		return
+	for o in data["objects"]:
+		if not is_guarded(o) or int(o.get("grown", 0)) >= weeks:
+			continue
+		o["grown"] = int(o.get("grown", 0)) + 1
+		for st in o["guards"]:
+			if GameData.is_boss(String(st["unit"])):
+				continue
+			st["count"] = int(st["count"]) + maxi(1, int(round(int(st["count"]) * pct / 100.0)))
+
+
+## A beaten neutral boss rises again in its lair (data/neutrals.json "rise", decision
+## 0023): at the start of the week it was told, with the host that fell beside it a
+## share larger, itself stronger, and a new relic. A hero standing in the lair holds it
+## back until the hero leaves.
+func _bosses_rise() -> void:
+	var cfg: Dictionary = GameData.neutrals.get("rise", {})
+	for o in data["objects"]:
+		if not o.has("rises_week") or week() < int(o["rises_week"]) or hero_at(o["pos"]) != null:
+			continue
+		var def := GameData.object_def(o["type"])
+		var guards: Array = []
+		var boss := ""
+		for st in o.get("host", []):
+			var n := int(st["count"])
+			if GameData.is_boss(String(st["unit"])):
+				boss = String(st["unit"])
+			else:
+				n = maxi(n + 1, int(round(n * (100 + int(cfg.get("host_pct", 0))) / 100.0)))
+			guards.append({"unit": st["unit"], "count": n})
+		o["guards"] = guards
+		o["cleared"] = false
+		o["risen"] = int(o.get("risen", 0)) + 1
+		if o.has("boss_relic"):
+			o["artifact"] = o["boss_relic"]
+		o.erase("rises_week")
+		o.erase("host")
+		var who := String(GameData.unit(boss)["name"]) if boss != "" else "Its master"
+		for pi in data["players"].size():
+			if data["players"][pi]["alive"]:
+				_news(pi, "The %s has risen again in the %s, stronger than before. A new relic waits there." % [who, def["name"]])
+
+
+## How much stronger (or, below 0, weaker) a lair's boss is than its unit, in percent of
+## its health and damage: the map's "boss_pct" (a campaign chapter sets its bosses to the
+## heroes' levels there) plus a share for every time it has risen again.
+static func boss_strength_pct(obj: Dictionary) -> int:
+	return int(obj.get("boss_pct", 0)) + int(obj.get("risen", 0)) * int(GameData.neutrals.get("rise", {}).get("boss_pct", 0))
 
 
 func week() -> int:
@@ -488,7 +566,7 @@ func move_hero(hero: Dictionary, path: Array) -> Dictionary:
 			hero["move_left"] = 0
 			events.append_array(_capture_town(town, hero["owner"]))
 			break
-		if obj != null and GameData.object_def(obj["type"])["kind"] == "lair" and not obj["cleared"]:
+		if is_guarded(obj):
 			hero["move_left"] = 0
 			return {"events": events, "battle": _lair_battle(hero, obj)}
 		_step(hero, next, cost)
@@ -569,7 +647,7 @@ func battle_preview(hero: Dictionary, cell: Vector2i) -> Dictionary:
 		return _field_battle(hero, other, true)
 	if town != null and town["owner"] != hero["owner"]:
 		return _siege_battle(hero, town, true) if _army_size(town["garrison"]) > 0 else {}
-	if obj != null and GameData.object_def(obj["type"])["kind"] == "lair" and not obj["cleared"]:
+	if is_guarded(obj):
 		return _lair_battle(hero, obj, true)
 	return {}
 
@@ -696,9 +774,36 @@ func _lair_battle(attacker: Dictionary, obj: Dictionary, preview := false) -> Di
 	b["object_id"] = obj["id"]
 	b["target_pos"] = obj["pos"]
 	b["lair_type"] = obj["type"]
-	b["title"] = "Assault on the %s" % GameData.object_def(obj["type"])["name"]
+	var def := GameData.object_def(obj["type"])
+	b["title"] = ("Assault on the %s" if def["kind"] == "lair" else "The guards of the %s") % def["name"]
 	b["defender"] = {"player": -1, "hero": null, "stacks": obj["guards"].duplicate(true), "defense_bonus": 0}
+	# A boss set to its chapter, or risen again (_bosses_rise), is stronger or weaker.
+	var strength := boss_strength_pct(obj)
+	if strength != 0:
+		for st in b["defender"]["stacks"]:
+			if GameData.is_boss(String(st["unit"])):
+				st["hp_pct"] = strength
+				st["dmg_pct"] = strength
+	var fam := guard_family(obj["guards"])
+	if fam != "":
+		b["defender"]["name"] = String(GameData.family(fam)["name"])  # shown as the side's name
 	return b
+
+
+## The neutral family (data/neutrals.json) most of these guards belong to, by health,
+## or "" when none of them has one (the campaign's guards).
+static func guard_family(stacks: Array) -> String:
+	var weight := {}
+	for st in stacks:
+		var u := GameData.unit(String(st["unit"]))
+		var fam := String(u.get("family", ""))
+		if fam != "":
+			weight[fam] = float(weight.get(fam, 0.0)) + float(u["hp"]) * int(st["count"])
+	var best := ""
+	for fam in weight:
+		if best == "" or float(weight[fam]) > float(weight[best]):
+			best = fam
+	return best
 
 
 ## Applies a resolver result to the map. Returns events for the UI.
@@ -795,20 +900,17 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 				else:
 					town["garrison"] = att_left
 			"lair":
-				obj["cleared"] = true
-				if attacker["alive"]:
-					attacker["pos"] = obj["pos"]
-				var loot: Dictionary = _spoils(attacker, obj.get("loot", {}))
-				_give(attacker["owner"], loot)
-				var purged := _msg(GameData.object_def(obj["type"])["name"], "The lair is purged. Spoils: %s." % res_text(loot, String(player(attacker["owner"])["faction"])))
-				if loot.values().any(func(n): return int(n) != 0):
-					purged["loot"] = loot
-				events.append(purged)
-				if obj.has("artifact"):
+				if GameData.object_def(obj["type"])["kind"] == "lair":
+					events.append_array(_purge_lair(attacker, obj, battle["defender"]["stacks"]))
+				else:
+					# The guards of a site, cache or relic find are beaten: the place is open,
+					# and a victor who stands takes it at once.
+					var odef := GameData.object_def(obj["type"])
+					obj["guards"] = []
+					events.append(_msg(odef["name"], "The guards of the %s are destroyed." % odef["name"]))
 					if attacker["alive"]:
-						events.append(_award_artifact(attacker, obj, "Among the dead, %s" % attacker["name"]))
-					else:
-						events.append(_msg(GameData.object_def(obj["type"])["name"], "A relic still lies inside. The next hero to enter may take it."))
+						attacker["pos"] = obj["pos"]
+						events.append_array(_visit(attacker, obj))
 		update_explored(attacker["owner"])
 	elif defender != null and defender["alive"]:
 		for e in grant_xp(defender, d_res["kills_xp"]):
@@ -820,6 +922,37 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 	events.append_array(Campaign.battle_finished(self, battle, result))
 	_report_to_defender(battle, result, defender, town)
 	_check_elimination(events)
+	return events
+
+
+## A lair whose guards are beaten: purged, its spoils paid, its relic taken by the
+## victor (or left for the next hero to enter when the victor fell). A boss lair is told
+## when its boss will rise again; `host` is the guards as the battle began.
+func _purge_lair(attacker: Dictionary, obj: Dictionary, host: Array = []) -> Array:
+	var events: Array = []
+	obj["cleared"] = true
+	if attacker["alive"]:
+		attacker["pos"] = obj["pos"]
+	var loot: Dictionary = _spoils(attacker, obj.get("loot", {}))
+	_give(attacker["owner"], loot)
+	var purged := _msg(GameData.object_def(obj["type"])["name"], "The lair is purged. Spoils: %s." % res_text(loot, String(player(attacker["owner"])["faction"])))
+	if loot.values().any(func(n): return int(n) != 0):
+		purged["loot"] = loot
+	events.append(purged)
+	if obj.has("artifact"):
+		if attacker["alive"]:
+			events.append(_award_artifact(attacker, obj, "Among the dead, %s" % attacker["name"]))
+		else:
+			events.append(_msg(GameData.object_def(obj["type"])["name"], "A relic still lies inside. The next hero to enter may take it."))
+	var weeks := int(GameData.neutrals.get("rise", {}).get("weeks", 0))
+	if bool(GameData.object_def(obj["type"]).get("boss", false)) and weeks > 0:
+		obj["rises_week"] = week() + weeks
+		obj["host"] = host.map(func(s): return {"unit": s["unit"], "count": int(s["count"])})
+		var fam := GameData.family(guard_family(host))
+		# A boss slain in an earlier, failed assault rises with its host all the same.
+		if not obj["host"].any(func(s): return GameData.is_boss(String(s["unit"]))) and String(fam.get("boss", "")) != "":
+			obj["host"].push_front({"unit": fam["boss"], "count": 1})
+		events.append(_msg(GameData.object_def(obj["type"])["name"], ("%s It will rise again in week %d, stronger, with a new relic." % [String(fam.get("rise_text", "")), int(obj["rises_week"])]).strip_edges()))
 	return events
 
 
@@ -1635,6 +1768,11 @@ static func _upgrade(d: Dictionary) -> Dictionary:
 			Powers.sync(h)
 			if not h.has("pp"):
 				h["pp"] = Powers.max_points(h)
+	if int(d["version"]) < 5:
+		# Version 5 added neutral guards that grow every week on some maps; a game begun
+		# before keeps its guards as they are.
+		if not d.has("guards_grow"):
+			d["guards_grow"] = false
 	d["version"] = SAVE_VERSION
 	return d
 

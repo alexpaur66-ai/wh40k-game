@@ -61,6 +61,7 @@ The rule of the chapter is his order. Whoever takes the Great Forge wakes him, a
 | "Forge-hive", "the Turned", the feral Orks of the old Waaagh! | from the outline | Sections 3.2, 3.3 and 4 |
 | The Great Forge and its doors, the works gates and scrap gates, the Muster Square, the Iron Graves and their count of 211, the slag conduit, the forge-master's seal and writ | [invented] | New in this chapter |
 | The Forge-Master's Seal, Da Big Tap, the Tithe of Cinders | [invented] | What the other three factions call the Legend |
+| The Genestealer Cult among the forge workers; its Patriarch's temple (added 2026-12-10) | [invented] | Established names (decision 0023, "Lore"); a cult on Cindrael is ours |
 
 ## Map brief
 
@@ -87,6 +88,8 @@ A hero has 18 movement a day and a fight ends the day's march, so the Great Forg
 **Each compound** has a Manufactorum, a Promethium Refinery, a Battlefield Memorial, three supply caches, an easy Feral Ork camp and an easy Den of the Turned. **Each yard** behind a scrap gate has a Reliquary, a Promethium Refinery, an Ancient Waystone, a cache and a larger Feral Ork camp. **Each side of the floor** has a Promethium Refinery, a Manufactorum, a larger Den of the Turned, three caches and a named site. The map has six refineries, three times as many as chapter 3, and the Great Forge pays Promethium as well: this is the outline's "Promethium-rich".
 
 **A relic on each side of the floor (added 2026-12-09).** The larger Den of the Turned on each side of the floor holds a rare relic for the hero who beats it. The floor is open ground, so a hero can also go for the other side's. The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
+**Monsters (added 2026-12-10).** The Genestealer Cult again, at home among the forge workers (decision 0023, "In the campaign"). The easy Den of the Turned in each compound is now a Genestealer Lair (30 Neophyte Hybrids, 12 Genestealers, 1 Aberrant), which costs an escort 9 to 35% of its worth. A Chaos Lord has one den fewer to gain troops from; monsters join nobody. Each side also has a Brood Temple, 24 moves from its own stronghold and 41 from the other: a Patriarch at 140% of its full strength, 36 Genestealers and 8 Aberrants, with 4,000 Requisition, 4 Promethium, 2 Relics and a rare or legendary relic for the hero who beats it. Measured (`guard-report.md`): a Canoness beats it with the escort and loses all of it, a Chaos Lord three times in four; a Captain and a Warboss need three weeks of recruits.
 
 **Named sites.** The Muster Square on the first player's side of the floor and the Iron Graves on the second player's are each other's mirror image: +300 Requisition a day, and a line of text for whoever takes them first. The Great Forge itself gives its owner +3 Promethium a day.
 

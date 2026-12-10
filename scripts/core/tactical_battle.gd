@@ -99,6 +99,7 @@ func _init(b: Dictionary) -> void:
 			if u["is_hero"]:
 				_bring_held_back(u, b[side_key].get("hero"))
 			units.append(u)
+	log_lines.append_array(Monsters.begin(sides))  # the neutral bosses' rules (decision 0023)
 	_scatter_obstacles()
 	_deploy("attacker")
 	_deploy("defender")
@@ -498,6 +499,7 @@ func act(a: Dictionary) -> String:
 		"defend":
 			u["defending"] = true
 			events.append({"t": "defend", "side": u["side"], "slot": u["index"]})
+	Monsters.refresh(sides)  # a fallen Patriarch's Brood mind ends at once
 	# The warp blast leaves the hero its turn; so does waiting, until later in the round.
 	var keeps_turn: bool = String(a["type"]) == "cast" and String(a["power"]) == WARP_BLAST
 	if String(a["type"]) != "wait" and not keeps_turn:
@@ -641,6 +643,7 @@ func _begin_round() -> void:
 		u["waited"] = false
 		u["retaliated"] = false
 		u["blasted"] = false
+	Monsters.refresh(sides)
 	_queue = _round_order()
 	_waiting = []
 
@@ -727,6 +730,8 @@ func _end_round() -> void:
 				hp[c["index"]] = maxi(0, c["total_hp"])
 				hp_max[c["index"]] = c["start_hp"]
 			events.append({"t": "heal", "side": side_key, "amount": healed, "left": left, "hp": hp, "hp_max": hp_max})
+	# Regeneration and reanimation of the neutral bosses, as in a quick battle.
+	events.append_array(Monsters.round_end(sides, log_lines))
 
 
 func _finish(w: String) -> void:

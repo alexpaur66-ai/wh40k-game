@@ -28,7 +28,7 @@ Side = {
   "player": int,                       # -1 for neutral guards
   "name": String,                      # optional (Skirmish): who to name in the report when there is no game
   "hero": Dictionary or null,          # a copy of the hero; use HeroStats.compute(hero) for its numbers
-  "stacks": [{"unit": String, "count": int}, ...],
+  "stacks": [{"unit": String, "count": int}, ...],   # a stack may add "hp_pct" and "dmg_pct" (a risen neutral boss, decision 0023)
   "defense_bonus": int,                # e.g. stronghold walls; add to every defender's defence
   "subfaction": String                 # optional: the side's sub-faction id (favoured troops, decision 0011); without it the hero's own is used
 }
