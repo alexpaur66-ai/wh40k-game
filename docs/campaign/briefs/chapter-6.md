@@ -106,6 +106,7 @@ Lexicanum cannot be opened from the cloud session in which this chapter was writ
 | The Hand grows hot and heavy, and is said to open | [invented] | The Unburnt Hand is the outline's; that it closed on the grip of a melta is from chapter 3 |
 | The Null Shard | from the outline | Section 4: "resistance to enemy psychic powers; Chaos and Orks also get bonus power" |
 | The Beacon Shard, Gork's Toenail, the Black Tooth | [invented] | What the other three factions call the Legend |
+| A Greater Daemon of Nurgle coming through the veil the Black Hour thins (added 2026-12-10) | [invented] | Established names (decision 0023, "Lore"); that the Black Hour lets it through is ours |
 
 ## Map brief
 
@@ -129,6 +130,8 @@ A hero has 18 movement a day before skills, and the Pall takes 3 of them in the 
 
 **Two relics in each side's wilds (added 2026-12-09).** Of the two larger camps in the wilds, the Den of the Turned holds a rare relic and the Feral Ork camp, in the far corner, a rare or legendary one (legendary two times in five). The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
 
+**Monsters (added 2026-12-10).** The Black Hour thins the veil, and a Greater Daemon comes through (decision 0023, "In the campaign"). The easy Den of the Turned on each landing ground is now a Plague Pit (40 Plague Zombies, 13 Plaguebearers, 1 Beast of Nurgle), which costs an escort 1 to 12% of its worth. A Chaos Lord has one den fewer to gain troops from; monsters join nobody. Each side also has a Plague Rift, 38 moves from its own stronghold and 57 from the other: a Great Unclean One at 220% of its full strength, 60 Plaguebearers and 15 Beasts of Nurgle, with 5,500 Requisition, 5 Promethium, 3 Relics and a legendary relic for the hero who beats it. It is the one guard on this map that can beat a campaign hero. Measured (`guard-report.md`): a Canoness wins with the escort alone and loses all of it; a Chaos Lord needs two weeks of recruits, a Captain and a Warboss three (the Warboss wins 93 fights in 100 then).
+
 **Named sites.** The Standing Choir and the Long Trace each give their owner +300 Requisition a day, and an inscription to whoever takes them first. Both stand outside the ring and can be taken without a fight. The Standing Choir is nearer the first stronghold and the Long Trace nearer the second.
 
 **Who follows whom.** A quarter of the wardens of a beaten gap follow a Sororitas or a Chaos hero: 37 Ash Choir Pilgrims, 27 Wardens and 10 Cantors, each time with a line of their own. To the Canoness they put one question, "whether the ring will be kept", and she answers that she has not yet ruled; they fall in behind the Order all the same, and sing the offices with the Sisters, "a half-tone under them". Ahzrael tells them, truthfully, that the ring will be kept through the Hour: "They did not ask what the note will be when the Hour ends." At the camps of the plain the survivors join a Warboss or a Chaos Lord as in earlier chapters. Wardens follow no Warboss and no Captain.
@@ -142,7 +145,7 @@ A hero has 18 movement a day before skills, and the Pall takes 3 of them in the 
 | Larger camps of the wilds (110 Gretchin, 50 Boyz, 14 Nobz; 100 Cultists, 22 Chaos Space Marines, 8 Havocs, 5 Possessed) | Won, 54 to 90% lost | Won, 31 to 79% | Won, 15 to 53% | Won, 7 to 28% |
 | Ring Wardens (150 Ash Choir Pilgrims, 110 Wardens, 40 Cantors) | Won, 86 to 100% lost | Won, 51 to 94% | Won, 24 to 72% | Won, 10 to 38% |
 
-No guard on this map beats a campaign hero, and no hero falls to one. What a gap costs is the question. By faction, with the escort and with one, two and three weeks of recruits, the wardens take 99, 88, 42 and 18% of a Sororitas army, 87, 51, 24 and 10% of the Marines', 100, 94, 72 and 38% of the Orks' and 86, 57, 36 and 22% of a Chaos army. The Orks pay the most at every stage, and they are also one of the two factions that the wardens do not follow.
+No guard on this map beats a campaign hero, and no hero falls to one, but for the Plague Rift added on 2026-12-10 ("Monsters" above). What a gap costs is the question. By faction, with the escort and with one, two and three weeks of recruits, the wardens take 99, 88, 42 and 18% of a Sororitas army, 87, 51, 24 and 10% of the Marines', 100, 94, 72 and 38% of the Orks' and 86, 57, 36 and 22% of a Chaos army. The Orks pay the most at every stage, and they are also one of the two factions that the wardens do not follow.
 
 There is no fight of the chapter such as the Chained One or the stair. The fight for the Spire is the one between the two players.
 

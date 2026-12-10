@@ -106,6 +106,20 @@ UNITS = {
     "plague_zombies": ("zombie", "mob", dict(torso_w=10, hip_w=8, leg_w=6, arm_w=5, head="zombie", head_r=6.5, hunch=0.7, torso_part=P_CLOTH, arm_part=P_SKIN, leg_part=P_CLOTH, arm_pose="reach", weapon="none", seals=False, belt=False, lean=0.3)),
     "genestealers": ("genestealer", "mob", dict(torso_w=13, hip_w=9, leg_w=7, arm_w=6, head="stealer", head_r=7, hunch=1.0, torso_part=P_ARMOUR, arm_part=P_SKIN, leg_part=P_SKIN, arm_pose="reach", weapon="bone_claws", extra_arms=1, seals=False, belt=False, lean=0.6)),
     "necron_warriors": ("necron", "squad", dict(torso_w=11, hip_w=8, leg_w=4.5, arm_w=4, head="necron", head_r=6.5, torso_part=P_ARMOUR, arm_part=P_ARMOUR, leg_part=P_METAL, weapon="gauss", seals=False, belt=False)),
+    # Neutral families and their bosses (data/neutrals.json). Painted cards replace these.
+    "plaguebearers": ("zombie", "squad3", dict(torso_w=13, hip_w=11, leg_w=7, arm_w=6, head="zombie", head_r=7, horns=True, hunch=0.6, torso_part=P_SKIN, arm_part=P_SKIN, leg_part=P_SKIN, weapon="daemon_sword", arm_pose="raise", seals=False, belt=False, lean=0.3)),
+    "beasts_of_nurgle": ("zombie", "beast", {"style": "slug"}),
+    "great_unclean_one": ("zombie", "beast", {"style": "nurgle"}),
+    "neophyte_hybrids": ("genestealer", "mob", dict(torso_w=11, hip_w=9, leg_w=6, arm_w=5, head="bald", head_r=6.5, torso_part=P_CLOTH, leg_part=P_CLOTH, arm_part=P_SKIN, weapon="lasgun", seals=False, eyes="glow")),
+    "aberrants": ("genestealer", "squad3", dict(torso_w=18, hip_w=12, leg_w=10, arm_w=10, head="stealer", head_r=7, hunch=1.0, torso_part=P_SKIN, arm_part=P_SKIN, leg_part=P_CLOTH, weapon="hammer", weapon_scale=1.4, arm_pose="raise", seals=False, lean=0.4)),
+    "patriarch": ("genestealer", "beast", {"style": "patriarch"}),
+    "canoptek_scarabs": ("necron", "mob", dict(torso_w=12, hip_w=10, leg_w=4, arm_w=4, head="necron", head_r=5.5, hunch=1.6, torso_part=P_METAL, arm_part=P_ARMOUR, leg_part=P_ARMOUR, arm_pose="reach", weapon="claws", seals=False, belt=False, lean=0.9)),
+    "lychguard": ("necron", "squad3", dict(torso_w=13, hip_w=9, leg_w=5, arm_w=5, head="necron", head_r=6.8, pauldron=7, torso_part=P_ARMOUR, arm_part=P_ARMOUR, leg_part=P_METAL, weapon="daemon_sword", weapon_scale=1.4, arm_pose="raise", seals=False, belt=False)),
+    "necron_overlord": ("necron", "lord", dict(torso_w=13, hip_w=9, leg_w=5, arm_w=5, head="necron", head_r=7, crest=True, cloak=True, cloak_part=P_CLOTH, torso_part=P_ARMOUR, arm_part=P_ARMOUR, leg_part=P_METAL, weapon="staff", arm_pose="aim", halo=True, seals=False, belt=False)),
+    "termagants": ("tyranid", "mob", dict(torso_w=10, hip_w=8, leg_w=6, arm_w=5, head="stealer", head_r=6, hunch=1.2, torso_part=P_ARMOUR, arm_part=P_SKIN, leg_part=P_SKIN, weapon="gauss", seals=False, belt=False, lean=0.6)),
+    "tyranid_warriors": ("tyranid", "squad3", dict(torso_w=14, hip_w=10, leg_w=8, arm_w=7, head="stealer", head_r=7, hunch=0.8, torso_part=P_ARMOUR, arm_part=P_SKIN, leg_part=P_SKIN, weapon="bone_claws", weapon_scale=1.3, extra_arms=1, seals=False, belt=False, lean=0.3)),
+    "carnifex": ("tyranid", "beast", {"style": "carnifex"}),
+    "hive_tyrant": ("tyranid", "beast", {"style": "tyrant"}),
     # Campaign neutrals (data/campaign.json)
     "choir_pilgrims": ("ash_choir", "mob", dict(torso_w=11, hip_w=9, leg_w=6, arm_w=5, head="bare", head_r=6, hood=True, hood_part=P_PARCH, torso_part=P_PARCH, leg_part=P_CLOTH, arm_part=P_PARCH, robe=True, weapon="censer", arm_pose="raise", belt=False)),
     "choir_wardens": ("ash_choir", "squad3", dict(torso_w=12, hip_w=10, leg_w=7, arm_w=6, pauldron=5, head="bare", head_r=6.5, hood=True, hood_part=P_CLOTH, cloak=True, cloak_part=P_PARCH, torso_part=P_ARMOUR, weapon="lasgun", weapon_scale=1.2)),
@@ -152,6 +166,8 @@ def draw_rig(cv, rig, params, cx, base, H, rng):
         F.defiler(cv, cx, base, H, rng)
     elif rig == "spawn":
         F.spawn(cv, cx, base, H, rng)
+    elif rig == "beast":
+        F.beast(cv, cx, base, H, rng, params.get("style", "nurgle"))
 
 
 def layout(group, W, Hh):
@@ -165,6 +181,10 @@ def layout(group, W, Hh):
         return [(0.24, 0.78, 0.52, 0.4), (0.56, 0.99, 0.70, 0.0)]
     if group in ("walker", "defiler"):
         return [(0.50, 0.95, 0.70, 0.0)]
+    if group == "beast":   # one great monster filling the card
+        return [(0.48, 0.97, 0.66, 0.0)]
+    if group == "lord":    # one tall figure, like a hero
+        return [(0.50, 0.98, 0.80, 0.0)]
     if group == "giant":   # a walker drawn wider and taller than the others: stand further back
         return [(0.47, 0.96, 0.54, 0.0)]
     if group == "ancient":   # as wide again, with a long gun out to the right and a standard above
@@ -229,7 +249,7 @@ def make_unit(uid):
     glow = np.exp(-(((xx - W * 0.52) / (W * 0.42)) ** 2 + ((yy - Hh * 0.42) / (Hh * 0.36)) ** 2))
     rgb += glow[..., None] * A.hexc(A.FACTION_SKY[pal][1]) * 0.45
     smoke_col = A.hexc(A.FACTION_SKY[pal][0]) * 2.0
-    rig = {"walker": "walker", "giant": "walker", "ancient": "walker", "guns": "turret", "tank": "tank", "defiler": "defiler"}.get(group, "h")
+    rig = {"walker": "walker", "giant": "walker", "ancient": "walker", "guns": "turret", "tank": "tank", "defiler": "defiler", "beast": "beast"}.get(group, "h")
     for (fx, fy, fh, depth) in layout(group, W, Hh):
         p = {k: v for k, v in params.items() if k != "front"}
         if depth == 0.0 and "front" in params:
@@ -1244,6 +1264,81 @@ def obj_feral_stockade(cv, W, rng):
     cv.glow_dot(P(0, -102), W * 0.03)
 
 
+# --- The neutral families' lairs (data/neutrals.json) ---------------------------------
+
+def obj_spore_crater(cv, W, rng):
+    """A crater where a Tyranid spore came down: a split husk, and the brood's spines."""
+    P = _P(W)
+    cv.ellipse([*P(-82, -40), *P(82, 4)], P_DARK)
+    cv.ellipse([*P(-60, -30), *P(60, -4)], P_CLOTH)
+    for k, sx in enumerate((-1, 1)):
+        cv.poly([P(sx * 6, -14), P(sx * 40, -30), P(sx * 52, -96), P(sx * 26, -120), P(sx * 8, -70)], P_ARMOUR)   # the husk, split
+    for k in range(6):
+        x = -66 + k * 26 + rng.uniform(-6, 6)
+        cv.poly([P(x - 4, -16), P(x + 4, -16), P(x + rng.uniform(-6, 6), -54 - rng.uniform(0, 20))], P_SKIN)
+    for k in range(5):
+        cv.glow_dot(P(rng.uniform(-40, 40), rng.uniform(-30, -12)), W * 0.014)
+
+
+def obj_plague_rift(cv, W, rng):
+    """A torn rift in the air over rotting ground, green light and flies pouring out."""
+    P = _P(W)
+    cv.ellipse([*P(-84, -34), *P(84, 4)], P_DARK)
+    for k in range(4):
+        cv.ellipse([*P(-70 + k * 36, -24), *P(-44 + k * 36, -6)], P_FIRE)   # bubbling pools
+    cv.poly([P(-6, -8), P(-30, -60), P(-14, -120), P(-2, -160), P(14, -118), P(32, -64), P(8, -8)], P_DARK)   # the rift
+    cv.poly([P(-2, -20), P(-16, -62), P(-6, -112), P(0, -140), P(8, -110), P(18, -64), P(4, -20)], P_GLOW, outline=False)
+    for x in (-62, 58):
+        cv.poly([P(x - 6, -6), P(x + 6, -6), P(x + 3, -70), P(x - 4, -66)], P_METAL)   # broken pillars
+    for k in range(10):
+        cv.glow_dot(P(rng.uniform(-70, 70), rng.uniform(-150, -40)), W * 0.008)   # flies
+
+
+def obj_brood_temple(cv, W, rng):
+    """A cult shrine under a ruined hab-block: a pit lit purple from below, banners and bones."""
+    P = _P(W)
+    cv.poly([P(-78, 0), P(78, 0), P(72, -96), P(40, -112), P(20, -90), P(-24, -126), P(-74, -92)], P_ARMOUR)   # the ruin
+    cv.ellipse([*P(-40, -40), *P(40, 2)], P_DARK)
+    cv.ellipse([*P(-28, -30), *P(28, -6)], P_FIRE)                              # lit from below
+    for x in (-56, 52):
+        cv.poly([P(x - 2, -10), P(x + 2, -10), P(x + 2, -110), P(x - 2, -110)], P_METAL)
+        cv.poly([P(x + 2, -108), P(x + 26, -100), P(x + 20, -70), P(x + 2, -76)], P_CLOTH)   # ragged banners
+    for k in range(5):
+        cv.ellipse([*P(-70 + k * 32, -8), *P(-60 + k * 32, 0)], P_PARCH)         # bones
+    cv.glow_dot(P(-10, -60), W * 0.018)
+    cv.glow_dot(P(10, -60), W * 0.018)
+
+
+def obj_overlord_vault(cv, W, rng):
+    """The great sealed door of a black stone tomb half buried in ash, green lines on it."""
+    P = _P(W)
+    cv.poly([P(-84, 0), P(84, 0), P(70, -70), P(40, -100), P(-40, -100), P(-70, -70)], P_DARK)
+    cv.poly([P(-30, 0), P(30, 0), P(30, -84), P(0, -100), P(-30, -84)], P_METAL)   # the door
+    cv.detail([P(0, -4), P(0, -92)])
+    for k in range(4):
+        y = -18 - k * 18
+        cv.line([P(-24, y), P(24, y)], P_GLOW, W * 0.006, outline=False)
+    for x in (-58, 58):
+        cv.poly([P(x - 8, 0), P(x + 8, 0), P(x + 6, -60), P(x - 6, -60)], P_ARMOUR)   # metal sentinels
+        cv.ellipse([*P(x - 6, -74), *P(x + 6, -60)], P_ARMOUR)
+        cv.glow_dot(P(x + 2, -68), W * 0.01)
+    cv.glow_dot(P(0, -110), W * 0.03)
+
+
+def obj_capillary_towers(cv, W, rng):
+    """Tall ribbed towers of living flesh rising from a stripped land, feeding tubes reaching up."""
+    P = _P(W)
+    cv.ellipse([*P(-84, -26), *P(84, 4)], P_DARK)
+    for x, h, w in ((-44, 130, 16), (6, 170, 20), (50, 110, 14)):
+        cv.poly([P(x - w, -6), P(x + w, -6), P(x + w * 0.5, -h), P(x - w * 0.5, -h)], P_SKIN)
+        for k in range(6):
+            y = -20 - k * (h - 30) / 6
+            cv.detail([P(x - w * 0.9, y), P(x + w * 0.9, y)])
+        cv.poly([P(x - w * 0.5, -h), P(x + w * 0.5, -h), P(x + rng.uniform(-10, 10), -h - 26)], P_ARMOUR)
+    for k in range(5):
+        cv.glow_dot(P(rng.uniform(-60, 60), rng.uniform(-60, -10)), W * 0.012)
+
+
 OBJECTS = {
     "lost_wargear": (obj_lost_wargear, "neutral_imperial", None, "#ffd27a"),
     "manufactorum": (obj_manufactorum, "neutral_imperial", "O-MANU", None),
@@ -1256,6 +1351,12 @@ OBJECTS = {
     "hab_outbreak": (obj_hab, "zombie", "O-PLAGUEPIT", None),
     "genestealer_lair": (obj_gslair, "genestealer", "O-GSLAIR", None),
     "necron_tomb": (obj_tomb, "necron", "O-TOMB", None),
+    # The neutral families' lairs and the bosses' lairs (data/neutrals.json). No painting yet.
+    "spore_crater": (obj_spore_crater, "tyranid", None, "#d060ff"),
+    "plague_rift": (obj_plague_rift, "zombie", None, "#b0ff40"),
+    "brood_temple": (obj_brood_temple, "genestealer", None, "#c070ff"),
+    "overlord_vault": (obj_overlord_vault, "necron", None, "#40ff70"),
+    "capillary_towers": (obj_capillary_towers, "tyranid", None, "#d060ff"),
     # Campaign sites and camps (data/campaign.json). No painted prompt yet.
     "pilgrims_gate": (obj_pilgrims_gate, "neutral_imperial", None, "#ffd27a"),
     "candle_mile": (obj_candle_mile, "neutral_imperial", None, "#ffd27a"),
@@ -1292,6 +1393,10 @@ OBJECTS = {
     "garrison_redoubt": (obj_garrison_redoubt, "chaos", None, "#ff8a30"),
     "feral_stockade": (obj_feral_stockade, "orks", None, "#ff8a30"),
 }
+# The Tyranids: pale bone carapace over dark purple flesh.
+A.FACTION_PARTS["tyranid"] = {P_ARMOUR: "#cdbf9e", P_TRIM: "#8a6a9a", P_CLOTH: "#3a1a44", P_SKIN: "#5e2c6e", P_METAL: "#b8a888", P_GLOW: "#d060ff", P_HAIR: "#111111", P_DARK: "#0c0810", P_PARCH: "#cdbf9e", P_FIRE: "#d060ff"}
+A.FACTION_RIM["tyranid"] = "#c070ff"
+A.FACTION_SKY["tyranid"] = ("#120a16", "#7a3a8a")
 A.FACTION_PARTS["neutral_imperial"] = {**A.FACTION_PARTS["space_marines"], P_ARMOUR: "#4a4440", P_METAL: "#5e5650"}
 A.FACTION_RIM["neutral_imperial"] = "#ff9a40"
 # The Ash Choirs: pilgrims in ash-grey robes by candlelight.

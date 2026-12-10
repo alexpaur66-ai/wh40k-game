@@ -1,9 +1,10 @@
 {
  "id": "ember_reach",
  "name": "The Ember Reach",
- "description": "A shattered hive world split by crags. Two strongholds, a Necron tomb at its heart.",
+ "description": "A shattered hive world split by crags. Two strongholds, a Necron tomb at its heart, and great monsters in its far corners.",
  "width": 28,
  "height": 20,
+ "guards_grow": true,
  "rows": [
   "..hr.r...#h......r..h.......",
   "......rr.#...r.===.r...h..r.",
@@ -62,6 +63,12 @@
    "pos": [
     7,
     1
+   ],
+   "guards": [
+    [
+     "neophyte_hybrids",
+     12
+    ]
    ]
   },
   {
@@ -69,6 +76,12 @@
    "pos": [
     20,
     18
+   ],
+   "guards": [
+    [
+     "neophyte_hybrids",
+     12
+    ]
    ]
   },
   {
@@ -201,7 +214,8 @@
    ],
    "loot": {
     "req": 2000
-   }
+   },
+   "artifact": "common"
   },
   {
    "type": "zombie_pit",
@@ -217,7 +231,8 @@
    ],
    "loot": {
     "req": 2000
-   }
+   },
+   "artifact": "common"
   },
   {
    "type": "genestealer_lair",
@@ -227,14 +242,19 @@
    ],
    "guards": [
     [
+     "neophyte_hybrids",
+     14
+    ],
+    [
      "genestealers",
-     12
+     10
     ]
    ],
    "loot": {
     "prom": 6,
     "relics": 1
-   }
+   },
+   "artifact": "uncommon"
   },
   {
    "type": "genestealer_lair",
@@ -244,20 +264,35 @@
    ],
    "guards": [
     [
+     "neophyte_hybrids",
+     14
+    ],
+    [
      "genestealers",
-     12
+     10
     ]
    ],
    "loot": {
     "prom": 6,
     "relics": 1
-   }
+   },
+   "artifact": "uncommon"
   },
   {
    "type": "reliquary",
    "pos": [
     2,
     17
+   ],
+   "guards": [
+    [
+     "canoptek_scarabs",
+     16
+    ],
+    [
+     "necron_warriors",
+     8
+    ]
    ]
   },
   {
@@ -265,6 +300,16 @@
    "pos": [
     25,
     2
+   ],
+   "guards": [
+    [
+     "canoptek_scarabs",
+     16
+    ],
+    [
+     "necron_warriors",
+     8
+    ]
    ]
   },
   {
@@ -272,6 +317,16 @@
    "pos": [
     19,
     2
+   ],
+   "guards": [
+    [
+     "termagants",
+     20
+    ],
+    [
+     "tyranid_warriors",
+     5
+    ]
    ]
   },
   {
@@ -279,6 +334,16 @@
    "pos": [
     8,
     17
+   ],
+   "guards": [
+    [
+     "termagants",
+     20
+    ],
+    [
+     "tyranid_warriors",
+     5
+    ]
    ]
   },
   {
@@ -289,18 +354,23 @@
    ],
    "guards": [
     [
-     "necron_warriors",
-     22
+     "canoptek_scarabs",
+     20
     ],
     [
-     "genestealers",
-     8
+     "necron_warriors",
+     20
+    ],
+    [
+     "lychguard",
+     6
     ]
    ],
    "loot": {
     "relics": 3,
     "req": 3000
-   }
+   },
+   "artifact": "great"
   },
   {
    "type": "necron_tomb",
@@ -310,18 +380,67 @@
    ],
    "guards": [
     [
-     "necron_warriors",
-     22
+     "canoptek_scarabs",
+     20
     ],
     [
-     "genestealers",
-     8
+     "necron_warriors",
+     20
+    ],
+    [
+     "lychguard",
+     6
     ]
    ],
    "loot": {
     "relics": 3,
     "req": 3000
-   }
+   },
+   "artifact": "great"
+  },
+  {
+   "type": "spore_crater",
+   "pos": [
+    9,
+    14
+   ],
+   "guards": [
+    [
+     "termagants",
+     30
+    ],
+    [
+     "tyranid_warriors",
+     10
+    ]
+   ],
+   "loot": {
+    "prom": 4,
+    "req": 1500
+   },
+   "artifact": "uncommon"
+  },
+  {
+   "type": "spore_crater",
+   "pos": [
+    18,
+    5
+   ],
+   "guards": [
+    [
+     "termagants",
+     30
+    ],
+    [
+     "tyranid_warriors",
+     10
+    ]
+   ],
+   "loot": {
+    "prom": 4,
+    "req": 1500
+   },
+   "artifact": "uncommon"
   },
   {
    "type": "cache",
@@ -331,7 +450,13 @@
    ],
    "loot": {
     "relics": 1
-   }
+   },
+   "guards": [
+    [
+     "plaguebearers",
+     6
+    ]
+   ]
   },
   {
    "type": "cache",
@@ -341,7 +466,13 @@
    ],
    "loot": {
     "relics": 1
-   }
+   },
+   "guards": [
+    [
+     "plaguebearers",
+     6
+    ]
+   ]
   },
   {
    "type": "lost_wargear",
@@ -365,7 +496,17 @@
     14,
     8
    ],
-   "artifact": "rare"
+   "artifact": "rare",
+   "guards": [
+    [
+     "neophyte_hybrids",
+     10
+    ],
+    [
+     "genestealers",
+     6
+    ]
+   ]
   },
   {
    "type": "lost_wargear",
@@ -373,7 +514,125 @@
     13,
     11
    ],
-   "artifact": "rare"
+   "artifact": "rare",
+   "guards": [
+    [
+     "neophyte_hybrids",
+     10
+    ],
+    [
+     "genestealers",
+     6
+    ]
+   ]
+  },
+  {
+   "type": "plague_rift",
+   "pos": [
+    4,
+    17
+   ],
+   "loot": {
+    "req": 5000,
+    "prom": 5,
+    "relics": 2
+   },
+   "artifact": "legendary",
+   "guards": [
+    [
+     "great_unclean_one",
+     1
+    ],
+    [
+     "plaguebearers",
+     14
+    ],
+    [
+     "beasts_of_nurgle",
+     3
+    ]
+   ]
+  },
+  {
+   "type": "brood_temple",
+   "pos": [
+    23,
+    2
+   ],
+   "loot": {
+    "req": 5000,
+    "prom": 5,
+    "relics": 2
+   },
+   "artifact": "legendary",
+   "guards": [
+    [
+     "patriarch",
+     1
+    ],
+    [
+     "genestealers",
+     18
+    ],
+    [
+     "aberrants",
+     5
+    ]
+   ]
+  },
+  {
+   "type": "overlord_vault",
+   "pos": [
+    6,
+    15
+   ],
+   "loot": {
+    "req": 5000,
+    "prom": 5,
+    "relics": 2
+   },
+   "artifact": "legendary",
+   "guards": [
+    [
+     "necron_overlord",
+     1
+    ],
+    [
+     "necron_warriors",
+     14
+    ],
+    [
+     "lychguard",
+     4
+    ]
+   ]
+  },
+  {
+   "type": "capillary_towers",
+   "pos": [
+    21,
+    4
+   ],
+   "loot": {
+    "req": 5000,
+    "prom": 5,
+    "relics": 2
+   },
+   "artifact": "legendary",
+   "guards": [
+    [
+     "hive_tyrant",
+     1
+    ],
+    [
+     "tyranid_warriors",
+     16
+    ],
+    [
+     "carnifex",
+     4
+    ]
+   ]
   }
  ]
 }

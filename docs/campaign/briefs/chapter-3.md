@@ -52,6 +52,7 @@ The player who does not hold the Sanctorum reads what was lost: a Canoness who w
 | The ledger, Hael's casket, its contents, the twenty-four signals and the years 722.M41 to 942.M41 | [invented] | 712.M41 and Sergeant Hael are from the outline's voice samples |
 | The Field of Staves, the Last Well, the nineteen days at the gate | [invented] | The nineteen days mirror the saint's |
 | The Fallen Captain's Halo, Da 'Ard 'And, the Caged Hand | [invented] | What the other three factions call the Legend |
+| The dead pilgrims risen as Plague Zombies; a Great Unclean One in a rift (added 2026-12-10) | [invented] | Plague Zombies, Plaguebearers, Beasts of Nurgle and Great Unclean Ones are established names (decision 0023, "Lore"); their place on Cindrael is ours |
 
 ## Map brief
 
@@ -74,6 +75,8 @@ So nobody walks into an undefended stronghold in the first days, and nobody reac
 **Each half** has a home quarter round the stronghold (a Manufactorum, a Promethium Refinery, a Battlefield Memorial, three caches, an easy Feral Ork camp and an easy Den of the Turned) and a far wing behind the pilgrim road (a Manufactorum, a Reliquary, an Ancient Waystone, three caches, and a larger camp and den). The enemy's postern opens into your far wing.
 
 **A relic in each far wing (added 2026-12-09).** The larger Feral Ork camp in each far wing holds a relic for the hero who beats it: a common one three times in five, a rare one two times in five. The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
+**Monsters (added 2026-12-10).** The pilgrims who died before the shut gates have risen (decision 0023, "In the campaign"). The easy Feral Ork camp in each home quarter is now a Plague Pit (24 Plague Zombies, 8 Plaguebearers), which costs an escort 1 to 5% of its worth. A Warboss has one camp fewer to gain troops from; monsters join nobody. Each side also has a Plague Rift, 29 moves from its own stronghold and 36 from the other: a Great Unclean One at 90% of its full strength, 20 Plaguebearers and 4 Beasts of Nurgle, with 3,500 Requisition, 3 Promethium, 2 Relics and a rare or legendary relic for the hero who beats it. Measured (`guard-report.md`): nobody wins with the escort or one week of recruits; with two weeks a Canoness and a Chaos Lord win, a Warboss one time in three and a Captain never; with three, everyone wins.
 
 **Named sites.** The Field of Staves before the first player's gate and the Last Well before the second player's are each other's mirror image: +300 Requisition a day, and a line of text for whoever takes them first. The Sanctorum itself gives its owner +1 Relic a day.
 

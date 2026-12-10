@@ -13,6 +13,13 @@ A guarded place can hold a relic for the hero who beats it: artifact="<pool>", a
 data/artifacts.json ("common", "uncommon", "rare", "great", "legendary"). Only places with
 guards hold one, and a place and its twin always hold the same.
 
+The neutral monsters (decision 0023): every chapter has one family. From chapter 2 on a
+pair of its lairs stands where the nearer Feral Ork Camps or Dens of the Turned stood, at
+about the same strength (by turns, so that the Orks and Chaos lose as many camps that join
+them); chapter 1 adds a pair and keeps its Choir bands. Each
+half of the map holds a boss lair of that family (boss_lair()), its boss set to the
+heroes' levels in that chapter with boss_pct (percent of its health and damage).
+
 Run from the repo root:  python3 tools/campaign/make_maps.py [map id ...]
 It prints each map, the travel cost from both strongholds to every named site, the relics
 that wait on it, and fails loudly if anything is unreachable or unfair.
@@ -216,7 +223,7 @@ class Map:
         # A relic waits only where guards stand, and a place and its twin hold the same.
         with open("data/artifacts.json") as f:
             pools = json.load(f)["rules"]["pools"]
-        relics = {tuple(o["pos"]): o for o in self.objects if "artifact" in o}
+        relics = {tuple(o["pos"]): o for o in self.objects if o.get("artifact")}
         for pos, o in relics.items():
             assert o["artifact"] in pools, "%s: %s is no relic pool (%s)" % (self.id, o["artifact"], o)
             assert o.get("guards"), "%s: a relic without guards at %s" % (self.id, pos)
@@ -251,6 +258,11 @@ class Map:
         return out
 
 
+def boss_lair(m, type_, pos, boss, escort, boss_pct, relic, loot):
+    """A boss lair of the chapter's family in each half of the map (pos and its mirror)."""
+    m.add(type_, pos, guards=[[boss, 1]] + escort, boss_pct=boss_pct, artifact=relic, loot=loot)
+
+
 def landfall():
     """Chapter 1. Two landing zones on the ash plain. The pilgrim road runs between them from
     the Pilgrim's Gate in the south-west to the Kneeling Stone in the north-east, and passes
@@ -278,6 +290,9 @@ def landfall():
     m.add("candle_mile", mile, mirrored=False)
     m.add("choir_band", choir_gate, guards=[["choir_pilgrims", 50], ["choir_wardens", 24]], loot={"req": 2000, "relics": 1}, artifact="common")
     m.add("choir_band", (6, 11), guards=[["choir_pilgrims", 18], ["choir_wardens", 6]], loot={"req": 1000})
+    # The Necrons: the landings have stirred a tomb under the plain.
+    m.add("necron_tomb", (10, 12), guards=[["canoptek_scarabs", 14], ["necron_warriors", 3]], loot={"req": 1000})
+    boss_lair(m, "overlord_vault", (9, 0), "necron_overlord", [["necron_warriors", 8], ["lychguard", 2]], -60, "rare", {"req": 2500, "prom": 2, "relics": 1})
     m.add("feral_camp", (6, 4), guards=[["gretchin", 16], ["boyz", 4]], loot={"req": 800})
     m.add("turned_den", (1, 10), guards=[["cultists", 20], ["chaos_marines", 2]], loot={"req": 1000, "prom": 2})
     m.add("manufactorum", (6, 2))
@@ -287,7 +302,7 @@ def landfall():
     m.add("cache", (1, 1), loot={"req": 1500})
     m.add("cache", (5, 8), loot={"prom": 3})
     m.add("cache", (14, 1), loot={"relics": 1})
-    return m.finish(report=["pilgrims_gate", "candle_mile", "kneeling_stone", "choir_band"])
+    return m.finish(report=["pilgrims_gate", "candle_mile", "kneeling_stone", "choir_band", "overlord_vault"])
 
 
 def ash_choirs():
@@ -326,7 +341,9 @@ def ash_choirs():
     m.add("manufactorum", (9, 18))
     m.add("refinery", (1, 12))
     m.add("feral_camp", (9, 13), guards=[["gretchin", 30], ["boyz", 10]], loot={"req": 1200})
-    m.add("turned_den", (1, 18), guards=[["cultists", 36], ["chaos_marines", 5]], loot={"req": 1500, "prom": 2})
+    # A Genestealer Cult hides among the ridge folk.
+    m.add("genestealer_lair", (1, 18), guards=[["neophyte_hybrids", 24], ["genestealers", 8]], loot={"req": 1500, "prom": 2})
+    boss_lair(m, "brood_temple", (2, 0), "patriarch", [["genestealers", 14], ["aberrants", 2]], -45, "rare", {"req": 3000, "prom": 3, "relics": 1})
     m.add("cache", (11, 19), loot={"req": 1500})
     m.add("cache", (0, 15), loot={"prom": 3})
     # The wing beyond the near pass (its twin lies beyond the other side's near pass).
@@ -343,7 +360,7 @@ def ash_choirs():
     m.add("cache", (6, 0), loot={"req": 2000})
     m.add("cache", (15, 7), loot={"prom": 4})
     m.add("cache", (5, 4), loot={"req": 1500})
-    return m.finish(report=["great_congregation", "choir_watch", "hymnal_wall", "lantern_stair", "choir_band"])
+    return m.finish(report=["great_congregation", "choir_watch", "hymnal_wall", "lantern_stair", "choir_band", "brood_temple"])
 
 
 def sanctorum():
@@ -384,7 +401,9 @@ def sanctorum():
     # The home quarter, south of the pilgrim road.
     m.add("manufactorum", (1, 17))
     m.add("refinery", (7, 18))
-    m.add("feral_camp", (9, 15), guards=[["gretchin", 40], ["boyz", 14]], loot={"req": 1500})
+    # The Plague: the pilgrims who died before the shut gates have risen.
+    m.add("zombie_pit", (9, 15), guards=[["plague_zombies", 24], ["plaguebearers", 8]], loot={"req": 1500})
+    boss_lair(m, "plague_rift", (3, 0), "great_unclean_one", [["plaguebearers", 20], ["beasts_of_nurgle", 4]], -10, "great", {"req": 3500, "prom": 3, "relics": 2})
     m.add("turned_den", (2, 12), guards=[["cultists", 44], ["chaos_marines", 7]], loot={"req": 1500, "prom": 2})
     m.add("cache", (0, 19), loot={"req": 1500})
     m.add("cache", (12, 18), loot={"prom": 3})
@@ -399,7 +418,7 @@ def sanctorum():
     m.add("cache", (12, 0), loot={"relics": 1})
     m.add("cache", (0, 5), loot={"req": 2000})
     m.add("cache", (9, 5), loot={"prom": 4})
-    out = m.finish(report=["sanctorum", "penitent_gate", "penitent_postern", "field_of_staves", "last_well"])
+    out = m.finish(report=["sanctorum", "penitent_gate", "penitent_postern", "field_of_staves", "last_well", "plague_rift"])
     # Nothing joins the two halves but the four gates.
     gates = {tuple(o["pos"]) for o in m.objects if o["type"] in ("penitent_gate", "penitent_postern")}
     towns = [tuple(o["pos"]) for o in m.objects if o["type"] == "town"]
@@ -455,7 +474,9 @@ def cinder_forges():
     m.add("manufactorum", (1, 18))
     m.add("refinery", (7, 19))
     m.add("feral_camp", (8, 12), guards=[["gretchin", 50], ["boyz", 18]], loot={"req": 1500})
-    m.add("turned_den", (1, 12), guards=[["cultists", 50], ["chaos_marines", 9]], loot={"req": 1500, "prom": 2})
+    # The Genestealer Cult again, at home among the forge workers.
+    m.add("genestealer_lair", (1, 12), guards=[["neophyte_hybrids", 30], ["genestealers", 12], ["aberrants", 1]], loot={"req": 1500, "prom": 2})
+    boss_lair(m, "brood_temple", (2, 0), "patriarch", [["genestealers", 36], ["aberrants", 8]], 40, "great", {"req": 4000, "prom": 4, "relics": 2})
     m.add("cache", (0, 20), loot={"req": 2000})
     m.add("cache", (8, 17), loot={"prom": 4})
     m.add("cache", (2, 14), loot={"relics": 1})
@@ -473,7 +494,7 @@ def cinder_forges():
     m.add("turned_den", (15, 16), guards=[["cultists", 80], ["chaos_marines", 16], ["havocs", 6]], loot={"req": 3000, "prom": 3}, artifact="rare")
     m.add("cache", (12, 21), loot={"prom": 4})
     m.add("cache", (12, 11), loot={"req": 2000})
-    out = m.finish(report=["great_forge", "forge_door", "works_gate", "scrap_gate", "muster_square", "iron_graves"])
+    out = m.finish(report=["great_forge", "forge_door", "works_gate", "scrap_gate", "muster_square", "iron_graves", "brood_temple"])
     # Nobody leaves a compound, or enters one, except through its two gates.
     gates = {tuple(o["pos"]) for o in m.objects if o["type"] in ("works_gate", "scrap_gate")}
     towns = [tuple(o["pos"]) for o in m.objects if o["type"] == "town"]
@@ -532,7 +553,9 @@ def sleeping_ancient():
     m.add("sump_tribe", tribe, guards=[["gretchin", 90], ["boyz", 40], ["nobz", 10]], loot={"req": 2500, "relics": 1})
     # The hall of the stronghold.
     m.add("manufactorum", (1, 18))
-    m.add("feral_camp", (7, 17), guards=[["gretchin", 60], ["boyz", 22]], loot={"req": 1500})
+    # The Necrons: something older than the vault sleeps under the deep levels.
+    m.add("necron_tomb", (7, 17), guards=[["canoptek_scarabs", 30], ["necron_warriors", 15], ["lychguard", 1]], loot={"req": 1500})
+    boss_lair(m, "overlord_vault", (3, 1), "necron_overlord", [["necron_warriors", 30], ["lychguard", 10]], 60, "legendary", {"req": 5000, "prom": 5, "relics": 2})
     m.add("turned_den", (1, 13), guards=[["cultists", 60], ["chaos_marines", 11]], loot={"req": 1500, "prom": 2})
     m.add("cache", (8, 18), loot={"req": 2000})
     m.add("cache", (6, 13), loot={"prom": 3})
@@ -545,7 +568,7 @@ def sleeping_ancient():
     m.add("cache", (5, 5), loot={"req": 2500})
     # The low road.
     m.add("cache", (14, 5), loot={"relics": 1})
-    out = m.finish(report=["sanctum_stair", "gun_gallery", "sergeants_post", "hall_of_slabs", "sluice_gate", "sump_tribe"])
+    out = m.finish(report=["sanctum_stair", "gun_gallery", "sergeants_post", "hall_of_slabs", "sluice_gate", "sump_tribe", "overlord_vault"])
     # Nobody leaves a hall, or enters one, except through its gallery, its sluice gate and its tribe.
     gates = {tuple(o["pos"]) for o in m.objects if o["type"] in ("gun_gallery", "sluice_gate", "sump_tribe")}
     towns = [tuple(o["pos"]) for o in m.objects if o["type"] == "town"]
@@ -617,7 +640,9 @@ def black_hour():
     m.add("manufactorum", (1, 21))
     m.add("refinery", (8, 21))
     m.add("feral_camp", (8, 18), guards=[["gretchin", 70], ["boyz", 26]], loot={"req": 2000})
-    m.add("turned_den", (1, 16), guards=[["cultists", 70], ["chaos_marines", 13]], loot={"req": 2000, "prom": 2})
+    # The Plague: the Black Hour thins the veil, and a Greater Daemon comes through.
+    m.add("zombie_pit", (1, 16), guards=[["plague_zombies", 40], ["plaguebearers", 13], ["beasts_of_nurgle", 1]], loot={"req": 2000, "prom": 2})
+    boss_lair(m, "plague_rift", (5, 0), "great_unclean_one", [["plaguebearers", 60], ["beasts_of_nurgle", 15]], 120, "legendary", {"req": 5500, "prom": 5, "relics": 3})
     m.add("cache", (0, 20), loot={"req": 2000})
     m.add("cache", (6, 22), loot={"prom": 4})
     m.add("cache", (2, 13), loot={"relics": 1})
@@ -637,7 +662,7 @@ def black_hour():
     m.add("feral_camp", (14, 18), guards=[["gretchin", 90], ["boyz", 40], ["nobz", 10]], loot={"req": 2500, "relics": 1})
     m.add("cache", (13, 21), loot={"req": 2500})
     m.add("cache", (12, 10), loot={"req": 2000})
-    out = m.finish(report=["null_spire", "ring_wardens", "standing_choir", "long_trace"])
+    out = m.finish(report=["null_spire", "ring_wardens", "standing_choir", "long_trace", "plague_rift"])
     # Nobody reaches the Spire except through one of the two gaps.
     gaps = {tuple(o["pos"]) for o in m.objects if o["type"] == "ring_wardens"}
     towns = [tuple(o["pos"]) for o in m.objects if o["type"] == "town"]
@@ -698,7 +723,9 @@ def crusade_of_embers():
     # The landing ground.
     m.add("manufactorum", (2, 10))
     m.add("refinery", (8, 11))
-    m.add("feral_camp", (9, 9), guards=[["gretchin", 80], ["boyz", 30]], loot={"req": 2000})
+    # The Tyranids: the first of a swarm, drawn by the cults' call.
+    m.add("spore_crater", (9, 9), guards=[["termagants", 50], ["tyranid_warriors", 20], ["carnifex", 1]], loot={"req": 2000})
+    boss_lair(m, "capillary_towers", (0, 24), "hive_tyrant", [["tyranid_warriors", 70], ["carnifex", 20]], 250, "legendary", {"req": 6000, "prom": 6, "relics": 3})
     m.add("turned_den", (2, 5), guards=[["cultists", 80], ["chaos_marines", 15]], loot={"req": 2000, "prom": 2})
     m.add("cache", (0, 8), loot={"req": 2500})
     m.add("cache", (8, 4), loot={"prom": 4})
@@ -734,7 +761,7 @@ def crusade_of_embers():
                 m.paint([(c, r)], "h" if north(c, r) else "r")
             elif t in "#~" and c in (11, 12, 13, 26, 27, 28):
                 m.paint([(c, r)], "#" if north(c, r) else "~")
-    out = m.finish(report=["sanctorum", "stair_head", "kneeling_stone", "pilgrims_gate", "candle_mile", "choir_band", "garrison_redoubt", "feral_stockade"])
+    out = m.finish(report=["sanctorum", "stair_head", "kneeling_stone", "pilgrims_gate", "candle_mile", "choir_band", "garrison_redoubt", "feral_stockade", "capillary_towers"])
     # Nobody leaves a landing ground, or enters one, except through its two passes; and the
     # country of the road is one piece, with every named place in it.
     passes = {tuple(o["pos"]) for o in m.objects if o["type"] in ("garrison_redoubt", "feral_stockade")}
