@@ -17,9 +17,12 @@ assets/audio/CREDITS.md and assets/audio/music_credits.json (read by the credits
 screen) from the manifest, so attribution can never drift from what is shipped.
 
 Source files are not committed (they are large and some licences ask for credit, not
-copies of the originals): keep them in one folder and pass it with --src.
+copies of the originals): keep them in one folder and pass it with --src. With
+--fetch, a listed file missing from that folder is downloaded from the entry's
+"download" URL first (every current source is on raw.githubusercontent.com, which
+the cloud session can reach) and checked against its "sha256".
 
-    python3 tools/audio/import_music.py --src /mnt/project-files/audio/sources
+    python3 tools/audio/import_music.py --src /tmp/music_src --fetch
     python3 tools/audio/import_music.py --src DIR map_orks title      # only these ids
     python3 tools/audio/import_music.py --src DIR --preview /tmp/joins  # also write
         <id>_join.wav: the last 6 s of the loop followed by its first 6 s, to listen
@@ -29,7 +32,9 @@ Manifest entry (times in seconds; all but file/mode/title/author/licence optiona
     "map_orks": {"file": "x.mp3", "mode": "loop", "start": 4.0, "end": 170.0,
                  "min_len": 60, "xfade": 1.5, "gain_db": 0,
                  "title": "...", "author": "...", "licence": "CC BY 4.0",
-                 "licence_url": "...", "source": "https://...", "changes": "..."}
+                 "licence_url": "...", "source": "https://...", "changes": "...",
+                 "via": "https://... (the copy it came from, if not the original)",
+                 "download": "https://raw...", "sha256": "..."}
 "start"/"end" bound the search: the loop starts within `search` seconds after start
 and ends within `search` seconds before end (default 20 s). Left out, they default to
 the body of the track (a quiet intro and a fade-out are skipped).
@@ -37,6 +42,7 @@ the body of the track (a quiet intro and a fade-out are skipped).
 Needs numpy, scipy and ffmpeg (same as make_audio.py).
 """
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -168,6 +174,27 @@ def body_bounds(x, drop_db=9.0):
     return float(ok[0]), float(ok[-1] + 1)
 
 
+def fetch(ent, src_dir):
+    """Downloads ent["file"] into src_dir from ent["download"] unless it is there,
+    and checks its SHA-256 when the manifest gives one."""
+    path = os.path.join(src_dir, ent["file"])
+    if not os.path.exists(path):
+        url = ent.get("download", "")
+        if not url:
+            sys.exit(f"{ent['file']}: not in {src_dir} and no download URL")
+        print(f"fetching {url}", flush=True)
+        subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", path + ".part", url], check=True)
+        os.replace(path + ".part", path)
+    want = ent.get("sha256", "")
+    if want:
+        h = hashlib.sha256()
+        with open(path, "rb") as fh:
+            for block in iter(lambda: fh.read(1 << 20), b""):
+                h.update(block)
+        if h.hexdigest() != want:
+            sys.exit(f"{path}: SHA-256 {h.hexdigest()} does not match the manifest's {want}")
+
+
 def import_one(tid, ent, src_dir, preview):
     x = decode(os.path.join(src_dir, ent["file"]))
     dur = len(x) / SR
@@ -203,7 +230,7 @@ def write_credits(man):
     rows = []
     for tid in sorted(man):
         e = man[tid]
-        rows.append({k: e.get(k, "") for k in ["title", "author", "licence", "licence_url", "source"]}
+        rows.append({k: e.get(k, "") for k in ["title", "author", "licence", "licence_url", "source", "via"]}
                     | {"id": tid, "changes": e.get("changes", default_changes(e))})
     with open(f"{OUT}/music_credits.json", "w") as fh:
         json.dump(rows, fh, indent=1, ensure_ascii=False)
@@ -214,6 +241,8 @@ def write_credits(man):
     for r in rows:
         lic = f"[{r['licence']}]({r['licence_url']})" if r["licence_url"] else r["licence"]
         src = f" ([source]({r['source']}))" if r["source"] else ""
+        if r["via"]:
+            src += f" ([copy used]({r['via']}))"
         lines.append(f"- **{r['id']}**: \"{r['title']}\" by {r['author']}{src}, {lic}. {r['changes']}")
     with open(f"{OUT}/CREDITS.md", "w") as fh:
         fh.write("\n".join(lines) + "\n")
@@ -230,6 +259,7 @@ def main():
     ap.add_argument("ids", nargs="*")
     ap.add_argument("--src", required=True, help="folder with the downloaded source files")
     ap.add_argument("--preview", help="folder for <id>_join.wav seam previews")
+    ap.add_argument("--fetch", action="store_true", help="download listed files missing from --src")
     ap.add_argument("--manifest", default=MANIFEST)
     a = ap.parse_args()
     man = json.load(open(a.manifest))
@@ -239,6 +269,9 @@ def main():
     for tid, ent in man.items():
         if a.ids and tid not in a.ids:
             continue
+        if a.fetch:
+            os.makedirs(a.src, exist_ok=True)
+            fetch(ent, a.src)
         import_one(tid, ent, a.src, a.preview)
     write_credits(man)
 
