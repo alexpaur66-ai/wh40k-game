@@ -467,6 +467,20 @@ func _great_scenes() -> void:
 			_check(not scene._pieces.playing(), "Space skips the scene")
 			await _frames(30)
 			_check(not scene._pieces.veil.visible and Engine.time_scale == 1.0, "a skipped scene leaves the field as it was")
+			# A great power skipped while its caster is in the air: the caster comes down.
+			var cap: Variant = null
+			for k in scene._toks:
+				if scene._toks[k].is_hero and scene._toks[k].side == "attacker":
+					cap = scene._toks[k]
+			if cap != null and not scene.tb.over:
+				scene._pieces.power({"type": "power", "power": "orbital_bombardment", "side": "attacker", "from": cap.slot, "targets": [{"side": "defender", "slot": hero.slot}]})
+				await _until(func(): return cap.lift > 1.0, 120)
+				_check(cap.lift > 1.0, "the caster rises")
+				scene._unhandled_input(key)
+				await _until(func(): return not scene._pieces.playing(), 60)
+				await _frames(5)
+				_check(is_equal_approx(cap.lift, 0.0) and cap.pose != "attack", "a skipped power puts its caster back down (%.1f, %s)" % [cap.lift, cap.pose])
+				_check(is_zero_approx(scene._tint.color.a), "and no flash is left over the field")
 	if not scene.tb.over:
 		await _until(func(): return scene._awaiting or scene.tb.over, 4000)
 		_press("Automate")

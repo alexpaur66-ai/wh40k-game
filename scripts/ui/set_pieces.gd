@@ -543,6 +543,7 @@ func _close(back := 0.25) -> void:
 			Engine.time_scale = 1.0
 		_slow_left = 0.0
 		ts._cam.reset()
+		_settle()
 	var tw := _tw()
 	tw.tween_method(_set_veil, _veil_amount(), 0.0, _d(0.2 if _skip else 0.55)).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(func(): veil.visible = false)
@@ -558,6 +559,25 @@ func _close(back := 0.25) -> void:
 	_busy = false
 	_skip = false
 	_again = false
+
+
+## A skipped scene's tweens are cut before they finish: put back what they would have put
+## back (a caster in the air or still striking, a hopping or writhing figure, a flash, a lit sky).
+func _settle() -> void:
+	if ts._tint != null:
+		ts._tint.color.a = 0.0
+	if ts._backdrop != null:
+		ts._backdrop.modulate = Color(1.0, 1.0, 1.0, ts._backdrop.modulate.a)
+	for k in ts._toks:
+		var t: TacticalScene.Tok = ts._toks[k]
+		if not t.alive:
+			continue
+		t.lift = 0.0
+		t.tilt = 0.0
+		t.flash = 0.0
+		t.burn = 0.0
+		t.alpha = 1.0
+		ts._to_idle(t, "attack")
 
 
 func _set_veil(v: float) -> void:
