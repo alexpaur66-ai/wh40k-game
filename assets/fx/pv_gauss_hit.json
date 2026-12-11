@@ -1,0 +1,25 @@
+{
+ "name": "pv_gauss_hit",
+ "set": "pvfx",
+ "id": "scifi/plasma-impact/venom",
+ "fps": 16.667,
+ "loop": false,
+ "frames": 18,
+ "columns": 8,
+ "size": [
+  88,
+  64
+ ],
+ "pivot": [
+  54,
+  32
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.9,
+ "duration": 1.08,
+ "peak": 0,
+ "act": null,
+ "source": "PVFX Foundry 1.2 scifi/plasma-impact/venom, CC0 1.0 (Pixel VFX Studio; drawn with pixelfx, MIT)"
+}

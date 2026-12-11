@@ -1,6 +1,6 @@
 class_name BattleBackdrop
 extends Control
-## The battlefield's backdrop (decision 0025): a far layer (a burning sky over a skyline, the
+## The battlefield's backdrop (decision 0027): a far layer (a burning sky over a skyline, the
 ## stronghold under siege or the lair, smoke and embers drifting along the horizon) and the ground
 ## under the hexes. Both are composed by tools/art/make_battlefields.py from paintings already in the
 ## game and live in assets/gen/battle, so a painting in assets/art/battle with the same name wins.

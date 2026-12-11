@@ -1,0 +1,25 @@
+{
+ "name": "pv_crater",
+ "set": "pvfx",
+ "id": "impacts/crater-impact",
+ "fps": 14.286,
+ "loop": false,
+ "frames": 17,
+ "columns": 8,
+ "size": [
+  96,
+  64
+ ],
+ "pivot": [
+  48,
+  40
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 2.4,
+ "duration": 1.19,
+ "peak": 0,
+ "act": null,
+ "source": "PVFX Foundry 1.2 impacts/crater-impact, CC0 1.0 (Pixel VFX Studio; drawn with pixelfx, MIT)"
+}

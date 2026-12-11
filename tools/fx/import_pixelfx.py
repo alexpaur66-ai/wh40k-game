@@ -41,6 +41,11 @@ def names() -> set:
         if f.endswith(".json"):
             with open(os.path.join(SETS, f)) as fh:
                 out.update(k for k in json.load(fh) if not k.startswith("_"))
+    # The PVFX Foundry sheets (tools/fx/import_pvfx.py) live in the same folder: keep them.
+    pv = os.path.join(ROOT, "tools", "fx", "pvfx.json")
+    if os.path.exists(pv):
+        with open(pv) as fh:
+            out.update(e["name"] for e in json.load(fh)["effects"])
     return out
 
 

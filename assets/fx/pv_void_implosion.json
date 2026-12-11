@@ -1,0 +1,25 @@
+{
+ "name": "pv_void_implosion",
+ "set": "pvfx",
+ "id": "shadow/void-implosion",
+ "fps": 14.286,
+ "loop": false,
+ "frames": 21,
+ "columns": 8,
+ "size": [
+  96,
+  96
+ ],
+ "pivot": [
+  48,
+  48
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 2.8,
+ "duration": 1.47,
+ "peak": 0,
+ "act": null,
+ "source": "PVFX Foundry 1.2 shadow/void-implosion, CC0 1.0 (Pixel VFX Studio; drawn with pixelfx, MIT)"
+}

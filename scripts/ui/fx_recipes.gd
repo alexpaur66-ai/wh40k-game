@@ -1,6 +1,7 @@
 class_name FxRecipes
 ## Which baked pixelfx effect (tools/fx/sets/battle.json, decision 0018) shows which blow, shot,
-## death and power on the battlefield. Plain lookups; the battlefield screen plays them.
+## death and power on the battlefield. Plain lookups; the battlefield screen plays them. Sheets named
+## pv_* come from PVFX Foundry (tools/fx/pvfx.json, decision 0027), for looks pixelfx has none of.
 ##
 ## A weapon is the unit's "sfx" in data/units.json and data/heroes.json. A power's look follows its
 ## discipline's colour (holy gold, Librarius blue, the warp's violet, the Waaagh!'s green), and the
@@ -21,11 +22,11 @@ const MELEE := {
 const SHOTS := {
 	"bolter": {"muzzle": "muzzle", "fly": "bolt", "speed": 22.0, "hit": "hit_bullet"},
 	"shoota": {"muzzle": "muzzle", "fly": "bolt", "speed": 18.0, "hit": "hit_bullet"},
-	"lasgun": {"muzzle": "muzzle", "fly": "bolt", "speed": 24.0, "hit": "hit_spark"},
-	"heavy": {"muzzle": "muzzle", "fly": "bolt", "speed": 22.0, "hit": "blast_small", "volley": 2},
-	"rokkit": {"fly": "rocket", "speed": 10.0, "hit": "blast_small"},
+	"lasgun": {"muzzle": "muzzle", "fly": "bolt", "speed": 24.0, "hit": "pv_laser_impact"},
+	"heavy": {"muzzle": "muzzle", "fly": "bolt", "speed": 22.0, "hit": "pv_shrapnel", "volley": 2},
+	"rokkit": {"fly": "rocket", "speed": 10.0, "hit": "pv_barrel_blast"},
 	"plasma": {"muzzle": "muzzle", "fly": "plasma", "speed": 14.0, "hit": "blast_plasma", "hit_size": 0.6},
-	"gauss": {"fly": "gauss", "speed": 16.0, "hit": "hit_spark"},
+	"gauss": {"fly": "gauss", "speed": 16.0, "hit": "pv_gauss_hit"},
 	"flamer": {"flame": "flamer"},
 	"burna": {"flame": "flamer"},
 }
@@ -54,7 +55,7 @@ const FAMILY_FX := {
 ## "fly" from caster to target, "hit" on each target ("hit_size" scales it), "raise" on stacks
 ## raised from the dead.
 const POWERS := {
-	"divine_guidance": {"hit": "cast_holy"},
+	"divine_guidance": {"hit": "pv_angel_feathers"},
 	"aegis_of_the_emperor": {"hit": "shield_holy"},
 	"spirit_of_the_martyr": {"hit": "heal_holy", "raise": "raise_holy"},
 	"smite": {"fly": "orb_psy", "hit": "zap_psy"},
@@ -63,19 +64,19 @@ const POWERS := {
 	"vortex_of_doom": {"hit": "vortex", "then": "blast_plasma"},
 	"living_lightning": {"fly": "", "hit": "strike_psy"},
 	"oath_of_moment": {"hit": "mark_gold"},
-	"orbital_bombardment": {"cast": "cast_command", "hit": "lance_orbital", "then": "blast_small"},
+	"orbital_bombardment": {"cast": "cast_command", "hit": "lance_orbital", "then": "pv_crater"},
 	"frazzle": {"fly": "orb_waaagh", "hit": "zap_waaagh"},
 	"eadbanger": {"fly": "", "hit": "burst_waaagh", "hit_size": 0.8},
 	"zzap": {"fly": "", "hit": "strike_waaagh"},
 	"power_vomit": {"fly": "", "hit": "vomit"},
-	"foot_of_gork": {"fly": "", "hit": "stomp_gork"},
+	"foot_of_gork": {"fly": "", "hit": "stomp_gork", "then": "pv_ground_slam"},
 	"green_tide": {"hit": "heal_green", "raise": "warp_in_waaagh"},
 	"infernal_gaze": {"fly": "orb_warp", "hit": "burst_warp", "hit_size": 0.6},
 	"death_hex": {"hit": "mark_warp", "then": "curse_warp"},
-	"gift_of_chaos": {"fly": "", "hit": "hands_warp", "then": "burst_warp"},
+	"gift_of_chaos": {"fly": "", "hit": "hands_warp", "then": "pv_blood_nova"},
 	"miasma_of_pestilence": {"hit": "miasma", "hold": 1.4},
 	"the_long_war": {"hit": "curse_warp"},
-	"dark_apotheosis": {"hit": "burst_warp", "hit_size": 0.7},
+	"dark_apotheosis": {"hit": "pv_void_implosion", "hit_size": 0.8},
 }
 
 ## The hero's free warp blast ("psy" events), by faction.

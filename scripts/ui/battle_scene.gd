@@ -184,7 +184,7 @@ func _make_backdrop() -> Control:
 	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Until a backdrop is painted for it, the land composed from the paintings, as on the
-	# battlefield (decision 0025), darkened so the cards stand out.
+	# battlefield (decision 0027), darkened so the cards stand out.
 	var layered: BattleBackdrop = null
 	if art == null or not art.resource_path.begins_with("res://assets/art/"):
 		var land := _faction_of("defender")

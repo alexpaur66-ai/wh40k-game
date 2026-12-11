@@ -347,7 +347,7 @@ func _make_backdrop() -> Control:
 		art = Art.tex("screens", "battle_field")
 	# Until a backdrop is painted for it (assets/art/screens), the battle stands in front of a land
 	# composed from the paintings: the defender's sky and skyline, its stronghold or the lair on the
-	# horizon, the battle's ground under the hexes (decision 0025).
+	# horizon, the battle's ground under the hexes (decision 0027).
 	if art == null or not art.resource_path.begins_with("res://assets/art/"):
 		var land := _faction_of("defender")
 		if land == "" or int(battle["defender"].get("player", -1)) < 0:
@@ -2517,7 +2517,7 @@ func _show_winner_art(winner: String) -> void:
 	tw.parallel().tween_property(_outro, "scale", Vector2(1.06, 1.06), 9.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
-## The end of a battle (decision 0025): the field slowly closes in on the winners while their
+## The end of a battle (decision 0027): the field slowly closes in on the winners while their
 ## painting rises behind the banner, and embers climb over everything (ash falls on a defeat).
 func _victory_moment(winner: String, won: bool) -> void:
 	if _stage == null or _fast or _aborted:
@@ -2690,7 +2690,7 @@ func _outline(ci: Control, pts: PackedVector2Array, col: Color, w := 1.5) -> voi
 const DRESS_WIDTH := {"rubble": 1.5, "crater": 1.85, "wreck": 1.8, "ruin": 1.4, "bones": 1.85, "wall": 1.6}
 
 
-## The cut-out an obstacle is drawn with (tools/art/make_battlefields.py, decision 0025), picked
+## The cut-out an obstacle is drawn with (tools/art/make_battlefields.py, decision 0027), picked
 ## for its hex: {"tex", "rect", "fires"}; empty when it has none and is drawn in code.
 func _dressed(c: Vector2i, kind: String) -> Dictionary:
 	# The broken wall of a siege is a stretch of the defenders' own stronghold.

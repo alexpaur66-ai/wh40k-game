@@ -30,3 +30,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+# Effects from PVFX Foundry
+
+The sheets named `pv_*` (`pv_*.png`, `pv_*_light.png`, `pv_*.json`) come from PVFX Foundry 1.2 by Pixel VFX Studio,
+taken from its released sprite sheets by `tools/fx/import_pvfx.py` (the list is `tools/fx/pvfx.json`). Its sprite
+sheets and manifests are dedicated to the public domain under CC0 1.0 Universal
+(https://creativecommons.org/publicdomain/zero/1.0/legalcode). They were drawn with the pixelfx toolkit, whose MIT
+licence is given above.

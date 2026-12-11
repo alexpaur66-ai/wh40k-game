@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dresses the battlefield from paintings already in the game (decision 0025).
+"""Dresses the battlefield from paintings already in the game (decision 0027).
 
 Nothing new is painted: the pieces come from Saša's paintings in assets/art. Writes to
 assets/gen/battle/, so a real painted backdrop (assets/art/battle/<same name>) still wins:
