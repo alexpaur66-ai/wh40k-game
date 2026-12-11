@@ -583,6 +583,7 @@ func _build_command_column() -> void:
 		_add_button(_orders_box, "auto", "Automate  [A]", _on_automate, "Let your officers fight this battle for you. Press again to take command back.")
 		_add_button(_orders_box, "finish", "Finish now", _on_finish_now, "Fight the rest of the battle at once.")
 		_add_button(_orders_box, "retreat", "Retreat", _on_retreat, "Quit the field: the hero escapes to a stronghold, the army is lost.")
+		_opening_buttons()
 	else:
 		_add_button(_orders_box, "skip", "Skip  [Space]", _on_skip, "Jump to the end of the battle.")
 	_add_button(_orders_box, "speed", "Speed %d×" % int(_speed), _cycle_speed, "How fast the battle plays.")
@@ -599,6 +600,18 @@ func _build_command_column() -> void:
 	var help := UIKit.label("Lit hexes: move there.\nEnemy: shoot or charge.\nThe hex you charge from follows the mouse." if not _replay else "A battle fought while you were away.", 14, UIKit.DIM)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(help)
+
+
+## While the battle opens (the paintings, the march, the muster) no unit waits for an order yet:
+## a unit's orders stay dimmed and Retreat hidden until the first turn begins and
+## _refresh_buttons sets them. Automate and Finish now show as they will then, since both
+## already work during the opening.
+func _opening_buttons() -> void:
+	for id in ["wait", "defend", "cast"]:
+		(_buttons[id] as Button).disabled = true
+	(_buttons["retreat"] as Button).visible = false
+	(_buttons["auto"] as Button).visible = control["attacker"] == "human" or control["defender"] == "human"
+	(_buttons["finish"] as Button).visible = not _humans_in_command()
 
 
 func _add_button(parent: Control, id: String, text: String, on_press: Callable, tip: String) -> void:
@@ -1491,15 +1504,17 @@ func _refresh_order() -> void:
 		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		txt.alignment = BoxContainer.ALIGNMENT_CENTER
 		txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var nm := UIKit.label(t.name, 15, UIKit.GOLD if first else UIKit.PARCHMENT)
-		nm.clip_text = true
-		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		# The name may take two lines (play-test F12: "Plague Zo..." was cut on one). The
+		# number stands on the portrait, so no line repeats it under the bar.
+		var nm := UIKit.label(t.name, _order_name_size(t.name), UIKit.GOLD if first else UIKit.PARCHMENT)
+		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nm.max_lines_visible = 2   # no overrun setting: with one, the label may shrink to nothing
+		nm.add_theme_constant_override("line_spacing", -3)
 		txt.add_child(nm)
 		var left := float(maxi(0, int(u["total_hp"]))) / maxf(1.0, float(u["start_hp"]))
 		var hp := UIKit.mini_bar(left, UIKit.GOOD.lerp(UIKit.BAD, 1.0 - left), Vector2(0, 5))
 		hp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		txt.add_child(hp)
-		txt.add_child(UIKit.label("Hero" if t.is_hero else "× %d" % int(u["count"]), 13, UIKit.DIM))
 		h.add_child(txt)
 		# The mouse on a line shows that unit on the field, as the field's own hover does.
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1512,6 +1527,17 @@ func _refresh_order() -> void:
 		row.mouse_exited.connect(func(): _hover_from_order.call_deferred(cell, false))
 		_order_box.add_child(row)
 		first = false
+
+
+## The size of a name in the order: 15, or 13 when one of its words would not fit the line
+## ("Plaguebearers", "Dreadnought"), so no word is broken in the middle.
+func _order_name_size(name: String) -> int:
+	var room := (_order_box.size.x if _order_box != null and _order_box.size.x > 10.0 else 152.0) - 74.0
+	var font := UIKit.body_font()
+	for w in name.split(" ", false):
+		if font.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > room:
+			return 13
+	return 15
 
 
 ## The mouse came onto (or left) the order's line for the unit on `cell`.
