@@ -19,6 +19,14 @@ extends Node2D
 ## A marching hero bobs in step under a waving pennant of its faction; a hero class with
 ## a battle model (BM-hero_<class>, Art.figure) stands on the map as that figure.
 ##
+## Depth and breath (decision 0044): everything standing on the land (relief, decorations,
+## places, strongholds, guards, the folk at the places, heroes) is drawn back to front on the
+## stage, a MapOverlay in stage mode, with shadows cast from one sun (MapDepth); the baked
+## ground carries the same sun's relief and its sludge flows (MapGround); clouds drift high
+## over the land with their shadows below (MapClouds, map_fog.gdshader); the places work,
+## blink and sweep their searchlights (MapFolk); and the land sounds where the camera looks
+## (MapSoundscape).
+##
 ## main.gd calls invalidate() after any change to the game state.
 
 signal hex_clicked(cell: Vector2i)
@@ -77,6 +85,11 @@ var _path_fight_known := false
 var _path_fight := false
 var _shown := {}              # hero id -> Vector2, where its token is drawn right now
 var _overlay: MapOverlay
+var _stage: MapOverlay        # everything standing, back to front (MapDepth, decision 0044)
+var _depth: MapDepth
+var _folk: MapFolk            # the folk, beacons, searchlights and steam of the places (decision 0044)
+var _clouds: MapClouds        # high clouds and the far haze (decision 0044)
+var _sounds: MapSoundscape    # the places heard where they stand (decision 0044)
 var _lights: MapLights
 var _fx: FxLayer
 var _fires: Array = []        # [world position, radius] of every fire painted on a site in sight
@@ -124,16 +137,33 @@ func _ready() -> void:
 	_sky.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 	_sky.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_sky)
+	# The stage: everything that stands on the land, back to front, with its shadows (decision 0044).
+	_stage = MapOverlay.new()
+	_stage.map = self
+	_stage.stage = true
+	_stage.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
+	add_child(_stage)
+	move_child(_stage, 0)
+	_depth = MapDepth.new()
+	_depth.map = self
+	_folk = MapFolk.new()
+	_folk.map = self
 	_ambience = MapAmbience.new()
 	_ambience.map = self
 	# The life of the places (decision 0024): guards at their lairs, lit windows, moving sludge.
 	_life = MapLife.new()
 	_life.setup(self)
-	# The baked ground behind everything; the fog over the land, the places and their guards,
-	# under the heroes, markers and effects (decision 0025).
+	# The baked ground behind everything; the fog over the land, the places and their guards
+	# and the heroes, under the markers and effects (decision 0025).
 	_ground = MapGround.new()
 	_ground.setup(self)
-	_ground.place_fog(_life.guards.get_index() + 1)
+	_ground.place_fog(_life.glow.get_index() + 1)
+	# High clouds over everything on the land, under the markers (decision 0044).
+	_clouds = MapClouds.new()
+	_clouds.setup(self)
+	move_child(_clouds, _overlay.get_index())
+	_sounds = MapSoundscape.new()
+	_sounds.setup(self)
 
 
 func _process(delta: float) -> void:
@@ -206,7 +236,9 @@ func _process(delta: float) -> void:
 	_view = Rect2(inv * Vector2.ZERO, Vector2.ZERO).expand(inv * get_viewport_rect().size)
 	_ambience.update(delta, _view, _fx)
 	_life.update(delta, _view)
+	_folk.update(delta, _view)
 	_ground.tick(delta)
+	_clouds.tick()
 	# Embers rise from the fires on sites and strongholds in sight.
 	_ember_t -= delta
 	if _ember_t <= 0.0:
@@ -215,7 +247,8 @@ func _process(delta: float) -> void:
 			var f: Array = _fires[randi() % _fires.size()]
 			_fx.drift(f[0] + Vector2(randf_range(-2, 2), -2.0))
 	_fly_crows(delta)
-	_overlay.queue_redraw()   # sliding heroes, pulsing ring, lair markers, cloud shadows
+	_stage.queue_redraw()     # heroes, guards and folk walk among the standing things
+	_overlay.queue_redraw()   # pulsing markers, the path, the hover
 	_lights.queue_redraw()
 	_sky.queue_redraw()
 
@@ -361,6 +394,9 @@ func invalidate() -> void:
 	if sig != _terrain_sig:
 		_terrain_sig = sig
 		_find_fires()
+		_depth.rebuild()
+		_folk.refresh()
+		_sounds.refresh()
 		_ground.ensure()
 		# Another seat or another game shows its own fog at once; a march rolls it back.
 		_ground.update_fog(gs.player(viewer)["explored"], _visible_cache, viewer != _fog_viewer or gs != _fog_gs)
@@ -557,26 +593,21 @@ func _draw() -> void:
 	if not baked:
 		_draw_ground_polys(explored, seen)
 
-	# Features and decorations, top rows first so nearer ones overlap farther ones. No hex
+	# Flat features (sludge pools and plains marks before the bake; relief shapes where no cut-outs
+	# are drawn), top rows first. Everything standing is drawn on the stage (MapDepth). No hex
 	# outlines: the land reads as land, and hexes show only under the mouse, along the path and
 	# round the reach.
 	for y in gs.height():
 		for x in gs.width():
 			var c := Vector2i(x, y)
 			if explored.has(c):
-				var tint := Color.WHITE if baked else _cell_tint(c, seen.has(c))
-				_draw_feature(gs.terrain_at(c), c, cell_center(c), tint)
-				_draw_decor(c, cell_center(c), tint)
+				var t := gs.terrain_at(c)
+				if not MapDepth.stands(t):
+					var tint := Color.WHITE if baked else _cell_tint(c, seen.has(c))
+					_draw_feature(t, c, cell_center(c), tint)
 
 	if not baked:
 		_draw_cloud_edge(explored)
-
-	for o in gs.data["objects"]:
-		if explored.has(o["pos"]) and gs.object_at(o["pos"]) != null:
-			_draw_object(o, seen.has(o["pos"]) or baked)
-	for town in gs.data["towns"]:
-		if explored.has(town["pos"]):
-			_draw_town(town)
 
 
 func _note_places() -> void:
@@ -707,8 +738,6 @@ func _puff_at(p: Vector2, r: float, alpha: float) -> void:
 
 
 func _draw_feature(t: String, c: Vector2i, o: Vector2, tint: Color) -> void:
-	if _standing(t, c, o, tint):
-		return
 	match t:
 		"h":
 			_feature_hills(c, o, tint)
@@ -722,40 +751,9 @@ func _draw_feature(t: String, c: Vector2i, o: Vector2, tint: Color) -> void:
 			_feature_plains(c, o, tint)
 
 
-const STANDING := {"#": ["crag", 6, 2.3], "h": ["hill", 5, 2.2], "r": ["ruin", 6, 1.9]}   # kind, pictures, width in hex sizes
-
-
-## Crags, hills and ruins stand on their hexes as cut-outs (tools/map/make_map_art.py; a
-## painting in assets/art/map wins), the back one first, each on its contact shadow and
-## tinted by the colour of its land. A hex with a place on it stays clear. False when the
-## terrain has no cut-outs (then the old shapes are drawn).
-func _standing(t: String, c: Vector2i, o: Vector2, tint: Color) -> bool:
-	if not STANDING.has(t):
-		return false
-	var spec: Array = STANDING[t]
-	var kind: String = spec[0]
-	var count: int = spec[1]
-	if Art.tex("map", kind + "_01") == null:
-		return false
-	if gs.object_at(c) != null or gs.town_at(c) != null:
-		return true
-	var col := _land_col(c, tint)
-	var n := 1
-	if (kind == "crag" and _rnd(c, 401) < 0.55) or (kind == "ruin" and _rnd(c, 402) < 0.3):
-		n = 2
-	for i in n:
-		var tex := Art.tex("map", "%s_%02d" % [kind, 1 + mini(count - 1, int(_rnd(c, 410 + i) * count))])
-		if tex == null:
-			continue
-		var w: float = HEX_SIZE * float(spec[2]) * (0.8 if n > 1 else 1.0) * lerpf(0.88, 1.12, _rnd(c, 420 + i))
-		var s := Vector2(w, w * tex.get_height() / maxf(1.0, tex.get_width()))
-		var dx := 0.0 if n == 1 else (-11.0 if i == 0 else 10.0)
-		var feet := o + Vector2(dx + lerpf(-5.0, 5.0, _rnd(c, 430 + i)), (7.0 if i == 0 else 15.0) + lerpf(-3.0, 3.0, _rnd(c, 440 + i)))
-		if n == 1:
-			feet.y += 4.0
-		draw_texture_rect(_puff, Rect2(feet + Vector2(-s.x * 0.56, -s.y * 0.14), Vector2(s.x * 1.12, s.y * 0.3)), false, Color(0, 0, 0, 0.4))
-		draw_texture_rect(tex, Rect2(feet - Vector2(s.x / 2.0, s.y * 0.93), s), false, col)
-	return true
+## Crags, hills and ruins stand on their hexes as cut-outs (tools/map/make_map_art.py; a painting
+## in assets/art/map wins), drawn on the stage (MapDepth). Kind, pictures, width in hex sizes.
+const STANDING := {"#": ["crag", 6, 2.3], "h": ["hill", 5, 2.2], "r": ["ruin", 6, 1.9]}
 
 
 ## A tint for something standing on a hex: half way to the colour of its land.
@@ -802,16 +800,6 @@ func _decor_spot(c: Vector2i) -> Array:
 	var s := Vector2(w, w * tex.get_height() / maxf(1.0, tex.get_width()))
 	var feet := cell_center(c) + Vector2(lerpf(-9.0, 9.0, _rnd(c, 504)), lerpf(-2.0, 8.0, _rnd(c, 505)))
 	return [feet, s, tex, id]
-
-
-func _draw_decor(c: Vector2i, _o: Vector2, tint: Color) -> void:
-	var spot := _decor_spot(c)
-	if spot.is_empty():
-		return
-	var feet: Vector2 = spot[0]
-	var s: Vector2 = spot[1]
-	draw_texture_rect(_puff, Rect2(feet + Vector2(-s.x * 0.52, -s.y * 0.12), Vector2(s.x * 1.04, s.y * 0.28)), false, Color(0, 0, 0, 0.38))
-	draw_texture_rect(spot[2], Rect2(feet - Vector2(s.x / 2.0, s.y), s), false, _land_col(c, tint))
 
 
 ## A shape filled with a terrain's painting at a finer scale than the ground, so relief
@@ -938,54 +926,12 @@ func _feature_plains(c: Vector2i, o: Vector2, tint: Color) -> void:
 
 # --- Tokens on the terrain layer ---------------------------------------------
 
-func _tex_at(tex: Texture2D, center: Vector2, size: float, lift := 0.3, mod := Color.WHITE) -> void:
-	var s := Vector2(size, size * tex.get_height() / maxf(1.0, tex.get_width()))
-	draw_texture_rect(tex, Rect2(center - Vector2(s.x / 2, s.y * (0.5 + lift)), s), false, mod)
-
-
-func _draw_object(o: Dictionary, in_sight: bool) -> void:
-	var def := GameData.object_def(o["type"])
-	var c := cell_center(o["pos"])
-	var kind: String = def["kind"]
-	var tex := Art.tex("objects", o["type"])
-	var mod := Color.WHITE if in_sight else Color(0.72, 0.7, 0.76)
-	if kind in ["lair", "cache"] and o["cleared"]:
-		mod = Color(0.35, 0.32, 0.32, 0.85)
-	if kind == "shrine" and _shrine_used_by_viewer(o):
-		mod = Color(0.55, 0.55, 0.6)
-	if tex != null:
-		# a soft contact shadow seats the painting on the ground
-		draw_texture_rect(_puff, Rect2(c + Vector2(-OBJECT_SIZE * 0.5, 2.0), Vector2(OBJECT_SIZE * 1.06, OBJECT_SIZE * 0.36)), false, Color(0, 0, 0, 0.42 * mod.a))
-		_tex_at(tex, c, OBJECT_SIZE, 0.25, mod)
-	else:
-		draw_circle(c, 15, Color(0.15, 0.13, 0.1))
-
-
 func _shrine_used_by_viewer(o: Dictionary) -> bool:
 	for id in o["visited"]:
 		var h = gs.hero_by_id(id)
 		if h != null and h["owner"] == viewer:
 			return true
 	return false
-
-
-func _draw_town(town: Dictionary) -> void:
-	var c := cell_center(town["pos"])
-	var owner_col := GameData.faction_color(gs.player(town["owner"])["faction"]) if town["owner"] >= 0 else Color.GRAY
-	# a pool of the owner's colour on the ground
-	draw_texture_rect(_puff, Rect2(c + Vector2(-HEX_SIZE * 1.5, -HEX_SIZE * 0.8), Vector2(HEX_SIZE * 3.0, HEX_SIZE * 1.9)), false, Color(owner_col.lightened(0.15), 0.55))
-	var tex := Art.tex("strongholds", String(town["faction"]) + "_token")
-	if tex != null:
-		_tex_at(tex, c, TOWN_SIZE, 0.32)
-	else:
-		draw_rect(Rect2(c - Vector2(20, 16), Vector2(40, 32)), owner_col.darkened(0.3))
-	# name plate
-	var name: String = town["name"]
-	var w := _font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14
-	var plate := Rect2(c + Vector2(-w / 2, 36), Vector2(w, 18))
-	draw_rect(plate, Color(0.06, 0.05, 0.04, 0.88))
-	draw_rect(plate, owner_col.lightened(0.2), false, 1.5)
-	draw_string(_font, plate.position + Vector2(7, 13.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UIKit.PARCHMENT)
 
 
 ## The battle rating for a lair or enemy on `cell`, as the selected hero would find it.
@@ -1017,20 +963,26 @@ func path_ends_in_fight() -> bool:
 	return _path_fight
 
 
-## Everything that moves or pulses. Redrawn every frame (cheap).
+## Everything that moves or pulses. Redrawn every frame (cheap). Two of them: the stage
+## (`stage`), under the fog, where MapDepth draws everything standing on the land back to front,
+## the heroes among it; and the markers over the fog (reach, lair blades, path, names, hover).
 class MapOverlay:
 	extends Node2D
 	var map: MapView
+	var stage := false
 
 	func _draw() -> void:
 		if map == null or map.gs == null:
 			return
+		if stage:
+			if map._depth != null:
+				map._depth.draw_stage(self)
+			return
 		var gs := map.gs
-		var seen := map.visible_now()
 		var pulse := 0.5 + 0.5 * sin(map._time * 4.0)
-		_cloud_shadows()
-		_site_flags(seen)
-		_town_banners()
+		if map._ground == null or not map._ground.active():
+			_cloud_shadows()   # the fog shader casts the clouds' shadows once the ground is baked
+		_town_plates()
 
 		# How far the selected hero can go today: a faint wash and a gold outline.
 		for c: Vector2i in map.reach_shown():
@@ -1058,19 +1010,7 @@ class MapOverlay:
 
 		_draw_path()
 
-		# Heroes, far rows first.
-		var heroes: Array = []
-		for h in gs.data["heroes"]:
-			if h["alive"] and (h["owner"] == map.viewer or seen.has(h["pos"])):
-				heroes.append(h)
-		heroes.sort_custom(func(a, b): return a["pos"].y < b["pos"].y)
-		for h in heroes:
-			if map.hero_hidden(int(h["id"])):
-				continue
-			var at := map.hero_shown(h)
-			if h["id"] == map.selected_hero_id:
-				draw_arc(at, MapView.HERO_SIZE / 2 + 7 + pulse * 2, 0, TAU, 48, Color(UIKit.GOLD, 0.6 + 0.4 * pulse), 2.5, true)
-			_draw_hero(h, at)
+		# The heroes stand on the stage (MapDepth), among everything else standing.
 
 		if gs.in_bounds(map.hover) and explored.has(map.hover):
 			var hp := Hex.corners(map.cell_center(map.hover), MapView.HEX_SIZE - 1)
@@ -1078,29 +1018,22 @@ class MapOverlay:
 			draw_polyline(hp, Color(0, 0, 0, 0.5), 4.0, true)
 			draw_polyline(hp, UIKit.GOLD, 2.0, true)
 
-	## Each site's flag, in its holder's colour (grey while no one holds it), streaming on the wind.
-	func _site_flags(seen: Dictionary) -> void:
+	## Each stronghold's name on a plate under it, in its holder's colour.
+	func _town_plates() -> void:
 		var gs := map.gs
 		var explored: Dictionary = gs.player(map.viewer)["explored"]
-		for o in gs.data["objects"]:
-			if not explored.has(o["pos"]) or GameData.object_def(o["type"])["kind"] != "site":
-				continue
-			var col := Color(0.55, 0.55, 0.55) if o["owner"] < 0 else GameData.faction_color(gs.player(o["owner"])["faction"])
-			if not seen.has(o["pos"]):
-				col = col.darkened(0.3)
-			var c: Vector2 = map.cell_center(o["pos"])
-			_flag(c + Vector2(18, -14), col, float(o["pos"].x) * 1.7 + float(o["pos"].y) * 0.9)
-
-	## A banner over each stronghold someone holds, in the holder's colour with its emblem.
-	func _town_banners() -> void:
-		var gs := map.gs
-		var explored: Dictionary = gs.player(map.viewer)["explored"]
+		var font: Font = map._font
 		for town in gs.data["towns"]:
-			if town["owner"] < 0 or not explored.has(town["pos"]):
+			if not explored.has(town["pos"]):
 				continue
-			var faction := String(gs.player(town["owner"])["faction"])
 			var c: Vector2 = map.cell_center(town["pos"])
-			_flag(c + Vector2(-MapView.TOWN_SIZE * 0.4, 6), GameData.faction_color(faction), float(town["pos"].x) * 1.3, 1.55, Art.emblem(faction))
+			var owner_col := GameData.faction_color(gs.player(town["owner"])["faction"]) if town["owner"] >= 0 else Color.GRAY
+			var name: String = town["name"]
+			var w := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14
+			var plate := Rect2(c + Vector2(-w / 2, 36), Vector2(w, 18))
+			draw_rect(plate, Color(0.06, 0.05, 0.04, 0.88))
+			draw_rect(plate, owner_col.lightened(0.2), false, 1.5)
+			draw_string(font, plate.position + Vector2(7, 13.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UIKit.PARCHMENT)
 
 	## A flag on a pole whose foot is at `foot`: the cloth ripples, rippling more toward its end.
 	func _flag(foot: Vector2, col: Color, ph: float, k := 1.0, emblem: Texture2D = null) -> void:
@@ -1318,6 +1251,9 @@ class MapLights:
 			# Lightning far off lights the whole sky for a blink.
 			if map._ambience.flash > 0.01:
 				draw_rect(map._view.grow(40.0), Color(0.55, 0.62, 0.85, 0.16 * map._ambience.flash))
+		# Beacons blinking on the places' heights, searchlights sweeping the land (decision 0044).
+		if map._folk != null:
+			map._folk.draw_lights(self)
 		for i in map._fires.size():
 			var f: Array = map._fires[i]
 			var p: Vector2 = f[0]

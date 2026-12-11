@@ -1,5 +1,5 @@
 shader_type canvas_item;
-render_mode unshaded;
+render_mode unshaded, blend_premul_alpha;
 // The world map's ground, baked once per map into chunk textures by MapGround (decision 0025).
 // For each pixel it finds the hex it lies in and that hex's six neighbours, and mixes their
 // terrain paintings: each hex keeps its own painting in the middle and melts into its
@@ -8,6 +8,12 @@ render_mode unshaded;
 // craters pock the open ground. Then a slow
 // colour grade per region (MapGround's land texture: forges warm, sludge sick green, shrines and roads pale gold, the map's rim cold
 // violet), big soft patches of light and shade, and brighter mid-tones.
+// Relief (decision 0044): each land has a height (crags high, hills rounded, ruins a little
+// raised, sludge sunk), rolled by noise and roughened on the high ground, and the ground is lit
+// by the map's one sun (upper left, the sun of the standing things' shadows) from the slope of
+// that height and the grain of the paintings, so the land reads in three dimensions.
+// The alpha carries where the sludge lies as liquid (1 - pool), for MapLiquidLayer's flow; the
+// ground layer draws the chunks opaque.
 
 uniform sampler2D cells : filter_nearest;         // per hex: r = terrain index, g = variant (x255), b = a place stands there
 uniform sampler2D land : filter_nearest;          // per hex: rgb = colour grade / 2, a = brightness / 2
@@ -23,11 +29,17 @@ uniform float seed = 0.0;
 uniform float lift = 0.86;                        // gamma of the mid-tone lift (< 1 brightens)
 uniform float road_width = 0.34;                  // half the width of a road, in hex sizes
 uniform float crater_odds = 0.24;                 // share of open hexes with a shell crater
+uniform float relief = 1.0;                       // how strongly the land's height is lit
+uniform float relief_px = 26.0;                   // world pixels of height per unit of land height
+uniform float bump = 1.0;                         // how strongly the paintings' grain is lit
 
 const float ROAD = 1.0;                           // terrain index of the imperial road
 const float SLUDGE = 5.0;                         // terrain index of the toxic sludge
 
 const float SQRT3 = 1.7320508;
+// Height of each land (plains, road, ruins, hills, crags, sludge).
+const float HEIGHTS[6] = {0.0, 0.0, 0.3, 0.85, 1.35, -0.45};
+const vec3 SUN = vec3(-0.5, -0.6, 0.62);
 const vec2 DIRS[7] = {vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(1.0, -1.0), vec2(0.0, -1.0), vec2(-1.0, 0.0), vec2(-1.0, 1.0), vec2(0.0, 1.0)};
 
 float hash21(vec2 p) {
@@ -117,6 +129,9 @@ void fragment() {
 	float sludge = 0.0;
 	vec4 grade = vec4(0.0);
 	float gsum = 0.0;
+	float hsum = 0.0;
+	float hw_sum = 0.0;
+	float rough = 0.0;
 	vec2 uv = p / tile_world;
 	float grain = vnoise(p / 9.0 + seed * 2.0);
 	for (int i = 0; i < 7; i++) {
@@ -139,6 +154,12 @@ void fragment() {
 		if (t == SLUDGE) {
 			sludge += wt;
 		}
+		// The land's height follows the same ragged seams, more softly.
+		float hw = exp(-d[i] * d[i] / 0.42);
+		int ti = int(floor(texelFetch(cells, c, 0).r * 255.0 + 0.5));
+		hsum += hw * HEIGHTS[clamp(ti, 0, 5)];
+		rough += hw * (ti == 3 || ti == 4 ? 1.0 : (ti == 2 ? 0.4 : 0.0));
+		hw_sum += hw;
 		// The colour grade follows the real point, smoothly over the hexes around it.
 		float dg = length(p - axial_center(a0 + DIRS[i])) / hex_size;
 		float gw = exp(-dg * dg / 0.55);
@@ -148,6 +169,9 @@ void fragment() {
 	col /= max(wsum, 1e-4);
 	grade /= max(gsum, 1e-4);
 	sludge /= max(wsum, 1e-4);
+	hsum /= max(hw_sum, 1e-4);
+	rough /= max(hw_sum, 1e-4);
+	float liquid = 0.0;
 	// Toxic sludge pools: deep, glossy, a sick bright scum on their rims and streaks of light
 	// on the surface, well inside the sludge only.
 	if (sludge > 0.05) {
@@ -163,9 +187,10 @@ void fragment() {
 		vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
 		float spec = pow(max(dot(nrm, H), 0.0), 60.0);
 		vec3 deep = mix(vec3(0.015, 0.04, 0.01), vec3(0.07, 0.13, 0.025), vnoise(p / 14.0));
-		vec3 liquid = deep + vec3(0.75, 0.95, 0.35) * spec * 0.9;
-		col = mix(col, liquid, pool * 0.92);
+		vec3 surface = deep + vec3(0.75, 0.95, 0.35) * spec * 0.9;
+		col = mix(col, surface, pool * 0.92);
 		col = mix(col, vec3(0.7, 0.85, 0.25) * (0.8 + 0.4 * grain), rim * 0.7);
+		liquid = pool;
 	}
 	// Roads: a paved strip from each road hex's centre to each road hex beside it (a small
 	// square where a road hex stands alone), with worn, ragged edges and a dark shoulder.
@@ -238,6 +263,19 @@ void fragment() {
 		col *= 1.0 - 0.28 * near_road * (1.0 - road);
 		col = mix(col, pave, road * 0.94);
 	}
+	// Relief: the land's height, rolled by wide noise and roughened on the high ground, and the
+	// grain of the paintings, lit by the sun from their slopes (screen-space slopes of the bake).
+	float lum = dot(col, vec3(0.3, 0.5, 0.2));
+	float height = hsum + (fbm(p / 150.0 + seed * 0.7) - 0.5) * 0.5 + rough * (fbm(p / 23.0 + seed * 1.3) - 0.5) * 0.5;
+	float hpx = height * relief_px * relief + lum * 1.6 * bump;
+	float texel = span.x / 1024.0;
+	vec2 slope = vec2(dFdx(hpx), dFdy(hpx)) / texel;
+	vec3 nrm = normalize(vec3(-slope, 1.0));
+	vec3 L = normalize(SUN);
+	float lit = dot(nrm, L) / L.z;
+	col *= clamp(mix(1.0, lit, 0.6), 0.68, 1.28);
+	// High ground a touch lighter, low ground a touch darker.
+	col *= 1.0 + clamp(height, -0.6, 1.4) * 0.05;
 	// The land's colour and light.
 	col *= grade.rgb * 2.0;
 	col *= grade.a * 2.0;
@@ -248,5 +286,5 @@ void fragment() {
 	col = pow(max(col, vec3(0.0)), vec3(lift)) * 1.04;
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
 	col = mix(vec3(l), col, 1.12);
-	COLOR = vec4(clamp(col, 0.0, 1.0), 1.0);
+	COLOR = vec4(clamp(col, 0.0, 1.0), 1.0 - liquid);
 }

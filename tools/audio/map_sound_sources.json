@@ -1,0 +1,194 @@
+{
+ "_comment": "Recordings the world map's sounds are built from (tools/audio/map_sounds.py, decision 0044). All CC0 1.0 from OpenGameArt, taken from the zuujis-cc0 copy on GitHub (the cloud reaches raw.githubusercontent.com, not opengameart.org); each file is checked against the SHA-256 in that copy's MANIFEST.tsv. 'packs' gives each OpenGameArt entry's title, author and page; assets/audio/ambience/map/CREDITS.md is generated from it.",
+ "mirror": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-10/main/",
+ "via": "https://github.com/zuujis-cc0/opengameart-sound-effect-10/tree/main/",
+ "packs": {
+  "30-cc0-sfx-loops": {
+   "title": "30 CC0 SFX loops",
+   "author": "rubberduck",
+   "source": "https://opengameart.org/content/30-cc0-sfx-loops",
+   "licence": "CC0 1.0 (public domain)",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "40-cc0-water-splash-slime-sfx": {
+   "title": "40 CC0 water / splash / slime SFX",
+   "author": "rubberduck",
+   "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+   "licence": "CC0 1.0 (public domain)",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "50-cc0-sci-fi-sfx": {
+   "title": "50 CC0 Sci-Fi SFX",
+   "author": "rubberduck",
+   "source": "https://opengameart.org/content/50-cc0-sci-fi-sfx",
+   "licence": "CC0 1.0 (public domain)",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "80-cc0-creature-sfx": {
+   "title": "80 CC0 creature SFX",
+   "author": "rubberduck",
+   "source": "https://opengameart.org/content/80-cc0-creature-sfx",
+   "licence": "CC0 1.0 (public domain)",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "100-cc0-sfx": {
+   "title": "100 CC0 SFX",
+   "author": "rubberduck",
+   "source": "https://opengameart.org/content/100-cc0-sfx",
+   "licence": "CC0 1.0 (public domain)",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "crow-caw": {
+   "title": "Crow caw",
+   "author": "zeroisnotnull",
+   "source": "https://opengameart.org/content/crow-caw",
+   "licence": "CC0 1.0 (public domain)",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "ogazuhl-sound-effects": {
+   "title": "Ogazuhl sound effects",
+   "author": "yd",
+   "source": "https://opengameart.org/content/ogazuhl-sound-effects",
+   "licence": "CC0 1.0 (public domain)",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "monster-snarls": {
+   "title": "Monster snarls",
+   "author": "Darsycho",
+   "source": "https://opengameart.org/content/monster-snarls",
+   "licence": "CC0 1.0 (public domain)",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "enginemechanic-working-sound": {
+   "title": "Engine/Mechanic working sound",
+   "author": "jwiese",
+   "source": "https://opengameart.org/content/enginemechanic-working-sound",
+   "licence": "CC0 1.0 (public domain)",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "creepy-incoherent-chanting": {
+   "title": "Creepy Incoherent Chanting",
+   "author": "OwlishMedia",
+   "source": "https://opengameart.org/content/creepy-incoherent-chanting",
+   "licence": "CC0 1.0 (public domain)",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  }
+ },
+ "files": {
+  "machine_08": {
+   "pack": "30-cc0-sfx-loops",
+   "path": "30-cc0-sfx-loops/sfx_loops/machine_08.ogg",
+   "sha256": "b663b3bf386f36317deb3a4ba03aa2b154cf4e594b772ee9e59021958299e429"
+  },
+  "machine_07": {
+   "pack": "30-cc0-sfx-loops",
+   "path": "30-cc0-sfx-loops/sfx_loops/machine_07.ogg",
+   "sha256": "b06cc36d9be4398e99a203b085a75ba779ecadbf981ab65d3ea5ec45d77842c3"
+  },
+  "machine_02": {
+   "pack": "30-cc0-sfx-loops",
+   "path": "30-cc0-sfx-loops/sfx_loops/machine_02.ogg",
+   "sha256": "8cade134b4dc17b2037933f74a85c4e1fe25b56465dd472fece68ecb2509a78d"
+  },
+  "pump_01": {
+   "pack": "30-cc0-sfx-loops",
+   "path": "30-cc0-sfx-loops/sfx_loops/pump_01.ogg",
+   "sha256": "e2bd71e64889b7471154538b5401692e81dde4df398b72db9ed1dd7496583913"
+  },
+  "boiling": {
+   "pack": "30-cc0-sfx-loops",
+   "path": "30-cc0-sfx-loops/sfx_loops/water_boiling.ogg",
+   "sha256": "e75fb982ec50cca628ba18845e81211e12ed4cdc5080609d55ee2d60873320af"
+  },
+  "weird_03": {
+   "pack": "30-cc0-sfx-loops",
+   "path": "30-cc0-sfx-loops/sfx_loops/weird_03.ogg",
+   "sha256": "c03c74bc98dff8c93618b686896ff11f3d7f7feead0bf98bba023bcfa9d47e17"
+  },
+  "ambient_01": {
+   "pack": "30-cc0-sfx-loops",
+   "path": "30-cc0-sfx-loops/sfx_loops/ambient_01.ogg",
+   "sha256": "4dca0e4890c0f7658b3e67c624416cdb8379f195ee68915cc076a0ed329b6c8f"
+  },
+  "bubbles_1": {
+   "pack": "40-cc0-water-splash-slime-sfx",
+   "path": "40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/loop_bubbles_1.ogg",
+   "sha256": "5ae25a9734a05f60e57a1b1db2fa9afaddf972c1a2927c1e743e720fcdaaccfe"
+  },
+  "bubbles_02": {
+   "pack": "40-cc0-water-splash-slime-sfx",
+   "path": "40-cc0-water-splash-slime-sfx/water-splash-slime-sfx/loop_bubbles_02.ogg",
+   "sha256": "e1b572a7a0ed264313b1ed3e66c3ee9839bcc04fd0bea913ff68158208623166"
+  },
+  "sf_machine_02": {
+   "pack": "50-cc0-sci-fi-sfx",
+   "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/loop_machine_02.ogg",
+   "sha256": "22807185e74eaf3c443b8ea57b9b26ae3f58d685958d2c5c384f44648da7a989"
+  },
+  "sf_weird": {
+   "pack": "50-cc0-sci-fi-sfx",
+   "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/loop_ambient_weird.ogg",
+   "sha256": "f26b9615f16de697203b5a518d84829cdbb4344281b78d8e5459775eb1ff9a4d"
+  },
+  "sf_ambient_01": {
+   "pack": "50-cc0-sci-fi-sfx",
+   "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/loop_ambient_01.ogg",
+   "sha256": "eb9a8f8bc77975b19345e027881e5d05897132ff3d7b055bab3c7e2ce71951fe"
+  },
+  "crow": {
+   "pack": "crow-caw",
+   "path": "crow-caw/crow_caw.wav",
+   "sha256": "bba22883209b435905471d057160f1badae59b89a62e9a8b3199d7e327b17339"
+  },
+  "torch": {
+   "pack": "ogazuhl-sound-effects",
+   "path": "ogazuhl-sound-effects/ogazuhl_sndfx_0/ogazuhl_sndfx/torchBurning.ogg",
+   "sha256": "ce6a07521979245f3fea186af79681c6503448685349c0c5027875380aef6aee"
+  },
+  "snarl_1": {
+   "pack": "monster-snarls",
+   "path": "monster-snarls/monster-snarls_0.ogg",
+   "sha256": "7401193d0cc5eb193379cf326c8868d6823a284ebc32ffaa298c1a94d2e25994"
+  },
+  "snarl_2": {
+   "pack": "monster-snarls",
+   "path": "monster-snarls/monster-snarls-2_0.ogg",
+   "sha256": "dbc7b5e621892b5dbc27ee25230b57daaddbc83daadfb20131988b7367f967e1"
+  },
+  "snarl_3": {
+   "pack": "monster-snarls",
+   "path": "monster-snarls/monsters-snarls-3_0.ogg",
+   "sha256": "5917d2697b8688b2c59e592d448d473ae0eeaed83802541ebd19bc87f97fe8a7"
+  },
+  "howl": {
+   "pack": "80-cc0-creature-sfx",
+   "path": "80-cc0-creature-sfx/80-CC0-creature-SFX_0/howl.ogg",
+   "sha256": "e63e29a219dfbe64724525600f36db7aab6017145650ffbc92763f87181c7825"
+  },
+  "bell_03": {
+   "pack": "100-cc0-sfx",
+   "path": "100-cc0-sfx/100-CC0-SFX_0/bell_03.ogg",
+   "sha256": "9440896c5ffbc85d045b88953057d12019ddbf052f3694615216d83161a9e2d9"
+  },
+  "gong": {
+   "pack": "100-cc0-sfx",
+   "path": "100-cc0-sfx/100-CC0-SFX_0/gong_01.ogg",
+   "sha256": "4780a38e91688b59899b3679cf3534b4b75654b45a177af9d9fb681c447f7f9a"
+  },
+  "engine": {
+   "pack": "enginemechanic-working-sound",
+   "path": "enginemechanic-working-sound/loop.flac",
+   "sha256": "9b27e733e7fb201450c49c7c9ad5b3b6751138f69b7a1a494cd14f3ef6f85019"
+  },
+  "chant_11": {
+   "pack": "creepy-incoherent-chanting",
+   "path": "creepy-incoherent-chanting/Creepychanting/chant11.wav",
+   "sha256": "c3b304566dc199d63012c82da8e970ed12cd74b63fb6c3ecd3cff130e950c18e"
+  },
+  "chant_22": {
+   "pack": "creepy-incoherent-chanting",
+   "path": "creepy-incoherent-chanting/Creepychanting/chant22.wav",
+   "sha256": "2f8b20985e9757713fd0aa391cabd1bb12db764bb5d92e77d84a4fbe0c5c3f1e"
+  }
+ }
+}
