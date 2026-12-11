@@ -68,10 +68,14 @@ func setup(state: GameState) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode in [KEY_ESCAPE, KEY_F1]:
-			closed.emit()
-			get_viewport().set_input_as_handled()
+	if not (event is InputEventKey) or not is_visible_in_tree():
+		return
+	if event.pressed and not event.echo and event.keycode in [KEY_ESCAPE, KEY_F1]:
+		closed.emit()
+	# The screen under the codex (the battlefield, the stronghold, the map) takes no keys
+	# meanwhile; the sound keys and the settings (M, F10, F11) still work.
+	if not event.keycode in [KEY_M, KEY_F10, KEY_F11]:
+		get_viewport().set_input_as_handled()
 
 
 ## Fills the list with one section's entries and shows the first.

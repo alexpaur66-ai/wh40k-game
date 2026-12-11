@@ -1089,6 +1089,8 @@ func _refresh_buttons() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
+	if Audio.settings_open():
+		return   # the settings panel is over the battlefield: its keys wait
 	var handled := true
 	if _ended:
 		if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:

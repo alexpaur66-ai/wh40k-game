@@ -43,7 +43,7 @@ static func write(gs: GameState, id: String, label: String, auto := false) -> Er
 	var info := summary(gs.data)
 	info["label"] = label
 	info["auto"] = auto
-	info["saved_at"] = int(Time.get_unix_time_from_system())
+	info["saved_at"] = Time.get_unix_time_from_system()   # with its fraction of a second, so two saves in one second keep their order
 	var f := FileAccess.open(_info_path(id), FileAccess.WRITE)
 	if f == null:
 		return FileAccess.get_open_error()
@@ -64,14 +64,14 @@ static func save_new(gs: GameState, label: String) -> String:
 ## Autosaves the game over the oldest of the AUTOSAVES autosave slots.
 static func autosave(gs: GameState) -> Error:
 	var oldest := ""
-	var oldest_at := -1
+	var oldest_at := -1.0
 	for i in AUTOSAVES:
 		var id := "auto_%d" % (i + 1)
 		var info := read_info(id)
 		if info.is_empty():
 			oldest = id
 			break
-		var at := int(info.get("saved_at", 0))
+		var at := float(info.get("saved_at", 0))
 		if oldest == "" or at < oldest_at:
 			oldest = id
 			oldest_at = at
@@ -110,7 +110,7 @@ static func list() -> Array:
 		info["label"] = "Saved game"
 		info["problem"] = GameState.save_problem(legacy_path)
 		out.append(info)
-	out.sort_custom(func(a, b): return int(a.get("saved_at", 0)) > int(b.get("saved_at", 0)))
+	out.sort_custom(func(a, b): return float(a.get("saved_at", 0)) > float(b.get("saved_at", 0)))
 	return out
 
 

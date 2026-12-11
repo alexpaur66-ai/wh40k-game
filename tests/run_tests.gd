@@ -1962,21 +1962,17 @@ func test_save_slots() -> void:
 	var listed := SaveSlots.list()
 	check(listed.size() == 1 and listed[0]["label"] == "Before the siege" and not listed[0]["auto"], "it is listed with its name")
 	check(listed[0]["day"] == 1 and listed[0]["players"].size() == 2 and listed[0]["players"][0]["faction"] == "sororitas", "with the day and the sides")
-	# Autosaves: the newest three are kept, each over the oldest.
+	# Autosaves: the newest three are kept, each over the oldest, even when all of them
+	# are made within the same second.
 	for day in range(1, 6):
 		gs.data["day"] = day
 		check(SaveSlots.autosave(gs) == OK, "autosave on day %d" % day)
-		# Two saves in the same second would tie; make each one look older than the next.
-		for i in SaveSlots.AUTOSAVES:
-			var info := SaveSlots.read_info("auto_%d" % (i + 1))
-			if not info.is_empty() and int(info["day"]) == day:
-				info["saved_at"] = 1000 + day
-				var f := FileAccess.open("%s/auto_%d.info" % [SaveSlots.dir, i + 1], FileAccess.WRITE)
-				f.store_string(var_to_str(info))
-				f.close()
 	var autos := SaveSlots.list().filter(func(i): return bool(i["auto"]))
 	check(autos.size() == SaveSlots.AUTOSAVES, "three autosaves kept (%d)" % autos.size())
 	check(autos.map(func(i): return int(i["day"])) == [5, 4, 3], "the newest three, newest first: %s" % str(autos.map(func(i): return i["day"])))
+	# A quick save right after the turn's autosave is the newest.
+	check(SaveSlots.write(gs, "quick", "Quick save") == OK and String(SaveSlots.newest()["id"]) == "quick", "a save made the same second as the autosave before it is the newest")
+	SaveSlots.remove("quick")
 	var loaded := SaveSlots.load_slot(String(autos[0]["id"]))
 	check(loaded != null and int(loaded.data["day"]) == 5, "an autosave loads")
 	check(SaveSlots.named_count() == 1, "one named save")
