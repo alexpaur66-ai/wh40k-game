@@ -44,6 +44,11 @@ func _build(parent: Control) -> void:
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH  # hugs its content, centred
 	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN  # wider rows push it left, never off the screen
 	parent.add_child(panel)
+	if DisplayServer.get_name() != "headless":
+		panel.modulate.a = 0.0
+		var pt := panel.create_tween()
+		pt.tween_interval(0.5)
+		pt.tween_property(panel, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE)
 	var v := UIKit.vbox(6)
 	panel.add_child(v)
 
@@ -122,8 +127,14 @@ func _seat_row(i: int, seats: int, team: int) -> Dictionary:
 	var kept: Dictionary = _kept[i] if i < _kept.size() else {}
 	var factions := GameData.faction_ids()
 	var compact := seats > 2
+	# Each player's row over a faint wash of the faction's painting (decision 0028).
+	var row_box := MarginContainer.new()
+	seats_box.add_child(row_box)
+	var wash := Control.new()
+	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row_box.add_child(wash)
 	var row := UIKit.hbox(12)
-	seats_box.add_child(row)
+	row_box.add_child(row)
 	var pic_holder := Control.new()
 	pic_holder.custom_minimum_size = Vector2(66, 84) if compact else Vector2(96, 120)
 	row.add_child(pic_holder)
@@ -200,19 +211,33 @@ func _seat_row(i: int, seats: int, team: int) -> Dictionary:
 	army.selected = int(kept.get("army", 0))
 	army.tooltip_text = "Handicap: a larger army for this player's hero on the first day."
 	hand.add_child(army)
+	# The sub-faction's look beside its words; with four seats the words are the picker's tooltip.
+	var sub_line := UIKit.hbox(10)
+	sub_line.visible = not compact
+	col.add_child(sub_line)
+	var sub_pic := Control.new()
+	sub_pic.custom_minimum_size = Vector2(64, 80)
+	sub_line.add_child(sub_pic)
 	var sub_text := UIKit.label("", 14, UIKit.DIM)
 	sub_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub_text.custom_minimum_size = Vector2(560, 0)
-	sub_text.max_lines_visible = 3
-	sub_text.visible = not compact   # four seats: the sub-faction's bonus is the picker's tooltip
-	col.add_child(sub_text)
+	sub_text.custom_minimum_size = Vector2(480, 0)
+	sub_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub_text.max_lines_visible = 4
+	sub_line.add_child(sub_text)
 
 	var r := {"seat": i, "name": name_edit, "faction": fac, "class": cls, "subfaction": sub, "who": who, "team": team_pick, "income": income, "army": army}
 	var show_bonus := func():
 		var fid: String = factions[fac.selected]
-		var sd := GameData.subfaction(fid, GameData.subfaction_ids(fid)[maxi(sub.selected, 0)])
+		var sid: String = GameData.subfaction_ids(fid)[maxi(sub.selected, 0)]
+		var sd := GameData.subfaction(fid, sid)
 		sub_text.text = "%s: %s" % [sd["bonus"], sd["text"]]
 		sub.tooltip_text = sub_text.text
+		if not compact:
+			UIKit.clear(sub_pic)
+			var sc := WindowArt.subfaction_card(fid, sid, Vector2(64, 80))
+			if sc != null:
+				sub_pic.add_child(sc)
+		WindowArt.fill_wash(wash, fid, sub.selected, 0.32)
 		var lvl := who.selected - 1
 		if lvl >= 0 and lvl < AIPlayer.level_ids().size():
 			sub_text.text = "Computer: %s  %s" % [String(AIPlayer.level(AIPlayer.level_ids()[lvl]).get("text", "")), sub_text.text]

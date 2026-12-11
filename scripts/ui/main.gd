@@ -96,8 +96,7 @@ func show_setup() -> void:
 	setup_root.theme = UIKit.theme()
 	setup_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(setup_root)
-	UIKit.backdrop(setup_root, Art.tex("screens", "title"), 0.0, true, 0.62)
-	setup_root.add_child(UIKit.ember_layer(60))
+	_living_title(setup_root)
 
 	# Left: title and menu.
 	var left := UIKit.vbox(10)
@@ -112,12 +111,14 @@ func show_setup() -> void:
 	var head := UIKit.vbox(8)
 	head.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	left.add_child(head)
-	head.add_child(UIKit.ornament("crest", Vector2(260, 100)))
+	var crest := UIKit.ornament("crest", Vector2(260, 100))
+	head.add_child(crest)
 	var logo := UIKit.title("CRUSADE\nOF EMBERS", 68)
 	logo.add_theme_constant_override("outline_size", 10)
 	logo.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	logo.add_theme_constant_override("line_spacing", -12)
 	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	logo.material = WindowArt.sweep_material(560.0, 7.5)   # light runs over the gilt letters now and then
 	head.add_child(logo)
 	var tag := UIKit.label("In the grim darkness of the far future, there is only war.", 20, UIKit.PARCHMENT)
 	tag.add_theme_constant_override("outline_size", 6)
@@ -136,15 +137,52 @@ func show_setup() -> void:
 	var cont := UIKit.button("Continue saved game", _on_load)
 	cont.disabled = GameState.save_problem(SAVE_PATH) != ""
 	cont.tooltip_text = "" if not cont.disabled else GameState.save_problem(SAVE_PATH)
-	menu.add_child(UIKit.menu_button(cont))
-	menu.add_child(UIKit.menu_button(UIKit.button("The campaign", func(): CampaignUI.open_setup(self), "Crusade of Embers: linked chapters for two players, or for one against the computer. Each side has one hero who grows from chapter to chapter.")))
-	menu.add_child(UIKit.menu_button(UIKit.button("Skirmish: a quick battle", _open_skirmish, "Pick two armies and watch them fight.")))
-	menu.add_child(UIKit.menu_button(UIKit.button("Sound and music", _open_settings)))
-	menu.add_child(UIKit.menu_button(UIKit.button("Credits", _open_credits)))
-	menu.add_child(UIKit.menu_button(UIKit.button("Quit", func(): get_tree().quit())))
+	var entries: Array = [
+		UIKit.menu_button(cont),
+		UIKit.menu_button(UIKit.button("The campaign", func(): CampaignUI.open_setup(self), "Crusade of Embers: linked chapters for two players, or for one against the computer. Each side has one hero who grows from chapter to chapter.")),
+		UIKit.menu_button(UIKit.button("Skirmish: a quick battle", _open_skirmish, "Pick two armies and watch them fight.")),
+		UIKit.menu_button(UIKit.button("Sound and music", _open_settings)),
+		UIKit.menu_button(UIKit.button("Credits", _open_credits)),
+		UIKit.menu_button(UIKit.button("Quit", func(): get_tree().quit())),
+	]
+	# The menu slides in from the left, one entry after another, once the title has risen.
+	var sleeves: Array = []
+	for b: Button in entries:
+		var sl := WindowArt.sleeve(b)
+		menu.add_child(sl)
+		sleeves.append(b)
+	if DisplayServer.get_name() != "headless":
+		_title_entrance.call_deferred(head, sleeves)
 
 	# Right: the new-game window: map, seats, teams and handicaps (NewGameSetup).
 	NewGameSetup.build(self, setup_root)
+
+
+## The title's picture, alive (decision 0028): the painting under a slow camera move, fire
+## light breathing up from below, embers, the left side shaded for the menu.
+func _living_title(root: Control) -> void:
+	var bg := ColorRect.new()
+	bg.color = Color(0.05, 0.045, 0.04)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bg)
+	var tex := Art.tex("screens", "title")
+	if tex != null:
+		WindowArt.painting(root, tex, "", 32.0, 1.12)
+	WindowArt.fire_glow(root, Color(1.0, 0.42, 0.1, 0.42), 0.42)
+	WindowArt.shade_left(root, 0.62)   # under the menu
+	WindowArt.vignette(root, 0.55)
+	WindowArt.motes(root, 70, false)
+
+
+## The title rises out of the dark, then the menu slides in.
+func _title_entrance(head: Control, entries: Array) -> void:
+	if not is_instance_valid(head):
+		return
+	head.modulate.a = 0.0
+	var tw := head.create_tween()
+	tw.tween_property(head, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE)
+	WindowArt.slide_in(entries, Vector2(-90, 0), 0.08, 0.5, 0.35)
 
 
 func _open_skirmish() -> void:
@@ -521,7 +559,7 @@ func _hero_details(h: Dictionary) -> void:
 	if not disc.is_empty():
 		var pool := UIKit.bar(float(Powers.points(h)) / maxf(1.0, Powers.max_points(h)), Color(String(disc["color"])).darkened(0.4), "%s %d / %d" % [disc["points"], Powers.points(h), Powers.max_points(h)])
 		pool.tooltip_text = "%s: spent on the powers of %s. +%d each morning in the field, all of it in your own stronghold." % [disc["points"], disc["name"], Powers.daily_regen(h)]
-		hero_body.add_child(pool)
+		hero_body.add_child(WindowArt.with_icon(pool, WindowArt.points_icon(String(disc["points"])), 24.0))
 	var grid := HFlowContainer.new()
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_child(UIKit.icon_label("attack", str(hs["attack"]), 17, UIKit.PARCHMENT, "Attack"))
@@ -649,7 +687,13 @@ func show_handover(new_week: bool) -> void:
 	Audio.stop_music()
 	Audio.sting("new_week" if new_week else "handover")
 	var line := "A new week: fresh recruits have mustered." if new_week else ("The crusade begins." if solo else ("Your ally hands you the field." if shared else "Other players, look away."))
-	await _handover_card(p, line, Art.tex("screens", "faction_" + String(p["faction"])))
+	# A new week shows the faction's stronghold, an ordinary handover its army's painting.
+	var art: Texture2D = WindowArt.screen(["week"]) if new_week else null
+	if art == null and new_week:
+		art = Art.tex("strongholds", String(p["faction"]))
+	if art == null:
+		art = Art.tex("screens", "faction_" + String(p["faction"]))
+	await _handover_card(p, line, art)
 	_begin_turn()
 
 
@@ -657,7 +701,7 @@ func show_handover(new_week: bool) -> void:
 ## faction's medallion, saying the day and whose turn it is. Begin turn closes it.
 func _handover_card(p: Dictionary, line: String, bg: Texture2D) -> void:
 	modal_count += 1
-	var center := _modal_layer(Color(0.03, 0.03, 0.035, 1.0), bg)
+	var center := _modal_layer(Color(0.03, 0.03, 0.035, 1.0), bg, "pan")
 	var sheet := UIKit.parchment()
 	sheet.add_theme_stylebox_override("panel", UIKit.piece("parchment", Color.WHITE, [40, 54, 40, 40]))
 	sheet.custom_minimum_size = Vector2(460, 0)
@@ -1472,7 +1516,8 @@ func show_events(events: Array) -> void:
 				else:
 					if e.has("artifact") or e.has("powers"):
 						Audio.sfx("pickup" if e.has("artifact") else "shrine")
-					await dialog(e["title"], UIKit.res_rich(String(e["text"]), _side_faction()), ["Continue"], 560, false, 0, _message_art(e))
+					var look := _message_look(e)
+					await dialog(e["title"], UIKit.res_rich(String(e["text"]), _side_faction()), ["Continue"], 560, look[1] != "", 0, _message_art(e), look[0], look[1])
 			"battle_report":
 				await _battle_report(e)
 			"level_up":
@@ -1491,6 +1536,15 @@ func _side_faction() -> String:
 	return String(gs.current_player()["faction"]) if gs != null else ""
 
 
+## The painting behind a message and how it is dressed: [Texture2D or null, look]. A hero
+## turned into a Chaos Spawn is shown as the Spawn, in warp light.
+func _message_look(e: Dictionary) -> Array:
+	if String(e.get("title", "")) == "Spawndom!":
+		var spawn := WindowArt.screen(["spawn"])
+		return [spawn if spawn != null else Art.hero("chaos_spawn"), "warp"]
+	return [null, ""]
+
+
 ## The picture row for a message about found resources, a captured site's income, a
 ## relic or newly learned powers (else null).
 func _message_art(e: Dictionary) -> Control:
@@ -1504,7 +1558,13 @@ func _message_art(e: Dictionary) -> Control:
 		row.add_child(UIKit.relic_tile(e["artifact"], 84))
 	for id in e.get("powers", []):
 		if GameData.powers.has(id):
-			row.add_child(UIKit.power_tile(id, 56))
+			row.add_child(UIKit.power_tile(id, 64))
+	if String(e.get("title", "")) == "Gift of the Dark Gods":
+		var boons: Dictionary = GameData.chaos_boons.get("boons", {})
+		for bid in boons:
+			if String(e.get("text", "")).contains(String(boons[bid]["name"])):
+				row.add_child(UIKit.boon_tile(String(bid), 84.0))
+				break
 	if row.get_child_count() == 0:
 		row.free()
 		return null
@@ -1590,17 +1650,11 @@ func _battle_art(battle: Dictionary) -> Texture2D:
 
 func _resolve_level_ups(h: Dictionary) -> void:
 	while h["alive"] and h["pending_levels"] > 0 and not h["offer"].is_empty():
-		var options: Array = []
-		var extra := UIKit.hbox(14)
-		extra.add_child(UIKit.portrait_card(Art.hero_of(h), "L%d" % h["level"], h["name"], Vector2(132, 165), true))
-		var cards := UIKit.vbox(8)
-		cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		extra.add_child(cards)
+		var offers: Array = []
 		for sid in h["offer"]:
 			var sk: Dictionary = GameData.skills[sid]
 			var next_rank: int = h["skills"].get(sid, 0) + 1
 			var rank_name: String = GameData.skill_ranks[next_rank - 1]
-			options.append("%s (%s)" % [sk["name"], rank_name])
 			var text := "[color=#d4a64a][font_size=19]%s[/font_size] · %s[/color]  [i](%s)[/i]\n%s" % [sk["name"], rank_name, sk["family"], sk["text"]]
 			var trial := h.duplicate(true)
 			trial["skills"][sid] = next_rank
@@ -1610,18 +1664,168 @@ func _resolve_level_ups(h: Dictionary) -> void:
 			var disc := Powers.discipline(h)
 			if not disc.is_empty() and disc["skill"] == sid:
 				text += "\n[color=#8fc26a]Opens level %d powers of %s and holds %d %s (now %d).[/color]" % [next_rank, disc["name"], Powers.max_points(trial), disc["points"], Powers.max_points(h)]
-			var card := UIKit.card([12, 9, 12, 10])
-			card.add_child(UIKit.rich(text))
-			cards.add_child(card)
+			offers.append({"id": String(sid), "rank": next_rank, "text": text})
 		Audio.sting("level_up")
-		var pick := await dialog("Level up!", "[center]%s has reached level %d. Choose a skill.[/center]" % [h["name"], h["level"]], options, 700, false, 0, extra)
+		var pick := await _level_up_ceremony(h, offers)
 		var old_title: String = HeroStats.title(h).get("id", "")
 		gs.choose_skill(h, pick)
 		Audio.sfx("skill_chosen")
 		refresh_hud()
 		var t := HeroStats.title(h)
 		if not t.is_empty() and t["id"] != old_title:
-			await dialog("A new title", "[b]%s[/b] is now hailed as [color=#d4a64a]%s[/color].\n\n%s." % [h["name"], t["name"], t["bonus"]], ["Continue"], 520)
+			await dialog("A new title", "[b]%s[/b] is now hailed as [color=#d4a64a]%s[/color].\n\n%s." % [h["name"], t["name"], t["bonus"]], ["Continue"], 520, false, 0, null, Art.hero_of(h), "victory")
+
+
+## The level-up ceremony (decision 0028): the hero's painting steps forward under a shaft of
+## light, embers rising, with the hero's skills as badges beneath it and the skills on offer
+## beside it. The chosen skill's badge flies to its place among the others. Returns the
+## index of the skill chosen in `offers` ([{"id", "rank", "text"}]).
+func _level_up_ceremony(h: Dictionary, offers: Array) -> int:
+	modal_count += 1
+	var center := _modal_layer(Color(0.025, 0.02, 0.018, 0.93), null)
+	var root: Control = center.get_parent()
+	var fid := String(GameData.hero_classes[h["class_id"]].get("faction", ""))
+	# The painted level-up scene, else the faction's painting, faint.
+	var painted := WindowArt.screen(["level_up"])
+	var back: Texture2D = painted if painted != null else Art.tex("screens", "faction_" + fid)
+	var under: Array = []
+	if back != null:
+		var bp := WindowArt.painting(root, back, "dim", 30.0, 1.06)
+		bp.modulate.a = 0.6 if painted != null else 0.28
+		under.append(bp)
+	under.append(WindowArt.vignette(root, 0.85))
+	under.append(WindowArt.light_shaft(root, Color(1.0, 0.86, 0.55, 0.3), 0.27))
+	under.append(WindowArt.motes(root, 90, false))
+	for n: Node in under:
+		root.move_child(n, center.get_index())
+
+	var stage := UIKit.hbox(40)
+	stage.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_child(stage)
+	# The hero, large, in the gilt frame, with the skills already learned beneath.
+	var hero_col := UIKit.vbox(12)
+	stage.add_child(hero_col)
+	var portrait := UIKit.portrait_card(Art.hero_of(h), "", h["name"], Vector2(392, 490), true)
+	hero_col.add_child(portrait)
+	var name_l := UIKit.title("%s  ·  Level %d" % [h["name"], h["level"]], 26)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UIKit.outline(name_l, 6)
+	hero_col.add_child(name_l)
+	var learned := UIKit.hbox(8)
+	learned.alignment = BoxContainer.ALIGNMENT_CENTER
+	learned.custom_minimum_size = Vector2(392, 56)
+	hero_col.add_child(learned)
+	var places := {}
+	for sid in h["skills"]:
+		var tile := UIKit.skill_tile(String(sid), int(h["skills"][sid]), 52.0)
+		learned.add_child(tile)
+		places[String(sid)] = tile
+	var fresh := UIKit.slot(52)
+	fresh.tooltip_text = "The skill chosen now"
+	learned.add_child(fresh)
+
+	# The choice: one card for each skill on offer, its badge beside its words.
+	var panel := UIKit.window("Level up!")
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	stage.add_child(panel)
+	var v := UIKit.vbox(10)
+	v.custom_minimum_size = Vector2(620, 0)
+	panel.add_child(v)
+	v.add_child(UIKit.rich("[center]%s has reached level %d. Choose a skill.[/center]" % [h["name"], h["level"]]))
+	var picker := Picker.new()
+	var badges: Array = []
+	var cards: Array = []
+	for i in offers.size():
+		var o: Dictionary = offers[i]
+		var card := UIKit.card([12, 10, 12, 10])
+		var row := UIKit.hbox(14)
+		card.add_child(row)
+		var tile := UIKit.skill_tile(String(o["id"]), int(o["rank"]), 72.0)
+		tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(tile)
+		badges.append(tile)
+		var words := UIKit.rich(String(o["text"]))
+		words.custom_minimum_size.x = 470
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(words)
+		for c in card.find_children("*", "Control", true, false):
+			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# A flat button over the whole card: the card is the choice.
+		var b := Button.new()
+		b.flat = true
+		b.focus_mode = Control.FOCUS_NONE
+		for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+			b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		b.pressed.connect(func(): picker.picked.emit(i))
+		b.mouse_entered.connect(func(): card.modulate = Color(1.18, 1.12, 1.02))
+		b.mouse_exited.connect(func(): card.modulate = Color.WHITE)
+		UIKit.hover_glow(b)
+		card.add_child(b)
+		v.add_child(card)
+		cards.append(card)
+	# The hero steps forward out of the dark.
+	var show_off := DisplayServer.get_name() != "headless"
+	if show_off:
+		hero_col.modulate.a = 0.0
+		panel.modulate.a = 0.0
+		var tw := hero_col.create_tween()
+		hero_col.resized.connect(func(): hero_col.pivot_offset = hero_col.size / 2.0)
+		hero_col.scale = Vector2(0.9, 0.9)
+		tw.tween_property(hero_col, "modulate:a", 1.0, 0.7).set_trans(Tween.TRANS_SINE)
+		tw.parallel().tween_property(hero_col, "scale", Vector2.ONE, 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(panel, "modulate:a", 1.0, 0.35)
+	var choice: int = await picker.picked
+	if places.has(String(offers[choice]["id"])) and is_instance_valid(fresh):
+		fresh.queue_free()   # a skill already known rises a rank in its own place
+	if show_off and is_instance_valid(root):
+		await _fly_badge(root, badges[choice], places.get(String(offers[choice]["id"]), fresh), String(offers[choice]["id"]), int(offers[choice]["rank"]), cards, choice)
+	if is_instance_valid(root):
+		root.queue_free()
+	modal_count -= 1
+	return choice
+
+
+## The chosen badge flies from its card to its place under the hero and lands with a flash.
+func _fly_badge(root: Control, from: Control, to: Control, sid: String, rank: int, cards: Array, choice: int) -> void:
+	for i in cards.size():
+		if i != choice and is_instance_valid(cards[i]):
+			cards[i].create_tween().tween_property(cards[i], "modulate:a", 0.25, 0.25)
+	var tex := UIKit.badge("skill", sid)
+	if tex != null and is_instance_valid(from) and is_instance_valid(to):
+		var flier := TextureRect.new()
+		flier.texture = tex
+		flier.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		flier.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		flier.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		flier.size = from.size * 0.86
+		flier.pivot_offset = flier.size / 2.0
+		root.add_child(flier)
+		var start := from.global_position + from.size * 0.07
+		flier.global_position = start
+		var end := to.global_position + (to.size - flier.size) / 2.0
+		var mid := (start + end) / 2.0 + Vector2(0, -140)
+		var shrink := to.size.x * 0.86 / maxf(1.0, flier.size.x)
+		var tw := flier.create_tween()
+		tw.tween_method(func(t: float):
+			if is_instance_valid(flier):
+				flier.global_position = start.lerp(mid, t).lerp(mid.lerp(end, t), t)
+				flier.scale = Vector2.ONE * (1.0 + 0.4 * sin(t * PI)) * lerpf(1.0, shrink, t), 0.0, 1.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		await tw.finished
+		if is_instance_valid(flier):
+			flier.queue_free()
+	if is_instance_valid(to):
+		var landed := UIKit.skill_tile(sid, rank, to.custom_minimum_size.x)
+		var parent := to.get_parent()
+		if parent != null:
+			parent.add_child(landed)
+			parent.move_child(landed, to.get_index())
+			to.queue_free()
+			UIKit.flash(landed)
+	await get_tree().create_timer(0.75).timeout
+	if is_instance_valid(root):
+		var out := root.create_tween()
+		out.tween_property(root, "modulate:a", 0.0, 0.25)
+		await out.finished
 
 
 func _game_over(winner: int) -> void:
@@ -1638,7 +1842,11 @@ func _game_over(winner: int) -> void:
 	if winners.size() > 1:
 		var names: Array = winners.map(func(i): return "%s (%s)" % [gs.player(int(i))["name"], GameData.factions[gs.player(int(i))["faction"]]["name"]])
 		text = "[center][font_size=28]%s[/font_size]\nhave conquered %s together.\n\nDay %d.[/center]" % [GameState._and_list(names), gs.data["map_name"], gs.data["day"]]
-	await dialog("Defeat" if people.is_empty() else "Victory", text, ["Main menu"], 600, true)
+	# The winner's painting: panned slowly in fire light, or drained of colour under ash for a
+	# player beaten by the computer.
+	var lost := people.is_empty()
+	var art := victory_art(String(p["faction"]), lost)
+	await dialog("Defeat" if lost else "Victory", text, ["Main menu"], 600, true, 0, null, art, "defeat" if lost else "victory")
 	gs = null
 	show_setup()
 
@@ -1696,7 +1904,7 @@ func _open_hero(id: int) -> void:
 		return
 	_stop_aiming()
 	Audio.sfx("ui_open")
-	var center := _modal_layer(Color(0, 0, 0, 0.6), Art.tex("screens", "faction_" + String(gs.current_player()["faction"])))
+	var center := _modal_layer(Color(0, 0, 0, 0.6), WindowArt.screen(["hero", "faction_" + String(gs.current_player()["faction"])]))
 	hero_window = HeroWindow.new()
 	center.add_child(hero_window)
 	hero_window.setup(gs, h)
@@ -1765,7 +1973,7 @@ func _on_main_menu() -> void:
 
 ## A full-window modal layer: a dim (and optional art) that blocks the map,
 ## with a CenterContainer on top for the window. Free it via center.get_parent().
-func _modal_layer(dim_color: Color, bg: Texture2D) -> CenterContainer:
+func _modal_layer(dim_color: Color, bg: Texture2D, look := "") -> CenterContainer:
 	var root := Control.new()
 	root.set_meta("modal", true)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1776,16 +1984,7 @@ func _modal_layer(dim_color: Color, bg: Texture2D) -> CenterContainer:
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(dim)
 	if bg != null:
-		var art := Art.rect(bg, Vector2.ZERO)
-		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		root.add_child(art)
-		var shade := ColorRect.new()
-		shade.color = Color(0, 0, 0, 0.35)
-		shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		root.add_child(shade)
-		root.add_child(UIKit.ember_layer(40))
+		_dress_modal(root, bg, look)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1797,6 +1996,54 @@ func _modal_layer(dim_color: Color, bg: Texture2D) -> CenterContainer:
 	return center
 
 
+## The picture for a victory: the faction's painted victory, else its army painting. A
+## person beaten by the computer gets the painted defeat when there is one.
+static func victory_art(faction: String, lost := false) -> Texture2D:
+	if lost and WindowArt.screen(["defeat"]) != null:
+		return WindowArt.screen(["defeat"])
+	return WindowArt.screen(["victory_" + faction, "faction_" + faction])
+
+
+## The picture behind a modal window (decision 0028). `look`: "" the painting still, as it
+## always was; "pan" a slow camera move over it; "victory" warm, with fire light and embers;
+## "defeat" drained of colour under falling ash; "warp" violet, for the gifts of Chaos.
+func _dress_modal(root: Control, bg: Texture2D, look: String) -> void:
+	match look:
+		"victory":
+			WindowArt.painting(root, bg, "warm", 22.0, 1.1)
+			WindowArt.vignette(root, 0.8)
+			WindowArt.fire_glow(root, Color(1.0, 0.5, 0.15, 0.5), 0.5)
+			WindowArt.light_shaft(root, Color(1.0, 0.85, 0.5, 0.14), 0.5)
+			WindowArt.motes(root, 80, false)
+		"defeat":
+			# A painted defeat scene is shown as painted, only dimmed; any other picture is drained.
+			WindowArt.painting(root, bg, "dim" if bg == WindowArt.screen(["defeat"]) else "defeat", 36.0, 1.05)
+			WindowArt.vignette(root, 0.95)
+			WindowArt.motes(root, 120, true)
+		"warp":
+			WindowArt.painting(root, bg, "warp", 20.0, 1.1)
+			WindowArt.vignette(root, 0.85)
+			WindowArt.fire_glow(root, Color(0.6, 0.2, 1.0, 0.45), 0.55)
+			WindowArt.motes(root, 60, false)
+		_:
+			var art: TextureRect
+			if look == "pan":
+				art = WindowArt.painting(root, bg, "", 26.0, 1.08)
+			else:
+				art = Art.rect(bg, Vector2.ZERO)
+				art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				root.add_child(art)
+			var shade := ColorRect.new()
+			shade.color = Color(0, 0, 0, 0.35)
+			shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			root.add_child(shade)
+			if look == "pan":
+				WindowArt.vignette(root, 0.6)
+			root.add_child(UIKit.ember_layer(40))
+
+
 ## The window put in a modal layer settles into place (ScreenFade.pop), once.
 func _settle_window(n: Node, center: Node) -> void:
 	if n is Control and n.get_parent() == center and not n.has_meta("settled"):
@@ -1805,9 +2052,11 @@ func _settle_window(n: Node, center: Node) -> void:
 
 
 ## Shows a modal message and returns the index of the button pressed.
-func dialog(title: String, bbcode: String, options: Array, width := 560, opaque := false, scroll_height := 0, extra: Control = null, bg: Texture2D = null) -> int:
+## `look` dresses the picture behind it (see _dress_modal); `side` (a speaker's portrait)
+## stands to the left of the text, which keeps `width`.
+func dialog(title: String, bbcode: String, options: Array, width := 560, opaque := false, scroll_height := 0, extra: Control = null, bg: Texture2D = null, look := "", side: Control = null) -> int:
 	modal_count += 1
-	var center := _modal_layer(Color(0.03, 0.03, 0.035, 1.0) if opaque else Color(0, 0, 0, 0.5), bg)
+	var center := _modal_layer(Color(0.03, 0.03, 0.035, 1.0) if opaque else Color(0, 0, 0, 0.5), bg, look)
 	var panel := UIKit.window(title)
 	center.add_child(panel)
 	var v := UIKit.vbox(10)
@@ -1815,7 +2064,18 @@ func dialog(title: String, bbcode: String, options: Array, width := 560, opaque 
 	panel.add_child(v)
 	if extra != null:
 		v.add_child(extra)
-	v.add_child(UIKit.rich(bbcode, scroll_height))
+	if side != null:
+		v.custom_minimum_size.x = width + side.get_combined_minimum_size().x + 18
+		var beside := UIKit.hbox(18)
+		side.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		beside.add_child(side)
+		var words := UIKit.rich(bbcode, scroll_height)
+		words.custom_minimum_size.x = width
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		beside.add_child(words)
+		v.add_child(beside)
+	else:
+		v.add_child(UIKit.rich(bbcode, scroll_height))
 	var row := UIKit.hbox(10)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)

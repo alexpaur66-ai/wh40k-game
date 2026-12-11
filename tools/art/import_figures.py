@@ -7,12 +7,14 @@ tools/art/cut_figures.py does: isnet lost the whole death pose of the Boyz and t
 grey is too noisy for --plain), finds the five figures, scales them all by the same amount
 so the idle pose is FIG_H pixels tall, and puts each on a canvas of the same size with its feet on the
 bottom edge, centred, so the poses can swap without the figure jumping. It writes
-assets/art/figures/<id>_<pose>.webp, which Art.figure(id) finds; a unit with figures is drawn as a model
+assets/art/figures/<id>_<pose>.webp, which Art.figure(id) finds, and <id>_<pose>_mask.webp, the pose's
+silhouette in white (Art.figure_masks): the battlefield's outline, its gold rim and the white flash of a blow; a unit with figures is drawn as a model
 on the battlefield instead of as a card, and a hero's (BM-hero_<class>) walks the adventure map too.
 
     python3 tools/art/import_figures.py                       # every BM-*.png in /mnt/project-files
     python3 tools/art/import_figures.py --only intercessors,hero_captain
     python3 tools/art/import_figures.py --src DIR --out DIR   # elsewhere, to try sheets without touching the game
+    python3 tools/art/import_figures.py --masks               # only the silhouettes, from the poses already made
 Then run `godot --headless --path . --import`.
 """
 import argparse
@@ -99,6 +101,13 @@ def bbox(rgba: Image.Image):
     return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
 
 
+def save_mask(pose: Image.Image, path: str) -> None:
+    """The pose's silhouette in white, on the same canvas, beside it (<id>_<pose>_mask.webp)."""
+    alpha = pose.convert("RGBA").split()[-1]
+    mask = Image.merge("RGBA", (Image.new("L", pose.size, 255),) * 3 + (alpha,))
+    mask.save(path[:-len(".webp")] + "_mask.webp", "WEBP", quality=80, method=6)
+
+
 def make(src: str, uid: str, out_dir: str, plain: bool, model: str = "birefnet-general") -> list:
     sheet = Image.open(src)
     rgba = cut_out(sheet, plain, model)
@@ -121,6 +130,7 @@ def make(src: str, uid: str, out_dir: str, plain: bool, model: str = "birefnet-g
         canvas.paste(f, ((cw - f.width) // 2, ch - f.height), f)
         path = os.path.join(out_dir, f"{uid}_{pose}.webp")
         canvas.save(path, "WEBP", quality=90, method=6)
+        save_mask(canvas, path)
         written.append(path)
     return written
 
@@ -131,9 +141,21 @@ def main() -> int:
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--only", help="comma-separated ids (unit ids, or hero_<class>)")
     ap.add_argument("--plain", action="store_true", help="key out a flat ground by colour instead of using rembg")
+    ap.add_argument("--masks", action="store_true", help="only write the silhouettes of the poses already in --out")
     ap.add_argument("--model", default="birefnet-general", help="rembg model (isnet-general-use is faster, but lost whole death poses of the first sheets)")
     a = ap.parse_args()
     only = set(a.only.split(",")) if a.only else None
+    if a.masks:
+        n = 0
+        for path in sorted(glob.glob(os.path.join(a.out, "*.webp"))):
+            name = os.path.basename(path)[:-len(".webp")]
+            uid, _, pose = name.rpartition("_")
+            if pose not in POSES or (only and uid not in only):
+                continue
+            save_mask(Image.open(path), path)
+            n += 1
+        print(f"wrote {n} silhouettes in", os.path.relpath(a.out, ROOT))
+        return 0
     sheets = sorted(glob.glob(os.path.join(a.src, "BM-*.png")))
     done = 0
     for src in sheets:

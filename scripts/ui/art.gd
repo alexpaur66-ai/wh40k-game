@@ -95,6 +95,20 @@ static func figure(id: String) -> Dictionary:
 	return out
 
 
+## The silhouettes of a battle model's poses in white, {pose: Texture2D}, from
+## assets/art/figures/<id>_<pose>_mask (tools/art/import_figures.py): its outline, the gold rim of the
+## one whose turn it is and the white flash of a blow. Empty when the model has none.
+static func figure_masks(id: String) -> Dictionary:
+	var idle := tex("figures", id + "_idle_mask")
+	if idle == null:
+		return {}
+	var out := {}
+	for p: String in POSES:
+		var t := tex("figures", id + "_" + p + "_mask")
+		out[p] = t if t != null else idle
+	return out
+
+
 ## The battle figure cut out of a unit's or hero's painting (tools/art/cut_figures.py, decision 0020):
 ## the battlefield's stand-in until the real battle model (figure() above) is painted. `id` is a unit
 ## id, or "hero_<class>" (hero_cutout_of picks a hero's own painting). Null when there is none.

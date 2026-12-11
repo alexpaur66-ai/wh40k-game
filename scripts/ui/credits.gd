@@ -42,12 +42,11 @@ static func bbcode() -> String:
 		var src: String = r.get("source", "")
 		var key: String = "%s|%s" % [title, author]
 		t += "\"%s\" by %s" % [_link(title, src), author]
-		if src.contains("wesnoth"):
-			t += " (from Battle for Wesnoth)"
+		t += _origin(src)
 		t += ", licensed under %s." % _link(lic, lic_url)
 		t += " [color=#9a917f](%s) %s[/color]\n" % [", ".join(seen[key]), r.get("changes", "")]
 	if not order.is_empty():
-		t += "Music marked (from Battle for Wesnoth) comes from that free, open-source game (wesnoth.org); our thanks to its composers. "
+		t += "Music marked (from Warzone 2100) or (from Battle for Wesnoth) comes from those free, open-source games (wz2100.net, wesnoth.org); music marked (from OpenGameArt) was given to the public domain on OpenGameArt.org. Our thanks to their composers. "
 		t += "The GNU GPL v2 text ships with this game in assets/audio/licenses/GPL-2.0.txt. "
 		t += "Other music was synthesised for this game.\n"
 	t += "\n[color=%s]Sound[/color]\n" % gold
@@ -58,6 +57,17 @@ static func bbcode() -> String:
 	t += "\n[color=#9a917f]Warhammer 40,000 and its names are trademarks of Games Workshop Limited. "
 	t += "This fan game is not affiliated with or endorsed by Games Workshop.[/color]"
 	return t
+
+
+## Where a credited track was published, as " (from ...)", or "" when unknown.
+static func _origin(src: String) -> String:
+	if src.contains("wesnoth"):
+		return " (from Battle for Wesnoth)"
+	if src.contains("Warzone2100"):
+		return " (from Warzone 2100)"
+	if src.contains("opengameart.org"):
+		return " (from OpenGameArt)"
+	return ""
 
 
 static func _link(text: String, url: String) -> String:
@@ -80,13 +90,13 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
-	var panel := UIKit.panel()
+	# The forged window with its title plaque, like the sound panel (decision 0017).
+	var panel := UIKit.window("Credits")
 	panel.theme = UIKit.theme()
-	panel.custom_minimum_size = Vector2(760, 0)
+	panel.custom_minimum_size = Vector2(780, 0)
 	center.add_child(panel)
 	var box := UIKit.vbox(12)
 	panel.add_child(box)
-	box.add_child(UIKit.title("Credits", 26))
 	var text := RichTextLabel.new()
 	text.bbcode_enabled = true
 	text.fit_content = false
@@ -96,10 +106,12 @@ func _ready() -> void:
 	text.add_theme_color_override("default_color", UIKit.PARCHMENT)
 	text.text = bbcode()
 	text.meta_clicked.connect(func(meta: Variant): OS.shell_open(str(meta)))
-	box.add_child(text)
-	var close_b := UIKit.button("Close", close)
-	close_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(close_b)
+	box.add_child(UIKit.well(text))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	box.add_child(row)
+	var close_b := UIKit.button("Close  [Esc]", close)
+	row.add_child(close_b)
 	# Keyboard focus moves into the panel and stays there: Enter/Space close it
 	# instead of pressing the menu button behind it again.
 	var here := close_b.get_path()

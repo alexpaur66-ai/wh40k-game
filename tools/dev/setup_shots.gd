@@ -65,6 +65,7 @@ func _pick_map(s: NewGameSetup, id: String) -> void:
 func _run() -> void:
 	await _frames(5)
 	var s := _setup()
+	await root.get_tree().create_timer(2.0).timeout   # the title and the window fade in
 	await _shot("setup_ember_reach")
 	_pick_map(s, "four_spires")
 	await _frames(3)

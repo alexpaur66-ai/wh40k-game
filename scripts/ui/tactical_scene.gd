@@ -169,6 +169,7 @@ class Tok:
 	var burn := 0.0               # 0..1: how far a fallen stack has charred to black
 	var lean := 0.0               # forward lean while striking, in radians
 	var fig := {}                 # its battle model's poses (Art.figure), empty: drawn as a card
+	var fig_id := ""              # whose battle model that is: a unit id, or hero_<class>
 	var rig: FigureRig            # draws and animates its figure(s) (decision 0020); null: a card
 	var pose := "idle"            # the pose its model shows now
 	var face := 1.0               # 1 faces right, -1 left (models are painted facing right)
@@ -582,6 +583,10 @@ func _add_button(parent: Control, id: String, text: String, on_press: Callable, 
 	b.focus_mode = Control.FOCUS_NONE
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size = Vector2(0, 40)
+	# The column is narrow: its labels are set a size smaller, and one that is still too
+	# long is cut short instead of widening the column past the window's edge.
+	b.add_theme_font_size_override("font_size", 15)
+	b.clip_text = true
 	parent.add_child(b)
 	_buttons[id] = b
 
@@ -655,7 +660,8 @@ func _make_tokens(deploy: Dictionary) -> void:
 			t.name = String(hero["name"])
 			t.count = 1
 			t.tex = Art.hero_of(hero)
-			t.fig = Art.figure("hero_" + String(hero["class_id"]))
+			t.fig_id = "hero_" + String(hero["class_id"])
+			t.fig = Art.figure(t.fig_id)
 			t.sfx = String(GameData.hero_classes[hero["class_id"]].get("sfx", "chainsword"))
 			t.hp_now = int(HeroStats.compute(hero)["hp"])
 			_make_rig(t, Art.hero_cutout_id(hero))
@@ -666,7 +672,8 @@ func _make_tokens(deploy: Dictionary) -> void:
 			t.name = String(u["name"])
 			t.count = int(st["count"])
 			t.tex = Art.unit(t.unit_id)
-			t.fig = Art.figure(t.unit_id)
+			t.fig_id = t.unit_id
+			t.fig = Art.figure(t.fig_id)
 			t.big = int(u["tier"]) >= 4
 			t.sfx = String(u.get("sfx", "bolter" if u["ranged"] else "blade"))
 			t.start = maxi(t.count, 1)
@@ -688,7 +695,7 @@ func _make_tokens(deploy: Dictionary) -> void:
 func _make_rig(t: Tok, cut_id: String) -> void:
 	var many := not t.is_hero and not t.big and t.start > 1
 	if not t.fig.is_empty():
-		t.rig = FigureRig.from_sheet(t.fig)
+		t.rig = FigureRig.from_sheet(t.fig, 1, Art.figure_masks(t.fig_id))
 		return
 	var tex := Art.cutout(cut_id)
 	if tex == null:
@@ -1095,7 +1102,7 @@ func _refresh_buttons() -> void:
 	var auto: Button = _buttons["auto"]
 	var side := _automate_side()
 	var handed_over: bool = _auto[side] if side != "" else not _humans_in_command()
-	auto.text = "Take command  [A]" if handed_over else "Automate  [A]"
+	auto.text = "Take over  [A]" if handed_over else "Automate  [A]"
 	auto.visible = control["attacker"] == "human" or control["defender"] == "human"
 	(_buttons["finish"] as Button).visible = not _humans_in_command()
 	var retreat: Button = _buttons["retreat"]
