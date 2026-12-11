@@ -1,0 +1,106 @@
+extends SceneTree
+## Plays whole games between computer players on every skirmish map and prints how long
+## they last, as Markdown (decision 0029):
+##   godot --headless --path . -s res://tools/map_report.gd | grep -v "^Godot Engine" > docs/map-report.md
+## Options after "--": games=N per map and line-up (default 4), days=N cap (default 150),
+## maps=ash_crossing,four_spires (default: GameData.SKIRMISH_MAPS), level=normal, seed=N,
+## and any setting of data/ai.json's "defaults" to try a value, e.g. ai.retreat_min_level=5.
+## Four-seat maps are played two against two and everyone alone.
+
+func _initialize() -> void:
+	GameData.ensure_loaded()
+	var games := 4
+	var max_days := 150
+	var maps: Array = GameData.SKIRMISH_MAPS.duplicate()
+	var lvl := "normal"
+	var seed0 := 1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("games="):
+			games = int(a.substr(6))
+		elif a.begins_with("days="):
+			max_days = int(a.substr(5))
+		elif a.begins_with("maps="):
+			maps = Array(a.substr(5).split(","))
+		elif a.begins_with("level="):
+			lvl = a.substr(6)
+		elif a.begins_with("seed="):
+			seed0 = int(a.substr(5))
+		elif a.begins_with("ai.") and "=" in a:
+			var kv := a.substr(3).split("=")
+			AIPlayer.config()["defaults"][kv[0]] = str_to_var(kv[1])
+			print("<!-- tried %s = %s -->" % [kv[0], kv[1]])
+	var factions := GameData.faction_ids()
+	var t0 := Time.get_ticks_msec()
+	print("# Skirmish maps report")
+	print("")
+	print("Whole games between computer players (%s) on each skirmish map, %d per line-up, stopped at day %d. Factions take turns in the seats. Made by `tools/map_report.gd`." % [lvl, games, max_days])
+	print("")
+	var summary: Array = []
+	for map_id in maps:
+		var m := GameData.load_map(map_id)
+		var seats := GameData.map_seats(m)
+		var lineups: Array = [[0, 1]] if seats == 2 else [[100, 100, 101, 101], [0, 1, 2, 3]]
+		for teams in lineups:
+			var label := "one against one" if seats == 2 else ("two against two" if teams[0] == teams[1] else "everyone alone")
+			print("## %s (%s, %dx%d), %s" % [m["name"], String(m.get("size", "medium")), int(m["width"]), int(m["height"]), label])
+			print("")
+			print("| Factions | Winner | Day | Top hero level | Top dwelling tier | Strongholds at the end | Neutral strongholds taken | Battles | Slowest turn |")
+			print("|---|---|---|---|---|---|---|---|---|")
+			var days: Array = []
+			var unfinished := 0
+			for g in games:
+				var seed := seed0 + g * 7919 + hash(map_id) % 1000
+				var setups: Array = []
+				for i in seats:
+					setups.append({"name": "P%d" % (i + 1), "faction": factions[(g + i) % factions.size()], "ai": lvl, "seat": i, "team": teams[i]})
+				var gs := GameState.new_game(map_id, setups, seed)
+				var neutral_ids: Array = gs.towns_of(-1).map(func(t): return int(t["id"]))
+				var worst := 0
+				while not gs.is_game_over() and int(gs.data["day"]) <= max_days:
+					var t1 := Time.get_ticks_msec()
+					AIPlayer.play_turn(gs)
+					worst = maxi(worst, Time.get_ticks_msec() - t1)
+					if not gs.is_game_over():
+						gs.end_turn()
+				var winner := "none"
+				if gs.is_game_over():
+					days.append(int(gs.data["day"]))
+					winner = " and ".join(gs.data.get("winners", [gs.data["winner"]]).map(func(w): return "P%d" % (int(w) + 1)))
+				else:
+					unfinished += 1
+				var top_level := 0
+				for h in gs.data["heroes"]:
+					top_level = maxi(top_level, int(h["level"]))
+				var top_tier := 0
+				for t in gs.data["towns"]:
+					for bid in t["buildings"]:
+						top_tier = maxi(top_tier, int(GameData.building(bid).get("tier", 0)))
+				var held: Array = []
+				for i in seats:
+					held.append(str(gs.towns_of(i).size()))
+				var taken := 0
+				for t in gs.data["towns"]:
+					if neutral_ids.has(int(t["id"])) and int(t["owner"]) >= 0:
+						taken += 1
+				print("| %s | %s | %d | %d | %d | %s | %d of %d | %d | %d ms |" % [
+					" / ".join(setups.map(func(s): return String(GameData.factions[s["faction"]]["name"]))), winner, int(gs.data["day"]),
+					top_level, top_tier, " / ".join(held), taken, neutral_ids.size(), int(gs.data["battles"]), worst])
+			var avg := 0.0
+			for d in days:
+				avg += d
+			var line := "%s, %s: %d of %d decided" % [m["name"], label, days.size(), games]
+			if not days.is_empty():
+				line += ", on day %d on average (%d to %d)" % [int(round(avg / days.size())), days.min(), days.max()]
+			if unfinished > 0:
+				line += ", %d still going at day %d" % [unfinished, max_days]
+			print("")
+			print(line + ".")
+			print("")
+			summary.append(line + ".")
+	print("## Summary")
+	print("")
+	for s in summary:
+		print("- " + s)
+	print("")
+	print("Whole report: %d s." % ((Time.get_ticks_msec() - t0) / 1000))
+	quit(0)

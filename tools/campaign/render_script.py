@@ -9,7 +9,8 @@ Run from the repo root:
     python3 tools/campaign/render_script.py            # writes docs/campaign/chapter-*.md
     python3 tools/campaign/render_script.py --out DIR  # also copies them (and the README) to DIR
 It also checks the script: every faction has every text, placeholders and conditions are
-known, every timed event has both a trigger and texts, a chapter with a warden says what
+known, a place told when it is first sighted is on the chapter's map, every timed event
+has both a trigger and texts, a chapter with a warden says what
 its victory looks like, and every Chaos paragraph written for a Lord who is still a man
 has a twin for one who has become a Chaos Spawn.
     python3 tools/campaign/render_script.py --look     # also lists the Chaos paragraphs that name
@@ -370,6 +371,19 @@ def render_chapter_text(n, ch):
                 continue
             lines.append("**%s.** %s" % (objects[sid]["name"], " ".join(render_text(text, where + "/sites"))))
             lines.append("")
+    on_map = set()
+    if os.path.exists("data/maps/%s.json" % ch["map"]):
+        on_map = {o["type"] for o in load("data/maps/%s.json" % ch["map"])["objects"]}
+    for sid, block in sc.get("sighted", {}).items():
+        if sid not in objects:
+            problems.append("%s: sighted text for unknown object %r" % (where, sid))
+            continue
+        if on_map and sid not in on_map:
+            problems.append("%s: sighted text for %r, which is not on the map" % (where, sid))
+        lines.append("### %s sighted (shown once per player, the first time one comes into their sight)" % objects[sid].get("title", objects[sid]["name"]))
+        lines.append("")
+        lines.extend(by_faction(block, "%s/sighted/%s" % (where, sid)))
+        lines.append("")
     for sid, block in sc.get("first_clear", {}).items():
         if sid not in objects:
             problems.append("%s: first_clear text for unknown object %r" % (where, sid))

@@ -70,6 +70,17 @@ static func load_map(map_id: String) -> Dictionary:
 	return _read("res://data/maps/%s.json" % map_id)
 
 
+## The maps offered for a skirmish game, smallest first (decision 0029). Ember Reach is
+## made by tools/make_map.py, the others by tools/make_skirmish_maps.py.
+const SKIRMISH_MAPS := ["ash_crossing", "ember_reach", "sundered_bastions", "four_spires"]
+const DEFAULT_MAP := "ember_reach"
+
+
+## How many players a map seats (data/maps "seats"; 2 when it does not say).
+static func map_seats(map: Dictionary) -> int:
+	return int(map.get("seats", 2))
+
+
 static func faction_ids() -> Array:
 	ensure_loaded()
 	return factions.keys()

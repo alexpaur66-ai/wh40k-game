@@ -20,9 +20,11 @@ extends RefCounted
 ##     gs.end_turn()
 ## AIPlayer.play_turn(gs) runs those lines without a screen (tests, tools/ai_report.gd).
 ##
-## Steps: {"kind": "move", "hero_id", "from", "to", "events", "why"} after one hex, and
-## {"kind": "battle", "hero_id", "from", "to", "battle"} when the hero walked into a
-## fight. docs/ai-opponent.md explains how it thinks and how to teach it new content.
+## Steps: {"kind": "move", "hero_id", "from", "to", "events", "why", "say"} after one hex
+## ("say" is a line it has just spoken to a person, or ""),
+## {"kind": "power", ..., "power"} after a map power (the same keys; "to" is where a
+## teleport set the hero down), and {"kind": "battle", "hero_id", "from", "to", "battle"}
+## when the hero walked into a fight. docs/ai-opponent.md explains how it thinks and how to teach it new content.
 
 const OWN_HERO := 1            # _stops: one of this player's heroes stands there
 const STOP := 2                # _stops: something that ends a path (town, object, hero)
@@ -54,10 +56,12 @@ var _main_id := -1             # the hero the army gathers around
 var _path: Array = []          # cells the acting hero still walks
 var _goal: Dictionary = {}     # what the acting hero is after
 var _decisions := 0
+var _goal_dist: Dictionary = {}   # march cost from the acting hero to every cell, as of its last plan
 var _sig := 0                  # what was known when the path was planned
 var _blocked: Dictionary = {}  # hero id -> {cell: true}: goals given up this turn
 var _stuck: Dictionary = {}    # building ids the rules refused this turn
 var _pending: Dictionary = {}  # battle waiting for battle_done()
+var _said := ""                # the last line spoken to a person, until a step has carried it
 var _explored: Dictionary = {}
 var _visible: Dictionary = {}
 var _stops: Dictionary = {}     # cell -> OWN_HERO or STOP, heroes in sight included
@@ -98,6 +102,9 @@ static func level(id: String, faction := "") -> Dictionary:
 	var levels: Dictionary = conf["levels"]
 	var key: String = id if levels.has(id) else String(conf["default"])
 	var out: Dictionary = conf["defaults"].duplicate(true)
+	var base := String(levels[key].get("like", ""))
+	if levels.has(base):
+		out.merge(levels[base], true)   # "like": the level it starts from
 	out.merge(levels[key], true)
 	out["id"] = key
 	var temper: Dictionary = conf.get("tempers", {}).get(faction, {})
@@ -123,6 +130,19 @@ static func humans(state: GameState) -> Array:
 	return out
 
 
+## The person whose view the screen keeps while computers move: the one person in the
+## game, or the first of several people who are all allies, since allies share their
+## sight (decision 0029). -1 when people of different sides must not see each other's map.
+static func watcher(state: GameState) -> int:
+	var hs := humans(state)
+	if hs.is_empty():
+		return -1
+	for h in hs:
+		if not state.allied(int(h), int(hs[0])):
+			return -1
+	return int(hs[0])
+
+
 ## Plays the current player's whole turn without a screen. Battles go through
 ## `resolver` (AutoResolver when none is given). Does not end the turn.
 static func play_turn(state: GameState, resolver: BattleResolver = null) -> AIPlayer:
@@ -134,7 +154,8 @@ static func play_turn(state: GameState, resolver: BattleResolver = null) -> AIPl
 		if step.is_empty():
 			break
 		if step["kind"] == "battle":
-			ai.battle_done(step["battle"], r.resolve_now(step["battle"]))
+			var fled := pre_battle_retreat(state, step["battle"])
+			ai.battle_done(step["battle"], fled if not fled.is_empty() else r.resolve_now(step["battle"]))
 	return ai
 
 
@@ -203,6 +224,7 @@ func battle_done(battle: Dictionary, result: Dictionary) -> Array:
 ## Call instead of battle_done() when someone else already applied the result with
 ## GameState.finish_battle (main.gd's _run_battle does, for fights a person is in).
 func after_battle() -> void:
+	_gloat(_pending)
 	_pending = {}
 	_seen_dirty = true
 	_path = []
@@ -210,6 +232,24 @@ func after_battle() -> void:
 		return
 	for h in gs.heroes_of(me):
 		_level_up(h)
+
+
+## A computer player who is attacked may run before battle is joined (decision 0029):
+## when it may retreat (GameState.can_retreat), its hero has earned a few levels
+## ("retreat_min_level") and the forecast gives the attacker at least "retreat_odds" of
+## the field, it returns the result of that retreat, which the caller applies with
+## GameState.finish_battle. {} means it stands and fights.
+static func pre_battle_retreat(state: GameState, battle: Dictionary) -> Dictionary:
+	var side: Dictionary = battle.get("defender", {})
+	if not bool(side.get("retreat_auto", false)) or not GameState.can_retreat(battle, "defender"):
+		return {}
+	var p: Dictionary = state.player(int(side["player"]))
+	var conf := level(String(p.get("ai", "")), String(p["faction"]))
+	if int(side["hero"].get("level", 1)) < int(conf.get("retreat_min_level", 2)):
+		return {}
+	if float(GameState.battle_forecast(battle, int(conf.get("forecast_sims", 9)))["win"]) < float(conf.get("retreat_odds", 0.9)):
+		return {}
+	return GameState.retreat_result(battle, "defender")
 
 
 ## Forgets every cached battle forecast, so a test or report starts from the same state.
@@ -275,9 +315,13 @@ func _advance(hero: Dictionary) -> Dictionary:
 		if plan.is_empty() or plan["path"].is_empty():
 			_done_with_hero()
 			return {}
+		var cast := _cast_for(hero, plan, _goal_dist)
+		if not cast.is_empty():
+			return cast   # the hero stands elsewhere or can march further: plan again from there
 		_goal = plan
 		_path = plan["path"]
 		_sig = _knowledge_sig()
+		_announce(hero, plan)
 	var cell: Vector2i = _path[0]
 	var cost := gs.move_cost(cell)
 	if cost < 0 or cost > int(hero["move_left"]):
@@ -306,7 +350,7 @@ func _advance(hero: Dictionary) -> Dictionary:
 	if res["battle"] != null:
 		_pending = res["battle"]
 		_note("%s: %s." % [hero["name"], res["battle"].get("title", "battle")])
-		return {"kind": "battle", "hero_id": hero["id"], "from": from, "to": cell, "battle": res["battle"]}
+		return {"kind": "battle", "hero_id": hero["id"], "from": from, "to": cell, "battle": res["battle"], "say": take_said()}
 	if hero["pos"] == from:
 		_block(hero, cell)
 		_block(hero, goal_cell)
@@ -321,14 +365,15 @@ func _advance(hero: Dictionary) -> Dictionary:
 		_path = []
 		_look()
 		_plan_defence()
-	return {"kind": "move", "hero_id": hero["id"], "from": from, "to": hero["pos"], "events": res["events"], "why": _goal.get("why", "")}
+	return {"kind": "move", "hero_id": hero["id"], "from": from, "to": hero["pos"], "events": res["events"], "why": _goal.get("why", ""), "say": take_said()}
 
 
 func _after_move(hero: Dictionary, obj, owner_before: int) -> void:
 	if obj != null:
 		var def := GameData.object_def(obj["type"])
 		if int(obj.get("owner", -1)) == me and owner_before >= 0 and owner_before != me:
-			gs._news(owner_before, "%s of %s has seized your %s." % [hero["name"], gs.player(me)["name"], def["name"]])
+			_tell(owner_before, "%s of %s has seized your %s." % [hero["name"], gs.player(me)["name"], def["name"]],
+				"site", {"site": def["name"]})
 		if not KNOWN_KINDS.has(String(def.get("kind", ""))):
 			_mem()["tried"]["%d:%d" % [obj["id"], hero["id"]]] = gs.data["day"]
 		if hero["alive"] and hero["pos"] == obj["pos"]:
@@ -377,6 +422,86 @@ func _mem() -> Dictionary:
 	if not p.has("ai_mem"):
 		p["ai_mem"] = {"scouted": {}, "tried": {}}
 	return p["ai_mem"]
+
+
+# --- Its voice -----------------------------------------------------------------
+# A computer speaks to the people it plays against, in its faction's voice ("taunts" in
+# data/ai.json): when it takes a site of theirs, beats them in battle or sets out for
+# their stronghold. The words reach a person as news at their next turn, and a step
+# carries them ("say") so the screen can show them at once. They change nothing in play.
+
+## A line for `event` ("site", "battle", "march") with `words` put in, or "" if the
+## faction has none.
+func _line(event: String, words: Dictionary) -> String:
+	var lines: Array = config().get("taunts", {}).get(String(gs.player(me)["faction"]), {}).get(event, [])
+	if lines.is_empty():
+		return ""
+	var mem := _mem()
+	var n := int(mem.get("said", 0))
+	mem["said"] = n + 1
+	return String(lines[absi(hash([gs.data["seed"], me, event, n])) % lines.size()]).format(words)
+
+
+## News for player `to`: the plain fact, and for a person a line in the faction's voice.
+func _tell(to: int, fact: String, event: String, words: Dictionary) -> void:
+	if to < 0 or to >= gs.data["players"].size():
+		return
+	var line := "" if is_ai(gs, to) or not gs.is_foe(me, to) else _line(event, words)   # no taunts for an ally
+	if line == "":
+		if fact != "":
+			gs._news(to, fact)
+		return
+	gs._news(to, ("%s \"%s\"" % [fact, line]).strip_edges())
+	_said = line
+
+
+## The line just spoken to a person, once: the screen shows it beside the hero who said it.
+func take_said() -> String:
+	var line := _said
+	_said = ""
+	return line
+
+
+## After a battle it won against a person: a line from the hero who won it.
+func _gloat(battle: Dictionary) -> void:
+	if battle.is_empty():
+		return
+	var to := int(battle["defender"].get("player", -1))
+	var hero = gs.hero_by_id(int(battle.get("attacker_hero_id", -1)))
+	if to < 0 or is_ai(gs, to) or hero == null or not hero["alive"]:
+		return
+	var foe := ""
+	var town = gs.town_by_id(int(battle.get("town_id", -1))) if battle["context"] == "siege" else null
+	var fallen = gs.hero_by_id(int(battle.get("defender_hero_id", -1)))
+	if town != null:
+		if town["owner"] != me:
+			return   # the walls held
+		foe = String(fallen["name"]) if fallen != null else "the garrison of the %s" % town["name"]
+	elif fallen != null and not fallen["alive"]:
+		foe = String(fallen["name"])
+	else:
+		return
+	var line := _line("battle", {"foe": foe})
+	if line != "":
+		gs._news(to, "%s: \"%s\"" % [hero["name"], line])
+		_said = line
+
+
+## When a hero sets out for a person's stronghold, it says so, once a week for each.
+func _announce(hero: Dictionary, plan: Dictionary) -> void:
+	if not plan.has("town_id"):
+		return
+	var town = gs.town_by_id(int(plan["town_id"]))
+	if town == null or int(town["owner"]) < 0 or is_ai(gs, int(town["owner"])):
+		return
+	var mem := _mem()
+	if not mem.has("warned"):
+		mem["warned"] = {}
+	var tid := str(town["id"])
+	if mem["warned"].has(tid) and int(gs.data["day"]) - int(mem["warned"][tid]) < 7:
+		return
+	mem["warned"][tid] = int(gs.data["day"])
+	_tell(int(town["owner"]), "%s of %s marches on your %s." % [hero["name"], gs.player(me)["name"], town["name"]], "march", {"town": town["name"]})
 
 
 # --- Economy -----------------------------------------------------------------
@@ -585,6 +710,7 @@ func _hire_class(town: Dictionary) -> String:
 # --- Heroes: skills ----------------------------------------------------------
 
 func _level_up(hero: Dictionary) -> void:
+	_wear_best(hero)
 	var guard := 0
 	while hero["alive"] and int(hero["pending_levels"]) > 0 and not hero["offer"].is_empty() and guard < 60:
 		guard += 1
@@ -632,6 +758,140 @@ func skill_gain(hero: Dictionary, skill_id: String) -> float:
 		else:
 			gain += signf(d) * float(weights.get("unknown_key", 25.0))
 	return gain
+
+
+# --- Heroes: relics and map powers --------------------------------------------
+# What a person does with a click on the hero screen, in the Relic Vault and with the
+# map powers. "relics" in data/ai.json: 0 = takes what falls into a free slot, 1 = wears
+# the best it carries, 2 = also sells the rest and buys better in the vault when it is
+# rich. "map_powers": casts the powers that move a hero when they save a day.
+
+## Puts on the best relics the hero carries: by worth, slot by slot.
+func _wear_best(hero: Dictionary) -> void:
+	if int(cfg.get("relics", 0)) < 1 or not hero["alive"]:
+		return
+	var by_slot := {}   # slot kind ("weapon", "wargear", ...) -> ids it can wear, best first
+	for id: String in GameState.artifacts_of(hero):
+		if GameState.artifact_problem(hero, id) != "":
+			continue
+		var kind: String = GameData.artifact(id)["slot"]
+		if not by_slot.has(kind):
+			by_slot[kind] = []
+		if not by_slot[kind].has(id):
+			by_slot[kind].append(id)
+	var worn: Dictionary = hero.get("artifacts", {})
+	for kind: String in by_slot:
+		var ids: Array = by_slot[kind]
+		ids.sort_custom(func(a, b): return GameState.artifact_price(a) > GameState.artifact_price(b))
+		var slots: Array = GameState.artifact_slots(ids[0])
+		var want: Array = ids.slice(0, slots.size())
+		for id: String in want:
+			if worn.values().has(id):
+				continue
+			# Into a free slot of its kind, else over the piece that is not wanted.
+			var into := ""
+			for sl: String in slots:
+				if not worn.has(sl):
+					into = sl
+					break
+			if into == "":
+				for sl: String in slots:
+					if not want.has(worn[sl]):
+						into = sl
+						break
+			if into != "" and gs.equip_artifact(hero, id, into) == "":
+				_seen_dirty = true
+				_note("%s takes up the %s." % [hero["name"], GameData.artifact(id)["name"]])
+
+
+## The hero stands in its own stronghold: sell what it carries and does not wear, and
+## buy what is better than what it wears, as long as "vault_keep" Requisition stays in
+## the coffers on top of what the next building costs.
+func _visit_vault(hero: Dictionary, town: Dictionary, reserve: Dictionary) -> void:
+	_wear_best(hero)
+	if int(cfg.get("relics", 0)) < 2 or not gs.has_vault(town) or hero["pos"] != town["pos"]:
+		return
+	for id: String in hero.get("pack", []).duplicate():
+		if gs.sell_artifact(town, hero, id) == "":
+			_note("%s sells the %s." % [hero["name"], GameData.artifact(id)["name"]])
+	var keep := float(cfg.get("vault_keep", 0)) + float(reserve.get("req", 0))
+	for _i in 6:
+		var stock: Array = gs.vault_stock(town)
+		var best := -1
+		var best_gain := 0
+		for i in stock.size():
+			var id: String = stock[i]
+			var price := GameState.artifact_price(id)
+			if GameState.artifact_problem(hero, id) != "" or float(gs.player(me)["res"].get("req", 0)) - price < keep:
+				continue
+			var gain := price - _worst_worn(hero, id)
+			if gain > best_gain:
+				best = i
+				best_gain = gain
+		if best < 0:
+			break
+		var bought: String = stock[best]
+		if gs.buy_artifact(town, hero, best) != "":
+			break
+		_note("%s buys the %s." % [hero["name"], GameData.artifact(bought)["name"]])
+		_wear_best(hero)
+		for id: String in hero.get("pack", []).duplicate():
+			gs.sell_artifact(town, hero, id)
+
+
+## Worth of the piece a new relic would replace: 0 for a free slot, the cheapest worn
+## piece of its kind otherwise. A relic the hero already wears replaces itself.
+func _worst_worn(hero: Dictionary, artifact_id: String) -> int:
+	var worn: Dictionary = hero.get("artifacts", {})
+	if worn.values().has(artifact_id):
+		return GameState.artifact_price(artifact_id)
+	var worst := -1
+	for sl: String in GameState.artifact_slots(artifact_id):
+		if not worn.has(sl):
+			return 0
+		var v := GameState.artifact_price(worn[sl])
+		if worst < 0 or v < worst:
+			worst = v
+	return maxi(0, worst)
+
+
+## Before a march: cast a map power if it saves the hero a good part of a day. A march
+## power when the goal lies beyond today's march and within it after the cast; a
+## teleport to the explored hex nearest the goal when that shortens the way by at least
+## "teleport_min_gain". The leader of the army keeps "pp_keep" of its points for battle.
+## Returns the step to show ({} when nothing was cast).
+func _cast_for(hero: Dictionary, plan: Dictionary, dist: Dictionary) -> Dictionary:
+	if not bool(cfg.get("map_powers", false)) or bool(plan.get("wait", false)):
+		return {}
+	var goal: Vector2i = plan["cell"]
+	var cost: int = int(dist.get(goal, 0))
+	var left: int = int(hero["move_left"])
+	var keep := 0
+	if hero["id"] == _main_id:
+		keep = int(ceil(float(Powers.max_points(hero)) * float(cfg.get("pp_keep", 0.5))))
+	for power_id: String in Powers.map_powers(hero):
+		if gs.can_cast_map_power(hero, power_id) != "" or Powers.points(hero) - Powers.cost(power_id) < keep:
+			continue
+		var fx: Dictionary = GameData.powers[power_id]["effect"]
+		var from: Vector2i = hero["pos"]
+		match String(fx["type"]):
+			"march":
+				if cost > left and cost <= left + int(fx["move"]) and gs.cast_map_power(hero, power_id) == "":
+					_note("%s calls on %s." % [hero["name"], GameData.powers[power_id]["name"]])
+					return {"kind": "power", "hero_id": hero["id"], "power": power_id, "from": from, "to": from, "events": [], "why": plan.get("why", "")}
+			"teleport":
+				var to_goal: Dictionary = _flood(goal, _static)["dist"]
+				var best := GameState.NOWHERE
+				var best_cost := cost - int(val.get("teleport_min_gain", 6))
+				for c: Vector2i in gs.map_power_cells(hero, power_id):
+					if to_goal.has(c) and int(to_goal[c]) < best_cost and not _stops.has(c):
+						best = c
+						best_cost = int(to_goal[c])
+				if best != GameState.NOWHERE and gs.cast_map_power(hero, power_id, best) == "":
+					_seen_dirty = true
+					_note("%s steps through %s." % [hero["name"], GameData.powers[power_id]["name"]])
+					return {"kind": "power", "hero_id": hero["id"], "power": power_id, "from": from, "to": best, "events": [], "why": plan.get("why", "")}
+	return {}
 
 
 # --- Heroes: who goes first --------------------------------------------------
@@ -704,8 +964,8 @@ func _look() -> void:
 	for h in gs.data["heroes"]:
 		if not h["alive"]:
 			continue
-		if h["owner"] == me:
-			_stops[h["pos"]] = OWN_HERO
+		if gs.allied(me, h["owner"]):
+			_stops[h["pos"]] = OWN_HERO   # its own and its allies' heroes: nobody walks into them
 		elif _visible.has(h["pos"]):
 			_stops[h["pos"]] = STOP
 	# How far everything is from home and from the enemy, as far as the land is known.
@@ -714,6 +974,8 @@ func _look() -> void:
 	for t in gs.data["towns"]:
 		if t["owner"] == me:
 			mine.append(t["pos"])
+		elif gs.allied(me, t["owner"]):
+			_stops[t["pos"]] = OWN_HERO   # an ally's stronghold is not to be walked into
 		elif _explored.has(t["pos"]):
 			theirs.append(t["pos"])
 	var key := hash([_explored.size(), mine, theirs, _static.size()])
@@ -753,7 +1015,7 @@ func _foe_field(e: Dictionary) -> Dictionary:
 func _enemies_in_sight() -> Array:
 	var out: Array = []
 	for h in gs.data["heroes"]:
-		if h["alive"] and h["owner"] != me and _visible.has(h["pos"]):
+		if h["alive"] and gs.is_foe(me, h["owner"]) and _visible.has(h["pos"]):
 			out.append(h)
 	return out
 
@@ -771,7 +1033,7 @@ func _knowledge_sig() -> int:
 		if explored.has(t["pos"]):
 			parts.append([t["id"], t["owner"], seen.has(t["pos"])])
 	for h in gs.data["heroes"]:
-		if h["alive"] and h["owner"] != me and seen.has(h["pos"]):
+		if h["alive"] and gs.is_foe(me, h["owner"]) and seen.has(h["pos"]):
 			parts.append([h["id"], h["pos"]])
 	return hash(parts)
 
@@ -871,11 +1133,15 @@ func _decide(hero: Dictionary) -> Dictionary:
 	var town_here = gs.town_at(here)
 	if town_here != null and town_here["owner"] != me:
 		town_here = null
+	if town_here != null:
+		var saving: Dictionary = {} if _threats.has(town_here["id"]) else _next_want(town_here).get("cost", {})
+		_visit_vault(hero, town_here, saving)
 	if town_here != null and is_main:
 		_muster(hero, town_here)
 	var move_max: int = maxi(1, int(HeroStats.compute(hero)["move"]))
 	var field := _flood(here, _stops)
 	var dist: Dictionary = field["dist"]
+	_goal_dist = dist
 	if _make_room.has(hero["id"]) and town_here != null:
 		# The main hero is needed inside these walls: step out of the gate.
 		_make_room.erase(hero["id"])
@@ -964,28 +1230,29 @@ func _add_hero_targets(cands: Array, hero: Dictionary, dist: Dictionary, move_ma
 ## goes back for every blade first ("all in").
 func _add_town_targets(cands: Array, hero: Dictionary, dist: Dictionary, my_value: float) -> void:
 	var day: int = gs.data["day"]
-	if day < int(cfg["no_assault_before_day"]):
-		return
+	var early := day < int(cfg["no_assault_before_day"])
 	var mem := _mem()
 	var scouted: Dictionary = mem["scouted"]
 	var all_in := _all_in()
 	var is_main: bool = hero["id"] == _main_id
 	for town in gs.data["towns"]:
 		var pos: Vector2i = town["pos"]
-		if town["owner"] == me or not _explored.has(pos) or not dist.has(pos):
+		if not gs.is_foe(me, town["owner"]) or not _explored.has(pos) or not dist.has(pos):
 			continue
+		if early and int(town["owner"]) >= 0:
+			continue   # a player's stronghold waits; a neutral one is a prize like a lair
 		var tid := str(town["id"])
 		var last: bool = int(town["owner"]) >= 0 and gs.towns_of(town["owner"]).size() == 1
 		var prize := float(val["last_town"]) if last else float(val["town"])
 		if _visible.has(pos):
 			var pv := gs.battle_preview(hero, pos)
 			if pv.is_empty():
-				cands.append({"cell": pos, "value": prize, "far_ok": true, "why": "walks into the undefended %s" % town["name"]})
+				cands.append({"cell": pos, "value": prize, "far_ok": true, "town_id": town["id"], "why": "walks into the undefended %s" % town["name"]})
 				continue
 			var need := assault_odds()
 			var win := float(_forecast(pv)["win"])
 			if win >= need:
-				cands.append({"cell": pos, "value": prize * win, "fight": true, "far_ok": true, "odds": "win", "odds_min": need, "why": "storms the %s" % town["name"]})
+				cands.append({"cell": pos, "value": prize * win, "fight": true, "far_ok": true, "odds": "win", "odds_min": need, "town_id": town["id"], "why": "storms the %s" % town["name"]})
 				continue
 			if not is_main:
 				continue
@@ -1005,11 +1272,11 @@ func _add_town_targets(cands: Array, hero: Dictionary, dist: Dictionary, my_valu
 		elif is_main:
 			if String(all_in.get("town", "")) == tid:
 				if bool(all_in.get("mustered", false)):
-					cands.append({"cell": pos, "value": float(val["town"]), "far_ok": true, "why": "marches on the %s with everything" % town["name"]})
+					cands.append({"cell": pos, "value": float(val["town"]), "far_ok": true, "town_id": town["id"], "why": "marches on the %s with everything" % town["name"]})
 			elif all_in.is_empty() and my_value >= float(cfg["assault_min_value"]):
 				var seen: Dictionary = scouted.get(tid, {})
 				if seen.is_empty() or my_value >= float(seen["force"]) * 1.25 or day - int(seen["day"]) >= 7:
-					cands.append({"cell": pos, "value": float(val["scout_town"]), "far_ok": true, "why": "marches on the %s" % town["name"]})
+					cands.append({"cell": pos, "value": float(val["scout_town"]), "far_ok": true, "town_id": town["id"], "why": "marches on the %s" % town["name"]})
 
 
 ## The share of forecast battles it must win before storming a stronghold. It grows
@@ -1086,8 +1353,8 @@ func _object_worth(hero: Dictionary, o: Dictionary) -> float:
 	var def := GameData.object_def(o["type"])
 	match String(def.get("kind", "")):
 		"site":
-			if int(o.get("owner", -1)) == me:
-				return 0.0
+			if gs.allied(me, int(o.get("owner", -1))):
+				return 0.0   # its own, or an ally's
 			var per_day := 0.0
 			var income: Dictionary = def.get("income", {})
 			for k in income:
@@ -1241,7 +1508,7 @@ func _searches(hero: Dictionary, my_value: float) -> bool:
 	if my_value < float(cfg["assault_min_value"]) or not _all_in().is_empty():
 		return false
 	for town in gs.data["towns"]:
-		if town["owner"] != me and _explored.has(town["pos"]):
+		if gs.is_foe(me, town["owner"]) and _explored.has(town["pos"]):
 			return false
 	return true
 

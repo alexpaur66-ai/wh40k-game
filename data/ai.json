@@ -1,9 +1,10 @@
 {
-	"_comment": "Settings of the computer player (scripts/core/ai_player.gd). docs/ai-opponent.md explains every key. 'defaults' holds the settings every level starts from, 'levels' what each difficulty changes, 'tempers' what each faction changes on top (added to numbers). 'values' are what things are worth to it, in Requisition.",
+	"_comment": "Settings of the computer player (scripts/core/ai_player.gd). docs/ai-opponent.md explains every key. 'defaults' holds the settings every level starts from, 'levels' what each difficulty changes (a level with 'like' starts from that level instead), 'tempers' what each faction changes on top (added to numbers). 'taunts' are the lines it speaks to a person in its faction's voice ({site}, {foe} and {town} are filled in). 'values' are what things are worth to it, in Requisition.",
 	"order": [
 		"easy",
 		"normal",
-		"hard"
+		"hard",
+		"merciless"
 	],
 	"default": "normal",
 	"defaults": {
@@ -32,7 +33,14 @@
 			"hero:3"
 		],
 		"leash_days": 1.5,
-		"field_min_tier": 2
+		"field_min_tier": 2,
+		"retreat_min_level": 2,
+		"retreat_below": 0.25,
+		"retreat_odds": 0.9,
+		"relics": 1,
+		"vault_keep": 3000,
+		"map_powers": false,
+		"pp_keep": 0.5
 	},
 	"levels": {
 		"easy": {
@@ -54,6 +62,7 @@
 			"save_days": 0,
 			"leash_days": 0,
 			"field_min_tier": 1,
+			"relics": 0,
 			"build_order": [
 				"tier:2",
 				"income",
@@ -65,12 +74,11 @@
 		},
 		"normal": {
 			"name": "Normal",
-			"text": "Plays by your rules with your income: two heroes, a steady build order, and an attack on your stronghold from week 3 once it likes its chances."
+			"text": "Plays by your rules with your income: two heroes, a steady build order, the best relics it finds, and an attack on your stronghold from week 3 once it likes its chances."
 		},
 		"hard": {
 			"name": "Hard",
-			"text": "Earns a quarter more, fields up to three heroes, accepts closer fights and may march on your stronghold from week 2.",
-			"income_pct": 125,
+			"text": "Earns what you earn and plays sharper: three heroes, closer fights, relics from the vault, powers that carry its heroes across the map, and a march on your stronghold from week 2.",
 			"max_heroes": 3,
 			"forecast_sims": 15,
 			"min_safe": 0.65,
@@ -80,7 +88,15 @@
 			"boldness_per_week": 0.04,
 			"no_assault_before_day": 8,
 			"assault_min_value": 3500,
-			"save_days": 3
+			"save_days": 3,
+			"relics": 2,
+			"map_powers": true
+		},
+		"merciless": {
+			"name": "Merciless",
+			"like": "hard",
+			"text": "Plays like Hard and earns a quarter more than you do.",
+			"income_pct": 125
 		}
 	},
 	"tempers": {
@@ -99,6 +115,76 @@
 			"min_safe": -0.05,
 			"min_win_assault": -0.05,
 			"max_losses": 0.05
+		}
+	},
+	"taunts": {
+		"sororitas": {
+			"site": [
+				"The {site} is consecrated to the Emperor once more.",
+				"What you held, you held unworthily. The {site} is ours.",
+				"By fire and by faith, the {site} is reclaimed."
+			],
+			"battle": [
+				"The Emperor judged {foe} today. We only carried the sentence.",
+				"So ends {foe}. Sing, Sisters.",
+				"No wall and no blade stands against a faith that does not doubt. Ask {foe}."
+			],
+			"march": [
+				"We come for the {town}. Pray, if you still remember how.",
+				"The pyres are lit. The {town} is next.",
+				"Open the gates of the {town} and repent, or keep them shut and burn."
+			]
+		},
+		"space_marines": {
+			"site": [
+				"The {site} is secured.",
+				"The {site} returns to the Imperium's service.",
+				"Objective taken: the {site}. You will not hold it again."
+			],
+			"battle": [
+				"{foe} fought. It was not enough.",
+				"Engagement concluded. {foe} is broken.",
+				"We are the Emperor's wrath. {foe} has learned it."
+			],
+			"march": [
+				"We march on the {town}. Make your peace.",
+				"We know no fear. Look to your walls at the {town}.",
+				"Your {town} stands on borrowed days. We are coming to collect."
+			]
+		},
+		"orks": {
+			"site": [
+				"Dat {site} is ours now. Finders keepers!",
+				"Oi! Nice {site}. We'z havin' it.",
+				"Da {site} looks better wiv our glyphs on it."
+			],
+			"battle": [
+				"{foe} got stomped! WAAAGH!",
+				"Dat woz a proppa scrap. Shame about {foe}.",
+				"{foe} hits like a grot. Send somefing bigger!"
+			],
+			"march": [
+				"We'z comin' for da {town}. Get da good loot ready!",
+				"Oi, you in da {town}! Da Waaagh! is on its way!",
+				"Lock yer gates at da {town}. We like smashin' 'em."
+			]
+		},
+		"chaos": {
+			"site": [
+				"The {site} serves new masters now.",
+				"The gods thank you for the {site}. You kept it warm.",
+				"Your {site} changed hands so easily. Did you ever truly hold it?"
+			],
+			"battle": [
+				"{foe} was a worthy offering.",
+				"The gods watched {foe} fall, and they were amused.",
+				"Another skull, another boon. Thank {foe} for me."
+			],
+			"march": [
+				"The {town} is promised to the gods. I am coming to deliver it.",
+				"Look to the horizon from your {town}. That darkness has a name.",
+				"Your walls at the {town} will make a fine altar."
+			]
 		}
 	},
 	"values": {
@@ -120,6 +206,7 @@
 		"last_town": 100000,
 		"scout_town": 6000,
 		"find_town": 6000,
+		"teleport_min_gain": 6,
 		"min_win_floor": 0.4,
 		"defend": 50000,
 		"retreat": 4000,

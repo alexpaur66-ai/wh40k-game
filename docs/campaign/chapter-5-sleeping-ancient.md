@@ -118,6 +118,8 @@ A hero has 18 movement a day and a fight ends the day's march, so the stair is t
 
 **Monsters (added 2026-12-10).** Something older than the vault sleeps under the deep levels (decision 0023, "In the campaign"). The easy Feral Ork camp in each hall is now a Necron Tomb (30 Canoptek Scarabs, 15 Necron Warriors, 1 Lychguard), which costs an escort 9 to 37% of its worth. A Warboss has one camp fewer to gain troops from; monsters join nobody. Each side also has an Overlord's Vault, 21 moves from its own stronghold and 31 from the other: a Necron Overlord at 160% of its full strength, 30 Necron Warriors and 10 Lychguard, with 5,000 Requisition, 5 Promethium, 2 Relics and a legendary relic for the hero who beats it. That is more than this poor map gives anywhere else, behind a fight most armies can win only in their third week. Measured (`guard-report.md`): nobody wins with the escort or one week of recruits; with two weeks a Canoness and a Chaos Lord win, a Captain three times in ten and a Warboss never; with three, a Warboss seven times in ten and the others always.
 
+**The monsters in the story (added 2026-12-11).** The Overlord's Vault is told again (decision 0031): below the sanctum and the sumps lies a tomb older and greater than the one under the plain, and its lord sits awake on its throne. Wazzdakka has to walk in front with his head out for a lamp. When it falls it phases back into its machinery to be rebuilt, as the first one did. A Chaos Lord who has become a Spawn has a twin text. The Necron are kept away from the Ancient and the Spire: no text links them.
+
 **Named sites.** The Sergeant's Post and the Hall of Slabs stand in the vestibule on either side of the stair, the Post nearer the first player's door and the Hall nearer the second player's. Each gives its owner +1 Relic a day and a text of its own to each player who takes it. Both lie behind the gun galleries and in front of the stair, so a player who opens a gallery early can hold both until the other player comes in.
 
 **Who follows whom.** A quarter of the keepers of a beaten sluice gate follow a Chaos Lord (20 Cultists, 4 Chaos Space Marines and 1 Havoc), and a quarter of a beaten sump tribe joins a Warboss (22 Gretchin, 10 Boyz and 2 Nobz), each with lines of their own: a renegade asks Vorkan by what right he claims the vault, and Vorkan tells him "the day and the hour at which its door was sealed"; the sump boyz ask whether they can come to the Tin Boss's door as well, "'cos nobody's ever come back from dere, an' dey want to see why". At the camps of the halls and the cisterns the survivors join as in earlier chapters. Guns follow nobody.
@@ -590,6 +592,68 @@ We have been thrown back from the stair. Its guns are served by the sanctum's ow
 - *Only if the Chaos Lord has not become a Chaos Spawn:* It gave its challenge to my lord's face, and my lord gave the word, and it answered: "Sergeant Hael. Present the key." My lord said that there is no key, and that he had come without one on purpose. The engine said: "Then I hold." It waited out the full interval before it fired, as the drill requires, and then it shot my lord down on the stair and went back to its place.
 
 - *Only if the Chaos Lord has become a Chaos Spawn:* It gave its challenge, and the thing on the chain answered with its howl, and the engine heard the howl out to the end. Then it said: "I cannot pass that. Whoever you were, you would not have wished me to." It waited out the full interval before it fired, and it shot the thing on the chain down on the stair, and I had it dragged out living.
+
+
+### Overlord's Vault sighted (shown once per player, the first time one comes into their sight)
+
+#### Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+Below the sanctum, below the sumps, the under-hive opens into halls that no human hand cut: green-lit metal, and silver dead in ranks, as under the plain, but older and greater. The lord of this tomb is awake on its throne, watching the Order's lamps. The Canoness asked how long the Ancient on his stair and the xenos on its throne have lain a few hundred yards apart. Nobody could tell her. The Dogmata said only that this world has been sleeping on top of it the whole time.
+
+#### Space Marines
+
+*Librarius battle record, annotated by Librarian Ezekar*
+
+Contact: a Necron structure beneath the deep levels, the largest recorded on this world. An Overlord is active, with a phalanx of Lychguard. It has made no move toward the sanctum. Annotation, Ezekar: the lost company sealed its seed a few levels above a Necron throne and recorded nothing of it. Either they never knew, or they knew and judged it a better neighbour than anything on the surface. I cannot rule out the second.
+
+#### Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+Down at da bottom of da bottom dere's anuvver lot of metal skellies, more dan last time, an' da big one's sittin' on a throne. 'E sits in it like da Boss sits in 'is. {companion} 'ad to walk in front wiv 'is 'ead out for a lamp, an' when 'e lit da skellies up, every single one of 'em turned to look. Da Boss sez dat's two bosses down 'ere now. 'E only came for one, but 'e ain't fussy.
+
+#### Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+Under the sanctum, under the sumps, under everything, lies a tomb of the Necron, and its lord is awake. I think it has been awake for some time, listening to the guns on the stair for three hundred years. It has no soul for the gods to want and no fear for me to use.
+
+- *Only if the Chaos Lord has not become a Chaos Spawn:* My lord looked down into that tomb as one officer looks at another across a line, and said nothing for a long time. I have learned not to ask him what he is remembering.
+
+- *Only if the Chaos Lord has become a Chaos Spawn:* The thing on the chain would not go near it. It is the first thing on this world that it has refused, and I have spent the night wondering what it remembers.
+
+
+### First Overlord's Vault beaten (shown once per player)
+
+#### Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+The xenos lord fell from its throne and went out like a lamp, and the hall stood empty and humming. The Dogmata warned that nothing in that tomb is truly destroyed, only taken below to be mended. The Canoness had the entrance consecrated all the same. Its spoils were great, and she has entered them to the Order's account with a note of where they were won, so that no Sister will ever say they came lightly.
+
+#### Space Marines
+
+*Librarius battle record, annotated by Librarian Ezekar*
+
+Necron Overlord neutralised; the body phased out before it could be destroyed. The tomb's repair systems remain active, and it will return. Spoils of considerable value secured. Annotation, Ezekar: the Captain has had the tomb's position recorded with care, so that whoever holds the sanctum after us knows what sleeps beneath it. He says that it is the kind of thing a company should be told.
+
+#### Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+We knocked da big skelly off 'is throne, an' 'e went green an' fizzy like da one on da flat bit, an' wasn't dere no more. Dat's two wot's done dat now. Da ladz say it's cheatin'. Da Boss sez it ain't cheatin' if you come back for anuvver go, it's manners. Den 'e sat on da throne for a bit, lookin' at da door, an' nobody said nuffink till 'e got up.
+
+#### Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+The xenos lord is gone, phased back into its machinery to be rebuilt, and its tomb gave up treasures older than the Imperium.
+
+- *Only if the Chaos Lord has not become a Chaos Spawn:* My lord took nothing from it for himself. He stood a while before the empty throne, and said that it had been waiting a very long time for somebody who was not coming. He said it as other men speak of the weather.
+
+- *Only if the Chaos Lord has become a Chaos Spawn:* The thing on the chain sniffed at the empty throne for a long while, and then it lay down in front of it, facing the door. I did not ask it why. I do not think it could have told me, and I am not sure that I want to know.
 
 
 ### First Gun Gallery beaten (shown once per player)

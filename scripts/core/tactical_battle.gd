@@ -24,6 +24,8 @@ extends RefCounted
 ##   {"type": "cast", "power": String, "target": uid}      a hero power; "target" only for powers aimed at one unit
 ##   {"type": "wait"}      act later this round, after everyone else
 ##   {"type": "defend"}    hold: extra defence until its next turn
+##   {"type": "retreat"}   the side of the unit whose turn it is quits the field: its hero
+##                         escapes, its troops are lost (decision 0029; can_retreat says when)
 
 const CFG_PATH := "res://data/tactics.json"
 ## A psyker's own weapon: any enemy on the field, no blow in return. It is free once a
@@ -53,6 +55,8 @@ var _active := -1
 var _taken := 0
 var _occ := {}                # Vector2i -> uid of the living unit standing there
 var _rules: Dictionary = {}
+var _retreated := ""          # the side that quit the field, if one did
+var _retreat_xp := 0          # experience the other side had earned when it did
 
 
 static func cfg() -> Dictionary:
@@ -468,9 +472,33 @@ func can(a: Dictionary) -> String:
 				return "It has already waited this round."
 		"defend":
 			pass
+		"retreat":
+			return retreat_problem(String(u["side"]))
 		_:
 			return "Unknown action."
 	return ""
+
+
+## "" if `side_key` may retreat now, else why not.
+func retreat_problem(side_key: String) -> String:
+	if over:
+		return "The battle is over."
+	if not GameState.can_retreat(battle, side_key):
+		var b: Dictionary = battle.get(side_key, {})
+		if b.get("hero") == null:
+			return "Only a hero can lead a retreat."
+		if battle.get("context", "") == "siege" and side_key == "defender":
+			return "The defenders of a stronghold stand or fall with its walls."
+		return "No stronghold of this side has room to take the hero in."
+	var hero := _hero(side_key)
+	if hero.is_empty() or hero["total_hp"] <= 0:
+		return "The hero has fallen; nobody can call the retreat."
+	return ""
+
+
+## The side that retreated ("" if none did).
+func retreated() -> String:
+	return _retreated
 
 
 ## Carries out an action for the unit whose turn it is. Returns "" or why not.
@@ -499,6 +527,9 @@ func act(a: Dictionary) -> String:
 		"defend":
 			u["defending"] = true
 			events.append({"t": "defend", "side": u["side"], "slot": u["index"]})
+		"retreat":
+			_retreat(String(u["side"]))
+			return ""
 	Monsters.refresh(sides)  # a fallen Patriarch's Brood mind ends at once
 	AutoResolver.refresh_specials(sides)
 	# The warp blast leaves the hero its turn; so does waiting, until later in the round.
@@ -540,6 +571,10 @@ func result() -> Dictionary:
 		"events": events,
 		"tactical": true,
 	}
+	if _retreated != "":
+		# The troops who left with the retreat were not slain by the victor.
+		res["retreat"] = _retreated
+		res[other(_retreated)]["kills_xp"] = _retreat_xp
 	return res  # each side's "hero_pp" (power points left) comes from _side_result
 
 
@@ -737,11 +772,31 @@ func _end_round() -> void:
 	events.append_array(Monsters.round_end(sides, log_lines))
 
 
+## The side quits the field: the hero escapes, every stack still standing is lost.
+func _retreat(side_key: String) -> void:
+	_retreat_xp = int(_auto._side_result(sides[other(side_key)], sides[side_key])["kills_xp"])
+	_retreated = side_key
+	var gone: Array = []
+	for u in sides[side_key]:
+		_occ.erase(u["cell"])
+		if u["is_hero"]:
+			continue
+		if u["total_hp"] > 0:
+			gone.append(u["index"])
+		u["total_hp"] = 0
+		u["count"] = 0
+	var hero := _hero(side_key)
+	hero["fled"] = true
+	log_lines.append("%s sounds the retreat and escapes to the %s. The army is lost." % [hero["name"], String(battle[side_key].get("retreat", "stronghold"))])
+	events.append({"t": "retreat", "side": side_key, "slots": gone, "to": String(battle[side_key].get("retreat", ""))})
+	_finish(other(side_key))
+
+
 func _finish(w: String) -> void:
 	over = true
 	winner = w
 	_active = -1
-	log_lines.append("%s wins after %d rounds." % [w.capitalize(), round_no])
+	log_lines.append("%s wins after %d round%s." % [w.capitalize(), round_no, "" if round_no == 1 else "s"])
 	for i in range(events.size() - 1, -1, -1):
 		if events[i]["t"] in ["hit", "back", "psy"] or (events[i]["t"] == "power" and events[i].get("kind", "") == "blast"):
 			events[i]["last"] = true

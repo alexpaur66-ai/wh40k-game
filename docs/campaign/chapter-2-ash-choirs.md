@@ -86,6 +86,8 @@ Nobody can walk into an undefended stronghold in the first days, which was possi
 
 **Monsters (added 2026-12-10).** A Genestealer Cult hides among the ridge folk (decision 0023, "In the campaign"). The easy Den of the Turned in each basin is now a Genestealer Lair (24 Neophyte Hybrids, 8 Genestealers), about as hard: it costs an escort 10 to 31% of its worth. A Chaos Lord has one den fewer to gain troops from; monsters join nobody. Each side also has a Brood Temple, 23 moves from its own stronghold and 34 from the other: a Patriarch at 55% of its full strength, 14 Genestealers and 2 Aberrants, with 3,000 Requisition, 3 Promethium, a Relic and a rare relic for the hero who beats it. Measured (`guard-report.md`): with the escort only a Canoness wins, about half the time, and she falls in most fights; with one week of recruits the Canoness wins and the others in 5 to 77 fights of 100; with two weeks everyone wins.
 
+**The monsters in the story (added 2026-12-11).** The Brood Temple is told on first sight and on its first fall, in each faction's voice (decision 0031): a valley of the ridges where the Choir does not sing, a village with the same eyes at every window, and a Patriarch under it. When it dies its children go to ground, and the Space Marine record notes that it called outward as it died. A Genestealer Cult hidden among the faithful, its Patriarch, and a cult that calls to a Hive Fleet [general knowledge, check]; the valley and the call that Ezekar hears [invented]. Wazzdakka takes his bucket off near the temple and puts it straight back on.
+
 **Economy, per side.** In the basin: a Manufactorum, a Promethium Refinery and two supply caches. In the wing: the named site, a Manufactorum, a Reliquary, a Battlefield Memorial, an Ancient Waystone and four caches.
 
 **How hard the guards are.** Measured with the quick battle, on the game as it is with played battles, powers and relics in; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back; when the hero falls the whole army counts as lost, because its survivors scatter.
@@ -360,6 +362,60 @@ The Choir's main body has been destroyed by {foe}. Stragglers taken on the ridge
 **Hymnal Wall.** A cliff cut smooth for half a mile and carved from top to bottom with every hymn the pilgrim road has carried. The oldest lines are worn almost flat. The newest are in chalk, and the chalk is fresh.
 
 **Lantern Stair.** Nine hundred steps cut into the ridge, and an iron lantern at every tenth. On the day of the Vigil the Choir lights them all, and from the valley the ridge seems to have a spine of fire.
+
+### Brood Temple sighted (shown once per player, the first time one comes into their sight)
+
+#### Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+There is a valley in the ridges where the Choir does not sing. The scouts went in and found a village that met them with shut doors and faces at the windows, all with the same eyes, and under it a chapel cut into the rock with the wrong shape on its altar. Hospitaller {companion} examined one who had died there: the mark of the Genestealer runs in that village back four generations. The Dogmata named it a brood, and for once nobody in the Order argued with her. The Choir is under judgement. This is not. There is nothing here to judge.
+
+#### Space Marines
+
+*Librarius battle record, annotated by Librarian Ezekar*
+
+Contact: a settlement in the high passes, apart from the Ash Choir. Its people show the signs of the Genestealer: swollen skulls, some with a third arm. A cult, long established, its temple cut into the ridge. Assessed: a Patriarch is present. Annotation, Ezekar: the Choir's hymn stops at the edge of that valley and begins again on the far side of it. They have known about the brood for a long time. They have been singing around it.
+
+#### Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+Dere's 'umies up 'ere wot don't sing. Dey got big bald 'eads an' too many arms, an' dey wave at you wiv all of 'em. {companion} took 'is bucket off near dere an' put it straight back on. 'E sez dere's somefing under da 'ill finkin' at 'im, an' it finks wiv loads of 'eads at once. Da Boss wants to know 'ow many arms da big one's got. 'E sez up 'ere, dat's 'ow you tell 'oo's in charge.
+
+#### Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+In a valley the Choir will not sing in, a brood of the Genestealer keeps its temple. They worship a sky that will one day open and eat them, and they call that salvation. I have made worse bargains. Their Patriarch has sat in the dark there since before the sky broke, making the whole valley his family. I reached for its mind and found a crowd. The warband asked whether we would recruit them. I told them that a flock which already has a shepherd does not change him.
+
+
+### First Brood Temple beaten (shown once per player)
+
+#### Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+The temple was burned, and its master in it: a thing of the old xenos shape, larger than any of its children, which died among them without a sound. The Order counted the dead and found names from the pilgrim rolls among them, going back a century. The Dogmata warns that a brood is not ended by its father's death, and that something will crawl back into that temple before long. The Canoness has ordered a watch kept on the valley, and the village's name struck from the rolls.
+
+#### Space Marines
+
+*Librarius battle record, annotated by Librarian Ezekar*
+
+Brood Temple cleared. Patriarch confirmed dead. Cult remnants withdrew into tunnels under the ridge; they will regroup, and the temple will be occupied again. Annotation, Ezekar: as it died, it called. Not to its children: outward, past the sky. I heard it, and I believe something very far away heard it as well. I have entered this as a hypothesis. I would be glad to strike it out.
+
+#### Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+Da big four-arm boss was fast. Fasta dan anybody fort, an' da ladz wot fort it'd be slow ain't 'ere no more to say sorry. Now it's dead, an' all its little ones ran off down da 'oles. Da Boss sez leave 'em: dey'll grow a new big one, an' den 'e can 'ave dat fight too. {companion} sez dat when it died, it shouted up at da sky wiv its 'ead. 'E's got 'is bucket back on, an' 'e won't say wot da sky said back.
+
+#### Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+The Patriarch is dead, and its children have fled into the rock, where they will raise another; that is what they are for. I stood in the temple afterwards. On its walls they had painted the sky, and in it, coming down, the thing they pray to. They have it wrong in every detail and right in the one that matters. It heard the Patriarch die. I now keep two counts: the days until the Hour, and the days this world has left.
+
 
 ### First Choir Watch beaten (shown once per player)
 

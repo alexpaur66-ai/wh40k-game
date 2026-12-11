@@ -24,7 +24,9 @@ Each faction also has **one building of its own** (decision 0034): the Sisters' 
 **Sub-factions:** at setup each player also picks a Sororitas Order, Space Marine Chapter, Ork clan or Chaos patron god. Each is a package that shapes the whole side: bonuses for every hero, favoured troops that fight better, troops that muster faster, and for some a signature power (for example Blood Angels: army +1 attack, close-combat troops +2 more, and Librarians learn Unleash Rage; Deathskulls: 40% more spoils, better Killa Kans and Deff Dreads). The 20 packages are in `data/subfactions.json` (decision 0011).
 
 ## The map
-- Hex grid, one shared map, fog of war per player.
+- Hex grid, one shared map, fog of war per player (allies share theirs).
+- **Four skirmish maps** to pick from at setup (decision 0029): Ash Crossing (small, two players, a quick game), The Ember Reach (medium, two players), Sundered Bastions (large, two players with two strongholds each and two neutral strongholds between them, a long game) and The Four Spires (large, four strongholds in four corners, for two against two or everyone alone). `tools/make_skirmish_maps.py` makes the three new ones and checks that every seat is as far from its stronghold's riches and dangers as the others.
+- **Neutral strongholds**: a stronghold nobody holds (the map leaves it free, or nobody takes its seat) is defended by a garrison of its faction, two or three weeks of its first two tiers. Storm it and it is yours, with the faction's dwellings.
 - Heroes move a set number of hexes per day and stop at objects.
 - Objects: resource sites (capture for daily income), shrines (one-off boosts), ruins with neutral guardians (fight for loot), and each player's stronghold.
 - **Places in the manner of Heroes 4** (decision 0034): a Proving Ground (+2 attack, once), a Ruined Scholam that sells a level, a Wayside Shrine and an Abandoned Motor Pool whose blessings last until the week ends (Orks and Chaos desecrate the shrine instead), a Muster Camp that hires the first two tiers of the hero's own faction, a Rogue Trader Outpost that trades Requisition, Promethium and Relics, an Auspex Relay that uncovers the land around it and a Warp Nexus that refills a hero's power points once a day.
@@ -42,7 +44,7 @@ Each faction also has **one building of its own** (decision 0034): the Sisters' 
 4. End turn; screen hides the map and passes to the other player.
 
 ## Battles (played on a battlefield, quick battle as an option)
-When armies meet, the player chooses. **Attack!** opens a hex battlefield in the manner of Heroes 4: every stack and the hero act in speed order and move, charge, shoot, wait or defend, and the hero casts powers picked from a list each round; the side can be handed to its officers with Automate at any time. **Quick battle** simulates the fight at once from the same numbers (unit stats, the hero's own combat stats, hero skills and faction bonuses). Either way a short battle report follows (who died, experience gained). Both ways sit behind one result contract (`docs/battle-interface.md`), so the map game does not care how a battle was fought. See decision 0012.
+When armies meet, the player chooses. **Attack!** opens a hex battlefield in the manner of Heroes 4: every stack and the hero act in speed order and move, charge, shoot, wait or defend, and the hero casts powers picked from a list each round; the side can be handed to its officers with Automate at any time. **Quick battle** simulates the fight at once from the same numbers (unit stats, the hero's own combat stats, hero skills and faction bonuses). Either way a short battle report follows (who died, experience gained). **Retreat** (decision 0029): a hero who is losing can sound the retreat on the battlefield, and a hero who is attacked can retreat before battle is joined. The hero escapes to the nearest stronghold of its side and lives to fight again; the army it led is lost. The defenders of a stronghold stand or fall with its walls. The computer retreats too, when the fight is lost beyond saving. Both ways sit behind one result contract (`docs/battle-interface.md`), so the map game does not care how a battle was fought. See decision 0012.
 
 ## Heroes (the heart of the game)
 Heroes are the most important piece on the board. They fight in battles themselves, as a unit with their own attack, defence and health, and they can die. In a quick battle the troops screen their hero and a hero among its troops avoids blows that would be answered hard, so a beginner rarely falls in a fight its army wins (decision 0014). A fallen hero can be revived for free in any of your strongholds (one hero per stronghold per day), as in Heroes 4.
@@ -57,11 +59,16 @@ Heroes are the most important piece on the board. They fight in battles themselv
 - An army has 7 slots: the hero plus up to 6 unit stacks. (Heroes 4 also let several heroes share one army; that comes after the alpha.)
 - **Chaos heroes** (Chaos Lord, Sorcerer) receive a random Gift of the Dark Gods on every level-up (+attack, +defence, +health, +damage, +movement or +army attack). Each level-up also carries a 3% chance that the gifts overwhelm them and they become a **Chaos Spawn**: much tougher in a fight and still growing, but they lose their skills and never learn another.
 
+## Players, teams and handicap
+- **Hotseat for two to four** (decision 0029): each seat of a map is played by a person at this PC, the computer at a level, or nobody (seats 3 and 4), which leaves its stronghold to a neutral garrison.
+- **Teams**: on four-seat maps players form teams (Team 1 to 3, or alone). Allies share their sight, never fight each other, cannot walk into each other's heroes or strongholds and win together. Two people on one team play against the computers on one open map.
+- **Handicap**: each player's daily income (75 to 150 percent) and starting army (usual, half as large again, or double), so a less practised player can be given an edge.
+
 ## Winning
-Capture the enemy's last stronghold. (Alpha: each side has one stronghold, so taking it wins.)
+Capture every stronghold of the other side. When only one team (or one player alone) is left standing, it wins; an ally who fell on the way shares the victory.
 
 ## Alpha scope (step 3)
-- 1 handmade map for 2 players, any 2 of the 4 factions.
+- 1 handmade map for 2 players, any 2 of the 4 factions. (Since 11 Dec 2026: four maps, two to four players, teams; see above.)
 - Placeholder art: coloured hexes, faction-coloured icons and text labels.
 - Save and load.
 - Windows .exe built automatically.

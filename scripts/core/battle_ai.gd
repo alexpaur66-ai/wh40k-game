@@ -20,6 +20,10 @@ class_name BattleAI
 ## HERO_BLOW, HERO_SAFE): it strikes where the return blow is light and stands where
 ## the enemy cannot take half its life in a round. In an even or losing fight the hero
 ## is needed, and fights.
+## A computer player's side (never neutral guards, never a person's officers) sounds
+## the retreat when the fight is lost beyond saving: its weight on the field has fallen
+## below "retreat_below" of the enemy's (data/ai.json), so the hero lives to fight again
+## (decision 0029).
 
 const KILL_BONUS := 1.25       # finishing a stack is worth more than wounding it
 const SHOOTER_BONUS := 1.15    # shooters are worth silencing
@@ -36,6 +40,8 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 	var foes := tb.living(TacticalBattle.other(String(u["side"])))
 	if foes.is_empty():
 		return {"type": "defend"}
+	if should_retreat(tb, String(u["side"])):
+		return {"type": "retreat"}
 	var best := {}
 	var best_score := -INF
 	var caution := _caution(u)
@@ -107,6 +113,20 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 				safe[cell] = r[cell]
 		r = safe
 	return _approach(tb, u, foes, r)
+
+
+## True when a computer player's side should quit this battle now: it may retreat, its
+## hero has earned a few levels, and what it has left on the field weighs less than
+## "retreat_below" of what the enemy has.
+static func should_retreat(tb: TacticalBattle, side: String) -> bool:
+	if not bool(tb.battle.get(side, {}).get("retreat_auto", false)) or tb.retreat_problem(side) != "":
+		return false
+	var conf: Dictionary = AIPlayer.config().get("defaults", {})
+	var hero := tb._hero(side)
+	if int(hero.get("level", 1)) < int(conf.get("retreat_min_level", 2)):
+		return false
+	var foes := tb.living(TacticalBattle.other(side))
+	return _weight(tb.living(side)) < float(conf.get("retreat_below", 0.25)) * _weight(foes)
 
 
 ## A power that costs points, if the spell rules judge one worth them now: the same
