@@ -454,6 +454,7 @@ func _check_figures(scene: Node) -> void:
 	_check(tok.rig != null and not tok.rig.cutout and tok.rig.squad == 1, "a painted battle model wins over the cut-out (its sheet already shows the squad)")
 	var sheets: Array = scene._toks.values().filter(func(t): return not Art.figure("hero_" + String(scene.battle[t.side]["hero"]["class_id"]) if t.is_hero else t.unit_id).is_empty())
 	_check(sheets.all(func(t): return t.rig != null and not t.rig.cutout), "units and heroes with a pose sheet stand as their battle models")
+	_check(not sheets.is_empty() and sheets.all(func(t): return t.rig.masks.size() == Art.POSES.size()), "with a silhouette for every pose: the outline, the gold rim and the white flash of a blow")
 	_check(FigureRig.standing(3, 12, 12) == 3 and FigureRig.standing(3, 8, 12) == 2 and FigureRig.standing(3, 1, 12) == 1 and FigureRig.standing(3, 0, 12) == 0, "a squad's figures fall as it loses models")
 	var rig := FigureRig.from_cutout(tex, null, 1.0, 3)
 	rig.sync_losses(4, 12)

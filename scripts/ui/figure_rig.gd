@@ -35,6 +35,7 @@ static var _indices := PackedInt32Array()
 
 var poses := {}              # pose -> Texture2D (a cut-out has only "idle")
 var mask: Texture2D          # the cut-out's silhouette in white, for the outline and the flash
+var masks := {}              # a battle model's: pose -> its silhouette (Art.figure_masks), or empty
 var painted_face := 1.0      # which way the picture faces (1 right)
 var cutout := false
 var squad := 1
@@ -53,11 +54,13 @@ var _figs: Array = []        # one per figure: {dx, dy, k, phase, fell}
 var _shown := 0
 
 
-## A rig for a real battle model: `fig` is Art.figure(id). Saša's pose sheets paint a squad as a
-## group of three, so a sheet stands once; `figures` > 1 is for a sheet that shows one model.
-static func from_sheet(fig: Dictionary, figures := 1) -> FigureRig:
+## A rig for a real battle model: `fig` is Art.figure(id), `silhouettes` Art.figure_masks(id). Saša's
+## pose sheets paint a squad as a group of three, so a sheet stands once; `figures` > 1 is for a sheet
+## that shows one model.
+static func from_sheet(fig: Dictionary, figures := 1, silhouettes := {}) -> FigureRig:
 	var r := FigureRig.new()
 	r.poses = fig
+	r.masks = silhouettes
 	r.squad = clampi(figures, 1, 3)
 	r._place()
 	return r
@@ -230,9 +233,14 @@ func _draw_one(ci: CanvasItem, t, pivot: Vector2, h: float, w: float, phase: flo
 		else:
 			# A real model lies in its own death pose; it only sinks.
 			sink = 0.35 * _ease((since - 0.6) / 0.8)
-	var tex: Texture2D = poses.get(_pose, poses["idle"]) if not dying else poses.get("death", poses["idle"])
+	var pose_name := "death" if dying else (_pose if poses.has(_pose) else "idle")
+	var tex: Texture2D = poses.get(pose_name, poses["idle"])
+	var sil: Texture2D = mask
+	if not masks.is_empty():
+		sil = masks.get(pose_name, masks["idle"])
 	if cutout:
 		tex = poses["idle"]
+		sil = mask
 	# The picture faces where the token faces.
 	var mirror := face * painted_face
 	var burn: float = t.burn
@@ -246,8 +254,8 @@ func _draw_one(ci: CanvasItem, t, pivot: Vector2, h: float, w: float, phase: flo
 	for j in ROWS + 1:
 		var s := float(j) / ROWS
 		var c := Color.WHITE
-		if flash > 0.01 and mask == null:
-			# A painted model has no silhouette: it takes the blow's colour instead.
+		if flash > 0.01 and sil == null:
+			# A painted model without a silhouette: it takes the blow's colour instead.
 			c = c.lerp(flash_col.lightened(0.45), clampf(flash, 0.0, 1.0) * 0.75)
 		if burn > 0.0:
 			c = c.lerp(Color(0.1, 0.07, 0.05), clampf((burn * 1.15 - s) / 0.25, 0.0, 1.0) * minf(1.0, burn * 1.4))
@@ -259,13 +267,13 @@ func _draw_one(ci: CanvasItem, t, pivot: Vector2, h: float, w: float, phase: flo
 	var rid := ci.get_canvas_item()
 	var idx := _tri_indices()
 	# An outline: the silhouette four times, a little offset, under the figure.
-	if mask != null and rim.a > 0.0 and not dying:
+	if sil != null and rim.a > 0.0 and not dying:
 		var rc := PackedColorArray()
 		rc.resize(pts.size())
 		rc.fill(Color(rim, rim.a * a))
 		for o in [Vector2(-1.6, 0), Vector2(1.6, 0), Vector2(0, -1.6), Vector2(0, 1.2)]:
 			ci.draw_set_transform(o)
-			RenderingServer.canvas_item_add_triangle_array(rid, idx, pts, rc, uvs, PackedInt32Array(), PackedFloat32Array(), mask.get_rid())
+			RenderingServer.canvas_item_add_triangle_array(rid, idx, pts, rc, uvs, PackedInt32Array(), PackedFloat32Array(), sil.get_rid())
 		ci.draw_set_transform(Vector2.ZERO)
 	# A smear behind a fast lunge or leap: the figure as it was a moment ago.
 	if leader and not dying and _vel.length() > 420.0:
@@ -283,11 +291,11 @@ func _draw_one(ci: CanvasItem, t, pivot: Vector2, h: float, w: float, phase: flo
 		ci.draw_set_transform(Vector2.ZERO)
 	RenderingServer.canvas_item_add_triangle_array(rid, idx, pts, cols, uvs, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
 	# The flash of a blow: the silhouette in white (or the blow's colour) over the figure.
-	if flash > 0.02 and mask != null:
+	if flash > 0.02 and sil != null:
 		var fc := PackedColorArray()
 		fc.resize(pts.size())
 		fc.fill(Color(Color.WHITE.lerp(flash_col.lightened(0.5), 0.35), clampf(flash, 0.0, 1.0) * 0.85 * a))
-		RenderingServer.canvas_item_add_triangle_array(rid, idx, pts, fc, uvs, PackedInt32Array(), PackedFloat32Array(), mask.get_rid())
+		RenderingServer.canvas_item_add_triangle_array(rid, idx, pts, fc, uvs, PackedInt32Array(), PackedFloat32Array(), sil.get_rid())
 
 
 ## The figure's strip: ROWS + 1 pairs of points from the feet up, bent, squashed, tipped and sunk.
