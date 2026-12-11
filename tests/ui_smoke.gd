@@ -435,6 +435,12 @@ func _run() -> void:
 	if campaign_part != null:
 		await campaign_part.run(self)
 
+	# Build number, F8 feedback and the self-test (decision 0040): tests/ui_feedback.gd.
+	var feedback_part = TestEnv.part("res://tests/ui_feedback.gd")
+	_check(feedback_part != null, "tests/ui_feedback.gd compiles")
+	if feedback_part != null:
+		_check(await feedback_part.run(self) == true, "the part of feedback and the self-test ran to its end")
+
 	_ok = env.finish() and _ok
 	print("UI SMOKE %s" % ("PASSED" if _ok else "FAILED"))
 	quit(0 if _ok else 1)

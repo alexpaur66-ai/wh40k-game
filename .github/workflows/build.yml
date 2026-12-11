@@ -43,6 +43,29 @@ jobs:
             templates/windows_release_x86_64.exe templates/windows_release_x86_64_console.exe \
             templates/windows_debug_x86_64.exe templates/windows_debug_x86_64_console.exe -d "$T"
 
+      - name: Stamp the build number
+        # data/build.json says which build this is (decision 0040): the title screen shows it
+        # and every feedback note and self-test report begins with it. The repo's copy says dev.
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          REF_NAME: ${{ github.event_name == 'pull_request' && format('PR {0}', github.event.number) || github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import datetime, json, os
+          stamp = {
+              "_comment": "Written by CI for this build (decision 0040).",
+              "build": "ci",
+              "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
+              "commit": os.environ["HEAD_SHA"][:7],
+              "run": int(os.environ["RUN_NUMBER"]),
+              "ref": os.environ["REF_NAME"],
+          }
+          with open("data/build.json", "w") as f:
+              json.dump(stamp, f, indent=2)
+          print(json.dumps(stamp))
+          PY
+
       - name: Import project
         run: |
           # The first import of a fresh checkout can crash part-way (seen on the font);
