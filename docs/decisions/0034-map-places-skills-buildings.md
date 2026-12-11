@@ -18,7 +18,7 @@ Eight new kinds of place, all in `data/world.json` "objects", each placed twice 
 | Auspex Relay | `watchtower` | uncovers the land for 11 hexes around |
 | Warp Nexus | `font` | refills the hero's power points, once a day per hero |
 
-- A blessing lasts until the end of the week it was taken in (`hero["blessings"]`, expired at the start of a turn); a hero takes each kind of place's blessing once a week. Its effects go through `HeroStats.skill_effects` like any skill, so both kinds of battle see them.
+- A blessing lasts until the end of the week it was taken in (`hero["blessings"]`, dropped for every hero when the week turns); a hero takes each kind of place's blessing once a week. Its effects go through `HeroStats.skill_effects` like any skill, so both kinds of battle see them.
 - A place with choices (scholam, camp, trader) returns a `"choice"` event; `main.gd` shows it as one button per option and Leave (`GameState.place_options`, `place_action`). The trader asks again while there is more to trade.
 - Pictures: eight code-drawn stand-ins in `tools/art/make_art.py` (`assets/gen/objects/`), in the style of the other map sites. No paintings yet; `ART_TODO.md` lists the eight places and the four buildings with prompts (`tools/art/art_todo_briefs.json`).
 - Sounds and effects reuse what exists (`audio.gd` "shrine"/"pickup", `fx_recipes.gd` map effects).
