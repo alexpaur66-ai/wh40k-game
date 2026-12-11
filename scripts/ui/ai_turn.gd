@@ -17,8 +17,8 @@ const BUDGET_MSEC := 12   # thinking per frame before the screen gets a turn
 static func run(main) -> void:
 	var gs: GameState = main.gs
 	var me := gs.current_index()
-	var humans := AIPlayer.humans(gs)
-	var watcher: int = humans[0] if humans.size() == 1 else -1
+	# One person, or people who are all allies, watch the map; others look away.
+	var watcher := AIPlayer.watcher(gs)
 	main.busy = true
 	main.map_view.selected_hero_id = -1
 	main.map_view.reach = {}
@@ -50,7 +50,8 @@ static func run(main) -> void:
 		if step["kind"] == "battle":
 			var battle: Dictionary = step["battle"]
 			var events: Array = []
-			if watcher >= 0 and int(battle["defender"]["player"]) == watcher:
+			var defender := int(battle["defender"]["player"])
+			if watcher >= 0 and defender >= 0 and not AIPlayer.is_ai(gs, defender) and gs.allied(defender, watcher):
 				var hero = gs.hero_by_id(step["hero_id"])
 				if hero != null:
 					main._follow_hero(hero)
@@ -59,14 +60,15 @@ static func run(main) -> void:
 				if main.gs != gs:
 					break
 				ai.after_battle()
-				_forget_report(gs, watcher)   # the person has just watched it
+				_forget_report(gs, defender)   # the person has just watched it
 				banner.visible = true
 			else:
-				events = ai.battle_done(battle, quiet.resolve_now(battle))
+				var fled := AIPlayer.pre_battle_retreat(gs, battle)
+				events = ai.battle_done(battle, fled if not fled.is_empty() else quiet.resolve_now(battle))
 			if watcher >= 0:
 				sight = gs.visible_cells(watcher)
 			main.map_view.invalidate()
-			over = await _show(main, gs, events, watcher >= 0 and int(battle["defender"]["player"]) == watcher)
+			over = await _show(main, gs, events, watcher >= 0 and defender >= 0 and not AIPlayer.is_ai(gs, defender) and gs.allied(defender, watcher))
 		else:
 			over = await _show(main, gs, step["events"], false)
 			if not over and watcher >= 0 and (sight.has(step["from"]) or sight.has(step["to"])):

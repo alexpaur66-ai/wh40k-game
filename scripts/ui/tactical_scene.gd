@@ -49,7 +49,7 @@ const HEADER_H := 58.0
 const BOTTOM_H := 118.0
 const SIDE_W := 196.0
 ## The forged icon on each order button.
-const ORDER_ICONS := {"wait": "wait", "defend": "defend", "cast": "power", "auto": "automate", "finish": "end_turn", "skip": "next_hero", "speed": "speed"}
+const ORDER_ICONS := {"wait": "wait", "defend": "defend", "cast": "power", "auto": "automate", "finish": "end_turn", "retreat": "stronghold", "skip": "next_hero", "speed": "speed"}
 
 const HIT_COLOR := Color(1.0, 0.42, 0.32)
 const BACK_COLOR := Color(0.55, 0.8, 1.0)
@@ -93,6 +93,7 @@ var _origin := Vector2.ZERO      # stage position of hex (0, 0)'s centre
 var _view := Vector2(1600, 900)
 var _speed := 1.0
 var _fast := false               # skip animation (Finish now, Skip, abort)
+var _retreat_armed := false      # Retreat was pressed once; a second press sounds it
 var _finish_now := false
 var _aborted := false
 var _closed := false
@@ -557,6 +558,7 @@ func _build_command_column() -> void:
 		_orders_box.add_child(UIKit.rule())
 		_add_button(_orders_box, "auto", "Automate  [A]", _on_automate, "Let your officers fight this battle for you. Press again to take command back.")
 		_add_button(_orders_box, "finish", "Finish now", _on_finish_now, "Fight the rest of the battle at once.")
+		_add_button(_orders_box, "retreat", "Retreat", _on_retreat, "Quit the field: the hero escapes to a stronghold, the army is lost.")
 	else:
 		_add_button(_orders_box, "skip", "Skip  [Space]", _on_skip, "Jump to the end of the battle.")
 	_add_button(_orders_box, "speed", "Speed %d×" % int(_speed), _cycle_speed, "How fast the battle plays.")
@@ -702,8 +704,8 @@ func _sync_from_rules() -> void:
 		return
 	for u in tb.units:
 		var t := _tok_of(u)
-		if t == null:
-			continue
+		if t == null or bool(u.get("fled", false)):
+			continue   # a hero who retreated has left the field
 		t.count = int(u["count"]) if u["total_hp"] > 0 else 0
 		t.hp_frac = clampf(float(u["total_hp"]) / maxf(1.0, float(u["start_hp"])), 0.0, 1.0)
 		t.hp_now = maxi(0, int(u["total_hp"]))
@@ -1039,6 +1041,27 @@ func _on_finish_now() -> void:
 	_pick({"type": "_again"})
 
 
+## Retreat (decision 0029) asks to be pressed twice: the first press says what it
+## costs, the second sounds it.
+func _on_retreat() -> void:
+	if not _awaiting or tb == null or tb.over:
+		return
+	var u := tb.active()
+	var side := String(u["side"])
+	var why := tb.retreat_problem(side)
+	if why != "":
+		_say("[color=#d65a4a]%s[/color]" % why)
+		Audio.sfx("ui_deny")
+		return
+	if not _retreat_armed:
+		_retreat_armed = true
+		var b: Dictionary = battle[side]
+		_say("[color=#d65a4a]Retreat?[/color] %s escapes to the %s and lives to fight again, but the army is lost. Press Retreat again to sound it." % [b["hero"]["name"], b["retreat"]])
+		(_buttons["retreat"] as Button).text = "Sound retreat!"
+		return
+	_pick({"type": "retreat"})
+
+
 func _on_skip() -> void:
 	_fast = true
 	_kill_tweens()
@@ -1075,6 +1098,11 @@ func _refresh_buttons() -> void:
 	auto.text = "Take command  [A]" if handed_over else "Automate  [A]"
 	auto.visible = control["attacker"] == "human" or control["defender"] == "human"
 	(_buttons["finish"] as Button).visible = not _humans_in_command()
+	var retreat: Button = _buttons["retreat"]
+	_retreat_armed = false
+	retreat.text = "Retreat"
+	retreat.visible = mine and GameState.can_retreat(battle, String(u["side"]))
+	retreat.disabled = not mine or tb.retreat_problem(String(u["side"])) != ""
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1698,6 +1726,8 @@ func _show(evs: Array) -> void:
 				await _anim_power(e)
 			"rout":
 				await _anim_rout(e)
+			"retreat":
+				await _anim_retreat(e)
 			"wait":
 				await _anim_note(e, "Waits", UIKit.PARCHMENT)
 			"defend":
@@ -2364,6 +2394,27 @@ func _anim_rout(e: Dictionary) -> void:
 		await _wait(0.8)
 
 
+## A side sounds the retreat (decision 0029): its hero and every stack still standing
+## turn and run for their own edge of the field. The hero lives; the troops are lost.
+func _anim_retreat(e: Dictionary) -> void:
+	var side := String(e["side"])
+	var hero := _tok(side, -1)
+	if hero != null and hero.alive and not _fast:
+		_float_text(hero.pos + Vector2(0, -_hex * 1.3), "Retreat!", UIKit.GOLD, maxf(0.6, _dt(1.2)), 22, HORIZONTAL_ALIGNMENT_CENTER, 20.0)
+	for slot in e.get("slots", []):
+		var t := _tok(side, slot)
+		if t != null and t.alive:
+			t.hp_now = 0
+			_flee(t)
+	if hero != null and hero.alive:
+		_flee(hero)
+		hero.count = 1   # the hero lives; it only leaves the field
+	if not _fast:
+		Audio.sfx("march", -6.0)
+		_round_label.text = "%s quits the field" % _side_name(side)
+		await _wait(0.9)
+
+
 ## A routed stack turns and runs for its own edge of the field.
 func _flee(t: Tok) -> void:
 	t.alive = false
@@ -2452,9 +2503,10 @@ func _outcome() -> void:
 	var winner := String(result.get("winner", "attacker"))
 	var neutral := viewer_side == "neutral" or (_two_humans() and not _replay)
 	var won: bool = winner == viewer_side or neutral
-	_banner.text = "VICTORY" if won else "DEFEAT"
+	var fled := String(result.get("retreat", ""))
+	_banner.text = "VICTORY" if won else ("RETREAT" if fled == viewer_side else "DEFEAT")
 	if neutral:
-		_banner.text = "%s triumph" % _side_name(winner)
+		_banner.text = "%s triumph" % _side_name(winner) if fled == "" else "%s retreats" % _side_name(fled)
 		_banner.add_theme_font_size_override("font_size", 56)
 	_banner.add_theme_color_override("font_color", UIKit.GOLD if won else UIKit.BAD)
 	_show_winner_art(winner)
