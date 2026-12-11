@@ -53,7 +53,7 @@ xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s
 godot --headless --path . --export-release "Windows Desktop" build/windows/CrusadeOfEmbers.exe
 python3 tools/audio/import_music.py --src /tmp/music_src --fetch   # downloads (raw GitHub, SHA-256 checked) and cuts the licensed music in tools/audio/music_sources.json into loops + credits (decision 0030)
 python3 tools/make_skirmish_maps.py                          # rebuilds Ash Crossing, Sundered Bastions and The Four Spires and prints how fair each is
-godot --headless --path . -s res://tools/map_report.gd | grep -v "^Godot Engine" > docs/map-report.md   # how long computer games last on every skirmish map (about six minutes); "-- maps=ash_crossing games=2" for a quick look
+godot --headless --path . -s res://tools/map_report.gd | grep -v "^Godot Engine" > docs/map-report.md   # how long computer games last on every skirmish map (about six minutes); after changing data/ai.json or ai_player.gd; "-- maps=ash_crossing games=2" for a quick look, "part=0/4" .. "part=3/4" splits it over processes, "log" prints every turn
 xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tools/dev/setup_shots.gd -- out=/tmp/shots_setup   # the new-game window for each map, the maps seen whole, a neutral stronghold and a retreat
 python3 tools/campaign/make_maps.py                         # rebuilds the campaign maps in data/maps/cindrael_*.json
 python3 tools/campaign/render_script.py --out /mnt/project-files/design/campaign   # checks the story texts and writes docs/campaign/chapter-*.md
