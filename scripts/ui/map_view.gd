@@ -87,6 +87,8 @@ var _ambience: MapAmbience
 var _life: MapLife
 var _ground: MapGround        # the baked ground and the fog (decision 0025); inactive headless
 var _place_cells := {}        # every hex where a place stands or stood (kept clear of decorations)
+var _fog_viewer := -1         # whose knowledge the fog shows
+var _fog_gs: GameState        # and of which game
 var _hide_until := {}         # hero id -> _time until its token is hidden (between a teleport's leaving and arriving)
 var _sky: MapSky
 var _crows: Array = []        # flocks crossing the map: {"p", "v", "t", "offs"}
@@ -202,6 +204,7 @@ func _process(delta: float) -> void:
 	_view = Rect2(inv * Vector2.ZERO, Vector2.ZERO).expand(inv * get_viewport_rect().size)
 	_ambience.update(delta, _view, _fx)
 	_life.update(delta, _view)
+	_ground.tick(delta)
 	# Embers rise from the fires on sites and strongholds in sight.
 	_ember_t -= delta
 	if _ember_t <= 0.0:
@@ -357,7 +360,10 @@ func invalidate() -> void:
 		_terrain_sig = sig
 		_find_fires()
 		_ground.ensure()
-		_ground.update_fog(gs.player(viewer)["explored"], _visible_cache)
+		# Another seat or another game shows its own fog at once; a march rolls it back.
+		_ground.update_fog(gs.player(viewer)["explored"], _visible_cache, viewer != _fog_viewer or gs != _fog_gs)
+		_fog_viewer = viewer
+		_fog_gs = gs
 		queue_redraw()
 	if _overlay:
 		_overlay.queue_redraw()
@@ -384,6 +390,10 @@ func _find_fires() -> void:
 		var tex := Art.tex("strongholds", key)
 		if tex != null:
 			_add_fires("strongholds/" + key, tex, cell_center(town["pos"]), TOWN_SIZE, 0.32)
+	# Vents glow at the feet of some crags, the planet's fire showing through.
+	for c: Vector2i in seen:
+		if gs.in_bounds(c) and gs.terrain_at(c) == "#" and _rnd(c, 601) < 0.35 and Art.tex("map", "crag_01") != null:
+			_fires.append([cell_center(c) + Vector2(lerpf(-9.0, 9.0, _rnd(c, 602)), lerpf(9.0, 15.0, _rnd(c, 603))), lerpf(2.2, 3.4, _rnd(c, 604))])
 	# Bonfires and burning craters among the decorations burn too.
 	_note_places()
 	for c: Vector2i in seen:

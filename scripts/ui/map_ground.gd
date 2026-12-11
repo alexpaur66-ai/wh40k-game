@@ -39,8 +39,11 @@ var _sig := 0
 var _for_gs: GameState            # the game whose map is baked (or baking)
 var _baking := false
 var _land_img: Image                # per hex: the colour grade (rgb / 2) and light (a / 2)
-var _state_img: Image
+var _state_img: Image               # what the viewer knows now (r explored, g in sight)
 var _state_tex: ImageTexture
+var _prev_img: Image                # what the fog showed before the last change
+var _prev_tex: ImageTexture
+var _reveal := 1.0                  # 0..1 how far the fog has rolled from _prev to _state
 var _fog_mat: ShaderMaterial
 
 
@@ -103,26 +106,51 @@ func ensure() -> void:
 	_bake.call_deferred(sig)
 
 
-## Rewrites the fog's picture of what the viewer knows: one texel per hex.
-func update_fog(explored: Dictionary, seen: Dictionary) -> void:
+const REVEAL_TIME := 0.9            # seconds the smoke takes to roll back off new land
+
+
+## Rewrites the fog's picture of what the viewer knows: one texel per hex. The smoke rolls
+## back off newly seen land over a moment (and a veil drifts over land left behind), unless
+## `snap` (another seat, another game) says to show the new state at once.
+func update_fog(explored: Dictionary, seen: Dictionary, snap := false) -> void:
 	if fog == null or map.gs == null:
 		return
 	var gs := map.gs
 	var w := gs.width()
 	var h := gs.height()
-	if _state_img == null or _state_img.get_width() != w or _state_img.get_height() != h:
-		_state_img = Image.create(w, h, false, Image.FORMAT_RGBA8)
-		_state_tex = null
+	var fresh := _state_img == null or _state_img.get_width() != w or _state_img.get_height() != h
+	var now := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	for y in h:
 		for x in w:
 			var c := Vector2i(x, y)
-			_state_img.set_pixel(x, y, Color(1.0 if explored.has(c) else 0.0, 1.0 if seen.has(c) else 0.0, 0.0, 1.0))
-	if _state_tex == null:
+			now.set_pixel(x, y, Color(1.0 if explored.has(c) else 0.0, 1.0 if seen.has(c) else 0.0, 0.0, 1.0))
+	if fresh or snap:
+		_prev_img = now.duplicate()
+	else:
+		# Start from what is on screen now, even when the last roll is not finished.
+		var k := smoothstep(0.0, 1.0, _reveal)
+		for y in h:
+			for x in w:
+				_prev_img.set_pixel(x, y, _prev_img.get_pixel(x, y).lerp(_state_img.get_pixel(x, y), k))
+	_state_img = now
+	_reveal = 1.0 if (fresh or snap) else 0.0
+	if fresh or _state_tex == null:
 		_state_tex = ImageTexture.create_from_image(_state_img)
+		_prev_tex = ImageTexture.create_from_image(_prev_img)
 		_fog_mat.set_shader_parameter("state", _state_tex)
+		_fog_mat.set_shader_parameter("state_prev", _prev_tex)
 		_fog_mat.set_shader_parameter("dims", Vector2i(w, h))
 	else:
 		_state_tex.update(_state_img)
+		_prev_tex.update(_prev_img)
+	_fog_mat.set_shader_parameter("reveal", _reveal)
+
+
+## Rolls the smoke on; MapView calls it every frame.
+func tick(delta: float) -> void:
+	if _reveal < 1.0 and _fog_mat != null:
+		_reveal = minf(1.0, _reveal + delta / REVEAL_TIME)
+		_fog_mat.set_shader_parameter("reveal", _reveal)
 
 
 func _terrain_rows(gs: GameState) -> String:

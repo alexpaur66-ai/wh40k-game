@@ -9,6 +9,8 @@ shader_type canvas_item;
 // hexes, so the wandering edge can uncover a little bare ground but never what stands on it.
 
 uniform sampler2D state : filter_nearest;
+uniform sampler2D state_prev : filter_nearest;   // the state before the last change
+uniform float reveal = 1.0;                      // 0..1 from state_prev to state
 uniform sampler2D smoke : repeat_enable, filter_linear_mipmap;
 uniform ivec2 dims = ivec2(1, 1);
 uniform float hex_size = 34.0;
@@ -66,8 +68,8 @@ void fragment() {
 	vec2 w = p + n * 1.15 * hex_size;
 	vec2 qr = vec2((SQRT3 / 3.0 * w.x - w.y / 3.0) / hex_size, (2.0 / 3.0 * w.y) / hex_size);
 	vec2 a0 = axial_round(qr);
-	float e = 0.0;
-	float s = 0.0;
+	vec2 now = vec2(0.0);    // explored, in sight: as they are now
+	vec2 was = vec2(0.0);    // as they were before the last change
 	float ws = 0.0;
 	for (int i = 0; i < 7; i++) {
 		vec2 a = a0 + DIRS[i];
@@ -76,16 +78,19 @@ void fragment() {
 		vec2 centre = vec2(hex_size * SQRT3 * (a.x + a.y * 0.5), hex_size * 1.5 * a.y);
 		float d = length(w - centre) / hex_size;
 		float g = exp(-d * d / 0.62);
-		vec2 st = vec2(0.0);
 		if (c.x >= 0 && c.y >= 0 && c.x < dims.x && c.y < dims.y) {
-			st = texelFetch(state, c, 0).rg;
+			now += texelFetch(state, c, 0).rg * g;
+			was += texelFetch(state_prev, c, 0).rg * g;
 		}
-		e += st.r * g;
-		s += st.g * g;
 		ws += g;
 	}
-	e /= ws;
-	s /= ws;
+	now /= ws;
+	was /= ws;
+	// A change burns through the smoke in ragged holes rather than fading it evenly.
+	float burn = fbm3(p / 46.0 + vec2(3.3, t * 0.05));
+	float k = smoothstep(burn - 0.18, burn + 0.18, reveal * 1.36 - 0.18);
+	float e = mix(was.x, now.x, k);
+	float s = mix(was.y, now.y, k);
 	// Fully opaque up to the edge of the explored land, feathering inward from there.
 	float fog = 1.0 - smoothstep(0.5, 0.97, e);
 	float dim = (1.0 - smoothstep(0.42, 0.9, s)) * (1.0 - fog);
