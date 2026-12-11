@@ -1,0 +1,231 @@
+extends RefCounted
+## Part of the UI smoke test: the hints and codex pages that explain the maps, teams,
+## handicaps and retreat of decision 0029 and the map places of decision 0034. Run by
+## tests/ui_extras.gd with a game open; `t` is tests/ui_smoke.gd, which has the helpers.
+
+const NEW_HINTS := ["new_game", "ally", "retreat", "retreat_question", "place", "autosave", "save_slots"]
+
+var t
+var main: Node
+
+
+func run(smoke) -> bool:
+	t = smoke
+	main = t.main
+	var gs: GameState = main.gs
+	var prefs: GDScript = load("res://scripts/ui/prefs.gd")
+	prefs.reset_hints()
+	prefs.set_value("hints", true)
+	Hints.clear()
+	var me := gs.current_index()
+	var other := 1 - me
+	for id in NEW_HINTS:
+		var h: Dictionary = Hints.texts().get(id, {})
+		t._check(String(h.get("title", "")) != "" and String(h.get("text", "")) != "", "the hint %s has a title and a text" % id)
+
+	# The new-game window's hint: once on this PC, and gone with the window.
+	var holder := Control.new()
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	main.overlay.add_child(holder)
+	NewGameSetup.build(main, holder)
+	await t._frames(3)
+	t._check(_card_says("A new crusade"), "the new-game window brings its hint")
+	holder.queue_free()
+	await t._frames(3)
+	t._check(not Hints.showing(), "which goes with the window")
+	holder = Control.new()
+	main.overlay.add_child(holder)
+	NewGameSetup.build(main, holder)
+	await t._frames(3)
+	t._check(not Hints.showing(), "and is not shown a second time on this PC")
+	holder.queue_free()
+	await t._frames(2)
+
+	# A turn's start: an ally on the map, and from the second day the autosave.
+	var keep_teams: Array = [gs.player(0).get("team"), gs.player(1).get("team")]
+	var keep_day := int(gs.data["day"])
+	Hints.turn_begins(main)
+	await t._frames(2)
+	t._check(not _card_says("An ally"), "no ally hint without an ally")
+	Hints.clear()
+	prefs.reset_hints()
+	gs.player(0)["team"] = 9
+	gs.player(1)["team"] = 9
+	gs.data["day"] = maxi(keep_day, 2)
+	Hints.turn_begins(main)
+	await t._frames(3)
+	t._check(_card_says("An ally"), "a player with an ally learns what allies share")
+	await t._shot_as("hint_ally")
+	t._check(t._press("Got it"), "the ally hint is put away")
+	await t._frames(3)
+	t._check(_card_says("Saved as your turn began"), "then the autosave hint, from the second day")
+	await t._shot_as("hint_autosave")
+	t._press("Got it")
+	await t._frames(2)
+	for i in 2:
+		if keep_teams[i] == null:
+			gs.player(i).erase("team")
+		else:
+			gs.player(i)["team"] = keep_teams[i]
+	gs.data["day"] = keep_day
+
+	# Retreat: on the battlefield for a person's side that may retreat, and the question
+	# put to a person attacked on another side's turn, under that person's name.
+	var hero: Dictionary = gs.heroes_of(me)[0]
+	var battle := {"context": "field", "attacker": {"player": me, "hero": hero, "retreat": "", "stacks": []},
+		"defender": {"player": -1, "hero": null, "stacks": []}}
+	Hints.battle_opens(main, battle, {"attacker": "human", "defender": "ai"})
+	await t._frames(2)
+	t._check(not Hints.showing(), "no retreat hint for a side that cannot retreat")
+	battle["attacker"]["retreat"] = "Fortress"
+	Hints.battle_opens(main, battle, {"attacker": "ai", "defender": "ai"})
+	await t._frames(2)
+	t._check(not Hints.showing(), "nor for a side the officers command")
+	Hints.battle_opens(main, battle, {"attacker": "human", "defender": "ai"})
+	await t._frames(3)
+	t._check(_card_says("the second sounds it"), "a person who may retreat learns how on the battlefield")
+	await t._shot_as("hint_retreat")
+	t._press("Got it")
+	await t._frames(2)
+	var other_name := String(gs.player(other)["name"])
+	var my_name := String(gs.player(me)["name"])
+	var foe = gs.heroes_of(other)[0] if not gs.heroes_of(other).is_empty() else {"name": "the enemy's hero"}
+	var asked := {"context": "field", "attacker": {"player": me, "hero": hero, "retreat": "", "stacks": []},
+		"defender": {"player": other, "hero": foe, "retreat": "Fortress", "stacks": []}}
+	main._battle_commanders(asked, "quick")   # the person attacked is asked: stand, or retreat
+	await t._frames(4)
+	t._check(t._has_button("Retreat") and _card_says("Stand or retreat"), "the person asked to stand or retreat gets its hint")
+	t._check(prefs.hints_seen(other_name).has("retreat_question") and not prefs.hints_seen(my_name).has("retreat_question"),
+		"under their own name, not the name of the side whose turn it is")
+	await t._shot_as("hint_retreat_question")
+	t._press("Got it")
+	t._check(t._press("Stand and fight"), "they stand")
+	await t._frames(3)
+	t._check(main.modal_count == 0, "and the question is gone")
+
+	# A place on the map: its first visit; a cache is no such place.
+	Hints.for_event(main, {"type": "message", "title": String(GameData.world["objects"]["cache"]["name"])})
+	await t._frames(2)
+	t._check(not Hints.showing(), "a cache brings no place hint")
+	Hints.for_event(main, {"type": "choice", "title": String(GameData.world["objects"]["scholam"]["name"])})
+	await t._frames(3)
+	t._check(_card_says("A place on the map"), "a hero's first place to visit brings its hint")
+	await t._shot_as("hint_place")
+	t._press("Got it")
+	await t._frames(2)
+
+	# The save window: its hint over it, gone when it closes.
+	main._on_save()
+	await t._frames(4)
+	t._check(_card_says("Saved games") and Hints.showing(), "the save window brings its hint, over the window")
+	await t._shot_as("hint_save_slots")
+	t._check(t._press("Close"), "the save window closes")
+	await t._frames(3)
+	t._check(not Hints.showing() and main.modal_count == 0, "and its hint goes with it")
+
+	# A window's hint that waits behind another card, and whose window closes first, is not
+	# shown over the map later, and comes the next time the window opens.
+	prefs.reset_hints()
+	Hints.show(main, "place")
+	await t._frames(2)
+	main._on_save()
+	await t._frames(4)
+	t._check(_holds(Hints._card, "A place on the map") and not prefs.hints_seen(my_name).has("save_slots"),
+		"a window's hint waits while another card is new, and is not yet counted as seen")
+	t._press("Close")
+	await t._frames(3)
+	t._check(t._press("Got it"), "the card before it is put away")
+	await t._frames(3)
+	t._check(not Hints.showing() and not prefs.hints_seen(my_name).has("save_slots"),
+		"the closed window's hint is dropped, not shown over the map")
+	main._on_save()
+	await t._frames(4)
+	t._check(_card_says("Saved games"), "and it comes when the window opens again")
+	t._press("Close")
+	await t._frames(3)
+	t._check(not Hints.showing() and main.modal_count == 0, "and goes with it")
+
+	# The codex: every place of the map is listed, the places to visit say what they give.
+	main.open_codex()
+	await t._frames(5)
+	var codex: CodexWindow = main._codex
+	t._check(codex != null, "the codex opens")
+	if codex == null:
+		return false
+	codex._tabs.select(_section("places"))
+	await t._frames(2)
+	var listed: Array = codex._list.find_children("*", "Button", true, false).map(func(b): return b.text)
+	var missing: Array = []
+	for oid in GameData.world["objects"]:
+		var od: Dictionary = GameData.world["objects"][oid]
+		if not Campaign.data.get("objects", {}).has(oid) and not listed.has(String(od["name"])):
+			missing.append(String(od["name"]))
+	t._check(missing.is_empty(), "the codex lists every place of the map (missing: %s)" % ", ".join(missing))
+	t._check(_open(codex, String(GameData.world["objects"]["wayside_shrine"]["name"])) and _page_says(codex, "Desecrated Shrine") and _page_says(codex, "until the week ends"),
+		"the Wayside Shrine's page says what its blessing and its desecration give")
+	await t._shot_as("codex_place_blessing")
+	t._check(_open(codex, String(GameData.world["objects"]["trade_post"]["name"])) and _page_says(codex, "Buy 2 Promethium:"), "the trading post's page lists its deals")
+	await t._shot_as("codex_place_trade")
+	t._check(_open(codex, String(GameData.world["objects"]["scholam"]["name"])) and _page_says(codex, "One level, once for each hero"), "the Scholam's page gives its price")
+	codex._tabs.select(_section("heroes"))
+	await t._frames(2)
+	t._check(_open(codex, String(GameData.skills["long_war"]["name"])) and not _page_says(codex, "\"imperium\""), "a skill's page reads as words, not as the data's keys")
+
+	# The rules of war: retreat, teams and handicaps, the computer's four levels, with
+	# their numbers read from the game's data.
+	codex._tabs.select(_section("rules"))
+	await t._frames(2)
+	var rules: Dictionary = CodexWindow.lore().get("rules", {})
+	t._check(rules.size() == 3, "three pages of rules")
+	var lv := AIPlayer.level(String(AIPlayer.config()["default"]))
+	var expect := {"retreat": "level %d" % int(lv["retreat_min_level"]), "teams": "75, 100, 125 or 150 percent", "computer": "(the default)"}
+	for rid in rules:
+		t._check(_open(codex, String(rules[rid]["name"])), "the rules page %s opens" % rid)
+		t._check(_page_says(codex, String(expect.get(rid, ""))), "and says %s" % expect.get(rid, ""))
+		t._check(not _page_says(codex, "{"), "with every number filled in")
+		await t._shot_as("codex_rules_" + String(rid))
+	for id in AIPlayer.level_ids():
+		t._check(_page_says(codex, String(AIPlayer.config()["levels"][id]["name"])), "the computer's page names the level %s" % id)
+	codex.closed.emit()
+	await t._frames(3)
+	t._check(main._codex == null and main.modal_count == 0, "the codex closes")
+	Hints.clear()
+	return true
+
+
+## Whether the hint card on screen holds `text`.
+func _card_says(text: String) -> bool:
+	return Hints.showing() and _holds(Hints._card, text)
+
+
+## The codex tab of section `id`.
+func _section(id: String) -> int:
+	for i in CodexWindow.SECTIONS.size():
+		if String(CodexWindow.SECTIONS[i][0]) == id:
+			return i
+	return 0
+
+
+## Presses the codex entry called `name`; true when it was found.
+func _open(codex: CodexWindow, name: String) -> bool:
+	for b in codex._list.find_children("*", "Button", true, false):
+		if b.text == name:
+			b.pressed.emit()
+			return true
+	return false
+
+
+func _page_says(codex: CodexWindow, text: String) -> bool:
+	return _holds(codex._page, text)
+
+
+## Whether a Label or RichTextLabel under `node` holds `text`.
+func _holds(node: Node, text: String) -> bool:
+	if node is Label and text in node.text:
+		return true
+	if node is RichTextLabel and text in node.get_parsed_text():
+		return true
+	for c in node.get_children():
+		if _holds(c, text):
+			return true
+	return false
