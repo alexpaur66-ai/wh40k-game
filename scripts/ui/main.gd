@@ -872,6 +872,7 @@ func _begin_turn() -> void:
 				await _present_battle(rp["battle"], rp["result"], side)  # ends on its own casualty summary
 	if int(gs.data["day"]) == 1:
 		Hints.show(self, "first_turn")
+	Hints.turn_begins(self)
 	await _resolve_pending_level_ups()
 
 
@@ -1484,6 +1485,7 @@ func _battle_commanders(battle: Dictionary, choice: String) -> Dictionary:
 			opts.append("Retreat")
 		var text := "[center]%s attacks %s.\n[color=#9a917f]%s[/color][/center]" % [foe, what, how]
 		Audio.sfx("battle_horn")
+		if def_flees: Hints.show_to(self, "retreat_question", int(battle["defender"]["player"]))
 		var pick := await dialog("%s: to arms!" % who, text, opts, 620)
 		if def_flees and pick == opts.size() - 1:
 			return {"retreat": "defender"}
@@ -1503,6 +1505,7 @@ func _play_battle(battle: Dictionary, ctl: Dictionary) -> Dictionary:
 	scene.setup(battle, ctl, "attacker" if ctl["attacker"] == "human" else "defender")
 	scene.time_scale = battle_time_scale
 	Hints.show(self, "battlefield")
+	Hints.battle_opens(self, battle, ctl)
 	await scene.play()
 	var result: Dictionary = scene.result
 	scene.queue_free()
@@ -1617,6 +1620,7 @@ func _let_fx_show(sec: float) -> void:
 
 func show_events(events: Array) -> void:
 	for e in events:
+		Hints.for_event(self, e)
 		match e["type"]:
 			"message":
 				Audio.message_cue(String(e["title"]))
@@ -2178,6 +2182,7 @@ func _slot_window(mode: String) -> void:
 	center.add_child(w)
 	w.setup(self, mode)
 	Hints.cover(w)
+	Hints.show(self, "save_slots", w)
 	await w.closed
 	if is_instance_valid(center):
 		center.get_parent().queue_free()
