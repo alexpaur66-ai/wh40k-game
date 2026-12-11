@@ -228,11 +228,10 @@ static func _start_chapter(c: Dictionary, seed: int = 0) -> GameState:
 	return gs
 
 
-## The campaign hero's escort at the start of a chapter. An ordinary game sizes the escort
-## by weekly growth, which is worth far more Requisition for some factions than others; a
-## campaign is a contest between two different factions, so here every faction gets the
-## same worth: "escort": {"value": Requisition, "shares": [tier 1, tier 2, ...]} in the
-## chapter or, failing that, for the whole campaign. The higher tiers get their shares to
+## The campaign hero's escort at the start of a chapter. Every faction gets the same worth,
+## as in an ordinary game (GameState.starting_army, decision 0045), but a chapter sets its
+## own worth and shares: "escort": {"value": Requisition, "shares": [tier 1, tier 2, ...]}
+## in the chapter or, failing that, for the whole campaign. The higher tiers get their shares to
 ## the nearest whole warrior and the first tier takes what is left, so the total is within
 ## one tier 1 warrior of the value. [] leaves the game's own escort.
 static func escort_of(faction: String, ch: Dictionary) -> Array:
