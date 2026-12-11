@@ -75,7 +75,10 @@ static func run(main) -> void:
 				if hero != null and sight.has(step["to"]):
 					main._follow_hero(hero)
 				Audio.sfx("march", -8.0)
-				await main.get_tree().create_timer(main.STEP_DELAY).timeout
+				if hero != null:
+					await main._await_march(hero)
+				else:
+					await main.get_tree().create_timer(main.STEP_DELAY).timeout
 				tick = Time.get_ticks_msec()
 		if over or main.gs != gs:
 			break
