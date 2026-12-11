@@ -2063,6 +2063,7 @@ func test_new_skills() -> void:
 			for st in r["attacker"]["stacks"]:
 				left[k] += int(st["count"])
 	check(left[1] > left[0], "with Martyrdom more Sisters live through the same fights (%d against %d)" % [left[1], left[0]])
+	load("res://tests/skill_balance_tests.gd").new().run(self)  # the skills' bands (decision 0041)
 
 
 func test_faction_buildings() -> void:
