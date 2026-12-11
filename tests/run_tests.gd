@@ -2151,6 +2151,7 @@ func test_map_places() -> void:
 	while gs.data["day"] < 8:
 		gs.end_turn()
 	check(h["blessings"].is_empty() and int(HeroStats.compute(h)["army_defense"]) == d0 and int(HeroStats.compute(h)["move"]) == move0, "blessings end with the week")
+	check(int(ork["owner"]) != gs.current_index() and ork["blessings"].is_empty() and int(HeroStats.compute(ork)["army_attack"]) == a0, "the other side's blessings end with the week too, before its own turn")
 	gs._visit(h, shrine)
 	check(int(HeroStats.compute(h)["army_defense"]) == d0 + 2, "next week it blesses again")
 

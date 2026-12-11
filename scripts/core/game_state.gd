@@ -318,6 +318,10 @@ func end_turn() -> Dictionary:
 				_weekly_growth(t)
 			for p in data["players"]:
 				p["wins_week"] = 0   # the Waaagh! Banner counts the battles of one week
+			# Blessings end with their week for every hero, not only at its owner's turn:
+			# a hero attacked before its own turn, or a fallen one, keeps none (decision 0034).
+			for h in data["heroes"]:
+				_expire_blessings(h)
 			_guards_grow()
 			_bosses_rise()
 	data["current"] = next
