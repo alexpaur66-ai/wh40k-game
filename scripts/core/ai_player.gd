@@ -130,6 +130,19 @@ static func humans(state: GameState) -> Array:
 	return out
 
 
+## The person whose view the screen keeps while computers move: the one person in the
+## game, or the first of several people who are all allies, since allies share their
+## sight (decision 0029). -1 when people of different sides must not see each other's map.
+static func watcher(state: GameState) -> int:
+	var hs := humans(state)
+	if hs.is_empty():
+		return -1
+	for h in hs:
+		if not state.allied(int(h), int(hs[0])):
+			return -1
+	return int(hs[0])
+
+
 ## Plays the current player's whole turn without a screen. Battles go through
 ## `resolver` (AutoResolver when none is given). Does not end the turn.
 static func play_turn(state: GameState, resolver: BattleResolver = null) -> AIPlayer:
@@ -141,7 +154,8 @@ static func play_turn(state: GameState, resolver: BattleResolver = null) -> AIPl
 		if step.is_empty():
 			break
 		if step["kind"] == "battle":
-			ai.battle_done(step["battle"], r.resolve_now(step["battle"]))
+			var fled := pre_battle_retreat(state, step["battle"])
+			ai.battle_done(step["battle"], fled if not fled.is_empty() else r.resolve_now(step["battle"]))
 	return ai
 
 
@@ -218,6 +232,24 @@ func after_battle() -> void:
 		return
 	for h in gs.heroes_of(me):
 		_level_up(h)
+
+
+## A computer player who is attacked may run before battle is joined (decision 0029):
+## when it may retreat (GameState.can_retreat), its hero has earned a few levels
+## ("retreat_min_level") and the forecast gives the attacker at least "retreat_odds" of
+## the field, it returns the result of that retreat, which the caller applies with
+## GameState.finish_battle. {} means it stands and fights.
+static func pre_battle_retreat(state: GameState, battle: Dictionary) -> Dictionary:
+	var side: Dictionary = battle.get("defender", {})
+	if not bool(side.get("retreat_auto", false)) or not GameState.can_retreat(battle, "defender"):
+		return {}
+	var p: Dictionary = state.player(int(side["player"]))
+	var conf := level(String(p.get("ai", "")), String(p["faction"]))
+	if int(side["hero"].get("level", 1)) < int(conf.get("retreat_min_level", 2)):
+		return {}
+	if float(GameState.battle_forecast(battle, int(conf.get("forecast_sims", 9)))["win"]) < float(conf.get("retreat_odds", 0.9)):
+		return {}
+	return GameState.retreat_result(battle, "defender")
 
 
 ## Forgets every cached battle forecast, so a test or report starts from the same state.
@@ -387,7 +419,7 @@ func _line(event: String, words: Dictionary) -> String:
 func _tell(to: int, fact: String, event: String, words: Dictionary) -> void:
 	if to < 0 or to >= gs.data["players"].size():
 		return
-	var line := "" if is_ai(gs, to) else _line(event, words)
+	var line := "" if is_ai(gs, to) or not gs.is_foe(me, to) else _line(event, words)   # no taunts for an ally
 	if line == "":
 		if fact != "":
 			gs._news(to, fact)
@@ -903,8 +935,8 @@ func _look() -> void:
 	for h in gs.data["heroes"]:
 		if not h["alive"]:
 			continue
-		if h["owner"] == me:
-			_stops[h["pos"]] = OWN_HERO
+		if gs.allied(me, h["owner"]):
+			_stops[h["pos"]] = OWN_HERO   # its own and its allies' heroes: nobody walks into them
 		elif _visible.has(h["pos"]):
 			_stops[h["pos"]] = STOP
 	# How far everything is from home and from the enemy, as far as the land is known.
@@ -913,6 +945,8 @@ func _look() -> void:
 	for t in gs.data["towns"]:
 		if t["owner"] == me:
 			mine.append(t["pos"])
+		elif gs.allied(me, t["owner"]):
+			_stops[t["pos"]] = OWN_HERO   # an ally's stronghold is not to be walked into
 		elif _explored.has(t["pos"]):
 			theirs.append(t["pos"])
 	var key := hash([_explored.size(), mine, theirs, _static.size()])
@@ -952,7 +986,7 @@ func _foe_field(e: Dictionary) -> Dictionary:
 func _enemies_in_sight() -> Array:
 	var out: Array = []
 	for h in gs.data["heroes"]:
-		if h["alive"] and h["owner"] != me and _visible.has(h["pos"]):
+		if h["alive"] and gs.is_foe(me, h["owner"]) and _visible.has(h["pos"]):
 			out.append(h)
 	return out
 
@@ -970,7 +1004,7 @@ func _knowledge_sig() -> int:
 		if explored.has(t["pos"]):
 			parts.append([t["id"], t["owner"], seen.has(t["pos"])])
 	for h in gs.data["heroes"]:
-		if h["alive"] and h["owner"] != me and seen.has(h["pos"]):
+		if h["alive"] and gs.is_foe(me, h["owner"]) and seen.has(h["pos"]):
 			parts.append([h["id"], h["pos"]])
 	return hash(parts)
 
@@ -1167,16 +1201,17 @@ func _add_hero_targets(cands: Array, hero: Dictionary, dist: Dictionary, move_ma
 ## goes back for every blade first ("all in").
 func _add_town_targets(cands: Array, hero: Dictionary, dist: Dictionary, my_value: float) -> void:
 	var day: int = gs.data["day"]
-	if day < int(cfg["no_assault_before_day"]):
-		return
+	var early := day < int(cfg["no_assault_before_day"])
 	var mem := _mem()
 	var scouted: Dictionary = mem["scouted"]
 	var all_in := _all_in()
 	var is_main: bool = hero["id"] == _main_id
 	for town in gs.data["towns"]:
 		var pos: Vector2i = town["pos"]
-		if town["owner"] == me or not _explored.has(pos) or not dist.has(pos):
+		if not gs.is_foe(me, town["owner"]) or not _explored.has(pos) or not dist.has(pos):
 			continue
+		if early and int(town["owner"]) >= 0:
+			continue   # a player's stronghold waits; a neutral one is a prize like a lair
 		var tid := str(town["id"])
 		var last: bool = int(town["owner"]) >= 0 and gs.towns_of(town["owner"]).size() == 1
 		var prize := float(val["last_town"]) if last else float(val["town"])
@@ -1289,8 +1324,8 @@ func _object_worth(hero: Dictionary, o: Dictionary) -> float:
 	var def := GameData.object_def(o["type"])
 	match String(def.get("kind", "")):
 		"site":
-			if int(o.get("owner", -1)) == me:
-				return 0.0
+			if gs.allied(me, int(o.get("owner", -1))):
+				return 0.0   # its own, or an ally's
 			var per_day := 0.0
 			var income: Dictionary = def.get("income", {})
 			for k in income:
@@ -1405,7 +1440,7 @@ func _searches(hero: Dictionary, my_value: float) -> bool:
 	if my_value < float(cfg["assault_min_value"]) or not _all_in().is_empty():
 		return false
 	for town in gs.data["towns"]:
-		if town["owner"] != me and _explored.has(town["pos"]):
+		if gs.is_foe(me, town["owner"]) and _explored.has(town["pos"]):
 			return false
 	return true
 

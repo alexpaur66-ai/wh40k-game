@@ -1,0 +1,776 @@
+{
+ "id": "sundered_bastions",
+ "name": "The Sundered Bastions",
+ "description": "A large, long war. Each side holds two strongholds. Down the middle, as far from both: two neutral strongholds, all four great monsters and two Necron tombs.",
+ "width": 40,
+ "height": 28,
+ "seats": 2,
+ "size": "large",
+ "guards_grow": true,
+ "rows": [
+  ".h.........#h.r.....rh.r..h.h...........",
+  ".......r...#.h.r...r.....h..##...rrh....",
+  "r.h...rhr.h.#rh......h....r.............",
+  ".h..r..r..hh#h...h......r............h..",
+  "h...r==...h..#h.r....h...h..............",
+  ".hh.=h==r...r..r..##..h.....#...h.r.....",
+  "...h=...==...r....r#....r...#.h.........",
+  "....=.~~.==.......h.#....r.r.#..h.h.....",
+  ".h..=..h...==.r.hr.r...rh.h..##.h.h....h",
+  "....=h.r....===~r.r.h........h..==.r....",
+  ".h..=h......hr.===...r...h...====r=...r.",
+  "....=.h..h......r===.....h===....h=.....",
+  "###..=r........r.r..==..===...r..r=.r...",
+  "...#=........r....r.r===h.........=r.r..",
+  "..r.r=.........h===r.r....r........=#...",
+  "...r.=r..r...===..==..r.r........r=..###",
+  ".....=h....===h.....===r......h..h.=....",
+  ".r...=r====...h...r...===.rh......h=..h.",
+  "....r.==..h........h.r.r~===....r.h=....",
+  "h....h.h.##..h.hr...r.rh.r.==...h..=..h.",
+  ".....h.h..#.r.r....#.h.......==.~~.=....",
+  ".........h.#...r....#r....r...==...=h...",
+  ".....r.h...#.....h..##..r..r...r==h=.hh.",
+  "..............h...h....r.h#..h...==r...h",
+  "..h............r......h...h#hh..r..r..h.",
+  ".............r....h......hr#.h.rhr...h.r",
+  "....hrr...##..h.....r...r.h.#...r.......",
+  "...........h.h..r.hr.....r.h#.........h."
+ ],
+ "objects": [
+  {
+   "type": "town",
+   "pos": [
+    4,
+    4
+   ],
+   "player": 0
+  },
+  {
+   "type": "town",
+   "pos": [
+    35,
+    23
+   ],
+   "player": 1
+  },
+  {
+   "type": "town",
+   "pos": [
+    5,
+    18
+   ],
+   "player": 0,
+   "place": "Ashgate"
+  },
+  {
+   "type": "town",
+   "pos": [
+    34,
+    9
+   ],
+   "player": 1,
+   "place": "Cindermouth"
+  },
+  {
+   "type": "town",
+   "pos": [
+    23,
+    5
+   ],
+   "player": -1,
+   "faction": "random",
+   "garrison_weeks": 3,
+   "place": "Vael's Rest"
+  },
+  {
+   "type": "town",
+   "pos": [
+    16,
+    22
+   ],
+   "player": -1,
+   "faction": "random",
+   "garrison_weeks": 3,
+   "place": "the Hollow Spire"
+  },
+  {
+   "type": "plague_rift",
+   "pos": [
+    23,
+    1
+   ],
+   "guards": [
+    [
+     "great_unclean_one",
+     1
+    ],
+    [
+     "plaguebearers",
+     14
+    ],
+    [
+     "beasts_of_nurgle",
+     3
+    ]
+   ],
+   "loot": {
+    "req": 5000,
+    "prom": 5,
+    "relics": 2
+   },
+   "artifact": "legendary"
+  },
+  {
+   "type": "brood_temple",
+   "pos": [
+    16,
+    26
+   ],
+   "guards": [
+    [
+     "patriarch",
+     1
+    ],
+    [
+     "genestealers",
+     18
+    ],
+    [
+     "aberrants",
+     5
+    ]
+   ],
+   "loot": {
+    "req": 5000,
+    "prom": 5,
+    "relics": 2
+   },
+   "artifact": "legendary"
+  },
+  {
+   "type": "overlord_vault",
+   "pos": [
+    23,
+    9
+   ],
+   "guards": [
+    [
+     "necron_overlord",
+     1
+    ],
+    [
+     "necron_warriors",
+     14
+    ],
+    [
+     "lychguard",
+     4
+    ]
+   ],
+   "loot": {
+    "req": 5000,
+    "prom": 5,
+    "relics": 2
+   },
+   "artifact": "legendary"
+  },
+  {
+   "type": "capillary_towers",
+   "pos": [
+    16,
+    18
+   ],
+   "guards": [
+    [
+     "hive_tyrant",
+     1
+    ],
+    [
+     "tyranid_warriors",
+     16
+    ],
+    [
+     "carnifex",
+     4
+    ]
+   ],
+   "loot": {
+    "req": 5000,
+    "prom": 5,
+    "relics": 2
+   },
+   "artifact": "legendary"
+  },
+  {
+   "type": "necron_tomb",
+   "pos": [
+    22,
+    12
+   ],
+   "guards": [
+    [
+     "canoptek_scarabs",
+     20
+    ],
+    [
+     "necron_warriors",
+     20
+    ],
+    [
+     "lychguard",
+     6
+    ]
+   ],
+   "loot": {
+    "relics": 3,
+    "req": 3000
+   },
+   "artifact": "great"
+  },
+  {
+   "type": "necron_tomb",
+   "pos": [
+    17,
+    15
+   ],
+   "guards": [
+    [
+     "canoptek_scarabs",
+     20
+    ],
+    [
+     "necron_warriors",
+     20
+    ],
+    [
+     "lychguard",
+     6
+    ]
+   ],
+   "loot": {
+    "relics": 3,
+    "req": 3000
+   },
+   "artifact": "great"
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    8,
+    6
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    31,
+    21
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    9,
+    15
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    30,
+    12
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    2,
+    8
+   ],
+   "guards": [
+    [
+     "neophyte_hybrids",
+     12
+    ]
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    37,
+    19
+   ],
+   "guards": [
+    [
+     "neophyte_hybrids",
+     12
+    ]
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    14,
+    2
+   ],
+   "guards": [
+    [
+     "termagants",
+     16
+    ]
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    25,
+    25
+   ],
+   "guards": [
+    [
+     "termagants",
+     16
+    ]
+   ]
+  },
+  {
+   "type": "reliquary",
+   "pos": [
+    16,
+    7
+   ],
+   "guards": [
+    [
+     "canoptek_scarabs",
+     16
+    ],
+    [
+     "necron_warriors",
+     8
+    ]
+   ]
+  },
+  {
+   "type": "reliquary",
+   "pos": [
+    23,
+    20
+   ],
+   "guards": [
+    [
+     "canoptek_scarabs",
+     16
+    ],
+    [
+     "necron_warriors",
+     8
+    ]
+   ]
+  },
+  {
+   "type": "cache",
+   "pos": [
+    1,
+    2
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    38,
+    25
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    10,
+    11
+   ],
+   "loot": {
+    "prom": 4
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    29,
+    16
+   ],
+   "loot": {
+    "prom": 4
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    2,
+    22
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    37,
+    5
+   ],
+   "loot": {
+    "req": 2000
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    18,
+    2
+   ],
+   "loot": {
+    "relics": 1
+   },
+   "guards": [
+    [
+     "plaguebearers",
+     6
+    ]
+   ]
+  },
+  {
+   "type": "cache",
+   "pos": [
+    21,
+    25
+   ],
+   "loot": {
+    "relics": 1
+   },
+   "guards": [
+    [
+     "plaguebearers",
+     6
+    ]
+   ]
+  },
+  {
+   "type": "memorial",
+   "pos": [
+    7,
+    10
+   ]
+  },
+  {
+   "type": "memorial",
+   "pos": [
+    32,
+    17
+   ]
+  },
+  {
+   "type": "waystone",
+   "pos": [
+    13,
+    12
+   ]
+  },
+  {
+   "type": "waystone",
+   "pos": [
+    26,
+    15
+   ]
+  },
+  {
+   "type": "waystone",
+   "pos": [
+    2,
+    16
+   ]
+  },
+  {
+   "type": "waystone",
+   "pos": [
+    37,
+    11
+   ]
+  },
+  {
+   "type": "hab_outbreak",
+   "pos": [
+    7,
+    2
+   ],
+   "guards": [
+    [
+     "plague_zombies",
+     8
+    ],
+    [
+     "plague_zombies",
+     8
+    ],
+    [
+     "plague_zombies",
+     8
+    ]
+   ],
+   "loot": {
+    "req": 1000
+   }
+  },
+  {
+   "type": "hab_outbreak",
+   "pos": [
+    32,
+    25
+   ],
+   "guards": [
+    [
+     "plague_zombies",
+     8
+    ],
+    [
+     "plague_zombies",
+     8
+    ],
+    [
+     "plague_zombies",
+     8
+    ]
+   ],
+   "loot": {
+    "req": 1000
+   }
+  },
+  {
+   "type": "hab_outbreak",
+   "pos": [
+    8,
+    21
+   ],
+   "guards": [
+    [
+     "plague_zombies",
+     8
+    ],
+    [
+     "plague_zombies",
+     8
+    ],
+    [
+     "plague_zombies",
+     8
+    ]
+   ],
+   "loot": {
+    "req": 1000
+   }
+  },
+  {
+   "type": "hab_outbreak",
+   "pos": [
+    31,
+    6
+   ],
+   "guards": [
+    [
+     "plague_zombies",
+     8
+    ],
+    [
+     "plague_zombies",
+     8
+    ],
+    [
+     "plague_zombies",
+     8
+    ]
+   ],
+   "loot": {
+    "req": 1000
+   }
+  },
+  {
+   "type": "zombie_pit",
+   "pos": [
+    12,
+    7
+   ],
+   "guards": [
+    [
+     "plague_zombies",
+     35
+    ]
+   ],
+   "loot": {
+    "req": 2000
+   },
+   "artifact": "common"
+  },
+  {
+   "type": "zombie_pit",
+   "pos": [
+    27,
+    20
+   ],
+   "guards": [
+    [
+     "plague_zombies",
+     35
+    ]
+   ],
+   "loot": {
+    "req": 2000
+   },
+   "artifact": "common"
+  },
+  {
+   "type": "genestealer_lair",
+   "pos": [
+    3,
+    25
+   ],
+   "guards": [
+    [
+     "neophyte_hybrids",
+     14
+    ],
+    [
+     "genestealers",
+     10
+    ]
+   ],
+   "loot": {
+    "prom": 6,
+    "relics": 1
+   },
+   "artifact": "uncommon"
+  },
+  {
+   "type": "genestealer_lair",
+   "pos": [
+    36,
+    2
+   ],
+   "guards": [
+    [
+     "neophyte_hybrids",
+     14
+    ],
+    [
+     "genestealers",
+     10
+    ]
+   ],
+   "loot": {
+    "prom": 6,
+    "relics": 1
+   },
+   "artifact": "uncommon"
+  },
+  {
+   "type": "spore_crater",
+   "pos": [
+    13,
+    20
+   ],
+   "guards": [
+    [
+     "termagants",
+     30
+    ],
+    [
+     "tyranid_warriors",
+     10
+    ]
+   ],
+   "loot": {
+    "prom": 4,
+    "req": 1500
+   },
+   "artifact": "uncommon"
+  },
+  {
+   "type": "spore_crater",
+   "pos": [
+    26,
+    7
+   ],
+   "guards": [
+    [
+     "termagants",
+     30
+    ],
+    [
+     "tyranid_warriors",
+     10
+    ]
+   ],
+   "loot": {
+    "prom": 4,
+    "req": 1500
+   },
+   "artifact": "uncommon"
+  },
+  {
+   "type": "lost_wargear",
+   "pos": [
+    5,
+    8
+   ],
+   "artifact": "common"
+  },
+  {
+   "type": "lost_wargear",
+   "pos": [
+    34,
+    19
+   ],
+   "artifact": "common"
+  },
+  {
+   "type": "lost_wargear",
+   "pos": [
+    10,
+    25
+   ],
+   "artifact": "rare",
+   "guards": [
+    [
+     "neophyte_hybrids",
+     10
+    ],
+    [
+     "genestealers",
+     6
+    ]
+   ]
+  },
+  {
+   "type": "lost_wargear",
+   "pos": [
+    29,
+    2
+   ],
+   "artifact": "rare",
+   "guards": [
+    [
+     "neophyte_hybrids",
+     10
+    ],
+    [
+     "genestealers",
+     6
+    ]
+   ]
+  }
+ ]
+}

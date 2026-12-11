@@ -17,8 +17,8 @@ const BUDGET_MSEC := 12   # thinking per frame before the screen gets a turn
 static func run(main) -> void:
 	var gs: GameState = main.gs
 	var me := gs.current_index()
-	var humans := AIPlayer.humans(gs)
-	var watcher: int = humans[0] if humans.size() == 1 else -1
+	# One person, or people who are all allies, watch the map; others look away.
+	var watcher := AIPlayer.watcher(gs)
 	main.busy = true
 	main.map_view.selected_hero_id = -1
 	main.map_view.reach = {}
@@ -52,7 +52,8 @@ static func run(main) -> void:
 		if step["kind"] == "battle":
 			var battle: Dictionary = step["battle"]
 			var events: Array = []
-			if watcher >= 0 and int(battle["defender"]["player"]) == watcher:
+			var defender := int(battle["defender"]["player"])
+			if watcher >= 0 and defender >= 0 and not AIPlayer.is_ai(gs, defender) and gs.allied(defender, watcher):
 				var hero = gs.hero_by_id(step["hero_id"])
 				if hero != null:
 					main._follow_hero(hero)
@@ -60,11 +61,18 @@ static func run(main) -> void:
 				events = await main._run_battle(battle, false)
 				if main.gs != gs:
 					break
-				_forget_report(gs, watcher)   # the person has just watched it
+				_forget_report(gs, defender)   # the person has just watched it
 				ai.after_battle()             # may add a line from the victor: that one stays
 				banner.visible = true
 			else:
-				events = ai.battle_done(battle, quiet.resolve_now(battle))
+				var fled := AIPlayer.pre_battle_retreat(gs, battle)
+				if fled.is_empty() and defender >= 0 and not AIPlayer.is_ai(gs, defender) and GameState.can_retreat(battle, "defender"):
+					banner.visible = false
+					fled = await _ask_retreat(main, gs, battle)
+					banner.visible = true
+					if main.gs != gs:
+						break
+				events = ai.battle_done(battle, fled if not fled.is_empty() else quiet.resolve_now(battle))
 			# The victor's line belongs to this battle's hero, not to whoever steps next.
 			var won_line := ai.take_said()
 			if watcher >= 0 and won_line != "":
@@ -72,7 +80,7 @@ static func run(main) -> void:
 			if watcher >= 0:
 				sight = gs.visible_cells(watcher)
 			main.map_view.invalidate()
-			over = await _show(main, gs, events, watcher >= 0 and int(battle["defender"]["player"]) == watcher)
+			over = await _show(main, gs, events, watcher >= 0 and defender >= 0 and not AIPlayer.is_ai(gs, defender) and gs.allied(defender, watcher))
 		else:
 			over = await _show(main, gs, step["events"], false)
 			if not over and watcher >= 0 and (sight.has(step["from"]) or sight.has(step["to"])):
@@ -98,6 +106,21 @@ static func run(main) -> void:
 		return
 	var flags := gs.end_turn()
 	main.show_handover(flags["new_week"])
+
+
+## A person attacked while the map stays hidden (people of different sides at this PC)
+## is still asked whether to retreat (decision 0029), on a screen that shows nothing of
+## the map. Standing, the battle is fought out of sight and reported as news, as before.
+## Returns the retreat's result, or {} to stand and fight.
+static func _ask_retreat(main, gs: GameState, battle: Dictionary) -> Dictionary:
+	var d: Dictionary = battle["defender"]
+	var who: String = gs.player(int(d["player"]))["name"]
+	var hero_name := String(d["hero"]["name"])
+	var foe: String = String(battle["attacker"]["hero"]["name"]) if battle["attacker"]["hero"] != null else "The enemy"
+	var text := "[center]%s attacks %s and their army.\n[color=#9a917f]Stand and fight, or retreat: %s escapes to the %s, and the army is lost.[/color][/center]" % [foe, hero_name, hero_name, d["retreat"]]
+	Audio.sfx("battle_horn")
+	var pick: int = await main.dialog("%s: to arms!" % who, text, ["Stand and fight", "Retreat"], 620, true)
+	return GameState.retreat_result(battle, "defender") if pick == 1 else {}
 
 
 ## Shows what a person must see of the computer's events: the report of a battle they

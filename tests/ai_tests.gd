@@ -28,6 +28,8 @@ func _initialize() -> void:
 		"test_new_content_is_handled",
 		"test_whole_games_every_faction",
 		"test_hard_beats_easy",
+		"test_teams_play_together",
+		"test_retreats_before_a_hopeless_battle",
 		"test_marches_through_a_purged_pass",   # last: it loads the campaign's units and places
 	]
 	for t in tests:
@@ -663,3 +665,73 @@ func test_hard_beats_easy() -> void:
 		if gs.is_game_over() and int(gs.data["winner"]) == 1:
 			wins += 1
 	check(wins == 3, "hard wins every game against easy (%d of 3)" % wins)
+
+
+## Records who fought whom, then resolves the battle as usual.
+class WatchingResolver extends AutoResolver:
+	var fights: Array = []
+
+	func resolve_now(battle: Dictionary) -> Dictionary:
+		fights.append([int(battle["attacker"]["player"]), int(battle["defender"]["player"])])
+		return super.resolve_now(battle)
+
+
+## Four computers, two against two on the Four Spires (decision 0029): allies never
+## fight each other, and the game ends with one whole team as the winners.
+func test_teams_play_together() -> void:
+	var setups: Array = []
+	var factions := GameData.faction_ids()
+	for i in 4:
+		setups.append({"name": "P%d" % i, "faction": factions[i], "ai": "normal", "seat": i, "team": 100 + int(i / 2)})
+	var gs := GameState.new_game("four_spires", setups, 21)
+	var watch := WatchingResolver.new()
+	while not gs.is_game_over() and int(gs.data["day"]) <= 80:
+		AIPlayer.play_turn(gs, watch)
+		if gs.is_game_over():
+			break
+		gs.end_turn()
+	var friendly := watch.fights.filter(func(f): return f[1] >= 0 and gs.allied(f[0], f[1]))
+	check(friendly.is_empty(), "allies never fight each other (%d of %d battles)" % [friendly.size(), watch.fights.size()])
+	check(watch.fights.any(func(f): return f[1] >= 0), "the teams do fight")
+	check(gs.is_game_over(), "the war is decided by day 80 (day %d)" % int(gs.data["day"]))
+	if gs.is_game_over():
+		var w: Array = gs.data["winners"]
+		check(w == [0, 1] or w == [2, 3], "one whole team wins (%s)" % str(w))
+	# The screen keeps one view when the people at the PC are all allies.
+	gs.data["players"][0]["ai"] = ""
+	gs.data["players"][1]["ai"] = ""
+	for p in gs.data["players"]:
+		p["alive"] = true
+	check(AIPlayer.watcher(gs) == 0, "two allied people share one view")
+	gs.data["players"][2]["ai"] = ""
+	check(AIPlayer.watcher(gs) == -1, "people on both teams do not")
+
+
+## A computer whose seasoned hero is attacked by a far stronger army runs home before
+## battle is joined, and loses only the army (decision 0029).
+func test_retreats_before_a_hopeless_battle() -> void:
+	var gs := new_game("space_marines", "chaos", "normal", "normal", 77)
+	var a: Dictionary = gs.heroes_of(0)[0]
+	var d: Dictionary = gs.heroes_of(1)[0]
+	a["pos"] = spot_near(gs, Vector2i(14, 10), 3)
+	d["pos"] = spot_near(gs, a["pos"], 1)
+	a["army"] = [{"unit": "terminators", "count": 30}, {"unit": "tactical_marines", "count": 30}]
+	d["army"] = [{"unit": "cultists", "count": 10}]
+	d["level"] = 4
+	d["xp"] = HeroStats.xp_for_level(4)
+	var b := gs._field_battle(a, d)
+	var fled := AIPlayer.pre_battle_retreat(gs, b)
+	check(fled.get("retreat", "") == "defender", "the beaten computer runs")
+	if not fled.is_empty():
+		gs.finish_battle(b, fled)
+		check(d["alive"] and d["pos"] == gs.towns_of(1)[0]["pos"] and d["army"].is_empty(), "its hero is home, without the army")
+	d["level"] = 1
+	d["xp"] = 0
+	check(AIPlayer.pre_battle_retreat(gs, gs._field_battle(a, d)).is_empty(), "a fresh hero stands")
+	d["level"] = 4
+	d["army"] = a["army"].duplicate(true)
+	d["pos"] = spot_near(gs, a["pos"], 1)
+	check(AIPlayer.pre_battle_retreat(gs, gs._field_battle(a, d)).is_empty(), "in an even fight it stands")
+	d["army"] = [{"unit": "cultists", "count": 10}]
+	gs.data["players"][1]["ai"] = ""
+	check(AIPlayer.pre_battle_retreat(gs, gs._field_battle(a, d)).is_empty(), "a person is asked instead")

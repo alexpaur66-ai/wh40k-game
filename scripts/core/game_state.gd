@@ -6,7 +6,7 @@ extends RefCounted
 ## file is just var_to_str(data). Heroes, towns and map objects are Dictionaries and
 ## are referenced by their "id".
 
-const SAVE_VERSION := 6
+const SAVE_VERSION := 7
 const NOWHERE := Vector2i(-1, -1)
 ## Battles kept per player for the "watch the battle" replay at turn start.
 const MAX_REPLAYS := 3
@@ -20,7 +20,12 @@ var _threat_cache: Dictionary = {}
 
 ## setups: one Dictionary per player:
 ## {"name": String, "faction": String, "hero_class": String (optional), "subfaction": String (optional),
-##  "ai": String (optional: "" for a person, or a difficulty id from data/ai.json for a computer player)}
+##  "ai": String (optional: "" for a person, or a difficulty id from data/ai.json for a computer player),
+##  "seat": int (optional: which of the map's seats, data/maps "seats"; the player's place in the list by default),
+##  "team": int (optional: players of one team are allies; everyone alone by default),
+##  "income_pct": int (optional handicap: daily income in percent, 100 by default),
+##  "army_pct": int (optional handicap: the starting army in percent, 100 by default)}
+## A seat nobody takes leaves its strongholds to neutral garrisons (decision 0029).
 static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 	GameData.ensure_loaded()
 	var gs := GameState.new()
@@ -46,8 +51,10 @@ static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 		# Lair guards grow every week on maps that say so (data/neutrals.json "growth").
 		"guards_grow": bool(map.get("guards_grow", false)),
 	}
+	var seat_of := {}   # map seat -> player index
 	for i in setups.size():
 		var s: Dictionary = setups[i]
+		seat_of[int(s.get("seat", i))] = i
 		gs.data["players"].append({
 			"name": s.get("name", "Player %d" % (i + 1)),
 			"faction": s["faction"],
@@ -58,14 +65,29 @@ static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 			"news": [],
 			# Optional key, absent in older saves: always read it with .get("ai", "").
 			"ai": String(s.get("ai", "")),
+			"seat": int(s.get("seat", i)),
+			"team": int(s.get("team", i)),
+			"income_pct": clampi(int(s.get("income_pct", 100)), 25, 400),
 		})
+	var homes := {}     # player index -> the town its first hero starts in
 	for o in map["objects"]:
 		var pos := Vector2i(int(o["pos"][0]), int(o["pos"][1]))
 		if o["type"] == "town":
-			var owner := int(o["player"])
-			if owner >= setups.size():
+			var seat := int(o.get("player", -1))
+			var owner: int = seat_of.get(seat, -1)
+			if owner < 0:
+				gs._add_neutral_town(pos, o)
 				continue
-			gs._add_town(pos, owner, setups[owner]["faction"])
+			var town := gs._add_town(pos, owner, setups[owner]["faction"])
+			if o.has("place"):
+				town["place"] = String(o["place"])
+				town["name"] = "%s of %s" % [town["name"], o["place"]]
+			if not homes.has(owner):
+				homes[owner] = town
+			else:
+				# A second stronghold of a side starts with a week of its first troops on the walls.
+				var t1: String = GameData.factions[town["faction"]]["units"][0]
+				town["garrison"] = [{"unit": t1, "count": int(GameData.unit(t1)["growth"])}]
 		else:
 			var obj := {"id": gs._new_id(), "type": o["type"], "pos": pos, "owner": -1, "cleared": false, "visited": []}
 			if o.has("guards"):
@@ -86,14 +108,18 @@ static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 			gs.data["objects"].append(obj)
 	for town in gs.data["towns"]:
 		gs._weekly_growth(town)
+	for owner in homes:
+		var town: Dictionary = homes[owner]
 		var faction: Dictionary = GameData.factions[town["faction"]]
-		var cls: String = setups[town["owner"]].get("hero_class", faction["hero_classes"][0])
-		var hero := gs._create_hero(town["owner"], cls, town["pos"])
+		var cls: String = setups[owner].get("hero_class", faction["hero_classes"][0])
+		var hero := gs._create_hero(owner, cls, town["pos"])
 		var t1: String = faction["units"][0]
 		var t2: String = faction["units"][1]
+		# The handicap's larger starting army (army_pct) grows both stacks alike.
+		var pct := float(clampi(int(setups[owner].get("army_pct", 100)), 25, 400)) / 100.0
 		hero["army"] = [
-			{"unit": t1, "count": int(GameData.unit(t1)["growth"] * 1.5)},
-			{"unit": t2, "count": 3},
+			{"unit": t1, "count": maxi(1, int(round(int(GameData.unit(t1)["growth"] * 1.5) * pct)))},
+			{"unit": t2, "count": maxi(1, int(round(3 * pct)))},
 		]
 	gs.begin_turn()
 	WarRecord.sample(gs)
@@ -108,6 +134,33 @@ func _add_town(pos: Vector2i, owner: int, faction: String) -> Dictionary:
 		"available": {}, "garrison": [],
 	}
 	data["towns"].append(town)
+	return town
+
+
+## A stronghold whose seat nobody took, or one the map leaves to nobody: a garrison of its
+## faction holds it until a hero storms it (decision 0029). The map entry may name the
+## "faction" ("random" or absent: one rolled from the game's seed), the "place", the
+## "buildings" it starts with and "garrison_weeks", how many weeks of tier 1 and 2
+## troops stand on its walls (2 by default).
+func _add_neutral_town(pos: Vector2i, o: Dictionary) -> Dictionary:
+	var faction := String(o.get("faction", "random"))
+	if not GameData.factions.has(faction):
+		var ids := GameData.faction_ids()
+		faction = String(ids[_rng().randi_range(0, ids.size() - 1)])
+	var town := _add_town(pos, -1, faction)
+	if o.has("place"):
+		town["place"] = String(o["place"])
+		town["name"] = "%s of %s" % [town["name"], o["place"]]
+	for b in o.get("buildings", []):
+		if not town["buildings"].has(b):
+			town["buildings"].append(String(b))
+	var weeks := float(o.get("garrison_weeks", 2))
+	var fd: Dictionary = GameData.factions[faction]
+	for i in 2:
+		var u: String = fd["units"][i]
+		var n := int(round(int(GameData.unit(u)["growth"]) * weeks))
+		if n > 0:
+			town["garrison"].append({"unit": u, "count": n})
 	return town
 
 
@@ -252,6 +305,50 @@ func is_game_over() -> bool:
 	return data["winner"] >= 0
 
 
+# --- Teams -------------------------------------------------------------------
+# Players of one team are allies (decision 0029): they share their sight, never fight
+# one another, cannot walk into each other's heroes or strongholds, and win together.
+# A player alone is a team of one; the neutral side (-1) is nobody's ally.
+
+## The team of a player (its own seat when it has none, as in saves from before teams).
+func team_of(player_index: int) -> int:
+	if player_index < 0 or player_index >= data["players"].size():
+		return -1
+	return int(data["players"][player_index].get("team", player_index))
+
+
+## True when `a` and `b` are the same player or allies. Neutral guards (-1) are nobody's.
+func allied(a: int, b: int) -> bool:
+	if a < 0 or b < 0:
+		return false
+	return a == b or team_of(a) == team_of(b)
+
+
+## True when `owner` is someone `player_index` fights: another team's player or neutral.
+func is_foe(player_index: int, owner: int) -> bool:
+	return not allied(player_index, owner)
+
+
+## The living players of `player_index`'s team, itself included.
+func team_members(player_index: int) -> Array:
+	var out: Array = []
+	for i in data["players"].size():
+		if data["players"][i]["alive"] and allied(i, player_index):
+			out.append(i)
+	return out
+
+
+## True when some players of the game share a team.
+func has_teams() -> bool:
+	var seen := {}
+	for i in data["players"].size():
+		var t := team_of(i)
+		if seen.has(t):
+			return true
+		seen[t] = true
+	return false
+
+
 # --- Turns -------------------------------------------------------------------
 
 ## Starts the current player's turn: income, fresh movement, and fog update.
@@ -296,6 +393,11 @@ func daily_income(player_index: int) -> Dictionary:
 		inc["req"] += hs["income_req"]
 		inc["prom"] += hs["income_prom"]
 		inc["relics"] += hs["income_relics"]
+	# The handicap chosen at setup (decision 0029): a share more or less of all of it.
+	var pct := int(data["players"][player_index].get("income_pct", 100))
+	if pct != 100:
+		for k in inc:
+			inc[k] = int(round(float(inc[k]) * pct / 100.0))
 	return inc
 
 
@@ -427,19 +529,35 @@ func recruitable_units(town: Dictionary) -> Array:
 
 # --- Fog of war --------------------------------------------------------------
 
+## What a player sees now: around its own heroes and strongholds and its allies'.
 func visible_cells(player_index: int) -> Dictionary:
 	var out := {}
-	for h in heroes_of(player_index):
-		_reveal(out, h["pos"], HeroStats.compute(h)["sight"])
-	for t in towns_of(player_index):
-		_reveal(out, t["pos"], int(GameData.world["town_sight"]))
+	for pi in _sight_sharers(player_index):
+		for h in heroes_of(pi):
+			_reveal(out, h["pos"], HeroStats.compute(h)["sight"])
+		for t in towns_of(pi):
+			_reveal(out, t["pos"], int(GameData.world["town_sight"]))
 	return out
 
 
+## Marks what a player and its allies see now as explored, on every one of their maps.
 func update_explored(player_index: int) -> void:
-	var explored: Dictionary = data["players"][player_index]["explored"]
-	for c in visible_cells(player_index):
-		explored[c] = true
+	var seen := visible_cells(player_index)
+	for pi in _sight_sharers(player_index):
+		var explored: Dictionary = data["players"][pi]["explored"]
+		for c in seen:
+			explored[c] = true
+
+
+## The players whose sight `player_index` shares: itself and its living allies.
+func _sight_sharers(player_index: int) -> Array:
+	if player_index < 0 or player_index >= data["players"].size():
+		return []
+	var out: Array = [player_index]
+	for i in data["players"].size():
+		if i != player_index and data["players"][i]["alive"] and allied(i, player_index):
+			out.append(i)
+	return out
 
 
 func _reveal(out: Dictionary, center: Vector2i, radius: int) -> void:
@@ -461,7 +579,9 @@ func find_path(hero: Dictionary, target: Vector2i) -> Dictionary:
 	if target == start or not in_bounds(target) or move_cost(target) < 0:
 		return {}
 	var blocker = hero_at(target)
-	if blocker != null and blocker["owner"] == hero["owner"]:
+	if blocker != null and allied(blocker["owner"], hero["owner"]):
+		return {}
+	if _ally_town(hero, target):
 		return {}
 	var dist := {start: 0}
 	var prev := {}
@@ -520,7 +640,9 @@ func reachable(hero: Dictionary) -> Dictionary:
 			if nd > budget:
 				continue
 			var other = hero_at(n)
-			if other != null and other["owner"] == hero["owner"]:
+			if other != null and allied(other["owner"], hero["owner"]):
+				continue
+			if _ally_town(hero, n):
 				continue
 			if not dist.has(n) or nd < dist[n]:
 				dist[n] = nd
@@ -537,6 +659,12 @@ func _is_stop(p: Vector2i) -> bool:
 		return true
 	var obj = object_at(p)
 	return obj != null and not _is_ruin(obj)
+
+
+## True if an ally's stronghold stands at `p`: allies do not walk into each other's walls.
+func _ally_town(hero: Dictionary, p: Vector2i) -> bool:
+	var town = town_at(p)
+	return town != null and int(town["owner"]) != int(hero["owner"]) and allied(int(town["owner"]), int(hero["owner"]))
 
 
 func _is_ruin(obj: Dictionary) -> bool:
@@ -564,12 +692,17 @@ func _march(hero: Dictionary, path: Array) -> Dictionary:
 		var town = town_at(next)
 		var obj = object_at(next)
 		if other != null:
-			if other["owner"] == hero["owner"]:
+			if allied(other["owner"], hero["owner"]):
 				break
+			var left: int = hero["move_left"]
 			hero["move_left"] = 0
 			if town != null and town["owner"] == other["owner"]:
 				return {"events": events, "battle": _siege_battle(hero, town)}
-			return {"events": events, "battle": _field_battle(hero, other)}
+			var fb := _field_battle(hero, other)
+			fb["attacker_move"] = left   # given back if the defender quits the field (decision 0029)
+			return {"events": events, "battle": fb}
+		if _ally_town(hero, next):
+			break
 		if town != null and town["owner"] != hero["owner"]:
 			if _army_size(town["garrison"]) > 0:
 				hero["move_left"] = 0
@@ -602,7 +735,9 @@ func _visit(hero: Dictionary, obj: Dictionary) -> Array:
 	var events: Array = []
 	match def["kind"]:
 		"site":
-			if obj["owner"] != hero["owner"]:
+			if obj["owner"] != hero["owner"] and allied(int(obj["owner"]), int(hero["owner"])):
+				events.append(_msg(def["name"], "The %s flies the banner of %s, your ally." % [def["name"], player(obj["owner"])["name"]]))
+			elif obj["owner"] != hero["owner"]:
 				obj["owner"] = hero["owner"]
 				var taken := _msg(def["name"], "%s raises your banner over the %s. %s" % [hero["name"], def["name"], def["text"]])
 				if not def.get("income", {}).is_empty():
@@ -652,11 +787,13 @@ func battle_preview(hero: Dictionary, cell: Vector2i) -> Dictionary:
 	var town = town_at(cell)
 	var obj = object_at(cell)
 	if other != null:
-		if other["owner"] == hero["owner"]:
+		if allied(other["owner"], hero["owner"]):
 			return {}
 		if town != null and town["owner"] == other["owner"]:
 			return _siege_battle(hero, town, true)
 		return _field_battle(hero, other, true)
+	if _ally_town(hero, cell):
+		return {}
 	if town != null and town["owner"] != hero["owner"]:
 		return _siege_battle(hero, town, true) if _army_size(town["garrison"]) > 0 else {}
 	if is_guarded(obj):
@@ -756,6 +893,9 @@ func _field_battle(attacker: Dictionary, defender: Dictionary, preview := false)
 	b["title"] = "%s against %s" % [attacker["name"], defender["name"]]
 	b["defender"] = {"player": defender["owner"], "hero": defender.duplicate(true), "stacks": defender["army"].duplicate(true), "defense_bonus": 0,
 		"subfaction": defender.get("subfaction", "")}
+	if not preview:
+		_offer_retreat(b["attacker"], attacker)
+		_offer_retreat(b["defender"], defender)
 	return b
 
 
@@ -778,6 +918,11 @@ func _siege_battle(attacker: Dictionary, town: Dictionary, preview := false) -> 
 	b["title"] = "Siege of the %s" % town["name"]
 	b["defender"] = {"player": town["owner"], "hero": defender.duplicate(true) if defender != null else null, "stacks": stacks, "defense_bonus": walls,
 		"subfaction": player(town["owner"]).get("subfaction", "") if town["owner"] >= 0 else ""}
+	if town["owner"] < 0:
+		b["defender"]["name"] = "Garrison of %s" % town["place"] if town.has("place") else "The garrison"
+	# Those who hold the walls stand or fall with them: only the attacker may retreat.
+	if not preview:
+		_offer_retreat(b["attacker"], attacker)
 	return b
 
 
@@ -799,6 +944,8 @@ func _lair_battle(attacker: Dictionary, obj: Dictionary, preview := false) -> Di
 	var fam := guard_family(obj["guards"])
 	if fam != "":
 		b["defender"]["name"] = String(GameData.family(fam)["name"])  # shown as the side's name
+	if not preview:
+		_offer_retreat(b["attacker"], attacker)
 	return b
 
 
@@ -816,6 +963,70 @@ static func guard_family(stacks: Array) -> String:
 		if best == "" or float(weight[fam]) > float(weight[best]):
 			best = fam
 	return best
+
+
+# --- Retreat (decision 0029) ---------------------------------------------------
+# A hero may quit a battle it is losing: it escapes to its nearest stronghold and the
+# army it led is lost. A side may retreat when it has a hero and a stronghold to run
+# to; the defenders of a stronghold never do. The battle dictionary says so on the side
+# ("retreat": the stronghold's name, "retreat_auto": true when a computer commands it),
+# and a result in which a side retreated carries "retreat": "attacker" or "defender".
+
+## Where `hero` would run to: {"pos": Vector2i, "town": Dictionary}, or {} when no
+## stronghold of its owner has room: the nearest one with no other hero in it. Only
+## inside walls is a hero safe; one left outside them could be caught again at once.
+func retreat_refuge(hero: Dictionary) -> Dictionary:
+	var towns := towns_of(int(hero["owner"]))
+	var from: Vector2i = hero["pos"]
+	towns.sort_custom(func(a, b): return Hex.distance(from, a["pos"]) < Hex.distance(from, b["pos"]))
+	for t in towns:
+		var there = hero_at(t["pos"])
+		if there == null or int(there["id"]) == int(hero["id"]):
+			return {"pos": t["pos"], "town": t}
+	return {}
+
+
+func _offer_retreat(side: Dictionary, hero: Dictionary) -> void:
+	var refuge := retreat_refuge(hero)
+	if refuge.is_empty():
+		return
+	side["retreat"] = String(refuge["town"]["name"])
+	side["retreat_auto"] = String(player(int(hero["owner"])).get("ai", "")) != ""
+
+
+## True when `side_key` ("attacker" or "defender") may retreat from `battle`.
+static func can_retreat(battle: Dictionary, side_key: String) -> bool:
+	var side: Dictionary = battle.get(side_key, {})
+	return side.get("hero") != null and String(side.get("retreat", "")) != ""
+
+
+## The result of a battle that `side_key` quits before a blow is struck: its hero escapes
+## with its power points, its troops are lost, and the other side holds the field
+## untouched. Nobody earns experience: nothing was slain.
+static func retreat_result(battle: Dictionary, side_key: String) -> Dictionary:
+	var res := {"winner": "defender" if side_key == "attacker" else "attacker", "rounds": 0, "retreat": side_key,
+		"log": ["%s retreats before battle is joined." % String(battle[side_key]["hero"]["name"])]}
+	for k in ["attacker", "defender"]:
+		var b: Dictionary = battle[k]
+		var stacks: Array = []
+		for st in b["stacks"]:
+			stacks.append({"unit": st["unit"], "count": 0 if k == side_key else int(st["count"])})
+		var hero = b.get("hero")
+		res[k] = {"stacks": stacks, "hero_alive": hero != null, "kills_xp": 0,
+			"hero_pp": Powers.points(hero) if hero != null else 0}
+	return res
+
+
+## Puts a hero who retreated in its refuge, with no march left today.
+func _retreat_hero(hero: Dictionary) -> Array:
+	var refuge := retreat_refuge(hero)
+	if refuge.is_empty():
+		return []
+	hero["pos"] = refuge["pos"]
+	hero["move_left"] = 0
+	update_explored(int(hero["owner"]))
+	var text := "%s escapes to the %s. The army that followed them is lost." % [hero["name"], String(refuge["town"]["name"])]
+	return [_msg("Retreat", text)]
 
 
 ## Applies a resolver result to the map. Returns events for the UI.
@@ -940,6 +1151,19 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 				_news(defender["owner"], e["text"])
 			else:
 				events.append(e)
+	# A hero who retreated runs for its stronghold; its army was lost on the field.
+	match String(result.get("retreat", "")):
+		"attacker":
+			if attacker["alive"]:
+				events.append_array(_retreat_hero(attacker))
+		"defender":
+			if defender != null and defender["alive"]:
+				for e in _retreat_hero(defender):
+					_news(defender["owner"], e["text"])
+				events.append(_msg("The enemy flees", "%s retreats from the field and escapes. The army they led is lost." % defender["name"]))
+			# The way is open: the attacker marches on with what it had left today.
+			if attacker["alive"]:
+				attacker["move_left"] = maxi(int(attacker["move_left"]), int(battle.get("attacker_move", 0)))
 	events.append_array(Campaign.battle_finished(self, battle, result))
 	_report_to_defender(battle, result, defender, town)
 	_check_elimination(events)
@@ -986,13 +1210,19 @@ func _report_to_defender(battle: Dictionary, result: Dictionary, defender, town)
 	var att_name: String = battle["attacker"]["hero"]["name"]
 	var att_player: String = player(battle["attacker"]["player"])["name"]
 	var att_won: bool = result["winner"] == "attacker"
+	var retreat := String(result.get("retreat", ""))
 	var text := ""
 	if battle["context"] == "siege":
 		text = "%s of %s stormed the %s" % [att_name, att_player, town["name"]]
-		text += " and took it." if att_won else ", and the garrison held."
+		text += " and took it." if att_won else (", and fell back before the walls." if retreat == "attacker" else ", and the garrison held.")
 	else:
 		text = "%s of %s attacked %s" % [att_name, att_player, defender["name"]]
-		text += ", who was defeated." if att_won else ", and was beaten back."
+		if retreat == "defender":
+			text += ", who retreated and lost their army."
+		elif retreat == "attacker":
+			text += ", and retreated."
+		else:
+			text += ", who was defeated." if att_won else ", and was beaten back."
 	if defender != null and not result["defender"]["hero_alive"]:
 		text += " %s has fallen and can be revived for free in a stronghold." % defender["name"]
 	if not att_won and not result["attacker"]["hero_alive"]:
@@ -1059,14 +1289,23 @@ func _check_elimination(events: Array) -> void:
 			for h in heroes_of(i):
 				_kill_hero(h)
 			events.append(_msg("Eliminated", "%s has lost their last stronghold." % p["name"]))
+	# The game is won when everyone left standing is on one team.
 	var alive: Array = []
+	var teams := {}
 	for i in data["players"].size():
 		if data["players"][i]["alive"]:
 			alive.append(i)
-	if alive.size() == 1 and data["winner"] < 0:
+			teams[team_of(i)] = true
+	if teams.size() == 1 and data["winner"] < 0:
+		# An ally who fell on the way shares the victory.
+		var winners: Array = []
+		for i in data["players"].size():
+			if allied(i, alive[0]):
+				winners.append(i)
 		data["winner"] = alive[0]
+		data["winners"] = winners
 		WarRecord.sample(self)
-		events.append({"type": "game_over", "winner": alive[0]})
+		events.append({"type": "game_over", "winner": alive[0], "winners": winners})
 
 
 # --- Heroes: experience and skills -------------------------------------------
@@ -1801,8 +2040,19 @@ static func _upgrade(d: Dictionary) -> Dictionary:
 		# before keeps its guards as they are.
 		if not d.has("guards_grow"):
 			d["guards_grow"] = false
-	if int(d["version"]) < 6:
-		# Version 6 added the war record; a game begun before counts from here on.
+	if int(d["version"]) < 7:
+		# Version 6 added seats, teams and the income handicap (decision 0029): every
+		# player of an older game sits alone in its own seat at full income. Two test
+		# branches both called their saves version 6, so version 7 runs both steps;
+		# each is safe on a save that already has what it adds.
+		for i in d["players"].size():
+			var p: Dictionary = d["players"][i]
+			for key in ["seat", "team"]:
+				if not p.has(key):
+					p[key] = i
+			if not p.has("income_pct"):
+				p["income_pct"] = 100
+		# Version 6 also added the war record; a game begun before counts from here on.
 		WarRecord.ensure(d)
 	d["version"] = SAVE_VERSION
 	return d

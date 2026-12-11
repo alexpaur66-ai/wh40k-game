@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generates data/maps/ember_reach.json, a point-symmetric 2-player map.
+"""Generates data/maps/ember_reach.json, a point-symmetric 2-player map. The other
+skirmish maps are made by tools/make_skirmish_maps.py.
 
 The map is fair by construction: every cell and object on one half is mirrored
 by a 180 degree rotation onto the other half. Odd-r offset hexes stay
@@ -168,6 +169,8 @@ out = {
     "description": "A shattered hive world split by crags. Two strongholds, a Necron tomb at its heart, and great monsters in its far corners.",
     "width": W,
     "height": H,
+    "seats": 2,
+    "size": "medium",
     # Lair guards grow every week (data/neutrals.json "growth").
     "guards_grow": True,
     "rows": ["".join(row) for row in grid],

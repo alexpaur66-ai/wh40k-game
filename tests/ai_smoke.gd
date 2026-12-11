@@ -129,7 +129,51 @@ func _run() -> void:
 	_check(int(gs.data["day"]) == 1 and _press("Begin turn"), "then the person's first day opens with the usual screen")
 	await _frames(5)
 	_check(main.map_view.visible and main.modal_count == 0 and main.map_view.viewer == 1, "and the map is theirs to play")
+	await _hidden_map_retreat()
 	_finish()
+
+
+## Two people of different teams and a computer (decision 0029): the map stays hidden
+## while the computer moves, yet a person it attacks is asked whether to retreat.
+func _hidden_map_retreat() -> void:
+	main._on_main_menu()
+	await _frames(5)
+	_press("Leave")
+	_press("Yes")
+	await _until(func(): return main.gs == null and not main.busy, 120)
+	main._start_new("four_spires", [
+		{"name": "Ana", "faction": "sororitas", "seat": 0, "team": 0},
+		{"name": "Iron", "faction": "orks", "seat": 2, "team": 2, "ai": "normal"},
+		{"name": "Ben", "faction": "chaos", "seat": 1, "team": 1}])
+	await _frames(5)
+	_check(_press("Begin turn"), "a game of two people and a computer opens")
+	await _frames(5)
+	var gs: GameState = main.gs
+	if gs == null:
+		return
+	_check(AIPlayer.watcher(gs) == -1, "people of different teams do not share a view")
+	var mine: Dictionary = gs.heroes_of(0)[0]
+	var foe: Dictionary = gs.heroes_of(1)[0]
+	var home: Dictionary = gs.towns_of(0)[0]
+	var spot = _spot_near(gs, home["pos"], 5)
+	var beside = _spot_near(gs, spot, 1) if spot != null else null
+	_check(spot != null and beside != null, "room to stage the attack")
+	if spot == null or beside == null:
+		return
+	mine["pos"] = spot
+	home["garrison"] = [{"unit": GameData.factions["sororitas"]["units"][3], "count": 40}]   # no walking into it
+	foe["pos"] = beside
+	foe["army"] = [{"unit": foe["army"][0]["unit"], "count": 120}]
+	gs.data["day"] = 40
+	gs.update_explored(0)
+	gs.update_explored(1)
+	main._end_turn()
+	await _until(func(): return _has_button("Retreat") or (gs.current_index() == 2 and not main.busy), 3000)
+	_check(_has_button("Retreat") and _has_button("Stand and fight"), "the person attacked behind the hidden map is asked to stand or retreat")
+	await _shot_as("hidden_map_retreat")
+	_check(_press("Retreat"), "they retreat")
+	await _until(func(): return gs.current_index() == 2 and not main.busy, 3000)
+	_check(mine["alive"] and mine["pos"] == home["pos"] and mine["army"].is_empty(), "the hero is home without the army")
 
 
 func _finish() -> void:

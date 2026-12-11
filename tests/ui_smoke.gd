@@ -364,6 +364,10 @@ func _run() -> void:
 	await _shot_as("battle_preview")
 	_check(_has_button("Attack!"), "attack-or-withdraw preview shown")
 	_check(_press("Quick battle"), "a quick battle is offered beside the played one")
+	# The person attacked is asked whether to stand or retreat (decision 0029).
+	await _until(func(): return _has_button("Stand and fight"), 120)
+	_check(_has_button("Retreat"), "the defender may retreat from a quick battle")
+	_check(_press("Stand and fight"), "the defender stands and fights")
 	await _until(func(): return _find_label(main, "Round"), 300)
 	await _frames(20)
 	await _shot_as("battle_scene")

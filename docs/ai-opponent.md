@@ -55,6 +55,12 @@ Caution (`caution`, off on Easy): a hero that an enemy in sight could catch and 
 - A stronghold it has never seen: while no stronghold of another player lies in the land it knows, the main hero searches for one, from the same day and with the same army as it would march over for a look. The edge of the known land is then worth `find_town` more to it, and the leash does not hold it back. Without this, retaking nearby sites can outweigh the last unknown land for a whole game: on the campaign's large maps two computers traded sites for 120 days and never saw each other's walls.
 - If the look says "not with this army, but with everything at home it would work", it goes "all in": back home, buy everything, take every stack, march. If that is still not enough when it arrives, it calls the assault off.
 
+### Allies, neutral strongholds and retreat (decision 0029)
+
+- **Allies** (players of one team, `GameState.allied`) are never targets: their heroes and strongholds are walked around like its own, a site an ally holds is worth nothing to take, and only foes count as threats (`GameState.is_foe`). It shares its allies' sight, as a person does.
+- **A neutral stronghold** (one nobody holds, `owner` -1) is a stronghold like any other, with its garrison as the defence, and it may be stormed before `no_assault_before_day`: nobody's home is at stake.
+- **Retreat.** Attacked by a far stronger army, a computer whose hero has reached `retreat_min_level` runs home before battle is joined when the forecast gives the attacker at least `retreat_odds` of the field (`AIPlayer.pre_battle_retreat`). On the battlefield the battle AI sounds the retreat for a computer's side when what it has left weighs less than `retreat_below` of the enemy (`BattleAI.should_retreat`). The hero lives; the army is lost.
+
 ### Relics, the vault and map powers
 
 What a level does is set by `relics` and `map_powers` (decision 0033):
@@ -107,6 +113,9 @@ A chapter's story would be taught where sites and lairs get their worth (`_objec
 | `build_order` | what to build, first match first: `tier:N` (a dwelling of that tier), `income`, `defense`, `other` (any building it has no name for), `hero:N` (own N heroes) |
 | `leash_days` | how far (days of marching) the main hero likes to stray from home; 0 = no leash |
 | `field_min_tier` | lowest unit tier the main hero takes along; lower tiers hold the walls |
+| `retreat_min_level` | lowest hero level that retreats; a newer hero fights to the end |
+| `retreat_below` | on the battlefield: retreat when its side weighs less than this share of the enemy's |
+| `retreat_odds` | before battle: retreat when the attacker's forecast win share is at least this |
 | `relics` | 0 = wears what falls into a free slot, 1 = wears the best it carries, 2 = also sells and buys in the Relic Vault |
 | `vault_keep` | Requisition it keeps in the coffers when it buys a relic, on top of what the next building costs |
 | `map_powers` | whether it casts march and teleport powers on the map |
@@ -151,4 +160,4 @@ A step is `"move"` (one hex), `"power"` (a map power was cast; `to` is where a t
 
 A player is a computer when its dictionary has `"ai"` set to a level id (`""` or no key means a person; old saves load as people). What it remembers between turns is in the player's `"ai_mem"`, so it is saved with the game.
 
-`AITurn.run(main)` plays the turn on the game screen. With one person in the game the map stays open on that person's side, the computer's heroes are shown wherever the person has sight, and an attack on the person is fought on screen through `main._run_battle`, watched from the defender's side. The bars at the top, the side panel and the line under the cursor stay the person's while the computer moves (`main._shown_player`). When the computer makes the first move of a game, before the person has had a turn, the map is opened on the person's side first (`main.open_on_side`). With several people at the PC the map stays hidden and the attack arrives as news and a replay, like another person's attack.
+`AITurn.run(main)` plays the turn on the game screen. With one person in the game the map stays open on that person's side, the computer's heroes are shown wherever the person has sight, and an attack on the person is fought on screen through `main._run_battle`, watched from the defender's side. The bars at the top, the side panel and the line under the cursor stay the person's while the computer moves (`main._shown_player`). When the computer makes the first move of a game, before the person has had a turn, the map is opened on the person's side first (`main.open_on_side`). With several people at the PC the map stays hidden and the attack arrives as news and a replay, like another person's attack, unless all of them are allies: then they share one open map, kept on the first of them (`AIPlayer.watcher`), and an attack on any of them is fought on screen.

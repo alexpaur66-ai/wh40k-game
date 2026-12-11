@@ -60,6 +60,10 @@ func _initialize() -> void:
 		"test_boss_rules",
 		"test_bosses_rise",
 		"test_campaign",
+		"test_skirmish_maps_and_seats",
+		"test_teams",
+		"test_handicap",
+		"test_retreat_on_the_map",
 		"test_save_slots",
 		"test_war_record",
 		"test_watched_defence_brings_no_news",
@@ -1944,6 +1948,219 @@ func test_campaign() -> void:
 	check(usable, "tests/campaign_tests.gd loads")
 	if usable:
 		script.new().run(self)
+
+
+# --- Maps, seats, teams, handicap and retreat (decision 0029) -----------------
+
+func four_seats(teams: Array, seats := [0, 1, 2, 3], seed := 99) -> GameState:
+	var factions := ["space_marines", "sororitas", "orks", "chaos"]
+	var setups: Array = []
+	for i in seats.size():
+		setups.append({"name": "P%d" % i, "faction": factions[i % 4], "seat": seats[i], "team": teams[i]})
+	return GameState.new_game("four_spires", setups, seed)
+
+
+func _free_beside(gs: GameState, c: Vector2i) -> Vector2i:
+	for n in Hex.neighbors(c):
+		if gs.move_cost(n) > 0 and not gs._is_stop(n) and gs.hero_at(n) == null:
+			return n
+	return Vector2i(-1, -1)
+
+
+func test_skirmish_maps_and_seats() -> void:
+	for id in GameData.SKIRMISH_MAPS:
+		var m := GameData.load_map(id)
+		var seats := GameData.map_seats(m)
+		check(m["rows"].size() == int(m["height"]) and m["rows"][0].length() == int(m["width"]), "%s: rows fit its size" % id)
+		var seat_towns := {}
+		for o in m["objects"]:
+			check(o["type"] == "town" or GameData.world["objects"].has(o["type"]), "%s: object type %s defined" % [id, o["type"]])
+			for g in o.get("guards", []):
+				check(GameData.units.has(g[0]), "%s: guard %s exists" % [id, g[0]])
+			if o["type"] == "town" and int(o.get("player", -1)) >= 0:
+				seat_towns[int(o["player"])] = true
+		check(seat_towns.size() == seats, "%s: every one of its %d seats has a stronghold" % [id, seats])
+		var setups: Array = []
+		for i in seats:
+			setups.append({"name": "P%d" % i, "faction": GameData.faction_ids()[i % 4], "seat": i})
+		var gs := GameState.new_game(id, setups, 5)
+		check(gs.data["players"].size() == seats, "%s: a game for every seat" % id)
+		for i in seats:
+			check(gs.heroes_of(i).size() == 1, "%s: player %d starts with one hero" % [id, i])
+	# Two strongholds a side: one hero, and a week of first troops on the second keep's walls.
+	var gs := GameState.new_game("sundered_bastions", [{"name": "A", "faction": "orks"}, {"name": "B", "faction": "chaos"}], 3)
+	for i in 2:
+		var towns := gs.towns_of(i)
+		check(towns.size() == 2, "Sundered Bastions: two strongholds for player %d" % i)
+		var second: Dictionary = towns[1]
+		check(gs.hero_at(towns[0]["pos"]) != null and gs.hero_at(second["pos"]) == null, "the hero starts in the first")
+		check(" of " in String(second["name"]) and not second["garrison"].is_empty(), "the second has its place name and a garrison (%s)" % second["name"])
+	var neutral := gs.towns_of(-1)
+	check(neutral.size() == 2, "and two neutral strongholds in the middle")
+	for t in neutral:
+		check(GameData.factions.has(t["faction"]) and t["garrison"].size() == 2 and " of " in String(t["name"]), "a neutral stronghold has a faction, a garrison and a name (%s)" % t["name"])
+	# Seats nobody takes are left to a neutral garrison.
+	var gs3 := four_seats([0, 1, 3], [0, 1, 3])
+	check(gs3.data["players"].size() == 3 and gs3.data["players"][2]["seat"] == 3, "three players on four seats")
+	var empty_seat = gs3.town_at(Vector2i(31, 27))
+	check(empty_seat != null and int(empty_seat["owner"]) == -1 and not empty_seat["garrison"].is_empty(), "the empty seat's stronghold is held by a neutral garrison")
+	check(gs3.towns_of(2).size() == 1 and gs3.towns_of(2)[0]["pos"] == Vector2i(4, 27), "the third player sits in seat 4's corner")
+	# A stronghold with no owner can be stormed and taken.
+	var h: Dictionary = gs3.heroes_of(0)[0]
+	h["pos"] = _free_beside(gs3, empty_seat["pos"])
+	h["move_left"] = 20
+	h["army"] = [{"unit": "terminators", "count": 30}]
+	var prev := gs3.battle_preview(h, empty_seat["pos"])
+	check(not prev.is_empty() and prev["context"] == "siege", "storming a neutral stronghold is a siege (%s)" % prev.get("context", ""))
+	var res := gs3.move_hero(h, [empty_seat["pos"]])
+	check(res["battle"] != null and res["battle"]["defender"]["player"] == -1 and String(res["battle"]["defender"].get("name", "")) != "", "the garrison defends, by name")
+	gs3.finish_battle(res["battle"], AutoResolver.new().resolve_now(res["battle"]))
+	check(int(empty_seat["owner"]) == 0, "won: the stronghold is ours")
+
+
+func test_teams() -> void:
+	var gs := four_seats([100, 100, 101, 101])
+	check(gs.allied(0, 1) and gs.allied(2, 3) and gs.allied(0, 0), "teammates are allies")
+	check(gs.is_foe(0, 2) and gs.is_foe(1, 3) and gs.is_foe(0, -1), "the other team and the neutrals are foes")
+	check(not gs.allied(-1, -1), "the neutrals are nobody's allies")
+	check(gs.has_teams() and gs.team_members(0) == [0, 1], "team members")
+	check(not new_game().has_teams(), "a game of two has no teams")
+	# Allies share their sight.
+	var ally_hero: Dictionary = gs.heroes_of(1)[0]
+	check(gs.visible_cells(0).has(ally_hero["pos"]), "a player sees what its ally sees")
+	check(gs.data["players"][0]["explored"].has(ally_hero["pos"]), "and has explored it")
+	check(not gs.visible_cells(0).has(gs.heroes_of(2)[0]["pos"]), "but not what its foes see")
+	# Allies never fight and never walk into each other.
+	var h: Dictionary = gs.heroes_of(0)[0]
+	h["pos"] = _free_beside(gs, ally_hero["pos"])
+	h["move_left"] = 20
+	check(gs.find_path(h, ally_hero["pos"]).is_empty(), "no path into an ally's hero")
+	check(gs.battle_preview(h, ally_hero["pos"]).is_empty(), "no battle with an ally")
+	var before: Vector2i = h["pos"]
+	var res := gs.move_hero(h, [ally_hero["pos"]])
+	check(res["battle"] == null and h["pos"] == before, "walking at an ally stops short")
+	var ally_town: Dictionary = gs.towns_of(1)[0]
+	ally_hero["pos"] = _free_beside(gs, ally_town["pos"])
+	h["pos"] = _free_beside(gs, ally_town["pos"])
+	check(gs.find_path(h, ally_town["pos"]).is_empty(), "no path into an ally's stronghold")
+	res = gs.move_hero(h, [ally_town["pos"]])
+	check(res["battle"] == null and int(ally_town["owner"]) == 1, "an ally's stronghold is never taken")
+	var foe: Dictionary = gs.heroes_of(2)[0]
+	h["pos"] = _free_beside(gs, foe["pos"])
+	h["move_left"] = 20
+	check(not gs.battle_preview(h, foe["pos"]).is_empty(), "foes still fight")
+	# The game is won when only one team stands, by every member of it.
+	var events: Array = []
+	for t in gs.towns_of(2) + gs.towns_of(3):
+		t["owner"] = 0
+	gs._check_elimination(events)
+	check(gs.is_game_over() and gs.data["winner"] == 0 and gs.data["winners"] == [0, 1], "the team wins together (%s)" % str(gs.data.get("winners")))
+	var over := events.filter(func(e): return e["type"] == "game_over")
+	check(over.size() == 1 and over[0]["winners"] == [0, 1], "the game_over event names the winners")
+	# A team member who fell shares the victory; while two teams stand, the war goes on.
+	var gs2 := four_seats([100, 100, 101, 101])
+	for t in gs2.towns_of(1):
+		t["owner"] = 2
+	events = []
+	gs2._check_elimination(events)
+	check(not gs2.is_game_over() and not gs2.data["players"][1]["alive"], "one fallen ally: the war goes on")
+	for t in gs2.towns_of(2) + gs2.towns_of(3):
+		t["owner"] = 0
+	gs2._check_elimination(events)
+	check(gs2.is_game_over() and gs2.data["winners"] == [0, 1], "and the fallen ally wins with the team")
+	# Everyone alone: the last one standing wins.
+	var gs4 := four_seats([0, 1, 2, 3])
+	check(not gs4.has_teams() and gs4.is_foe(0, 1), "everyone alone")
+	# Saves from before teams: everyone sits alone at full income.
+	var old: Dictionary = new_game().data.duplicate(true)
+	old["version"] = 5
+	for p in old["players"]:
+		for k in ["seat", "team", "income_pct"]:
+			p.erase(k)
+	var up := GameState._upgrade(old)
+	check(int(up["version"]) == GameState.SAVE_VERSION and int(up["players"][1]["team"]) == 1 and int(up["players"][1]["seat"]) == 1 and int(up["players"][0]["income_pct"]) == 100, "a version 5 save gets seats, teams and income")
+
+
+func test_handicap() -> void:
+	var even := new_game()
+	var helped := GameState.new_game("ember_reach", [{"name": "Red", "faction": "space_marines", "income_pct": 150, "army_pct": 200}, {"name": "Blue", "faction": "orks", "income_pct": 75}], 1234)
+	var a: Dictionary = even.daily_income(0)
+	var b: Dictionary = helped.daily_income(0)
+	check(int(b["req"]) == int(round(int(a["req"]) * 1.5)) and int(b["req"]) > int(a["req"]), "income 150%%: %d against %d" % [int(b["req"]), int(a["req"])])
+	check(int(helped.daily_income(1)["req"]) == int(round(int(even.daily_income(1)["req"]) * 0.75)), "income 75%")
+	var army_a: Array = even.heroes_of(0)[0]["army"]
+	var army_b: Array = helped.heroes_of(0)[0]["army"]
+	for i in army_a.size():
+		check(int(army_b[i]["count"]) == int(army_a[i]["count"]) * 2, "double army: stack %d (%d against %d)" % [i, int(army_b[i]["count"]), int(army_a[i]["count"])])
+	check(helped.heroes_of(1)[0]["army"] == even.heroes_of(1)[0]["army"], "the other side's army as usual")
+	# The handicap is paid out each day.
+	var gold: int = helped.data["players"][0]["res"]["req"]
+	helped.end_turn()
+	helped.end_turn()
+	check(int(helped.data["players"][0]["res"]["req"]) == gold + int(b["req"]), "the larger income is paid")
+	check(int(GameState.new_game("ember_reach", [{"name": "R", "faction": "orks", "income_pct": 9999}, {"name": "B", "faction": "chaos"}], 1).data["players"][0]["income_pct"]) == 400, "income is kept within bounds")
+
+
+func test_retreat_on_the_map() -> void:
+	# The attacker quits a field battle: the hero runs home, the army is lost.
+	var gs := new_game("space_marines", "chaos", 31)
+	var a: Dictionary = gs.heroes_of(0)[0]
+	var d: Dictionary = gs.heroes_of(1)[0]
+	var home: Dictionary = gs.towns_of(0)[0]
+	var mid := Vector2i(14, 10)
+	a["pos"] = _free_beside(gs, mid)
+	d["pos"] = _free_beside(gs, a["pos"])
+	a["move_left"] = 20
+	var d_army: Array = d["army"].duplicate(true)
+	var res := gs.move_hero(a, [d["pos"]])
+	var b: Dictionary = res["battle"]
+	check(b != null and b["context"] == "field", "a field battle")
+	check(String(b["attacker"].get("retreat", "")) == home["name"] and not b["attacker"]["retreat_auto"], "the attacker may retreat home (%s)" % b["attacker"].get("retreat", ""))
+	check(GameState.can_retreat(b, "defender"), "and so may the defender")
+	var xp: int = d["xp"]
+	var r := GameState.retreat_result(b, "attacker")
+	check(r["winner"] == "defender" and r["retreat"] == "attacker" and r["attacker"]["hero_alive"], "a retreat before battle: the other side wins, the hero lives")
+	var events := gs.finish_battle(b, r)
+	check(a["alive"] and a["pos"] == home["pos"] and a["army"].is_empty() and int(a["move_left"]) == 0, "the hero is home, without an army, and done for today")
+	check(d["alive"] and d["army"] == d_army and int(d["xp"]) == xp, "the defender keeps its army and earns nothing")
+	check(events.any(func(e): return e["type"] == "message" and "escapes" in String(e.get("text", ""))), "the retreat is told")
+	check(not gs.is_game_over(), "the war goes on")
+	# The defender quits: it runs to its own stronghold; the attacker holds the field.
+	var gs2 := new_game("space_marines", "chaos", 32)
+	var a2: Dictionary = gs2.heroes_of(0)[0]
+	var d2: Dictionary = gs2.heroes_of(1)[0]
+	a2["pos"] = _free_beside(gs2, mid)
+	d2["pos"] = _free_beside(gs2, a2["pos"])
+	a2["move_left"] = 20
+	var a_army: Array = a2["army"].duplicate(true)
+	var b2: Dictionary = gs2.move_hero(a2, [d2["pos"]])["battle"]
+	var move_before: int = a2["move_left"]
+	gs2.finish_battle(b2, GameState.retreat_result(b2, "defender"))
+	check(d2["alive"] and d2["pos"] == gs2.towns_of(1)[0]["pos"] and d2["army"].is_empty(), "the defender escapes home without its army")
+	check(a2["army"] == a_army, "the attacker loses nobody")
+	check(move_before == 0 and int(a2["move_left"]) == int(b2["attacker_move"]) and int(b2["attacker_move"]) > 0, "and marches on with the movement it had (%d)" % int(a2["move_left"]))
+	check(gs2.data["players"][1]["news"].any(func(n): return "escapes" in String(n)), "the defender hears of it (%s)" % str(gs2.data["players"][1]["news"]))
+	# With someone else in the only stronghold, there is nowhere to run: only walls keep
+	# a hero safe, and one left outside them could be caught again at once.
+	var other := gs2._create_hero(0, "librarian", gs2.towns_of(0)[0]["pos"])
+	a2["pos"] = mid
+	check(gs2.retreat_refuge(a2).is_empty() and not gs2._field_battle(a2, d2).get("attacker", {}).has("retreat"), "a full stronghold takes nobody in")
+	other["pos"] = mid + Vector2i(0, 2)
+	check(gs2.retreat_refuge(a2).get("pos") == gs2.towns_of(0)[0]["pos"], "an empty one does")
+	# No stronghold, no retreat; a besieged stronghold's defenders never retreat.
+	for t in gs2.towns_of(1):
+		var h3: Dictionary = gs2.heroes_of(0)[0]
+		h3["pos"] = _free_beside(gs2, t["pos"])
+		d2["pos"] = t["pos"]
+		var sb: Dictionary = gs2._siege_battle(h3, t)
+		check(GameState.can_retreat(sb, "attacker") and not GameState.can_retreat(sb, "defender"), "only the attacker of a siege may retreat")
+	for t in gs2.towns_of(1):
+		t["owner"] = 0
+	check(gs2.retreat_refuge(d2).is_empty(), "no stronghold, nowhere to run")
+	# The computer's officers are told they command the side.
+	gs2.data["players"][0]["ai"] = "normal"
+	var fb := gs2._field_battle(a2, d2)
+	check(fb["attacker"].get("retreat_auto", false) and not fb["defender"].has("retreat"), "a computer side retreats by itself; a side with no stronghold cannot")
 
 
 ## Save slots (decision 0032): named saves, autosaves that keep the newest three, the
