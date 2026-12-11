@@ -138,8 +138,7 @@ func _cell(faction: String, stage: Dictionary, guards: Array) -> String:
 func _battle(faction: String, stage: Dictionary, guards: Array, seed: int) -> Dictionary:
 	var cls: String = GameData.factions[faction]["hero_classes"][0]
 	var hero := Balance.typical_hero(cls, int(stage["level"]))
-	var units: Array = GameData.factions[faction]["units"]
-	var army := [{"unit": units[0], "count": int(GameData.unit(units[0])["growth"] * 1.5)}, {"unit": units[1], "count": 3}]
+	var army := GameState.starting_army(faction)
 	if float(stage["budget"]) > 0.0:
 		for s in Balance.army(faction, float(stage["budget"]), stage["tiers"]):
 			var added := false

@@ -150,13 +150,13 @@ Win rate of a faction's starting hero and army, then the same with a week-2 army
 | Orks | Promethium Refinery | 100% | 100% | 0% |
 | Orks | Infested Hab-Block | 100% | 100% | 0% |
 | Orks | Plague Pit | 100% | 100% | 0% |
-| Orks | Genestealer Lair | 0% | 100% | 4% |
+| Orks | Genestealer Lair | 0% | 100% | 2% |
 | Orks | Reliquary | 0% | 100% | 0% |
-| Orks | Manufactorum | 0% | 100% | 0% |
+| Orks | Manufactorum | 44% | 100% | 0% |
 | Orks | Necron Tomb | 0% | 0% | – |
-| Orks | Spore Crater | 0% | 100% | 6% |
-| Orks | Supply Cache | 0% | 100% | 0% |
-| Orks | Lost Wargear | 0% | 100% | 0% |
+| Orks | Spore Crater | 0% | 100% | 4% |
+| Orks | Supply Cache | 100% | 100% | 0% |
+| Orks | Lost Wargear | 100% | 100% | 0% |
 | Orks | Plague Rift | 0% | 0% | – |
 | Orks | Brood Temple | 0% | 0% | – |
 | Orks | Overlord's Vault | 0% | 0% | – |
@@ -164,9 +164,9 @@ Win rate of a faction's starting hero and army, then the same with a week-2 army
 | Chaos Space Marines | Promethium Refinery | 100% | 100% | 0% |
 | Chaos Space Marines | Infested Hab-Block | 100% | 100% | 0% |
 | Chaos Space Marines | Plague Pit | 100% | 100% | 0% |
-| Chaos Space Marines | Genestealer Lair | 0% | 100% | 4% |
-| Chaos Space Marines | Reliquary | 0% | 100% | 0% |
-| Chaos Space Marines | Manufactorum | 34% | 100% | 0% |
+| Chaos Space Marines | Genestealer Lair | 38% | 100% | 4% |
+| Chaos Space Marines | Reliquary | 2% | 100% | 0% |
+| Chaos Space Marines | Manufactorum | 100% | 100% | 0% |
 | Chaos Space Marines | Necron Tomb | 0% | 0% | – |
 | Chaos Space Marines | Spore Crater | 0% | 100% | 0% |
 | Chaos Space Marines | Supply Cache | 100% | 100% | 0% |

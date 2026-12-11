@@ -2409,6 +2409,7 @@ func test_handicap() -> void:
 	helped.end_turn()
 	check(int(helped.data["players"][0]["res"]["req"]) == gold + int(b["req"]), "the larger income is paid")
 	check(int(GameState.new_game("ember_reach", [{"name": "R", "faction": "orks", "income_pct": 9999}, {"name": "B", "faction": "chaos"}], 1).data["players"][0]["income_pct"]) == 400, "income is kept within bounds")
+	load("res://tests/start_army_tests.gd").new().run(self)  # starting armies by worth (decision 0045)
 
 
 func test_retreat_on_the_map() -> void:
