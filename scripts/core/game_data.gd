@@ -9,6 +9,9 @@ static var xp_table: Array = []
 static var xp_growth: float = 1.2
 static var skills: Dictionary = {}
 static var skill_ranks: Array = []
+## Chance in percent that a level-up's new skill comes from outside the class's
+## favoured ones (data/skills.json "offer_other_pct", decision 0025).
+static var skill_offer_other_pct := 0
 static var world: Dictionary = {}
 static var subfactions: Dictionary = {}
 static var chaos_boons: Dictionary = {}
@@ -40,6 +43,7 @@ static func ensure_loaded() -> void:
 	var sk := _read("res://data/skills.json")
 	skills = sk["skills"]
 	skill_ranks = sk["ranks"]
+	skill_offer_other_pct = int(sk.get("offer_other_pct", 0))
 	world = _read("res://data/world.json")
 	Campaign.register(units, world["objects"])
 	subfactions = _read("res://data/subfactions.json")
@@ -94,6 +98,42 @@ static func artifact(artifact_id: String) -> Dictionary:
 	return artifacts[artifact_id]
 
 
+## The skills a class is offered as often as any (decision 0025): its own six from
+## data/heroes.json and its faction's special skill. Empty for a class that learns
+## nothing (the Chaos Spawn).
+static func favoured_skills(class_id: String) -> Array:
+	ensure_loaded()
+	var cls: Dictionary = hero_classes[class_id]
+	var out: Array = cls["skills"].duplicate()
+	if out.is_empty():
+		return out
+	for sid in skills:
+		if String(skills[sid].get("faction", "")) == String(cls.get("faction", "")) and not out.has(sid):
+			out.append(sid)
+	return out
+
+
+## The shared skills a class may be offered now and then, outside its favoured ones.
+static func other_skills(class_id: String) -> Array:
+	var fav := favoured_skills(class_id)
+	var out: Array = []
+	if fav.is_empty():
+		return out
+	for sid in skills:
+		if bool(skills[sid].get("shared", false)) and not fav.has(sid):
+			out.append(sid)
+	return out
+
+
+## The faction's own special skill (a skill with "faction"), or "".
+static func faction_skill(faction_id: String) -> String:
+	ensure_loaded()
+	for sid in skills:
+		if String(skills[sid].get("faction", "")) == faction_id:
+			return sid
+	return ""
+
+
 ## A building's name as this faction calls it ("faction_names" in data/world.json).
 static func building_name(building_id: String, faction_id := "") -> String:
 	var b := building(building_id)
@@ -129,6 +169,13 @@ static func object_def(type: String) -> Dictionary:
 
 static func building(building_id: String) -> Dictionary:
 	return world["buildings"][building_id]
+
+
+## True if a stronghold of this faction may raise the building: a building with
+## "faction" (one with a rule of its own, decision 0025) stands only in that faction's.
+static func building_allowed(building_id: String, faction_id: String) -> bool:
+	var only := String(building(building_id).get("faction", ""))
+	return only == "" or only == faction_id
 
 
 ## Units a building lets this faction recruit. The Muster Hall grows both tier 1

@@ -410,6 +410,9 @@ func test_new_content_is_handled() -> void:
 	var gs := new_game("space_marines", "orks")
 	var home: Dictionary = gs.towns_of(0)[0]
 	var cell := spot_near(gs, home["pos"], 2)
+	# The map's own places are worth more than one unknown visit; take them away, so
+	# that the unknown gate is the thing to do.
+	gs.data["objects"] = []
 	var gate := {"id": gs._new_id(), "type": "test_gate", "pos": cell, "owner": -1, "cleared": false, "visited": []}
 	gs.data["objects"].append(gate)
 	gs.update_explored(0)

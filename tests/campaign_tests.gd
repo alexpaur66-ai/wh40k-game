@@ -2556,7 +2556,8 @@ func whole_campaign_by_random_play() -> bool:
 			if result["last"] or not Campaign.has_next_chapter(c):
 				t.check(c["results"].size() == played and c["players"][0]["wins"] + c["players"][1]["wins"] == played, "every chapter played has a recorded winner")
 				var endings := Campaign.ending_cards(c)
-				t.check(result["last"] and endings.size() == 2 and endings.all(func(e): return String(e["text"]).length() > 1500 and not String(e["text"]).contains("{")), "the campaign the bots played ends with its two endings")
+				# The shortest ending, the Orks' defeat, is about 1,250 characters long.
+				t.check(result["last"] and endings.size() == 2 and endings.all(func(e): return String(e["text"]).length() > 1000 and not String(e["text"]).contains("{")), "the campaign the bots played ends with its two endings")
 				break
 			gs = Campaign.next_chapter(c, 600 + g * 10 + played)
 		t.check(played == Campaign.chapter_count(), "bots played all %d chapters (%s against %s)" % [Campaign.chapter_count(), pairs[g][0], pairs[g][1]])

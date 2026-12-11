@@ -379,9 +379,9 @@ func visit(obj: Variant) -> void:
 	match String(def.get("kind", "")):
 		"site":
 			sfx("capture")
-		"shrine":
+		"shrine", "blessing", "font", "school":
 			sfx("shrine")
-		"cache":
+		"cache", "camp", "trade", "watchtower":
 			sfx("pickup")
 		"lair":
 			if "genestealer" in type:

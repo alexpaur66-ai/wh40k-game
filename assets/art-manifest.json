@@ -578,6 +578,15 @@
    "note": ""
   },
   {
+   "file": "objects/auspex_relay.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/brood_temple.png",
    "prompt_id": null,
    "size": [
@@ -812,6 +821,24 @@
    "note": ""
   },
   {
+   "file": "objects/motor_pool.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/muster_camp.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/muster_square.png",
    "prompt_id": null,
    "size": [
@@ -884,6 +911,15 @@
    "note": ""
   },
   {
+   "file": "objects/proving_ground.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/refinery.png",
    "prompt_id": "O-REFINE",
    "size": [
@@ -921,6 +957,15 @@
   },
   {
    "file": "objects/sanctum_stair.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/scholam.png",
    "prompt_id": null,
    "size": [
     128,
@@ -992,7 +1037,34 @@
    "note": ""
   },
   {
+   "file": "objects/trade_post.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/turned_den.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/warp_nexus.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/wayside_shrine.png",
    "prompt_id": null,
    "size": [
     128,

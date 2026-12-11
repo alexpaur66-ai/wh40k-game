@@ -92,6 +92,17 @@ objects = [
     {"type": "necron_tomb", "pos": [12, 10], "guards": [["canoptek_scarabs", 20], ["necron_warriors", 20], ["lychguard", 6]], "loot": {"relics": 3, "req": 3000}, "artifact": "great"},
     {"type": "spore_crater", "pos": [9, 14], "guards": [["termagants", 30], ["tyranid_warriors", 10]], "loot": {"prom": 4, "req": 1500}, "artifact": "uncommon"},
     {"type": "cache", "pos": [15, 7], "loot": {"relics": 1}, "guards": [["plaguebearers", 6]]},
+    # Heroes 4's map places (decision 0025): transports and a training ground near home,
+    # a shrine, a camp and a scholam further out, a trade post and a relay toward the
+    # middle, a warp nexus on the flank.
+    {"type": "motor_pool", "pos": [1, 5]},
+    {"type": "proving_ground", "pos": [9, 2]},
+    {"type": "wayside_shrine", "pos": [9, 6]},
+    {"type": "auspex_relay", "pos": [14, 2]},
+    {"type": "scholam", "pos": [16, 4]},
+    {"type": "muster_camp", "pos": [11, 7]},
+    {"type": "trade_post", "pos": [17, 8]},
+    {"type": "warp_nexus", "pos": [2, 9]},
     # Relics: a common one a short walk from home, a rare one in the contested middle.
     {"type": "lost_wargear", "pos": [5, 6], "artifact": "common"},
     {"type": "lost_wargear", "pos": [14, 8], "artifact": "rare", "guards": [["neophyte_hybrids", 10], ["genestealers", 6]]},

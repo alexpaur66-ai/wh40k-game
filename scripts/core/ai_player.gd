@@ -29,7 +29,7 @@ const STOP := 2                # _stops: something that ends a path (town, objec
 const MAX_DECISIONS := 24      # plans per hero per turn
 const MAX_STEPS := 900         # per turn; a guard against any endless loop
 const FRONTIER_SAMPLES := 40   # nearest unexplored edges weighed per decision
-const KNOWN_KINDS := ["site", "shrine", "cache", "lair"]
+const KNOWN_KINDS := ["site", "shrine", "cache", "lair", "school", "blessing", "camp", "trade", "watchtower", "font"]
 
 static var _config: Dictionary = {}
 ## Forecasts by what decides a fight, shared by every computer player and turn.
@@ -331,7 +331,34 @@ func _after_move(hero: Dictionary, obj, owner_before: int) -> void:
 			gs._news(owner_before, "%s of %s has seized your %s." % [hero["name"], gs.player(me)["name"], def["name"]])
 		if not KNOWN_KINDS.has(String(def.get("kind", ""))):
 			_mem()["tried"]["%d:%d" % [obj["id"], hero["id"]]] = gs.data["day"]
+		if hero["alive"] and hero["pos"] == obj["pos"]:
+			_use_place(hero, obj)
 	_level_up(hero)
+
+
+## At a place that offers a choice (decision 0025), does what a person would: buys the
+## scholam's level, hires the camp's troops, and at a trade post buys the Promethium or
+## Relic it lacks when Requisition is plentiful.
+func _use_place(hero: Dictionary, obj: Dictionary) -> void:
+	var kind := String(GameData.object_def(obj["type"]).get("kind", ""))
+	if not kind in ["school", "camp", "trade"]:
+		return
+	for _i in 12:
+		var pick := ""
+		for o in gs.place_options(hero, obj):
+			var id := String(o["id"])
+			if id == "level" or id.begins_with("hire:"):
+				pick = id
+			elif id == "trade:buy_relic" and int(gs.player(me)["res"].get("relics", 0)) < 2 and int(gs.player(me)["res"].get("req", 0)) >= 6000:
+				pick = id
+			elif id == "trade:buy_prom" and int(gs.player(me)["res"].get("prom", 0)) < 4 and int(gs.player(me)["res"].get("req", 0)) >= 4000:
+				pick = id
+			if pick != "":
+				break
+		if pick == "":
+			return
+		_note("%s at the %s: %s." % [hero["name"], GameData.object_def(obj["type"])["name"], pick])
+		gs.place_action(hero, obj, pick)
 
 
 func _block(hero: Dictionary, cell: Vector2i) -> void:
@@ -470,6 +497,8 @@ func _want_item(town: Dictionary, want: String) -> Dictionary:
 ## Could this stronghold ever build it as things stand (money and the one-a-day rule aside)?
 func _possible(town: Dictionary, building_id: String) -> bool:
 	if town["buildings"].has(building_id) or _stuck.has(building_id):
+		return false
+	if not GameData.building_allowed(building_id, town["faction"]):
 		return false
 	var b := GameData.building(building_id)
 	if b.has("blocks") and town["buildings"].has(b["blocks"]):
@@ -1080,10 +1109,49 @@ func _object_worth(hero: Dictionary, o: Dictionary) -> float:
 			return worth
 		"lair":
 			return 0.0 if bool(o.get("cleared", false)) else maxf(1.0, _loot_worth(o.get("loot", {})))
+		"school":
+			if o.get("visited", []).has(hero["id"]) or gs.place_options(_at(hero, o), o).is_empty():
+				return 0.0
+			var need := HeroStats.xp_for_level(int(hero["level"]) + 1) - int(hero["xp"])
+			return maxf(0.0, float(need) * float(val["xp"]) - Balance.value(def.get("level_cost", {})))
+		"blessing":
+			var left := gs.week() * 7 - int(gs.data["day"]) + 1
+			for b in hero.get("blessings", []):
+				if String(b["from"]) == String(o["type"]) and int(b["until"]) >= int(gs.data["day"]):
+					return 0.0
+			return float(val["blessing_day"]) * float(left)
+		"camp":
+			var worth := 0.0
+			var visitor := _at(hero, o)
+			for uid in gs.camp_stock(o, visitor).duplicate():
+				worth += float(gs._camp_affordable(visitor, uid, int(gs.camp_stock(o, visitor)[uid]))) * unit_value(uid)
+			return worth * float(val["camp_share"])
+		"trade":
+			return 0.0   # visited on the way only (_use_place)
+		"watchtower":
+			var cells := {}
+			gs._reveal(cells, o["pos"], int(def.get("reveal", 10)))
+			var explored: Dictionary = gs.player(me)["explored"]
+			var dark := 0
+			for c in cells:
+				if not explored.has(c):
+					dark += 1
+			return float(dark) * float(val["reveal_cell"])
+		"font":
+			if int(o.get("used", {}).get(hero["id"], 0)) == int(gs.data["day"]):
+				return 0.0
+			return float(Powers.max_points(hero) - Powers.points(hero)) * float(val["pp_point"])
 	# A kind of object this code has no name for: worth one visit per hero.
 	if _mem()["tried"].has("%d:%d" % [o["id"], hero["id"]]):
 		return 0.0
 	return float(val["unknown_object"])
+
+
+## The hero as if it stood on the place, for asking what it could do there.
+func _at(hero: Dictionary, o: Dictionary) -> Dictionary:
+	var h := hero.duplicate()
+	h["pos"] = o["pos"]
+	return h
 
 
 ## A site near the enemy's stronghold will not stay taken for long: 1 at equal

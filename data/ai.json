@@ -133,7 +133,11 @@
 		"guard_max_share": 0.35,
 		"hero_level_value": 1200,
 		"hold_min": 0.35,
-		"leash_factor": 0.4
+		"leash_factor": 0.4,
+		"blessing_day": 300,
+		"camp_share": 0.35,
+		"pp_point": 60,
+		"reveal_cell": 25
 	},
 	"skill_weights": {
 		"default": {
@@ -150,7 +154,18 @@
 			"psy_per_level": 2.5,
 			"move": 5.0,
 			"sight": 3.0,
-			"income_req": 0.07
+			"income_req": 0.07,
+			"income_prom": 10.0,
+			"income_relics": 35.0,
+			"ranged_attack": 4.5,
+			"melee_attack": 4.5,
+			"hero_ward_pct": 0.5,
+			"army_damage_pct": 1.6,
+			"army_hp_pct": 1.6,
+			"growth_pct": 0.5,
+			"martyr_pct": 0.45,
+			"doctrine_pct": 0.6,
+			"mob_pct": 0.75
 		},
 		"warrior": {
 			"hero_attack": 3.0,

@@ -19,11 +19,15 @@ const EFFECT_KEYS := {
 	"income_prom": "Promethium per day", "income_relics": "Relics per day",
 	"xp_pct": "% experience gained", "loot_pct": "% spoils from caches and lairs",
 	"raise_pct": "% of own losses that return after a won battle",
+	"growth_pct": "% more troops mustered each week in its side's strongholds (best hero counts)",
+	"martyr_pct": "% more damage of every stack for all of the army fallen (in proportion to its losses)",
+	"doctrine_pct": "% damage of shooting stacks in rounds 1-2 and close-combat stacks from round 3",
+	"mob_pct": "% more damage of a stack, 1 for every two models, up to this",
 }
 
 
 ## Sums every effect on the hero: skill ranks, Chaos boons, the owner's sub-faction, the
-## advanced title and the artifacts it wears.
+## advanced title, the artifacts it wears and the blessings of map places.
 static func skill_effects(hero: Dictionary) -> Dictionary:
 	GameData.ensure_loaded()
 	var total := {}
@@ -43,6 +47,8 @@ static func skill_effects(hero: Dictionary) -> Dictionary:
 	for slot in worn:
 		_add(total, GameData.artifacts.get(worn[slot], {}).get("effects", {}))
 	_add(total, hero.get("campaign_fx", {}))  # Legends and chapter rules, written by Campaign
+	for b in hero.get("blessings", []):
+		_add(total, b["effects"])   # a map place's blessing until the week ends (decision 0025)
 	return total
 
 
@@ -113,6 +119,10 @@ static func compute(hero: Dictionary) -> Dictionary:
 		"xp_pct": int(fx.get("xp_pct", 0)),
 		"loot_pct": int(fx.get("loot_pct", 0)),
 		"raise_pct": clampi(int(fx.get("raise_pct", 0)), 0, 60),
+		"growth_pct": int(fx.get("growth_pct", 0)),
+		"martyr_pct": int(fx.get("martyr_pct", 0)),
+		"doctrine_pct": int(fx.get("doctrine_pct", 0)),
+		"mob_pct": int(fx.get("mob_pct", 0)),
 	}
 
 
