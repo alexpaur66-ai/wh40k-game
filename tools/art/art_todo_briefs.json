@@ -1,5 +1,5 @@
 {
- "_comment": "Briefs for tools/art/make_art_todo.py that docs/art/all-art-assets.json does not have. bm: subjects of the battle-model pose sheets still to paint, from Saša's art orchestrator V5 queue (remaining-art-queue-after-batch-02.md, 9 Dec 2026), with the scenery words taken out because a pose sheet has a plain background. sf: one painting per playable sub-faction, palette and scene from the same orchestrator V5. sites: map sites the campaign has but the art list lacks, written from the campaign docs (chapter 6 and 7 'Stand-in art' paragraphs). lair_backdrops: optional battle backdrops per lair type, which the game already looks for (screens/battle_lair_<type>). units: cards of the neutral monster families (decision 0023), and the same families' lines in bm and the four boss lairs in sites, from the proposal 'Neutral monsters and bosses: audit and proposal' (10 Dec 2026); the Spore Crater's site line and the new lairs' backdrop lines are written from decision 0023 in the same words.",
+ "_comment": "Briefs for tools/art/make_art_todo.py that docs/art/all-art-assets.json does not have. bm: subjects of the battle-model pose sheets still to paint, from Saša's art orchestrator V5 queue (remaining-art-queue-after-batch-02.md, 9 Dec 2026), with the scenery words taken out because a pose sheet has a plain background. sf: one painting per playable sub-faction, palette and scene from the same orchestrator V5. sites: map sites the campaign has but the art list lacks, written from the campaign docs (chapter 6 and 7 'Stand-in art' paragraphs). lair_backdrops: optional battle backdrops per lair type, which the game already looks for (screens/battle_lair_<type>). units: cards of the neutral monster families (decision 0023), and the same families' lines in bm and the four boss lairs in sites, from the proposal 'Neutral monsters and bosses: audit and proposal' (10 Dec 2026); the Spore Crater's site line and the new lairs' backdrop lines are written from decision 0023 in the same words. sites also holds the Heroes 4 map places and buildings the faction buildings of decision 0034 (a faction's own building is painted for that faction only), written from data/world.json.",
  "bm": {
   "intercessors": "pose sheet (idle, move, attack, hit, destroyed) of a squad of newer, taller super-soldiers in sleek power armour firing long rifles (Space Marine colours)",
   "assault_intercessors": "pose sheet (idle, move, attack, hit, destroyed) of super-soldiers charging with pistols and roaring chainswords (Space Marine colours)",
@@ -221,7 +221,15 @@
   "brood_temple": "a hidden cult shrine under a ruined hab-block, a dark pit entrance lit purple from below, ragged banners and bones, hybrid sentries in the shadows",
   "overlord_vault": "the great sealed door of a black stone tomb half buried in ash, glowing green lines across it, metal skeletons standing guard",
   "capillary_towers": "tall ribbed organic towers of alien flesh rising from a stripped, dead landscape, feeding tubes reaching into the sky, purple mist",
-  "spore_crater": "a fresh blast crater in an ash waste where alien spore pods have fallen, pale bone-like growths and dark purple flesh spreading over the rim, purple spore mist, small six-limbed creatures moving in the haze"
+  "spore_crater": "a fresh blast crater in an ash waste where alien spore pods have fallen, pale bone-like growths and dark purple flesh spreading over the rim, purple spore mist, small six-limbed creatures moving in the haze",
+  "proving_ground": "an old Imperial training ground in an ash waste: a ring of sandbags and scorched target posts, a rusted duelling servitor slumped on a plinth with a blade arm, spent shell casings and a tattered training banner on a pole",
+  "scholam": "a ruined Imperial scholam: a gothic schoolhouse with a broken spire and fallen roof, one wing still standing where a green cogitator screen glows through a doorway, rows of rotten lecterns in the rubble, a cracked aquila over the door",
+  "wayside_shrine": "a small wayside shrine of the Imperial Creed beside a road: a stone niche with a hooded saint statue, rows of melted votive candles, purity seals and prayer ribbons fluttering, a little iron aquila on top, warm candlelight in the grey ash",
+  "motor_pool": "an abandoned Imperial motor pool: a rusted corrugated hangar with its door half open, two dusty Chimera-style transports and a cargo truck parked outside, fuel drums and a crane, one headlight still burning",
+  "muster_camp": "a muster camp of stragglers and sell-swords: a cluster of patched tents and lean-tos around a fire barrel, mismatched banners on poles, crates of ammunition, a rough recruiting table under an awning",
+  "trade_post": "a Rogue Trader's outpost: a fortified trading post built from a landed cargo container stack, a lit merchant's sign with a heraldic warrant seal, crates and barrels under a tarpaulin, a small lander on a pad behind",
+  "auspex_relay": "a hilltop auspex relay: a tall rusted lattice mast with a rotating sensor dish and a red beacon light on top, a small armoured control hut at its foot, cables running down the slope",
+  "warp_nexus": "a place where the warp is thin: a circle of black standing stones on cracked ground, a slow violet light welling up between them, floating rock shards and faint ghostly faces in the glow"
  },
  "lair_backdrops": {
   "hab_outbreak": "the rubble-strewn ground floor of an infested hab-block, boarded windows and broken stairwells around the edges, a sickly mist creeping from the doorways",
@@ -233,5 +241,11 @@
   "brood_temple": "the floor of a hidden cult shrine under a hab-block, ragged banners and bones around the edges, a dark pit lit purple from below at the far back",
   "overlord_vault": "the floor before the great sealed door of a black stone tomb, carved pillars around the edges, green lines glowing across the door at the far back",
   "capillary_towers": "stripped, dead ground among tall ribbed towers of alien flesh, feeding tubes rising around the edges, a purple mist at the far back"
+ },
+ "buildings": {
+  "B-sororitas-martyrs_ossuary.png": "Ossuary of the Martyrs: a pale stone mortuary chapel with a bone-lined arched doorway, skulls set in niches along its walls, a small bell tower and candlelight inside (Sororitas colours)",
+  "B-space_marines-apothecarion.png": "Apothecarion: a white armoured medical bastion with a red helix emblem over its gate, sterile lamps in narrow windows, gene-seed vault doors at its side (Space Marine colours)",
+  "B-orks-waaagh_banner.png": "Waaagh! Banner: a huge scrap pole with a ragged glyph banner and trophy skulls, a wooden platform at its foot with a drum and a gong (Ork colours)",
+  "B-chaos-altar_of_sacrifice.png": "Altar of Sacrifice: a black stone altar on stepped dais under a spiked arch, blood channels running down the steps, braziers of red fire and chained skulls (Chaos colours)"
  }
 }

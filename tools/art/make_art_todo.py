@@ -207,8 +207,12 @@ def items_buildings():
     out = []
     for fac in FACTION_ORDER:
         for bid in WORLD["buildings"]:
+            # A faction's own building (decision 0034) is painted for that faction only.
+            if WORLD["buildings"][bid].get("faction", fac) != fac:
+                continue
             f = "B-%s-%s.png" % (fac, bid)
-            out.append({"file": f, "shape": ASSETS[f]["shape"], "prompt": ASSETS[f]["prompt"],
+            it = ASSETS.get(f, {"shape": "Square", "prompt": BRIEFS["buildings"].get(f, "")})
+            out.append({"file": f, "shape": it["shape"], "prompt": it["prompt"],
                         "done": game_has("buildings/%s_%s" % (fac, bid)),
                         "game": "assets/art/buildings/%s_%s.webp" % (fac, bid)})
     return out
@@ -379,11 +383,15 @@ SECTIONS = [
     {
         "key": "buildings", "title": "Town buildings", "items": items_buildings,
         "where": "The stronghold screen: each building stands on its plot once built, and its build card. Today "
-                 "48 Blender renders (decision 0019), which work.",
+                 "48 Blender renders (decision 0019), which work; the four faction buildings of decision 0034 "
+                 "(one per faction, only its own) show an icon on their build card and stand nowhere in the town yet.",
         "make": "One Square PNG per line, the building alone on light grey (the walls: a Wide picture).",
         "ingame": "`assets/art/buildings/<faction>_<id>.webp`: a cut-out trimmed to at most 512 px, standing "
                   "on its plot; the walls are a 600 × 400 build card only.",
-        "pickup": READY + " `tools/art/painted.json` already lists all 48; a painting replaces the render.",
+        "pickup": "**Needs code first** (Claude, small) for the four faction buildings: a line each in "
+                  "`tools/art/painted.json` puts the painting on the build card, and a plot in `tools/town/layout.py` "
+                  "stands it in the town. The other 48 were ready: `painted.json` lists them and a painting replaces "
+                  "the render.",
         "rules": split_rules(R["5"], "Buildings:"),
     },
     {
