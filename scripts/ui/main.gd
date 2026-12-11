@@ -2,7 +2,8 @@ extends Node
 ## Game flow: setup screen, hotseat turns, map input, dialogs, save/load.
 ## Rules live in GameState; this script only drives them and shows the results.
 
-const SAVE_PATH := "user://hotseat_save.tres"
+## The one save before there were slots; SaveSlots lists it as "legacy" (decision 0032).
+const SAVE_PATH := SaveSlots.LEGACY_PATH
 const MAP_ID := "ember_reach"
 const STEP_DELAY := 0.06
 const PAN_SPEED := 900.0
@@ -40,6 +41,7 @@ var hover_label: RichTextLabel
 var setup_root: Control
 var town_window: TownWindow
 var hero_window: HeroWindow
+var _codex: CodexWindow
 ## Set while the player picks a hex for a teleport power: {"hero_id", "power"}.
 var aiming := {}
 
@@ -58,6 +60,7 @@ var _battle_choice := ""   # "play" or "quick": what the attacker picked before 
 func _ready() -> void:
 	GameData.ensure_loaded()
 	get_window().title = "Crusade of Embers"
+	Prefs.apply(get_window())   # full screen or a window, battle and march speed (settings panel)
 	_fit_window_to_screen()
 	Cursors.install(minf(get_window().size.x / 1600.0, get_window().size.y / 900.0))
 	overlay = CanvasLayer.new()
@@ -135,14 +138,20 @@ func show_setup() -> void:
 	menu.custom_minimum_size = Vector2(300, 0)
 	menu.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	left.add_child(menu)
-	var cont := UIKit.button("Continue saved game", _on_load)
-	cont.disabled = GameState.save_problem(SAVE_PATH) != ""
-	cont.tooltip_text = "" if not cont.disabled else GameState.save_problem(SAVE_PATH)
+	# Continue: the newest save that loads, autosaves among them (decision 0032).
+	var newest := SaveSlots.newest()
+	var cont := UIKit.button("Continue saved game", func(): load_slot(String(newest["id"])))
+	cont.disabled = newest.is_empty()
+	cont.tooltip_text = "There is no saved game yet." if newest.is_empty() else "%s\n%s" % [newest.get("label", ""), SaveSlots.when_text(int(newest.get("saved_at", 0)))]
+	var load_any := UIKit.button("Load a saved game", _on_load, "Every saved game and the newest autosaves.")
+	load_any.disabled = SaveSlots.list().is_empty()
 	var entries: Array = [
 		UIKit.menu_button(cont),
+		UIKit.menu_button(load_any),
 		UIKit.menu_button(UIKit.button("The campaign", func(): CampaignUI.open_setup(self), "Crusade of Embers: linked chapters for two players, or for one against the computer. Each side has one hero who grows from chapter to chapter.")),
 		UIKit.menu_button(UIKit.button("Skirmish: a quick battle", _open_skirmish, "Pick two armies and watch them fight.")),
-		UIKit.menu_button(UIKit.button("Sound and music", _open_settings)),
+		UIKit.menu_button(UIKit.button("Codex", open_codex, "Every unit, hero, power, relic, monster and place of the game.  [F1]")),
+		UIKit.menu_button(UIKit.button("Settings", _open_settings, "Sound, full screen, battle and march speed, hints, autosaves and every key.  [F10]")),
 		UIKit.menu_button(UIKit.button("Credits", _open_credits)),
 		UIKit.menu_button(UIKit.button("Quit", func(): get_tree().quit())),
 	]
@@ -343,7 +352,7 @@ func _open_credits() -> void:
 	setup_root.add_child(load("res://scripts/ui/credits.gd").new())
 
 
-## Sound settings: the sound panel from the Audio autoload.
+## The settings panel (sound, screen and pace, hints, keys), kept by the Audio autoload.
 func _open_settings() -> void:
 	if Audio.has_method("open_settings"):
 		Audio.call("open_settings")
@@ -401,6 +410,7 @@ func _teardown_game() -> void:
 	camera = null
 	hud = null
 	aiming = {}
+	Hints.clear()
 	_close_town()
 	_close_hero()
 	for c in overlay.get_children():
@@ -498,9 +508,10 @@ func _build_hud() -> void:
 	row.add_child(_expander())
 	var rounds := UIKit.hbox(4)
 	rounds.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	rounds.add_child(UIKit.round_button("save", "Save the game", _on_save))
-	rounds.add_child(UIKit.round_button("load", "Load the saved game", _on_load))
-	rounds.add_child(UIKit.round_button("settings", "Sound and music", _open_settings))
+	rounds.add_child(UIKit.round_button("save", "Save the game  [F5 quick save]", _on_save))
+	rounds.add_child(UIKit.round_button("load", "Load a saved game", _on_load))
+	rounds.add_child(UIKit.round_button("codex", "Codex  [F1]", open_codex))
+	rounds.add_child(UIKit.round_button("settings", "Settings and keys  [F10]", _open_settings))
 	rounds.add_child(UIKit.round_button("menu", "Main menu", _on_main_menu))
 	row.add_child(rounds)
 	# The faction's medallion hangs over the bar's left end.
@@ -849,6 +860,8 @@ func show_handover(new_week: bool) -> void:
 	if art == null:
 		art = Art.tex("screens", "faction_" + String(p["faction"]))
 	await _handover_card(p, line, art)
+	if new_week:
+		Hints.show(self, "new_week")
 	_begin_turn()
 
 
@@ -922,6 +935,9 @@ func _handover_card(p: Dictionary, line: String, bg: Texture2D) -> void:
 ## Opens the map for the person whose turn it is and tells them what happened meanwhile.
 func _begin_turn() -> void:
 	map_view.viewer = gs.current_index()
+	# Saved before anything of the turn is taken, so a loaded autosave shows the news again.
+	if Prefs.autosave_on() and not gs.is_game_over():
+		SaveSlots.autosave(gs)
 	await CampaignUI.turn_cards(self)  # the campaign's story cards, before the map opens
 	_play_map_music()
 	map_view.visible = true
@@ -943,6 +959,8 @@ func _begin_turn() -> void:
 			for rp in replays:
 				var side := "attacker" if int(rp["battle"]["attacker"]["player"]) == gs.current_index() else "defender"
 				await _present_battle(rp["battle"], rp["result"], side)  # ends on its own casualty summary
+	if int(gs.data["day"]) == 1:
+		Hints.show(self, "first_turn")
 	await _resolve_pending_level_ups()
 
 
@@ -1050,6 +1068,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_open_first_town()
 			KEY_H:
 				_open_hero(map_view.selected_hero_id)
+			KEY_B:
+				open_spellbook(map_view.selected_hero_id)
+			KEY_F5:
+				_quick_save()
 			KEY_SPACE:
 				if not map_view.path_preview.is_empty():
 					_move_selected(map_view.path_preview.duplicate())
@@ -1446,6 +1468,17 @@ func _stop_aiming() -> void:
 
 # --- Battles and events ------------------------------------------------------
 
+## Whether a person defended in front of the screen (took command on the battlefield, or
+## was shown the quick battle as its defender): they saw the battle, so it is not told
+## again as news, nor replayed, when their turn comes (decision 0032).
+func defender_saw(battle: Dictionary, ctl: Dictionary) -> bool:
+	if not _is_person(int(battle["defender"]["player"])):
+		return false
+	if ctl.is_empty():
+		return _person_side(battle) == "defender"
+	return String(ctl.get("defender", "")) == "human"
+
+
 ## Fights a battle that has begun on the map and applies its result. A person on
 ## either side can command it on the battlefield (TacticalScene, decision 0012);
 ## otherwise, or when the attacking player asked for a quick battle, the resolver fights
@@ -1471,6 +1504,8 @@ func _run_battle(battle: Dictionary, show := true) -> Array:
 		result = await _play_battle(battle, ctl)
 	if gs == null or gs != game or result.is_empty():
 		return []  # the game was left or loaded while the battle played
+	if defender_saw(battle, ctl):
+		battle["defender_watched"] = true
 	var events := gs.finish_battle(battle, result)
 	refresh_hud()
 	if show:
@@ -1527,6 +1562,7 @@ func _play_battle(battle: Dictionary, ctl: Dictionary) -> Dictionary:
 	overlay.add_child(scene)
 	scene.setup(battle, ctl, "attacker" if ctl["attacker"] == "human" else "defender")
 	scene.time_scale = battle_time_scale
+	Hints.show(self, "battlefield")
 	await scene.play()
 	var result: Dictionary = scene.result
 	scene.queue_free()
@@ -1598,6 +1634,7 @@ func _confirm_battle(h: Dictionary, battle: Dictionary) -> bool:
 	row.add_child(vs)
 	row.add_child(_army_column("Enemy", battle["defender"], false))
 	Audio.sfx("battle_horn")
+	Hints.show(self, {"lair": "lair", "siege": "siege"}.get(String(battle["context"]), "field_battle"))
 	var text := "[center][font_size=24]Threat: [b][color=%s]%s[/color][/b][/font_size]\n%s\n[color=#9a917f]Attack to command the battle yourself, or let your officers fight a quick battle. Withdraw to keep your movement.[/color][/center]" % [UIKit.hex_color(col), word, "  ".join(notes)]
 	var pick := await dialog(where + "?", text, ["Attack!", "Quick battle", "Withdraw"], 760, false, 0, row)
 	_battle_choice = ["play", "quick", ""][pick]
@@ -1648,6 +1685,7 @@ func show_events(events: Array) -> void:
 				else:
 					if e.has("artifact") or e.has("powers"):
 						Audio.sfx("pickup" if e.has("artifact") else "shrine")
+					_hint_for(e)
 					var look := _message_look(e)
 					await dialog(e["title"], UIKit.res_rich(String(e["text"]), _side_faction()), ["Continue"], 560, look[1] != "", 0, _message_art(e), look[0], look[1])
 			"battle_report":
@@ -1661,6 +1699,18 @@ func show_events(events: Array) -> void:
 				await _game_over(e["winner"])
 				return
 		refresh_hud()
+
+
+## The first relic, power, site or fallen hero of a player brings its hint.
+func _hint_for(e: Dictionary) -> void:
+	if e.has("artifact"):
+		Hints.show(self, "relic")
+	elif e.has("powers"):
+		Hints.show(self, "powers")
+	elif e.has("income"):
+		Hints.show(self, "site")
+	elif String(e.get("title", "")) == "Hero slain":
+		Hints.show(self, "hero_fallen")
 
 
 ## The faction of the side whose turn it is ("" with no game), for its resource icons.
@@ -1794,6 +1844,7 @@ func _resolve_level_ups(h: Dictionary) -> void:
 				text += "\n[color=#8fc26a]Opens level %d powers of %s and holds %d %s (now %d).[/color]" % [next_rank, disc["name"], Powers.max_points(trial), disc["points"], Powers.max_points(h)]
 			offers.append({"id": String(sid), "rank": next_rank, "text": text})
 		Audio.sting("level_up")
+		Hints.show(self, "level_up")
 		var pick := await _level_up_ceremony(h, offers)
 		var old_title: String = HeroStats.title(h).get("id", "")
 		gs.choose_skill(h, pick)
@@ -1967,9 +2018,26 @@ func _game_over(winner: int) -> void:
 	# player beaten by the computer.
 	var lost := AIPlayer.is_ai(gs, winner)
 	var art := victory_art(String(p["faction"]), lost)
-	await dialog("Defeat" if lost else "Victory", "[center][font_size=28]%s[/font_size]\nleading the %s, has conquered %s.\n\nDay %d.[/center]" % [p["name"], GameData.factions[p["faction"]]["name"], gs.data["map_name"], gs.data["day"]], ["Main menu"], 600, true, 0, null, art, "defeat" if lost else "victory")
+	var pick := await dialog("Defeat" if lost else "Victory", "[center][font_size=28]%s[/font_size]\nleading the %s, has conquered %s.\n\nDay %d.[/center]" % [p["name"], GameData.factions[p["faction"]]["name"], gs.data["map_name"], gs.data["day"]], ["The war record", "Main menu"], 600, true, 0, null, art, "defeat" if lost else "victory")
+	if pick == 0:
+		await show_war_record(winner)
 	gs = null
 	show_setup()
+
+
+## The war record of the game that just ended (decision 0032): each side's battles, losses,
+## lairs, relics and heroes, and its army's worth day by day.
+func show_war_record(winner: int) -> void:
+	if gs == null:
+		return
+	modal_count += 1
+	var center := _modal_layer(Color(0.03, 0.03, 0.035, 1.0), Art.tex("screens", "faction_" + String(gs.player(winner)["faction"])))
+	var w := WarRecordWindow.new()
+	center.add_child(w)
+	w.setup(gs, winner)
+	await w.closed
+	center.get_parent().queue_free()
+	modal_count -= 1
 
 
 # --- Town --------------------------------------------------------------------
@@ -1996,6 +2064,7 @@ func _open_town(id: int) -> void:
 		return await dialog(title, text, options, 640, false, 0, extra)
 	town_window.setup(gs, town)
 	modal_count += 1
+	Hints.show(self, "stronghold")
 	town_window.changed.connect(refresh_hud)
 	town_window.closed.connect(_close_town)
 
@@ -2030,11 +2099,74 @@ func _open_hero(id: int) -> void:
 	center.add_child(hero_window)
 	hero_window.setup(gs, h)
 	modal_count += 1
+	Hints.show(self, "hero_screen")
 	hero_window.changed.connect(refresh_hud)
 	hero_window.closed.connect(_close_hero)
 	hero_window.cast_requested.connect(func(power_id: String):
 		_close_hero()
 		_cast_map_power(id, power_id))
+	hero_window.spellbook_requested.connect(func(): open_spellbook(id, true))
+
+
+## The hero's spellbook (decision 0032): from the map (B), or over the hero screen.
+func open_spellbook(id: int, over_hero := false) -> void:
+	if gs == null or busy or (modal_count > 0 and not over_hero):
+		return
+	var h = gs.hero_by_id(id)
+	if h == null or not h["alive"] or h["owner"] != gs.current_index():
+		return
+	Audio.sfx("ui_open")
+	modal_count += 1
+	var center := _modal_layer(Color(0, 0, 0, 0.6), null)
+	var book := Spellbook.new()
+	center.add_child(book)
+	book.setup(h)
+	Hints.cover(book)
+	Hints.show(self, "spellbook", book)
+	await book.closed
+	Audio.sfx("ui_close")
+	center.get_parent().queue_free()
+	modal_count = maxi(0, modal_count - 1)
+
+
+## The codex (decision 0032): every unit, hero, power, relic, monster and place, from the
+## game's data. From the main menu, the top bar's book and F1, over whatever is open.
+func open_codex() -> void:
+	if _codex != null and is_instance_valid(_codex):
+		return
+	Audio.sfx("ui_open")
+	var layer := CanvasLayer.new()
+	layer.layer = 110
+	add_child(layer)
+	var root := Control.new()
+	root.theme = UIKit.theme()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(root)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.72)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+	_codex = CodexWindow.new()
+	center.add_child(_codex)
+	_codex.setup(gs)
+	Hints.cover(_codex)
+	ScreenFade.fade_in(root)
+	modal_count += 1
+	await _codex.closed
+	Audio.sfx("ui_close")
+	layer.queue_free()
+	_codex = null
+	modal_count = maxi(0, modal_count - 1)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k != null and k.pressed and not k.echo and k.keycode == KEY_F1:
+		open_codex()
+		get_viewport().set_input_as_handled()
 
 
 func _close_hero() -> void:
@@ -2053,26 +2185,61 @@ func _close_hero() -> void:
 
 # --- Save / load / menu ------------------------------------------------------
 
+## The save window: a new named save, or over an old one (decision 0032).
 func _on_save() -> void:
 	if busy or modal_count > 0 or gs == null:
 		return
-	var err := gs.save_to(SAVE_PATH)
-	Audio.sfx("ui_save" if err == OK else "ui_deny")
-	await dialog("Saved" if err == OK else "Save failed", "The game is saved. Use 'Continue saved game' on the main menu or Load to return." if err == OK else "Error %d" % err, ["OK"])
+	await _slot_window("save")
 
 
+## The load window: every save, autosaves among them. Also from the main menu.
 func _on_load() -> void:
 	if busy or modal_count > 0:
 		return
-	var problem := GameState.save_problem(SAVE_PATH)
+	await _slot_window("load")
+
+
+func _slot_window(mode: String) -> void:
+	Audio.sfx("ui_open")
+	modal_count += 1
+	var center := _modal_layer(Color(0, 0, 0, 0.6), null)
+	var w := SaveWindow.new()
+	center.add_child(w)
+	w.setup(self, mode)
+	Hints.cover(w)
+	await w.closed
+	if is_instance_valid(center):
+		center.get_parent().queue_free()
+	modal_count = maxi(0, modal_count - 1)
+
+
+## F5: saves the game in its own slot at once, over the last quick save.
+func _quick_save() -> void:
+	if busy or modal_count > 0 or gs == null or gs.is_game_over():
+		return
+	var ok := SaveSlots.write(gs, "quick", "Quick save: day %d, %s" % [int(gs.data["day"]), String(gs.current_player()["name"])]) == OK
+	Audio.sfx("ui_save" if ok else "ui_deny")
+	Audio.toast("Quick saved" if ok else "Could not save")
+
+
+## Loads the game kept in slot `id` and opens it at the handover of the turn it was saved
+## in. A campaign game goes back into its campaign.
+func load_slot(id: String) -> void:
+	var problem := SaveSlots.problem(id)
 	if problem != "":
 		await dialog("Cannot load", problem, ["OK"])
 		return
-	var loaded := GameState.load_from(SAVE_PATH)
+	var loaded := SaveSlots.load_slot(id)
+	if loaded == null:
+		return
+	gs = null
 	_teardown_game()
 	if setup_root != null:
 		setup_root.queue_free()
 		setup_root = null
+	if Campaign.active(loaded):
+		CampaignUI.resume(self, loaded)
+		return
 	gs = loaded
 	_enter_game()
 	show_handover(false)

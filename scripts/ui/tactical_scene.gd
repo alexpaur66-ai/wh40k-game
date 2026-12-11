@@ -110,6 +110,7 @@ var _active_key := ""
 var _t := 0.0
 var _tweens: Array = []
 var _round_n := 0
+var _book: Control = null         # the spellbook, while it is open (B)
 
 var _stage: Control
 var _backdrop: Control
@@ -1072,6 +1073,7 @@ func _on_skip() -> void:
 func _cycle_speed() -> void:
 	_speed = {1.0: 2.0, 2.0: 4.0, 4.0: 1.0}.get(_speed, 1.0)
 	remembered_speed = _speed
+	Prefs.set_value("battle_speed", _speed)   # the settings panel shows it, and the next battle starts at it
 	(_buttons["speed"] as Button).text = "Speed %d×" % int(_speed)
 
 
@@ -1105,6 +1107,8 @@ func _refresh_buttons() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
+	if Audio.settings_open():
+		return   # the settings panel is over the battlefield: its keys wait
 	var handled := true
 	if _ended:
 		if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
@@ -1122,6 +1126,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_cast()
 			KEY_A:
 				_on_automate()
+			KEY_B:
+				_open_spellbook()
 			KEY_ESCAPE:
 				if _power_menu != null or _casting != "":
 					_on_cast()
@@ -1129,6 +1135,38 @@ func _unhandled_input(event: InputEvent) -> void:
 				handled = false
 	if handled:
 		get_viewport().set_input_as_handled()
+
+
+## B: the spellbook of the hero of the side giving orders (decision 0032). It only shows;
+## the battle waits for orders meanwhile, as before.
+func _open_spellbook() -> void:
+	if _book != null and is_instance_valid(_book):
+		return
+	var side := viewer_side
+	if _two_humans() and _active_key != "":
+		side = _active_key.get_slice(":", 0)
+	var h: Variant = battle.get(side, {}).get("hero")
+	if h == null:
+		return
+	_book = Control.new()
+	_book.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_book.theme = UIKit.theme()
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_book.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_book.add_child(center)
+	var book := Spellbook.new()
+	center.add_child(book)
+	book.setup(h)
+	add_child(_book)
+	Audio.sfx("ui_open")
+	book.closed.connect(func():
+		Audio.sfx("ui_close")
+		_book.queue_free()
+		_book = null)
 
 
 func _on_field_input(event: InputEvent) -> void:

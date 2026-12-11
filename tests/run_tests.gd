@@ -60,6 +60,10 @@ func _initialize() -> void:
 		"test_boss_rules",
 		"test_bosses_rise",
 		"test_campaign",
+		"test_save_slots",
+		"test_war_record",
+		"test_watched_defence_brings_no_news",
+		"test_fallen_defenders_troops_wait",
 	]
 	for t in tests:
 		_current = t
@@ -1940,3 +1944,164 @@ func test_campaign() -> void:
 	check(usable, "tests/campaign_tests.gd loads")
 	if usable:
 		script.new().run(self)
+
+
+## Save slots (decision 0032): named saves, autosaves that keep the newest three, the
+## save made before slots, and a campaign game in a slot.
+func test_save_slots() -> void:
+	var old_dir := SaveSlots.dir
+	var old_legacy := SaveSlots.legacy_path
+	SaveSlots.dir = "user://test_slots"
+	SaveSlots.legacy_path = "user://test_slots_legacy.tres"
+	for info in SaveSlots.list():
+		SaveSlots.remove(String(info["id"]))
+	check(SaveSlots.list().is_empty() and SaveSlots.newest().is_empty(), "no slots at first")
+	var gs := new_game("sororitas", "chaos")
+	var id := SaveSlots.save_new(gs, "Before the siege")
+	check(id != "" and SaveSlots.problem(id) == "", "a named save is written")
+	var listed := SaveSlots.list()
+	check(listed.size() == 1 and listed[0]["label"] == "Before the siege" and not listed[0]["auto"], "it is listed with its name")
+	check(listed[0]["day"] == 1 and listed[0]["players"].size() == 2 and listed[0]["players"][0]["faction"] == "sororitas", "with the day and the sides")
+	# Autosaves: the newest three are kept, each over the oldest, even when all of them
+	# are made within the same second.
+	for day in range(1, 6):
+		gs.data["day"] = day
+		check(SaveSlots.autosave(gs) == OK, "autosave on day %d" % day)
+	var autos := SaveSlots.list().filter(func(i): return bool(i["auto"]))
+	check(autos.size() == SaveSlots.AUTOSAVES, "three autosaves kept (%d)" % autos.size())
+	check(autos.map(func(i): return int(i["day"])) == [5, 4, 3], "the newest three, newest first: %s" % str(autos.map(func(i): return i["day"])))
+	# A quick save right after the turn's autosave is the newest.
+	check(SaveSlots.write(gs, "quick", "Quick save") == OK and String(SaveSlots.newest()["id"]) == "quick", "a save made the same second as the autosave before it is the newest")
+	SaveSlots.remove("quick")
+	var loaded := SaveSlots.load_slot(String(autos[0]["id"]))
+	check(loaded != null and int(loaded.data["day"]) == 5, "an autosave loads")
+	check(SaveSlots.named_count() == 1, "one named save")
+	# The save from before slots is listed and loads.
+	gs.save_to(SaveSlots.legacy_path)
+	var legacy := SaveSlots.list().filter(func(i): return i["id"] == SaveSlots.LEGACY_ID)
+	check(legacy.size() == 1 and legacy[0]["problem"] == "" and SaveSlots.load_slot(SaveSlots.LEGACY_ID) != null, "the old save is listed and loads")
+	# A damaged save is listed with the reason it cannot load.
+	var f2 := FileAccess.open(SaveSlots.path_of("save_broken"), FileAccess.WRITE)
+	f2.store_string("garbage")
+	f2.close()
+	var broken := SaveSlots.list().filter(func(i): return i["id"] == "save_broken")
+	check(broken.size() == 1 and "damaged" in String(broken[0]["problem"]), "a damaged save says why")
+	check(String(SaveSlots.newest()["problem"]) == "", "the newest that loads is offered to continue")
+	# A campaign game names its chapter.
+	var cgs := Campaign.start([{"name": "A", "faction": "sororitas"}, {"name": "B", "faction": "orks"}], 5)
+	if cgs != null:
+		var cid := SaveSlots.save_new(cgs, "Campaign")
+		check(String(SaveSlots.read_info(cid)["campaign"]).begins_with("Chapter One"), "a campaign save names its chapter")
+		var back := SaveSlots.load_slot(cid)
+		check(back != null and Campaign.active(back), "and loads back into the campaign")
+	for info in SaveSlots.list():
+		SaveSlots.remove(String(info["id"]))
+	check(SaveSlots.list().is_empty(), "slots removed")
+	SaveSlots.dir = old_dir
+	SaveSlots.legacy_path = old_legacy
+
+
+## The war record (decision 0032) counts battles, losses, lairs, relics and recruits,
+## and samples each side's worth every day; an old save gets an empty record.
+func test_war_record() -> void:
+	var gs := new_game("chaos", "orks")
+	var r := WarRecord.ensure(gs.data)
+	check(r["sides"].size() == 2 and r["strength"].size() == 1 and int(r["strength"][0][0]) == 1, "a new game starts its record on day 1")
+	check(int(r["strength"][0][1]) == WarRecord.worth(gs, 0) and WarRecord.worth(gs, 0) > 0, "with each side's worth")
+	var a: Dictionary = gs.heroes_of(0)[0]
+	var d: Dictionary = gs.heroes_of(1)[0]
+	a["pos"] = Vector2i(14, 3)
+	d["pos"] = Vector2i(15, 3)
+	a["army"] = [{"unit": "cultists", "count": 5}]
+	d["army"] = [{"unit": "boyz", "count": 30}]
+	a["move_left"] = 20
+	var b: Dictionary = gs.move_hero(a, [d["pos"]])["battle"]
+	gs.finish_battle(b, _result("defender", [{"unit": "cultists", "count": 0}], false, [{"unit": "boyz", "count": 27}], true))
+	var s0 := WarRecord.side(gs, 0)
+	var s1 := WarRecord.side(gs, 1)
+	check(s0["battles_lost"] == 1 and s0["troops_lost"] == 5 and s0["foes_slain"] == 3 and s0["heroes_fallen"] == 1, "the attacker's defeat counted: %s" % str(s0))
+	check(s1["battles_won"] == 1 and s1["foes_slain"] == 5 and s1["troops_lost"] == 3 and s1["heroes_fallen"] == 0, "the defender's win counted: %s" % str(s1))
+	var town: Dictionary = gs.towns_of(1)[0]
+	town["available"]["boyz"] = 10
+	gs.data["players"][1]["res"]["req"] = 100000
+	check(gs.recruit(town, "boyz", 4) == "", "recruit")
+	check(WarRecord.side(gs, 1)["recruited"] == 4, "recruits counted")
+	# Days pass: one sample a day.
+	for i in 4:
+		gs.end_turn()
+	var series := WarRecord.series(gs)
+	check(series["days"] == [1, 2, 3], "one sample a day: %s" % str(series["days"]))
+	check(series["sides"].size() == 2 and series["sides"][1].size() == 3, "a worth for each side each day")
+	var rep := WarRecord.report(gs, 0)
+	check(rep["heroes"].size() == 1 and not rep["heroes"][0]["alive"], "the report lists the fallen hero")
+	# A lair purged with a boss in it.
+	gs = new_game("space_marines", "orks")
+	var h: Dictionary = gs.heroes_of(0)[0]
+	var lair = null
+	for o in gs.data["objects"]:
+		if String(GameData.object_def(o["type"]).get("kind", "")) == "lair" and bool(GameData.object_def(o["type"]).get("boss", false)):
+			lair = o
+			break
+	if lair != null:
+		var lb := gs._lair_battle(h, lair)
+		var after: Array = lb["defender"]["stacks"].map(func(st): return {"unit": st["unit"], "count": 0})
+		gs.finish_battle(lb, _result("attacker", h["army"].duplicate(true), true, after, false))
+		var sm := WarRecord.side(gs, 0)
+		check(sm["battles_won"] == 1 and sm["lairs_purged"] == 1 and sm["bosses_slain"] == 1, "a purged boss lair counted: %s" % str(sm))
+		check(sm["relics_found"] == (1 if not lair.has("artifact") else 0), "its relic counted as found")
+	# A version 5 save gets an empty record.
+	var old: Dictionary = gs.data.duplicate(true)
+	old["version"] = 5
+	old.erase("record")
+	var up := GameState._upgrade(old)
+	check(up.has("record") and up["record"]["sides"].size() == 2, "an old save gets an empty record")
+
+
+## A person who commanded the defence saw the battle: no news and no replay of it at
+## their next turn (decision 0032).
+func test_watched_defence_brings_no_news() -> void:
+	var gs := new_game("chaos", "orks")
+	var a: Dictionary = gs.heroes_of(0)[0]
+	var d: Dictionary = gs.heroes_of(1)[0]
+	a["pos"] = Vector2i(14, 3)
+	d["pos"] = Vector2i(15, 3)
+	a["army"] = [{"unit": "cultists", "count": 5}]
+	d["army"] = [{"unit": "boyz", "count": 30}]
+	a["move_left"] = 20
+	var b: Dictionary = gs.move_hero(a, [d["pos"]])["battle"]
+	b["defender_watched"] = true
+	gs.finish_battle(b, AutoResolver.new().resolve_now(b))
+	check(not gs.take_news(1).any(func(n): return "attacked" in n), "no news of a battle the defender commanded")
+	check(gs.take_replays(1).is_empty(), "and no replay of it")
+
+
+## A defending hero who falls in a held siege: the troops the garrison has no place for
+## wait with the hero and march again when the hero is revived (decision 0032).
+func test_fallen_defenders_troops_wait() -> void:
+	var gs := new_game()
+	var a: Dictionary = gs.heroes_of(0)[0]
+	var d: Dictionary = gs.heroes_of(1)[0]
+	var town: Dictionary = gs.towns_of(1)[0]
+	d["pos"] = town["pos"]
+	var max_stacks := int(GameData.world["max_stacks"])
+	var orks: Array = GameData.factions["orks"]["units"] + GameData.factions["orks"]["alt_units"]
+	town["garrison"] = []
+	for i in max_stacks:
+		town["garrison"].append({"unit": orks[i], "count": 5})
+	d["army"] = [{"unit": orks[0], "count": 7}, {"unit": orks[max_stacks], "count": 3}]
+	var near: Vector2i = Hex.neighbors(town["pos"]).filter(func(c): return gs.move_cost(c) > 0 and not gs._is_stop(c))[0]
+	a["pos"] = near
+	a["move_left"] = 10
+	a["army"] = [{"unit": "scouts", "count": 2}]
+	var b: Dictionary = gs.move_hero(a, [town["pos"]])["battle"]
+	check(b != null and b["context"] == "siege", "a siege")
+	var def_after: Array = b["defender"]["stacks"].duplicate(true)
+	gs.finish_battle(b, _result("defender", [{"unit": "scouts", "count": 0}], false, def_after, false))
+	check(not d["alive"] and town["owner"] == 1, "the siege held and its hero fell")
+	check(town["garrison"].size() == max_stacks and int(town["garrison"][0]["count"]) == 12, "the hero's troops that fit joined the garrison")
+	check(d["army"].is_empty() and d.get("waiting", []).size() == 1 and int(d["waiting"][0]["count"]) == 3, "those without a place wait with the hero")
+	check(gs.take_news(1).any(func(n): return "wait for their commander" in n), "the owner is told")
+	gs.data["current"] = 1
+	town["hired_today"] = false
+	check(gs.revive_hero(town, d) == "", "revive")
+	check(d["army"].size() == 1 and int(d["army"][0]["count"]) == 3 and not d.has("waiting"), "they march again with the revived hero")

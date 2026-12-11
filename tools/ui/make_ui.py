@@ -918,6 +918,54 @@ def icons():
         _icon(name, fn)
 
 
+def ic_codex(p, P, s):
+    """A closed tome bound in iron with a gilt skull and clasps: the codex."""
+    cover = p.poly([P(20, 10), P(80, 10), P(84, 14), P(84, 86), P(80, 90), P(20, 90)])
+    p.add("ruby", cover, p.bevel(cover, 4 * s, 2.5 * s))
+    pages = p.poly([P(80, 14), P(88, 18), P(88, 92), P(24, 92), P(20, 90), P(80, 90)])
+    p.add("parchment", np.clip(pages - cover, 0, 1), p.bevel(pages, 1.5 * s, 1 * s), raise_by=-1)
+    spine = p.poly([P(14, 10), P(26, 10), P(26, 90), P(14, 90)])
+    _gold(p, spine, s, 3, 3, 1.0)
+    bands = p.lines([[P(15, 24), P(25, 24)], [P(15, 50), P(25, 50)], [P(15, 76), P(25, 76)]], 2.5 * s)
+    p.engrave(bands * spine, 1 * s, 1.5 * s, 0.8)
+    frame = p.ring(*P(54, 48), 22 * s, 18 * s)
+    _gold(p, frame, s, 2, 2, 1.5)
+    O.skull(p, 54 * s, 46 * s, 26 * s)
+    clasps = p.polys([[P(78, 26), P(90, 26), P(90, 34), P(78, 34)], [P(78, 66), P(90, 66), P(90, 74), P(78, 74)]])
+    _gold(p, clasps, s, 1.5, 1.8, 2.0)
+    O.rivet(p, 86 * s, 30 * s, 2.5 * s)
+    O.rivet(p, 86 * s, 70 * s, 2.5 * s)
+
+
+def ic_spellbook(p, P, s):
+    """An open book with a burning star over its pages: the spellbook."""
+    left = p.poly([P(8, 40), P(30, 34), P(50, 40), P(50, 88), P(30, 82), P(8, 88)])
+    right = p.poly([P(50, 40), P(70, 34), P(92, 40), P(92, 88), P(70, 82), P(50, 88)])
+    p.add("parchment", np.clip(left + right, 0, 1), p.bevel(np.clip(left + right, 0, 1), 3 * s, 1.2 * s))
+    lines = p.lines([[P(14, 50 + k * 8), P(44, 50 + k * 8 - 3)] for k in range(4)] +
+                    [[P(56, 50 + k * 8 - 3), P(86, 50 + k * 8)] for k in range(4)], 1.8 * s)
+    p.paint((0.2, 0.12, 0.05), lines * np.clip(left + right, 0, 1) * 0.8)
+    edge = p.lines([[P(8, 88), P(30, 82), P(50, 88), P(70, 82), P(92, 88)]], 4 * s)
+    _gold(p, edge, s, 1.5, 1.6, 1.0)
+    spine = p.line([P(50, 40), P(50, 90)], 3 * s)
+    _gold(p, spine, s, 1, 1.2, 1.5)
+    pts = []
+    for k in range(16):
+        a = k / 16 * math.tau - math.pi / 2
+        r = 24 if k % 4 == 0 else (15 if k % 2 == 0 else 7)
+        pts.append(P(50 + math.cos(a) * r, 22 + math.sin(a) * r))
+    star = p.poly(pts)
+    _gold(p, star, s, 3, 3, 2.0)
+    O.gem(p, 50 * s, 22 * s, 5 * s, "sapphire", prongs=False)
+    p.add_glow(star, "#ffb040", radius=4 * s, strength=0.3)
+
+
+@group("book_icons")
+def book_icons():
+    for name, fn in (("codex", ic_codex), ("spellbook", ic_spellbook)):
+        _icon(name, fn)
+
+
 def ic_coin(p, P, s):
     coin = p.ellipse(*P(50, 50), 40 * s)
     _gold(p, coin, s, 6, 4)
