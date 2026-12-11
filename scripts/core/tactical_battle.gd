@@ -303,7 +303,7 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 func _span(u: Dictionary, target: Dictionary, mult: float) -> Dictionary:
 	# The same factors as AutoResolver._roll_damage, without the dice.
 	var ratio := AutoResolver.damage_multiplier(int(u["attack"]), _defense_of(target))
-	ratio *= maxf(0.1, (100 + int(u.get("dmg_pct", 0))) / 100.0) * Powers.taken_multiplier(target)
+	ratio *= maxf(0.1, (100 + int(u.get("dmg_pct", 0)) + AutoResolver.special_pct(u, round_no, target)) / 100.0) * Powers.taken_multiplier(target)
 	var lo := maxi(1, int(round(float(u["damage"][0]) * int(u["count"]) * ratio * mult)))
 	var hi := maxi(1, int(round(float(u["damage"][1]) * int(u["count"]) * ratio * mult)))
 	return {"min": lo, "max": hi, "slain_min": _slain_by(target, lo), "slain_max": _slain_by(target, hi)}
@@ -531,6 +531,7 @@ func act(a: Dictionary) -> String:
 			_retreat(String(u["side"]))
 			return ""
 	Monsters.refresh(sides)  # a fallen Patriarch's Brood mind ends at once
+	AutoResolver.refresh_specials(sides)
 	# The warp blast leaves the hero its turn; so does waiting, until later in the round.
 	var keeps_turn: bool = String(a["type"]) == "cast" and String(a["power"]) == WARP_BLAST
 	if String(a["type"]) != "wait" and not keeps_turn:
@@ -673,12 +674,14 @@ func _begin_round() -> void:
 		return
 	log_lines.append("— Round %d —" % round_no)
 	events.append({"t": "round", "n": round_no})
+	_auto.round_no = round_no   # damage is rolled there, and Codex Tactics follow the round
 	for u in units:
 		u["acted"] = false
 		u["waited"] = false
 		u["retaliated"] = false
 		u["blasted"] = false
 	Monsters.refresh(sides)
+	AutoResolver.refresh_specials(sides)
 	_queue = _round_order()
 	_waiting = []
 

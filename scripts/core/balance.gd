@@ -90,11 +90,31 @@ static func tie_multiplier(a: String, b: String, budget: float, tiers: Array, n:
 ## A hero of `class_id` at `level` with a typical build: the class's first two skills
 ## raised as far as the level allows (one rank per level, Master at most), knowing every
 ## power that build's rank opens.
+## Reports set this to try a build that takes another skill third, in place of the class's
+## third (a level 12 hero has it at Master): "special" for the faction's special skill
+## (decision 0034), or a skill id. "" keeps the class's order.
+static var typical_third := ""
+## With a faction id, only that faction's classes take typical_third (the rest keep their order).
+static var typical_third_faction := ""
+## With a skill id, typical_third takes that skill's place in the build instead of the third's.
+static var typical_swap := ""
+
+
 static func typical_hero(class_id: String, level: int) -> Dictionary:
 	var cls: Dictionary = GameData.hero_classes[class_id]
 	var skills := {}
 	var points := level
-	var pool: Array = cls["skills"]
+	var pool: Array = cls["skills"].duplicate()
+	var third := GameData.faction_skill(String(cls.get("faction", ""))) if typical_third == "special" else typical_third
+	if typical_third_faction != "" and typical_third_faction != String(cls.get("faction", "")):
+		third = ""
+	if third != "" and not pool.is_empty() and GameData.skills.has(third):
+		pool.erase(third)
+		var at := pool.find(typical_swap) if typical_swap != "" else -1
+		if at >= 0:
+			pool[at] = third
+		else:
+			pool.insert(mini(2, pool.size()), third)
 	var i := 0
 	while points > 0 and i < pool.size():
 		var take := mini(4, points)

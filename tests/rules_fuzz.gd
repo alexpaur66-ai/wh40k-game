@@ -322,8 +322,29 @@ func _move(gs: GameState, h: Dictionary) -> void:
 		var events := gs.finish_battle(battle, result)
 		trail.append("battle %s %s winner=%s" % [battle["context"], "auto" if which < 0.5 else "tac", result["winner"]])
 		_check_events(gs, events)
+		_try_choices(gs, events)
 	else:
 		_check_events(gs, res["events"])
+		_try_choices(gs, res["events"])
+
+
+## A map place's choice (decision 0034): takes some of its options, now and then one
+## that does not exist, as a click on a stale window would.
+func _try_choices(gs: GameState, events: Array) -> void:
+	for e in events:
+		if String(e.get("type", "")) != "choice":
+			continue
+		var h = gs.hero_by_id(int(e["hero_id"]))
+		var o = gs.object_by_id(int(e["object_id"]))
+		if h == null or o == null or e["options"].is_empty():
+			fail("a choice without its hero, place or options", str(e))
+			continue
+		for _i in rng.randi_range(0, 3):
+			var opts := gs.place_options(h, o)
+			var id := "nonsense" if opts.is_empty() or rng.randf() < 0.2 else String(_pick(opts)["id"])
+			var ev := gs.place_action(h, o, id)
+			trail.append("place %s %s ev=%d" % [o["type"], id, ev.size()])
+			_check_events(gs, ev)
 
 
 func _check_events(_gs: GameState, events: Array) -> void:

@@ -477,6 +477,118 @@
    ]
   },
   {
+   "type": "motor_pool",
+   "pos": [
+    1,
+    5
+   ]
+  },
+  {
+   "type": "motor_pool",
+   "pos": [
+    26,
+    14
+   ]
+  },
+  {
+   "type": "proving_ground",
+   "pos": [
+    9,
+    2
+   ]
+  },
+  {
+   "type": "proving_ground",
+   "pos": [
+    18,
+    17
+   ]
+  },
+  {
+   "type": "wayside_shrine",
+   "pos": [
+    9,
+    6
+   ]
+  },
+  {
+   "type": "wayside_shrine",
+   "pos": [
+    18,
+    13
+   ]
+  },
+  {
+   "type": "auspex_relay",
+   "pos": [
+    14,
+    2
+   ]
+  },
+  {
+   "type": "auspex_relay",
+   "pos": [
+    13,
+    17
+   ]
+  },
+  {
+   "type": "scholam",
+   "pos": [
+    16,
+    4
+   ]
+  },
+  {
+   "type": "scholam",
+   "pos": [
+    11,
+    15
+   ]
+  },
+  {
+   "type": "muster_camp",
+   "pos": [
+    11,
+    7
+   ]
+  },
+  {
+   "type": "muster_camp",
+   "pos": [
+    16,
+    12
+   ]
+  },
+  {
+   "type": "trade_post",
+   "pos": [
+    17,
+    8
+   ]
+  },
+  {
+   "type": "trade_post",
+   "pos": [
+    10,
+    11
+   ]
+  },
+  {
+   "type": "warp_nexus",
+   "pos": [
+    2,
+    9
+   ]
+  },
+  {
+   "type": "warp_nexus",
+   "pos": [
+    25,
+    10
+   ]
+  },
+  {
    "type": "lost_wargear",
    "pos": [
     5,

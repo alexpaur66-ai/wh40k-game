@@ -6,7 +6,7 @@ extends RefCounted
 ## file is just var_to_str(data). Heroes, towns and map objects are Dictionaries and
 ## are referenced by their "id".
 
-const SAVE_VERSION := 7
+const SAVE_VERSION := 8
 const NOWHERE := Vector2i(-1, -1)
 ## Battles kept per player for the "watch the battle" replay at turn start.
 const MAX_REPLAYS := 3
@@ -174,7 +174,7 @@ func _create_hero(owner: int, class_id: String, pos: Vector2i) -> Dictionary:
 		"id": _new_id(), "owner": owner, "class_id": class_id, "name": cls["name"] + " " + name,
 		"pos": pos, "level": 1, "xp": 0, "move_left": 0, "skills": {cls["starting_skill"]: 1},
 		"army": [], "alive": true, "bonus": {"attack": 0, "defense": 0}, "visited": [],
-		"pending_levels": 0, "offer": [], "boons": [],
+		"pending_levels": 0, "offer": [], "boons": [], "blessings": [],
 		"subfaction": data["players"][owner]["subfaction"],
 		# Powers: ids known, ids held back in battle, points left, best hall studied in,
 		# map powers used today. Artifacts: worn by slot, and carried in the pack.
@@ -360,6 +360,7 @@ func begin_turn() -> void:
 	for k in income:
 		p["res"][k] = p["res"].get(k, 0) + income[k]
 	for h in heroes_of(pi):
+		_expire_blessings(h)
 		h["move_left"] = HeroStats.compute(h)["move"]
 		h["cast_today"] = []
 		# Power points: a share comes back each day, all of them in an own stronghold.
@@ -419,6 +420,12 @@ func end_turn() -> Dictionary:
 			new_week = true
 			for t in data["towns"]:
 				_weekly_growth(t)
+			for p in data["players"]:
+				p["wins_week"] = 0   # the Waaagh! Banner counts the battles of one week
+			# Blessings end with their week for every hero, not only at its owner's turn:
+			# a hero attacked before its own turn, or a fallen one, keeps none (decision 0034).
+			for h in data["heroes"]:
+				_expire_blessings(h)
 			_guards_grow()
 			_bosses_rise()
 	data["current"] = next
@@ -507,14 +514,40 @@ func _grow(town: Dictionary, building_id: String) -> void:
 
 
 ## How many of a unit muster in this stronghold each week, with the owner's sub-faction
-## counted in (data/subfactions.json "growth").
+## (data/subfactions.json "growth") and the owner's best recruiter (the Recruitment
+## skill's "growth_pct") counted in.
 func weekly_growth(town: Dictionary, unit_id: String) -> int:
 	var sub: Dictionary = {}
+	var pct := 0
 	if town["owner"] >= 0:
 		sub = GameData.subfaction(town["faction"], data["players"][town["owner"]].get("subfaction", ""))
+		pct = recruiting_pct(int(town["owner"]))
+		pct += banner_pct(town)
 	var growth := float(GameData.unit(unit_id)["growth"])
-	growth *= (100 + int(sub.get("growth", {}).get(unit_id, 0))) / 100.0
+	growth *= (100 + int(sub.get("growth", {}).get(unit_id, 0)) + pct) / 100.0
 	return int(round(growth))
+
+
+## The Waaagh! Banner's share of next week's muster in this stronghold, in percent: so
+## much for every battle its owner has won this week, up to its limit (decision 0034).
+func banner_pct(town: Dictionary) -> int:
+	if int(town["owner"]) < 0:
+		return 0
+	for b in town["buildings"]:
+		var def := GameData.building(b)
+		if def.has("win_growth_pct"):
+			var wins := int(data["players"][town["owner"]].get("wins_week", 0))
+			return mini(int(def.get("win_growth_max", 0)), wins * int(def["win_growth_pct"]))
+	return 0
+
+
+## The Recruitment skill's bonus to a side's weekly muster, in percent: its best
+## recruiter's, not the sum of them.
+func recruiting_pct(player_index: int) -> int:
+	var best := 0
+	for h in heroes_of(player_index):
+		best = maxi(best, int(HeroStats.compute(h)["growth_pct"]))
+	return best
 
 
 ## Units this town can recruit, lowest tier first.
@@ -753,9 +786,12 @@ func _visit(hero: Dictionary, obj: Dictionary) -> Array:
 					events.append(_msg(def["name"], "%s honours the fallen and gains %d experience." % [hero["name"], def["xp"]]))
 					events.append_array(grant_xp(hero, int(def["xp"])))
 				if def.has("bonus"):
+					var gains: Array = []
 					for k in def["bonus"]:
 						hero["bonus"][k] = hero["bonus"].get(k, 0) + int(def["bonus"][k])
-					events.append(_msg(def["name"], "%s touches the ancient stone: +1 attack and +1 defence for good." % hero["name"]))
+						gains.append("+%d %s" % [int(def["bonus"][k]), "defence" if k == "defense" else k])
+					var deed := "touches the ancient stone" if obj["type"] == "waystone" else "proves their worth here"
+					events.append(_msg(def["name"], "%s %s: %s for good." % [hero["name"], deed, " and ".join(gains)]))
 		"cache":
 			if not obj["cleared"]:
 				obj["cleared"] = true
@@ -772,7 +808,224 @@ func _visit(hero: Dictionary, obj: Dictionary) -> Array:
 			# A relic left behind when the hero who purged the lair fell in the fight.
 			if obj["cleared"] and obj.has("artifact"):
 				events.append(_award_artifact(hero, obj, "%s searches the purged lair and" % hero["name"]))
+		"blessing":
+			events.append(_bless(hero, obj))
+		"watchtower":
+			var cells := {}
+			_reveal(cells, obj["pos"], int(def.get("reveal", 10)))
+			var explored: Dictionary = data["players"][hero["owner"]]["explored"]
+			var fresh := 0
+			for c in cells:
+				if not explored.has(c):
+					fresh += 1
+				explored[c] = true
+			events.append(_msg(def["name"], "%s wakes the relay. Its auspex sweeps the land for %d hexes around%s." % [hero["name"], int(def.get("reveal", 10)), "" if fresh > 0 else ", but shows nothing new"]))
+		"font":
+			var used: Dictionary = obj.get("used", {})
+			var full := Powers.max_points(hero)
+			if int(used.get(hero["id"], 0)) == int(data["day"]):
+				events.append(_msg(def["name"], "%s has already drawn on the nexus today." % hero["name"]))
+			elif full <= 0:
+				events.append(_msg(def["name"], "%s has no power to draw on here." % hero["name"]))
+			else:
+				var before := Powers.points(hero)
+				hero["pp"] = full
+				used[hero["id"]] = int(data["day"])
+				obj["used"] = used
+				events.append(_msg(def["name"], "%s draws on the nexus: power points %d of %d." % [hero["name"], full, full] if before < full else "%s's power is already full." % hero["name"]))
+		"school", "camp", "trade":
+			events.append(place_choice(hero, obj))
 	return events
+
+
+# --- Heroes 4's map places (decision 0034) -------------------------------------
+
+## A shrine's blessing (or, for the factions that smash it, its desecration) on the hero
+## until the week ends: effects summed by HeroStats like a skill's, gone at the first turn
+## of the next week. Movement counts at once.
+func _bless(hero: Dictionary, obj: Dictionary) -> Dictionary:
+	var def := GameData.object_def(obj["type"])
+	var faction := String(GameData.hero_classes[hero["class_id"]].get("faction", ""))
+	var b: Dictionary = def.get("blessing", {})
+	var desecrate: Dictionary = def.get("desecration", {})
+	if not desecrate.is_empty() and desecrate.get("factions", []).has(faction):
+		b = desecrate
+	if b.is_empty():
+		return _msg(def["name"], "Nothing here answers %s." % hero["name"])
+	var until := week() * 7
+	if not hero.has("blessings"):
+		hero["blessings"] = []
+	for old in hero["blessings"]:
+		if old["from"] == obj["type"] and int(old["until"]) >= int(data["day"]):
+			return _msg(def["name"], "%s already carries the %s this week." % [hero["name"], b["name"]])
+	hero["blessings"].append({"from": obj["type"], "name": b["name"], "effects": b["effects"].duplicate(), "until": until})
+	var move := int(b["effects"].get("move", 0))
+	if move != 0:
+		hero["move_left"] = maxi(0, int(hero["move_left"]) + move)
+	var words: Array = []
+	for k in b["effects"]:
+		var desc := String(HeroStats.EFFECT_KEYS.get(k, k))
+		words.append(("%d%s" if desc.begins_with("%") else "%+d %s") % [int(b["effects"][k]), desc])
+	var deed := "smashes the shrine and howls over its ruin" if b == desecrate else "kneels and prays"
+	if obj["type"] == "motor_pool":
+		deed = "fires up the old transports"
+	var army := "%s's army" % hero["name"]
+	return _msg(def["name"], "%s %s. %s until the week ends (day %d): %s." % [army, deed, b["name"], until, ", ".join(words)])
+
+
+## Drops the blessings whose week is over. Called at the start of each turn.
+func _expire_blessings(hero: Dictionary) -> void:
+	if hero.get("blessings", []).is_empty():
+		return
+	hero["blessings"] = hero["blessings"].filter(func(b): return int(b["until"]) >= int(data["day"]))
+
+
+## What the hero can do at a place that offers a choice (a scholam, a muster camp, a
+## trade post), possible now and in this order: [{"id", "label"}]. Empty if nothing.
+func place_options(hero: Dictionary, obj: Dictionary) -> Array:
+	var def := GameData.object_def(obj["type"])
+	var out: Array = []
+	match String(def["kind"]):
+		"school":
+			if not obj["visited"].has(hero["id"]) and _can_buy_level(hero) and can_afford(hero["owner"], def["level_cost"]):
+				out.append({"id": "level", "label": "Pay for a level"})
+		"camp":
+			var stock := camp_stock(obj, hero)
+			for uid in stock:
+				var n := _camp_affordable(hero, uid, int(stock[uid]))
+				if n > 0:
+					out.append({"id": "hire:" + String(uid), "label": "Hire %d %s" % [n, GameData.unit(uid)["name"]]})
+		"trade":
+			for t in def.get("trades", []):
+				if can_afford(hero["owner"], t["give"]):
+					out.append({"id": "trade:" + String(t["id"]), "label": String(t["label"])})
+	return out
+
+
+## The event that offers a place's choice to the hero, or a message saying why there is
+## nothing to do. The screen shows the choice and calls place_action with the pick.
+func place_choice(hero: Dictionary, obj: Dictionary) -> Dictionary:
+	var def := GameData.object_def(obj["type"])
+	var faction := String(player(hero["owner"])["faction"])
+	var options := place_options(hero, obj)
+	var text := ""
+	match String(def["kind"]):
+		"school":
+			if obj["visited"].has(hero["id"]):
+				return _msg(def["name"], "%s has already learned all the Scholam can teach." % hero["name"])
+			if not _can_buy_level(hero):
+				return _msg(def["name"], "The cogitators have nothing left to teach %s here." % hero["name"])
+			text = "The cogitators offer %s one level of learning (to level %d) for %s." % [hero["name"], int(hero["level"]) + 1, res_text(def["level_cost"], faction)]
+			if options.is_empty():
+				text += " You cannot pay it yet."
+		"camp":
+			var stock := camp_stock(obj, hero)
+			var rows: Array = []
+			for uid in stock:
+				rows.append("%d %s at %s each" % [int(stock[uid]), GameData.unit(uid)["name"], res_text(GameData.unit(uid)["cost"], faction)])
+			if rows.is_empty():
+				return _msg(def["name"], "Nobody is left to hire this week. The camp fills again next week.")
+			text = "Waiting to be hired this week: %s." % "; ".join(rows)
+			if options.is_empty():
+				text += " %s cannot pay for any of them, or the army has no room." % hero["name"]
+		"trade":
+			var rows: Array = []
+			for t in def.get("trades", []):
+				rows.append("%s: %s for %s" % [t["label"], res_text(t["get"], faction), res_text(t["give"], faction)])
+			text = "The factor's prices: %s." % "; ".join(rows)
+			if options.is_empty():
+				text += " You have nothing to trade."
+	if options.is_empty():
+		return _msg(def["name"], text)
+	return {"type": "choice", "title": def["name"], "text": text, "hero_id": hero["id"], "object_id": obj["id"], "options": options}
+
+
+## Does one of place_options' choices. Returns the events to show: what happened, and
+## the place's choice again while there is more to do (a trade post trades as often as
+## the coffers allow). An option that is no longer possible does nothing.
+func place_action(hero: Dictionary, obj: Dictionary, option_id: String) -> Array:
+	if hero["pos"] != obj["pos"] or not place_options(hero, obj).any(func(o): return o["id"] == option_id):
+		return []
+	var def := GameData.object_def(obj["type"])
+	var faction := String(player(hero["owner"])["faction"])
+	var events: Array = []
+	if option_id == "level":
+		_pay(hero["owner"], def["level_cost"])
+		obj["visited"].append(hero["id"])
+		var need := HeroStats.xp_for_level(int(hero["level"]) + 1) - int(hero["xp"])
+		var pct := int(HeroStats.compute(hero)["xp_pct"])
+		# grant_xp adds the hero's bonus to experience; ask for just enough with it.
+		var raw := int(ceil(float(need) * 100.0 / float(100 + pct)))
+		while int(round(raw * (100 + pct) / 100.0)) < need:
+			raw += 1
+		events.append(_msg(def["name"], "%s spends long nights with the cogitators and rises to level %d." % [hero["name"], int(hero["level"]) + 1]))
+		events.append_array(grant_xp(hero, raw))
+		return events
+	if option_id.begins_with("hire:"):
+		var uid := option_id.substr(5)
+		var stock := camp_stock(obj, hero)
+		var n := _camp_affordable(hero, uid, int(stock.get(uid, 0)))
+		var cost: Dictionary = GameData.unit(uid)["cost"]
+		var total := {}
+		for k in cost:
+			total[k] = int(cost[k]) * n
+		_pay(hero["owner"], total)
+		add_stack(hero["army"], uid, n)
+		stock[uid] = int(stock[uid]) - n
+		events.append(_msg(def["name"], "%d %s join %s's army for %s." % [n, GameData.unit(uid)["name"], hero["name"], res_text(total, faction)]))
+	elif option_id.begins_with("trade:"):
+		for t in def.get("trades", []):
+			if "trade:" + String(t["id"]) == option_id:
+				_pay(hero["owner"], t["give"])
+				_give(hero["owner"], t["get"])
+				var m := _msg(def["name"], "The factor takes %s and hands over %s." % [res_text(t["give"], faction), res_text(t["get"], faction)])
+				m["loot"] = t["get"].duplicate()
+				events.append(m)
+	if not place_options(hero, obj).is_empty():
+		events.append(place_choice(hero, obj))
+	return events
+
+
+## A hero may buy a level at a scholam unless a campaign chapter caps levels there.
+func _can_buy_level(hero: Dictionary) -> bool:
+	var cap := int(data.get("level_cap", 0))
+	return cap <= 0 or int(hero["level"]) < cap
+
+
+## Troops waiting at a muster camp for this hero's faction this week: {unit: count}. The
+## camp keeps a muster for each faction and fills it at the first visit of each week with
+## a week's growth of the faction's units of the first "hire_tiers" tiers.
+func camp_stock(obj: Dictionary, hero: Dictionary) -> Dictionary:
+	var faction := String(GameData.hero_classes[hero["class_id"]].get("faction", ""))
+	if not GameData.factions.has(faction):
+		return {}
+	if not obj.has("stock"):
+		obj["stock"] = {}
+	var st: Dictionary = obj["stock"]
+	if not st.has(faction) or int(st[faction].get("week", 0)) != week():
+		var units := {}
+		var f: Dictionary = GameData.factions[faction]
+		for t in int(GameData.object_def(obj["type"]).get("hire_tiers", 2)):
+			var uid: String = f["units"][t]
+			units[uid] = int(GameData.unit(uid)["growth"])
+		st[faction] = {"week": week(), "units": units}
+	return st[faction]["units"]
+
+
+## How many of a camp's troops the hero can take: what waits, what the coffers pay for,
+## and only if the army has a place for them.
+func _camp_affordable(hero: Dictionary, uid: String, waiting: int) -> int:
+	if waiting <= 0:
+		return 0
+	if not hero["army"].any(func(s): return s["unit"] == uid) and hero["army"].size() >= int(GameData.world["max_stacks"]):
+		return 0
+	var n := waiting
+	var res: Dictionary = player(hero["owner"])["res"]
+	var cost: Dictionary = GameData.unit(uid)["cost"]
+	for k in cost:
+		if int(cost[k]) > 0:
+			n = mini(n, int(res.get(k, 0)) / int(cost[k]))
+	return maxi(n, 0)
 
 
 # --- Battles -----------------------------------------------------------------
@@ -1124,6 +1377,7 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 	if att_won:
 		if attacker["alive"]:
 			events.append_array(grant_xp(attacker, a_res["kills_xp"]))
+			events.append_array(_blood_offering(attacker, int(a_res["kills_xp"])))
 		match context:
 			"siege":
 				events.append_array(_capture_town(town, attacker["owner"]))
@@ -1145,12 +1399,13 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 						events.append_array(_visit(attacker, obj))
 		update_explored(attacker["owner"])
 	elif defender != null and defender["alive"]:
-		for e in grant_xp(defender, d_res["kills_xp"]):
+		for e in grant_xp(defender, d_res["kills_xp"]) + _blood_offering(defender, int(d_res["kills_xp"])):
 			# Gifts of the Dark Gods and the like concern the defending player, not the attacker.
 			if e["type"] == "message":
 				_news(defender["owner"], e["text"])
 			else:
 				events.append(e)
+	events.append_array(_buildings_after_battle(battle, result, a_stacks, d_stacks))
 	# A hero who retreated runs for its stronghold; its army was lost on the field.
 	match String(result.get("retreat", "")):
 		"attacker":
@@ -1373,18 +1628,32 @@ func _roll_chaos_gift(hero: Dictionary) -> Dictionary:
 	return _msg("Gift of the Dark Gods", "%s is granted %s." % [hero["name"], GameData.chaos_boons["boons"][boon]["name"]])
 
 
+## Two skills to choose from: one the hero knows, to raise, and one new. The new one is
+## a favoured skill of the class (its six and its faction's special), or now and then
+## (data/skills.json "offer_other_pct") a shared skill from outside them, so that two
+## heroes of one class grow apart (decision 0034).
 func _make_offer(hero: Dictionary) -> void:
-	var pool: Array = GameData.hero_classes[hero["class_id"]]["skills"]
-	var upgrades: Array = pool.filter(func(s): return hero["skills"].has(s) and hero["skills"][s] < 4)
-	var fresh: Array = pool.filter(func(s): return not hero["skills"].has(s))
+	var favoured := GameData.favoured_skills(hero["class_id"])
+	if favoured.is_empty():
+		hero["offer"] = []
+		return
+	var top: int = GameData.skill_ranks.size()
+	var upgrades: Array = hero["skills"].keys().filter(func(s): return int(hero["skills"][s]) < top)
+	var fresh: Array = favoured.filter(func(s): return not hero["skills"].has(s))
+	var others: Array = GameData.other_skills(hero["class_id"]).filter(func(s): return not hero["skills"].has(s))
 	var rng := _rng()
 	var offer: Array = []
 	if not upgrades.is_empty():
 		offer.append(upgrades[rng.randi_range(0, upgrades.size() - 1)])
-	if not fresh.is_empty():
-		offer.append(fresh[rng.randi_range(0, fresh.size() - 1)])
+	var pool := fresh
+	if not others.is_empty() and (fresh.is_empty() or rng.randf() * 100.0 < GameData.skill_offer_other_pct):
+		pool = others
+	if not pool.is_empty():
+		offer.append(pool[rng.randi_range(0, pool.size() - 1)])
 	while offer.size() < 2:
 		var left: Array = upgrades.filter(func(s): return not offer.has(s))
+		if left.is_empty():
+			left = (fresh + others).filter(func(s): return not offer.has(s))
 		if left.is_empty():
 			break
 		offer.append(left[rng.randi_range(0, left.size() - 1)])
@@ -1799,10 +2068,114 @@ static func _and_list(names: Array) -> String:
 	return ", ".join(names.slice(0, names.size() - 1)) + " and " + names[-1]
 
 
+# --- Faction buildings (decision 0034) ----------------------------------------
+
+## The first stronghold of this player with a building that has the rule `key` in
+## data/world.json, as {"town": town, "def": building}, or {} if it has none.
+func _building_rule(player_index: int, key: String) -> Dictionary:
+	if player_index < 0:
+		return {}
+	for t in towns_of(player_index):
+		for b in t["buildings"]:
+			var def := GameData.building(b)
+			if def.has(key):
+				return {"town": t, "def": def}
+	return {}
+
+
+## What the faction buildings do once a battle is over, for each side a player leads:
+## the Apothecarion saves a share of the fallen Space Marines into its garrison, the
+## Ossuary of the Martyrs turns the worth of the fallen into Relics, and every victory
+## counts for the Waaagh! Banner. `a_after` and `d_after` are the sides' stacks after
+## the battle, index for index with the battle's. The attacker's news is shown at once,
+## the defender's waits for their turn.
+func _buildings_after_battle(battle: Dictionary, result: Dictionary, a_after: Array, d_after: Array) -> Array:
+	var events: Array = []
+	for side in ["attacker", "defender"]:
+		var pi := int(battle[side].get("player", -1))
+		if pi < 0 or pi >= data["players"].size():
+			continue
+		var p: Dictionary = data["players"][pi]
+		if result["winner"] == side:
+			p["wins_week"] = int(p.get("wins_week", 0)) + 1
+		var before: Array = battle[side]["stacks"]
+		var after: Array = a_after if side == "attacker" else d_after
+		var lost := {}
+		for i in before.size():
+			var left := int(after[i]["count"]) if i < after.size() else 0
+			var n := int(before[i]["count"]) - left
+			if n > 0:
+				lost[before[i]["unit"]] = int(lost.get(before[i]["unit"], 0)) + n
+		var said: Array = []
+		var apo := _building_rule(pi, "recover_pct")
+		if not apo.is_empty():
+			var town: Dictionary = apo["town"]
+			var saved := 0
+			var no_room := 0
+			for uid in lost:
+				if String(GameData.unit(uid).get("faction", "")) != String(town["faction"]):
+					continue
+				var share := float(lost[uid]) * float(apo["def"]["recover_pct"]) / 100.0
+				var n := int(share)
+				if _rng().randf() < share - float(n):
+					n += 1   # the odd wounded warrior is saved by chance, so small losses count too
+				if n <= 0:
+					continue
+				if add_stack(town["garrison"], uid, n):
+					saved += n
+				else:
+					no_room += n
+			if saved > 0:
+				said.append(_msg(GameData.building_name("apothecarion", town["faction"]), "The Apothecaries of %s save %d of the fallen. They wait in the stronghold's garrison." % [town["name"], saved]))
+			if no_room > 0:
+				said.append(_msg(GameData.building_name("apothecarion", town["faction"]), "%d of the fallen could have been saved, but the garrison of %s has no room for them." % [no_room, town["name"]]))
+		var oss := _building_rule(pi, "martyr_relic_worth")
+		if not oss.is_empty() and not lost.is_empty():
+			var worth := 0.0
+			for uid in lost:
+				worth += float(lost[uid]) * Balance.value(GameData.unit(uid).get("cost", {}))
+			p["ossuary"] = int(p.get("ossuary", 0)) + int(worth)
+			var need := maxi(1, int(oss["def"]["martyr_relic_worth"]))
+			var relics := int(p["ossuary"]) / need
+			if relics > 0:
+				p["ossuary"] = int(p["ossuary"]) % need
+				_give(pi, {"relics": relics})
+				var m := _msg(GameData.building_name("martyrs_ossuary", oss["town"]["faction"]), "The bones of the fallen are laid in the Ossuary of the Martyrs as holy relics: +%d Relic%s." % [relics, "" if relics == 1 else "s"])
+				m["loot"] = {"relics": relics}
+				said.append(m)
+		if side == "attacker":
+			events.append_array(said)
+		else:
+			for m in said:
+				_news(pi, m["text"])
+	return events
+
+
+## The Altar of Sacrifice: experience a hero of the Dark Gods wins in battle is offered
+## there too, and every "blood_xp" of it brings one more Gift of the Dark Gods.
+func _blood_offering(hero: Dictionary, xp: int) -> Array:
+	if xp <= 0 or not hero["alive"] or not bool(GameData.hero_classes[hero["class_id"]].get("chaos_boons", false)):
+		return []
+	var altar := _building_rule(int(hero["owner"]), "blood_xp")
+	if altar.is_empty():
+		return []
+	var need := maxi(1, int(altar["def"]["blood_xp"]))
+	hero["blood"] = int(hero.get("blood", 0)) + xp
+	var events: Array = []
+	while int(hero["blood"]) >= need and bool(GameData.hero_classes[hero["class_id"]].get("chaos_boons", false)):
+		hero["blood"] = int(hero["blood"]) - need
+		var gift := _roll_chaos_gift(hero)
+		gift["text"] = "The blood %s spilled is offered on the Altar of Sacrifice. %s" % [hero["name"] if hero["class_id"] != "chaos_spawn" else "the champion", gift["text"]]
+		events.append(gift)
+	return events
+
+
 # --- Towns -------------------------------------------------------------------
 
 func can_build(town: Dictionary, building_id: String) -> String:
 	var b := GameData.building(building_id)
+	if not GameData.building_allowed(building_id, town["faction"]):
+		return "Only a %s stronghold can raise it." % GameData.factions[b["faction"]]["name"]
 	if town["buildings"].has(building_id):
 		return "Already built."
 	if b.has("blocks") and town["buildings"].has(b["blocks"]):
@@ -2054,6 +2427,12 @@ static func _upgrade(d: Dictionary) -> Dictionary:
 				p["income_pct"] = 100
 		# Version 6 also added the war record; a game begun before counts from here on.
 		WarRecord.ensure(d)
+	if int(d["version"]) < 8:
+		# Version 8 added blessings from map places, the Altar's blood and the faction
+		# buildings' counts (decision 0034); all start empty.
+		for h in d["heroes"]:
+			if not h.has("blessings"):
+				h["blessings"] = []
 	d["version"] = SAVE_VERSION
 	return d
 

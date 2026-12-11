@@ -16,6 +16,12 @@ func _initialize() -> void:
 			brief = true
 		if a.begins_with("stage="):
 			only = int(a.substr(6)) - 1
+		if a.begins_with("third="):
+			Balance.typical_third = a.substr(6)   # "special" or a skill id: taken third (decision 0034)
+		if a.begins_with("faction="):
+			Balance.typical_third_faction = a.substr(8)   # only this faction's classes take it
+		if a.begins_with("swap="):
+			Balance.typical_swap = a.substr(5)   # the skill it replaces, if the build has it
 	var classes: Array = []
 	for f in GameData.faction_ids():
 		for c in GameData.factions[f]["hero_classes"]:

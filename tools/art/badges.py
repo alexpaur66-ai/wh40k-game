@@ -189,6 +189,9 @@ SKILL_GLYPH = {
     "close_combat": "crossed", "fortitude": ("relic", "armour"), "command": ("relic", "banner"), "logistics": "crate",
     "scouting": "scope", "requisition": "aquila", "acts_of_faith": "candle", "psychic_mastery": "eye",
     "waaagh": "orks", "marks_of_chaos": "chaos",
+    "fire_discipline": ("relic", "gun"), "shock_assault": ("relic", "chainsword"), "warding": ("relic", "shield"),
+    "recruitment": "crowd", "supply": ("relic", "pack"), "martyrdom": "flame_heart",
+    "codex_tactics": "book", "big_mob": ("relic", "klaw"), "long_war": "hourglass",
 }
 SKILL_FAMILY_COL = {"Combat": "#b8452e", "Command": "#c9973a", "Logistics": "#6e8a4a", "Scouting": "#4f8a96",
                     "Faith": "#e0b850", "Psyker": "#6a7cf0", "Waaagh!": "#7cc03a", "Dark Gods": "#c03a30"}

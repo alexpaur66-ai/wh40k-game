@@ -1,6 +1,6 @@
 {
 	"sororitas": {
-		"name": "Adepta Sororitas",
+		"imperium": true, "name": "Adepta Sororitas",
 		"color": "#c8c2b4",
 		"accent": "#9b1b1b",
 		"town_name": "Convent Fortress",
@@ -10,7 +10,7 @@
 		"flavour": "The Emperor protects. Faith-powered, stubborn in defence, and the wounded rise again."
 	},
 	"space_marines": {
-		"name": "Space Marines",
+		"imperium": true, "name": "Space Marines",
 		"color": "#2f5aa8",
 		"accent": "#d4a64a",
 		"town_name": "Fortress Monastery",

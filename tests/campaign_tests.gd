@@ -1955,6 +1955,7 @@ func carry_over_between_chapters() -> bool:
 	var v2 := campaign_hero(gs2, Campaign.seat_of(c2, 0))
 	t.check(v2["name"] == "Chaos Lord Vorkan the Unbound" and v2["owner"] == 1, "the campaign hero returns under his own name")
 	t.check(v2["level"] == level and v2["xp"] == vorkan["xp"] and v2["skills"] == skills and v2["boons"] == boons, "level, experience, skills and boons carry over")
+	t.check(int(v2["pp"]) == Powers.max_points(v2) and Powers.max_points(v2) > 0, "the hero starts the chapter with a full pool for its level")
 	t.check(v2["pending_levels"] == 1 and not v2["offer"].is_empty(), "a level-up still to choose carries over")
 	t.check(v2["bonus"]["attack"] == 0 and not v2["army"].any(func(s): return s["unit"] == "defiler"), "map bonuses and armies do not carry over")
 	t.check(HeroStats.compute(v2)["move"] == HeroStats.compute(vorkan)["move"] + 2, "the Legend won by default works in the next chapter")
@@ -1977,6 +1978,7 @@ func carry_over_between_chapters() -> bool:
 	var c3: Dictionary = gs3.data["campaign"]
 	var v3 := campaign_hero(gs3, Campaign.seat_of(c3, 0))
 	t.check(v3["class_id"] == "chaos_spawn" and v3["name"].begins_with("Spawn of") and v3["skills"].is_empty(), "a Spawn starts the next chapter as a Spawn")
+	t.check(int(v3["pp"]) == 0 and Powers.max_points(v3) == 0, "a Spawn starts the chapter with no power points")
 	t.check(c3["players"][0]["spawn"] and Campaign.take_cards(gs3, Campaign.seat_of(c3, 0)).any(func(card): return card["title"] == "Paid in full"), "a Lord who turned as the chapter ended is told of at the start of the next")
 	t.check(c3["seats"] == [0, 1] and v3["army"].size() == 3, "the first player moves first again in the third chapter, with a larger escort")
 	var third_legend: String = Campaign.chapter_def(c3)["objective"]["legend"]
@@ -2705,7 +2707,8 @@ func whole_campaign_by_random_play() -> bool:
 			if result["last"] or not Campaign.has_next_chapter(c):
 				t.check(c["results"].size() == played and c["players"][0]["wins"] + c["players"][1]["wins"] == played, "every chapter played has a recorded winner")
 				var endings := Campaign.ending_cards(c)
-				t.check(result["last"] and endings.size() == 2 and endings.all(func(e): return String(e["text"]).length() > 1500 and not String(e["text"]).contains("{")), "the campaign the bots played ends with its two endings")
+				# The shortest ending, the Orks' defeat, is about 1,250 characters long.
+				t.check(result["last"] and endings.size() == 2 and endings.all(func(e): return String(e["text"]).length() > 1000 and not String(e["text"]).contains("{")), "the campaign the bots played ends with its two endings")
 				break
 			gs = Campaign.next_chapter(c, 600 + g * 10 + played)
 		t.check(played == Campaign.chapter_count(), "bots played all %d chapters (%s against %s)" % [Campaign.chapter_count(), pairs[g][0], pairs[g][1]])

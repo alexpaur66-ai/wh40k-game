@@ -1569,10 +1569,30 @@ func show_events(events: Array) -> void:
 				if h != null and h["owner"] == gs.current_index():
 					await _resolve_level_ups(h)
 					map_view.level_fx(h)   # the hero flashes on the map once the new skill is chosen
+			"choice":
+				await _place_choice(e)
 			"game_over":
 				await _game_over(e["winner"])
 				return
 		refresh_hud()
+
+
+## A map place's choice (a scholam's level, a camp's troops, a trader's deals, decision
+## 0034): one button per option and Leave. What the pick does is shown in turn; a trade
+## post asks again while there is more to trade.
+func _place_choice(e: Dictionary) -> void:
+	var h = gs.hero_by_id(int(e["hero_id"]))
+	var o = gs.object_by_id(int(e["object_id"]))
+	if h == null or o == null or h["owner"] != gs.current_index() or AIPlayer.is_ai(gs, int(h["owner"])):
+		return
+	var labels: Array = []
+	for opt in e["options"]:
+		labels.append(String(opt["label"]))
+	labels.append("Leave")
+	var pick := await dialog(String(e["title"]), UIKit.res_rich(String(e["text"]), _side_faction()), labels, 640)
+	if pick < e["options"].size():
+		Audio.sfx("pickup")
+		await show_events(gs.place_action(h, o, String(e["options"][pick]["id"])))
 
 
 ## The first relic, power, site or fallen hero of a player brings its hint.

@@ -1339,6 +1339,159 @@ def obj_capillary_towers(cv, W, rng):
         cv.glow_dot(P(rng.uniform(-60, 60), rng.uniform(-60, -10)), W * 0.012)
 
 
+# --- Heroes 4's map places (decision 0034) ---------------------------------------
+
+
+def obj_proving_ground(cv, W, rng):
+    """A ring of broken pillars round a sand floor, a training servitor on a post."""
+    P = _P(W)
+    cv.ellipse([*P(-86, -40), *P(86, 4)], P_PARCH)
+    cv.ellipse([*P(-70, -32), *P(70, -4)], P_DARK)
+    for k, x in enumerate((-76, -44, 44, 76)):
+        h = 70 + (k % 2) * 30
+        cv.poly([P(x - 8, -10), P(x + 8, -10), P(x + 7, -h), P(x - 7, -h + rng.uniform(-6, 6))], P_ARMOUR)
+        cv.detail([P(x - 6, -40), P(x + 6, -40)])
+    cv.line([P(0, -16), P(0, -110)], P_METAL, W * 0.02)
+    cv.poly([P(-22, -84), P(22, -84), P(18, -128), P(-18, -128)], P_METAL)
+    c = P(0, -142)
+    cv.ellipse([c[0] - W * 0.045, c[1] - W * 0.05, c[0] + W * 0.045, c[1] + W * 0.04], P_SKIN)
+    cv.line([P(-22, -110), P(-52, -90)], P_METAL, W * 0.014)
+    cv.line([P(22, -110), P(54, -126)], P_METAL, W * 0.014)
+    cv.glow_dot(P(-6, -144), W * 0.012)
+    cv.glow_dot(P(6, -144), W * 0.012)
+    cv.poly([P(52, -126), P(60, -132), P(70, -98), P(62, -94)], P_TRIM)
+
+
+def obj_scholam(cv, W, rng):
+    """A ruined schola hall: broken roof, a great cogitator lit in its door."""
+    P = _P(W)
+    cv.poly([P(-80, 0), P(80, 0), P(80, -86), P(40, -118), P(22, -96), P(-10, -126), P(-46, -104), P(-80, -86)], P_ARMOUR)
+    for x in (-58, 58):
+        cv.poly([P(x - 10, -14), P(x + 10, -14), P(x + 10, -62), P(x, -74), P(x - 10, -62)], P_DARK)
+        cv.glow_dot(P(x, -40), W * 0.014)
+    cv.poly([P(-28, 0), P(28, 0), P(28, -64), P(0, -84), P(-28, -64)], P_DARK)
+    cv.poly([P(-18, -6), P(18, -6), P(18, -54), P(-18, -54)], P_METAL)
+    for r in range(3):
+        for c in range(3):
+            cv.glow_dot(P(-10 + c * 10, -44 + r * 12), W * 0.009)
+    cv.poly([P(-34, -92), P(34, -92), P(30, -108), P(-30, -108)], P_TRIM)
+    c = P(0, -134)
+    cv.ellipse([c[0] - W * 0.05, c[1] - W * 0.05, c[0] + W * 0.05, c[1] + W * 0.05], P_PARCH)
+    cv.detail([P(-6, -134), P(6, -134)])
+    cv.poly([P(-90, 0), P(-60, 0), P(-74, -22)], P_ARMOUR)
+    cv.poly([P(60, 0), P(92, 0), P(78, -16)], P_ARMOUR)
+
+
+def obj_wayside_shrine(cv, W, rng):
+    """A roadside shrine: an aquila on a column under a little roof, candles at its foot."""
+    P = _P(W)
+    cv.poly([P(-50, 0), P(50, 0), P(40, -22), P(-40, -22)], P_ARMOUR)
+    cv.poly([P(-20, -22), P(20, -22), P(16, -112), P(-16, -112)], P_ARMOUR)
+    cv.poly([P(-46, -112), P(46, -112), P(0, -150)], P_METAL)
+    cv.poly([P(-14, -60), P(14, -60), P(14, -104), P(-14, -104)], P_DARK)
+    # the aquila: two wings and a skull
+    cv.poly([P(0, -84), P(-30, -96), P(-24, -78)], P_TRIM)
+    cv.poly([P(0, -84), P(30, -96), P(24, -78)], P_TRIM)
+    c = P(0, -84)
+    cv.ellipse([c[0] - W * 0.022, c[1] - W * 0.022, c[0] + W * 0.022, c[1] + W * 0.022], P_PARCH)
+    cv.glow_dot(P(0, -84), W * 0.03)
+    for x in (-36, -24, 24, 36):
+        cv.poly([P(x - 2, -22), P(x + 2, -22), P(x + 2, -36), P(x - 2, -36)], P_PARCH)
+        cv.glow_dot(P(x, -40), W * 0.012)
+    cv.poly([P(28, -112), P(60, -104), P(54, -78), P(30, -86)], P_CLOTH)
+
+
+def obj_motor_pool(cv, W, rng):
+    """A rusted transport under a lean-to, fuel drums beside it."""
+    P = _P(W)
+    cv.poly([P(-88, -96), P(40, -110), P(40, -104), P(-88, -90)], P_METAL)
+    for x in (-82, 34):
+        cv.line([P(x, 0), P(x, -100)], P_METAL, W * 0.014)
+    # the hull and its tracks
+    cv.poly([P(-74, -14), P(30, -14), P(30, -60), P(4, -78), P(-74, -70)], P_ARMOUR)
+    cv.poly([P(-80, 0), P(36, 0), P(30, -18), P(-74, -18)], P_DARK)
+    for k in range(6):
+        c = P(-66 + k * 18, -8)
+        cv.ellipse([c[0] - W * 0.025, c[1] - W * 0.025, c[0] + W * 0.025, c[1] + W * 0.025], P_METAL)
+    cv.poly([P(-50, -40), P(-20, -40), P(-20, -58), P(-50, -58)], P_FIRE)
+    cv.glow_dot(P(-35, -49), W * 0.02)
+    cv.detail([P(-70, -30), P(26, -30)])
+    for x in (54, 76):
+        cv.poly([P(x - 10, 0), P(x + 10, 0), P(x + 10, -36), P(x - 10, -36)], P_CLOTH)
+        cv.detail([P(x - 10, -18), P(x + 10, -18)])
+    cv.poly([P(62, -36), P(70, -36), P(66, -62)], P_FIRE, outline=False)
+    cv.glow_dot(P(66, -44), W * 0.02)
+
+
+def obj_muster_camp(cv, W, rng):
+    """Tents of many colours, a weapon rack and a recruiting standard."""
+    P = _P(W)
+    for (x, w, part) in ((-74, 56, P_CLOTH), (-12, 50, P_PARCH), (40, 52, P_ARMOUR)):
+        cv.poly([P(x, 0), P(x + w, 0), P(x + w / 2, -60)], part)
+        cv.poly([P(x + w / 2 - 6, 0), P(x + w / 2 + 6, 0), P(x + w / 2, -28)], P_DARK)
+    cv.line([P(0, -40), P(4, -176)], P_METAL, W * 0.016)
+    cv.poly([P(4, -174), P(58, -166), P(50, -132), P(60, -110), P(4, -116)], P_TRIM)
+    cv.detail([P(16, -160), P(18, -122)])
+    c = P(30, -144)
+    cv.ellipse([c[0] - W * 0.03, c[1] - W * 0.03, c[0] + W * 0.03, c[1] + W * 0.03], P_DARK)
+    for k in range(4):
+        x = -88 + k * 8
+        cv.line([P(x, -2), P(x + 4, -48)], P_METAL, W * 0.008)
+    cv.line([P(-92, -30), P(-58, -30)], P_METAL, W * 0.01)
+    cv.poly([P(80, 0), P(98, 0), P(89, -24)], P_FIRE, outline=False)
+    cv.glow_dot(P(89, -10), W * 0.026)
+
+
+def obj_trade_post(cv, W, rng):
+    """A trader's landing pad: a squat bunker, crates and a vox mast with a beacon."""
+    P = _P(W)
+    cv.ellipse([*P(-90, -26), *P(90, 6)], P_METAL)
+    cv.ellipse([*P(-74, -20), *P(74, 0)], P_DARK)
+    cv.poly([P(-60, -8), P(10, -8), P(10, -66), P(-14, -84), P(-60, -74)], P_ARMOUR)
+    cv.poly([P(-44, -8), P(-24, -8), P(-24, -40), P(-44, -40)], P_FIRE)
+    cv.glow_dot(P(-34, -24), W * 0.02)
+    cv.poly([P(-60, -74), P(-14, -84), P(10, -66), P(10, -72), P(-14, -92), P(-64, -80)], P_TRIM)
+    for (x, y, w, h) in ((20, -6, 30, 24), (50, -6, 26, 20), (30, -30, 26, 20)):
+        cv.poly([P(x, y), P(x + w, y), P(x + w, y - h), P(x, y - h)], P_CLOTH)
+        cv.detail([P(x, y - h / 2), P(x + w, y - h / 2)])
+    cv.line([P(-30, -84), P(-30, -176)], P_METAL, W * 0.012)
+    cv.line([P(-44, -150), P(-16, -150)], P_METAL, W * 0.01)
+    cv.glow_dot(P(-30, -178), W * 0.026)
+
+
+def obj_auspex_relay(cv, W, rng):
+    """A lattice tower on a rock, its dish turned to the sky, a sweep of light."""
+    P = _P(W)
+    cv.poly([P(-70, 0), P(70, 0), P(48, -30), P(-40, -34)], P_ARMOUR)
+    cv.poly([P(-30, -30), P(30, -30), P(10, -150), P(-10, -150)], P_METAL)
+    for k in range(5):
+        y = -46 - k * 22
+        cv.detail([P(-26 + k * 4, y), P(26 - k * 4, y)])
+        cv.detail([P(-26 + k * 4, y), P(22 - k * 4, y - 22)])
+    cv.poly([P(-40, -170), P(40, -184), P(30, -150), P(-30, -142)], P_TRIM)
+    cv.line([P(0, -160), P(0, -196)], P_METAL, W * 0.01)
+    cv.glow_dot(P(0, -198), W * 0.024)
+    cv.poly([P(4, -170), P(96, -196), P(96, -176)], P_FIRE, outline=False)
+    cv.glow_dot(P(-18, -40), W * 0.014)
+
+
+def obj_warp_nexus(cv, W, rng):
+    """Standing stones round a rift of light, the air twisting above it."""
+    P = _P(W)
+    cv.ellipse([*P(-70, -30), *P(70, 6)], P_DARK)
+    cv.ellipse([*P(-44, -22), *P(44, -2)], P_FIRE)
+    cv.glow_dot(P(0, -12), W * 0.06)
+    for k, x in enumerate((-64, -30, 30, 64)):
+        h = 96 + (k % 2) * 34
+        lean = 8 if x < 0 else -8
+        cv.poly([P(x - 10, -6), P(x + 10, -6), P(x + 8 + lean, -h), P(x - 6 + lean, -h - 10)], P_ARMOUR)
+        cv.glow_dot(P(x + lean / 2, -h * 0.6), W * 0.014)
+    for k in range(5):
+        a = k / 5 * math.pi * 2
+        cv.glow_dot(P(math.cos(a) * 24, -70 - math.sin(a) * 30 - k * 8), W * 0.012)
+    cv.poly([P(-6, -16), P(6, -16), P(2, -120), P(-2, -120)], P_FIRE, outline=False)
+
+
 OBJECTS = {
     "lost_wargear": (obj_lost_wargear, "neutral_imperial", None, "#ffd27a"),
     "manufactorum": (obj_manufactorum, "neutral_imperial", "O-MANU", None),
@@ -1392,6 +1545,15 @@ OBJECTS = {
     "stair_head": (obj_stair_head, "sanctum", None, "#9fd8ff"),
     "garrison_redoubt": (obj_garrison_redoubt, "chaos", None, "#ff8a30"),
     "feral_stockade": (obj_feral_stockade, "orks", None, "#ff8a30"),
+    # Heroes 4's map places (decision 0034). No painting yet.
+    "proving_ground": (obj_proving_ground, "neutral_imperial", None, "#ffd27a"),
+    "scholam": (obj_scholam, "neutral_imperial", None, "#9fe0ff"),
+    "wayside_shrine": (obj_wayside_shrine, "neutral_imperial", None, "#ffd27a"),
+    "motor_pool": (obj_motor_pool, "neutral_imperial", None, "#ff9a30"),
+    "muster_camp": (obj_muster_camp, "neutral_imperial", None, "#ffb040"),
+    "trade_post": (obj_trade_post, "neutral_imperial", None, "#ffd27a"),
+    "auspex_relay": (obj_auspex_relay, "neutral_imperial", None, "#9fe0ff"),
+    "warp_nexus": (obj_warp_nexus, "neutral_imperial", None, "#b070ff"),
 }
 # The Tyranids: pale bone carapace over dark purple flesh.
 A.FACTION_PARTS["tyranid"] = {P_ARMOUR: "#cdbf9e", P_TRIM: "#8a6a9a", P_CLOTH: "#3a1a44", P_SKIN: "#5e2c6e", P_METAL: "#b8a888", P_GLOW: "#d060ff", P_HAIR: "#111111", P_DARK: "#0c0810", P_PARCH: "#cdbf9e", P_FIRE: "#d060ff"}

@@ -60,6 +60,9 @@ func _initialize() -> void:
 		"test_boss_rules",
 		"test_bosses_rise",
 		"test_campaign",
+		"test_new_skills",
+		"test_faction_buildings",
+		"test_map_places",
 		"test_skirmish_maps_and_seats",
 		"test_teams",
 		"test_handicap",
@@ -1948,6 +1951,302 @@ func test_campaign() -> void:
 	check(usable, "tests/campaign_tests.gd loads")
 	if usable:
 		script.new().run(self)
+
+
+# --- Heroes 4's places, skills and buildings (decision 0034) ---------------------
+
+func test_new_skills() -> void:
+	var fav := GameData.favoured_skills("canoness")
+	check(fav.size() == 7 and fav.has("martyrdom") and fav.has("close_combat"), "a Canoness favours her six skills and Martyrdom")
+	var others := GameData.other_skills("canoness")
+	check(others.has("fire_discipline") and others.has("scouting") and not others.has("psychic_mastery") and not others.has("waaagh") and not others.has("martyrdom") and not others.has("close_combat"), "she may be offered shared skills, not other factions' own")
+	check(GameData.favoured_skills("chaos_spawn").is_empty() and GameData.other_skills("chaos_spawn").is_empty(), "a Spawn learns nothing")
+	var specials := {}
+	for f in GameData.faction_ids():
+		var sid := GameData.faction_skill(f)
+		check(sid != "" and not bool(GameData.skills[sid].get("shared", false)), "%s has its own special skill" % f)
+		specials[sid] = true
+	check(specials.size() == 4, "four different faction specials")
+	for sid in GameData.skills:
+		for k in GameData.skills[sid]["effects"]:
+			check(_known_effect(k), "skill %s effect %s is used by HeroStats" % [sid, k])
+
+	# Offers: a hero who has every favoured skill at Master is offered the others; else
+	# the new skill comes from the others about offer_other_pct of the time.
+	var gs := new_game()
+	var h: Dictionary = gs.heroes_of(0)[0]
+	var cid: String = h["class_id"]
+	var full := {}
+	for sid in GameData.favoured_skills(cid):
+		full[sid] = 4
+	h["skills"] = full
+	h["pending_levels"] = 1
+	gs._make_offer(h)
+	check(not h["offer"].is_empty() and h["offer"].all(func(s): return GameData.other_skills(cid).has(s)), "a hero with every favoured skill at Master is offered shared ones")
+	h["skills"] = {String(GameData.hero_classes[cid]["starting_skill"]): 1}
+	var outside := 0
+	for i in 400:
+		gs._make_offer(h)
+		check(h["offer"].size() == 2, "two skills to choose from")
+		if GameData.other_skills(cid).has(h["offer"][1]):
+			outside += 1
+	check(outside > 400 * GameData.skill_offer_other_pct / 200 and outside < 400 * GameData.skill_offer_other_pct * 3 / 200, "about %d%% of new skills come from outside the class (%d of 400)" % [GameData.skill_offer_other_pct, outside])
+	h["offer"] = ["fire_discipline", "martyrdom"]
+	gs.choose_skill(h, 0)
+	check(h["skills"].get("fire_discipline", 0) == 1, "a shared skill can be learned")
+
+	# Recruitment: the best recruiter of a side raises its strongholds' weekly muster.
+	var town: Dictionary = gs.towns_of(0)[0]
+	var t1: String = GameData.factions["space_marines"]["units"][0]
+	var base := gs.weekly_growth(town, t1)
+	h["skills"]["recruitment"] = 4
+	check(gs.recruiting_pct(0) == 45 and gs.weekly_growth(town, t1) > base, "Recruitment at Master: +45% muster")
+
+	# The faction specials in battle (AutoResolver.special_pct).
+	var martyrs := {"attacker": [{"is_hero": true, "start_hp": 100, "total_hp": 0},
+		{"is_hero": false, "martyr_pct": 100, "start_hp": 300, "total_hp": 0, "count": 0, "ranged": true},
+		{"is_hero": false, "martyr_pct": 100, "start_hp": 100, "total_hp": 100, "count": 10, "ranged": true}], "defender": []}
+	AutoResolver.refresh_specials(martyrs)
+	check(AutoResolver.special_pct(martyrs["attacker"][2], 1) == 75, "Martyrdom: three quarters of the army fallen, +75% for the rest")
+	martyrs["attacker"][1]["total_hp"] = 300
+	AutoResolver.refresh_specials(martyrs)
+	check(AutoResolver.special_pct(martyrs["attacker"][2], 1) == 0, "Martyrdom: nobody fallen, nothing")
+	var gun := {"doctrine_pct": 28, "count": 5, "start_count": 5, "ranged": true}
+	var blade := {"doctrine_pct": 28, "count": 5, "start_count": 5, "ranged": false}
+	check(AutoResolver.special_pct(gun, 1) == 28 and AutoResolver.special_pct(gun, 3) == 0 and AutoResolver.special_pct(blade, 2) == 0 and AutoResolver.special_pct(blade, 3) == 28, "Codex Tactics: shooting first, close combat from round 3")
+	check(AutoResolver.special_pct({"mob_pct": 35, "count": 40, "start_count": 40, "ranged": false}, 1) == 20 and AutoResolver.special_pct({"mob_pct": 35, "count": 200, "start_count": 200, "ranged": false}, 1) == 35, "Da Big Mob: 1% for two models, up to its limit")
+	var can := make_hero(gs, "canoness", 6, {"martyrdom": 4}, [])
+	var side := AutoResolver.new()._build_side({"hero": can, "stacks": [{"unit": "battle_sisters", "count": 10}], "defense_bonus": 0}, "attacker")
+	check(int(side[1].get("martyr_pct", 0)) == int(GameData.skills["martyrdom"]["effects"]["martyr_pct"][3]) and not side[0].has("martyr_pct"), "the stacks carry the hero's Martyrdom")
+	var hater := {"long_war_pct": 35, "count": 5, "start_count": 5, "ranged": false}
+	check(AutoResolver.special_pct(hater, 1, {"faction": "space_marines"}) == 35 and AutoResolver.special_pct(hater, 1, {"faction": "sororitas"}) == 35 and AutoResolver.special_pct(hater, 1, {"faction": "orks"}) == 0 and AutoResolver.special_pct(hater, 1, {"faction": "neutral"}) == 0, "Veterans of the Long War: only against the Imperium")
+	var lord := make_hero(gs, "chaos_lord", 6, {"long_war": 4}, [])
+	var lside := AutoResolver.new()._build_side({"hero": lord, "stacks": [{"unit": "cultists", "count": 10}], "defense_bonus": 0}, "attacker")
+	check(int(lside[1].get("long_war_pct", 0)) == int(GameData.skills["long_war"]["effects"]["long_war_pct"][3]) and lside[0]["faction"] == "chaos" and lside[1]["faction"] == "chaos", "combatants carry their faction and the hatred")
+	# The played battle tells the quick battle's dice which round it is.
+	var marine := make_hero(gs, "captain", 6, {"codex_tactics": 4}, [])
+	var tb := TacticalBattle.new({"context": "field", "seed": 3,
+		"attacker": {"player": 0, "hero": marine, "stacks": [{"unit": "intercessors", "count": 10}], "defense_bonus": 0},
+		"defender": {"player": 1, "hero": null, "stacks": [{"unit": "boyz", "count": 20}], "defense_bonus": 0}})
+	check(tb.round_no >= 1 and tb._auto.round_no == tb.round_no, "the battlefield's round reaches the damage rolls")
+	# The specials make their armies stronger, all else alike.
+	var left := [0, 0]
+	for i in 40:
+		for k in 2:
+			var a := make_hero(gs, "canoness", 6, {"martyrdom": 4} if k == 1 else {}, [])
+			var r := battle(a, [{"unit": "battle_sisters", "count": 25}, {"unit": "novitiates", "count": 30}], null, [{"unit": "boyz", "count": 30}], 100 + i)
+			for st in r["attacker"]["stacks"]:
+				left[k] += int(st["count"])
+	check(left[1] > left[0], "with Martyrdom more Sisters live through the same fights (%d against %d)" % [left[1], left[0]])
+
+
+func test_faction_buildings() -> void:
+	var mine := {}
+	for bid in GameData.world["buildings"]:
+		var f := String(GameData.building(bid).get("faction", ""))
+		if f != "":
+			check(GameData.factions.has(f), "%s belongs to a faction" % bid)
+			mine[f] = int(mine.get(f, 0)) + 1
+	for f in GameData.faction_ids():
+		check(int(mine.get(f, 0)) == 1, "%s has one building of its own" % f)
+	check(GameData.building_allowed("apothecarion", "space_marines") and not GameData.building_allowed("apothecarion", "orks") and GameData.building_allowed("treasury", "orks"), "a faction's building is only its own")
+
+	var gs := new_game()
+	var sm_town: Dictionary = gs.towns_of(0)[0]
+	var ork_town: Dictionary = gs.towns_of(1)[0]
+	gs.player(0)["res"] = {"req": 99999, "prom": 99, "relics": 99}
+	check(gs.can_build(ork_town, "apothecarion").begins_with("Only a Space Marines"), "Orks cannot raise an Apothecarion")
+	check(gs.can_build(sm_town, "apothecarion").begins_with("Requires"), "the Apothecarion needs a tier 2 dwelling")
+	sm_town["buildings"].append("dwelling_2")
+	check(gs.can_build(sm_town, "apothecarion") == "" and gs.build(sm_town, "apothecarion") == "", "Space Marines raise their Apothecarion")
+
+	# The Apothecarion: a quarter of the Space Marines lost come back to its garrison.
+	var lost_battle := {"attacker": {"player": 0, "stacks": [{"unit": "intercessors", "count": 40}, {"unit": "boyz", "count": 8}]},
+		"defender": {"player": -1, "stacks": []}}
+	sm_town["garrison"] = []
+	var ev := gs._buildings_after_battle(lost_battle, {"winner": "defender"}, [{"unit": "intercessors", "count": 20}, {"unit": "boyz", "count": 0}], [])
+	check(sm_town["garrison"].size() == 1 and sm_town["garrison"][0]["unit"] == "intercessors" and int(sm_town["garrison"][0]["count"]) == 5, "5 of 20 Intercessors lost return, even after a defeat; the Boyz do not")
+	check(ev.size() == 1 and String(ev[0]["text"]).contains("5 of the fallen"), "the attacker is told at once")
+	ev = gs._buildings_after_battle({"attacker": {"player": 1, "stacks": []}, "defender": {"player": 0, "stacks": [{"unit": "intercessors", "count": 8}]}},
+		{"winner": "attacker"}, [], [{"unit": "intercessors", "count": 0}])
+	check(ev.is_empty() and String(gs.player(0)["news"][-1]).contains("Apothecaries"), "a defender hears of it in the news")
+	check(int(gs.player(1).get("wins_week", 0)) == 1 and int(gs.player(0).get("wins_week", 0)) == 0, "victories are counted for the week")
+
+	# The Ossuary of the Martyrs: the worth of the fallen becomes Relics.
+	var gs2 := new_game("sororitas", "chaos")
+	var sis_town: Dictionary = gs2.towns_of(0)[0]
+	sis_town["buildings"].append("martyrs_ossuary")
+	gs2.player(0)["res"]["relics"] = 0
+	var worth := int(GameData.world["buildings"]["martyrs_ossuary"]["martyr_relic_worth"])
+	var bs_cost := int(GameData.unit("battle_sisters")["cost"]["req"])
+	var n := worth / bs_cost + 1
+	ev = gs2._buildings_after_battle({"attacker": {"player": 0, "stacks": [{"unit": "battle_sisters", "count": n}]}, "defender": {"player": -1, "stacks": []}},
+		{"winner": "attacker"}, [{"unit": "battle_sisters", "count": 0}], [])
+	check(int(gs2.player(0)["res"]["relics"]) == 1 and int(gs2.player(0)["ossuary"]) == n * bs_cost - worth, "%d fallen Battle Sisters make one Relic, the rest is kept" % n)
+	check(ev.size() == 1 and ev[0].get("loot", {}).get("relics", 0) == 1, "with a message that shows the Relic")
+
+	# The Altar of Sacrifice: blood in battle brings more Gifts of the Dark Gods.
+	var chaos_town: Dictionary = gs2.towns_of(1)[0]
+	var lord: Dictionary = gs2.heroes_of(1)[0]
+	var saved_chance = GameData.chaos_boons["spawn_chance_pct"]
+	GameData.chaos_boons["spawn_chance_pct"] = 0
+	var blood := int(GameData.world["buildings"]["altar_of_sacrifice"]["blood_xp"])
+	check(gs2._blood_offering(lord, blood * 2).is_empty(), "no Altar, no gifts")
+	chaos_town["buildings"].append("altar_of_sacrifice")
+	var boons: int = lord["boons"].size()
+	ev = gs2._blood_offering(lord, blood * 2 + 100)
+	check(lord["boons"].size() == boons + 2 and int(lord["blood"]) == 100 and ev.size() == 2, "two gifts for twice the blood, the rest is kept")
+	var canoness: Dictionary = gs2.heroes_of(0)[0]
+	check(gs2._blood_offering(canoness, blood * 3).is_empty(), "the Altar gives nothing to heroes the Dark Gods do not gift")
+	GameData.chaos_boons["spawn_chance_pct"] = saved_chance
+
+	# The Waaagh! Banner: this week's victories swell next week's muster.
+	var gs3 := new_game("orks", "space_marines")
+	var ork: Dictionary = gs3.towns_of(0)[0]
+	var grots: String = GameData.factions["orks"]["units"][0]
+	var plain := gs3.weekly_growth(ork, grots)
+	gs3.player(0)["wins_week"] = 3
+	check(gs3.weekly_growth(ork, grots) == plain and gs3.banner_pct(ork) == 0, "no Banner, no bonus")
+	ork["buildings"].append("waaagh_banner")
+	check(gs3.banner_pct(ork) == 30 and gs3.weekly_growth(ork, grots) == int(round(GameData.unit(grots)["growth"] * 1.3)), "three wins: +30%")
+	gs3.player(0)["wins_week"] = 9
+	check(gs3.banner_pct(ork) == 50, "at most +50%")
+	var before := int(ork["available"].get(grots, 0))
+	while gs3.data["day"] < 8:
+		gs3.end_turn()
+	check(int(ork["available"][grots]) == before + int(round(GameData.unit(grots)["growth"] * 1.5)) and int(gs3.player(0)["wins_week"]) == 0, "the week's muster takes the bonus, and the count starts again")
+
+
+func test_map_places() -> void:
+	var gs := new_game()
+	var types := ["proving_ground", "scholam", "wayside_shrine", "motor_pool", "muster_camp", "trade_post", "auspex_relay", "warp_nexus"]
+	var found := {}
+	for o in gs.data["objects"]:
+		found[o["type"]] = int(found.get(o["type"], 0)) + 1
+	for t in types:
+		check(int(found.get(t, 0)) == 2, "The Ember Reach has a %s on each side" % t)
+	var place := func(type: String) -> Dictionary:
+		for o in gs.data["objects"]:
+			if o["type"] == type:
+				return o
+		return {}
+	var h: Dictionary = gs.heroes_of(0)[0]
+	var ork: Dictionary = gs.heroes_of(1)[0]
+
+	# A proving ground: +2 attack, once.
+	var pg: Dictionary = place.call("proving_ground")
+	var atk := int(HeroStats.compute(h)["attack"])
+	gs._visit(h, pg)
+	gs._visit(h, pg)
+	check(int(HeroStats.compute(h)["attack"]) == atk + 2, "a proving ground gives +2 attack once")
+
+	# The wayside shrine blesses the faithful and is smashed by Orks; both last the week.
+	var shrine: Dictionary = place.call("wayside_shrine")
+	var d0 := int(HeroStats.compute(h)["army_defense"])
+	var ev := gs._visit(h, shrine)
+	check(int(HeroStats.compute(h)["army_defense"]) == d0 + 2 and String(ev[0]["text"]).contains("prays"), "Space Marines are blessed: +2 defence")
+	gs._visit(h, shrine)
+	check(int(HeroStats.compute(h)["army_defense"]) == d0 + 2, "one blessing per week")
+	var a0 := int(HeroStats.compute(ork)["army_attack"])
+	gs._visit(ork, shrine)
+	check(int(HeroStats.compute(ork)["army_attack"]) == a0 + 2 and ork["blessings"][0]["name"] == "Desecrated Shrine" and int(h["blessings"][0]["until"]) == 7, "Orks smash it: +2 attack, until day 7")
+	# The motor pool: movement at once and every day of the week.
+	var mp: Dictionary = place.call("motor_pool")
+	var move0 := int(HeroStats.compute(h)["move"])
+	h["move_left"] = 3
+	gs._visit(h, mp)
+	check(int(h["move_left"]) == 9 and int(HeroStats.compute(h)["move"]) == move0 + 6, "the motor pool adds 6 movement now and each day")
+	while gs.data["day"] < 8:
+		gs.end_turn()
+	check(h["blessings"].is_empty() and int(HeroStats.compute(h)["army_defense"]) == d0 and int(HeroStats.compute(h)["move"]) == move0, "blessings end with the week")
+	check(int(ork["owner"]) != gs.current_index() and ork["blessings"].is_empty() and int(HeroStats.compute(ork)["army_attack"]) == a0, "the other side's blessings end with the week too, before its own turn")
+	gs._visit(h, shrine)
+	check(int(HeroStats.compute(h)["army_defense"]) == d0 + 2, "next week it blesses again")
+
+	# The auspex relay shows the land around it.
+	var relay: Dictionary = place.call("auspex_relay")
+	var explored: Dictionary = gs.player(0)["explored"]
+	var far := Vector2i(-1, -1)
+	for y in gs.data["height"]:
+		for x in gs.data["width"]:
+			var c := Vector2i(x, y)
+			if Hex.distance(c, relay["pos"]) == 10 and not explored.has(c):
+				far = c
+	gs._visit(h, relay)
+	check(far != Vector2i(-1, -1) and explored.has(far), "the relay shows a hex 10 away that was dark")
+
+	# The warp nexus refills the power points once a day.
+	var nexus: Dictionary = place.call("warp_nexus")
+	h["pp"] = 0
+	gs._visit(h, nexus)
+	check(int(h["pp"]) == Powers.max_points(h) and Powers.max_points(h) > 0, "the nexus fills the pool")
+	h["pp"] = 0
+	ev = gs._visit(h, nexus)
+	check(int(h["pp"]) == 0 and String(ev[0]["text"]).contains("already"), "once a day")
+
+	# The scholam sells one level, once, if the hero can pay.
+	var sch: Dictionary = place.call("scholam")
+	h["pos"] = sch["pos"]
+	gs.player(0)["res"]["req"] = 1000
+	check(gs.place_options(h, sch).is_empty() and gs._visit(h, sch)[0]["type"] == "message", "no level without the price")
+	gs.player(0)["res"]["req"] = 10000
+	ev = gs._visit(h, sch)
+	check(ev[0]["type"] == "choice" and ev[0]["options"][0]["id"] == "level", "the scholam offers a level")
+	var lv := int(h["level"])
+	ev = gs.place_action(h, sch, "level")
+	check(int(h["level"]) == lv + 1 and int(gs.player(0)["res"]["req"]) == 7500 and ev.any(func(e): return e["type"] == "level_up"), "a level for 2,500")
+	check(gs.place_options(h, sch).is_empty() and gs.place_action(h, sch, "level").is_empty(), "only once")
+	gs.data["level_cap"] = int(h["level"])
+	var other: Dictionary = h.duplicate(true)
+	other["id"] = 9999
+	check(gs.place_options(other, sch).is_empty(), "not past a campaign chapter's level cap")
+	gs.data.erase("level_cap")
+
+	# The muster camp hires troops of the hero's faction, a week's growth of each.
+	var camp: Dictionary = place.call("muster_camp")
+	h["pos"] = camp["pos"]
+	var t1: String = GameData.factions["space_marines"]["units"][0]
+	var stock := gs.camp_stock(camp, h)
+	check(stock.size() == 2 and int(stock[t1]) == int(GameData.unit(t1)["growth"]), "the camp holds a week of the first two tiers")
+	check(gs.camp_stock(camp, ork).has(GameData.factions["orks"]["units"][0]), "and an Ork hero finds Orks there")
+	gs.player(0)["res"]["req"] = 100000
+	var had := 0
+	for st in h["army"]:
+		if st["unit"] == t1:
+			had = int(st["count"])
+	ev = gs.place_action(h, camp, "hire:" + t1)
+	var now := 0
+	for st in h["army"]:
+		if st["unit"] == t1:
+			now = int(st["count"])
+	check(now == had + int(GameData.unit(t1)["growth"]) and int(gs.camp_stock(camp, h)[t1]) == 0, "hires the lot")
+	check(int(gs.player(0)["res"]["req"]) == 100000 - int(GameData.unit(t1)["growth"]) * int(GameData.unit(t1)["cost"]["req"]), "at the usual price")
+	h["army"] = []
+	for u in ["boyz", "nobz", "gretchin", "cultists", "havocs", "seraphim"]:
+		h["army"].append({"unit": u, "count": 1})
+	check(gs.place_options(h, camp).is_empty(), "no room in a full army")
+
+	# The Rogue Trader trades as long as there is something to pay with.
+	var tp: Dictionary = place.call("trade_post")
+	h["pos"] = tp["pos"]
+	gs.player(0)["res"] = {"req": 1300, "prom": 0, "relics": 0}
+	var ids: Array = gs.place_options(h, tp).map(func(o): return o["id"])
+	check(ids == ["trade:buy_prom", "trade:buy_relic"], "with 1,300 Requisition: buy Promethium or a Relic")
+	ev = gs.place_action(h, tp, "trade:buy_relic")
+	check(int(gs.player(0)["res"]["relics"]) == 1 and int(gs.player(0)["res"]["req"]) == 100, "a Relic for 1,200")
+	check(ev.size() == 2 and ev[1]["type"] == "choice" and ev[1]["options"].map(func(o): return o["id"]) == ["trade:sell_relic"], "then it offers what is left: selling it back")
+	h["pos"] = Vector2i(0, 0)
+	check(gs.place_action(h, tp, "trade:sell_relic").is_empty(), "nothing is traded from afar")
+
+	# Saves keep it all; an old save gains empty blessings.
+	var back := GameState.new()
+	back.data = GameState._upgrade(str_to_var(var_to_str(gs.data)))
+	check(back.heroes_of(0)[0]["blessings"].size() == 1 and back.data["objects"].any(func(o): return o.has("stock")), "blessings and the camp's muster are saved")
+	var old: Dictionary = str_to_var(var_to_str(gs.data))
+	old["version"] = 5
+	for hh in old["heroes"]:
+		hh.erase("blessings")
+	check(GameState._upgrade(old)["heroes"][0]["blessings"] == [], "an older save loads with no blessings")
 
 
 # --- Maps, seats, teams, handicap and retreat (decision 0029) -----------------

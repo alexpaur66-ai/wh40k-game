@@ -1145,6 +1145,15 @@
    "note": "skill badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/skill_big_mob.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/skill_close_combat.png",
    "prompt_id": null,
    "size": [
@@ -1154,7 +1163,25 @@
    "note": "skill badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/skill_codex_tactics.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/skill_command.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/skill_fire_discipline.png",
    "prompt_id": null,
    "size": [
     128,
@@ -1181,6 +1208,15 @@
    "note": "skill badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/skill_long_war.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/skill_marks_of_chaos.png",
    "prompt_id": null,
    "size": [
@@ -1190,7 +1226,25 @@
    "note": "skill badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/skill_martyrdom.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/skill_psychic_mastery.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/skill_recruitment.png",
    "prompt_id": null,
    "size": [
     128,
@@ -1217,7 +1271,34 @@
    "note": "skill badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/skill_shock_assault.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/skill_supply.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/skill_waaagh.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/skill_warding.png",
    "prompt_id": null,
    "size": [
     128,
@@ -1595,6 +1676,15 @@
    "note": ""
   },
   {
+   "file": "objects/auspex_relay.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/brood_temple.png",
    "prompt_id": null,
    "size": [
@@ -1829,6 +1919,24 @@
    "note": ""
   },
   {
+   "file": "objects/motor_pool.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/muster_camp.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/muster_square.png",
    "prompt_id": null,
    "size": [
@@ -1901,6 +2009,15 @@
    "note": ""
   },
   {
+   "file": "objects/proving_ground.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/refinery.png",
    "prompt_id": "O-REFINE",
    "size": [
@@ -1938,6 +2055,15 @@
   },
   {
    "file": "objects/sanctum_stair.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/scholam.png",
    "prompt_id": null,
    "size": [
     128,
@@ -2009,7 +2135,34 @@
    "note": ""
   },
   {
+   "file": "objects/trade_post.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
    "file": "objects/turned_den.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/warp_nexus.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": ""
+  },
+  {
+   "file": "objects/wayside_shrine.png",
    "prompt_id": null,
    "size": [
     128,

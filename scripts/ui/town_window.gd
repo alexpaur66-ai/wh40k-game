@@ -353,7 +353,7 @@ func _build_section() -> void:
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
 	for bid in GameData.world["buildings"]:
-		if not GameData.building(bid).has("tier"):
+		if not GameData.building(bid).has("tier") and GameData.building_allowed(bid, town["faction"]):
 			grid.add_child(_building_card(bid, 234))
 	_body.add_child(grid)
 
@@ -521,6 +521,8 @@ func _town_view(box: Control, bid: String, pic: Texture2D, sz: Vector2) -> void:
 
 
 func _building_icon(b: Dictionary) -> String:
+	if b.has("icon"):
+		return String(b["icon"])
 	if b.has("income_req"):
 		return UIKit.res_icon("req", _payer)
 	if b.has("siege_defense"):
