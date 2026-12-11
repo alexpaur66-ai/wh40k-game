@@ -11,6 +11,7 @@ STYLES = {
         "fog": ((0.62, 0.36, 0.24), 110.0, 460.0),
         "sky_top": "#2a1d2e", "sky_mid": "#7a4a46", "sky_low": "#e0a070", "sun_glow": "#ffd59a",
         "clouds": "#3a2830",
+        "rim": ((160.0, 12.0), (1.0, 0.72, 0.4), 1.5),
     },
     "space_marines": {
         # A fortress world under a storm: cold light, slate-blue haze.
@@ -19,6 +20,7 @@ STYLES = {
         "fog": ((0.3, 0.36, 0.46), 110.0, 460.0),
         "sky_top": "#141b28", "sky_mid": "#3b4a60", "sky_low": "#a4b0bc", "sun_glow": "#e8eef6",
         "clouds": "#232a36",
+        "rim": ((165.0, 14.0), (0.62, 0.78, 1.0), 1.7),
     },
     "orks": {
         # Dust and smoke: a sick orange sun through soot.
@@ -27,6 +29,7 @@ STYLES = {
         "fog": ((0.6, 0.36, 0.18), 100.0, 440.0),
         "sky_top": "#2a1c14", "sky_mid": "#6e4426", "sky_low": "#d88a44", "sun_glow": "#ffc070",
         "clouds": "#2e2018",
+        "rim": ((155.0, 12.0), (1.0, 0.62, 0.22), 1.3),
     },
     "chaos": {
         # The warp bleeds through: red and violet light, black stone.
@@ -35,6 +38,7 @@ STYLES = {
         "fog": ((0.36, 0.08, 0.1), 100.0, 440.0),
         "sky_top": "#14060e", "sky_mid": "#4a0e1e", "sky_low": "#c8402e", "sun_glow": "#ff9a6a",
         "clouds": "#1e0a14",
+        "rim": ((165.0, 12.0), (0.72, 0.28, 1.0), 1.9),
     },
 }
 

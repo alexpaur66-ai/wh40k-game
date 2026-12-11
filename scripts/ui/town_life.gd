@@ -197,6 +197,12 @@ func setup(s: TownScene, built: Array) -> void:
 			k.phase = i * PI + randf() * 0.6
 			s._stage.add_child(k)
 			skulls.append(k)
+	# Shafts of the low sun across the town, over everything but the bars (decision 0026).
+	var shafts := Shafts.new()
+	shafts.col = look["light"]
+	shafts.material = _additive()
+	s.add_child(shafts)
+	s.move_child(shafts, s._front.get_index() + 1)
 	for p: Vector3 in GATE_FIRES.get(faction, []):
 		var sheet := String(TownScene.FX.get(faction, TownScene.FX["sororitas"])["flame"])
 		var f := FxSheet.new()
@@ -695,6 +701,45 @@ static func draw_cloth(ci: CanvasItem, top: Vector2, length: float, high: float,
 
 
 # --- The keep's firelight and lamps -----------------------------------------------------
+
+## Long shafts of light from the low sun on the left (where the sky's glow is), falling
+## across the town, each swaying and breathing slowly on its own (decision 0026).
+class Shafts:
+	extends Node2D
+	var col := Color(1.0, 0.8, 0.5)
+	var t := 0.0
+	const SUN := Vector2(224.0, 139.0)
+	# Angle below the horizon (radians), width at the far end, strength.
+	const RAYS := [[0.14, 70.0, 0.9], [0.24, 110.0, 0.6], [0.33, 60.0, 1.0], [0.43, 130.0, 0.7], [0.55, 80.0, 0.8], [0.68, 55.0, 0.5]]
+
+	func _process(delta: float) -> void:
+		t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		for i in RAYS.size():
+			var r: Array = RAYS[i]
+			var a: float = float(r[0]) + sin(t * 0.07 + i * 1.7) * 0.025
+			var w: float = float(r[1]) * (1.0 + 0.25 * sin(t * 0.11 + i))
+			var k: float = float(r[2]) * (0.55 + 0.45 * sin(t * 0.23 + i * 2.1))
+			var d := Vector2(cos(a), sin(a))
+			var n := Vector2(-d.y, d.x)
+			var mid := SUN + d * 620.0
+			var far := SUN + d * 1500.0
+			var c0 := Color(col, 0.0)
+			var c1 := Color(col, 0.13 * k)
+			_strip(SUN, mid, 3.0, w * 0.45, c0, c1)
+			_strip(mid, far, w * 0.45, w, c1, c0)
+
+	## A band from `a` to `b`, `wa` and `wb` wide, bright along its middle and fading to
+	## nothing at its edges, its middle going from colour `ca` to `cb`.
+	func _strip(a: Vector2, b: Vector2, wa: float, wb: float, ca: Color, cb: Color) -> void:
+		var n := (b - a).normalized().orthogonal()
+		var e0 := Color(ca, 0.0)
+		var e1 := Color(cb, 0.0)
+		for side in [-1.0, 1.0]:
+			draw_polygon(PackedVector2Array([a, a + n * wa * side, b + n * wb * side, b]), PackedColorArray([ca, e0, e1, cb]))
+
 
 class KeepLight:
 	extends Node2D
