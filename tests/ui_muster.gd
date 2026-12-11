@@ -56,4 +56,17 @@ func run(t) -> bool:
 	await t._until(func(): return playing[0], 600)
 	scene.queue_free()
 	await t._frames(3)
+
+	# "Short great scenes" (decision 0036) plays the muster at twice the pace.
+	var prefs = load("res://scripts/ui/prefs.gd")   # loaded: Prefs needs the autoloads
+	prefs.set_value("short_scenes", true)
+	var quick: Node = t._open(Balance.skirmish(sides, 1, 5), {"attacker": "human", "defender": "ai"}, "attacker", 1.0)
+	var quick_playing: Array = t._start(quick)
+	await t._until(func(): return quick._stage != null and quick._stage.scale.x > 1.05, 3000)
+	t._check(is_equal_approx(quick._muster_pace, 0.5), "with short scenes on the muster plays at twice the pace")
+	quick.abort()
+	await t._until(func(): return quick_playing[0], 600)
+	quick.queue_free()
+	prefs.set_value("short_scenes", false)
+	await t._frames(3)
 	return true

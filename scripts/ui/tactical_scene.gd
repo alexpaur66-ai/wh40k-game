@@ -39,7 +39,6 @@ const BIG_HIT := 0.3
 const SHAKE_MAX := 8.0
 const BACK_SCALE := 0.7
 const LAST_BLOW_SCALE := 1.8
-const HERO_FALL_PAUSE := 0.7
 const HEAL_TIME := 0.5
 const AI_PAUSE := 0.28           # a beat before the computer acts, so the eye can follow
 const NOTE_TIME := 0.22          # "Waits", "Holds"
@@ -124,6 +123,7 @@ var _vfx: FxLayer                # dust, flashes, smoke and fire over the tokens
 var _ground_fx: FxLayer          # under the tokens: rings on the ground, rune circles, scorches
 var _nums: FxNumbers             # damage that pops, "Destroyed", the round's banner, the turn marker
 var _cam: StageCam               # shakes and zooms the stage (the field, not the panels)
+var _pieces: SetPieces           # great powers, monster lords' entrances, a hero's fall; the battle music (decision 0036)
 var _intro: SplitArt             # the two armies' paintings before battle is joined
 var _outro: TextureRect          # the winner's painting behind the banner
 var _ember_t := 0.0
@@ -144,6 +144,7 @@ var _log_shown := 0
 var _power_menu: Control
 var _herald_box: VBoxContainer    # the herald's call during the muster (decision 0035)
 var _herald_tw: Tween              # the herald's fade in and out, cut short when the muster ends
+var _muster_pace := 1.0           # 0.5 while "Short great scenes" is on
 
 
 ## One stack or hero on the field. Plain data; the unit layer draws it.
@@ -283,6 +284,8 @@ func _build() -> void:
 	_cam = StageCam.new()
 	_cam.stage = _stage
 	add_child(_cam)
+	_pieces = SetPieces.new()
+	_pieces.attach(self)
 
 	_build_header()
 	_build_order_column()
@@ -839,6 +842,7 @@ func play() -> void:
 		if not _aborted:
 			result = tb.result()
 	_fast = false
+	_pieces.end_battle()
 	if not _aborted:
 		if _replay:
 			_sync_from_result()
@@ -1169,6 +1173,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if Audio.settings_open():
 		return   # the settings panel is over the battlefield: its keys wait
+	if _pieces != null and _pieces.playing():
+		# A great scene is playing: Space, Esc or Enter skips it; other keys wait.
+		if event.keycode in [KEY_SPACE, KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER]:
+			_pieces.skip()
+		get_viewport().set_input_as_handled()
+		return
 	var handled := true
 	if _ended:
 		if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
@@ -1681,6 +1691,8 @@ func _kill_tweens() -> void:
 		_nums.clear()
 	if _cam != null:
 		_cam.reset()
+	if _pieces != null:
+		_pieces.reset()
 	if _intro != null:
 		_intro.queue_free()
 		_intro = null
@@ -1733,7 +1745,7 @@ func _preload_fx() -> void:
 
 
 func _face_off() -> void:
-	Audio.music("battle")
+	_pieces.begin_battle()   # the muster (decision 0036)
 	Audio.sfx("battle_horn")
 	Audio.sfx("battle_start", -4.0)
 	_round_label.text = "Battle is joined"
@@ -1813,7 +1825,9 @@ func _show(evs: Array) -> void:
 				_make_tokens(e)
 				if not _fast:
 					_preload_fx()
+				var lords := _pieces.hold_lords()   # a monster lord makes its own entrance (decision 0036)
 				await _march_in()
+				await _pieces.lords_enter(lords)
 			"round":
 				_round_n = int(e["n"])
 				_round_label.text = "Round %d" % _round_n
@@ -1845,6 +1859,7 @@ func _show(evs: Array) -> void:
 					if not _fast:
 						_vfx.aura(_chest(t), UIKit.GOOD, 0.8, _dt(0.55))
 				await _anim_note(e, "Holds", UIKit.GOOD)
+		_pieces.after_event(e)
 
 
 func _march_in() -> void:
@@ -1871,12 +1886,16 @@ func _march_in() -> void:
 
 ## The muster shot (idea S1, decision 0035): before the first order the camera closes in and
 ## travels down the attacker's host, across the field and down the defender's, then draws back.
-## As it passes a hero, a herald names the hero with its epithets. A click or a key cuts it short.
+## It stops on each hero while a herald names it with its epithets. A click or a key cuts it short;
+## "Short great scenes" plays it at twice the pace.
 func _muster() -> void:
 	if _fast or _aborted or _toks.is_empty() or _stage == null:
 		return
 	var f := _field_rect()
 	var half := f.size * 0.5 / MUSTER_ZOOM
+	# "Short great scenes" (decision 0036) makes it a quicker cut: the same path at twice the pace.
+	var pace := 0.5 if Prefs.short_scenes() else 1.0
+	_muster_pace = pace
 	var legs: Array = []            # [top, bottom, hero Tok or null] per side
 	for side in ["attacker", "defender"]:
 		var lo := INF
@@ -1917,20 +1936,20 @@ func _muster() -> void:
 	var mt := _tw()
 	var at := home
 	var first: Vector2 = legs[0][0]
-	mt.tween_method(_muster_cam, at, Vector3(first.x, first.y, MUSTER_ZOOM), _dt(0.55)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	mt.tween_method(_muster_cam, at, Vector3(first.x, first.y, MUSTER_ZOOM), _dt(0.55 * pace)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	at = Vector3(first.x, first.y, MUSTER_ZOOM)
-	var elapsed := 0.55
+	var elapsed := 0.55 * pace
 	var calls: Array[Tween] = []
 	for i in legs.size():
 		var leg: Array = legs[i]
 		var top: Vector2 = leg[0]
 		var bottom: Vector2 = leg[1]
 		if i > 0:
-			mt.tween_method(_muster_cam, at, Vector3(top.x, top.y, MUSTER_ZOOM), _dt(0.6)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			mt.tween_method(_muster_cam, at, Vector3(top.x, top.y, MUSTER_ZOOM), _dt(0.6 * pace)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			at = Vector3(top.x, top.y, MUSTER_ZOOM)
-			elapsed += 0.6
+			elapsed += 0.6 * pace
 		var span := maxf(1.0, bottom.y - top.y)
-		var down := maxf(0.9, span / (_hex * 1.5) * 0.22)
+		var down := maxf(0.9, span / (_hex * 1.5) * 0.22) * pace
 		var hero: Tok = leg[2]
 		if hero != null:
 			# The camera stops on the hero while the herald names it (play-test H1: passing
@@ -1939,25 +1958,25 @@ func _muster() -> void:
 			var k := clampf((stop.y - top.y) / span, 0.0, 1.0)
 			var at_hero := Vector3(stop.x, stop.y, MUSTER_ZOOM)
 			if k > 0.02:
-				var d1 := maxf(0.4, down * k)
+				var d1 := maxf(0.4 * pace, down * k)
 				mt.tween_method(_muster_cam, at, at_hero, _dt(d1)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 				elapsed += d1
 			var call := _tw()
 			call.tween_interval(_dt(elapsed))
 			call.tween_callback(_herald.bind(hero))
 			calls.append(call)
-			mt.tween_interval(_dt(HERALD_HOLD))
-			elapsed += HERALD_HOLD
+			mt.tween_interval(_dt(HERALD_HOLD * pace))
+			elapsed += HERALD_HOLD * pace
 			at = at_hero
 			if k < 0.98:
-				var d2 := maxf(0.4, down * (1.0 - k))
+				var d2 := maxf(0.4 * pace, down * (1.0 - k))
 				mt.tween_method(_muster_cam, at, Vector3(bottom.x, bottom.y, MUSTER_ZOOM), _dt(d2)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 				elapsed += d2
 		else:
 			mt.tween_method(_muster_cam, at, Vector3(bottom.x, bottom.y, MUSTER_ZOOM), _dt(down)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			elapsed += down
 		at = Vector3(bottom.x, bottom.y, MUSTER_ZOOM)
-	mt.tween_method(_muster_cam, at, home, _dt(0.6)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	mt.tween_method(_muster_cam, at, home, _dt(0.6 * pace)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	while mt.is_valid() and mt.is_running() and not skip[0] and not _aborted and not _fast:
 		await get_tree().process_frame
 	if mt.is_valid():
@@ -2030,7 +2049,7 @@ func _herald(t: Tok) -> void:
 	var tw := _tw()
 	_herald_tw = tw
 	tw.tween_property(_herald_box, "modulate:a", 1.0, _dt(0.2))
-	tw.tween_interval(_dt(1.0))
+	tw.tween_interval(_dt(1.0 * _muster_pace))
 	tw.tween_property(_herald_box, "modulate:a", 0.0, _dt(0.35))
 	Audio.sfx("battle_horn", -12.0)
 
@@ -2284,7 +2303,7 @@ func _anim_blow(e: Dictionary) -> void:
 	await _wait(RESULT * scale)
 	if dead and t.is_hero and not _fast:
 		_round_label.text = "%s has fallen!" % t.name
-		await _wait(HERO_FALL_PAUSE)
+		await _pieces.hero_fall(t)
 		_round_label.text = "Round %d" % _round_n
 
 
@@ -2510,7 +2529,11 @@ func _anim_power(e: Dictionary) -> void:
 	if a != null:
 		_active_key = a.key
 		a.defending = false
-	if not _fast:
+	# A level 4 power is a scene of its own (SetPieces, decision 0036); the numbers below follow it.
+	var staged := _pieces.stages(e)
+	if staged:
+		await _pieces.power(e)
+	if not _fast and not staged:
 		if a != null:
 			_float_text(a.pos + Vector2(0, -_hex * 1.35), String(e.get("name", "")), col.lightened(0.3), maxf(0.6, _dt(1.2)), 19, HORIZONTAL_ALIGNMENT_CENTER, 20.0)
 			# Casting: the hero rises a little and the power gathers.
@@ -2639,6 +2662,13 @@ func _anim_power(e: Dictionary) -> void:
 			_sheet("zap_waaagh", a, {"size": 0.8})
 			_shake_tok(a, 5.0)
 	await _wait(0.5)
+	# A hero the power has killed falls in a scene of its own.
+	for tg in targets:
+		var t := _tok(tg["side"], tg["slot"])
+		if t != null and t.is_hero and not t.alive and tg.has("left") and int(tg["left"]) <= 0 and not _fast:
+			_round_label.text = "%s has fallen!" % t.name
+			await _pieces.hero_fall(t)
+			_round_label.text = "Round %d" % _round_n
 
 
 ## A hero working a power: runes burn open on the ground under them, light is drawn in from
