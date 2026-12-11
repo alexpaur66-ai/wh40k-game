@@ -43,7 +43,7 @@ godot --headless --path . -s res://tests/ui_fuzz.gd -- games=2   # random full g
 godot --headless --path . -s res://tests/rules_fuzz.gd -- games=20   # random whole games through the rules alone, checking after every order that the game still makes sense; "ai=1" plays against the computer, "map=campaign games=2" whole campaigns; seconds per game, not in CI
 xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_smoke.gd -- shots=/tmp/shots   # screenshots
 godot --headless --path . --export-release "Windows Desktop" build/windows/CrusadeOfEmbers.exe
-python3 tools/audio/import_music.py --src DIR     # cut licensed music (tools/audio/music_sources.json) into loops + credits
+python3 tools/audio/import_music.py --src /tmp/music_src --fetch   # downloads (raw GitHub, SHA-256 checked) and cuts the licensed music in tools/audio/music_sources.json into loops + credits (decision 0030)
 python3 tools/campaign/make_maps.py                         # rebuilds the campaign maps in data/maps/cindrael_*.json
 python3 tools/campaign/render_script.py --out /mnt/project-files/design/campaign   # checks the story texts and writes docs/campaign/chapter-*.md
 godot --headless --path . -s res://tools/campaign/guard_report.gd | grep -v "^Godot Engine" > docs/campaign/guard-report.md   # how hard each campaign map's guards are
@@ -59,6 +59,7 @@ godot --headless --path . -s res://tools/power_report.gd | grep -v "^Godot Engin
 python3 tools/art/make_art.py relics    # relic and power icons after adding an "icon" in data/artifacts.json (then --import)
 python3 tools/art/make_art.py badges    # one badge per power, relic, skill, boon and Legend, after adding any of them (then --import)
 python3 tools/art/import_painted.py     # Saša's paintings (named by asset id, in /mnt/project-files) to assets/art, per tools/art/painted.json; then --import
+python3 tools/art/import_sheets.py      # sheets of icons, emblems and map decorations (SHEET-*.png) cut into assets/art, per tools/art/sheet_cells.json; then --import
 python3 tools/art/import_settings.py    # lossy WebP and mipmaps for assets/art, then --import again (keeps the build small)
 python3 tools/fx/import_pixelfx.py      # bakes the pixelfx effects listed in tools/fx/sets/*.json into assets/fx (needs git and node); then --import
 python3 tools/art/import_figures.py     # pose sheets BM-<id>.png (in /mnt/project-files or --src) to assets/art/figures; then --import

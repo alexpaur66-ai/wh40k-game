@@ -402,7 +402,7 @@ func _find_fires() -> void:
 		if not gs.in_bounds(c):
 			continue
 		var spot := _decor_spot(c)
-		if spot.is_empty():
+		if spot.is_empty() or not DECOR_BURNING.has(String(spot[3])):
 			continue
 		var s: Vector2 = spot[1]
 		var top_left: Vector2 = spot[0] - Vector2(s.x / 2.0, s.y)
@@ -769,6 +769,8 @@ func _land_col(c: Vector2i, tint: Color) -> Color:
 const DECOR_ANY := ["tank_wreck", "skull_pile", "dead_tree", "burning_crater", "gun_emplacement", "bonfire"]
 const DECOR_ROAD := ["roadside_shrine", "fallen_statue", "skull_pile"]
 const DECOR_SLUDGE := ["broken_pipes", "dead_tree"]
+## Only these decorations burn: the anchors found on the others are red cloth and rust.
+const DECOR_BURNING := ["decor_bonfire", "decor_burning_crater"]
 
 
 ## The painted decoration on a hex ("decor_<name>" in the objects art), or "" (steady per hex):
