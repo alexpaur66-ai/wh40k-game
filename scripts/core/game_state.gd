@@ -113,17 +113,34 @@ static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 		var faction: Dictionary = GameData.factions[town["faction"]]
 		var cls: String = setups[owner].get("hero_class", faction["hero_classes"][0])
 		var hero := gs._create_hero(owner, cls, town["pos"])
-		var t1: String = faction["units"][0]
-		var t2: String = faction["units"][1]
 		# The handicap's larger starting army (army_pct) grows both stacks alike.
 		var pct := float(clampi(int(setups[owner].get("army_pct", 100)), 25, 400)) / 100.0
-		hero["army"] = [
-			{"unit": t1, "count": maxi(1, int(round(int(GameData.unit(t1)["growth"] * 1.5) * pct)))},
-			{"unit": t2, "count": maxi(1, int(round(3 * pct)))},
-		]
+		hero["army"] = starting_army(town["faction"], pct)
 	gs.begin_turn()
 	WarRecord.sample(gs)
 	return gs
+
+
+## A new game's starting army for a faction (decision 0045): a week and a half of its
+## first tier's growth and three of its second tier, both scaled alike so that the army is
+## worth about "start_army_worth" in data/world.json (Requisition, Balance.value), then by
+## `pct` (the handicap). Counted by growth alone, cheap troops made a far poorer start:
+## the Orks' was worth 915 against 2,220 for the Space Marines.
+static func starting_army(faction_id: String, pct := 1.0) -> Array:
+	var units: Array = GameData.factions[faction_id]["units"]
+	var t1: String = units[0]
+	var t2: String = units[1]
+	var n1 := float(int(GameData.unit(t1)["growth"] * 1.5))
+	var n2 := 3.0
+	var worth := n1 * Balance.unit_value(t1) + n2 * Balance.unit_value(t2)
+	var target := float(GameData.world.get("start_army_worth", 0))
+	if target > 0.0 and worth > 0.0:
+		n1 = maxf(1.0, roundf(n1 * target / worth))
+		n2 = maxf(1.0, roundf(n2 * target / worth))
+	return [
+		{"unit": t1, "count": maxi(1, int(round(n1 * pct)))},
+		{"unit": t2, "count": maxi(1, int(round(n2 * pct)))},
+	]
 
 
 func _add_town(pos: Vector2i, owner: int, faction: String) -> Dictionary:
@@ -745,6 +762,7 @@ func _march(hero: Dictionary, path: Array) -> Dictionary:
 			_step(hero, next, cost)
 			hero["move_left"] = 0
 			events.append_array(_capture_town(town, hero["owner"]))
+			events.append_array(Epithets.note_capture(hero))
 			break
 		if is_guarded(obj):
 			hero["move_left"] = 0
@@ -1303,6 +1321,7 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 	if battle.get("defender_hero_id", -1) >= 0:
 		defender = hero_by_id(battle["defender_hero_id"])
 	WarRecord.note_battle(self, battle, result)
+	var named := Epithets.note_battle(self, battle, result)   # words only (decision 0035)
 
 	# Power points spent in the fight stay spent.
 	attacker["pp"] = clampi(int(a_res.get("hero_pp", Powers.points(attacker))), 0, Powers.max_points(attacker))
@@ -1342,7 +1361,7 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 			obj["guards"] = _survivors(d_stacks)
 
 	var title := "Victory!" if att_won else "Defeat"
-	events.append({"type": "battle_report", "title": title, "battle": battle, "result": result})
+	events.append({"type": "battle_report", "title": title, "battle": battle, "result": result, "epithets": named})
 	if returned > 0:
 		events.append(_msg("The wounded return", "%d of the fallen are brought back to the ranks after the battle." % returned))
 

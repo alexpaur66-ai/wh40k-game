@@ -73,6 +73,7 @@ func _initialize() -> void:
 		"test_war_record",
 		"test_watched_defence_brings_no_news",
 		"test_fallen_defenders_troops_wait",
+		"test_honours",
 		"test_seams",   # tests/seam_tests.gd: old saves, and the checks "test the tests" found missing
 	]
 	for t in tests:
@@ -704,8 +705,23 @@ func test_music_credits() -> void:
 		if by_id.has(id):
 			for field in ["title", "author", "licence", "licence_url", "source"]:
 				check(String(by_id[id].get(field, "")) != "", "credit for %s has a %s" % [id, field])
+	# The battle's music states and the monster lords' themes are cut from shipped tracks
+	# (decision 0036): each is shipped and credited to the track it was cut from.
+	var cuts: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tools/audio/battle_cuts.json"))
+	check(cuts is Dictionary, "battle_cuts.json parses")
+	var cut_ids := {}
+	for id in (cuts as Dictionary).keys():
+		if String(id).begins_with("_"):
+			continue
+		cut_ids[id] = true
+		var from := String((cuts as Dictionary)[id].get("from", ""))
+		check((man as Dictionary).has(from), "music %s is cut from %s, a track of the manifest" % [id, from])
+		check(ResourceLoader.exists("res://assets/audio/music/%s.ogg" % id), "music %s is shipped (rerun tools/audio/cut_battle_music.py)" % id)
+		check(by_id.has(id), "music %s is in the credits" % id)
+		if by_id.has(id) and by_id.has(from):
+			check(by_id[id].get("author") == by_id[from].get("author") and by_id[id].get("licence") == by_id[from].get("licence"), "%s keeps the author and licence of %s" % [id, from])
 	for id in by_id.keys():
-		check((man as Dictionary).has(id), "credited track %s is still in the manifest" % id)
+		check((man as Dictionary).has(id) or cut_ids.has(id), "credited track %s is still in the manifest" % id)
 	var text: String = credits.call("bbcode")
 	check(text.contains("Music") and text.contains("Games Workshop"), "credits text builds")
 
@@ -2597,6 +2613,7 @@ func test_handicap() -> void:
 	helped.end_turn()
 	check(int(helped.data["players"][0]["res"]["req"]) == gold + int(b["req"]), "the larger income is paid")
 	check(int(GameState.new_game("ember_reach", [{"name": "R", "faction": "orks", "income_pct": 9999}, {"name": "B", "faction": "chaos"}], 1).data["players"][0]["income_pct"]) == 400, "income is kept within bounds")
+	load("res://tests/start_army_tests.gd").new().run(self)  # starting armies by worth (decision 0045)
 
 
 func test_retreat_on_the_map() -> void:
@@ -2820,3 +2837,11 @@ func test_fallen_defenders_troops_wait() -> void:
 	town["hired_today"] = false
 	check(gs.revive_hero(town, d) == "", "revive")
 	check(d["army"].size() == 1 and int(d["army"][0]["count"]) == 3 and not d.has("waiting"), "they march again with the revived hero")
+
+
+## Hosts on the battlefield, heroes' honours and epithets (decision 0035): tests/honour_tests.gd.
+func test_honours() -> void:
+	var script = load("res://tests/honour_tests.gd")
+	check(script != null and script.can_instantiate(), "tests/honour_tests.gd loads")
+	if script != null and script.can_instantiate():
+		script.new().run(self)

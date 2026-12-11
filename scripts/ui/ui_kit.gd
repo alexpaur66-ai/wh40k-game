@@ -894,9 +894,13 @@ static func army_row(hero, army: Array, slot: Vector2, columns := 0, on_unit := 
 	if hero != null:
 		var cls: Dictionary = GameData.hero_classes.get(hero["class_id"], {})
 		var tip := "%s\nLevel %d %s" % [hero["name"], int(hero["level"]), cls.get("name", "")]
+		var named := Epithets.herald(hero)
+		if named != "":
+			tip += "\n" + named
 		if on_hero.is_valid():
 			tip += "\nClick for the hero screen."
 		var face := portrait_card(Art.hero_of(hero), "L%d" % int(hero["level"]), tip, hero_slot if beside else slot, true)
+		HeroHonours.dress_portrait(face, hero)
 		var cell: Control = slot_button(face, on_hero, tip) if on_hero.is_valid() else hover_glow(face)
 		if beside:
 			var row := hbox(6)

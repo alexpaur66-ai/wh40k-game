@@ -1,7 +1,8 @@
 extends SceneTree
 ## Plays battles on the hex battlefield through the real battle screen: one staged
 ## fight with a person's orders (given the way the mouse gives them), Automate and
-## Finish now, a two-player fight, a siege, and a replay. Fails on script errors.
+## Finish now, a two-player fight, a siege, a replay, and the great scenes (a great power,
+## a hero's fall, a monster lord's entrance). Fails on script errors.
 ##   Headless (CI):   godot --headless --path . -s res://tests/ui_tactical.gd
 ##   Screenshots:     xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_tactical.gd -- shots=/some/dir
 
@@ -378,9 +379,157 @@ func _run() -> void:
 			await _frames(5)
 			_check(main.modal_count == 0, "no dialog left after the replay")
 
+	# 6. Great scenes and the battle's music (decision 0036).
+	await _great_scenes()
+
+	# The muster shot cut short, orders and names while a battle opens (decision 0035).
+	var muster_part = TestEnv.part("res://tests/ui_muster.gd")
+	_check(muster_part != null, "tests/ui_muster.gd compiles")
+	var muster = false
+	if muster_part != null:
+		muster = await muster_part.run(self)
+	_check(muster == true, "the muster's part (tests/ui_muster.gd) ran to its end")
+
 	_ok = env.finish() and _ok
 	print("UI TACTICAL %s" % ("PASSED" if _ok else "FAILED"))
 	quit(0 if _ok else 1)
+
+
+## Decision 0036: a great power's scene plays and leaves the field as it found it, but for its
+## mark; a scene can be skipped; a monster lord makes its entrance to its own music; the
+## battle's music picks muster, clash or last stand.
+func _great_scenes() -> void:
+	var audio: Node = root.get_node("Audio")
+	var prefs: Script = load("res://scripts/ui/prefs.gd")
+	var bm: Script = load("res://scripts/ui/battle_music.gd")
+	var has := func(id: String) -> bool: return id in ["battle", "battle_orks", "battle_muster", "battle_orks_last", "lord_hive_tyrant"]
+	_check(bm.track_for("muster", "orks", "", has) == "battle_muster", "an Ork muster falls back to the shared one")
+	_check(bm.track_for("last", "orks", "", has) == "battle_orks_last", "an Ork last stand has its own")
+	_check(bm.track_for("clash", "orks", "", has) == "battle_orks", "the clash is the faction's battle music")
+	_check(bm.track_for("clash", "orks", "hive_tyrant", has) == "lord_hive_tyrant", "a living lord's theme wins")
+	_check(bm.track_for("clash", "chaos", "", has) == "battle", "and the plain battle music is the last resort")
+	_check(bm.state_for(false, [1.0, 1.0]) == "muster" and bm.state_for(true, [0.8, 0.9]) == "clash" and bm.state_for(true, [0.8, 0.2]) == "last", "muster, clash and last stand follow the fight")
+	for f in ["sororitas", "space_marines", "orks", "chaos"]:
+		for st in ["muster", "last"]:
+			_check(audio.has_music("battle_%s_%s" % [f, st]), "battle_%s_%s ships" % [f, st])
+	for lord in ["great_unclean_one", "patriarch", "necron_overlord", "hive_tyrant"]:
+		_check(audio.has_music("lord_" + lord), "lord_%s ships" % lord)
+
+	# A great power: the captain calls the Orbital Bombardment.
+	var sides := [
+		{"name": "Space Marines", "faction": "space_marines", "hero_class": "captain", "subfaction": GameData.subfaction_ids("space_marines")[0]},
+		{"name": "Orks", "faction": "orks", "hero_class": "warboss", "subfaction": GameData.subfaction_ids("orks")[0]},
+	]
+	var battle := Balance.skirmish(sides, 2, 5)
+	var scene: Node = _open(battle, {"attacker": "human", "defender": "ai"}, "attacker", 3.0)
+	var closed := _start(scene)
+	var cast := false
+	for i in 30:
+		await _until(func(): return scene._awaiting or scene.tb.over, 4000)
+		if scene.tb.over:
+			break
+		var u: Dictionary = scene.tb.active()
+		if u["is_hero"] and scene.tb.abilities(u).any(func(ab): return ab["id"] == "orbital_bombardment" and ab["why"] == ""):
+			scene._pick({"type": "cast", "power": "orbital_bombardment"})
+			cast = true
+			break
+		scene._pick(BattleAI.choose(scene.tb, u))
+		await _frames(2)
+	_check(cast, "the captain calls the Orbital Bombardment")
+	if cast:
+		await _until(func(): return scene._pieces.playing(), 600)
+		_check(scene._pieces.playing(), "a great power plays its scene")
+		_check(scene._pieces.veil.visible and audio.hushed(), "the field darkens and the music stops")
+		await _frames(4)
+		await _shot_as("great_power")
+		await _until(func(): return not scene._pieces.playing(), 3000)
+		_check(not scene._pieces.playing(), "the scene ends")
+		await _frames(60)
+		_check(not scene._pieces.veil.visible, "the dark lifts")
+		_check(not audio.hushed(), "the music comes back")
+		_check(Engine.time_scale == 1.0, "time runs at its pace again")
+		_check(not scene._pieces.scars.items.is_empty(), "the ground keeps the mark")
+		_check(scene._pieces._bars.is_empty() and scene._pieces._card == null, "the bars and the title are gone")
+		# The hero's fall, cut short with Space.
+		var hero: Variant = null
+		for k in scene._toks:
+			if scene._toks[k].is_hero and scene._toks[k].side == "defender":
+				hero = scene._toks[k]
+		_check(hero != null, "the warboss stands on the field")
+		if hero != null and not scene.tb.over:
+			await _until(func(): return scene._awaiting or scene.tb.over, 4000)
+			scene._pieces.hero_fall(hero)
+			await _frames(3)
+			_check(scene._pieces.playing(), "a hero's fall plays")
+			var key := InputEventKey.new()
+			key.keycode = KEY_SPACE
+			key.pressed = true
+			scene._unhandled_input(key)
+			await _until(func(): return not scene._pieces.playing(), 60)
+			_check(not scene._pieces.playing(), "Space skips the scene")
+			await _frames(30)
+			_check(not scene._pieces.veil.visible and Engine.time_scale == 1.0, "a skipped scene leaves the field as it was")
+			# A great power skipped while its caster is in the air: the caster comes down.
+			var cap: Variant = null
+			for k in scene._toks:
+				if scene._toks[k].is_hero and scene._toks[k].side == "attacker":
+					cap = scene._toks[k]
+			if cap != null and not scene.tb.over:
+				scene._pieces.power({"type": "power", "power": "orbital_bombardment", "side": "attacker", "from": cap.slot, "targets": [{"side": "defender", "slot": hero.slot}]})
+				await _until(func(): return cap.lift > 1.0, 120)
+				_check(cap.lift > 1.0, "the caster rises")
+				scene._unhandled_input(key)
+				await _until(func(): return not scene._pieces.playing(), 60)
+				await _frames(5)
+				_check(is_equal_approx(cap.lift, 0.0) and cap.pose != "attack", "a skipped power puts its caster back down (%.1f, %s)" % [cap.lift, cap.pose])
+				_check(is_zero_approx(scene._tint.color.a), "and no flash is left over the field")
+	if not scene.tb.over:
+		await _until(func(): return scene._awaiting or scene.tb.over, 4000)
+		_press("Automate")
+		await _frames(1)
+		_press("Finish now")
+	await _until(func(): return _has_button("Continue  [Space]"), 6000)
+	_check(_press("Continue  [Space]"), "the battle with a great power ends")
+	await _until(func(): return closed[0], 600)
+	_check(not audio.hushed(), "no hush left after the battle")
+	scene.queue_free()
+	await _frames(3)
+
+	# A monster lord's entrance, in the short cut (no bars), with its theme after it.
+	prefs.set_value("short_scenes", true)
+	battle = Balance.skirmish(sides, 2, 5)
+	battle["defender"]["hero"] = null
+	battle["defender"]["player"] = -1
+	battle["defender"].erase("name")
+	battle["defender_hero_id"] = -1
+	battle["defender"]["stacks"] = [{"unit": "hive_tyrant", "count": 1}, {"unit": "termagants", "count": 20}]
+	scene = _open(battle, {"attacker": "human", "defender": "ai"}, "attacker", 3.0)
+	closed = _start(scene)
+	var bars := false
+	for i in 600:
+		if scene._pieces.playing() and not scene._pieces._bars.is_empty():
+			bars = true
+		if scene._awaiting or scene.tb.over:
+			break
+		await process_frame
+	_check(not bars, "the short cut has no bars")
+	_check(scene._awaiting, "the battle goes on after the lord's entrance")
+	var lord: Variant = null
+	for k in scene._toks:
+		if scene._toks[k].unit_id == "hive_tyrant":
+			lord = scene._toks[k]
+	_check(lord != null and is_equal_approx(lord.alpha, 1.0) and is_equal_approx(lord.lift, 0.0), "the Hive Tyrant has landed")
+	_check(audio.current_music() == "lord_hive_tyrant", "the lord's theme plays (%s)" % audio.current_music())
+	await _shot_as("lord_entrance")
+	prefs.set_value("short_scenes", false)
+	_press("Automate")
+	await _frames(1)
+	_press("Finish now")
+	await _until(func(): return _has_button("Continue  [Space]"), 6000)
+	_check(_press("Continue  [Space]"), "the battle with a lord ends")
+	await _until(func(): return closed[0], 600)
+	scene.queue_free()
+	await _frames(3)
 
 
 ## The battlefield the game itself has opened, if any.
@@ -441,7 +590,7 @@ func _check_figures(scene: Node) -> void:
 	squad.start = 12
 	squad.count = 12
 	scene._make_rig(squad, cut_id)
-	_check(squad.rig != null and squad.rig.cutout and squad.rig.squad == 3, "a squad with no battle model stands as three figures cut from its painting")
+	_check(squad.rig != null and squad.rig.cutout and squad.rig.squad == FigureRig.host_pictures(12, 1), "a squad with no battle model stands as a host of figures cut from its painting, one a model (decision 0035)")
 	var hero: Array = scene._toks.values().filter(func(t): return t.is_hero and Art.cutout(Art.hero_cutout_id(scene.battle[t.side]["hero"])) != null)
 	_check(not hero.is_empty() and hero.all(func(t): return t.rig != null and t.rig.squad == 1), "and heroes as theirs, alone")
 	var tok = load(SCENE).Tok.new()
@@ -450,7 +599,7 @@ func _check_figures(scene: Node) -> void:
 	tok.start = 12
 	tok.count = 12
 	scene._make_rig(tok, cut_id)
-	_check(tok.rig != null and not tok.rig.cutout and tok.rig.squad == 1, "a painted battle model wins over the cut-out (its sheet already shows the squad)")
+	_check(tok.rig != null and not tok.rig.cutout and tok.rig.squad == FigureRig.host_pictures(12, 3), "a painted battle model wins over the cut-out (each picture of its sheet shows three)")
 	var sheets: Array = scene._toks.values().filter(func(t): return not Art.figure("hero_" + String(scene.battle[t.side]["hero"]["class_id"]) if t.is_hero else t.unit_id).is_empty())
 	_check(sheets.all(func(t): return t.rig != null and not t.rig.cutout), "units and heroes with a pose sheet stand as their battle models")
 	_check(not sheets.is_empty() and sheets.all(func(t): return t.rig.masks.size() == Art.POSES.size()), "with a silhouette for every pose: the outline, the gold rim and the white flash of a blow")

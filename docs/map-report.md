@@ -7,83 +7,83 @@ Whole games between computer players (normal) on each skirmish map, 8 per line-u
 
 | Factions | Winner | Day | Top hero level | Top dwelling tier | Strongholds at the end | Neutral strongholds taken | Battles | Slowest turn |
 |---|---|---|---|---|---|---|---|---|
-| Adepta Sororitas / Space Marines | P1 | 15 | 5 | 3 | 2 / 0 | 0 of 0 | 17 | 774 ms |
-| Space Marines / Orks | P1 | 15 | 5 | 3 | 2 / 0 | 0 of 0 | 12 | 663 ms |
-| Orks / Chaos Space Marines | P2 | 21 | 5 | 4 | 0 / 2 | 0 of 0 | 25 | 605 ms |
-| Chaos Space Marines / Adepta Sororitas | P2 | 21 | 5 | 3 | 0 / 2 | 0 of 0 | 20 | 823 ms |
-| Adepta Sororitas / Space Marines | P1 | 15 | 5 | 3 | 2 / 0 | 0 of 0 | 13 | 645 ms |
-| Space Marines / Orks | P1 | 20 | 5 | 3 | 2 / 0 | 0 of 0 | 15 | 638 ms |
-| Orks / Chaos Space Marines | P2 | 15 | 4 | 3 | 0 / 2 | 0 of 0 | 17 | 531 ms |
-| Chaos Space Marines / Adepta Sororitas | P2 | 16 | 6 | 3 | 0 / 2 | 0 of 0 | 19 | 468 ms |
+| Adepta Sororitas / Space Marines | P1 | 15 | 5 | 3 | 2 / 0 | 0 of 0 | 17 | 254 ms |
+| Space Marines / Orks | P1 | 15 | 5 | 3 | 2 / 0 | 0 of 0 | 14 | 245 ms |
+| Orks / Chaos Space Marines | P1 | 15 | 4 | 3 | 2 / 0 | 0 of 0 | 15 | 205 ms |
+| Chaos Space Marines / Adepta Sororitas | P2 | 15 | 4 | 3 | 0 / 2 | 0 of 0 | 13 | 259 ms |
+| Adepta Sororitas / Space Marines | P1 | 15 | 5 | 3 | 2 / 0 | 0 of 0 | 13 | 178 ms |
+| Space Marines / Orks | P1 | 17 | 6 | 3 | 2 / 0 | 0 of 0 | 13 | 239 ms |
+| Orks / Chaos Space Marines | P2 | 15 | 5 | 3 | 0 / 2 | 0 of 0 | 17 | 234 ms |
+| Chaos Space Marines / Adepta Sororitas | P2 | 15 | 4 | 3 | 0 / 2 | 0 of 0 | 18 | 202 ms |
 
-The Ash Crossing, one against one: 8 of 8 decided, on day 17 on average (15 to 21).
+The Ash Crossing, one against one: 8 of 8 decided, on day 15 on average (15 to 17).
 
 ## The Ember Reach (medium, 28x20), one against one
 
 | Factions | Winner | Day | Top hero level | Top dwelling tier | Strongholds at the end | Neutral strongholds taken | Battles | Slowest turn |
 |---|---|---|---|---|---|---|---|---|
-| Adepta Sororitas / Space Marines | P2 | 19 | 5 | 4 | 0 / 2 | 0 of 0 | 15 | 823 ms |
-| Space Marines / Orks | P1 | 27 | 3 | 4 | 2 / 0 | 0 of 0 | 19 | 1185 ms |
-| Orks / Chaos Space Marines | P1 | 21 | 3 | 3 | 2 / 0 | 0 of 0 | 15 | 908 ms |
-| Chaos Space Marines / Adepta Sororitas | P1 | 24 | 8 | 4 | 2 / 0 | 0 of 0 | 28 | 963 ms |
-| Adepta Sororitas / Space Marines | P2 | 18 | 6 | 4 | 0 / 2 | 0 of 0 | 18 | 993 ms |
-| Space Marines / Orks | P1 | 16 | 5 | 3 | 2 / 0 | 0 of 0 | 12 | 614 ms |
-| Orks / Chaos Space Marines | P1 | 16 | 4 | 3 | 2 / 0 | 0 of 0 | 15 | 631 ms |
-| Chaos Space Marines / Adepta Sororitas | P1 | 18 | 5 | 3 | 2 / 0 | 0 of 0 | 13 | 847 ms |
+| Adepta Sororitas / Space Marines | P2 | 19 | 5 | 4 | 0 / 2 | 0 of 0 | 15 | 275 ms |
+| Space Marines / Orks | P1 | 18 | 5 | 4 | 2 / 0 | 0 of 0 | 17 | 487 ms |
+| Orks / Chaos Space Marines | P1 | 25 | 6 | 4 | 2 / 0 | 0 of 0 | 16 | 432 ms |
+| Chaos Space Marines / Adepta Sororitas | P1 | 20 | 6 | 4 | 2 / 0 | 0 of 0 | 23 | 411 ms |
+| Adepta Sororitas / Space Marines | P2 | 18 | 6 | 4 | 0 / 2 | 0 of 0 | 18 | 512 ms |
+| Space Marines / Orks | P2 | 18 | 4 | 3 | 0 / 2 | 0 of 0 | 13 | 570 ms |
+| Orks / Chaos Space Marines | P2 | 19 | 4 | 4 | 0 / 2 | 0 of 0 | 16 | 364 ms |
+| Chaos Space Marines / Adepta Sororitas | P1 | 17 | 5 | 4 | 2 / 0 | 0 of 0 | 21 | 383 ms |
 
-The Ember Reach, one against one: 8 of 8 decided, on day 20 on average (16 to 27).
+The Ember Reach, one against one: 8 of 8 decided, on day 19 on average (17 to 25).
 
 ## The Sundered Bastions (large, 40x28), one against one
 
 | Factions | Winner | Day | Top hero level | Top dwelling tier | Strongholds at the end | Neutral strongholds taken | Battles | Slowest turn |
 |---|---|---|---|---|---|---|---|---|
-| Adepta Sororitas / Space Marines | P2 | 33 | 8 | 4 | 0 / 6 | 2 of 2 | 32 | 903 ms |
-| Space Marines / Orks | P1 | 80 | 17 | 4 | 6 / 0 | 2 of 2 | 52 | 1166 ms |
-| Orks / Chaos Space Marines | P2 | 29 | 7 | 3 | 0 / 6 | 2 of 2 | 23 | 885 ms |
-| Chaos Space Marines / Adepta Sororitas | P1 | 63 | 9 | 4 | 6 / 0 | 2 of 2 | 45 | 1409 ms |
-| Adepta Sororitas / Space Marines | P1 | 74 | 17 | 4 | 6 / 0 | 2 of 2 | 65 | 1143 ms |
-| Space Marines / Orks | P1 | 36 | 12 | 3 | 6 / 0 | 2 of 2 | 26 | 2308 ms |
-| Orks / Chaos Space Marines | P2 | 37 | 8 | 4 | 0 / 6 | 2 of 2 | 29 | 877 ms |
-| Chaos Space Marines / Adepta Sororitas | P2 | 39 | 7 | 3 | 0 / 6 | 2 of 2 | 34 | 2274 ms |
+| Adepta Sororitas / Space Marines | P2 | 33 | 8 | 4 | 0 / 6 | 2 of 2 | 32 | 482 ms |
+| Space Marines / Orks | P1 | 63 | 14 | 4 | 6 / 0 | 2 of 2 | 48 | 668 ms |
+| Orks / Chaos Space Marines | P2 | 116 | 16 | 4 | 0 / 6 | 2 of 2 | 83 | 638 ms |
+| Chaos Space Marines / Adepta Sororitas | P2 | 82 | 18 | 4 | 0 / 6 | 2 of 2 | 69 | 542 ms |
+| Adepta Sororitas / Space Marines | P2 | 63 | 14 | 4 | 0 / 6 | 2 of 2 | 50 | 672 ms |
+| Space Marines / Orks | P1 | 70 | 17 | 4 | 6 / 0 | 2 of 2 | 52 | 533 ms |
+| Orks / Chaos Space Marines | P2 | 25 | 8 | 4 | 0 / 6 | 2 of 2 | 21 | 492 ms |
+| Chaos Space Marines / Adepta Sororitas | P1 | 26 | 6 | 4 | 5 / 0 | 1 of 2 | 15 | 465 ms |
 
-The Sundered Bastions, one against one: 8 of 8 decided, on day 49 on average (29 to 80).
+The Sundered Bastions, one against one: 8 of 8 decided, on day 60 on average (25 to 116).
 
 ## The Four Spires (large, 36x32), two against two
 
 | Factions | Winner | Day | Top hero level | Top dwelling tier | Strongholds at the end | Neutral strongholds taken | Battles | Slowest turn |
 |---|---|---|---|---|---|---|---|---|
-| Adepta Sororitas / Space Marines / Orks / Chaos Space Marines | P1 and P2 | 19 | 6 | 4 | 1 / 3 / 0 / 0 | 0 of 0 | 34 | 1599 ms |
-| Space Marines / Orks / Chaos Space Marines / Adepta Sororitas | P1 and P2 | 21 | 5 | 4 | 2 / 2 / 0 / 0 | 0 of 0 | 29 | 1859 ms |
-| Orks / Chaos Space Marines / Adepta Sororitas / Space Marines | P3 and P4 | 21 | 4 | 4 | 0 / 0 / 3 / 1 | 0 of 0 | 31 | 976 ms |
-| Chaos Space Marines / Adepta Sororitas / Space Marines / Orks | P3 and P4 | 23 | 7 | 4 | 0 / 0 / 1 / 3 | 0 of 0 | 38 | 2411 ms |
-| Adepta Sororitas / Space Marines / Orks / Chaos Space Marines | P1 and P2 | 29 | 7 | 4 | 2 / 2 / 0 / 0 | 0 of 0 | 41 | 2151 ms |
-| Space Marines / Orks / Chaos Space Marines / Adepta Sororitas | P3 and P4 | 23 | 6 | 4 | 0 / 0 / 1 / 3 | 0 of 0 | 43 | 1544 ms |
-| Orks / Chaos Space Marines / Adepta Sororitas / Space Marines | P3 and P4 | 24 | 6 | 4 | 0 / 0 / 2 / 2 | 0 of 0 | 37 | 1939 ms |
-| Chaos Space Marines / Adepta Sororitas / Space Marines / Orks | P1 and P2 | 34 | 6 | 4 | 2 / 2 / 0 / 0 | 0 of 0 | 43 | 2689 ms |
+| Adepta Sororitas / Space Marines / Orks / Chaos Space Marines | P1 and P2 | 19 | 5 | 4 | 2 / 2 / 0 / 0 | 0 of 0 | 39 | 455 ms |
+| Space Marines / Orks / Chaos Space Marines / Adepta Sororitas | P1 and P2 | 91 | 20 | 4 | 4 / 0 / 0 / 0 | 0 of 0 | 122 | 553 ms |
+| Orks / Chaos Space Marines / Adepta Sororitas / Space Marines | P1 and P2 | 18 | 5 | 3 | 2 / 2 / 0 / 0 | 0 of 0 | 31 | 513 ms |
+| Chaos Space Marines / Adepta Sororitas / Space Marines / Orks | P3 and P4 | 22 | 6 | 4 | 0 / 0 / 1 / 3 | 0 of 0 | 37 | 660 ms |
+| Adepta Sororitas / Space Marines / Orks / Chaos Space Marines | P1 and P2 | 20 | 6 | 3 | 3 / 1 / 0 / 0 | 0 of 0 | 33 | 581 ms |
+| Space Marines / Orks / Chaos Space Marines / Adepta Sororitas | P3 and P4 | 23 | 7 | 4 | 0 / 0 / 2 / 2 | 0 of 0 | 38 | 445 ms |
+| Orks / Chaos Space Marines / Adepta Sororitas / Space Marines | P3 and P4 | 50 | 10 | 4 | 0 / 0 / 0 / 4 | 0 of 0 | 64 | 555 ms |
+| Chaos Space Marines / Adepta Sororitas / Space Marines / Orks | P1 and P2 | 20 | 7 | 4 | 3 / 1 / 0 / 0 | 0 of 0 | 37 | 506 ms |
 
-The Four Spires, two against two: 8 of 8 decided, on day 24 on average (19 to 34).
+The Four Spires, two against two: 8 of 8 decided, on day 33 on average (18 to 91).
 
 ## The Four Spires (large, 36x32), everyone alone
 
 | Factions | Winner | Day | Top hero level | Top dwelling tier | Strongholds at the end | Neutral strongholds taken | Battles | Slowest turn |
 |---|---|---|---|---|---|---|---|---|
-| Adepta Sororitas / Space Marines / Orks / Chaos Space Marines | P1 | 58 | 13 | 4 | 4 / 0 / 0 / 0 | 0 of 0 | 74 | 1294 ms |
-| Space Marines / Orks / Chaos Space Marines / Adepta Sororitas | P4 | 48 | 9 | 4 | 0 / 0 / 0 / 4 | 0 of 0 | 58 | 1166 ms |
-| Orks / Chaos Space Marines / Adepta Sororitas / Space Marines | P2 | 36 | 7 | 4 | 0 / 4 / 0 / 0 | 0 of 0 | 45 | 1281 ms |
-| Chaos Space Marines / Adepta Sororitas / Space Marines / Orks | P1 | 27 | 9 | 4 | 4 / 0 / 0 / 0 | 0 of 0 | 38 | 968 ms |
-| Adepta Sororitas / Space Marines / Orks / Chaos Space Marines | P1 | 118 | 19 | 4 | 4 / 0 / 0 / 0 | 0 of 0 | 107 | 1033 ms |
-| Space Marines / Orks / Chaos Space Marines / Adepta Sororitas | P2 | 27 | 6 | 4 | 0 / 4 / 0 / 0 | 0 of 0 | 37 | 1056 ms |
-| Orks / Chaos Space Marines / Adepta Sororitas / Space Marines | P3 | 54 | 11 | 4 | 0 / 0 / 4 / 0 | 0 of 0 | 57 | 2574 ms |
-| Chaos Space Marines / Adepta Sororitas / Space Marines / Orks | P3 | 24 | 7 | 4 | 0 / 0 / 4 / 0 | 0 of 0 | 40 | 1047 ms |
+| Adepta Sororitas / Space Marines / Orks / Chaos Space Marines | P4 | 71 | 14 | 4 | 0 / 0 / 0 / 4 | 0 of 0 | 78 | 450 ms |
+| Space Marines / Orks / Chaos Space Marines / Adepta Sororitas | P3 | 77 | 8 | 4 | 0 / 0 / 4 / 0 | 0 of 0 | 78 | 542 ms |
+| Orks / Chaos Space Marines / Adepta Sororitas / Space Marines | P3 | 62 | 13 | 4 | 0 / 0 / 4 / 0 | 0 of 0 | 66 | 593 ms |
+| Chaos Space Marines / Adepta Sororitas / Space Marines / Orks | P3 | 55 | 15 | 4 | 0 / 0 / 4 / 0 | 0 of 0 | 66 | 426 ms |
+| Adepta Sororitas / Space Marines / Orks / Chaos Space Marines | P3 | 32 | 9 | 4 | 0 / 0 / 4 / 0 | 0 of 0 | 43 | 545 ms |
+| Space Marines / Orks / Chaos Space Marines / Adepta Sororitas | P3 | 42 | 10 | 4 | 0 / 0 / 4 / 0 | 0 of 0 | 54 | 596 ms |
+| Orks / Chaos Space Marines / Adepta Sororitas / Space Marines | P1 | 41 | 8 | 4 | 4 / 0 / 0 / 0 | 0 of 0 | 45 | 406 ms |
+| Chaos Space Marines / Adepta Sororitas / Space Marines / Orks | P3 | 33 | 10 | 4 | 0 / 0 / 4 / 0 | 0 of 0 | 43 | 477 ms |
 
-The Four Spires, everyone alone: 8 of 8 decided, on day 49 on average (24 to 118).
+The Four Spires, everyone alone: 8 of 8 decided, on day 52 on average (32 to 77).
 
 ## Summary
 
-- The Ash Crossing, one against one: 8 of 8 decided, on day 17 on average (15 to 21).
-- The Ember Reach, one against one: 8 of 8 decided, on day 20 on average (16 to 27).
-- The Sundered Bastions, one against one: 8 of 8 decided, on day 49 on average (29 to 80).
-- The Four Spires, two against two: 8 of 8 decided, on day 24 on average (19 to 34).
-- The Four Spires, everyone alone: 8 of 8 decided, on day 49 on average (24 to 118).
+- The Ash Crossing, one against one: 8 of 8 decided, on day 15 on average (15 to 17).
+- The Ember Reach, one against one: 8 of 8 decided, on day 19 on average (17 to 25).
+- The Sundered Bastions, one against one: 8 of 8 decided, on day 60 on average (25 to 116).
+- The Four Spires, two against two: 8 of 8 decided, on day 33 on average (18 to 91).
+- The Four Spires, everyone alone: 8 of 8 decided, on day 52 on average (32 to 77).
 
-Played as `-- games=8 part=0/4` to `part=3/4` in four processes and joined; the rows are the same as in one run.
+Played as `-- games=8 part=0/3` to `part=2/3` in three processes and joined; the rows are the same as in one run.

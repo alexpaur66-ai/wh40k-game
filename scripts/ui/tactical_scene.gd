@@ -39,7 +39,6 @@ const BIG_HIT := 0.3
 const SHAKE_MAX := 8.0
 const BACK_SCALE := 0.7
 const LAST_BLOW_SCALE := 1.8
-const HERO_FALL_PAUSE := 0.7
 const HEAL_TIME := 0.5
 const AI_PAUSE := 0.28           # a beat before the computer acts, so the eye can follow
 const NOTE_TIME := 0.22          # "Waits", "Holds"
@@ -124,6 +123,7 @@ var _vfx: FxLayer                # dust, flashes, smoke and fire over the tokens
 var _ground_fx: FxLayer          # under the tokens: rings on the ground, rune circles, scorches
 var _nums: FxNumbers             # damage that pops, "Destroyed", the round's banner, the turn marker
 var _cam: StageCam               # shakes and zooms the stage (the field, not the panels)
+var _pieces: SetPieces           # great powers, monster lords' entrances, a hero's fall; the battle music (decision 0036)
 var _intro: SplitArt             # the two armies' paintings before battle is joined
 var _outro: TextureRect          # the winner's painting behind the banner
 var _ember_t := 0.0
@@ -142,6 +142,9 @@ var _continue_row: HBoxContainer
 var _log_box: RichTextLabel
 var _log_shown := 0
 var _power_menu: Control
+var _herald_box: VBoxContainer    # the herald's call during the muster (decision 0035)
+var _herald_tw: Tween              # the herald's fade in and out, cut short when the muster ends
+var _muster_pace := 1.0           # 0.5 while "Short great scenes" is on
 
 
 ## One stack or hero on the field. Plain data; the unit layer draws it.
@@ -178,6 +181,8 @@ class Tok:
 	var rig: FigureRig            # draws and animates its figure(s) (decision 0020); null: a card
 	var pose := "idle"            # the pose its model shows now
 	var face := 1.0               # 1 faces right, -1 left (models are painted facing right)
+	var honour := 0               # a hero's honours by level (HeroHonours.tier, decision 0035)
+	var aura := Color.WHITE       # the light a hero of renown stands in
 
 
 ## A canvas that hands its drawing and input to the scene.
@@ -279,6 +284,8 @@ func _build() -> void:
 	_cam = StageCam.new()
 	_cam.stage = _stage
 	add_child(_cam)
+	_pieces = SetPieces.new()
+	_pieces.attach(self)
 
 	_build_header()
 	_build_order_column()
@@ -579,6 +586,7 @@ func _build_command_column() -> void:
 		_add_button(_orders_box, "auto", "Automate  [A]", _on_automate, "Let your officers fight this battle for you. Press again to take command back.")
 		_add_button(_orders_box, "finish", "Finish now", _on_finish_now, "Fight the rest of the battle at once.")
 		_add_button(_orders_box, "retreat", "Retreat", _on_retreat, "Quit the field: the hero escapes to a stronghold, the army is lost.")
+		_opening_buttons()
 	else:
 		_add_button(_orders_box, "skip", "Skip  [Space]", _on_skip, "Jump to the end of the battle.")
 	_add_button(_orders_box, "speed", "Speed %d×" % int(_speed), _cycle_speed, "How fast the battle plays.")
@@ -595,6 +603,18 @@ func _build_command_column() -> void:
 	var help := UIKit.label("Lit hexes: move there.\nEnemy: shoot or charge.\nThe hex you charge from follows the mouse." if not _replay else "A battle fought while you were away.", 14, UIKit.DIM)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(help)
+
+
+## While the battle opens (the paintings, the march, the muster) no unit waits for an order yet:
+## a unit's orders stay dimmed and Retreat hidden until the first turn begins and
+## _refresh_buttons sets them. Automate and Finish now show as they will then, since both
+## already work during the opening.
+func _opening_buttons() -> void:
+	for id in ["wait", "defend", "cast"]:
+		(_buttons[id] as Button).disabled = true
+	(_buttons["retreat"] as Button).visible = false
+	(_buttons["auto"] as Button).visible = control["attacker"] == "human" or control["defender"] == "human"
+	(_buttons["finish"] as Button).visible = not _humans_in_command()
 
 
 func _add_button(parent: Control, id: String, text: String, on_press: Callable, tip: String) -> void:
@@ -683,7 +703,12 @@ func _make_tokens(deploy: Dictionary) -> void:
 			t.fig = Art.figure(t.fig_id)
 			t.sfx = String(GameData.hero_classes[hero["class_id"]].get("sfx", "chainsword"))
 			t.hp_now = int(HeroStats.compute(hero)["hp"])
+			t.honour = HeroHonours.tier(hero)
+			t.aura = HeroHonours.aura_color(hero)
 			_make_rig(t, Art.hero_cutout_id(hero))
+			if t.rig != null:
+				t.rig.escort = HeroHonours.escort(hero)
+				t.rig.banner = HeroHonours.banner(hero)
 		else:
 			var st: Dictionary = b["stacks"][slot]
 			var u: Dictionary = GameData.unit(st["unit"])
@@ -710,18 +735,28 @@ func _make_tokens(deploy: Dictionary) -> void:
 
 ## The token's figure (decision 0020): its battle model when that is painted (pose sheet BM-*),
 ## else the figure cut out of its painting, animated in code; with neither it stays a card.
-## A squad cut from a painting of one model shows several figures; a hero or a big machine one.
+## A stack stands as a host of pictures of its model, more of them the more models it has
+## (decision 0035, FigureRig.host_pictures); a hero stands alone, with its escort from level 15.
 func _make_rig(t: Tok, cut_id: String) -> void:
-	var many := not t.is_hero and not t.big and t.start > 1
+	if t.is_hero:
+		if not t.fig.is_empty():
+			t.rig = FigureRig.from_sheet(t.fig, 1, Art.figure_masks(t.fig_id))
+			return
+		var htex := Art.cutout(cut_id)
+		if htex != null:
+			t.rig = FigureRig.from_cutout(htex, Art.cutout_mask(cut_id), float(Art.cutout_row(cut_id).get("face", 1)), 1)
+			t.fig = t.rig.poses
+		return
 	if not t.fig.is_empty():
-		t.rig = FigureRig.from_sheet(t.fig, 1, Art.figure_masks(t.fig_id))
+		var per := 1 if t.unit_id in FigureRig.ONE_TO_A_PICTURE else 3
+		var n := FigureRig.host_pictures(t.start, per, t.big)
+		t.rig = FigureRig.host(t.fig, Art.figure_masks(t.fig_id), n)
 		return
 	var tex := Art.cutout(cut_id)
 	if tex == null:
 		return
 	var row := Art.cutout_row(cut_id)
-	var figures := mini(int(row.get("squad", 1)), t.start) if many else 1
-	t.rig = FigureRig.from_cutout(tex, Art.cutout_mask(cut_id), float(row.get("face", 1)), figures)
+	t.rig = FigureRig.host({}, {}, FigureRig.host_pictures(t.start, 1, t.big), tex, Art.cutout_mask(cut_id), float(row.get("face", 1)))
 	t.fig = t.rig.poses       # so the battle's animations treat it as a figure (a death pose, not a card's tip)
 
 
@@ -807,6 +842,7 @@ func play() -> void:
 		if not _aborted:
 			result = tb.result()
 	_fast = false
+	_pieces.end_battle()
 	if not _aborted:
 		if _replay:
 			_sync_from_result()
@@ -1147,6 +1183,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if Audio.settings_open():
 		return   # the settings panel is over the battlefield: its keys wait
+	if _pieces != null and _pieces.playing():
+		# A great scene is playing: Space, Esc or Enter skips it; other keys wait.
+		if event.keycode in [KEY_SPACE, KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER]:
+			_pieces.skip()
+		get_viewport().set_input_as_handled()
+		return
 	var handled := true
 	if _ended:
 		if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
@@ -1574,15 +1616,17 @@ func _refresh_order() -> void:
 		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		txt.alignment = BoxContainer.ALIGNMENT_CENTER
 		txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var nm := UIKit.label(t.name, 15, UIKit.GOLD if first else UIKit.PARCHMENT)
-		nm.clip_text = true
-		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		# The name may take two lines (play-test F12: "Plague Zo..." was cut on one). The
+		# number stands on the portrait, so no line repeats it under the bar.
+		var nm := UIKit.label(t.name, _order_name_size(t.name), UIKit.GOLD if first else UIKit.PARCHMENT)
+		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nm.max_lines_visible = 2   # no overrun setting: with one, the label may shrink to nothing
+		nm.add_theme_constant_override("line_spacing", -3)
 		txt.add_child(nm)
 		var left := float(maxi(0, int(u["total_hp"]))) / maxf(1.0, float(u["start_hp"]))
 		var hp := UIKit.mini_bar(left, UIKit.GOOD.lerp(UIKit.BAD, 1.0 - left), Vector2(0, 5))
 		hp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		txt.add_child(hp)
-		txt.add_child(UIKit.label("Hero" if t.is_hero else "× %d" % int(u["count"]), 13, UIKit.DIM))
 		h.add_child(txt)
 		# The mouse on a line shows that unit on the field, as the field's own hover does.
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1595,6 +1639,17 @@ func _refresh_order() -> void:
 		row.mouse_exited.connect(func(): _hover_from_order.call_deferred(cell, false))
 		_order_box.add_child(row)
 		first = false
+
+
+## The size of a name in the order: 15, or 13 when one of its words would not fit the line
+## ("Plaguebearers", "Dreadnought"), so no word is broken in the middle.
+func _order_name_size(name: String) -> int:
+	var room := (_order_box.size.x if _order_box != null and _order_box.size.x > 10.0 else 152.0) - 74.0
+	var font := UIKit.body_font()
+	for w in name.split(" ", false):
+		if font.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > room:
+			return 13
+	return 15
 
 
 ## The mouse came onto (or left) the order's line for the unit on `cell`.
@@ -1738,6 +1793,8 @@ func _kill_tweens() -> void:
 		_nums.clear()
 	if _cam != null:
 		_cam.reset()
+	if _pieces != null:
+		_pieces.reset()
 	if _intro != null:
 		_intro.queue_free()
 		_intro = null
@@ -1790,7 +1847,7 @@ func _preload_fx() -> void:
 
 
 func _face_off() -> void:
-	Audio.music("battle")
+	_pieces.begin_battle()   # the muster (decision 0036)
 	Audio.sfx("battle_horn")
 	Audio.sfx("battle_start", -4.0)
 	_round_label.text = "Battle is joined"
@@ -1854,7 +1911,7 @@ func _play_intro(left: Texture2D, right: Texture2D) -> void:
 func _hero_line(side: String) -> String:
 	var b: Dictionary = battle[side]
 	if b["hero"] != null:
-		return "Led by %s" % String(b["hero"]["name"])
+		return "Led by %s" % Epithets.titled(b["hero"])
 	return ""
 
 
@@ -1870,7 +1927,9 @@ func _show(evs: Array) -> void:
 				_make_tokens(e)
 				if not _fast:
 					_preload_fx()
+				var lords := _pieces.hold_lords()   # a monster lord makes its own entrance (decision 0036)
 				await _march_in()
+				await _pieces.lords_enter(lords)
 			"round":
 				_round_n = int(e["n"])
 				_round_label.text = "Round %d" % _round_n
@@ -1906,6 +1965,7 @@ func _show(evs: Array) -> void:
 					if not _fast:
 						_vfx.aura(_chest(t), UIKit.GOOD, 0.8, _dt(0.55))
 				await _anim_note(e, "Holds", UIKit.GOOD)
+		_pieces.after_event(e)
 
 
 func _march_in() -> void:
@@ -1927,6 +1987,177 @@ func _march_in() -> void:
 		var t: Tok = _toks[key]
 		t.offset = Vector2.ZERO
 		t.alpha = 1.0 if t.alive else 0.0
+	await _muster()
+
+
+## The muster shot (idea S1, decision 0035): before the first order the camera closes in and
+## travels down the attacker's host, across the field and down the defender's, then draws back.
+## It stops on each hero while a herald names it with its epithets. A click or a key cuts it short;
+## "Short great scenes" plays it at twice the pace.
+func _muster() -> void:
+	if _fast or _aborted or _toks.is_empty() or _stage == null:
+		return
+	var f := _field_rect()
+	var half := f.size * 0.5 / MUSTER_ZOOM
+	# "Short great scenes" (decision 0036) makes it a quicker cut: the same path at twice the pace.
+	var pace := 0.5 if Prefs.short_scenes() else 1.0
+	_muster_pace = pace
+	var legs: Array = []            # [top, bottom, hero Tok or null] per side
+	for side in ["attacker", "defender"]:
+		var lo := INF
+		var hi := -INF
+		var xs := 0.0
+		var n := 0
+		var hero: Tok = null
+		for k in _toks:
+			var t: Tok = _toks[k]
+			if t.side != side or not t.alive:
+				continue
+			lo = minf(lo, t.pos.y)
+			hi = maxf(hi, t.pos.y)
+			xs += t.pos.x
+			n += 1
+			if t.is_hero:
+				hero = t
+		if n == 0:
+			continue
+		var x := xs / n + _hex * 0.5 * (1.0 if side == "attacker" else -1.0)
+		var top := _muster_clamp(Vector2(x, lo - _hex * 0.8), f, half)
+		var bottom := _muster_clamp(Vector2(x, hi - _hex * 0.4), f, half)
+		legs.append([top, bottom, hero])
+	if legs.is_empty():
+		return
+	var home := Vector3(f.get_center().x, f.get_center().y, 1.0)
+	var catcher := Control.new()
+	catcher.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	catcher.mouse_filter = Control.MOUSE_FILTER_STOP
+	catcher.focus_mode = Control.FOCUS_ALL
+	var skip := [false]
+	catcher.gui_input.connect(func(ev: InputEvent):
+		if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventKey and ev.pressed):
+			skip[0] = true
+			catcher.accept_event())   # the key that skips gives no order
+	add_child(catcher)
+	catcher.grab_focus()
+	var mt := _tw()
+	var at := home
+	var first: Vector2 = legs[0][0]
+	mt.tween_method(_muster_cam, at, Vector3(first.x, first.y, MUSTER_ZOOM), _dt(0.55 * pace)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	at = Vector3(first.x, first.y, MUSTER_ZOOM)
+	var elapsed := 0.55 * pace
+	var calls: Array[Tween] = []
+	for i in legs.size():
+		var leg: Array = legs[i]
+		var top: Vector2 = leg[0]
+		var bottom: Vector2 = leg[1]
+		if i > 0:
+			mt.tween_method(_muster_cam, at, Vector3(top.x, top.y, MUSTER_ZOOM), _dt(0.6 * pace)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			at = Vector3(top.x, top.y, MUSTER_ZOOM)
+			elapsed += 0.6 * pace
+		var span := maxf(1.0, bottom.y - top.y)
+		var down := maxf(0.9, span / (_hex * 1.5) * 0.22) * pace
+		var hero: Tok = leg[2]
+		if hero != null:
+			# The camera stops on the hero while the herald names it (play-test H1: passing
+			# it, the name was called with the hero already under the top bar), then goes on.
+			var stop := _muster_clamp(Vector2(top.x, hero.pos.y - _hex * 0.5), f, half)
+			var k := clampf((stop.y - top.y) / span, 0.0, 1.0)
+			var at_hero := Vector3(stop.x, stop.y, MUSTER_ZOOM)
+			if k > 0.02:
+				var d1 := maxf(0.4 * pace, down * k)
+				mt.tween_method(_muster_cam, at, at_hero, _dt(d1)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				elapsed += d1
+			var call := _tw()
+			call.tween_interval(_dt(elapsed))
+			call.tween_callback(_herald.bind(hero))
+			calls.append(call)
+			mt.tween_interval(_dt(HERALD_HOLD * pace))
+			elapsed += HERALD_HOLD * pace
+			at = at_hero
+			if k < 0.98:
+				var d2 := maxf(0.4 * pace, down * (1.0 - k))
+				mt.tween_method(_muster_cam, at, Vector3(bottom.x, bottom.y, MUSTER_ZOOM), _dt(d2)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				elapsed += d2
+		else:
+			mt.tween_method(_muster_cam, at, Vector3(bottom.x, bottom.y, MUSTER_ZOOM), _dt(down)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			elapsed += down
+		at = Vector3(bottom.x, bottom.y, MUSTER_ZOOM)
+	mt.tween_method(_muster_cam, at, home, _dt(0.6 * pace)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	while mt.is_valid() and mt.is_running() and not skip[0] and not _aborted and not _fast:
+		await get_tree().process_frame
+	if mt.is_valid():
+		mt.kill()
+	# A skipped muster calls no more names: the herald's pending calls and its own fade go too.
+	for call in calls:
+		if call.is_valid():
+			call.kill()
+	if _herald_tw != null and _herald_tw.is_valid():
+		_herald_tw.kill()
+	_muster_cam(home)
+	_stage.pivot_offset = Vector2.ZERO
+	if _herald_box != null:
+		var out := _tw()
+		out.tween_property(_herald_box, "modulate:a", 0.0, _dt(0.25 if not skip[0] else 0.1))
+	catcher.queue_free()
+
+
+const MUSTER_ZOOM := 1.75
+const HERALD_HOLD := 0.9          # the muster's camera holds on a hero while the herald names it
+
+
+## Keeps the muster's focus where the zoomed view still shows field, not the dark beyond it.
+func _muster_clamp(p: Vector2, f: Rect2, half: Vector2) -> Vector2:
+	var g := f.grow_individual(_hex * 2.2, _hex * 1.1, _hex * 2.2, 0.0)
+	return Vector2(clampf(p.x, g.position.x + half.x, maxf(g.position.x + half.x, g.end.x - half.x)),
+		clampf(p.y, g.position.y + half.y, maxf(g.position.y + half.y, g.end.y - half.y)))
+
+
+## The stage as the muster's camera sees it: v.x, v.y the point held at the field's centre, v.z
+## the zoom.
+func _muster_cam(v: Vector3) -> void:
+	if _stage == null:
+		return
+	var c := _field_rect().get_center()
+	var p := Vector2(v.x, v.y)
+	_stage.pivot_offset = p
+	_stage.scale = Vector2.ONE * v.z
+	_stage.position = c - p
+
+
+## The herald names a hero as the muster passes it: its name, and its epithets (decision 0035),
+## or its level and title while it has none.
+func _herald(t: Tok) -> void:
+	var b: Dictionary = battle[t.side]
+	if not (b.get("hero") is Dictionary):
+		return
+	var hero: Dictionary = b["hero"]
+	if _herald_box == null:
+		_herald_box = VBoxContainer.new()
+		_herald_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_herald_box.alignment = BoxContainer.ALIGNMENT_CENTER
+		_herald_box.add_theme_constant_override("separation", 0)
+		_herald_box.add_child(_outlined_label("", 46, UIKit.PARCHMENT))
+		_herald_box.add_child(_outlined_label("", 26, UIKit.GOLD))
+		add_child(_herald_box)
+	# In the bottom bar, empty while the battle opens, so the call covers no figure (play-test H1).
+	_herald_box.position = Vector2(SIDE_W, _view.y - BOTTOM_H + 4.0)
+	_herald_box.size = Vector2(_view.x - 2.0 * SIDE_W, BOTTOM_H - 8.0)
+	var words := Epithets.herald(hero)
+	if words == "":
+		var title := String(HeroStats.title(hero).get("name", ""))
+		words = "Level %d" % int(hero.get("level", 1)) + (", %s" % title if title != "" else "")
+	(_herald_box.get_child(0) as Label).text = String(hero["name"])
+	(_herald_box.get_child(1) as Label).text = words
+	(_herald_box.get_child(0) as Label).add_theme_color_override("font_color", _side_color(t.side).lightened(0.35))
+	_herald_box.modulate.a = 0.0
+	if _herald_tw != null and _herald_tw.is_valid():
+		_herald_tw.kill()
+	var tw := _tw()
+	_herald_tw = tw
+	tw.tween_property(_herald_box, "modulate:a", 1.0, _dt(0.2))
+	tw.tween_interval(_dt(1.0 * _muster_pace))
+	tw.tween_property(_herald_box, "modulate:a", 0.0, _dt(0.35))
+	Audio.sfx("battle_horn", -12.0)
 
 
 func _anim_move(e: Dictionary) -> void:
@@ -2178,7 +2409,7 @@ func _anim_blow(e: Dictionary) -> void:
 	await _wait(RESULT * scale)
 	if dead and t.is_hero and not _fast:
 		_round_label.text = "%s has fallen!" % t.name
-		await _wait(HERO_FALL_PAUSE)
+		await _pieces.hero_fall(t)
 		_round_label.text = "Round %d" % _round_n
 
 
@@ -2404,7 +2635,11 @@ func _anim_power(e: Dictionary) -> void:
 	if a != null:
 		_active_key = a.key
 		a.defending = false
-	if not _fast:
+	# A level 4 power is a scene of its own (SetPieces, decision 0036); the numbers below follow it.
+	var staged := _pieces.stages(e)
+	if staged:
+		await _pieces.power(e)
+	if not _fast and not staged:
 		if a != null:
 			_float_text(a.pos + Vector2(0, -_hex * 1.35), String(e.get("name", "")), col.lightened(0.3), maxf(0.6, _dt(1.2)), 19, HORIZONTAL_ALIGNMENT_CENTER, 20.0)
 			# Casting: the hero rises a little and the power gathers.
@@ -2548,6 +2783,13 @@ func _anim_power(e: Dictionary) -> void:
 			_sheet("zap_waaagh", a, {"size": 0.8})
 			_shake_tok(a, 5.0)
 	await _wait(0.5)
+	# A hero the power has killed falls in a scene of its own.
+	for tg in targets:
+		var t := _tok(tg["side"], tg["slot"])
+		if t != null and t.is_hero and not t.alive and tg.has("left") and int(tg["left"]) <= 0 and not _fast:
+			_round_label.text = "%s has fallen!" % t.name
+			await _pieces.hero_fall(t)
+			_round_label.text = "Round %d" % _round_n
 
 
 ## What else a power did to one unit, in a few words for the floating text.
@@ -3264,27 +3506,42 @@ func _paint_token(ci: Control, t: Tok, acting: bool) -> void:
 	var soft := FxLayer.soft_tex()
 	var a := t.alpha
 	# Shadow and ring stay on the ground while the figure lifts; a high jump shrinks the shadow.
+	# A host's ring takes in its ranks (decision 0035).
 	var ground_p := at + Vector2(0, foot - 4.0)
 	var up := clampf(t.lift / (_hex * 1.3), 0.0, 1.0)
-	var sw := cs.x * (0.8 - 0.3 * up)
-	ci.draw_texture_rect(soft, Rect2(ground_p - Vector2(sw, sw * 0.34), Vector2(sw, sw * 0.34) * 2.0), false, Color(0, 0, 0, 0.75 * a * (1.0 - 0.4 * up)))
-	ci.draw_set_transform(ground_p, 0.0, Vector2(1.0, 0.34))
-	if t.alive:
-		ci.draw_arc(Vector2.ZERO, cs.x * 0.56, 0.0, TAU, 32, Color(col.darkened(0.2), 0.9 * a), 4.0, true)
-		ci.draw_arc(Vector2.ZERO, cs.x * 0.56, 0.0, TAU, 32, Color(col.lightened(0.35), a), 1.5, true)
+	var rx := cs.x * 0.56
+	var squash := 0.34
+	var fp := t.rig.footprint() if t.rig != null else Vector2.ZERO
+	if fp.x > 0.0:
+		rx = maxf(rx, (fp.x * 0.5 + 0.38) * _hex)
+		var ry := (fp.y * 0.5 + 0.3) * _hex
+		ground_p += Vector2(FigureRig.HOST_LEAN * t.face, -fp.y * 0.42) * _hex
+		squash = clampf(ry / rx, 0.34, 0.62)
+	var sw := rx / 0.56 * 0.8 * (1.0 - 0.37 * up)
+	ci.draw_texture_rect(soft, Rect2(ground_p - Vector2(sw, sw * squash), Vector2(sw, sw * squash) * 2.0), false, Color(0, 0, 0, 0.75 * a * (1.0 - 0.4 * up)))
+	if t.alive and t.honour >= 1:
+		HeroHonours.draw_ring(ci, ground_p, rx, col, t.honour, _t, a)
+	ci.draw_set_transform(ground_p, 0.0, Vector2(1.0, squash))
+	if t.alive and t.honour < 1:
+		ci.draw_arc(Vector2.ZERO, rx, 0.0, TAU, 40, Color(col.darkened(0.2), 0.9 * a), 4.0, true)
+		ci.draw_arc(Vector2.ZERO, rx, 0.0, TAU, 40, Color(col.lightened(0.35), a), 1.5, true)
 	if acting:
 		var pulse := 0.5 + 0.5 * sin(_t * 4.0)
-		ci.draw_arc(Vector2.ZERO, cs.x * (0.68 + 0.04 * pulse), 0.0, TAU, 32, Color(UIKit.GOLD, (0.55 + 0.45 * pulse) * a), 3.0, true)
+		ci.draw_arc(Vector2.ZERO, rx * (1.21 + 0.07 * pulse) + (6.0 if t.honour >= 1 else 0.0), 0.0, TAU, 40, Color(UIKit.GOLD, (0.55 + 0.45 * pulse) * a), 3.0, true)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var pivot := at + Vector2(0, foot - 6.0 - t.lift)
 	if acting:
 		# The one whose turn it is stands in a warm light.
-		var g := cs.x * 1.05
+		var g := maxf(cs.x * 1.05, rx * 1.5)
 		var mid := pivot - Vector2(0, cs.y * 0.5)
 		ci.draw_texture_rect(soft, Rect2(mid - Vector2(g, g * 1.15), Vector2(g, g * 1.15) * 2.0), false, Color(1.0, 0.72, 0.3, (0.2 + 0.06 * sin(_t * 4.0)) * a))
+	if t.honour >= 2 and t.alive:
+		HeroHonours.draw_aura(ci, pivot, _fig_height(t), t.aura, _t, a, false)
 
 	if t.rig != null:
 		_paint_figure(ci, t, pivot, acting)
+		if t.honour >= 2 and t.alive:
+			HeroHonours.draw_aura(ci, pivot, _fig_height(t), t.aura, _t, a, true)
 		return
 	var breath := 1.0 + (0.012 * sin(_t * 1.7 + t.phase) if t.alive else 0.0)
 	var flip := -1.0 if t.side == "defender" else 1.0
@@ -3333,9 +3590,10 @@ func _paint_figure(ci: Control, t: Tok, pivot: Vector2, acting: bool) -> void:
 	t.rig.draw(ci, t, pivot + Vector2(0, 6.0), h, max_w, _hex, _t, _speed * time_scale, rim)
 
 
-## How tall a token's figure is drawn, and how wide it may be.
+## How tall a token's figure is drawn, and how wide it may be. A hero stands taller every five
+## levels (HeroHonours).
 func _fig_height(t: Tok) -> float:
-	return _hex * (3.0 if t.big else 2.5) * (1.12 if t.is_hero else 1.0)
+	return _hex * (3.0 if t.big else 2.5) * ((1.12 * (1.0 + 0.06 * t.honour)) if t.is_hero else 1.0)
 
 
 func _fig_max_w(t: Tok) -> float:
@@ -3345,14 +3603,7 @@ func _fig_max_w(t: Tok) -> float:
 ## The front figure's size as FigureRig draws it (a squad of three stands smaller, a wide picture
 ## is shrunk to fit its hex): where the turn marker floats above it.
 func _fig_size(t: Tok) -> Vector2:
-	var shrink: float = [1.0, 1.0, 0.92, 0.82][t.rig.squad]
-	var h := _fig_height(t) * shrink
-	var w := t.rig.width_for(h)
-	var max_w := _fig_max_w(t)
-	if w > max_w:
-		h *= max_w / w
-		w = max_w
-	return Vector2(w, h)
+	return t.rig.lead_size(_fig_height(t), _fig_max_w(t))
 
 
 ## Brackets on a card's corners; studs on a hero's.
@@ -3389,6 +3640,7 @@ func _paint_plate(ci: Control, t: Tok) -> void:
 		plate.position.x = at.x - cs.x / 2.0 - 1.0
 	ci.draw_rect(plate, Color(0.05, 0.04, 0.035, 0.92))
 	ci.draw_rect(plate, Color(UIKit.GOLD if t.is_hero else col.lightened(0.3), 0.9), false, 1.2)
+	HeroHonours.draw_frame(ci, plate, t.honour, 0.9)
 	ci.draw_string(font, plate.position + Vector2(5.0, 17.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.GOLD if t.is_hero else Color.WHITE)
 	if t.defending:
 		var icon := Art.icon("defense")

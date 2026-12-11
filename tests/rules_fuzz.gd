@@ -168,8 +168,8 @@ func _check_setup(gs: GameState, map_id: String, setups: Array) -> void:
 		var home = gs.town_at(h["pos"])
 		if home == null or int(home["owner"]) != i:
 			fail("a hero does not start in its own stronghold")
-		var t1: String = GameData.factions[s["faction"]]["units"][0]
-		var want := maxi(1, int(round(int(GameData.unit(t1)["growth"] * 1.5) * float(clampi(int(s["army_pct"]), 25, 400)) / 100.0)))
+		var base: int = GameState.starting_army(s["faction"])[0]["count"]   # its worth: tests/start_army_tests.gd
+		var want := maxi(1, int(round(base * float(clampi(int(s["army_pct"]), 25, 400)) / 100.0)))
 		if h["army"].is_empty() or int(h["army"][0]["count"]) != want:
 			fail("the starting army does not follow the handicap", "%s, want %d at %d%%" % [h["army"], want, s["army_pct"]])
 	for o in m["objects"]:
