@@ -6,16 +6,16 @@ Win % of each hero class (row) against the other seven in the Skirmish stages, t
 ## Border clash
 | class | played | quick |
 |---|---|---|
-| canoness | 74 | 48 |
+| canoness | 75 | 48 |
 | hospitaller | 52 | 39 |
 | captain | 31 | 45 |
 | librarian | 62 | 62 |
-| warboss | 80 | 46 |
+| warboss | 81 | 46 |
 | weirdboy | 37 | 52 |
-| chaos_lord | 19 | 42 |
+| chaos_lord | 18 | 42 |
 | sorcerer | 50 | 54 |
 
-Played, by faction: Adepta Sororitas 63, Space Marines 47, Orks 59, Chaos Space Marines 35.
+Played, by faction: Adepta Sororitas 64, Space Marines 47, Orks 59, Chaos Space Marines 34.
 
 ## Warzone
 | class | played | quick |
@@ -23,26 +23,26 @@ Played, by faction: Adepta Sororitas 63, Space Marines 47, Orks 59, Chaos Space 
 | canoness | 83 | 62 |
 | hospitaller | 36 | 37 |
 | captain | 43 | 39 |
-| librarian | 63 | 39 |
+| librarian | 60 | 39 |
 | warboss | 37 | 42 |
-| weirdboy | 22 | 66 |
-| chaos_lord | 32 | 58 |
+| weirdboy | 23 | 66 |
+| chaos_lord | 35 | 58 |
 | sorcerer | 80 | 62 |
 
-Played, by faction: Adepta Sororitas 60, Space Marines 53, Orks 30, Chaos Space Marines 56.
+Played, by faction: Adepta Sororitas 60, Space Marines 52, Orks 30, Chaos Space Marines 58.
 
 ## Apocalypse
 | class | played | quick |
 |---|---|---|
 | canoness | 51 | 43 |
 | hospitaller | 30 | 46 |
-| captain | 36 | 60 |
+| captain | 35 | 60 |
 | librarian | 67 | 61 |
-| warboss | 54 | 38 |
+| warboss | 53 | 38 |
 | weirdboy | 59 | 59 |
 | chaos_lord | 47 | 60 |
-| sorcerer | 56 | 44 |
+| sorcerer | 57 | 44 |
 
-Played, by faction: Adepta Sororitas 41, Space Marines 52, Orks 57, Chaos Space Marines 52.
+Played, by faction: Adepta Sororitas 41, Space Marines 51, Orks 56, Chaos Space Marines 52.
 
-Average length: 10.2 rounds. Average time to resolve one played battle: 37 ms.
+Average length: 10.2 rounds. Average time to resolve one played battle: 33 ms.

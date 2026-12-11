@@ -8,6 +8,8 @@ extends SceneTree
 ## shots=1 saves only every 15th frame (a contact sheet's worth) instead of all of them.
 ## units_a=burna_boyz:8,meganobz:2 (and units_b) sets a side's army instead of the stage's; b=none
 ## leaves that side without a hero, like neutral guards in a lair (units_b=plague_zombies:20).
+## context=lair lair=zombie_pit (or context=siege) films that kind of battle; ground=# sets the
+## terrain under the field (a terrain code: . = r h # ~).
 
 const SCENE := "res://scripts/ui/tactical_scene.gd"
 
@@ -56,7 +58,14 @@ func _run() -> void:
 			side["player"] = -1
 			side.erase("name")  # named like the guards of a lair
 			battle["attacker_hero_id" if k == "a" else "defender_hero_id"] = -1
+	# context=lair lair=zombie_pit, or context=siege: the backdrop and obstacles of that kind of battle.
+	if args.has("context"):
+		battle["context"] = String(args["context"])
+	if args.has("lair"):
+		battle["lair_type"] = String(args["lair"])
 	var scene: Node = load(SCENE).new()
+	if args.has("ground"):
+		scene.ground = String(args["ground"])
 	main.overlay.add_child(scene)
 	scene.setup(battle, {"attacker": "ai", "defender": "ai"}, "attacker")
 	scene.time_scale = float(args["speed"])

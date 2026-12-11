@@ -377,7 +377,16 @@ static func button(text: String, on_press: Callable, tooltip := "") -> Button:
 	b.tooltip_text = tooltip
 	b.pressed.connect(func(): Audio.sfx("ui_click", -4.0))
 	b.pressed.connect(on_press)
+	press_feel(b)
 	return b
+
+
+## A button sinks a little under the mouse while it is held down.
+static func press_feel(b: BaseButton) -> void:
+	b.button_down.connect(func():
+		b.pivot_offset = b.size / 2.0
+		b.scale = Vector2(0.97, 0.97))
+	b.button_up.connect(func(): b.scale = Vector2.ONE)
 
 
 ## A button with a forged icon before its words (icons from assets/ui/icons).
@@ -721,9 +730,12 @@ static func relic_tile(artifact_id: String, size := 56, empty_hint := "") -> Con
 		_slot_picture(p, Art.icon("relics"), 0.52, Color(0.8, 0.75, 0.65, 0.2))
 		return p
 	p.tooltip_text = relic_tooltip(artifact_id)
-	var tex: Texture2D = Art.icon("relic_" + String(a.get("icon", "")))
+	var tex: Texture2D = badge("relic", artifact_id)
 	if tex != null:
-		_slot_picture(p, tex, 0.7)
+		_slot_picture(p, tex, 0.84)
+		hover_glow(p)
+	elif Art.icon("relic_" + String(a.get("icon", ""))) != null:
+		_slot_picture(p, Art.icon("relic_" + String(a.get("icon", ""))), 0.7)
 	else:
 		var l := label(String(a["name"]).substr(0, 2), 18, DIM)
 		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -768,6 +780,11 @@ static func power_tile(power_id: String, size := 40, known := true) -> Control:
 	var col := Color(String(disc.get("color", "#d4a64a")))
 	var p := slot(size)
 	p.tooltip_text = power_tooltip(power_id)
+	var own := badge("power", power_id)
+	if own != null:
+		_slot_picture(p, own, 0.86, Color.WHITE if known else Color(0.42, 0.4, 0.38))
+		hover_glow(p)
+		return p
 	var tex := Art.icon("power_" + String(pw.get("effect", {}).get("type", "")))
 	if tex != null:
 		_slot_picture(p, tex, 0.72, col.lightened(0.35) if known else Color(0.45, 0.43, 0.4))
@@ -854,6 +871,169 @@ static func portrait_card(tex: Texture2D, caption: String, tooltip: String, size
 		cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.add_child(cap)
 	return c
+
+
+## An army laid out as in Heroes (decision 0021): the hero's portrait in the gilt frame,
+## then one slot for each place in the army (GameData.world "max_stacks"), the empty ones
+## dark under a dim frame, so a glance tells how many places are free. `hero` may be
+## null (a garrison). `columns` 0 puts everything in one row; with `hero_slot` set the
+## hero stands beside the places, which fill `columns` columns. A filled unit slot calls
+## `on_unit` with its index when clicked (when valid), the hero's portrait `on_hero`;
+## `unit_hint` is added under a unit's tooltip.
+static func army_row(hero, army: Array, slot: Vector2, columns := 0, on_unit := Callable(), on_hero := Callable(), unit_hint := "", hero_slot := Vector2.ZERO) -> Control:
+	var places := int(GameData.world.get("max_stacks", 6))
+	var g := GridContainer.new()
+	g.add_theme_constant_override("h_separation", 5)
+	g.add_theme_constant_override("v_separation", 5)
+	var beside := hero != null and hero_slot != Vector2.ZERO and columns > 0
+	g.columns = columns if columns > 0 else places + (1 if hero != null else 0)
+	var out: Control = g
+	if hero != null:
+		var cls: Dictionary = GameData.hero_classes.get(hero["class_id"], {})
+		var tip := "%s\nLevel %d %s" % [hero["name"], int(hero["level"]), cls.get("name", "")]
+		if on_hero.is_valid():
+			tip += "\nClick for the hero screen."
+		var face := portrait_card(Art.hero_of(hero), "L%d" % int(hero["level"]), tip, hero_slot if beside else slot, true)
+		var cell: Control = slot_button(face, on_hero, tip) if on_hero.is_valid() else hover_glow(face)
+		if beside:
+			var row := hbox(6)
+			row.add_child(cell)
+			row.add_child(g)
+			out = row
+		else:
+			g.add_child(cell)
+	for i in places:
+		if i < army.size():
+			var st: Dictionary = army[i]
+			var tip := unit_tooltip(String(st["unit"]), int(st["count"]))
+			if unit_hint != "":
+				tip += "\n" + unit_hint
+			var card := portrait_card(Art.unit(st["unit"]), str(st["count"]), tip, slot)
+			g.add_child(slot_button(card, on_unit.bind(i), tip) if on_unit.is_valid() else hover_glow(card))
+		else:
+			g.add_child(empty_slot(slot))
+	return out
+
+
+## A thin bar with no words, `size` large: a hero's march or power points under its
+## portrait.
+static func mini_bar(frac: float, col: Color, size: Vector2) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = size
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var back := ColorRect.new()
+	back.color = Color(0, 0, 0, 0.8)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.add_child(back)
+	var f := ColorRect.new()
+	f.color = col
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	f.anchor_right = clampf(frac, 0.0, 1.0)
+	f.anchor_bottom = 1.0
+	f.offset_left = 1
+	f.offset_top = 1
+	f.offset_right = -1 if frac >= 1.0 else 0.0
+	f.offset_bottom = -1
+	c.add_child(f)
+	return c
+
+
+## A unit's name and numbers, for a tooltip.
+static func unit_tooltip(unit_id: String, count := 0) -> String:
+	var u := GameData.unit(unit_id)
+	if u.is_empty():
+		return unit_id
+	var head := "%d × %s" % [count, u["name"]] if count > 0 else String(u["name"])
+	return "%s\nAttack %d  Defence %d  Health %d\nDamage %d-%d  Speed %d%s" % [head, u["attack"], u["defense"], u["hp"], u["damage"][0], u["damage"][1], u["speed"], "  Ranged" if u["ranged"] else ""]
+
+
+## An empty place in an army: dark, under a dim iron frame.
+static func empty_slot(size: Vector2) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = size
+	c.mouse_filter = Control.MOUSE_FILTER_PASS
+	c.tooltip_text = "An empty place in the army."
+	var bg := ColorRect.new()
+	bg.color = Color(INK, 0.55)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.offset_left = 3
+	bg.offset_top = 3
+	bg.offset_right = -3
+	bg.offset_bottom = -3
+	c.add_child(bg)
+	var mark := picture(Art.icon("relics"), Vector2.ZERO)
+	mark.modulate = Color(0.8, 0.72, 0.58, 0.1)
+	mark.set_anchors_preset(Control.PRESET_CENTER)
+	var m := minf(size.x, size.y) * 0.42
+	mark.offset_left = -m / 2.0
+	mark.offset_top = -m / 2.0
+	mark.offset_right = m / 2.0
+	mark.offset_bottom = m / 2.0
+	c.add_child(mark)
+	var fr := overlay_frame("frame_unit")
+	fr.modulate = Color(0.55, 0.5, 0.45, 0.8)
+	c.add_child(fr)
+	return c
+
+
+## A gilt light that comes up round `c` while the mouse is over it: what can be looked at
+## or clicked answers the mouse.
+static func hover_glow(c: Control) -> Control:
+	var ring := Panel.new()
+	var sb := _box(Color(0, 0, 0, 0), Color(GOLD_HI, 0.9), 2, 3)
+	sb.draw_center = false
+	sb.set_expand_margin_all(1)
+	ring.add_theme_stylebox_override("panel", sb)
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ring.visible = false
+	ring.name = "Glow"
+	var halo := Panel.new()
+	var hb := _box(Color(0, 0, 0, 0), Color(1.0, 0.62, 0.22, 0.35), 3, 5)
+	hb.draw_center = false
+	hb.set_expand_margin_all(4)
+	halo.add_theme_stylebox_override("panel", hb)
+	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	halo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ring.add_child(halo)
+	c.add_child(ring)
+	if c.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+		c.mouse_filter = Control.MOUSE_FILTER_PASS
+	c.mouse_entered.connect(func():
+		if is_instance_valid(ring):
+			ring.visible = true
+			c.modulate = Color(1.15, 1.1, 1.02))
+	c.mouse_exited.connect(func():
+		if is_instance_valid(ring):
+			ring.visible = false
+			c.modulate = Color.WHITE)
+	return c
+
+
+## Makes a picture card clickable: a flat button the card's size with the card inside,
+## lit while the mouse is over it.
+static func slot_button(card: Control, on_press: Callable, tooltip := "") -> Button:
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = card.custom_minimum_size
+	b.tooltip_text = tooltip
+	for s in ["normal", "hover", "pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	b.pressed.connect(func(): Audio.sfx("ui_click", -4.0))
+	b.pressed.connect(on_press)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.tooltip_text = ""
+	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.add_child(card)
+	b.button_down.connect(func():
+		card.pivot_offset = card.size / 2.0
+		card.scale = Vector2(0.96, 0.96))
+	b.button_up.connect(func(): card.scale = Vector2.ONE)
+	hover_glow(b)
+	return b
 
 
 static func rich(bbcode: String, min_height := 0) -> RichTextLabel:
@@ -1060,3 +1240,90 @@ static func size_word(count: int) -> String:
 	if count < 100:
 		return "A horde of"
 	return "A legion of"
+
+
+# --- Badges: one engraved icon per power, relic, skill, Chaos boon and Legend (decision 0028) ---
+
+## The icon of one power, relic, skill, boon or Legend, or null. `kind` is "power", "relic",
+## "skill", "boon" or "legend". A painted icon (assets/art/icons/<kind>_<id>, cut from the
+## SHEET-I- sheets) wins; else the badge drawn by tools/art/badges.py.
+static func badge(kind: String, id: String) -> Texture2D:
+	var painted := painted_icon("%s_%s" % [kind, id])
+	return painted if painted != null else Art.icon("badges/%s_%s" % [kind, id])
+
+
+static var _painted_icons := {}
+
+
+## A painted icon at assets/art/icons/<name> only (never the forged or drawn one), or null.
+static func painted_icon(name: String) -> Texture2D:
+	if not _painted_icons.has(name):
+		var t: Texture2D = null
+		for ext in [".png", ".webp", ".jpg"]:
+			var p: String = "res://assets/art/icons/" + name + ext
+			if ResourceLoader.exists(p):
+				t = load(p)
+				break
+		_painted_icons[name] = t
+	return _painted_icons[name]
+
+
+## A badge in a slot with a tooltip, lit gold under the mouse. `caption` (a rank, a count)
+## sits in the lower right corner. Falls back to the name's first letters.
+static func badge_tile(kind: String, id: String, size: float, tooltip: String, caption := "", fallback := "") -> Control:
+	var p := slot(size)
+	p.tooltip_text = tooltip
+	var tex := badge(kind, id)
+	if tex != null:
+		_slot_picture(p, tex, 0.86)
+	else:
+		var l := label(fallback.substr(0, 2), int(size * 0.3), DIM)
+		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		p.get_child(0).add_child(l)
+	if caption != "":
+		var c := label(caption, maxi(11, int(size * 0.22)), GOLD_HI)
+		outline(c, 4)
+		c.anchor_left = 0.0
+		c.anchor_right = 1.0
+		c.anchor_top = 1.0
+		c.anchor_bottom = 1.0
+		c.offset_top = -size * 0.34
+		c.offset_right = -size * 0.06
+		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.get_child(0).add_child(c)
+	hover_glow(p)
+	return p
+
+
+## A hero skill's badge with its rank as Roman numerals.
+static func skill_tile(skill_id: String, rank: int, size := 48.0) -> Control:
+	var sk: Dictionary = GameData.skills.get(skill_id, {})
+	var rank_name := ""
+	if rank > 0 and rank <= GameData.skill_ranks.size():
+		rank_name = String(GameData.skill_ranks[rank - 1])
+	var tip := "%s%s\n%s" % [sk.get("name", skill_id), (" · " + rank_name) if rank_name != "" else "", sk.get("text", "")]
+	return badge_tile("skill", skill_id, size, tip, ["", "I", "II", "III", "IV", "V", "VI"][clampi(rank, 0, 6)], String(sk.get("name", skill_id)))
+
+
+## A Chaos boon's badge.
+static func boon_tile(boon_id: String, size := 44.0) -> Control:
+	var boons: Dictionary = GameData.chaos_boons.get("boons", {})
+	var b: Dictionary = boons.get(boon_id, {})
+	return badge_tile("boon", boon_id, size, String(b.get("name", boon_id)), "", String(b.get("name", boon_id)))
+
+
+## A campaign Legend's badge, under the name the hero's faction knows it by.
+static func legend_tile(legend_id: String, tooltip: String, size := 48.0) -> Control:
+	return badge_tile("legend", legend_id, size, tooltip, "", legend_id)
+
+
+## A soft light that sweeps once across `c` (a badge landing, a title earned).
+static func flash(c: Control, color := Color(1.0, 0.85, 0.5)) -> void:
+	if not is_instance_valid(c):
+		return
+	var tw := c.create_tween()
+	c.modulate = Color(color.r * 2.2, color.g * 2.2, color.b * 2.2)
+	tw.tween_property(c, "modulate", Color.WHITE, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

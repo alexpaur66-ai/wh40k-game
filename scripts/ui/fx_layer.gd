@@ -26,7 +26,11 @@ var _px: Control                # pixelfx sheets, colour (crisp pixels)
 var _px_light: Control          # pixelfx sheets, light (additive, smooth)
 var _items: Array = []          # every live particle: Dictionary with "k" (kind)
 var _spots: Array = []          # lasting firelight that flickers until clear_spots()
+var _smokers: Array = []        # lasting smoke that rises from a wreck until clear_spots()
+var _decals: Array = []         # scorch and blood on the ground until clear_decals()
 var _t := 0.0
+## Where smoke, plumes and drifting ash are carried (pixels a second).
+var wind := Vector2(14.0, 0.0)
 
 static var _soft: Texture2D     # round, soft-edged blot
 static var _spark: Texture2D    # bright core with a glow
@@ -105,7 +109,13 @@ func freeze(sec: float) -> void:
 
 func clear_spots() -> void:
 	_spots.clear()
+	_smokers.clear()
 	_light.queue_redraw()
+
+
+func clear_decals() -> void:
+	_decals.clear()
+	_shade.queue_redraw()
 
 
 func busy() -> bool:
@@ -125,11 +135,11 @@ func spot_points() -> Array:
 # --- Effects ---------------------------------------------------------------------
 
 ## Dust kicked up at a figure's feet. `size` 1 suits a man-sized stack.
-func dust(at: Vector2, size := 1.0, col := Color(0.42, 0.36, 0.28)) -> void:
+func dust(at: Vector2, size := 1.0, col := Color(0.42, 0.36, 0.28), delay := 0.0) -> void:
 	for i in 5:
 		var v := Vector2(randf_range(-60, 60), randf_range(-26, -4)) * size
 		_add({"k": "puff", "p": at + Vector2(randf_range(-14, 14) * size, randf_range(-3, 3)), "v": v, "r0": 7.0 * size, "r1": 22.0 * size,
-			"col": Color(col, 0.42), "dur": randf_range(0.5, 0.8), "light": false})
+			"col": Color(col, 0.42), "dur": randf_range(0.5, 0.8), "light": false, "delay": delay})
 
 
 ## Smoke that rises and spreads: a burnt-out stack, a chimney, a gun's breath.
@@ -155,9 +165,9 @@ func drift(at: Vector2, col := Color(1.0, 0.5, 0.16)) -> void:
 
 
 ## The flash at a gun's muzzle, pointing along `dir`.
-func muzzle(at: Vector2, dir: Vector2, col := Color(1.0, 0.78, 0.4), size := 1.0) -> void:
-	_add({"k": "muzzle", "p": at, "d": dir.normalized(), "col": col, "s": size, "dur": 0.12, "light": true})
-	_add({"k": "glow", "p": at, "col": col, "r0": 26.0 * size, "r1": 10.0 * size, "a": 0.8, "dur": 0.16, "light": true})
+func muzzle(at: Vector2, dir: Vector2, col := Color(1.0, 0.78, 0.4), size := 1.0, delay := 0.0) -> void:
+	_add({"k": "muzzle", "p": at, "d": dir.normalized(), "col": col, "s": size, "dur": 0.12, "light": true, "delay": delay})
+	_add({"k": "glow", "p": at, "col": col, "r0": 26.0 * size, "r1": 10.0 * size, "a": 0.8, "dur": 0.16, "light": true, "delay": delay})
 
 
 ## A blade's arc across `at`, swung toward `dir`.
@@ -211,6 +221,101 @@ func aura(at: Vector2, col: Color, size := 1.0, dur := 0.6) -> void:
 			"dur": randf_range(0.5, 0.9), "ph": randf() * TAU, "light": true})
 
 
+## A ring that runs out over the ground at `at`, flattened like the ground it lies on: the
+## shock of a heavy blow, a power going off, a unit taking its turn.
+func ground_ring(at: Vector2, col: Color, r := 60.0, dur := 0.45, w := 3.0, squash := 0.36) -> void:
+	_add({"k": "gring", "p": at, "col": col, "r0": r * 0.15, "r1": r, "w": w, "sq": squash, "dur": dur, "light": true})
+
+
+## A circle of runes burning on the ground under a caster: it opens, turns and dies away.
+func rune_circle(at: Vector2, col: Color, r := 50.0, dur := 1.2, squash := 0.38) -> void:
+	_add({"k": "runes", "p": at, "col": col, "r": r, "sq": squash, "dur": dur, "light": true, "spin": 1.0 if randf() < 0.5 else -1.0})
+
+
+## Motes of power drawn in from all about, spiralling into `at`: a power being gathered.
+func gather(at: Vector2, col: Color, n := 22, radius := 90.0, dur := 0.5) -> void:
+	for i in n:
+		var a := randf() * TAU
+		var r := radius * randf_range(0.6, 1.15)
+		_add({"k": "gather", "p": at + Vector2.from_angle(a) * r, "c": at, "a": a, "r0": r, "turn": randf_range(1.2, 2.4) * (1.0 if i % 2 == 0 else -1.0),
+			"col": col, "s": randf_range(1.6, 3.0), "dur": dur * randf_range(0.7, 1.0), "delay": randf() * dur * 0.3, "light": true})
+
+
+## A forked stroke of lightning from `a` to `b` that flickers and is gone.
+func lightning(a: Vector2, b: Vector2, col := Color(0.75, 0.85, 1.0), dur := 0.32, w := 2.5, delay := 0.0) -> void:
+	var main := _jag(a, b, 10, 0.16)
+	var forks: Array = []
+	for i in 2:
+		var from: Vector2 = main[randi_range(2, main.size() - 3)]
+		var d := (b - a).rotated(randf_range(-0.9, 0.9)) * randf_range(0.2, 0.4)
+		forks.append(_jag(from, from + d, 5, 0.25))
+	_add({"k": "fork", "p": a, "pts": main, "forks": forks, "col": col, "w": w, "dur": dur, "light": true, "delay": delay})
+
+
+## A jagged line from `a` to `b` in `n` steps, each knocked aside by up to `rough` of its length.
+static func _jag(a: Vector2, b: Vector2, n: int, rough: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var d := b - a
+	var side := Vector2(-d.y, d.x).normalized() * d.length() * rough
+	for i in n + 1:
+		var p := a + d * (float(i) / n)
+		if i > 0 and i < n:
+			p += side * randf_range(-0.5, 0.5)
+		pts.append(p)
+	return pts
+
+
+## Spent shell cases thrown from a gun at `at`, back from where it fires; they bounce on `floor_y`.
+func casings(at: Vector2, dir: Vector2, floor_y: float, n := 3) -> void:
+	for i in n:
+		var v := Vector2(-signf(dir.x if dir.x != 0.0 else 1.0) * randf_range(40, 110), randf_range(-170, -90))
+		_add({"k": "drop", "p": at + Vector2(randf_range(-6, 6), randf_range(-4, 4)), "v": v, "col": Color(0.85, 0.64, 0.28), "r": randf_range(1.2, 1.8),
+			"dur": randf_range(0.7, 1.0), "delay": i * 0.05, "light": false, "floor": floor_y + randf_range(-3, 5)})
+
+
+## A scorch or a splash of blood left on the ground until clear_decals(). A fresh scorch glows a while.
+func decal(at: Vector2, size := 1.0, kind := "scorch") -> void:
+	var blots: Array = []
+	for i in (5 if kind == "scorch" else 7):
+		var off := Vector2(randf_range(-1, 1), randf_range(-0.35, 0.35)) * 18.0 * size * (0.3 if i == 0 else 1.0)
+		blots.append([off, randf_range(8.0, 15.0) * size * (2.0 if i == 0 else 1.0)])
+	_decals.append({"p": at, "kind": kind, "blots": blots, "born": _t, "s": size})
+	if _decals.size() > 60:
+		_decals.pop_front()
+	_shade.queue_redraw()
+	_light.queue_redraw()
+
+
+## Lasting smoke from a burning wreck at `at`, under its firelight, until clear_spots().
+func smolder(at: Vector2, size := 1.0) -> void:
+	spot(at, Color(1.0, 0.45, 0.12), 22.0 * size)
+	_smokers.append({"p": at, "s": size, "next": 0.0})
+
+
+## One slow puff of a column of smoke going up from `at` and leaning with the wind.
+func plume(at: Vector2, size := 1.0, col := Color(0.14, 0.12, 0.11, 0.5)) -> void:
+	_add({"k": "puff", "p": at + Vector2(randf_range(-3, 3), 0) * size, "v": Vector2(randf_range(-4, 4), randf_range(-26, -16)) * size,
+		"r0": 4.0 * size, "r1": 24.0 * size, "col": col, "dur": randf_range(2.4, 3.6), "light": false, "wind": true, "keep": true})
+
+
+## A wide, faint bank of smoke drifting low over the ground on the wind; it swells in and fades out.
+func haze(at: Vector2, r := 120.0, col := Color(0.2, 0.17, 0.14, 0.12), dur := 10.0) -> void:
+	_add({"k": "haze", "p": at, "v": Vector2(randf_range(-3, 3), randf_range(-2, 1)), "r": r * randf_range(0.8, 1.2), "col": col, "dur": dur * randf_range(0.8, 1.2), "light": false})
+
+
+## A flake of ash falling slowly, swaying on the wind.
+func flake(at: Vector2, col := Color(0.62, 0.58, 0.54, 0.75), r := 1.4) -> void:
+	_add({"k": "flake", "p": at, "v": Vector2(randf_range(-6, 6), randf_range(10, 22)), "col": col, "r": r * randf_range(0.7, 1.3),
+		"dur": randf_range(4.0, 7.0), "ph": randf() * TAU, "light": false})
+
+
+## A bubble that swells on a pool of sludge and pops.
+func bubble(at: Vector2, col := Color(0.55, 0.8, 0.3), size := 1.0) -> void:
+	var dur := randf_range(0.7, 1.3)
+	_add({"k": "bubble", "p": at, "col": col, "r": randf_range(2.0, 4.0) * size, "dur": dur, "light": false})
+	_add({"k": "ring", "p": at, "col": Color(col.lightened(0.3), 0.6), "r0": 1.5 * size, "r1": 6.0 * size, "w": 1.0, "dur": 0.22, "delay": dur, "light": true})
+
+
 ## A pixelfx effect baked into a sheet (FxSheet, decision 0018), placed with its pivot at `at`.
 ## Returns how long it plays, delay included, in this layer's time (0 when the sheet is missing,
 ## so callers can fall back to the drawn effects above). Options:
@@ -225,6 +330,7 @@ func aura(at: Vector2, col: Color, size := 1.0, dur := 0.6) -> void:
 ##   px       screen pixels per sheet pixel, instead of size x the sheet's scale x sheet_scale
 ##   follow   a Callable giving its position every frame (a jet under a leaping squad)
 ##   fade     seconds over which a held loop fades out at its end
+##   trail    a colour: a streak of light follows it (a round in flight)
 func sheet(name: String, at: Vector2, o := {}) -> float:
 	var inf := FxSheet.info(name)
 	if inf.is_empty():
@@ -236,7 +342,7 @@ func sheet(name: String, at: Vector2, o := {}) -> float:
 	_add({"k": "sheet", "name": name, "p": at, "from": at, "to": o.get("to", at), "dur": dur, "loop": looped, "speed": speed,
 		"follow": o.get("follow", Callable()), "size": px, "flip": bool(o.get("flip", false)),
 		"angle": float(o.get("angle", 0.0)), "stretch": float(o.get("stretch", 1.0)), "tint": o.get("tint", Color.WHITE),
-		"delay": float(o.get("delay", 0.0)), "light": false, "fade": float(o.get("fade", 0.0))})
+		"delay": float(o.get("delay", 0.0)), "light": false, "fade": float(o.get("fade", 0.0)), "trail": o.get("trail", Color(0, 0, 0, 0))})
 	return dur + float(o.get("delay", 0.0))
 
 
@@ -251,13 +357,18 @@ func _add(it: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if not _spots.is_empty():
+	if not _spots.is_empty() or (not _decals.is_empty() and _t - float(_decals[-1]["born"]) < 5.0):
 		_light.queue_redraw()
-	if _items.is_empty():
-		return
 	var dt := delta * time_scale
 	if _frozen > 0.0:
 		_frozen -= delta
+		return
+	for sm in _smokers:
+		sm["next"] -= dt
+		if sm["next"] <= 0.0:
+			sm["next"] = randf_range(0.22, 0.45)
+			plume(sm["p"] + Vector2(randf_range(-6, 6), -4.0), 1.3 * float(sm["s"]), Color(0.1, 0.09, 0.08, 0.5))
+	if _items.is_empty():
 		return
 	for it in _items:
 		it["t"] += dt
@@ -272,7 +383,17 @@ func _process(delta: float) -> void:
 					it["p"] = (it["from"] as Vector2).lerp(it["to"], clampf(it["t"] / it["dur"], 0.0, 1.0))
 			"puff":
 				it["p"] += it["v"] * dt
-				it["v"] *= pow(0.25, dt)
+				it["v"] *= pow(0.8 if it.get("keep", false) else 0.25, dt)
+				if it.get("wind", false):
+					it["p"] += wind * dt * minf(1.0, it["t"])
+			"gather":
+				var k: float = clampf(it["t"] / it["dur"], 0.0, 1.0)
+				it["a"] += it["turn"] * dt * (1.0 + 3.0 * k)
+				it["p"] = (it["c"] as Vector2) + Vector2.from_angle(it["a"]) * float(it["r0"]) * (1.0 - k * k)
+			"flake":
+				it["p"] += (it["v"] + wind * 0.7 + Vector2(sin(it["t"] * 1.3 + it["ph"]) * 12.0, 0.0)) * dt
+			"haze":
+				it["p"] += (it["v"] + wind * 0.8) * dt
 			"ember":
 				it["p"] += it["v"] * dt
 				it["v"].x += sin(it["t"] * (2.0 if it.get("slow", false) else 6.0) + it["ph"]) * (12.0 if it.get("slow", false) else 40.0) * dt
@@ -280,6 +401,9 @@ func _process(delta: float) -> void:
 				it["p"] += it["v"] * dt
 				it["v"].y += 520.0 * dt
 				it["v"] *= pow(0.5, dt)
+				if it.has("floor") and it["p"].y > it["floor"] and it["v"].y > 0.0:
+					it["p"].y = it["floor"]
+					it["v"] = Vector2(it["v"].x * 0.5, -it["v"].y * 0.35)
 	_items = _items.filter(func(it): return it["t"] < it["dur"])
 	_shade.queue_redraw()
 	_light.queue_redraw()
@@ -315,8 +439,14 @@ func _draw_kind(ci: Control, light: bool) -> void:
 			var p: Vector2 = sp["p"]
 			ci.draw_texture_rect(soft, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(sp["col"], 0.34 * fl))
 			ci.draw_texture_rect(soft, Rect2(p - Vector2(r, r) * 0.35, Vector2(r, r) * 0.7), false, Color(sp["col"].lightened(0.3), 0.5 * fl))
+	if not _decals.is_empty():
+		_draw_decals(ci, light)
 	for it in _items:
-		if bool(it.get("light", false)) != light or it["t"] < 0.0 or it["k"] == "sheet":
+		if it["k"] == "sheet":
+			if light and it["t"] >= 0.0 and (it["trail"] as Color).a > 0.0:
+				_draw_trail(ci, it)
+			continue
+		if bool(it.get("light", false)) != light or it["t"] < 0.0:
 			continue
 		var f: float = clampf(it["t"] / it["dur"], 0.0, 1.0)
 		var col: Color = it["col"]
@@ -360,3 +490,101 @@ func _draw_kind(ci: Control, light: bool) -> void:
 					ci.draw_texture_rect(spark, Rect2(p - Vector2(r, r) * 2.0, Vector2(r, r) * 4.0), false, Color(col, 1.0 - f))
 				else:
 					ci.draw_circle(p, r, Color(col, col.a * (1.0 - f * f)))
+			"gring":
+				var r: float = lerpf(it["r0"], it["r1"], 1.0 - pow(1.0 - f, 3.0))
+				ci.draw_set_transform(p, 0.0, Vector2(1.0, it["sq"]))
+				ci.draw_arc(Vector2.ZERO, r, 0.0, TAU, 48, Color(col, 0.9 * (1.0 - f)), it["w"] * (1.0 - f * 0.5) / float(it["sq"]) * 0.6, true)
+				ci.draw_arc(Vector2.ZERO, r * 0.92, 0.0, TAU, 48, Color(col.lightened(0.4), 0.5 * (1.0 - f)), 1.2, true)
+				ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			"runes":
+				_draw_runes(ci, it, f)
+			"gather":
+				var r: float = it["s"] * (0.6 + 0.8 * f)
+				var a: float = minf(1.0, f * 4.0)
+				ci.draw_texture_rect(spark, Rect2(p - Vector2(r, r) * 3.0, Vector2(r, r) * 6.0), false, Color(col.lightened(0.2), a))
+			"fork":
+				var a := 1.0 if f < 0.15 else (0.25 if f < 0.3 else (0.9 if f < 0.45 else (1.0 - f) * 1.6))
+				var w: float = it["w"]
+				ci.draw_polyline(it["pts"], Color(col, 0.35 * a), w * 4.0, true)
+				ci.draw_polyline(it["pts"], Color(col.lightened(0.6), a), w, true)
+				for fk in it["forks"]:
+					ci.draw_polyline(fk, Color(col, 0.6 * a), w * 0.6, true)
+			"haze":
+				var r: float = it["r"] * (0.85 + 0.3 * f)
+				ci.draw_texture_rect(soft, Rect2(p - Vector2(r, r * 0.38), Vector2(r, r * 0.38) * 2.0), false, Color(col, col.a * sin(PI * f)))
+			"flake":
+				var a: float = minf(1.0, it["t"] * 2.0) * clampf((it["dur"] - it["t"]) / 1.2, 0.0, 1.0)
+				ci.draw_circle(p, it["r"], Color(col, col.a * a))
+			"bubble":
+				var r: float = it["r"] * (0.3 + 0.7 * f)
+				ci.draw_circle(p, r, Color(col.darkened(0.35), 0.55))
+				ci.draw_arc(p, r, 0.0, TAU, 12, Color(col.lightened(0.2), 0.7), 0.8, true)
+				ci.draw_circle(p + Vector2(-0.35, -0.35) * r, r * 0.28, Color(1, 1, 0.85, 0.6))
+
+
+## The streak of light behind a round in flight.
+func _draw_trail(ci: Control, it: Dictionary) -> void:
+	var col: Color = it["trail"]
+	var f: float = clampf(it["t"] / it["dur"], 0.0, 1.0)
+	var head: Vector2 = it["p"]
+	var from: Vector2 = it["from"]
+	var to: Vector2 = it["to"]
+	var tail := from.lerp(to, maxf(0.0, f - 0.35))
+	var a := 1.0 - maxf(0.0, f - 0.85) / 0.15
+	for i in 4:
+		var u0 := float(i) / 4.0
+		var u1 := float(i + 1) / 4.0
+		ci.draw_line(tail.lerp(head, u0), tail.lerp(head, u1), Color(col, a * 0.5 * u1), 2.0 + 5.0 * u1, true)
+	ci.draw_line(tail.lerp(head, 0.5), head, Color(col.lightened(0.6), a * 0.9), 1.6, true)
+
+
+## A circle of runes on the ground, flattened, turning; it opens fast and dies away slowly.
+func _draw_runes(ci: Control, it: Dictionary, f: float) -> void:
+	var col: Color = it["col"]
+	var r: float = it["r"] * (0.6 + 0.4 * minf(1.0, f * 6.0))
+	var a := minf(1.0, f * 6.0) * minf(1.0, (1.0 - f) / 0.4)
+	var rot: float = float(it["t"]) * 1.4 * float(it["spin"])
+	ci.draw_set_transform(it["p"], 0.0, Vector2(1.0, it["sq"]))
+	var soft := soft_tex()
+	ci.draw_texture_rect(soft, Rect2(-Vector2(r, r) * 1.2, Vector2(r, r) * 2.4), false, Color(col, 0.35 * a))
+	ci.draw_arc(Vector2.ZERO, r, 0.0, TAU, 56, Color(col, 0.95 * a), 2.6, true)
+	ci.draw_arc(Vector2.ZERO, r * 0.8, 0.0, TAU, 56, Color(col, 0.7 * a), 1.4, true)
+	# glyphs ride the band between the rings
+	for i in 10:
+		var ang := rot + i * TAU / 10.0
+		var c := Vector2.from_angle(ang) * r * 0.9
+		var t := Vector2.from_angle(ang + PI / 2.0) * r * 0.05
+		var n := Vector2.from_angle(ang) * r * 0.06
+		if i % 2 == 0:
+			ci.draw_colored_polygon(PackedVector2Array([c - t, c + n, c + t, c - n]), Color(col.lightened(0.4), a))
+		else:
+			ci.draw_line(c - t * 1.3, c + t * 1.3, Color(col.lightened(0.3), a), 1.4, true)
+			ci.draw_line(c - n, c + n, Color(col.lightened(0.3), a), 1.4, true)
+	# a turning star of two triangles inside
+	for k in 2:
+		var tri := PackedVector2Array()
+		for j in 4:
+			tri.append(Vector2.from_angle(-rot * 0.6 + k * PI / 3.0 + j * TAU / 3.0) * r * 0.78)
+		ci.draw_polyline(tri, Color(col, 0.75 * a), 1.6, true)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Scorches and blood on the ground; a fresh scorch still glows (light pass).
+func _draw_decals(ci: Control, light: bool) -> void:
+	var soft := soft_tex()
+	for d in _decals:
+		var at: Vector2 = d["p"]
+		var age: float = _t - float(d["born"])
+		var scorch: bool = d["kind"] == "scorch"
+		if light:
+			if scorch and age < 5.0:
+				var r: float = 26.0 * float(d["s"])
+				var g := (1.0 - age / 5.0) * (0.8 + 0.2 * sin(_t * 9.0 + at.x))
+				ci.draw_texture_rect(soft, Rect2(at - Vector2(r, r * 0.45), Vector2(r, r * 0.45) * 2.0), false, Color(1.0, 0.42, 0.1, 0.45 * g))
+			continue
+		var a := minf(1.0, age * 5.0)
+		for b in d["blots"]:
+			var o: Vector2 = b[0]
+			var r: float = b[1]
+			var col := Color(0.03, 0.022, 0.015, 0.6 * a) if scorch else Color(0.24, 0.02, 0.015, 0.55 * a)
+			ci.draw_texture_rect(soft, Rect2(at + o - Vector2(r, r * 0.42), Vector2(r, r * 0.42) * 2.0), false, col)

@@ -64,8 +64,44 @@ func _run() -> void:
 	# Painted art (decision 0016): fires flicker on the stronghold in sight, and a hero
 	# keeps one portrait for life.
 	_check(not main.map_view._fires.is_empty(), "the fires painted on the stronghold flicker on the map")
+	# The map's own life (decision 0024): a lair's guards stand outside it, drawn from their figure.
+	_check(main.map_view._life != null, "the map's life runs")
+	var shown_guard := false
+	for o in gs.data["objects"]:
+		if GameData.object_def(o["type"])["kind"] == "lair" and not main.map_view._life.guard_shown(o).is_empty():
+			shown_guard = true
+	_check(shown_guard, "a lair's guards stand outside it on the map")
 	var face: Texture2D = Art.hero_of(gs.heroes_of(0)[0])
 	_check(face != null and face == Art.hero_of(gs.heroes_of(0)[0].duplicate()), "a hero keeps one portrait")
+	# Laid out like Heroes 4 (decision 0021): the map in small, the hero's army in its
+	# places, and a cursor that says what a click would do.
+	var mm: Control = main.minimap
+	_check(mm != null and mm.is_visible_in_tree() and mm.size.x > 200.0, "the side panel shows the whole map in small")
+	var first: Dictionary = gs.heroes_of(0)[0]
+	var places: int = int(GameData.world["max_stacks"])
+	_check(_empty_places(main.hero_body) == places - first["army"].size(), "the chosen hero's army shows its %d free places" % (places - first["army"].size()))
+	var cam_before: Vector2 = main.camera.position
+	mm._look(mm.size - Vector2(8, 8))
+	_check(main.camera.position.distance_to(cam_before) > 100.0, "a click on the small map moves the view")
+	main.show_place(first["pos"])
+	var open_cell := Vector2i(-1, -1)
+	var wall := Vector2i(-1, -1)
+	for c in gs.reachable(first):
+		if gs.object_at(c) == null and gs.town_at(c) == null and gs.hero_at(c) == null and open_cell.x < 0:
+			open_cell = c
+	for y in gs.height():
+		for x in gs.width():
+			if gs.move_cost(Vector2i(x, y)) < 0 and gs.player(0)["explored"].has(Vector2i(x, y)) and wall.x < 0:
+				wall = Vector2i(x, y)
+	_check(main.map_cursor(open_cell) == "move", "the cursor marches over open ground")
+	_check(wall.x < 0 or main.map_cursor(wall) == "blocked", "and is barred over ground nobody can cross")
+	_check(main.map_cursor(gs.towns_of(0)[0]["pos"]) == "enter", "and enters over the hero's own stronghold")
+	var lair_cell := Vector2i(-1, -1)
+	for o in gs.data["objects"]:
+		if GameData.object_def(o["type"])["kind"] == "lair" and not o["cleared"] and gs.player(0)["explored"].has(o["pos"]):
+			lair_cell = o["pos"]
+			break
+	_check(lair_cell.x < 0 or main.map_cursor(lair_cell) == "attack", "and attacks over a lair")
 	main._open_first_town()
 	await _frames(5)
 	await _shot_as("town")
@@ -75,6 +111,19 @@ func _run() -> void:
 	for bid in start_built:
 		_check(tw.scene.shown.has(bid), "%s stands in the town" % bid)
 	_check(tw.scene.has_picture("dwelling_2") and not tw.scene.shown.has("dwelling_2"), "nothing stands that is not built")
+	var garrison_free: int = int(GameData.world["max_stacks"]) - gs.towns_of(0)[0]["garrison"].size()
+	var hero_free: int = int(GameData.world["max_stacks"]) - gs.heroes_of(0)[0]["army"].size()
+	_check(_empty_places(tw._army_row_box) == garrison_free + hero_free, "the garrison and the visiting hero show their free places as in Heroes")
+	# The town's life (decision 0024): its pictures' windows glow, its garrison is about.
+	for bid in start_built:
+		if tw.scene._pieces.has(bid):
+			_check(tw.scene._pieces[bid].glow.material is ShaderMaterial, "%s's windows glow" % bid)
+	_check(tw.scene.life != null and tw.scene.life.walkers.size() >= 2, "the garrison stands at the gate and walks the town")
+	# The painted ground and sky (decision 0026), for every faction's town.
+	for f in ["sororitas", "space_marines", "orks", "chaos"]:
+		for part in ["base", "sky", "skyline", "clouds"]:
+			_check(Art.tex("town", "ground_%s_%s" % [f, part]) != null, "the %s town has its painted %s" % [f, part])
+	_check(tw.scene._tint != Color.WHITE, "the town takes the day's light")
 	tw.scene._on_click_for_test("keep")
 	await _frames(3)
 	_check(tw.panel == "build", "clicking the keep opens the build list")
@@ -90,6 +139,7 @@ func _run() -> void:
 	_check(tw.panel == "", "the build list closes so the new building is seen")
 	_check(tw.scene.shown.has("dwelling_2"), "the barracks stands on its plot")
 	_check(tw.scene.busy(), "the barracks rises out of its dust")
+	_check(tw.scene.life._doors.has("dwelling_2"), "the barracks' troops walk to its door")
 	await _frames(12)
 	await _shot_as("town_rising")
 	tw.scene._on_click_for_test("dwelling_2")
@@ -155,6 +205,8 @@ func _run() -> void:
 	await _frames(5)
 	_check(main.hero_window != null and _find_label(main, "Rites of Battle"), "hero screen shows the discipline")
 	await _shot_as("hero_screen")
+	_check(_missing_badges().is_empty(), "every power, relic, skill and boon has its badge: missing %s" % str(_missing_badges()))
+	_check(main.hero_window.find_children("Skill_*", "", true, false).size() == h["skills"].size(), "the hero screen shows a badge for each skill")
 	var worn: int = h["artifacts"].size()
 	_check(_press("Take off"), "take a relic off")
 	await _frames(3)
@@ -360,6 +412,18 @@ func _run() -> void:
 	quit(0 if _ok else 1)
 
 
+## Badges (decision 0028) that tools/art/badges.py has not drawn: "kind/id".
+func _missing_badges() -> Array:
+	var want := {"power": GameData.powers.keys(), "relic": GameData.artifacts.keys(), "skill": GameData.skills.keys(),
+		"boon": GameData.chaos_boons["boons"].keys()}
+	var out: Array = []
+	for kind: String in want:
+		for id in want[kind]:
+			if not ResourceLoader.exists("res://assets/gen/icons/badges/%s_%s.png" % [kind, id]):
+				out.append("%s/%s" % [kind, id])
+	return out
+
+
 func _check(cond: bool, what: String) -> void:
 	if not cond:
 		_ok = false
@@ -395,6 +459,15 @@ func _scroll_to(node: Node, share: float) -> void:
 			c.scroll_vertical = int((bar.max_value - bar.page) * share)
 			return
 		_scroll_to(c, share)
+
+
+## Empty army places (UIKit.empty_slot) under `node`.
+func _empty_places(node: Node) -> int:
+	var n := 0
+	for c in node.find_children("*", "Control", true, false):
+		if c.tooltip_text == "An empty place in the army.":
+			n += 1
+	return n
 
 
 func _buttons(node: Node, out: Array) -> void:
