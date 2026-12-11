@@ -422,7 +422,12 @@ func _run() -> void:
 	if extras_part != null:
 		extras = await extras_part.run(self)
 	_check(extras == true, "the part of saves, settings, codex and spellbook ran to its end")
-	_check(await load("res://tests/ui_map_clicks.gd").new().run(self) == true, "the map's clicks (tests/ui_map_clicks.gd) ran to their end")
+	var clicks_part = TestEnv.part("res://tests/ui_map_clicks.gd")
+	_check(clicks_part != null, "tests/ui_map_clicks.gd compiles")
+	var clicks = false
+	if clicks_part != null:
+		clicks = await clicks_part.run(self)
+	_check(clicks == true, "the map's clicks (tests/ui_map_clicks.gd) ran to their end")
 
 	# The campaign has its own part: tests/ui_campaign.gd.
 	var campaign_part = TestEnv.part("res://tests/ui_campaign.gd")

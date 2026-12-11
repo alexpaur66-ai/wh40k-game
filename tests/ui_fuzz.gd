@@ -181,7 +181,7 @@ func _random_setup() -> String:
 		var pick := 0
 		if roll < 0.35:
 			pick = rng.randi_range(1, AIPlayer.level_ids().size())
-		elif roll < 0.5 and who.item_count > 1 + AIPlayer.level_ids().size():
+		elif roll < 0.65 and who.item_count > 1 + AIPlayer.level_ids().size():
 			pick = who.item_count - 1   # Nobody
 		_choose(who, pick)
 		_choose(r["faction"], rng.randi_range(0, r["faction"].item_count - 1))
@@ -204,6 +204,9 @@ func _random_setup() -> String:
 		line += " [%s, %s, %s, %s, %s]" % [r["who"].get_item_text(r["who"].selected), r["faction"].get_item_text(r["faction"].selected),
 			r["team"].get_item_text(r["team"].selected) if r["team"].visible else "alone", r["income"].get_item_text(r["income"].selected), r["army"].get_item_text(r["army"].selected)]
 	_count("map " + setup.map_id())
+	for r in setup.rows:
+		if r["who"].get_item_text(r["who"].selected) == "Nobody":
+			_count("seats left to nobody")
 	if not _press("Begin the Crusade"):
 		_ok = false
 		printerr("UI FUZZ: the crusade could not begin: %s (%s)" % [line, setup.begin.tooltip_text])
