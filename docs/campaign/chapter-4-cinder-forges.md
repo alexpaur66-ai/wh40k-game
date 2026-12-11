@@ -496,6 +496,60 @@ The thing in the Forge has beaten us, and I have learned something by it. It doe
 
 **Iron Graves.** The wrecks of the Waaagh! that broke on this hive three centuries ago, rusted where they stopped: wagons, walkers, a Stompa down on its knees. Each has one hole in it, the width of a man's arm, burned clean through where its driver sat.
 
+### Brood Temple sighted (shown once per player, the first time one comes into their sight)
+
+#### Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+The brood of the ridges was not the only one. Among the forge workers of the lower works there is another, older and larger, with its temple in a furnace that went cold long ago. Hospitaller {companion} examined a worker who fled it, and found the mark in a family that has served the same forge since before the sky broke. The Canoness asked how so great a brood was never found. The answer she was given is that since the sky broke, nobody on this world has looked for anything.
+
+#### Space Marines
+
+*Librarius battle record, annotated by Librarian Ezekar*
+
+Contact: a second Genestealer Cult, in the lower works among the forge labour. Larger and older than the brood of the ridges; its Patriarch is assessed as strong. Annotation, Ezekar: if the brood was here in 712.M41, the lost company fought in this hive and never saw it. If it came afterwards, it came while the Ancient slept below. I like neither answer.
+
+#### Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+More of dem four-arm gitz, down in da forges dis time, mixed in wiv da workers. Dey got a temple in a big cold oven. {companion}'s 'ead glowed when we went past it, an' den da glow went all wiggly, like it was 'avin' a fight wiv somefing. Da Boss sez da last four-arm boss went down too quick for a proper fight, so dis one 'ad better be bigger. Da Meks 'ad a look. Dey fink it is.
+
+#### Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+The forge workers keep a second faith under the first. Behind the furnaces stands a temple of the Genestealer, older than the one in the ridges, and its Patriarch is a fat and patient thing that has raised children in the heat for centuries. They do not kneel to our banner, and they do not kneel to the Chained One either. They are waiting for the sky. I begin to think the sky is waiting for them.
+
+
+### First Brood Temple beaten (shown once per player)
+
+#### Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+The temple in the furnace was given to the flame, and its master died in the heat it had grown old in. The Dogmata read the names of its people aloud from the forge rolls, every one, so that it is written who they were before the brood had them. The tunnels under the works go further than the Order can follow, and what fled down them will gather again. The Canoness has set a watch, and turned back to the Forge.
+
+#### Space Marines
+
+*Librarius battle record, annotated by Librarian Ezekar*
+
+Brood Temple cleared; Patriarch confirmed dead. Survivors withdrew into the deep conduits; pursuit not authorised. Annotation, Ezekar: I heard the call again as it died, outward, as in the ridges, and louder. Two broods on one world, both calling. I have stopped entering it as a hypothesis.
+
+#### Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+Dis one was bigger, an' it took a lot more killin', an' it took a lot of da ladz wiv it. Da Boss sez dat's 'ow you know it was a proper boss. When it died, {companion}'s 'ead went out, an' den it came back on brighter dan before, all of it pointin' up, like 'is 'ead wanted to look at da sky. 'E sez somefing up dere 'eard it. Da Boss sez let it come.
+
+#### Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+Its Patriarch is dead and its temple is ours, and its children will raise another in the dark, because they always do. I read its last thought as it went. It was not fear and it was not prayer. It was a direction: up. Something beyond the sky has now heard two of them. I have not told the warband. They are cheerful about the plunder, and I see no reason to spoil a good mood.
+
+
 ### First Forge Door beaten (shown once per player)
 
 #### Adepta Sororitas

@@ -378,6 +378,68 @@ On the third night the last ward gave. The Hand lies on bare stone, closed and w
 
 **Last Well.** The last well on the pilgrim road, in sight of the Sanctorum's wall. Its rim is scored with tallies, one stroke for each day that someone waited before the gate. No row is longer than nineteen.
 
+### Plague Rift sighted (shown once per player, the first time one comes into their sight)
+
+#### Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+Outside the shut gates, where the pilgrims who could not get in lay down to die, the ground has split. The dead did not stay where they lay. They walk in the ash with their pilgrim badges still pinned on, and in the wound itself a great daemon of the Plague God sits in the reek and fusses over them as a mother fusses over her children. The Canoness looked at it for a long time. Then she said that somebody let these people die at the door of a shrine, and that the Order will learn who it was and pay what is owed, whoever it turns out to be.
+
+#### Space Marines
+
+*Librarius battle record, annotated by Librarian Ezekar*
+
+Contact: warp breach outside the Sanctorum's walls. A Greater Daemon of Nurgle, identified as a Great Unclean One, with lesser daemons and a host of the walking dead. The dead wear pilgrim insignia; they died outside the walls. Annotation, Ezekar: something came for the pilgrims that the walls did not keep out. It is pleased with itself. It has been waving at me.
+
+#### Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+Dere's a big crack in da ground wiv a fat fing sittin' in it, big as a stompa, all green an' rotten an' 'appy. Da dead 'umies round it get up an' walk about, an' it pats 'em on da 'ead. {companion} sez it's a daemon an' it loves everybody, an' dat's da worst kind of daemon dere is. Da Boss sez it's da biggest fing on dis bit of da world. 'E's goin' to make it da second biggest.
+
+#### Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+At the foot of the Sanctorum the ground has split, and the Plague God's great daemon sits in the wound, tending the pilgrims who died at the gates as a gardener tends his beds. It belongs to no warband. It belongs to its god, and its god is never in a hurry.
+
+- *Only if this player chose Nurgle:* The warband knelt when they saw it, and it blessed them with a wave of one vast hand. It will still kill every one of them who stands between it and its garden. Grandfather's love does not take sides.
+
+- *Only if this player chose Chaos Undivided:* A warband of all four gods owes its master a bow, and nothing more. The warband bowed. The daemon laughed, kindly, and went on with its garden, which is planted across our road.
+
+- *Only if this player chose Khorne or Tzeentch or Slaanesh:* Our warband is sworn to {god}, and to us the Grandfather's daemon is another power's banner planted on our road, and a loud one. The warband would like to pull it down. So would I, before it takes an interest in the Spire.
+
+
+### First Plague Rift beaten (shown once per player)
+
+#### Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+The daemon was cast back into the Warp, bursting as it went, and the dead it had raised lay down at last. Hospitaller {companion} had them buried by the gate they died at, each with the badge they came with, and the Canoness read the office over them herself. It took the whole of a night. The wound in the ground did not close. The Dogmata says that it is a door, and that the Plague God will send something else through it.
+
+#### Space Marines
+
+*Librarius battle record, annotated by Librarian Ezekar*
+
+Great Unclean One banished. The breach remains open; this force cannot seal it. The pilgrims' remains were burned with the proper rites. Annotation, Ezekar: it did not die, because it cannot. It went home, and it will come back by the same way. Before it went it thanked us, as though we had done it a kindness. I would rather it had cursed us.
+
+#### Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+We popped da fat daemon! It went off like a squig in a furnace, an' rotten bits came down for ages. Da dead 'umies fell over an' stayed over, dis time. Da crack's still dere, fizzin' green, an' {companion} sez dat means it can come back frew. Da Boss sez good, 'cos it went pop too quick, an' dat ain't a proper finish.
+
+#### Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+The great daemon burst and went home to its garden, and the dead it was tending fell where they stood. The wound stays open: the Grandfather does not shut a door he means to use again. We have taken what it kept.
+
+- *Only if this player chose Nurgle:* The warband is quiet tonight. They were raised to love the Grandfather, and they have just cut open his great daemon. I told them that he does not mind. It is true, and it did not help.
+
+
 ### First Penitent Gate or Penitent Postern beaten (shown once per player)
 
 #### Adepta Sororitas

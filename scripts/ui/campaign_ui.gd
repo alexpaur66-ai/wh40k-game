@@ -215,6 +215,11 @@ static func chapter_bbcode(gs: GameState) -> String:
 	if card["rule_text"] != "":
 		rules.append("[color=#d4a64a]Special rule: %s.[/color] %s" % [card["rule_name"], card["rule_text"]])
 	parts.append_array(rules)
+	# A campaign begun at a later chapter: what the players said of the chapters before it.
+	var c: Dictionary = gs.data["campaign"]
+	var told := Campaign.history_lines(c)
+	if not told.is_empty():
+		parts.append("[color=#d4a64a]The campaign begins here.[/color] Both heroes come ready-made, at level %d. The chapters before went as you told them:\n%s" % [Campaign.ready_level(int(c["chapter"])), "\n".join(told)])
 	var last := "%s moves first." % card["first"]
 	if int(card["level_cap"]) > 0:
 		last = "Heroes can rise to level %d in this chapter. %s" % [card["level_cap"], last]

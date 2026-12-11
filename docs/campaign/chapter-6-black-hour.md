@@ -633,6 +633,68 @@ When the ringing came again it was lower by a hair, and it is no longer a challe
 
 **Long Trace.** The survey station of the forge-hive, and in it one instrument still at work: a quill that draws the Spire's note upon a drum of parchment. On every drum on the shelves the line is unbroken. On the drum in the frame it breaks seven times, and each gap is wider than the last. Beside the seventh an adept has written: "If the series holds, the eighth does not close."
 
+### Plague Rift sighted (shown once per player, the first time one comes into their sight)
+
+#### Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+At the edge of the Pall the ground has opened as it opened before the Sanctorum, but wider. The Plague God's great daemon has come through again, or another like it, and sits in the storm with its host around it, as fat and as glad as the last. The Dogmata holds that every silence of the Spire lets more of the Warp through, and that this is only the first to arrive. The Canoness said that at least the daemon is no question for her judgement, and that she finds it restful to meet one thing on this world that is exactly what it seems.
+
+#### Space Marines
+
+*Librarius battle record, annotated by Librarian Ezekar*
+
+Contact: warp breach in the Pall, larger than the breach at the Sanctorum. A Great Unclean One, with a host. Annotation, Ezekar: the veil is thin wherever the Spire's note does not reach, and while it is silent it reaches nowhere. The longer the Hour lasts, the more of this will come through. The Captain asked whether it is the same daemon as before. I told him that they are all the same daemon, in every way that matters.
+
+#### Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+Da fat daemon's back. Or its bruvver. It's sittin' in a crack in da storm, bigger dan last time, laughin' up at da black bit of da sky. {companion} sez when da fizz goes quiet da daemons get in, like squigs when you leave da door open. Da Boss sez good. 'E never got a proper finish on da last one.
+
+#### Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+The Hour thins the veil, and the Plague God has sent his great daemon through it, to sit in the storm and wait for the world to rot. It does not want the Spire. It does not need to: every hour the Spire is silent the Warp seeps in, and the daemon grows fatter on it.
+
+- *Only if this player chose Nurgle:* It is our own god's servant, and it was here before us. It is good to be reminded, now and then, which of us is the guest.
+
+- *Only if this player chose Chaos Undivided:* The warband bowed to it, as a warband of all four gods must. It did not bow back.
+
+- *Only if this player chose Khorne or Tzeentch or Slaanesh:* It is another god's claim, planted at the foot of ours, and a warband sworn to {god} cannot leave it standing there through the Hour.
+
+
+### First Plague Rift beaten (shown once per player)
+
+#### Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+The daemon was cast down a second time, and the storm carried its reek away. The Canoness gave thanks, briefly, and then asked how many more the silence would let through before the Hour ends. Nobody could answer her. The rift stays open behind the Order's lines, and a watch has been set on it.
+
+#### Space Marines
+
+*Librarius battle record, annotated by Librarian Ezekar*
+
+Great Unclean One banished. Spoils secured. The breach remains open; a watch is posted. Annotation, Ezekar: the second banishment was quicker than the first. The Captain says that is because we are better at it now. I think it is because the daemon was in no hurry. It knows the door will be left open for it.
+
+#### Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+Popped it again! Dis one was bigger, an' it went off louder, an' it rained rotten bits all over da storm. Da Boss is in a good mood, which don't 'appen much, an' when it does everybody keeps out of 'is way just da same. 'E sez dat fing can come back as many times as it likes. 'E'll be 'ere.
+
+#### Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+The great daemon went back into the Warp slowly, and complaining. Its god will send it again; he is patient, and the Hour is long. We have what it was keeping.
+
+- *Only if this player chose Nurgle:* The warband did not hesitate this time. Good. A god who loves everything loves the knife as well.
+
+
 ### First Ring Wardens beaten (shown once per player)
 
 #### Adepta Sororitas

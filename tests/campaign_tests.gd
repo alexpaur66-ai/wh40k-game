@@ -36,6 +36,8 @@ const TESTS := [
 	"carry_over_between_chapters",
 	"powers_and_relics_between_chapters",
 	"relics_with_the_guards",
+	"the_monsters_in_the_story",
+	"starting_at_a_later_chapter",
 	"the_first_day_of_a_chapter",
 	"the_computer_takes_a_seat",
 	"save_and_load",
@@ -2227,6 +2229,153 @@ func relics_with_the_guards() -> bool:
 ## A chapter is handed over with its first turn begun for the chapter as it stands: the
 ## campaign is attached and both heroes are as they were carried over. The game is set up
 ## before either is true, so what its first turn did too early has to be done again.
+## Every chapter's boss lair has a story in each faction's voice: once when a player first
+## sees one (texts "sighted"), and once when the player first beats one ("first_clear").
+## Seen on a march, the text comes as an event that does not stop the march; seen when a
+## turn begins, it waits as a card. The computer is told nothing.
+func the_monsters_in_the_story() -> bool:
+	for ch in Campaign.data["chapters"]:
+		var sc: Dictionary = Campaign.texts["chapters"][ch["id"]]
+		var bosses: Array = []
+		for o in GameData.load_map(String(ch["map"]))["objects"]:
+			if o["type"] != "town" and bool(GameData.object_def(o["type"]).get("boss", false)) and not bosses.has(o["type"]):
+				bosses.append(o["type"])
+		t.check(bosses.size() == 1, "%s has one kind of boss lair (%s)" % [ch["id"], str(bosses)])
+		for f in GameData.faction_ids():
+			for key in ["sighted", "first_clear"]:
+				t.check(not bosses.is_empty() and sc.get(key, {}).get(bosses[0], {}).has(f), "%s tells the %s of its %s (%s)" % [ch["id"], f, bosses[0] if not bosses.is_empty() else "boss lair", key])
+	# Chapter 1: Red's Canoness comes in sight of an Overlord's Vault on a march.
+	var gs := Campaign.start(players("sororitas", "orks"), 21)
+	var c: Dictionary = gs.data["campaign"]
+	var vaults := objects_of(gs, "overlord_vault")
+	var aurelia := campaign_hero(gs, 0)
+	var steps := _into_sight(gs, aurelia, vaults[0]["pos"])
+	t.check(steps.size() == 2, "a march of one step brings the vault into sight")
+	aurelia["pos"] = steps[0]
+	aurelia["move_left"] = 99
+	var res := gs.move_hero(aurelia, [steps[1]])
+	var told := _story(res["events"])
+	t.check(res["battle"] == null and aurelia["pos"] == steps[1], "the march goes on")
+	t.check(told.size() == 1 and told[0].get("sighted", false) and told[0]["title"] == "Overlord's Vault" and told[0]["text"].contains("The Dogmata named them: the Necron"), "the Hagiolater tells what was seen, on the march")
+	t.check(c["players"][0]["journal"][-1]["text"].contains("the Necron"), "and the chronicle keeps it")
+	aurelia["pos"] = steps[0]
+	t.check(_story(gs.move_hero(aurelia, [steps[1]])["events"]).is_empty(), "it is told once")
+	var twin := _into_sight(gs, aurelia, vaults[1]["pos"])
+	aurelia["pos"] = twin[0]
+	t.check(twin.size() == 2 and _story(gs.move_hero(aurelia, [twin[1]])["events"]).is_empty(), "the twin vault is not told again")
+	# Blue's Warboss stands in sight of a vault when Blue's turn begins: a card waits.
+	var grukk := campaign_hero(gs, 1)
+	grukk["pos"] = _into_sight(gs, grukk, vaults[1]["pos"])[1]
+	gs.end_turn()
+	var cards: Array = c["cards"][1].filter(func(k): return k["title"] == "Overlord's Vault")
+	t.check(cards.size() == 1 and cards[0]["text"].contains("metal skellies"), "seen when a turn begins, the Orks' card waits for the handover")
+	# Blue beats a vault: the first one is told, in Nizzit's voice, after the spoils.
+	var ev := _win_lair(gs, grukk, vaults[1])
+	told = _story(ev)
+	t.check(told.size() == 1 and told[0]["title"] == "Overlord's Vault" and told[0]["text"].contains("big skelly") and ev[-1] == told[0], "beating it is told, last")
+	t.check(ev.any(func(e): return String(e.get("text", "")).contains("rise again in week")), "beside the word that its lord will rise again")
+	vaults[0]["cleared"] = false
+	t.check(_story(_win_lair(gs, grukk, vaults[0])).is_empty(), "the second vault the same player beats is not told")
+	# Against the computer, nothing is told to the computer.
+	var gs2 := Campaign.start([{"name": "Red", "faction": "chaos"}, {"name": "Blue", "faction": "space_marines", "ai": "normal"}], 22)
+	var c2: Dictionary = gs2.data["campaign"]
+	var varn := campaign_hero(gs2, 1)
+	var near := _into_sight(gs2, varn, objects_of(gs2, "overlord_vault")[0]["pos"])
+	varn["pos"] = near[0]
+	varn["move_left"] = 99
+	gs2.data["current"] = 1
+	t.check(_story(gs2.move_hero(varn, [near[1]])["events"]).is_empty() and not c2["seen"].keys().any(func(k): return String(k).begins_with("sighted:")), "the computer is told nothing")
+	return true
+
+
+## Two cells next to each other, free to stand on: from the first `hero` does not see
+## `target`, from the second it does. [] if there are none.
+func _into_sight(gs: GameState, hero: Dictionary, target: Vector2i) -> Array:
+	var sight := int(HeroStats.compute(hero)["sight"])
+	for y in gs.data["height"]:
+		for x in gs.data["width"]:
+			var a := Vector2i(x, y)
+			if Hex.distance(a, target) != sight + 1 or not _free(gs, a):
+				continue
+			for b in Hex.neighbors(a):
+				if Hex.distance(b, target) == sight and _free(gs, b):
+					return [a, b]
+	return []
+
+
+func _free(gs: GameState, cell: Vector2i) -> bool:
+	return gs.in_bounds(cell) and gs.move_cost(cell) > 0 and gs.object_at(cell) == null and gs.town_at(cell) == null and gs.hero_at(cell) == null
+
+
+## A campaign can begin at any chapter, with a ready-made hero for each side: the level the
+## chapter before it caps at, the class's typical skills and every power they allow, a Chaos
+## Lord's boons (never a Spawn), and the relics of the places on its side that hold one in
+## the chapters before. The players say how each earlier chapter went (by default the two
+## sides take turns), and the story reads as it would after those chapters.
+func starting_at_a_later_chapter() -> bool:
+	t.check(Campaign.ready_level(0) == 1 and Campaign.ready_level(3) == 12 and Campaign.ready_level(6) == 21, "a ready-made hero has the level cap of the chapter before")
+	var first := Campaign.start_at(players("sororitas", "orks"), 0, [], 30)
+	t.check(int(first.data["campaign"]["chapter"]) == 0 and not first.data["campaign"].has("started_at"), "the first chapter is the ordinary start")
+	# Chapter 5, as the two sides took turns: Red won chapters 1 and 3, Blue 2 and 4.
+	var gs := Campaign.start_at(players("chaos", "space_marines"), 4, [], 31)
+	var c: Dictionary = gs.data["campaign"]
+	t.check(int(c["chapter"]) == 4 and Campaign.chapter_def(c)["id"] == "sleeping_ancient" and int(gs.data["level_cap"]) == 18, "the campaign begins at chapter 5")
+	t.check(c["results"].map(func(r): return int(r["winner"])) == [0, 1, 0, 1] and c["players"][0]["wins"] == 2 and c["players"][1]["wins"] == 2, "the earlier chapters were won in turn")
+	t.check(c["players"][0]["legends"] == ["boots", "hand"] and c["players"][1]["legends"] == ["hymn", "writ"], "each winner holds that chapter's Legend")
+	t.check(Campaign.objective_by(c, "cinder_forges") == 1 and Campaign.objective_by(c, "landfall") == 0, "and completed its story objective")
+	for cp in 2:
+		var hero := campaign_hero(gs, Campaign.seat_of(c, cp))
+		var who := String(c["players"][cp]["faction"])
+		t.check(int(hero["level"]) == 15 and int(hero["xp"]) == HeroStats.xp_for_level(15) and int(hero["pending_levels"]) == 0, "the %s hero starts at level 15 with nothing left to choose" % who)
+		t.check(str(hero["skills"]) == str(Balance.typical_hero(String(hero["class_id"]), 15)["skills"]) and not hero["powers"].is_empty(), "with the typical skills of its class and their powers (%s)" % who)
+		t.check(hero["artifacts"].size() >= 3 and hero.get("pack", []).is_empty(), "wearing the relics of its side of the maps, and no pack (%s: %s)" % [who, str(hero["artifacts"])])
+		t.check(hero["name"] == "%s %s" % [GameData.hero_classes[hero["class_id"]]["name"], c["players"][cp]["hero_name"]], "named as the player chose (%s)" % hero["name"])
+	var lord := campaign_hero(gs, Campaign.seat_of(c, 0))
+	t.check(lord["class_id"] == "chaos_lord" and lord["boons"].size() == 14 and not c["players"][0]["spawn"], "the Chaos Lord has a boon for every level he rose, and is no Spawn")
+	var opening: Array = c["cards"][Campaign.seat_of(c, 1)]
+	t.check(opening.size() == 1 and Campaign.conditions_hold(c, 1, {"won_last": true}) and Campaign.conditions_hold(c, 0, {"won_last": false}), "Blue won the chapter before and reads that opening")
+	t.check(Campaign.history_lines(c).size() == 4 and Campaign.history_lines(c)[3] == "The Cinder Forges: Blue won, and holds The Forge-Master's Seal.", "the chapter card tells how the earlier chapters went (%s)" % str(Campaign.history_lines(c)))
+	# The same ready-made hero for both sides: drawn alike, whatever the seed.
+	var a := Campaign.ready_hero("orks", 12, 3, 7)
+	t.check(str(a) == str(Campaign.ready_hero("orks", 12, 3, 7)), "a ready-made hero is the same for the same seed")
+	# Which places its relics come from is the campaign's "ready_made" "relics".
+	var guards := 0
+	var all := 0
+	for ci in 3:
+		guards += Campaign.relic_pools(false)[ci].size()
+		all += Campaign.relic_pools()[ci].size()
+	t.check(guards > 0 and all == guards + 3, "a side has one boss lair's relic in each chapter besides its guards' (%d of %d)" % [guards, all])
+	Campaign.data["ready_made"]["relics"] = "none"
+	t.check(Campaign.ready_hero("orks", 12, 3, 7)["artifacts"].is_empty(), "with 'none' a ready-made hero wears no relic")
+	Campaign.data["ready_made"]["relics"] = "all"
+	# The players' own account: in chapter 3 the loser completed the objective; in chapter 4 nobody did.
+	var history := Campaign.default_history(4)
+	history[2] = {"winner": 0, "legend_by": 1, "by_default": false}
+	history[3] = {"winner": 0, "legend_by": 1, "by_default": true}
+	var gs2 := Campaign.start_at(players("sororitas", "orks"), 4, history, 32)
+	var c2: Dictionary = gs2.data["campaign"]
+	t.check(c2["players"][1]["legends"].has("hand") and c2["players"][0]["legends"].has("writ") and c2["players"][0]["wins"] == 3, "a Legend goes to the side that completed the objective, or to the winner when nobody did")
+	t.check(Campaign.objective_by(c2, "sanctorum") == 1 and Campaign.objective_by(c2, "cinder_forges") == -1 and Campaign.conditions_hold(c2, 0, {"nobody_did": "cinder_forges"}), "and the story knows who did what")
+	t.check(Campaign.history_lines(c2)[2] == "The Sanctorum of Saint Ilsabet: Red won; Blue completed the story objective and holds Da 'Ard 'And." and Campaign.history_lines(c2)[3] == "The Cinder Forges: Red won, and holds The Forge Writ; nobody completed the story objective.", "the card says so (%s)" % str(Campaign.history_lines(c2)))
+	# Chapter 6: the Ancient joins its holder. Chapter 7: both heroes have their titles.
+	var gs3 := Campaign.start_at(players("orks", "sororitas"), 5, [], 33)
+	var c3: Dictionary = gs3.data["campaign"]
+	t.check(campaign_hero(gs3, Campaign.seat_of(c3, 0))["army"].any(func(st): return st["unit"] == "ancient_ork"), "the holder of the Ancient leads him from the first day")
+	var gs4 := Campaign.start_at(players("space_marines", "chaos"), 6, [], 34)
+	var c4: Dictionary = gs4.data["campaign"]
+	t.check(Campaign.is_last_chapter(c4) and Campaign.is_titled(c4["players"][0]) and Campaign.is_titled(c4["players"][1]) and c4["results"].size() == 6, "the last chapter begins with both heroes titled and six chapters told")
+	for value in _all_texts(Campaign.chapter_texts(c4).get("opening_won", {}), "space_marines"):
+		t.check(not Campaign.resolve(c4, 0, value).contains("{"), "the openings resolve")
+	# It is a campaign like any other from there: it saves, and the chapter after it has no history.
+	var path := "user://test_campaign_later.tres"
+	t.check(gs.save_to(path) == OK and var_to_str(GameState.load_from(path).data) == var_to_str(gs.data), "it saves and loads")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	Campaign.chapter_finished(gs, Campaign.seat_of(c, 0))
+	var next := Campaign.next_chapter(c, 35)
+	t.check(int(next.data["campaign"]["chapter"]) == 5 and Campaign.history_lines(next.data["campaign"]).is_empty() and next.data["campaign"]["results"].size() == 5, "the next chapter follows on, and its card tells no history")
+	return true
+
+
 func the_first_day_of_a_chapter() -> bool:
 	var purse: Dictionary = GameData.world["start_resources"]
 	# Red wins every chapter and so holds every Legend, the Forge Writ among them from the

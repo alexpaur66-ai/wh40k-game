@@ -6,6 +6,7 @@
 	"title_level": 20,
 	"escort": {"value": 2200, "shares": [0.6, 0.4]},
 	"carry": {"_comment": "What a campaign hero keeps between chapters besides level, skills, boons and Legends. 'powers': the powers learned. 'relics': 'worn' (the relics worn come along, the pack stays behind), 'all' or 'none'.", "powers": true, "relics": "worn"},
+	"ready_made": {"_comment": "A campaign begun at a later chapter (the chapter picker) gives both sides a ready-made hero (Campaign.ready_hero). 'relics': which places of its side in the chapters before its relics come from: 'all' (the guards and the boss lairs), 'guards' (the guards alone) or 'none'.", "relics": "all"},
 	"chapter_titles": ["Landfall", "The Ash Choirs", "The Sanctorum of Saint Ilsabet", "The Cinder Forges", "The Sleeping Ancient", "The Black Hour", "Crusade of Embers"],
 	"factions": {
 		"sororitas": {

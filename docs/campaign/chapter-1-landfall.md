@@ -277,6 +277,60 @@ All three road-shrines are in enemy hands. {Foe} now control the pilgrim road an
 
 **Kneeling Stone.** A slab worn into two hollows by two thousand years of knees. The inscription says that Saint Ilsabet knelt here once, on her way north, and never knelt again.
 
+### Overlord's Vault sighted (shown once per player, the first time one comes into their sight)
+
+#### Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+The landings shook the plain, and the plain gave up a door. Behind it the scouts found a hall of green-lit metal, silver dead standing in ranks, and on a seat at the far end one of them that turned its head to watch them go. The Dogmata named them: the Necron, xenos who have no souls and do not stay dead. The Canoness has marked the vault on every chart and forbidden any Sister to go near it in less than strength. Hospitaller {companion} asked whether a thing without a soul can be judged. The Canoness said that it can be destroyed, and that she has known that to pass for a judgement.
+
+#### Space Marines
+
+*Librarius battle record, annotated by Librarian Ezekar*
+
+Contact: xenos structure in the ash, laid open by the shock of the landings. Necron, by its make and its energy readings: a vault, with a phalanx of warriors in stasis and an Overlord already awake. It has not moved against us. Priority: low, unless it does. Annotation, Ezekar: it does not move, but it watches. When I reached toward it with my mind, I found nothing there to reach. I have met daemons that frightened me less.
+
+#### Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+Da landin' shook a big shiny 'ole open in da ash. Down in it dere's metal skellies standin' in rows, not movin', an' one big one sittin' at da end wiv a fancy 'at an' a stick wot glows green. Da ladz chucked rocks at 'em. Da big one turned its 'ead an' looked at 'em, an' dey stopped chuckin' rocks. Da Boss came an' looked at it for a long time. 'E sez dat one's a boss, an' nobody gets to be a boss dat close to 'im wivout askin'.
+
+#### Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+Our landing cracked the plain, and something under it woke: a vault of the Necron, the soulless xenos dead, with warriors standing in ranks and a lord on a throne at the end, already awake and watching. There is nothing in it for the gods. It has no soul to offer and no fear to buy, and it cannot be persuaded of anything; I tried. The warband wants to know what it guards so carefully. So do I, which is rarer.
+
+
+### First Overlord's Vault beaten (shown once per player)
+
+#### Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+The vault was taken, and its lord fell, and then it was not there. It did not die, the Dogmata says: these xenos are drawn back into their tombs when they are struck down, and mended there, and they come again. The Canoness had the door sealed with a litany and the seal entered in this record, though she does not expect it to hold. "It will rise again," she said. "So does the sun, on most worlds. Nobody stops working because of it."
+
+#### Space Marines
+
+*Librarius battle record, annotated by Librarian Ezekar*
+
+Necron Overlord brought down. The body phased out before it could be secured: recalled to the tomb below for repair, and it will return. Its vault yielded materiel of value, entered to the company's stores. Annotation, Ezekar: as it went it spoke, in a cant older than ours. I could not read its meaning, but I could read its tone. It was not afraid. It was annoyed at having been woken.
+
+#### Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+We knocked da big skelly over, an' den it went all green an' fizzy an' wasn't dere no more. Not dead. Just gone. Da ladz looked everywhere for it, even under da uvver skellies. {companion} sez it's gone down a 'ole to get fixed, an' it'll be back. Da Boss sez good. 'E sez a boss wot gets up again is da best kind, 'cos you get to knock 'im down twice.
+
+#### Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+The xenos lord fell, and before anyone could take its head it was gone in a flash of green, pulled down into its tomb to be rebuilt. A thing that cannot even die properly insults every god I serve. We have taken what it guarded and left it an empty hall. When it wakes again, let it wonder who came, and let it never know. That is the only revenge one can take on a machine.
+
+
 ### First Ash Choir Band beaten (shown once per player)
 
 #### Adepta Sororitas
