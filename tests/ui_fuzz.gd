@@ -46,7 +46,7 @@ func _run() -> void:
 		main.battle_time_scale = 20.0
 		await _frames(3)
 		var errors_before: int = env.errors.count
-		var line := await _random_setup()
+		var line := await _random_setup(g)
 		print("game %d (seed %d): %s" % [g, 7000 + g, line])
 		var steps := 0
 		while steps < 6000:
@@ -164,16 +164,17 @@ func _run() -> void:
 	quit(0 if _ok else 1)
 
 
-## Sets up a game in the new-game window at random and begins it. Returns a line saying
-## what was picked.
-func _random_setup() -> String:
+## Sets up game `g` in the new-game window and begins it: the maps in turn, the rest at
+## random, and every other game on a map of more than two seats with its last seat left
+## to nobody. Returns a line saying what was picked.
+func _random_setup(g: int) -> String:
 	var setup = _setup_window()
 	if setup == null:
 		_ok = false
 		printerr("UI FUZZ: no new-game window")
 		return ""
 	var maps: OptionButton = setup.map_pick
-	_choose(maps, rng.randi_range(0, maps.item_count - 1))
+	_choose(maps, g % maps.item_count)
 	await _frames(2)
 	for r in setup.rows:
 		var who: OptionButton = r["who"]
@@ -189,6 +190,9 @@ func _random_setup() -> String:
 			_choose(r[k], rng.randi_range(0, r[k].item_count - 1))
 		if r["team"].visible:
 			_choose(r["team"], rng.randi_range(0, r["team"].item_count - 1))
+	if setup.rows.size() > 2 and (g / maps.item_count) % 2 == 0:
+		var last: OptionButton = setup.rows[-1]["who"]
+		_choose(last, last.item_count - 1)   # Nobody
 	await _frames(1)
 	if setup.begin.disabled:
 		# Somebody must be at the keyboard and two sides must fight: the first seat is a
