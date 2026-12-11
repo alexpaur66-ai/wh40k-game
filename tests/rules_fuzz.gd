@@ -519,7 +519,7 @@ func _spent_at(gs: GameState, hero: Dictionary, obj: Dictionary) -> bool:
 
 ## What a place can give a hero and its player, to see whether a visit gave anything.
 func _gains(gs: GameState, hero: Dictionary) -> String:
-	return var_to_str([gs.player(int(hero["owner"]))["res"], hero["xp"], hero["bonus"], hero.get("blessings", []).size(),
+	return var_to_str([gs.player(int(hero["owner"]))["res"], hero["xp"], hero["pp"], hero["bonus"], hero.get("blessings", []).size(),
 		hero.get("pack", []), hero.get("artifacts", {}), hero["army"]])
 
 

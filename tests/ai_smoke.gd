@@ -26,6 +26,7 @@ func _initialize() -> void:
 		shots_dir = ""
 	# Saves and settings of the test go to an empty folder of its own (tests/test_env.gd).
 	env = TestEnv.new("ai_smoke")
+	env.watchdog(self, 600)
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred()

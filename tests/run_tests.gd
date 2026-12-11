@@ -1947,7 +1947,11 @@ func test_bosses_rise() -> void:
 
 ## Old saves and the seams between features have their own file: tests/seam_tests.gd.
 func test_seams() -> void:
-	load("res://tests/seam_tests.gd").new().run(self)
+	var script = load("res://tests/seam_tests.gd")
+	var usable: bool = script != null and script.can_instantiate()
+	check(usable, "tests/seam_tests.gd compiles")
+	if usable:
+		script.new().run(self)
 
 
 ## The campaign has its own file of tests: tests/campaign_tests.gd.

@@ -22,6 +22,7 @@ func _initialize() -> void:
 	# Saves and settings of the test go to an empty folder of its own, and a script error
 	# fails the run (tests/test_env.gd).
 	env = TestEnv.new("ui_tactical")
+	env.watchdog(self, 600)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("shots="):
 			shots_dir = a.substr(6)

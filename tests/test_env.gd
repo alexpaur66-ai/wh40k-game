@@ -65,6 +65,27 @@ func finish() -> bool:
 	return errors.count == 0
 
 
+## Loads a part of a test kept in its own file (tests/ui_extras.gd, ui_campaign.gd ...)
+## and makes one. Null, with the reason printed, when the file does not compile: the
+## caller must count that as a failure, or the run would pass, or hang on a call to null.
+static func part(path: String) -> Object:
+	var script = load(path)
+	if script == null or not script.can_instantiate():
+		printerr("TEST PART DOES NOT COMPILE: " + path)
+		return null
+	return script.new()
+
+
+## Ends the run as a failure if it is still going after `seconds` (real time, whatever the
+## battle speed): a coroutine that stops at a script error never comes back, and the test
+## would otherwise wait until CI kills it hours later.
+func watchdog(tree: SceneTree, seconds: float) -> void:
+	tree.create_timer(seconds, true, false, true).timeout.connect(func():
+		printerr("TEST HUNG: still running after %d s" % int(seconds))
+		finish()
+		tree.quit(1))
+
+
 ## Removes a folder and everything in it.
 static func wipe(path: String) -> void:
 	if not DirAccess.dir_exists_absolute(path):

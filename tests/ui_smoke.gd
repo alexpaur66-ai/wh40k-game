@@ -21,6 +21,7 @@ func _initialize() -> void:
 		shots_dir = ""
 	# Saves and settings of the test go to an empty folder of its own (tests/test_env.gd).
 	env = TestEnv.new("ui_smoke")
+	env.watchdog(self, 900)
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred()
@@ -415,11 +416,18 @@ func _run() -> void:
 	await _shot_as("player2")
 
 	# Save slots, settings, codex, spellbook, hints and the war record: tests/ui_extras.gd.
-	var extras = await load("res://tests/ui_extras.gd").new().run(self)
+	var extras_part = TestEnv.part("res://tests/ui_extras.gd")
+	_check(extras_part != null, "tests/ui_extras.gd compiles")
+	var extras = false
+	if extras_part != null:
+		extras = await extras_part.run(self)
 	_check(extras == true, "the part of saves, settings, codex and spellbook ran to its end")
 
 	# The campaign has its own part: tests/ui_campaign.gd.
-	await load("res://tests/ui_campaign.gd").new().run(self)
+	var campaign_part = TestEnv.part("res://tests/ui_campaign.gd")
+	_check(campaign_part != null, "tests/ui_campaign.gd compiles")
+	if campaign_part != null:
+		await campaign_part.run(self)
 
 	_ok = env.finish() and _ok
 	print("UI SMOKE %s" % ("PASSED" if _ok else "FAILED"))
