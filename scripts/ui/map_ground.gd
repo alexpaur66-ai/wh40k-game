@@ -66,6 +66,12 @@ func setup(m: MapView) -> void:
 	if smoke != null:
 		_fog_mat.set_shader_parameter("smoke", smoke)
 	_fog_mat.set_shader_parameter("hex_size", MapView.HEX_SIZE)
+	# A painted shroud (assets/art/terrain/shroud) colours the smoke; the generated one does not.
+	for ext in [".webp", ".png", ".jpg"]:
+		if ResourceLoader.exists("res://assets/art/terrain/shroud" + ext):
+			_fog_mat.set_shader_parameter("shroud_paint", load("res://assets/art/terrain/shroud" + ext))
+			_fog_mat.set_shader_parameter("use_paint", true)
+			break
 	fog.material = _fog_mat
 	fog.visible = false
 	m.add_child(fog)
@@ -261,14 +267,19 @@ func _paint_array() -> Texture2DArray:
 	return arr
 
 
-## One texel per hex: r = terrain index, g = variant (stable per hex).
+## One texel per hex: r = terrain index, g = variant (stable per hex), b = a place stands there.
 func _cells_image(gs: GameState) -> Image:
+	var places := {}
+	for o in gs.data["objects"]:
+		places[o["pos"]] = true
+	for t in gs.data["towns"]:
+		places[t["pos"]] = true
 	var img := Image.create(gs.width(), gs.height(), false, Image.FORMAT_RGBA8)
 	for y in gs.height():
 		for x in gs.width():
 			var c := Vector2i(x, y)
 			var t := NAMES.find(gs.terrain_at(c))
-			img.set_pixel(x, y, Color8(maxi(0, t), map._variant(c) - 1, 0, 255))
+			img.set_pixel(x, y, Color8(maxi(0, t), map._variant(c) - 1, 255 if places.has(c) else 0, 255))
 	return img
 
 
@@ -328,8 +339,11 @@ func _land_image(gs: GameState) -> Image:
 		for x in w:
 			var i := y * w + x
 			var drift := noise.get_noise_2d(x * 1.0, y * 0.87)
+			var ground := gs.terrain_at(Vector2i(x, y))
 			var col := Color(1.10, 0.99, 0.86).lerp(Color(0.94, 0.97, 1.04), clampf(0.5 + drift * 1.3, 0.0, 1.0))
 			var light := 1.04 + 0.08 * noise.get_noise_2d(x * 1.0 + 40.0, y * 0.87 - 17.0)
+			if ground == "#":
+				light *= 1.2   # the crag painting is near black: lift it so the spires read
 			var edge := float(mini(mini(x, y), mini(w - 1 - x, h - 1 - y)))
 			var rim := pow(clampf(1.0 - edge / 4.5, 0.0, 1.0), 1.4) * 0.75
 			var c := maxf(cold[i], rim)

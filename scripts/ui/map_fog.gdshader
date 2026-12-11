@@ -17,6 +17,8 @@ uniform vec4 shroud_dark : source_color = vec4(0.075, 0.064, 0.055, 1.0);
 uniform vec4 shroud_lit : source_color = vec4(0.36, 0.33, 0.31, 1.0);
 uniform vec4 veil : source_color = vec4(0.05, 0.05, 0.10, 1.0);
 uniform float veil_alpha = 0.40;
+uniform sampler2D shroud_paint : repeat_enable, filter_linear_mipmap;   // a painted shroud, when there is one
+uniform bool use_paint = false;
 
 const float SQRT3 = 1.7320508;
 const vec2 DIRS[7] = {vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(1.0, -1.0), vec2(0.0, -1.0), vec2(-1.0, 0.0), vec2(-1.0, 1.0), vec2(0.0, 1.0)};
@@ -95,6 +97,10 @@ void fragment() {
 	float body = clamp(s1 * s2 * 2.6 + (puff - 0.5) * 0.5, 0.0, 1.0);
 	float edge = smoothstep(0.0, 0.5, e) * (1.0 - smoothstep(0.55, 0.95, e));
 	vec3 smoke_col = mix(shroud_dark.rgb, shroud_lit.rgb, clamp(body * 0.75 + edge * 0.55 * puff, 0.0, 1.0));
+	if (use_paint) {
+		vec3 pc = texture(shroud_paint, uv * 0.9 + vec2(t * 0.0035, t * 0.0012)).rgb;
+		smoke_col = mix(smoke_col, pc * (0.55 + 0.8 * body) + shroud_lit.rgb * edge * puff * 0.3, 0.75);
+	}
 	float a = fog + dim * veil_alpha;
 	vec3 col = mix(veil.rgb, smoke_col, fog / max(a, 1e-4));
 	COLOR = vec4(col, clamp(a, 0.0, 1.0));

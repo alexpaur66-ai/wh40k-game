@@ -4,11 +4,12 @@ render_mode unshaded;
 // For each pixel it finds the hex it lies in and that hex's six neighbours, and mixes their
 // terrain paintings: each hex keeps its own painting in the middle and melts into its
 // neighbours across a ragged, noise-warped seam. Each hex wears one of the three variants of
-// its terrain (stable per hex). Roads are laid as paved strips joining road hexes. Then a slow
+// its terrain (stable per hex). Roads are laid as paved strips joining road hexes, and shell
+// craters pock the open ground. Then a slow
 // colour grade per region (MapGround's land texture: forges warm, sludge sick green, shrines and roads pale gold, the map's rim cold
 // violet), big soft patches of light and shade, and brighter mid-tones.
 
-uniform sampler2D cells : filter_nearest;         // per hex: r = terrain index, g = variant (x255)
+uniform sampler2D cells : filter_nearest;         // per hex: r = terrain index, g = variant (x255), b = a place stands there
 uniform sampler2D land : filter_nearest;          // per hex: rgb = colour grade / 2, a = brightness / 2
 uniform sampler2DArray paint : filter_linear_mipmap, repeat_enable;  // terrain * 3 + variant
 uniform ivec2 dims = ivec2(1, 1);
@@ -21,6 +22,7 @@ uniform float warp = 0.30;                        // how ragged the seams are, i
 uniform float seed = 0.0;
 uniform float lift = 0.86;                        // gamma of the mid-tone lift (< 1 brightens)
 uniform float road_width = 0.34;                  // half the width of a road, in hex sizes
+uniform float crater_odds = 0.24;                 // share of open hexes with a shell crater
 
 const float ROAD = 1.0;                           // terrain index of the imperial road
 
@@ -169,6 +171,41 @@ void fragment() {
 		}
 		road = max(road, 1.0 - smoothstep(rw * 0.78, rw, d));
 		near_road = max(near_road, 1.0 - smoothstep(rw, rw * 1.6, d));
+	}
+	// Shell craters pock the open ground: a scorched bowl, its far wall lit, its near wall in
+	// shadow, a raised lip. Not on roads, sludge, crags or where a place stands.
+	vec2 ap = axial_round(to_axial(p));
+	for (int i = 0; i < 7; i++) {
+		vec2 a = ap + DIRS[i];
+		ivec2 c = raw_cell(a);
+		if (!on_map(c)) {
+			continue;
+		}
+		vec4 cell = texelFetch(cells, c, 0);
+		float t = floor(cell.r * 255.0 + 0.5);
+		if (cell.b > 0.5 || !(t == 0.0 || t == 3.0 || t == 2.0)) {
+			continue;
+		}
+		float roll = hash21(a * 0.731 + seed * 0.13);
+		if (roll > crater_odds) {
+			continue;
+		}
+		vec2 cc = axial_center(a) + (vec2(hash21(a + 3.1), hash21(a + 7.7)) - 0.5) * 0.7 * hex_size;
+		float R = mix(0.11, 0.30, pow(hash21(a + 11.3), 1.6)) * hex_size;
+		vec2 d = (p - cc) / R;
+		float r = length(d) * (1.0 + 0.3 * (vnoise(p / 5.0 + a * 3.7) - 0.5)) * (1.0 + 0.12 * sin(atan(d.y, d.x) * 3.0 + roll * 20.0));
+		if (r > 1.9) {
+			continue;
+		}
+		float rim = exp(-pow((r - 1.0) / 0.24, 2.0));
+		float dh = (r < 1.0 ? 2.0 * r * 0.45 : 0.0) + 0.32 * rim * (-2.0 * (r - 1.0) / 0.0576);
+		vec2 g = normalize(d + vec2(1e-4)) * dh;
+		vec3 nrm = normalize(vec3(-g * 0.55, 1.0));
+		vec3 L = normalize(vec3(-0.5, -0.6, 0.62));
+		float lit = dot(nrm, L) / L.z;
+		float fade = 1.0 - smoothstep(1.5, 1.9, r);
+		col *= mix(1.0, clamp(lit, 0.5, 1.4), fade * 0.8);
+		col *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 1.0, r)) - 0.14 * (1.0 - smoothstep(0.9, 1.9, r)) * (0.6 + 0.8 * grain);
 	}
 	if (near_road > 0.0) {
 		vec3 pave = textureLod(paint, vec3(uv * 1.15, ROAD * 3.0 + 1.0), 0.0).rgb;

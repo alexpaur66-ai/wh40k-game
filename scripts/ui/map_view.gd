@@ -86,6 +86,7 @@ var _carrot := {}             # hero id -> the point walking that trail exactly;
 var _ambience: MapAmbience
 var _life: MapLife
 var _ground: MapGround        # the baked ground and the fog (decision 0025); inactive headless
+var _place_cells := {}        # every hex where a place stands or stood (kept clear of decorations)
 var _hide_until := {}         # hero id -> _time until its token is hidden (between a teleport's leaving and arriving)
 var _sky: MapSky
 var _crows: Array = []        # flocks crossing the map: {"p", "v", "t", "offs"}
@@ -383,6 +384,18 @@ func _find_fires() -> void:
 		var tex := Art.tex("strongholds", key)
 		if tex != null:
 			_add_fires("strongholds/" + key, tex, cell_center(town["pos"]), TOWN_SIZE, 0.32)
+	# Bonfires and burning craters among the decorations burn too.
+	_note_places()
+	for c: Vector2i in seen:
+		if not gs.in_bounds(c):
+			continue
+		var spot := _decor_spot(c)
+		if spot.is_empty():
+			continue
+		var s: Vector2 = spot[1]
+		var top_left: Vector2 = spot[0] - Vector2(s.x / 2.0, s.y)
+		for a in Art.anchors("objects/" + String(spot[3])):
+			_fires.append([top_left + Vector2(float(a[0]), float(a[1])) * s, maxf(2.5, float(a[2]) * s.x * 1.6)])
 	if _ambience != null:
 		_ambience.refresh()
 
@@ -525,19 +538,23 @@ func _draw() -> void:
 		return
 	var explored: Dictionary = gs.player(viewer)["explored"]
 	var seen := visible_now()
+	_note_places()
 	# Baked ground and the fog shader carry the land, the shroud and the dimming of land out
 	# of sight (decision 0025). Until the bake is done, and headless, the ground is drawn here.
 	var baked := _ground != null and _ground.active()
 	if not baked:
 		_draw_ground_polys(explored, seen)
 
-	# Features, top rows first so nearer ones overlap farther ones. No hex outlines: the land
-	# reads as land, and hexes show only under the mouse, along the path and round the reach.
+	# Features and decorations, top rows first so nearer ones overlap farther ones. No hex
+	# outlines: the land reads as land, and hexes show only under the mouse, along the path and
+	# round the reach.
 	for y in gs.height():
 		for x in gs.width():
 			var c := Vector2i(x, y)
 			if explored.has(c):
-				_draw_feature(gs.terrain_at(c), c, cell_center(c), Color.WHITE if baked else _cell_tint(c, seen.has(c)))
+				var tint := Color.WHITE if baked else _cell_tint(c, seen.has(c))
+				_draw_feature(gs.terrain_at(c), c, cell_center(c), tint)
+				_draw_decor(c, cell_center(c), tint)
 
 	if not baked:
 		_draw_cloud_edge(explored)
@@ -548,6 +565,14 @@ func _draw() -> void:
 	for town in gs.data["towns"]:
 		if explored.has(town["pos"]):
 			_draw_town(town)
+
+
+func _note_places() -> void:
+	_place_cells.clear()
+	for o in gs.data["objects"]:
+		_place_cells[o["pos"]] = true
+	for t in gs.data["towns"]:
+		_place_cells[t["pos"]] = true
 
 
 ## The ground drawn hex by hex (headless, and for the frame or two before the bake is done).
@@ -702,10 +727,7 @@ func _standing(t: String, c: Vector2i, o: Vector2, tint: Color) -> bool:
 		return false
 	if gs.object_at(c) != null or gs.town_at(c) != null:
 		return true
-	var col := tint
-	if _ground != null and _ground.active():
-		var land := _ground.land_tint(c)
-		col = Color(tint.r * sqrt(land.r), tint.g * sqrt(land.g), tint.b * sqrt(land.b))
+	var col := _land_col(c, tint)
 	var n := 1
 	if (kind == "crag" and _rnd(c, 401) < 0.55) or (kind == "ruin" and _rnd(c, 402) < 0.3):
 		n = 2
@@ -722,6 +744,60 @@ func _standing(t: String, c: Vector2i, o: Vector2, tint: Color) -> bool:
 		draw_texture_rect(_puff, Rect2(feet + Vector2(-s.x * 0.56, -s.y * 0.14), Vector2(s.x * 1.12, s.y * 0.3)), false, Color(0, 0, 0, 0.4))
 		draw_texture_rect(tex, Rect2(feet - Vector2(s.x / 2.0, s.y * 0.93), s), false, col)
 	return true
+
+
+## A tint for something standing on a hex: half way to the colour of its land.
+func _land_col(c: Vector2i, tint: Color) -> Color:
+	if _ground == null or not _ground.active():
+		return tint
+	var land := _ground.land_tint(c)
+	return Color(tint.r * sqrt(land.r), tint.g * sqrt(land.g), tint.b * sqrt(land.b))
+
+
+const DECOR_ANY := ["tank_wreck", "skull_pile", "dead_tree", "burning_crater", "gun_emplacement", "bonfire"]
+const DECOR_ROAD := ["roadside_shrine", "fallen_statue", "skull_pile"]
+const DECOR_SLUDGE := ["broken_pipes", "dead_tree"]
+
+
+## The painted decoration on a hex ("decor_<name>" in the objects art), or "" (steady per hex):
+## about one bare ash plain in ten carries one; beside a road a shrine or a fallen statue, beside
+## sludge broken pipes or a dead tree. Hexes where a place stands, or once stood, stay bare.
+func decor_at(c: Vector2i) -> String:
+	if gs.terrain_at(c) != "." or _rnd(c, 501) > 0.1 or _place_cells.has(c):
+		return ""
+	var pool: Array = DECOR_ANY
+	for nb: Vector2i in Hex.neighbors(c):
+		if gs.in_bounds(nb):
+			var t := gs.terrain_at(nb)
+			if t == "=":
+				pool = DECOR_ROAD
+				break
+			if t == "~":
+				pool = DECOR_SLUDGE
+	var id: String = "decor_" + String(pool[mini(pool.size() - 1, int(_rnd(c, 502) * pool.size()))])
+	return id if Art.tex("objects", id) != null else ""
+
+
+## Where a decoration stands on its hex: [feet, size], or [] when the hex has none.
+func _decor_spot(c: Vector2i) -> Array:
+	var id := decor_at(c)
+	if id == "":
+		return []
+	var tex := Art.tex("objects", id)
+	var w := HEX_SIZE * 1.3 * lerpf(0.88, 1.1, _rnd(c, 503))
+	var s := Vector2(w, w * tex.get_height() / maxf(1.0, tex.get_width()))
+	var feet := cell_center(c) + Vector2(lerpf(-9.0, 9.0, _rnd(c, 504)), lerpf(-2.0, 8.0, _rnd(c, 505)))
+	return [feet, s, tex, id]
+
+
+func _draw_decor(c: Vector2i, _o: Vector2, tint: Color) -> void:
+	var spot := _decor_spot(c)
+	if spot.is_empty():
+		return
+	var feet: Vector2 = spot[0]
+	var s: Vector2 = spot[1]
+	draw_texture_rect(_puff, Rect2(feet + Vector2(-s.x * 0.52, -s.y * 0.12), Vector2(s.x * 1.04, s.y * 0.28)), false, Color(0, 0, 0, 0.38))
+	draw_texture_rect(spot[2], Rect2(feet - Vector2(s.x / 2.0, s.y), s), false, _land_col(c, tint))
 
 
 ## A shape filled with a terrain's painting at a finer scale than the ground, so relief
@@ -862,6 +938,8 @@ func _draw_object(o: Dictionary, in_sight: bool) -> void:
 	if kind == "shrine" and _shrine_used_by_viewer(o):
 		mod = Color(0.55, 0.55, 0.6)
 	if tex != null:
+		# a soft contact shadow seats the painting on the ground
+		draw_texture_rect(_puff, Rect2(c + Vector2(-OBJECT_SIZE * 0.5, 2.0), Vector2(OBJECT_SIZE * 1.06, OBJECT_SIZE * 0.36)), false, Color(0, 0, 0, 0.42 * mod.a))
 		_tex_at(tex, c, OBJECT_SIZE, 0.25, mod)
 	else:
 		draw_circle(c, 15, Color(0.15, 0.13, 0.1))
