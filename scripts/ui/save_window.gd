@@ -1,6 +1,6 @@
 class_name SaveWindow
 extends PanelContainer
-## The save and load windows (decision 0031). Saving: a new named save, or over an old
+## The save and load windows (decision 0032). Saving: a new named save, or over an old
 ## one. Loading: every slot, autosaves among them, newest first, each with its map, day,
 ## sides and when it was saved. The rules of the slots are SaveSlots'; loading itself is
 ## the main screen's (main.load_slot).

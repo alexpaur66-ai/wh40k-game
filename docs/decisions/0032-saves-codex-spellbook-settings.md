@@ -1,4 +1,4 @@
-# 0031: Save slots, codex, spellbook, settings, hints and the war record
+# 0032: Save slots, codex, spellbook, settings, hints and the war record
 
 Date: 2026-12-11
 

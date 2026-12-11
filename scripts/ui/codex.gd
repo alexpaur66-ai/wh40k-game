@@ -1,6 +1,6 @@
 class_name CodexWindow
 extends PanelContainer
-## The codex (decision 0031): every army, hero class, skill, title, power, relic, monster,
+## The codex (decision 0032): every army, hero class, skill, title, power, relic, monster,
 ## place and sub-faction of the game, each with its picture, its numbers and a line of
 ## lore. Everything but the lore lines (data/codex.json) is read from the game's own data,
 ## so it never goes stale. Opened from the main menu, the top bar and F1.

@@ -2,7 +2,7 @@ extends Node
 ## Game flow: setup screen, hotseat turns, map input, dialogs, save/load.
 ## Rules live in GameState; this script only drives them and shows the results.
 
-## The one save before there were slots; SaveSlots lists it as "legacy" (decision 0031).
+## The one save before there were slots; SaveSlots lists it as "legacy" (decision 0032).
 const SAVE_PATH := SaveSlots.LEGACY_PATH
 const MAP_ID := "ember_reach"
 const STEP_DELAY := 0.06
@@ -138,7 +138,7 @@ func show_setup() -> void:
 	menu.custom_minimum_size = Vector2(300, 0)
 	menu.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	left.add_child(menu)
-	# Continue: the newest save that loads, autosaves among them (decision 0031).
+	# Continue: the newest save that loads, autosaves among them (decision 0032).
 	var newest := SaveSlots.newest()
 	var cont := UIKit.button("Continue saved game", func(): load_slot(String(newest["id"])))
 	cont.disabled = newest.is_empty()
@@ -1464,7 +1464,7 @@ func _stop_aiming() -> void:
 
 ## Whether a person defended in front of the screen (took command on the battlefield, or
 ## was shown the quick battle as its defender): they saw the battle, so it is not told
-## again as news, nor replayed, when their turn comes (decision 0031).
+## again as news, nor replayed, when their turn comes (decision 0032).
 func defender_saw(battle: Dictionary, ctl: Dictionary) -> bool:
 	if not _is_person(int(battle["defender"]["player"])):
 		return false
@@ -2019,7 +2019,7 @@ func _game_over(winner: int) -> void:
 	show_setup()
 
 
-## The war record of the game that just ended (decision 0031): each side's battles, losses,
+## The war record of the game that just ended (decision 0032): each side's battles, losses,
 ## lairs, relics and heroes, and its army's worth day by day.
 func show_war_record(winner: int) -> void:
 	if gs == null:
@@ -2102,7 +2102,7 @@ func _open_hero(id: int) -> void:
 	hero_window.spellbook_requested.connect(func(): open_spellbook(id, true))
 
 
-## The hero's spellbook (decision 0031): from the map (B), or over the hero screen.
+## The hero's spellbook (decision 0032): from the map (B), or over the hero screen.
 func open_spellbook(id: int, over_hero := false) -> void:
 	if gs == null or busy or (modal_count > 0 and not over_hero):
 		return
@@ -2123,7 +2123,7 @@ func open_spellbook(id: int, over_hero := false) -> void:
 	modal_count = maxi(0, modal_count - 1)
 
 
-## The codex (decision 0031): every unit, hero, power, relic, monster and place, from the
+## The codex (decision 0032): every unit, hero, power, relic, monster and place, from the
 ## game's data. From the main menu, the top bar's book and F1, over whatever is open.
 func open_codex() -> void:
 	if _codex != null and is_instance_valid(_codex):
@@ -2179,7 +2179,7 @@ func _close_hero() -> void:
 
 # --- Save / load / menu ------------------------------------------------------
 
-## The save window: a new named save, or over an old one (decision 0031).
+## The save window: a new named save, or over an old one (decision 0032).
 func _on_save() -> void:
 	if busy or modal_count > 0 or gs == null:
 		return

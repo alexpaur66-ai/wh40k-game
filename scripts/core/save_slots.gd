@@ -1,6 +1,6 @@
 class_name SaveSlots
 extends RefCounted
-## Saved games in slots (decision 0031): named saves the player makes, and autosaves
+## Saved games in slots (decision 0032): named saves the player makes, and autosaves
 ## made when a person's turn begins, of which the newest AUTOSAVES are kept.
 ##
 ## Each slot is two files in `dir`: <id>.tres, the game as GameState.save_to writes it,

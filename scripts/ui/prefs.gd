@@ -1,6 +1,6 @@
 class_name Prefs
 extends RefCounted
-## The player's settings on this PC (decision 0031), kept in user://settings.cfg beside the
+## The player's settings on this PC (decision 0032), kept in user://settings.cfg beside the
 ## sound settings the Audio autoload keeps there: full screen or a window, how fast
 ## battles and marches play, hints and autosaves on or off, and which hints each player
 ## has seen. The settings panel (settings_panel.gd) changes them; apply() puts them to work.

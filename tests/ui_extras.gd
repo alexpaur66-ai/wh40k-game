@@ -1,5 +1,5 @@
 extends RefCounted
-## Part of the UI smoke test for decision 0031: the autosave made when a turn begins, the
+## Part of the UI smoke test for decision 0032: the autosave made when a turn begins, the
 ## quick save, the save and load windows, loading a slot, the settings panel and its keys,
 ## the codex with every section, the spellbook from the hero screen and the map, a hint,
 ## and the war record. Run by tests/ui_smoke.gd before the campaign part; `t` is that

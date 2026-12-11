@@ -1,5 +1,5 @@
 {
-	"_comment": "Lines of lore for the codex (scripts/ui/codex.gd) and the war record (scripts/ui/war_record_window.gd), decision 0031. Everything else the codex shows is read from the other data files, so it never goes stale. Names are established Warhammer 40,000 names; each line says only what is broadly known of them.",
+	"_comment": "Lines of lore for the codex (scripts/ui/codex.gd) and the war record (scripts/ui/war_record_window.gd), decision 0032. Everything else the codex shows is read from the other data files, so it never goes stale. Names are established Warhammer 40,000 names; each line says only what is broadly known of them.",
 	"sections": {
 		"armies": "The four armies at war for Cindrael, with both troops each dwelling can raise.",
 		"heroes": "The hero classes, the skills they learn and the titles two skills earn together.",

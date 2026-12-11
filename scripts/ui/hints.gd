@@ -1,6 +1,6 @@
 class_name Hints
 extends RefCounted
-## Hints for the first games (decision 0031): a short note the first time something new
+## Hints for the first games (decision 0032): a short note the first time something new
 ## happens (data/hints.json). Each player sees each hint once, by the name they play under
 ## (Prefs); the settings panel switches them off or shows them all again. A hint is a card
 ## at the top left that does not stop the game; "Got it" puts it away. A window that covers

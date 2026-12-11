@@ -1,6 +1,6 @@
 class_name WarRecordWindow
 extends PanelContainer
-## The war record (decision 0031): shown when a game ends. A line in the winner's voice,
+## The war record (decision 0032): shown when a game ends. A line in the winner's voice,
 ## then a column for each side (its battles, losses, lairs, monster lords, relics,
 ## strongholds and heroes) and a chart of every side's army worth, day by day. The
 ## numbers are WarRecord's.

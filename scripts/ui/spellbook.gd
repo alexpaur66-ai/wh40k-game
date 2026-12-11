@@ -1,6 +1,6 @@
 class_name Spellbook
 extends PanelContainer
-## A hero's spellbook (decision 0031, Saša's ask): every power and ability the hero can ever
+## A hero's spellbook (decision 0032, Saša's ask): every power and ability the hero can ever
 ## have, divided into sub-classes like the schools of a Heroes spellbook. The first tab is
 ## the hero's discipline, its powers on four pages by level; then one tab per family of the
 ## class's skills, each skill with its four ranks; then the titles its skill pairs earn, and
