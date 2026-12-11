@@ -65,6 +65,10 @@ static func run(main) -> void:
 				banner.visible = true
 			else:
 				events = ai.battle_done(battle, quiet.resolve_now(battle))
+			# The victor's line belongs to this battle's hero, not to whoever steps next.
+			var won_line := ai.take_said()
+			if watcher >= 0 and won_line != "":
+				_speak(banner, gs.hero_by_id(step["hero_id"]), won_line)
 			if watcher >= 0:
 				sight = gs.visible_cells(watcher)
 			main.map_view.invalidate()

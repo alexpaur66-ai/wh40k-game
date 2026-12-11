@@ -318,7 +318,7 @@ func _advance(hero: Dictionary) -> Dictionary:
 	if res["battle"] != null:
 		_pending = res["battle"]
 		_note("%s: %s." % [hero["name"], res["battle"].get("title", "battle")])
-		return {"kind": "battle", "hero_id": hero["id"], "from": from, "to": cell, "battle": res["battle"], "say": _take_said()}
+		return {"kind": "battle", "hero_id": hero["id"], "from": from, "to": cell, "battle": res["battle"], "say": take_said()}
 	if hero["pos"] == from:
 		_block(hero, cell)
 		_block(hero, goal_cell)
@@ -333,7 +333,7 @@ func _advance(hero: Dictionary) -> Dictionary:
 		_path = []
 		_look()
 		_plan_defence()
-	return {"kind": "move", "hero_id": hero["id"], "from": from, "to": hero["pos"], "events": res["events"], "why": _goal.get("why", ""), "say": _take_said()}
+	return {"kind": "move", "hero_id": hero["id"], "from": from, "to": hero["pos"], "events": res["events"], "why": _goal.get("why", ""), "say": take_said()}
 
 
 func _after_move(hero: Dictionary, obj, owner_before: int) -> void:
@@ -396,7 +396,8 @@ func _tell(to: int, fact: String, event: String, words: Dictionary) -> void:
 	_said = line
 
 
-func _take_said() -> String:
+## The line just spoken to a person, once: the screen shows it beside the hero who said it.
+func take_said() -> String:
 	var line := _said
 	_said = ""
 	return line

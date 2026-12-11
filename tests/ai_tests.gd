@@ -571,7 +571,7 @@ func test_speaks_to_people() -> void:
 	var news: Array = gs.take_news(0)
 	check(news.size() == 1 and String(news[0]).contains("has seized your") and String(news[0]).contains("\""), "a person reads who took their site, and a line in the taker's voice")
 	check(String(news[0]).contains(String(GameData.object_def(site["type"])["name"])) and not String(news[0]).contains("{"), "the line names the place")
-	check(ai._take_said() != "" and ai._take_said() == "", "the screen is handed the line once")
+	check(ai.take_said() != "" and ai.take_said() == "", "the screen is handed the line once")
 	# It says so when it sets out for their stronghold, once a week.
 	var home: Dictionary = gs.towns_of(0)[0]
 	ai._announce(ork, {"town_id": home["id"]})
@@ -588,6 +588,7 @@ func test_speaks_to_people() -> void:
 	ai._gloat(fight)
 	news = gs.take_news(0)
 	check(news.size() == 1 and String(news[0]).begins_with(String(ork["name"])) and String(news[0]).contains(String(loser["name"])), "the victor has a word for the person it beat")
+	check(ai.take_said() != "" and ai.take_said() == "", "and the screen can show it beside that hero at once")
 	loser["alive"] = true
 	ai._gloat(fight)
 	check(gs.take_news(0).is_empty(), "and none when the person's hero still stands")
@@ -596,7 +597,7 @@ func test_speaks_to_people() -> void:
 	var ai2 := AIPlayer.new(g2, 1)
 	ai2._tell(0, "A fact.", "site", {"site": "Manufactorum"})
 	ai2._announce(g2.heroes_of(1)[0], {"town_id": g2.towns_of(0)[0]["id"]})
-	check(g2.take_news(0) == ["A fact."] and ai2._take_said() == "", "a computer is not spoken to")
+	check(g2.take_news(0) == ["A fact."] and ai2.take_said() == "", "a computer is not spoken to")
 
 
 func test_new_content_is_handled() -> void:
