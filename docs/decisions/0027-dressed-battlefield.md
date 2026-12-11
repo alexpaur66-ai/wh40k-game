@@ -36,13 +36,20 @@ Compose the battlefield from paintings already in the game, with a tool, until r
   holds the same pixelfx program we already bake (explosions, curses, resurrection), our bake has more frames
   and stays.
 
-## Fallbacks
+## Painted backdrops and obstacles
 
-A painted backdrop for a battle (`assets/art/screens/battle_<context>` or `battle_lair_<type>`) wins over the
-composed land, and a painting at `assets/art/battle/<same name>` wins over any one generated picture. Without
-the generated pictures the battlefield draws as before.
+When Saša's backdrop for a battle is in the game (`assets/art/screens/battle_<context>` or
+`battle_lair_<type>`), it wins over the composed land. BattleBackdrop.make_painted lays it whole and splits it at
+its horizon (`PAINTED_HORIZON`, a share of its height per context): the part above goes on the far layer with
+the smoke and embers and follows a third of the camera like the composed sky, the part below stays with the
+field and fades into it. A field painting is lifted a little (`PAINTED_LIFT`) so its skyline clears the top bar.
+A painted obstacle (`assets/art/battle/<rubble|crater|wreck|ruin|bones|siege_wall>`, standing on its bottom
+edge) wins over the cut-outs: it is scaled by the part of it that is not clear, so its width on the field
+matches the cut-out's. Any other painting at `assets/art/battle/<same name>` wins over one generated picture.
+Without the generated pictures the battlefield draws as before.
 
 ## Not done
 
-Painted battle backdrops (still in ART_TODO); per-region colour on the field; obstacles that block sight.
+Per-region colour on the field; obstacles that block sight; fires on painted obstacles (they have no fire
+spots yet).
 The look on Windows and the frame rate of the drifting layers there are not measured yet.

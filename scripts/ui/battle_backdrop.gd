@@ -8,6 +8,7 @@ extends Control
 ## way, so the field stands out from the land behind it.
 ##
 ##   var bd := BattleBackdrop.make(battle, ground_code, defender_faction, view)   # null: none baked
+##   var bd := BattleBackdrop.make_painted(battle, painting, defender_faction, view)   # a painted backdrop
 ##   stage.add_child(bd)
 
 ## The window size the layers were composed for, and how much bigger each layer is on every side.
@@ -30,6 +31,24 @@ const LAIR_TINT := {"zombie_pit": Color(0.86, 1.0, 0.78), "hab_outbreak": Color(
 const EMBER := {"sororitas": Color(1.0, 0.7, 0.3), "space_marines": Color(0.95, 0.6, 0.3), "orks": Color(1.0, 0.55, 0.15),
 	"chaos": Color(1.0, 0.3, 0.16), "wild": Color(1.0, 0.5, 0.2)}
 
+## Where the land meets the sky in a painted backdrop (assets/art/screens/battle_*), as a share of
+## its height: above it the far layer, below it the field. The paintings are composed alike.
+const PAINTED_HORIZON := {"field": 0.15, "lair": 0.22, "siege": 0.14}
+const PAINTED_FEATHER := 0.12
+## How far a painted backdrop's far part is let down (design pixels), so a skyline painted along the
+## very top edge shows under the header bar instead of behind it.
+const PAINTED_LIFT := {"field": 56.0}
+const FADE_SHADER := """
+shader_type canvas_item;
+uniform float cut = 0.18;
+uniform float feather = 0.1;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV) * COLOR;
+	c.a *= smoothstep(cut - feather * 0.5, cut + feather * 0.5, UV.y);
+	COLOR = c;
+}
+"""
+
 var time_scale := 1.0
 var far: Control                 # the sky, the landmark, the far smoke and embers
 var ground: TextureRect          # the ground under the hexes
@@ -41,6 +60,7 @@ var _drifts: Array = []          # Drift
 var _embers: FxLayer
 var _ember_t := 0.0
 var _ember_col := Color(1.0, 0.5, 0.2)
+var _horizon := -1.0             # window y of a painted backdrop's horizon (-1: the composed one's)
 
 
 ## A smoke band that scrolls sideways forever, tiling its texture.
@@ -98,6 +118,71 @@ static func make(battle: Dictionary, code: String, faction: String, view: Vector
 	bd.sky_key = key
 	bd._build(battle, sky, gr, faction, view)
 	return bd
+
+
+## A painted backdrop (assets/art/screens/battle_<context> or battle_lair_<type>) laid whole behind
+## the field, split at its horizon so its far part moves less than the field, with smoke and embers
+## along the horizon like the composed land.
+static func make_painted(battle: Dictionary, art: Texture2D, faction: String, view: Vector2) -> BattleBackdrop:
+	var ctx := String(battle.get("context", "field"))
+	var bd := BattleBackdrop.new()
+	bd.sky_key = faction if faction in SKIES and ctx != "lair" else "wild"
+	bd._build_painted(ctx, art, view)
+	return bd
+
+
+func _build_painted(ctx: String, art: Texture2D, view: Vector2) -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_view = view
+	_k = maxf(view.x / DESIGN.x, view.y / DESIGN.y)
+	_ember_col = EMBER.get(sky_key, EMBER["wild"])
+	var cut: float = PAINTED_HORIZON.get(ctx, 0.16)
+	var sc := maxf(view.x / float(art.get_width()), view.y / float(art.get_height()))
+	var drawn_h := float(art.get_height()) * sc
+	var lift: float = float(PAINTED_LIFT.get(ctx, 0.0)) * _k
+	cut += lift / drawn_h
+	_horizon = (view.y - drawn_h) / 2.0 + cut * drawn_h
+	var shade := Color(1.04, 1.0, 0.97)
+	far = Control.new()
+	far.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	far.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(far)
+	var back := _cover(art)
+	back.modulate = shade
+	back.offset_top = lift
+	back.offset_bottom = lift
+	far.add_child(back)
+	var smoke := Art.tex("battle", "smoke")
+	var haze := Color(0.3, 0.26, 0.24)
+	if smoke != null:
+		_drift(far, smoke, Rect2(0, _horizon - 110.0 * _k, view.x, 120.0 * _k), 7.0, Color(haze, 0.4))
+	_embers = FxLayer.new()
+	far.add_child(_embers)
+	# The field: the same painting, clear above the horizon so the far part shows through.
+	var front := _cover(art)
+	front.modulate = shade
+	var mat := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = FADE_SHADER
+	mat.shader = sh
+	mat.set_shader_parameter("cut", cut + PAINTED_FEATHER * 0.5)
+	mat.set_shader_parameter("feather", PAINTED_FEATHER)
+	front.material = mat
+	add_child(front)
+	ground = front
+	if smoke != null:
+		_drift(self, smoke, Rect2(0, _horizon - 40.0 * _k, view.x, 110.0 * _k), 5.0, Color(haze.lightened(0.25), 0.26))
+
+
+func _cover(tex: Texture2D) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.texture = tex
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
 
 
 func _build(battle: Dictionary, sky: Texture2D, gr: Texture2D, faction: String, view: Vector2) -> void:
@@ -189,7 +274,7 @@ func _y(design_y: float) -> float:
 
 ## The window y of the horizon.
 func horizon_y() -> float:
-	return _y(HORIZON)
+	return _horizon if _horizon >= 0.0 else _y(HORIZON)
 
 
 func _process(delta: float) -> void:

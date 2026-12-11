@@ -349,14 +349,17 @@ func _make_backdrop() -> Control:
 	# Until a backdrop is painted for it (assets/art/screens), the battle stands in front of a land
 	# composed from the paintings: the defender's sky and skyline, its stronghold or the lair on the
 	# horizon, the battle's ground under the hexes (decision 0027).
-	if art == null or not art.resource_path.begins_with("res://assets/art/"):
-		var land := _faction_of("defender")
-		if land == "" or int(battle["defender"].get("player", -1)) < 0:
-			land = _faction_of("attacker") if ctx != "siege" else land
+	# A painted backdrop is laid whole, split at its horizon, with the same smoke and embers.
+	var land := _faction_of("defender")
+	if land == "" or int(battle["defender"].get("player", -1)) < 0:
+		land = _faction_of("attacker") if ctx != "siege" else land
+	if art != null and art.resource_path.begins_with("res://assets/art/"):
+		_layered = BattleBackdrop.make_painted(battle, art, land, _view)
+	else:
 		_layered = BattleBackdrop.make(battle, _ground_code(), land, _view)
-		if _layered != null:
-			_layered.modulate.a = 0.0
-			return _layered
+	if _layered != null:
+		_layered.modulate.a = 0.0
+		return _layered
 	var holder := Control.new()
 	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2696,6 +2699,15 @@ const DRESS_WIDTH := {"rubble": 1.5, "crater": 1.85, "wreck": 1.8, "ruin": 1.4, 
 ## The cut-out an obstacle is drawn with (tools/art/make_battlefields.py, decision 0027), picked
 ## for its hex: {"tex", "rect", "fires"}; empty when it has none and is drawn in code.
 func _dressed(c: Vector2i, kind: String) -> Dictionary:
+	var wide: float = DRESS_WIDTH.get(kind, 1.6)
+	var at := _cell_pos(c) + Vector2(0, _hex * 0.42)
+	# A painted obstacle (assets/art/battle/<kind>, siege_wall for a wall) wins over the cut-outs.
+	var painted := Art.tex("battle", "siege_wall" if kind == "wall" else kind)
+	if painted != null:
+		var used := _used_rect(painted)
+		var k := _hex * wide / maxf(1.0, used.size.x)
+		var pr := Rect2(at - Vector2((used.position.x + used.size.x * 0.5) * k, used.end.y * k * 0.97), Vector2(painted.get_width(), painted.get_height()) * k)
+		return {"tex": painted, "rect": pr, "fires": [], "flip": c.x * 2 >= _cols and kind != "wall", "at": at}
 	# The broken wall of a siege is a stretch of the defenders' own stronghold.
 	var key := kind if kind != "wall" else "wall_" + _faction_of("defender")
 	var rows: Array = _DRESS.OBSTACLES.get(key, [])
@@ -2705,14 +2717,31 @@ func _dressed(c: Vector2i, kind: String) -> Dictionary:
 	var tex := Art.tex("battle", String(row["id"]))
 	if tex == null:
 		return {}
-	var wide: float = DRESS_WIDTH.get(kind, 1.6)
 	var sz := Vector2(_hex * wide, _hex * wide * float(tex.get_height()) / float(tex.get_width()))
 	var foot: Array = row["foot"]
-	var at := _cell_pos(c) + Vector2(0, _hex * 0.42)
 	var r := Rect2(at - Vector2(sz.x * float(foot[0]), sz.y * float(foot[1])), sz)
 	# Mirrored copies on the far side of the field face the other way.
 	var flip := c.x * 2 >= _cols
 	return {"tex": tex, "rect": r, "fires": row["fires"], "flip": flip, "at": at}
+
+
+## The part of a picture that is not clear, in its own pixels (all of it when the picture cannot be
+## read back, as in a headless run). Asked once per picture.
+static var _used := {}
+static func _used_rect(tex: Texture2D) -> Rect2:
+	var key := tex.resource_path
+	if _used.has(key):
+		return _used[key]
+	var r := Rect2(Vector2.ZERO, tex.get_size())
+	var img := tex.get_image()
+	if img != null and not img.is_empty():
+		if img.is_compressed():
+			img.decompress()
+		var u := img.get_used_rect()
+		if u.size.x > 4 and u.size.y > 4:
+			r = Rect2(u)
+	_used[key] = r
+	return r
 
 
 ## Wreckage and walls on the field: cut-outs of the paintings where there are some, else drawn
