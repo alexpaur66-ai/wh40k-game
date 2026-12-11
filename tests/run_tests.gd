@@ -71,6 +71,7 @@ func _initialize() -> void:
 		"test_war_record",
 		"test_watched_defence_brings_no_news",
 		"test_fallen_defenders_troops_wait",
+		"test_honours",
 		"test_seams",   # tests/seam_tests.gd: old saves, and the checks "test the tests" found missing
 	]
 	for t in tests:
@@ -2647,3 +2648,11 @@ func test_fallen_defenders_troops_wait() -> void:
 	town["hired_today"] = false
 	check(gs.revive_hero(town, d) == "", "revive")
 	check(d["army"].size() == 1 and int(d["army"][0]["count"]) == 3 and not d.has("waiting"), "they march again with the revived hero")
+
+
+## Hosts on the battlefield, heroes' honours and epithets (decision 0035): tests/honour_tests.gd.
+func test_honours() -> void:
+	var script = load("res://tests/honour_tests.gd")
+	check(script != null and script.can_instantiate(), "tests/honour_tests.gd loads")
+	if script != null and script.can_instantiate():
+		script.new().run(self)
