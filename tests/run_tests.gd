@@ -71,6 +71,7 @@ func _initialize() -> void:
 		"test_war_record",
 		"test_watched_defence_brings_no_news",
 		"test_fallen_defenders_troops_wait",
+		"test_triumph",
 	]
 	for t in tests:
 		_current = t
@@ -2621,3 +2622,8 @@ func test_fallen_defenders_troops_wait() -> void:
 	town["hired_today"] = false
 	check(gs.revive_hero(town, d) == "", "revive")
 	check(d["army"].size() == 1 and int(d["army"][0]["count"]) == 3 and not d.has("waiting"), "they march again with the revived hero")
+
+
+## Triumph and ruin (decision 0037) have their own file: tests/triumph_tests.gd.
+func test_triumph() -> void:
+	load("res://tests/triumph_tests.gd").new().run(self)

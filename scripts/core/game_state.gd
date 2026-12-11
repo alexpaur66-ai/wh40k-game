@@ -1530,6 +1530,11 @@ func _capture_town(town: Dictionary, new_owner: int) -> Array:
 	town["owner"] = new_owner
 	town["garrison"] = []
 	var events := [_msg("Stronghold taken", "The %s now flies the banner of %s." % [town["name"], player(new_owner)["name"]])]
+	# Which stronghold, and whose banners come down and go up (shown by the fall scene,
+	# decision 0037; the old owner is -1 for a neutral stronghold).
+	events[0]["town_id"] = town["id"]
+	events[0]["from"] = old
+	events[0]["to"] = new_owner
 	update_explored(new_owner)
 	if old >= 0:
 		_check_elimination(events)

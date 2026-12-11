@@ -15,6 +15,11 @@ extends RefCounted
 ##     from the Imperial walls, Ork tracer fire and flak climb into it, a warp rift pulses over a
 ##     Chaos town, far guns flash beyond the hills, lightning strikes now and then;
 ##   - ash drifts down on the wind.
+## Banners fly the colours of whoever holds the stronghold (its owner's faction, plain and dark for a
+## neutral garrison): on the wall towers and on two standards by the gate braziers. When a
+## stronghold falls (decision 0037) the old banners strain, tear loose and fall burning, and the
+## taker's are hoisted and unfurl (fall()); a host can march in from the gate and up the main road
+## to the keep, standards held high, the garrison lining the road and cheering (parade()).
 ## Everything stands in the town's world (metres; camera at (0, 0, 24) looking along +Y, pitched
 ## 12.5 degrees down, a 30 mm lens: tools/town/scene.py) and is projected onto the 1600 x 900
 ## screen with the same camera the buildings were rendered with, so a walker is the right size
@@ -32,13 +37,13 @@ const SIZE := Vector2(1600, 900)
 ## colour the windows' glow takes, "craft" what crosses the sky.
 const LOOK := {
 	"sororitas": {"tint": Color(0.94, 0.86, 0.78), "light": Color(1.0, 0.88, 0.66), "ash": Color(0.78, 0.73, 0.68, 0.7), "flash": Color(1.0, 0.72, 0.42),
-		"craft": "gunship", "craft_col": Color(0.2, 0.15, 0.14), "beam": Color(1.0, 0.9, 0.72), "skulls": true, "glow": 0.8, "banner": Color(0.62, 0.08, 0.1), "rim": Color(0.1, 0.06, 0.04, 0.55)},
+		"craft": "gunship", "craft_col": Color(0.2, 0.15, 0.14), "beam": Color(1.0, 0.9, 0.72), "skulls": true, "glow": 0.8, "rim": Color(0.1, 0.06, 0.04, 0.55)},
 	"space_marines": {"tint": Color(0.84, 0.88, 0.96), "light": Color(1.0, 0.94, 0.84), "ash": Color(0.8, 0.82, 0.86, 0.7), "flash": Color(0.85, 0.9, 1.0),
-		"craft": "gunship", "craft_col": Color(0.1, 0.13, 0.2), "beam": Color(0.85, 0.92, 1.0), "skulls": true, "glow": 0.95, "banner": Color(0.16, 0.3, 0.66), "rim": Color(0.05, 0.06, 0.1, 0.6)},
+		"craft": "gunship", "craft_col": Color(0.1, 0.13, 0.2), "beam": Color(0.85, 0.92, 1.0), "skulls": true, "glow": 0.95, "rim": Color(0.05, 0.06, 0.1, 0.6)},
 	"orks": {"tint": Color(1.0, 0.93, 0.86), "light": Color(1.0, 0.82, 0.55), "ash": Color(0.32, 0.29, 0.26, 0.75), "flash": Color(1.0, 0.66, 0.3),
-		"craft": "jet", "craft_col": Color(0.28, 0.1, 0.07), "tracers": true, "glow": 0.8, "banner": Color(0.6, 0.13, 0.07), "rim": Color(0.08, 0.05, 0.03, 0.55)},
+		"craft": "jet", "craft_col": Color(0.28, 0.1, 0.07), "tracers": true, "glow": 0.8, "rim": Color(0.08, 0.05, 0.03, 0.55)},
 	"chaos": {"tint": Color(1.0, 0.86, 0.82), "light": Color(1.0, 0.62, 0.48), "ash": Color(0.3, 0.26, 0.26, 0.75), "flash": Color(1.0, 0.35, 0.3),
-		"craft": "drake", "craft_col": Color(0.1, 0.04, 0.05), "rift": true, "glow": 0.85, "banner": Color(0.46, 0.08, 0.1), "rim": Color(0.06, 0.02, 0.02, 0.6)},
+		"craft": "drake", "craft_col": Color(0.1, 0.04, 0.05), "rift": true, "glow": 0.85, "rim": Color(0.06, 0.02, 0.02, 0.6)},
 }
 
 ## Where fire burns and smoke rises on Saša's keep paintings, [x, y] in 0..1 of the painting
@@ -89,6 +94,38 @@ const NO_WALK := ["celestian_sacresants", "paragon_warsuits", "exorcist", "killa
 const HEIGHT_OF := {"gretchin": 1.2, "cultists": 1.8, "nobz": 2.3, "meganobz": 2.5, "terminators": 2.5, "possessed": 2.5,
 	"novitiates": 1.75, "scouts": 1.95, "chosen": 2.25, "paragon_warsuits": 3.0}
 
+## The standards by the gate braziers (left, right): where they stand, and their pole and cloth
+## in metres. They fly whoever holds the town, walls or no walls.
+const STANDARDS := [Vector2(-8.2, 53.5), Vector2(8.2, 53.5)]
+const STANDARD_POLE := 6.2
+const STANDARD_CLOTH := Vector2(3.8, 2.3)
+## Banners by index: the wall towers 0..5, then the gate standards 6 and 7.
+const GATE_FLAG := 6
+## A stronghold falls (decision 0037): its banners strain for TUG seconds, then tear loose one
+## pole after another (the gate's first), fall burning for FALL seconds; once all are down the
+## taker's are hoisted, one after another, and unfurl.
+const TUG := 0.9
+const POLE_GAP := 0.2
+const FALL := 1.7
+const HOIST_PAUSE := 0.8
+const HOIST := 1.0
+const UNFURL := 0.6
+## A neutral garrison's banner: dark and plain.
+const NEUTRAL_BANNER := Color(0.25, 0.23, 0.21)
+## A host marching in (parade()): its pace in metres a second, how far apart its ranks march, and
+## how much taller than the walkers its figures are drawn, so a host reads as one.
+const MARCH_SPEED := 3.4
+const RANK_GAP := 4.3
+const HOST_SCALE := 1.25
+## Marching in: where it comes from (off the screen's foot, to the left, so the host is seen
+## striding in at the gate) and where its leader halts, before the keep. Marching out: how far down
+## the road from the keep its leader has come when the scene opens, and where it halts, between the
+## gate's braziers.
+const MARCH_FROM := Vector2(-13.0, 30.0)
+const HALT_IN := 84.0
+const OUT_START := 11.0
+const HALT_OUT := 56.5
+
 static var _glow_mats := {}
 
 var scene: TownScene
@@ -119,6 +156,18 @@ var _flashes: Array = []    # {p, t, life, r, col}
 var _bolts: Array = []      # {pts, t, life, col}
 var _tracers: Array = []    # {p, v, t, life}
 var sky_flash := 0.0
+## The faction whose banners fly ("neutral" for a garrison nobody leads); the town's own unless set.
+var flag := ""
+## While a stronghold falls: the banners coming down, and the seconds since they began to.
+var old_flag := ""
+var fall_t := -1.0
+var _poles := 8             # banners at the fall's start (the standards, and the towers if walls stand)
+var _tops := {}             # banner index -> where its pole's top was last drawn (stage coordinates)
+var _falling_at := {}       # banner index -> where its torn cloth was last drawn
+## A host marching or standing in review: no one else walks the roads then.
+var pageant := false
+var marchers: Array = []    # Marcher nodes on the stage
+var standards: Array = []   # the gate's Standard nodes
 
 
 ## The glow pass for a faction's town: how its windows and fires light up (decision 0024).
@@ -165,6 +214,8 @@ func make_sky(s: TownScene) -> void:
 	scene = s
 	faction = s.faction
 	look = LOOK.get(faction, LOOK["sororitas"])
+	if flag == "":
+		flag = faction
 	sky = SkyLayer.new()
 	sky.life = self
 	s.add_child(sky)
@@ -203,6 +254,14 @@ func setup(s: TownScene, built: Array) -> void:
 	shafts.material = _additive()
 	s.add_child(shafts)
 	s.move_child(shafts, s._front.get_index() + 1)
+	for i in STANDARDS.size():
+		var st := Standard.new()
+		st.life = self
+		st.index = GATE_FLAG + i
+		st.at = STANDARDS[i]
+		st.depth = depth_of(Vector3(st.at.x, st.at.y, 0.0))
+		s._stage.add_child(st)
+		standards.append(st)
 	for p: Vector3 in GATE_FIRES.get(faction, []):
 		var sheet := String(TownScene.FX.get(faction, TownScene.FX["sororitas"])["flame"])
 		var f := FxSheet.new()
@@ -387,9 +446,15 @@ func update(delta: float) -> void:
 	walkers = walkers.filter(func(w): return is_instance_valid(w) and not w.is_queued_for_deletion())
 	var going := walkers.filter(func(w): return not w.sentry and w.lead == null).size()
 	_spawn_t -= delta
-	if _spawn_t <= 0.0 and going < _bands() and not units.is_empty():
+	if _spawn_t <= 0.0 and going < _bands() and not units.is_empty() and not pageant:
 		_spawn_t = randf_range(2.5, 6.0)
 		_send()
+	for m: Marcher in marchers:
+		m.step(delta)
+	if fall_t >= 0.0:
+		_fall_step(delta)
+	for st: Standard in standards:
+		st.queue_redraw()
 	for k: Skull in skulls:
 		k.step(delta)
 	scene.sort_stage()
@@ -604,6 +669,263 @@ class Walker:
 		rig.draw(self, tok, feet - Vector2(0, bob), h, h * 1.4, 40.0, _clock, 1.0, life.look["rim"])
 
 
+# --- A host marching in (decision 0037) -------------------------------------------------
+
+## A host marches along the main road, in step, its standards high. Inward (`outward` false), it
+## comes in at the gate off the screen's foot and up the road towards the keep; outward, it comes out
+## of the keep and down the road to halt between the gate's braziers, its leader in front, as a
+## victor shows itself to the town (the painted figures stride towards the viewer, so this way they
+## are seen as painted). `ranks` from the front: each {"id": figure id (a unit, or
+## "hero_<class>"), "cut": the cut-out to fall back on, "n": figures abreast (1 to 3), "hero": bool,
+## "big": bool}. `host_flag` is the faction whose standards it carries. With `crowd`, the garrison
+## lines the road and cheers; without, the streets empty. Returns the seconds until its leader halts.
+func parade(ranks: Array, host_flag: String, crowd := true, outward := false) -> float:
+	pageant = true
+	for w: Walker in walkers:
+		if crowd and w.sentry:
+			continue
+		w.sentry = false
+		w.path.clear()
+		w.leaving = true
+	if crowd:
+		_line_the_road()
+	var gap_sum := 0.0
+	var lead_from := 0.0
+	var lead_len := 0.0
+	for r in ranks.size():
+		var rank: Dictionary = ranks[r]
+		var n := clampi(int(rank.get("n", 1)), 1, 3)
+		var big: bool = rank.get("big", false)
+		if r > 0:
+			gap_sum += RANK_GAP * (1.3 if big or bool(ranks[r - 1].get("big", false)) else 1.0)
+		var spread := 1.35 if n == 2 else 2.1
+		for j in n:
+			var xo := 0.0 if n == 1 else (float(j) / (n - 1) * 2.0 - 1.0) * spread
+			var m := _marcher(String(rank["id"]), String(rank.get("cut", "")), _host_height(String(rank["id"]), big, bool(rank.get("hero", false))))
+			if m == null:
+				continue
+			if outward:
+				# Out of the keep's gate at the foot of its rock, and down the road towards the viewer;
+				# the files fan out a little as they come.
+				m.path = PackedVector2Array([Vector2(xo * 0.45, KEEP_FOOT.y - 2.0), Vector2(xo, minf(HALT_OUT + gap_sum, KEEP_FOOT.y - 3.0))])
+				m.measure()
+				m.s = OUT_START - gap_sum
+				m.tok.face = -1.0 if xo < 0.0 else 1.0
+			else:
+				# The leader starts already past the braziers; the column stretches back down the road and
+				# off the screen, each rank its gap behind the one before.
+				m.path = PackedVector2Array([MARCH_FROM + Vector2(xo * 0.6, 0.0), Vector2(xo, GATE.y - 1.0), Vector2(xo, maxf(HALT_IN - gap_sum, GATE.y + 4.0))])
+				m.measure()
+				m.s = m.length_to(1) + 8.0 - gap_sum
+			m.speed = MARCH_SPEED
+			m.hero = rank.get("hero", false)
+			m.max_w = 1.9 if big else 1.4
+			if not m.hero and n > 1 and j in [0, n - 1] and r == (1 if ranks.size() > 1 and bool(ranks[0].get("hero", false)) else 0):
+				m.standard = host_flag   # the outer files of the first rank behind the leader bear the standards
+				m.std_side = -1.0 if xo < 0.0 else 1.0
+			if r == 0:
+				lead_from = m.s
+				lead_len = m.length
+	return maxf(0.0, (lead_len - lead_from) / MARCH_SPEED)
+
+
+## The garrison lines both sides of the main road, facing it, a few paces back from the host.
+func _line_the_road() -> void:
+	if units.is_empty():
+		return
+	var y := 64.0
+	var i := 0
+	while y < 96.0:
+		for side in [-1.0, 1.0]:
+			var u := String(units[(i + (1 if side > 0.0 else 0)) % units.size()])
+			var m := _marcher(u, u, _host_height(u, false, false) / HOST_SCALE)
+			if m == null:
+				continue
+			var at := Vector2(side * randf_range(5.6, 6.4), y + randf_range(-1.0, 1.0))
+			m.path = PackedVector2Array([at])
+			m.measure()
+			m.tok.face = -side
+			m.cheer = true
+			m._cheer_t = randf_range(0.2, 2.5)
+		y += 6.5
+		i += 1
+
+
+## A host's figure: its battle model (Art.figure) if painted, else the figure cut from its painting.
+func _marcher(id: String, cut: String, h: float) -> Marcher:
+	var rig: FigureRig = null
+	var fig := Art.figure(id)
+	if not fig.is_empty():
+		rig = FigureRig.from_sheet(fig, 1, Art.figure_masks(id))
+	else:
+		for c: String in [id, cut]:
+			var tex := Art.cutout(c) if c != "" else null
+			if tex != null:
+				rig = FigureRig.from_cutout(tex, Art.cutout_mask(c), float(Art.cutout_row(c).get("face", 1)), 1)
+				break
+	if rig == null:
+		return null
+	var m := Marcher.new()
+	m.life = self
+	m.rig = rig
+	m.tok = LifeToken.new()
+	m.height = h
+	m.modulate = look["tint"]
+	scene._stage.add_child(m)
+	marchers.append(m)
+	return m
+
+
+## How tall a figure of the host is drawn, in metres with SCALE: its unit's height (a machine half as
+## tall again, a hero a fifth taller than its faction's troops), a little more than the walkers.
+static func _host_height(id: String, big: bool, hero: bool) -> float:
+	var f := ""
+	if id.begins_with("hero_"):
+		f = String(GameData.hero_classes.get(id.substr(5), {}).get("faction", ""))
+	else:
+		f = String(GameData.units.get(id, {}).get("faction", ""))
+	var base: float = HEIGHT_OF.get(id, HEIGHT.get(f, 2.0))
+	if big:
+		base *= 1.55
+	elif hero:
+		base *= 1.2
+	return base * SCALE * HOST_SCALE
+
+
+## A sky full of salute: the faction's craft cross in formation.
+func flyover() -> void:
+	var kind := String(look["craft"])
+	var spd := 80.0 if kind == "jet" else 46.0
+	for i in 3:
+		var back := 0.0 if i == 0 else 52.0
+		var up := 0.0 if i == 0 else (-18.0 if i == 1 else 18.0)
+		_crafts.append({"kind": kind, "p": Vector2(-120.0 - back, 100.0 + up), "v": Vector2(spd, 0.0), "t": 0.0, "w": 1.05 if i == 0 else 0.92})
+	_craft_t = maxf(_craft_t, 30.0)
+
+
+## The guns beyond the walls fire a salute: a salvo of far flashes, and the sky lights.
+func salute() -> void:
+	var x := randf_range(300.0, SIZE.x - 300.0)
+	for i in randi_range(5, 7):
+		_flashes.append({"p": Vector2(x + (i - 3) * randf_range(70.0, 110.0), randf_range(150.0, 172.0)), "t": -i * 0.16,
+			"life": randf_range(0.6, 0.9), "r": randf_range(55.0, 90.0), "col": look["flash"]})
+	sky_flash = maxf(sky_flash, 0.6)
+
+
+## One of a host: marching along its path in step with the rest, or standing in the crowd that lines
+## the road, cheering now and then. Drawn like a walker, with a standard behind it if it bears one.
+class Marcher:
+	extends Node2D
+	var life: TownLife
+	var rig: FigureRig
+	var tok: LifeToken
+	var height := 3.0           # metres, SCALE included
+	var max_w := 1.4            # widest it may be drawn, in heights
+	var path := PackedVector2Array()
+	var _lens: Array = []       # metres from the path's start to each of its points
+	var length := 0.0
+	var s := 0.0                # metres along the path; below 0 it has not come into view yet
+	var speed := 3.0
+	var hero := false
+	var standard := ""          # the faction whose standard it bears, or ""
+	var std_side := 1.0
+	var cheer := false
+	var _cheer_t := 1.0
+	var _hop := -1.0
+	var _salute := false
+	var _raise := 0.0
+	var at := Vector2.ZERO
+	var depth := 0.0
+	var walking := 0.0
+	var fade := 0.0
+	var _clock := 0.0
+
+	func measure() -> void:
+		_lens = [0.0]
+		for i in range(1, path.size()):
+			_lens.append(float(_lens[-1]) + path[i - 1].distance_to(path[i]))
+		length = float(_lens[-1])
+
+	func length_to(i: int) -> float:
+		return float(_lens[clampi(i, 0, _lens.size() - 1)])
+
+	func step(delta: float) -> void:
+		_clock += delta
+		var moving := s < length and path.size() > 1
+		if moving:
+			s = minf(length, s + speed * delta)
+			if s >= length and hero and rig.poses.has("attack") and not rig.cutout:
+				_raise = 0.9   # the leader halts and raises its weapon to the town
+		var before := at
+		at = _point(maxf(0.0, s))
+		var sx := TownLife.to_screen(Vector3(at.x, at.y, 0)).x - TownLife.to_screen(Vector3(before.x, before.y, 0)).x
+		if absf(sx) > 0.3 and moving:
+			tok.face = signf(sx)
+		fade = clampf(s / 1.5 + 1.0, 0.0, 1.0) if path.size() > 1 else minf(1.0, fade + delta * 1.5)
+		walking = move_toward(walking, 1.0 if moving and s > -2.0 else 0.0, delta * 3.0)
+		tok.pose = "move" if walking > 0.5 else "idle"
+		if _raise > 0.0:
+			_raise -= delta
+			tok.pose = "attack"
+		if _raise > 0.0:
+			_raise -= delta
+			tok.pose = "attack"
+		# The host marches in step: every stride on the same beat.
+		var stride := life._t * MARCH_SPEED * 4.2
+		tok.lean = sin(stride) * 0.035 * walking
+		if cheer:
+			_cheer_t -= delta
+			if _cheer_t <= 0.0:
+				_cheer_t = randf_range(1.2, 3.6)
+				_hop = 0.0
+				_salute = randf() < 0.45 and rig.poses.has("attack") and not rig.cutout
+			if _hop >= 0.0:
+				_hop += delta
+				if _hop > 0.42:
+					_hop = -1.0
+				elif _salute:
+					tok.pose = "attack"   # weapons raised in salute
+		depth = TownLife.depth_of(Vector3(at.x, at.y, 0.0))
+		tok.pos = TownLife.to_screen(Vector3(at.x, at.y, 0.0))
+		tok.alpha = fade
+		queue_redraw()
+
+	func _point(d: float) -> Vector2:
+		if path.size() == 1:
+			return path[0]
+		for i in range(1, path.size()):
+			if d <= float(_lens[i]) or i == path.size() - 1:
+				var seg := maxf(0.001, float(_lens[i]) - float(_lens[i - 1]))
+				return path[i - 1].lerp(path[i], clampf((d - float(_lens[i - 1])) / seg, 0.0, 1.0))
+		return path[-1]
+
+	func _draw() -> void:
+		if fade <= 0.01:
+			return
+		var p3 := Vector3(at.x, at.y, 0.0)
+		var k := TownLife.ppm(p3)
+		var h := height * k
+		var stride := life._t * MARCH_SPEED * 4.2
+		var bob := absf(sin(stride)) * h * 0.025 * walking
+		if _hop >= 0.0:
+			bob += sin(_hop / 0.42 * PI) * h * 0.08
+		var feet := tok.pos
+		draw_set_transform(feet + Vector2(h * 0.08, 0), 0.0, Vector2(1.0, 0.32))
+		draw_circle(Vector2.ZERO, h * 0.26, Color(0, 0, 0, 0.34 * fade))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if standard != "":
+			# The standard: a pole held at the bearer's side, its cloth streaming above the host.
+			var base := feet + Vector2(std_side * h * 0.26, -h * 0.3 - bob)
+			var top := base - Vector2(0, h * 1.25)
+			draw_line(base, top, Color(0.1, 0.08, 0.06, fade), maxf(1.5, h * 0.025))
+			draw_line(top - Vector2(h * 0.09, 0), top + Vector2(h * 0.09, 0), Color(0.85, 0.68, 0.3, fade), maxf(1.5, h * 0.025))
+			draw_circle(top - Vector2(0, h * 0.03), maxf(1.5, h * 0.035), Color(0.85, 0.68, 0.3, fade))
+			var lk := TownLife.flag_look(standard)
+			TownLife.draw_cloth(self, top + Vector2(0, h * 0.02), h * 0.62, h * 0.42, Color(lk[0], fade), life._t * 3.1 + std_side * 1.7, lk[1])
+		var rim: Color = Color(0.96, 0.76, 0.32, 0.85) if hero else life.look["rim"]
+		rig.draw(self, tok, feet - Vector2(0, bob), h, h * max_w, 40.0, _clock, 1.0, rim)
+
+
 # --- Servo-skulls -----------------------------------------------------------------------
 
 ## A servo-skull drifting round the keep, its eye a red light, a faint glow under it.
@@ -647,10 +969,7 @@ class Banners:
 	var life: TownLife
 
 	func _draw() -> void:
-		var f := life.faction
-		var col: Color = life.look["banner"]
-		var emblem := Art.emblem(f)
-		var top_z: float = TOWER_TOP.get(f, 23.0)
+		var top_z: float = TOWER_TOP.get(life.faction, 23.0)
 		for i in TOWERS.size():
 			var tw: Vector2 = TOWERS[i]
 			var foot3 := Vector3(tw.x, tw.y, top_z)
@@ -658,10 +977,176 @@ class Banners:
 			if foot.x < -60.0 or foot.x > SIZE.x + 60.0:
 				continue
 			var k := TownLife.ppm(foot3) * 1.6
-			var top := foot - Vector2(0, 4.6 * k)
-			draw_line(foot, top, Color(0.08, 0.06, 0.05), maxf(1.5, 0.18 * k))
-			draw_circle(top, maxf(1.5, 0.2 * k), Color(0.85, 0.68, 0.3))
-			TownLife.draw_cloth(self, top + Vector2(0, 0.25 * k), 3.6 * k, 2.2 * k, col, life._t * 2.8 + i * 1.9, emblem)
+			life.draw_flag(self, i, foot, k, 4.6, Vector2(3.6, 2.2), 14.0)
+
+
+## A standard by the gate braziers, flying whoever holds the town.
+class Standard:
+	extends Node2D
+	var life: TownLife
+	var index := GATE_FLAG
+	var at := Vector2.ZERO      # where its foot stands (metres)
+	var depth := 0.0
+
+	func _draw() -> void:
+		var p3 := Vector3(at.x, at.y, 0.0)
+		var foot := TownLife.to_screen(p3)
+		var k := TownLife.ppm(p3)
+		# An iron foot on a stone block, its shadow on the ground.
+		draw_set_transform(foot + Vector2(0.5 * k, 0), 0.0, Vector2(1.0, 0.3))
+		draw_circle(Vector2.ZERO, 0.9 * k, Color(0, 0, 0, 0.3))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_rect(Rect2(foot - Vector2(0.45 * k, 0.55 * k), Vector2(0.9 * k, 0.55 * k)), Color(0.16, 0.14, 0.12))
+		draw_rect(Rect2(foot - Vector2(0.45 * k, 0.55 * k), Vector2(0.9 * k, 0.12 * k)), Color(0.36, 0.31, 0.25))
+		life.draw_flag(self, index, foot - Vector2(0, 0.5 * k), k, STANDARD_POLE, STANDARD_CLOTH, STANDARD_POLE * 0.9)
+
+
+## The colour of a faction's banners and the emblem on them: [Color, Texture2D or null]. The cloth
+## is the faction's colour on the map (factions.json "color"), so a town flies the same colour as its
+## flag on the map and a taken town's new banners are told from the old at a glance. A garrison
+## nobody leads ("neutral") flies a plain dark rag.
+static func flag_look(f: String) -> Array:
+	if GameData.factions.has(f):
+		return [GameData.faction_color(f).darkened(0.12), Art.emblem(f)]
+	return [NEUTRAL_BANNER, null]
+
+
+## The stronghold is taken (decision 0037): the banners of `from_flag` strain, tear loose and fall
+## burning; then `to_flag`'s are hoisted and unfurl. Returns the seconds until the last has unfurled.
+func fall(from_flag: String, to_flag: String) -> float:
+	old_flag = from_flag
+	flag = to_flag
+	fall_t = 0.0
+	_falling_at.clear()
+	_poles = STANDARDS.size() + (TOWERS.size() if banners != null else 0)
+	return fall_length()
+
+
+## How long a fall takes, from the first strain to the last banner unfurled.
+func fall_length() -> float:
+	return _hoist_at(_poles - 1) + HOIST + UNFURL
+
+
+## The order in which banner `i` comes down and goes up: the gate's standards first, then the
+## towers from left to right.
+func _pole_order(i: int) -> int:
+	return i - GATE_FLAG if i >= GATE_FLAG else i + STANDARDS.size()
+
+
+func _tear_at(order: int) -> float:
+	return TUG + order * POLE_GAP
+
+
+func _hoist_at(order: int) -> float:
+	return _tear_at(_poles - 1) + HOIST_PAUSE + order * POLE_GAP
+
+
+## What banner `i` shows now: {"flag" (the faction flying, "" while the pole stands bare),
+## "hoist" (0 at the pole's foot .. 1 at its top), "unfurl" (0 furled .. 1 streaming), "tug"
+## (0 .. 1, the old banner straining), "fall" (seconds the torn banner has been falling, -1 none)}.
+func flag_state(i: int) -> Dictionary:
+	if fall_t < 0.0:
+		return {"flag": flag, "hoist": 1.0, "unfurl": 1.0, "tug": 0.0, "fall": -1.0}
+	var o := _pole_order(i)
+	var tear := _tear_at(o)
+	var t := fall_t
+	if t < tear:
+		return {"flag": old_flag, "hoist": 1.0, "unfurl": 1.0, "tug": clampf((t - (tear - TUG)) / TUG, 0.0, 1.0), "fall": -1.0}
+	var fallen := t - tear
+	var hoist := _hoist_at(o)
+	if t < hoist:
+		return {"flag": "", "hoist": 0.0, "unfurl": 0.0, "tug": 0.0, "fall": fallen if fallen < FALL else -1.0}
+	return {"flag": flag, "hoist": clampf((t - hoist) / HOIST, 0.0, 1.0), "unfurl": clampf((t - hoist - HOIST) / UNFURL, 0.0, 1.0),
+		"tug": 0.0, "fall": fallen if fallen < FALL else -1.0}
+
+
+## Draws banner `i`: its pole standing at `foot`, `pole` metres tall, its cloth `cloth` metres long
+## and high, `k` pixels to the metre; a torn cloth falls at most `drop` metres.
+func draw_flag(ci: CanvasItem, i: int, foot: Vector2, k: float, pole: float, cloth: Vector2, drop: float) -> void:
+	var top := foot - Vector2(0, pole * k)
+	_tops[i] = top
+	ci.draw_line(foot, top, Color(0.08, 0.06, 0.05), maxf(1.5, 0.18 * k))
+	ci.draw_circle(top, maxf(1.5, 0.2 * k), Color(0.85, 0.68, 0.3))
+	var st := flag_state(i)
+	var w := _t * 2.8 + i * 1.9
+	var fallen: float = st["fall"]
+	if fallen >= 0.0:
+		_draw_torn(ci, i, top, k, cloth, drop, fallen, w)
+	else:
+		_falling_at.erase(i)
+	var f: String = st["flag"]
+	if f == "":
+		return
+	var lk := flag_look(f)
+	var hoist := _ease(float(st["hoist"]))
+	var u: float = st["unfurl"]
+	# Furled while it climbs the pole, then it shakes out with a snap past its length and back.
+	var open := 1.0 if u >= 1.0 else _ease(u) + sin(u * PI) * 0.12
+	var tug: float = st["tug"]
+	var head := foot.lerp(top, 0.1 + 0.9 * hoist) + Vector2(0, 0.25 * k)
+	var length := cloth.x * k * (0.16 + 0.84 * open) * (1.0 + 0.07 * tug * sin(_t * 31.0 + i))
+	var high := cloth.y * k * (1.08 - 0.08 * open)
+	var wave := w + tug * 1.4 * sin(_t * 19.0 + i * 2.3)
+	if u <= 0.0 and hoist < 1.0:
+		wave = w * 0.4   # a furled bundle hardly stirs
+	TownLife.draw_cloth(ci, head, length, high, lk[0], wave, lk[1] if open > 0.6 else null)
+
+
+## The old banner torn loose: tumbling down from the pole's top, crumpling, drifting on the wind and
+## charring as it burns, gone after FALL seconds.
+func _draw_torn(ci: CanvasItem, i: int, top: Vector2, k: float, cloth: Vector2, drop: float, s: float, w: float) -> void:
+	var lk := flag_look(old_flag)
+	var down := minf(drop, 4.5 * s * s if s < 0.5 else 1.125 + 4.5 * (s - 0.5)) * k
+	var side := 1.0 if i % 2 == 0 else -1.0
+	var at := top + Vector2((1.4 * s + 0.35 * sin(s * 5.0)) * k, down)
+	var spin := side * (0.5 * s + 0.35 * sin(s * 4.0 + i)) + 0.9 * minf(1.0, s)
+	var a := clampf((FALL - s) / 0.5, 0.0, 1.0)
+	var burnt := clampf(s / FALL, 0.0, 1.0)
+	var col := Color(lk[0]).lerp(Color(0.08, 0.05, 0.04), burnt * 0.75)
+	_falling_at[i] = at
+	var length := cloth.x * k * (1.0 - 0.35 * minf(1.0, s))
+	var high := cloth.y * k * (1.0 - 0.3 * minf(1.0, s * 0.8))
+	ci.draw_set_transform(at, spin, Vector2.ONE)
+	col.a = a
+	TownLife.draw_cloth(ci, Vector2.ZERO, length, high, col, w * 1.6 + s * 6.0, lk[1] if burnt < 0.55 else null)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Each frame of a fall: sparks where a banner tears loose, embers trailing the burning cloth, a
+## burst of light where a new banner unfurls; the sounds of it.
+func _fall_step(delta: float) -> void:
+	var before := fall_t
+	fall_t += delta
+	if before <= 0.0:
+		Audio.sfx("battle_horn", -6.0)
+	for i in _tops.keys():
+		var o := _pole_order(int(i))
+		if o >= _poles:
+			continue
+		var top: Vector2 = _tops[i]
+		var tear := _tear_at(o)
+		if before < tear and fall_t >= tear:
+			fx.embers(top, 10, 10.0)
+			fx.smoke(top, 0.45, Color(0.18, 0.15, 0.13, 0.7), 1.2)
+			if o == 0:
+				Audio.sfx("blade", -4.0)
+		var shown := _hoist_at(o) + HOIST
+		if before < shown and fall_t >= shown:
+			fx.embers(top, 14, 14.0, Color(1.0, 0.85, 0.45))
+			fx.aura(top, Color(1.0, 0.86, 0.5), 0.45, 0.6)
+			if o == 0:
+				Audio.sfx("capture")
+	for i in _falling_at:
+		if randf() < delta * 22.0:
+			fx.drift(_falling_at[i] + Vector2(randf_range(-6, 6), randf_range(-4, 8)))
+	if fall_t > fall_length() + 0.2:
+		fall_t = -1.0
+		_falling_at.clear()
+
+
+static func _ease(x: float) -> float:
+	var c := clampf(x, 0.0, 1.0)
+	return c * c * (3.0 - 2.0 * c)
 
 
 ## A banner of cloth hanging from a pole's top and streaming on the wind to the right, its
@@ -678,7 +1163,7 @@ static func draw_cloth(ci: CanvasItem, top: Vector2, length: float, high: float,
 	var cloth := col.darkened(0.1)
 	for i in n:
 		var shade := 1.0 - 0.24 * absf(sin(w - float(i) / n * 3.8 + 1.1))
-		var c := Color(cloth.r * shade, cloth.g * shade, cloth.b * shade)
+		var c := Color(cloth.r * shade, cloth.g * shade, cloth.b * shade, col.a)
 		var cs := PackedColorArray([c, c, c])
 		if i == n - 1:
 			# The swallow tail: the cloth's end is notched.
@@ -692,12 +1177,12 @@ static func draw_cloth(ci: CanvasItem, top: Vector2, length: float, high: float,
 	var rim := up.duplicate()
 	for i in range(n, -1, -1):
 		rim.append(down[i])
-	ci.draw_polyline(rim, Color(0, 0, 0, 0.45), 1.0, true)
-	ci.draw_polyline(up, Color(0.9, 0.72, 0.35, 0.7), maxf(1.0, high * 0.06), true)
+	ci.draw_polyline(rim, Color(0, 0, 0, 0.45 * col.a), 1.0, true)
+	ci.draw_polyline(up, Color(0.9, 0.72, 0.35, 0.7 * col.a), maxf(1.0, high * 0.06), true)
 	if emblem != null:
 		var mid := up[2].lerp(down[2], 0.5)
 		var es := high * 0.62
-		ci.draw_texture_rect(emblem, Rect2(mid - Vector2(es, es) / 2.0, Vector2(es, es)), false, Color(1, 1, 1, 0.92))
+		ci.draw_texture_rect(emblem, Rect2(mid - Vector2(es, es) / 2.0, Vector2(es, es)), false, Color(1, 1, 1, 0.92 * col.a))
 
 
 # --- The keep's firelight and lamps -----------------------------------------------------
