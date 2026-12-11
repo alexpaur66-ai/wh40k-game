@@ -115,9 +115,12 @@ func run(smoke) -> bool:
 	mv._ambience.flash = 1.0
 	await t._frames(2)
 	t._check(not mv._sounds._thunder.is_empty(), "thunder follows a flash")
+	t._check(mv._sounds.call_at("bell_1", mv._view.get_center(), -6.0), "a bell tolls")
 	mv.visible = false
-	await t._until(func(): return mv._sounds.heard.is_empty(), 60)
+	await t._until(func(): return mv._sounds.heard.is_empty() and mv._sounds.calls_playing() == 0, 600)
 	t._check(not mv._sounds.live() and mv._sounds.heard.is_empty(), "the hidden map is not heard")
+	t._check(mv._sounds.calls_playing() == 0, "a call still ringing stops when the map hides")
+	t._check(mv._sounds._thunder.is_empty(), "thunder still to come is not heard over another screen")
 	mv.visible = true
 	await t._until(func(): return not mv._sounds.heard.is_empty(), 60)
 	t._check(not mv._sounds.heard.is_empty(), "the map is heard again when it shows")

@@ -180,6 +180,20 @@ func _process(delta: float) -> void:
 			v["id"] = ""
 	if on:
 		_calls(delta)
+	else:
+		# A call still ringing (a bell, a growl, thunder) fades out with the map, so it does not
+		# carry over into a stronghold, a battle or the next player's turn.
+		_thunder.clear()
+		for q: AudioStreamPlayer2D in _shots:
+			if q.playing:
+				q.volume_db = move_toward(q.volume_db, SILENT, FALL * 2.0 * delta)
+				if q.volume_db <= SILENT + 0.5:
+					q.stop()
+
+
+## How many one-off calls are ringing now.
+func calls_playing() -> int:
+	return _shots.filter(func(q: AudioStreamPlayer2D) -> bool: return q.playing).size()
 
 
 ## How strongly a sound `d` world pixels from the middle of the view is heard (0..1).
