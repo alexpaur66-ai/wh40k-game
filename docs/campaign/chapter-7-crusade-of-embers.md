@@ -186,6 +186,8 @@ A hero has 18 movement a day before skills, and a fight ends the day's march. So
 
 **Monsters (added 2026-12-10).** The first of a Tyranid swarm, drawn by the cults' call (decision 0023, "In the campaign"). The easy Feral Ork camp by each stronghold is now a Spore Crater (50 Termagants, 20 Tyranid Warriors, 1 Carnifex), which costs an escort 11 to 30% of its worth. A Warboss has one camp fewer to gain troops from; monsters join nobody. Each side also has the Capillary Towers, 28 moves from its own stronghold and 54 from the other: a Hive Tyrant at 350% of its full strength, 70 Tyranid Warriors and 20 Carnifexes, with 6,000 Requisition, 6 Promethium, 3 Relics and a legendary relic for the hero who beats it. Measured (`guard-report.md`): with the escort a Chaos Lord wins six times in ten and a Canoness two in ten, both losing everything and often falling; with two weeks of recruits a Canoness and a Chaos Lord win, a Captain one time in three; with three a Captain wins and a Warboss three times in four.
 
+**The monsters in the story (added 2026-12-11).** The Capillary Towers are told on first sight and on their first fall (decision 0031): towers of living matter have grown out of the ash in a night, and a Hive Tyrant walks among them; the cults' call has been answered, and the rest of the Hive Fleet is coming. When the Tyrant dies the towers burn, and every faction knows they will grow again. Capillary towers, the Hive Tyrant and the shadow in the Warp [general knowledge, check]; that the broods of chapters 2 and 4 called this swarm [invented].
+
 **Named places.** The Sanctorum and the Stair Head each give their owner +1 Relic a day. The three road-shrines of chapter 1 (the Pilgrim's Gate, the Candle Mile, the Kneeling Stone) give +250 Requisition a day, and the six other named places +300: the Field of Staves and the Last Well beside the Sanctorum, the Hymnal Wall and the Lantern Stair beside the Mile, the Muster Square and the Iron Graves beside the Stair Head. All eleven can be taken without a fight, except that the Mile lies behind its bands.
 
 **Who follows whom.** A quarter of a beaten Garrison Redoubt follows a Chaos Lord: 40 Cultists, 10 Chaos Space Marines, 3 Havocs and 2 Possessed. A quarter of a beaten Feral Stockade joins a Warboss: 50 Gretchin, 22 Boyz and 6 Nobz. At the smaller camps the survivors join as in earlier chapters, at half the camp's strength. The bands of the Ash Choir follow nobody in this chapter: they "keep it against every banner, the Order's among them". The Space Marines again have no such camp.
@@ -558,6 +560,60 @@ The plain has not waited for us. Within a day of our return the regiment that wa
 **Muster Square.** The parade square of the regiment, and its board under glass. The last order of the day is pinned there still, with the line that somebody added by hand. Beneath that line there is now another, in pencil and in a different hand: "We are still here. Ask again."
 
 **Iron Graves.** The wrecks of the old Waaagh!, rusted where they stopped, each with its one hole. The feral Orks have been at them since the armies went south: plates are gone, and wheels, and the Stompa on its knees has lost its head. Not one of the holes has been patched. The Orks who strip these wrecks will not put a hand near them.
+
+### Capillary Towers sighted (shown once per player, the first time one comes into their sight)
+
+#### Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+Beyond the landing ground something has come down from the sky that the Order did not see fall. Towers of living matter have grown out of the ash in a night, ribbed and wet, and the creatures of a Hive Fleet walk among them, led by a great xenos that thinks for all of them. The brood of the ridges called, and the brood of the forges, and this is what answered: the first of it. The Canoness said that Cindrael now has a judge from whom there is no appeal, and that the Order had better finish its own business before that judge sits.
+
+#### Space Marines
+
+*Librarius battle record, annotated by Librarian Ezekar*
+
+Contact: Tyranid organisms on the perimeter of the landing ground. Capillary towers raised; a Hive Tyrant commands. Assessed: a vanguard. The cults' call has been answered. Annotation, Ezekar: I entered it as a hypothesis in the ridges and stopped in the forges. Now it is on the auspex. A shadow has fallen over the Warp around it, and I hear nothing beyond. Whatever is to be done on this world must be done before the rest arrives.
+
+#### Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+Bugs! Proper big bugs, wiv claws, an' guns wot are also bugs, comin' out of big squishy towers wot growed up in da night. {companion} sez dey're wot da four-arm gitz was shoutin' for, an' dere's loads more comin', up in da wrong bit of da sky. Da Boss looked at da big bug for a long time. Den 'e said dis rock's gettin' crowded, an' 'e likes it crowded.
+
+#### Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+The broods called, and the Hive Mind heard. Towers of meat have grown at the edge of our ground, and a Tyrant walks among them; behind it, past the end of the sky, the rest is coming. It will eat this world, and the Spire with it, and leave nothing for the gods. That settles the matter of haste. Whatever the Hour is to give us, we take it before the mouth that is coming closes.
+
+
+### First Capillary Towers beaten (shown once per player)
+
+#### Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+The towers were burned to their roots, and the great xenos fell among them. It is a victory, and it will not last: the swarm has the scent of this world now, and the towers will grow again. The Canoness said that it changes nothing. "We were sent to judge Cindrael," she said. "The judgement will be given before they come back."
+
+#### Space Marines
+
+*Librarius battle record, annotated by Librarian Ezekar*
+
+Hive Tyrant destroyed; capillary towers burned. More organisms will follow. Annotation, Ezekar: when it died, the shadow lifted from the Warp for an hour, and I could hear again, and far behind it I heard the swarm, turning toward us. The Captain asked how long we have. I told him: long enough, if we do not waste it.
+
+#### Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+We killed da big bug! It took ages an' ages, an' it was da best fight on dis 'ole rock, an' da Boss sez it still only counts as a warm-up. Da squishy towers are all burnt, but {companion} sez dey'll grow back, 'cos da rest of da bugs is still comin'. Da Boss sez good. 'E sez when dis rock's done, dat's where 'e's goin' next.
+
+#### Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+The Tyrant is dead and its towers burn, and the swarm will grow them again, because the broods called and it is coming whether we like it or not. I find that I am glad of it. A world that will be eaten anyway is a world that need not be spared.
+
 
 ### First Garrison Redoubt beaten (shown once per player)
 
