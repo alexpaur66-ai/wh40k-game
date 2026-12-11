@@ -641,7 +641,10 @@ func _state() -> String:
 
 
 ## Presses each key on the screen on show and notes what it did; closes what it opened.
-func _key_round(screen: String, keys: Array) -> void:
+## Presses each key on `screen` and notes what it changed. `reopen` puts the screen back
+## when a key closed it (B closes the spellbook, Escape the hero screen), so every key is
+## tried on the screen its line names.
+func _key_round(screen: String, keys: Array, reopen := Callable()) -> void:
 	for k in keys:
 		var before := _state()
 		var hero_pos = gs().heroes_of(gs().current_index())[0]["pos"] if gs() != null and not gs().heroes_of(gs().current_index()).is_empty() else null
@@ -678,6 +681,11 @@ func _key_round(screen: String, keys: Array) -> void:
 			await wait(0.4)
 		if Hints.showing() and not before.contains("hint"):
 			Hints.clear()
+		if reopen.is_valid() and _state() != before:
+			reopen.call()
+			await wait(1.2)
+			Hints.clear()
+			note("  %s opened again: %s" % [screen, _state()])
 
 
 const SCREEN_KEYS := [KEY_B, KEY_F1, KEY_F5, KEY_F10, KEY_F11, KEY_ESCAPE]
@@ -718,7 +726,7 @@ func _keys() -> void:
 		await wait(1.2)
 		Hints.clear()
 		await shot("keys_open_" + wname, wname + " open")
-		await _key_round(wname, MAP_KEYS + SCREEN_KEYS)
+		await _key_round(wname, MAP_KEYS + SCREEN_KEYS, windows[wname])
 		# Close it if the keys did not.
 		for i in 4:
 			if main.modal_count == 0 and main.town_window == null and not settings_open():

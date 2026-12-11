@@ -60,7 +60,10 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_ESCAPE, KEY_B]:
 			closed.emit()
-		get_viewport().set_input_as_handled()   # the screen under the book takes no keys meanwhile
+		# The screen under the book takes no keys meanwhile; the codex, the sound and the
+		# settings keys (F1, M, F10, F11) work here as on every other screen.
+		if not event.keycode in [KEY_F1, KEY_M, KEY_F10, KEY_F11]:
+			get_viewport().set_input_as_handled()
 
 
 ## The sub-classes of this hero, one tab each.

@@ -463,7 +463,8 @@ func _saves() -> void:
 
 
 func _hard() -> void:
-	if gs() == null:
+	# Its own game against the Hard computer, also when only=hard leaves the Four Spires open.
+	if gs() == null or not gs().data["players"].any(func(p): return String(p.get("ai", "")) == "hard"):
 		await _ember_reach_game()
 	# Several turns against the Hard computer: every line it speaks is noted.
 	var lines := {}
