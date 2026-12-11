@@ -26,6 +26,58 @@ class Picker:
 	signal picked(index: int)
 
 
+## The bottom of a scrolled list fades into the panel while more of it lies below
+## (play-test F08): a line cut by the edge then reads as "scroll for more".
+class ScrollFade:
+	extends Control
+	const HEIGHT := 32.0
+	const BG := Color(0.075, 0.063, 0.051)
+	var scroll: ScrollContainer
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		resized.connect(queue_redraw)
+
+	## True while the list goes on below what is shown.
+	func more_below() -> bool:
+		var bar := scroll.get_v_scroll_bar()
+		return bar.max_value - bar.page - scroll.scroll_vertical > 2.0
+
+	func _process(_delta: float) -> void:
+		var more := more_below()
+		if visible != more:
+			visible = more
+
+	func _draw() -> void:
+		var bar := scroll.get_v_scroll_bar()
+		var w := size.x - (bar.size.x + 2.0 if bar.visible else 0.0)
+		var y1 := size.y
+		var y0 := maxf(0.0, y1 - HEIGHT)
+		draw_polygon(PackedVector2Array([Vector2(0, y0), Vector2(w, y0), Vector2(w, y1), Vector2(0, y1)]),
+			PackedColorArray([Color(BG, 0.0), Color(BG, 0.0), BG, BG]))
+
+
+## Escape in a dialog picks its cancel option, when the dialog is the top window
+## (play-test F03). Runs before the windows under it hear the key (_unhandled_input).
+class DialogKeys:
+	extends Node
+	var picker: Picker
+	var cancel := 0
+	var layer: Control
+
+	func _unhandled_key_input(event: InputEvent) -> void:
+		var k := event as InputEventKey
+		if k == null or not k.pressed or k.echo or k.keycode != KEY_ESCAPE:
+			return
+		var host := layer.get_parent()
+		for i in range(layer.get_index() + 1, host.get_child_count()):
+			var above := host.get_child(i)
+			if above.has_meta("modal") and not above.is_queued_for_deletion():
+				return   # another window lies over this one: Escape is its
+		get_viewport().set_input_as_handled()
+		picker.picked.emit(cancel)
+
+
 var gs: GameState
 var resolver: BattleResolver = AutoResolver.new()
 
@@ -375,10 +427,19 @@ func _build_hud() -> void:
 	minimap.main = self
 	mm_well.add_child(minimap)
 	col.add_child(mm_well)
+	# The heroes and the chosen hero's details scroll; while more lies below, the bottom
+	# fades into the panel, so a line cut by the edge reads as "scroll for more" (play-test F08).
+	var scroll_box := MarginContainer.new()
+	scroll_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(scroll_box)
 	var scroll := ScrollContainer.new()
+	scroll.name = "HeroScroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(scroll)
+	scroll_box.add_child(scroll)
+	var fade := ScrollFade.new()
+	fade.name = "HeroScrollFade"
+	fade.scroll = scroll
+	scroll_box.add_child(fade)
 	hero_body = UIKit.vbox(6)
 	hero_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(hero_body)
@@ -453,10 +514,17 @@ func _build_hud() -> void:
 	brow.offset_top = 4
 	brow.offset_bottom = -4
 	bottom.add_child(brow)
+	# What the mouse is over: two lines at most, cut at the buttons, never pushing them off
+	# the screen (play-test F07).
 	hover_label = UIKit.rich("")
+	hover_label.fit_content = false
+	hover_label.scroll_active = false
+	hover_label.clip_contents = true
+	hover_label.custom_minimum_size = Vector2(0, BOTTOM_BAR_H - 10)
 	hover_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hover_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hover_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	hover_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hover_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	brow.add_child(hover_label)
 	brow.add_child(_bar_button("Next hero [Tab]", "next_hero", _next_hero))
 	brow.add_child(_bar_button("Stronghold [T]", "stronghold", _open_first_town))
@@ -1025,8 +1093,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				_open_hero(map_view.selected_hero_id)
 			KEY_B:
 				open_spellbook(map_view.selected_hero_id)
-			KEY_F5:
-				_quick_save()
 			KEY_SPACE:
 				if not map_view.path_preview.is_empty():
 					_move_selected(map_view.path_preview.duplicate())
@@ -1267,6 +1333,30 @@ func map_cursor(c: Vector2i) -> String:
 	return "move"
 
 
+## Guards or a garrison in words, each kind of unit named once with how many bands it
+## stands in: "Lots of Plague Zombies in three bands" (play-test F06).
+static func guard_words(stacks: Array) -> String:
+	var order: Array = []
+	var total := {}
+	var bands := {}
+	for st in stacks:
+		var id := String(st["unit"])
+		if not total.has(id):
+			order.append(id)
+			total[id] = 0
+			bands[id] = 0
+		total[id] += int(st["count"])
+		bands[id] += 1
+	var out: Array = []
+	for id: String in order:
+		var w := "%s %s" % [UIKit.size_word(total[id]), GameData.unit(id)["name"]]
+		if bands[id] > 1:
+			var n: int = bands[id]
+			w += " in %s bands" % (["two", "three", "four", "five", "six", "seven"][n - 2] if n <= 7 else str(n))
+		out.append(w)
+	return ", ".join(out)
+
+
 func _describe(c: Vector2i) -> String:
 	if not gs.in_bounds(c):
 		return ""
@@ -1279,10 +1369,8 @@ func _describe(c: Vector2i) -> String:
 	var town = gs.town_at(c)
 	if town != null:
 		if int(town["owner"]) < 0:
-			var g: Array = []
-			for st in town["garrison"]:
-				g.append("%s %s" % [UIKit.size_word(st["count"]), GameData.unit(st["unit"])["name"]])
-			parts.append("[color=#d4a64a]%s[/color], held by no one. %s" % [town["name"], ("Garrison: " + ", ".join(g) + ". Storm it to make it yours.") if not g.is_empty() else "Walk in to take it."])
+			var g := guard_words(town["garrison"])
+			parts.append("[color=#d4a64a]%s[/color], held by no one. %s" % [town["name"], ("Garrison: " + g + ". Storm it to make it yours.") if g != "" else "Walk in to take it."])
 		else:
 			var ally := " (your ally)" if int(town["owner"]) != pi and gs.allied(int(town["owner"]), pi) else ""
 			parts.append("[color=#d4a64a]%s[/color] of %s%s" % [town["name"], gs.player(town["owner"])["name"], ally])
@@ -1293,10 +1381,7 @@ func _describe(c: Vector2i) -> String:
 		if def["kind"] == "site":
 			s += " Owner: %s." % ("nobody" if obj["owner"] < 0 else gs.player(obj["owner"])["name"] + (" (your ally)" if int(obj["owner"]) != pi and gs.allied(int(obj["owner"]), pi) else ""))
 		if def["kind"] != "lair" and GameState.is_guarded(obj):
-			var gd: Array = []
-			for st in obj["guards"]:
-				gd.append("%s %s" % [UIKit.size_word(st["count"]), GameData.unit(st["unit"])["name"]])
-			s += " Guarded by " + ", ".join(gd) + ": beat them to take it."
+			s += " Guarded by " + guard_words(obj["guards"]) + ": beat them to take it."
 		if def["kind"] == "lair":
 			var relic := GameState.relic_words(obj)
 			if obj["cleared"]:
@@ -1307,10 +1392,7 @@ func _describe(c: Vector2i) -> String:
 				if obj.has("rises_week"):
 					s += "%s Its master rises again in week %d." % ["" if relic != "" else ".", int(obj["rises_week"])]
 			else:
-				var g: Array = []
-				for st in obj["guards"]:
-					g.append("%s %s" % [UIKit.size_word(st["count"]), GameData.unit(st["unit"])["name"]])
-				s += " Guards: " + ", ".join(g) + "."
+				s += " Guards: " + guard_words(obj["guards"]) + "."
 				var strength := GameState.boss_strength_pct(obj)
 				if int(obj.get("risen", 0)) > 0:
 					s += " Risen again."
@@ -1669,9 +1751,8 @@ func _present_battle(battle: Dictionary, result: Dictionary, viewer := "") -> vo
 ## then says whether the player commands the battle ("play") or wants it quick.
 func _confirm_battle(h: Dictionary, battle: Dictionary) -> bool:
 	var fc := GameState.battle_forecast(battle)
-	var odds: float = fc["safe"]
-	var word := GameState.threat_word(odds)
-	var col := UIKit.GOOD if odds >= 0.7 else (UIKit.GOLD if odds >= 0.4 else UIKit.BAD)
+	var word := GameState.threat_word(fc["safe"], fc["losses"])
+	var col: Color = {"Easy": UIKit.GOOD, "Favourable": UIKit.GOOD, "Even": UIKit.GOLD}.get(word, UIKit.BAD)
 	var notes: Array = []
 	if fc["win"] > 0.0:
 		notes.append("Expected losses: about %d%% of your troops." % int(round(fc["losses"] * 100.0)))
@@ -1688,7 +1769,7 @@ func _confirm_battle(h: Dictionary, battle: Dictionary) -> bool:
 	Audio.sfx("battle_horn")
 	Hints.battle_question(self, battle, row)
 	var text := "[center][font_size=24]Threat: [b][color=%s]%s[/color][/b][/font_size]\n%s\n[color=#9a917f]Attack to command the battle yourself, or let your officers fight a quick battle. Withdraw to keep your movement.[/color][/center]" % [UIKit.hex_color(col), word, "  ".join(notes)]
-	var pick := await dialog(where + "?", text, ["Attack!", "Quick battle", "Withdraw"], 760, false, 0, row)
+	var pick := await dialog(where + "?", text, ["Attack!", "Quick battle", "Withdraw"], 760, false, 0, row, null, "", null, 2)
 	_battle_choice = ["play", "quick", ""][pick]
 	return pick <= 1
 
@@ -1712,7 +1793,7 @@ func _army_column(title: String, side: Dictionary, exact: bool) -> Control:
 		grid.add_child(UIKit.portrait_card(Art.hero_of(side["hero"]), "L%d" % int(side["hero"]["level"]), String(side["hero"]["name"]), Vector2(74, 92), true))
 	for st in side["stacks"]:
 		var u := GameData.unit(st["unit"])
-		var n: String = str(st["count"]) if exact else UIKit.size_word(int(st["count"]))
+		var n: String = str(st["count"]) if exact else UIKit.size_tag(int(st["count"]))
 		grid.add_child(UIKit.portrait_card(Art.unit(st["unit"]), n, "%s: %s" % [u["name"], n], Vector2(74, 92), false))
 	v.add_child(grid)
 	if int(side.get("defense_bonus", 0)) > 0:
@@ -1847,7 +1928,7 @@ func _battle_report(e: Dictionary) -> void:
 	for n in e.get("epithets", []):
 		# A deed done in this battle earns its hero a name (decision 0035).
 		text += "\n[center][color=#e8c872]%s[/color][/center]" % Epithets.line(String(n["name"]), String(n["epithet"]))
-	var choice := await dialog(e["title"], text, ["Continue", "Show battle log"], 760, false, 0, cols, _battle_art(battle))
+	var choice := await dialog(e["title"], text, ["Continue", "Show battle log"], 760, false, 0, cols, _battle_art(battle), "", null, 0)
 	if choice == 1:
 		await dialog("Battle log", "\n".join(result["log"]), ["Close"], 720, false, 460)
 
@@ -2254,6 +2335,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if k != null and k.pressed and not k.echo and k.keycode == KEY_F1:
 		open_codex()
 		get_viewport().set_input_as_handled()
+	elif k != null and k.pressed and not k.echo and k.keycode == KEY_F5 and gs != null:
+		# On every screen of a game, so that a refusal is said, not silent (play-test F02).
+		_quick_save()
+		get_viewport().set_input_as_handled()
 
 
 func _close_hero() -> void:
@@ -2274,7 +2359,10 @@ func _close_hero() -> void:
 
 ## The save window: a new named save, or over an old one (decision 0032).
 func _on_save() -> void:
-	if busy or modal_count > 0 or gs == null:
+	if gs == null:
+		return
+	if save_refusal() != "":
+		_deny_save()
 		return
 	await _slot_window("save")
 
@@ -2303,11 +2391,46 @@ func _slot_window(mode: String) -> void:
 
 ## F5: saves the game in its own slot at once, over the last quick save.
 func _quick_save() -> void:
-	if busy or modal_count > 0 or gs == null or gs.is_game_over():
+	if gs == null:
+		return
+	if save_refusal() != "":
+		_deny_save()
 		return
 	var ok := SaveSlots.write(gs, "quick", "Quick save: day %d, %s" % [int(gs.data["day"]), String(gs.current_player()["name"])]) == OK
 	Audio.sfx("ui_save" if ok else "ui_deny")
 	Audio.toast("Quick saved" if ok else "Could not save")
+
+
+## Why the game cannot be saved at this moment, "" when it can. F5 and the save button say
+## it with the deny sound instead of doing nothing (play-test F02).
+func save_refusal() -> String:
+	if gs == null:
+		return "there is no game"
+	if gs.is_game_over():
+		return "the war is over"
+	if busy and AIPlayer.is_ai(gs, gs.current_index()):
+		return "the computer is moving"
+	if _battle_on_screen():
+		return "finish the battle first"
+	if modal_count > 0:
+		return "close the window first"
+	if busy:
+		return "wait for the march to end"
+	return ""
+
+
+func _deny_save() -> void:
+	Audio.sfx("ui_deny")
+	Audio.toast("Cannot save now:\n" + save_refusal())
+
+
+func _battle_on_screen() -> bool:
+	if overlay == null:
+		return false
+	for c in overlay.get_children():
+		if (c is TacticalScene or c is BattleScene) and not c.is_queued_for_deletion():
+			return true
+	return false
 
 
 ## Loads the game kept in slot `id` and opens it at the handover of the turn it was saved
@@ -2430,7 +2553,9 @@ func _settle_window(n: Node, center: Node) -> void:
 ## Shows a modal message and returns the index of the button pressed.
 ## `look` dresses the picture behind it (see _dress_modal); `side` (a speaker's portrait)
 ## stands to the left of the text, which keeps `width`.
-func dialog(title: String, bbcode: String, options: Array, width := 560, opaque := false, scroll_height := 0, extra: Control = null, bg: Texture2D = null, look := "", side: Control = null) -> int:
+## A window with `options` as buttons; returns the index picked. Escape picks `cancel`
+## (-1: Escape does nothing; a window with one button closes on Escape by itself).
+func dialog(title: String, bbcode: String, options: Array, width := 560, opaque := false, scroll_height := 0, extra: Control = null, bg: Texture2D = null, look := "", side: Control = null, cancel := -1) -> int:
 	modal_count += 1
 	var center := _modal_layer(Color(0.03, 0.03, 0.035, 1.0) if opaque else Color(0, 0, 0, 0.5), bg, look)
 	var panel := UIKit.window(title)
@@ -2462,6 +2587,14 @@ func dialog(title: String, bbcode: String, options: Array, width := 560, opaque 
 		if i == 0:
 			UIKit.make_primary(b)
 			b.call_deferred("grab_focus")
+	if cancel < 0 and options.size() == 1:
+		cancel = 0
+	if cancel >= 0:
+		var keys := DialogKeys.new()
+		keys.picker = picker
+		keys.cancel = cancel
+		keys.layer = center.get_parent()
+		center.get_parent().add_child(keys)
 	var choice: int = await picker.picked
 	center.get_parent().queue_free()
 	modal_count -= 1

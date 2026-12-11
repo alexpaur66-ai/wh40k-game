@@ -416,6 +416,8 @@ func _run() -> void:
 	_check(main.modal_count == 0, "no dialog left after the replay")
 	await _shot_as("player2")
 
+	var fixes: GDScript = load("res://tests/playtest_fixes.gd")   # play-test of 2026-12-11: F02 F03 F05 F06 F07 F08 F21
+	_check(fixes.can_instantiate() and await fixes.new().run(self) == true, "the play-test fixes (tests/playtest_fixes.gd) ran to their end")
 	# Save slots, settings, codex, spellbook, hints and the war record: tests/ui_extras.gd.
 	var extras_part = TestEnv.part("res://tests/ui_extras.gd")
 	_check(extras_part != null, "tests/ui_extras.gd compiles")

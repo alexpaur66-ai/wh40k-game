@@ -515,6 +515,7 @@ func test_battle_preview_and_events() -> void:
 	a["army"] = [{"unit": "scouts", "count": 2}]
 	var hard := GameState.battle_forecast(gs.battle_preview(a, gs_lair["pos"]))
 	check(hard["safe"] < 0.1 and GameState.threat_word(hard["safe"]) == "Deadly", "a tiny army against genestealers is rated deadly")
+	check(load("res://tests/playtest_fixes.gd").can_instantiate() and load("res://tests/playtest_fixes.gd").new().rules(self), "the threat word weighs losses (tests/playtest_fixes.gd, play-test F05)")
 	# Structured events replay to exactly the result counts.
 	var r := AutoResolver.new().resolve_now(pv)
 	var counts := {"attacker": {}, "defender": {}}
