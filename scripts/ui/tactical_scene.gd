@@ -1929,18 +1929,34 @@ func _muster() -> void:
 			mt.tween_method(_muster_cam, at, Vector3(top.x, top.y, MUSTER_ZOOM), _dt(0.6)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			at = Vector3(top.x, top.y, MUSTER_ZOOM)
 			elapsed += 0.6
-		var down := maxf(0.9, (bottom.y - top.y) / (_hex * 1.5) * 0.22)
-		mt.tween_method(_muster_cam, at, Vector3(bottom.x, bottom.y, MUSTER_ZOOM), _dt(down)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		at = Vector3(bottom.x, bottom.y, MUSTER_ZOOM)
+		var span := maxf(1.0, bottom.y - top.y)
+		var down := maxf(0.9, span / (_hex * 1.5) * 0.22)
 		var hero: Tok = leg[2]
 		if hero != null:
-			# The herald calls the hero's name as the camera comes level with it.
-			var k := clampf((hero.pos.y - _hex * 0.6 - top.y) / maxf(1.0, bottom.y - top.y), 0.0, 1.0)
+			# The camera stops on the hero while the herald names it (play-test H1: passing
+			# it, the name was called with the hero already under the top bar), then goes on.
+			var stop := _muster_clamp(Vector2(top.x, hero.pos.y - _hex * 0.5), f, half)
+			var k := clampf((stop.y - top.y) / span, 0.0, 1.0)
+			var at_hero := Vector3(stop.x, stop.y, MUSTER_ZOOM)
+			if k > 0.02:
+				var d1 := maxf(0.4, down * k)
+				mt.tween_method(_muster_cam, at, at_hero, _dt(d1)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				elapsed += d1
 			var call := _tw()
-			call.tween_interval(_dt(elapsed + down * k * 0.8))
+			call.tween_interval(_dt(elapsed))
 			call.tween_callback(_herald.bind(hero))
 			calls.append(call)
-		elapsed += down
+			mt.tween_interval(_dt(HERALD_HOLD))
+			elapsed += HERALD_HOLD
+			at = at_hero
+			if k < 0.98:
+				var d2 := maxf(0.4, down * (1.0 - k))
+				mt.tween_method(_muster_cam, at, Vector3(bottom.x, bottom.y, MUSTER_ZOOM), _dt(d2)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				elapsed += d2
+		else:
+			mt.tween_method(_muster_cam, at, Vector3(bottom.x, bottom.y, MUSTER_ZOOM), _dt(down)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			elapsed += down
+		at = Vector3(bottom.x, bottom.y, MUSTER_ZOOM)
 	mt.tween_method(_muster_cam, at, home, _dt(0.6)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	while mt.is_valid() and mt.is_running() and not skip[0] and not _aborted and not _fast:
 		await get_tree().process_frame
@@ -1961,11 +1977,12 @@ func _muster() -> void:
 
 
 const MUSTER_ZOOM := 1.75
+const HERALD_HOLD := 0.9          # the muster's camera holds on a hero while the herald names it
 
 
 ## Keeps the muster's focus where the zoomed view still shows field, not the dark beyond it.
 func _muster_clamp(p: Vector2, f: Rect2, half: Vector2) -> Vector2:
-	var g := f.grow_individual(_hex * 2.2, _hex * 1.6, _hex * 2.2, 0.0)
+	var g := f.grow_individual(_hex * 2.2, _hex * 1.1, _hex * 2.2, 0.0)
 	return Vector2(clampf(p.x, g.position.x + half.x, maxf(g.position.x + half.x, g.end.x - half.x)),
 		clampf(p.y, g.position.y + half.y, maxf(g.position.y + half.y, g.end.y - half.y)))
 
@@ -1997,9 +2014,9 @@ func _herald(t: Tok) -> void:
 		_herald_box.add_child(_outlined_label("", 46, UIKit.PARCHMENT))
 		_herald_box.add_child(_outlined_label("", 26, UIKit.GOLD))
 		add_child(_herald_box)
-	var f := _field_rect()
-	_herald_box.position = Vector2(f.position.x, f.end.y - 150.0)
-	_herald_box.size = Vector2(f.size.x, 120.0)
+	# In the bottom bar, empty while the battle opens, so the call covers no figure (play-test H1).
+	_herald_box.position = Vector2(SIDE_W, _view.y - BOTTOM_H + 4.0)
+	_herald_box.size = Vector2(_view.x - 2.0 * SIDE_W, BOTTOM_H - 8.0)
 	var words := Epithets.herald(hero)
 	if words == "":
 		var title := String(HeroStats.title(hero).get("name", ""))
