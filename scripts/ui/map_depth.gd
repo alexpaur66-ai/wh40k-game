@@ -30,8 +30,12 @@ const REACH_DOWN := 1.2
 
 var map: MapView
 ## Everything standing that never moves by itself, sorted by the y of its feet:
-## {y, kind, tex, feet, size, sink, col, cast, contact, contact_a, sway, obj, town}.
+## {y, kind, cell, tex, feet, size, sink, col, cast, contact, contact_a, sway, obj, town}.
 var props: Array = []
+## While `record` is on, what the stage drew last, back to front: [label, y of the feet] with
+## labels like "hero:3", "place:refinery", "town:orks", "guard", "folk", "relief", "decor".
+var record := false
+var drawn: Array = []
 var _ys := PackedFloat32Array()
 var _t := 0.0
 var _view := Rect2()
@@ -98,7 +102,7 @@ func _relief(gs: GameState, c: Vector2i, tint: Color) -> void:
 		var feet := o + Vector2(dx + lerpf(-5.0, 5.0, map._rnd(c, 430 + i)), (7.0 if i == 0 else 15.0) + lerpf(-3.0, 3.0, map._rnd(c, 440 + i)))
 		if n == 1:
 			feet.y += 4.0
-		props.append({"y": feet.y, "kind": "relief", "tex": tex, "feet": feet, "size": s, "sink": 0.93, "col": col,
+		props.append({"y": feet.y, "kind": "relief", "cell": c, "tex": tex, "feet": feet, "size": s, "sink": 0.93, "col": col,
 			"cast": {"crag": 1.0, "ruin": 0.9, "hill": 0.45}[kind], "sway": 0.0,
 			"contact": Rect2(feet + Vector2(-s.x * 0.56, -s.y * 0.14), Vector2(s.x * 1.12, s.y * 0.3)), "contact_a": 0.4})
 
@@ -111,13 +115,13 @@ func _decor(c: Vector2i, tint: Color) -> void:
 	var feet: Vector2 = spot[0]
 	var s: Vector2 = spot[1]
 	var id := String(spot[3])
-	props.append({"y": feet.y, "kind": "decor", "tex": spot[2], "feet": feet, "size": s, "sink": 1.0, "col": map._land_col(c, tint),
+	props.append({"y": feet.y, "kind": "decor", "cell": c, "tex": spot[2], "feet": feet, "size": s, "sink": 1.0, "col": map._land_col(c, tint),
 		"cast": 0.8, "sway": 1.0 if id == "decor_dead_tree" else 0.0, "ph": map._rnd(c, 506) * TAU,
 		"contact": Rect2(feet + Vector2(-s.x * 0.52, -s.y * 0.12), Vector2(s.x * 1.04, s.y * 0.28)), "contact_a": 0.38})
 
 
-## The feet of a place painted round `center` the way MapView._tex_at lays it (`lift` up from the
-## middle): a little below the centre, where the painted ground of the place is.
+## The feet of a place painted round `center`: a little below the centre, where the painted
+## ground of the place is.
 static func place_feet(center: Vector2) -> Vector2:
 	return center + Vector2(0, 10.0)
 
@@ -133,7 +137,7 @@ func _place(o: Dictionary, in_sight: bool) -> void:
 	if kind == "shrine" and map._shrine_used_by_viewer(o):
 		mod = Color(0.55, 0.55, 0.6)
 	var feet := place_feet(c)
-	var p := {"y": feet.y, "kind": "place", "tex": tex, "feet": feet, "col": mod, "cast": 1.0, "sway": 0.0, "obj": o,
+	var p := {"y": feet.y, "kind": "place", "cell": o["pos"], "tex": tex, "feet": feet, "col": mod, "cast": 1.0, "sway": 0.0, "obj": o,
 		"contact": Rect2(c + Vector2(-MapView.OBJECT_SIZE * 0.5, 2.0), Vector2(MapView.OBJECT_SIZE * 1.06, MapView.OBJECT_SIZE * 0.36)),
 		"contact_a": 0.42 * mod.a, "site": kind == "site"}
 	if tex != null:
@@ -152,7 +156,7 @@ func _town(t: Dictionary) -> void:
 	var owner_col := GameData.faction_color(map.gs.player(t["owner"])["faction"]) if t["owner"] >= 0 else Color.GRAY
 	var tex := Art.tex("strongholds", String(t["faction"]) + "_token")
 	var feet := c + Vector2(0, 14.0)
-	var p := {"y": feet.y, "kind": "town", "tex": tex, "feet": feet, "col": Color.WHITE, "cast": 1.0, "sway": 0.0, "town": t,
+	var p := {"y": feet.y, "kind": "town", "cell": t["pos"], "tex": tex, "feet": feet, "col": Color.WHITE, "cast": 1.0, "sway": 0.0, "town": t,
 		"pool": owner_col, "contact": Rect2(c + Vector2(-MapView.TOWN_SIZE * 0.42, 4.0), Vector2(MapView.TOWN_SIZE * 0.84, MapView.TOWN_SIZE * 0.3)),
 		"contact_a": 0.38}
 	if tex != null:
@@ -246,6 +250,8 @@ func draw_stage(ci: MapView.MapOverlay) -> void:
 			heroes.append([float(d["y"]), Rect2(at + Vector2(-16, -58), Vector2(32, 72))])
 
 	# Everything standing, back to front.
+	if record:
+		drawn.clear()
 	var j := 0
 	for i in range(r.x, r.y):
 		var p: Dictionary = props[i]
@@ -255,11 +261,21 @@ func draw_stage(ci: MapView.MapOverlay) -> void:
 			j += 1
 		if _in_x(p, view):
 			_draw_prop(ci, p, _thinned(p, heroes))
+			if record:
+				drawn.append([_label(p), y])
 	while j < dyn.size():
 		_draw_dyn(ci, dyn[j])
 		j += 1
 	if map._life != null:
 		map._life.draw_birds(ci, view)
+
+
+func _label(p: Dictionary) -> String:
+	if p.has("obj"):
+		return "place:" + String(p["obj"]["type"])
+	if p.has("town"):
+		return "town:" + String(p["town"]["faction"])
+	return String(p["kind"])
 
 
 ## THIN_A when the prop stands in front of a hero and over it, else 1.
@@ -352,6 +368,8 @@ func _dyn_shadow(ci: CanvasItem, d: Dictionary) -> void:
 
 
 func _draw_dyn(ci: MapView.MapOverlay, d: Dictionary) -> void:
+	if record:
+		drawn.append(["hero:%d" % int(d["hero"]["id"]) if d.has("hero") else ("guard" if d.has("guard") else "folk"), float(d["y"])])
 	if d.has("hero"):
 		var h: Dictionary = d["hero"]
 		var at: Vector2 = d["at"]
@@ -397,9 +415,4 @@ func draw_glow(ci: CanvasItem) -> void:
 
 ## The props standing on a hex (for the tests and the tools).
 func props_at(c: Vector2i) -> Array:
-	var out: Array = []
-	var o := map.cell_center(c)
-	for p in props:
-		if (p["feet"] as Vector2).distance_to(o) < MapView.HEX_SIZE * 0.9 and (p.has("obj") or p.has("town") or Hex.from_pixel(o, MapView.HEX_SIZE) == c):
-			out.append(p)
-	return out
+	return props.filter(func(p: Dictionary) -> bool: return p["cell"] == c)

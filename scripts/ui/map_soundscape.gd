@@ -66,6 +66,7 @@ var _bird_t := 6.0
 var _thunder := []            # seconds until a thunder is heard, one per flash
 var _flash_was := 0.0
 var calls_made: Array = []    # the one-off calls made, newest last (for the tests)
+var looks := 0                # how many times it has listened (for the tests)
 
 
 func setup(m: MapView) -> void:
@@ -194,6 +195,7 @@ static func reach_of(view: Rect2) -> float:
 
 ## Works out what is heard from the middle of `view` into `heard` (an empty view hears nothing).
 func listen(view: Rect2) -> void:
+	looks += 1
 	heard.clear()
 	if view.size == Vector2.ZERO:
 		return

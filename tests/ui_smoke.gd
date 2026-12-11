@@ -419,6 +419,7 @@ func _run() -> void:
 	var extras = await load("res://tests/ui_extras.gd").new().run(self)
 	_check(extras == true, "the part of saves, settings, codex and spellbook ran to its end")
 	_check(await load("res://tests/ui_map_clicks.gd").new().run(self) == true, "the map's clicks (tests/ui_map_clicks.gd) ran to their end")
+	_check(await load("res://tests/ui_map_breath.gd").new().run(self) == true, "the map's breath (tests/ui_map_breath.gd) ran to its end")
 
 	# The campaign has its own part: tests/ui_campaign.gd.
 	await load("res://tests/ui_campaign.gd").new().run(self)

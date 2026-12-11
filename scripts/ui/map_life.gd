@@ -4,7 +4,7 @@ extends RefCounted
 ## way the Heroes 4 adventure map never stands still:
 ##   - the guards of every lair and guarded place stand outside it in sight of the land, their
 ##     battle figures breathing, turning to watch a hero who comes near, and now and then
-##     rearing up as if to strike (MapGuards);
+##     rearing up as if to strike;
 ##   - carrion birds wheel over the lairs where the guards still wait;
 ##   - every lit window, forge and fire in the paintings of the sites and strongholds glows and
 ##     flickers (MapGlow, glow_pass.gdshader, the same pass as the towns');
@@ -235,12 +235,6 @@ func _birds(ci: CanvasItem, over: Vector2, seed: float) -> void:
 func draw_glow(ci: CanvasItem) -> void:
 	if map._depth != null:
 		map._depth.draw_glow(ci)
-
-
-## Same placement as MapView._tex_at.
-static func _tex_at(ci: CanvasItem, tex: Texture2D, center: Vector2, size: float, lift: float) -> void:
-	var s := Vector2(size, size * tex.get_height() / maxf(1.0, tex.get_width()))
-	ci.draw_texture_rect(tex, Rect2(center - Vector2(s.x / 2, s.y * (0.5 + lift)), s), false)
 
 
 ## The sludge hexes in view, each a fan from its centre (bright) to its corners (none), so the

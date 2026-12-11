@@ -3,10 +3,13 @@ extends SceneTree
 ## held site, the crags, the sludge and a lair, close and far, and with film=1 a slow pan and
 ## zoom over the land frame by frame (the lean, the high clouds and their shadows, the folk at
 ## work). The whole map is put in sight, every site is given to the first player and the hero
-## is set beside a crag. Not part of the game or the tests.
+## is set beside a crag. Not part of the game or the tests. With the sound (Movie Maker):
+##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 --fixed-fps 30 \
+##     --write-movie /tmp/breath/tour.avi -s res://tools/dev/map_breath.gd -- out=/tmp/breath film=1
+##   then cut from the frame it prints: ffmpeg -ss <frame/30> -i /tmp/breath/tour.avi ... tour.mp4
+## Stills (or film=1 without --write-movie for pictures frame by frame):
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 --fixed-fps 30 \
 ##     -s res://tools/dev/map_breath.gd -- out=/tmp/breath [film=1] [map=four_spires]
-##   ffmpeg -framerate 30 -i /tmp/breath/f%05d.jpg -c:v libx264 -pix_fmt yuv420p -crf 20 breath.mp4
 
 var main: Node
 var out_dir := "/tmp/breath"
@@ -14,6 +17,8 @@ var film := false
 var map_id := ""
 var _n := 0
 var _rec := false
+var movie := false
+var nomusic := false
 
 
 func _initialize() -> void:
@@ -24,12 +29,17 @@ func _initialize() -> void:
 			film = true
 		elif a.begins_with("map="):
 			map_id = a.substr(4)
+	movie = Engine.get_write_movie_path() != ""
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	# BREATH_FLAT=1: the old flat look (no relief, no clouds), to compare.
+	# (Loaded by path: a class name here would be compiled before the autoloads it needs.)
 	if OS.get_environment("BREATH_FLAT") != "":
-		MapGround.relief_k = 0.0
-		MapGround.cloud_shadow_k = 0.0
-		MapClouds.enabled = false
+		var ground: GDScript = load("res://scripts/ui/map_ground.gd")
+		ground.set("relief_k", 0.0)
+		ground.set("cloud_shadow_k", 0.0)
+		(load("res://scripts/ui/map_clouds.gd") as GDScript).set("enabled", false)
+	# BREATH_NOMUSIC=1: the map's own sounds alone, the music bus muted.
+	nomusic = OS.get_environment("BREATH_NOMUSIC") != ""
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred()
@@ -52,6 +62,8 @@ func _run() -> void:
 	GameData.ensure_loaded()
 	GameData.world["town_sight"] = 60   # the whole map in sight, for the shots only
 	await _frames(5)
+	if nomusic:
+		AudioServer.set_bus_mute(AudioServer.get_bus_index("Music"), true)
 	if map_id != "":
 		main.call("_start_new", map_id, [])
 	else:
@@ -59,6 +71,8 @@ func _run() -> void:
 	await _frames(5)
 	_press("Begin turn")
 	await _frames(10)
+	_press("Got it")   # the first turn's hint
+	await _frames(5)
 	var gs: GameState = main.gs
 	var mv = main.map_view
 	gs.update_explored(0)
@@ -143,27 +157,50 @@ func _stills(gs: GameState, mv, h: Dictionary) -> void:
 
 
 func _film(gs: GameState, mv, h: Dictionary) -> void:
+	# A tour with the sound on: the stronghold, a site at work, the sludge, a lair, the land
+	# from high up with a storm. Under --write-movie the frames and the sound go to the movie
+	# (cut it from the frame printed below); otherwise the frames are saved as pictures.
 	var home: Vector2i = gs.towns_of(0)[0]["pos"] if not gs.towns_of(0).is_empty() else h["pos"]
 	await _look(home, 1.5)
-	_rec = true
 	await _frames(60)
-	# A slow pan across the land: the standing things lean as they pass under the camera.
-	var from: Vector2 = main.camera.position
-	var to := from + Vector2(700, 260)
-	for i in 240:
-		main.camera.position = from.lerp(to, smoothstep(0.0, 1.0, i / 240.0))
-		await process_frame
-	main._zoom_to = 2.2
-	await _frames(90)
+	print("tour starts at frame %d" % Engine.get_process_frames())
+	_rec = not movie
+	await _frames(120)
 	var site := _first(gs, func(o): return String(GameData.object_def(o["type"]).get("kind", "")) == "site")
 	if site.x >= 0:
-		await _glide(mv.cell_center(site) + main._field_offset(), 90)
-		await _frames(120)
-	main._zoom_to = 1.0
-	await _frames(60)
-	await _glide(main.camera.position + Vector2(-500, -200), 200)
+		main._zoom_to = 2.0
+		await _glide(mv.cell_center(site) + main._field_offset(), 150)
+		await _frames(150)
+	var sludge := _nearest(gs, mv, func(c): return gs.terrain_at(c) == "~")
+	if sludge.x >= 0:
+		await _glide(mv.cell_center(sludge) + main._field_offset(), 150)
+		await _frames(100)
+	var lair := _first(gs, func(o): return GameState.is_guarded(o) and GameState.guard_family(o.get("guards", [])) in ["tyranids", "plague"])
+	if lair.x < 0:
+		lair = _first(gs, func(o): return GameState.is_guarded(o))
+	if lair.x >= 0:
+		main._zoom_to = 1.8
+		await _glide(mv.cell_center(lair) + main._field_offset(), 150)
+		await _frames(170)
+	main._zoom_to = 0.9
+	await _glide(mv.cell_center(Vector2i(gs.width() / 2, gs.height() / 2)) + main._field_offset(), 160)
+	mv._ambience._storm_t = 0.0
+	await _frames(150)
 	_rec = false
-	print("saved %d frames" % _n)
+	print("tour ends at frame %d (%d frames saved)" % [Engine.get_process_frames(), _n])
+
+
+## The hex nearest the camera for which `pred` holds.
+func _nearest(gs: GameState, mv, pred: Callable) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var d := INF
+	for y in gs.height():
+		for x in gs.width():
+			var c := Vector2i(x, y)
+			if pred.call(c) and mv.cell_center(c).distance_to(main.camera.position) < d:
+				d = mv.cell_center(c).distance_to(main.camera.position)
+				best = c
+	return best
 
 
 func _glide(to: Vector2, n: int) -> void:

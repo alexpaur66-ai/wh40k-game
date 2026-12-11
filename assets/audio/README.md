@@ -4,7 +4,7 @@ Most files in this folder are synthesised from scratch by `tools/audio/make_audi
 (numpy and scipy; no samples, no downloads, no AI services). Rerunning that script
 gives the same files (it is seeded).
 
-The exception is music by other composers, used under free licences (GNU GPL v2+, CC BY, CC BY-SA or CC0): the Warzone 2100 soundtrack, Scott Buckley's tracks as kept in Battle for Wesnoth, and CC0 pieces from OpenGameArt (see `docs/decisions/0030-darker-music.md`). The GPL text is in `licenses/`.
+The exceptions are the world map's place sounds (`ambience/map/`, built partly from CC0 recordings, see below) and music by other composers, used under free licences (GNU GPL v2+, CC BY, CC BY-SA or CC0): the Warzone 2100 soundtrack, Scott Buckley's tracks as kept in Battle for Wesnoth, and CC0 pieces from OpenGameArt (see `docs/decisions/0030-darker-music.md`). The GPL text is in `licenses/`.
 Every such track is listed in `tools/audio/music_sources.json` and cut in by
 `tools/audio/import_music.py`, which also writes `CREDITS.md` and `music_credits.json`
 here (the in-game Credits panel reads the JSON). `make_audio.py` skips the ids listed
@@ -17,6 +17,15 @@ python3 tools/audio/import_music.py --src DIR map_orks     # only these ids
 python3 tools/audio/import_music.py --src DIR --preview /tmp/joins   # also seam previews
 ```
 `DIR` holds the downloaded originals (not committed); `--fetch` fills it from each entry's `download` URL and checks its `sha256`.
+
+The world map's place sounds (`ambience/map/`, decision 0044) are made by
+`tools/audio/map_sounds.py` from CC0 recordings listed in `tools/audio/map_sound_sources.json`
+(OpenGameArt packs, taken from the zuujis-cc0 copy on GitHub, SHA-256 checked) layered with
+the instruments of `synth.py`; it writes `ambience/map/CREDITS.md` too.
+
+```
+python3 tools/audio/map_sounds.py --src DIR --fetch   # every map sound, downloading missing recordings
+```
 
 ```
 pip install -r tools/requirements.txt      # numpy, scipy (and Pillow for the art tools)
@@ -32,6 +41,7 @@ ffmpeg must be on PATH (loudness measurement and OGG encoding).
 | `music/` | `title`, `map_<faction>`, `town_<faction>`, `battle`, `battle_<faction>` (loops) | `Audio.music(id)` |
 | `music/` | `win`, `lose`, `level_up`, `handover`, `new_week`, `spawn`, `victory`, `victory_<faction>` (stings) | `Audio.sting(id)` |
 | `ambience/` | `amb_map`, `amb_town`, `amb_battle` (loops) | started by `Audio.music` to match the track |
+| `ambience/map/` | the world map's place sounds (`forge`, `holy`, `hive`, `town_<faction>`, `bed_sludge`, ...) and calls (`crow_N`, `bell_N`, `growl_N`, `thunder_N`), mono | `MapSoundscape` (decision 0044), on the Ambience bus |
 | `sfx/` | `<id>_<nn>.wav`, variants picked at random | `Audio.sfx(id)` |
 | `sfx/hit_ms.json` | ms from file start to the audible hit, per id | `Audio.hit_delay(id)` |
 

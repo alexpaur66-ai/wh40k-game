@@ -448,7 +448,8 @@ func _find_fires() -> void:
 		_ambience.refresh()
 
 
-## Same placement as _tex_at.
+## The fires painted on a picture of `size` laid round `center`, `lift` of its height up from
+## the middle (where MapDepth stands the places and strongholds).
 func _add_fires(key: String, tex: Texture2D, center: Vector2, size: float, lift: float) -> void:
 	var s := Vector2(size, size * tex.get_height() / maxf(1.0, tex.get_width()))
 	var top_left := center - Vector2(s.x / 2, s.y * (0.5 + lift))
