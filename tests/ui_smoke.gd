@@ -418,6 +418,8 @@ func _run() -> void:
 	# Save slots, settings, codex, spellbook, hints and the war record: tests/ui_extras.gd.
 	var extras = await load("res://tests/ui_extras.gd").new().run(self)
 	_check(extras == true, "the part of saves, settings, codex and spellbook ran to its end")
+	_check(await load("res://tests/ui_map_clicks.gd").new().run(self) == true, "the map's clicks (tests/ui_map_clicks.gd) ran to their end")
+	# The triumph part ends the game: it comes last before the campaign.
 	_check(await load("res://tests/ui_triumph.gd").new().run(self) == true, "the triumph part ran to its end")
 
 	# The campaign has its own part: tests/ui_campaign.gd.

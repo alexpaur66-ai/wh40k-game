@@ -23,7 +23,7 @@ const EFFECT_KEYS := {
 	"martyr_pct": "% more damage of every stack for all of the army fallen (in proportion to its losses)",
 	"doctrine_pct": "% damage of shooting stacks in rounds 1-2 and close-combat stacks from round 3",
 	"mob_pct": "% more damage of a stack, 1 for every two models, up to this",
-	"long_war_pct": "% more damage of every stack against the Imperium (factions with \"imperium\")",
+	"long_war_pct": "% more damage of every stack against the Imperium (Space Marines and Adepta Sororitas)",
 }
 
 
