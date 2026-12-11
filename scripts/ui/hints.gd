@@ -31,6 +31,7 @@ static var _owner: Node = null      # the window the hint on screen is about, if
 static var _card_who := ""          # the name the hint on screen was shown under
 static var _covers: Array = []      # windows open over the game, newest last
 static var _shown_at := 0           # when the card on screen appeared (msec)
+static var _exiting: Node = null    # a window leaving the screen now (still "in the tree")
 
 
 static func texts() -> Dictionary:
@@ -84,12 +85,14 @@ static func turn_begins(main: Node) -> void:
 		show(main, "autosave")
 
 
-## A played battle opens: a person whose side may retreat learns how. `about` is the
-## battlefield: the hint goes with it.
+## A played battle opens: the person the battlefield opens for (the attacker when a person
+## commands it, else the defender) learns how to retreat, if their side may. In hotseat the
+## other person's hint waits for a battle that opens for them, rather than putting away the
+## cards of the person at the PC now. `about` is the battlefield: the hint goes with it.
 static func battle_opens(main: Node, battle: Dictionary, ctl: Dictionary, about: Node = null) -> void:
-	for side in ["attacker", "defender"]:
-		if String(ctl.get(side, "")) == "human" and GameState.can_retreat(battle, side):
-			show_to(main, "retreat", int(battle[side]["player"]), about)
+	var side := "attacker" if String(ctl.get("attacker", "")) == "human" else "defender"
+	if String(ctl.get(side, "")) == "human" and GameState.can_retreat(battle, side):
+		show_to(main, "retreat", int(battle[side]["player"]), about)
 
 
 ## The question before a battle (attack, quick battle or withdraw): what kind of fight it
@@ -213,7 +216,7 @@ static func _next() -> void:
 ## Whether the window a hint is about is still there: not freed, and in the screen unless
 ## it has not been put in one yet (a part of a question that is still being built).
 static func _still_open(about: Variant) -> bool:
-	if not is_instance_valid(about):
+	if not is_instance_valid(about) or about == _exiting:
 		return false
 	var n: Node = about
 	return n.is_inside_tree() or n.get_parent() == null
@@ -279,10 +282,15 @@ static func _build(main: Node, id: String, beside := false) -> void:
 	_card = card
 	_shown_at = Time.get_ticks_msec()
 	if _owner != null:
-		# A hint about a window goes when the window closes (unless put away before).
-		_owner.tree_exiting.connect(func():
+		# A hint about a window goes when the window closes (unless put away before), and
+		# so do the hints waiting about that window: while it leaves it still counts as in
+		# the tree, so `_still_open` is told which window is going.
+		var going: Node = _owner
+		going.tree_exiting.connect(func():
 			if is_instance_valid(layer) and not layer.is_queued_for_deletion():
-				_close(layer, false), CONNECT_ONE_SHOT)
+				_exiting = going
+				_close(layer, false)
+				_exiting = null, CONNECT_ONE_SHOT)
 	ScreenFade.fade_in(card)
 	Audio.sfx("ui_open")
 

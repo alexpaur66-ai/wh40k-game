@@ -78,6 +78,18 @@ func run(smoke) -> void:
 		question.queue_free()
 		await t._frames(2)
 		t._check(not Hints.showing(), "and it goes with its question too")
+	# A hint waiting about a window that closes goes with it, not over what comes after
+	# (the window still counts as on screen while it leaves).
+	var leaving := Control.new()
+	main.overlay.add_child(leaving)
+	Hints.show(main, "relic", leaving)
+	Hints.show(main, "powers", leaving)
+	await t._frames(2)
+	t._check(_card_says("A relic"), "a card about a window, another waiting behind it")
+	leaving.queue_free()
+	await t._frames(3)
+	t._check(not Hints.showing() and not prefs.hints_seen(String(gs.player(me)["name"])).has("powers"),
+		"both go when the window closes, and the waiting one comes again later")
 	var field := Control.new()
 	main.overlay.add_child(field)
 	Hints.show(main, "battlefield", field)
@@ -88,9 +100,19 @@ func run(smoke) -> void:
 			"the battlefield's card stands in the middle, clear of the turn order (%s)" % card)
 	else:
 		t._check(false, "the battlefield's card shows")
-	field.queue_free()
+	# Hotseat, both sides people who may retreat: the battlefield opens for the attacker, so
+	# only the attacker hears of retreat now; the defender's cards wait for their own battle.
+	var my_hero: Dictionary = gs.heroes_of(me)[0]
+	var both := {"context": "field", "attacker": {"player": me, "hero": my_hero, "retreat": "Fortress", "stacks": []},
+		"defender": {"player": other, "hero": {"name": "the other hero"}, "retreat": "Fortress", "stacks": []}}
+	Hints.battle_opens(main, both, {"attacker": "human", "defender": "human"}, field)
 	await t._frames(2)
-	t._check(not Hints.showing(), "and goes with the battlefield")
+	t._check(_card_says("The battlefield"), "the attacker's card stays when both sides may retreat")
+	t._check(not prefs.hints_seen(String(gs.player(other)["name"])).has("retreat"), "and the defender is not told of retreat on the attacker's screen")
+	field.queue_free()
+	await t._frames(3)
+	t._check(not Hints.showing(), "the battlefield's card goes with the battlefield, and the retreat hint waiting for it too")
+	t._check(not prefs.hints_seen(String(gs.player(me)["name"])).has("retreat"), "which comes again at the next battle")
 
 	# Hotseat: one person's card goes when another person is asked something.
 	Hints.show(main, "place")
