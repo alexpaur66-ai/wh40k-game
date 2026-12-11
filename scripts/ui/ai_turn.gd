@@ -119,6 +119,7 @@ static func _ask_retreat(main, gs: GameState, battle: Dictionary) -> Dictionary:
 	var foe: String = String(battle["attacker"]["hero"]["name"]) if battle["attacker"]["hero"] != null else "The enemy"
 	var text := "[center]%s attacks %s and their army.\n[color=#9a917f]Stand and fight, or retreat: %s escapes to the %s, and the army is lost.[/color][/center]" % [foe, hero_name, hero_name, d["retreat"]]
 	Audio.sfx("battle_horn")
+	Hints.show_to(main, "retreat_question", int(d["player"]))
 	var pick: int = await main.dialog("%s: to arms!" % who, text, ["Stand and fight", "Retreat"], 620, true)
 	return GameState.retreat_result(battle, "defender") if pick == 1 else {}
 
