@@ -1,11 +1,16 @@
 class_name CampaignScreen
 extends Control
 ## The title screen's campaign page: two players pick their factions and name their
-## heroes, or carry on with the saved campaign. Opened by CampaignScreen.open(main).
+## heroes, or carry on with the saved campaign. One of the two can be given to the
+## computer. Opened by CampaignScreen.open(main).
+
+## Said under a side the computer plays, for as long as it is true of the computer player
+## (docs/decisions/0013-campaign.md, "The computer in a seat").
+const COMPUTER_NOTE := "It plays a chapter as it plays any other map. It knows nothing of the chapter's story objective or special rule, and completes the objective only by the way."
 
 var main: Node
 var _factions: Array = []
-var _rows: Array = []   # per player: {"name", "faction", "subfaction", "hero"}: the row's controls
+var _rows: Array = []   # per player: {"name", "who", "faction", "subfaction", "hero"}: the row's controls
 var _problem: Label
 var _begin: Button
 
@@ -37,7 +42,7 @@ func _ready() -> void:
 	v.add_child(UIKit.title("The campaign: %s" % Campaign.data["title"], 32))
 	var total := int(Campaign.data.get("chapters_total", Campaign.chapter_count()))
 	var count_word: String = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"][total] if total < 10 else str(total)
-	var intro := "%s linked chapters for two players on the shrine world %s. Each of you leads one hero through the whole war: what the hero learns and wins in one chapter stays for the next. Each side reads the story in its own voice." % [count_word, Campaign.data["world"]]
+	var intro := "%s linked chapters on the shrine world %s, for two players at this PC or for one against the computer. Each side leads one hero through the whole war: what the hero learns and wins in one chapter stays for the next. Each side reads the story in its own voice." % [count_word, Campaign.data["world"]]
 	if Campaign.chapter_count() < total:
 		intro += " This build of the game holds chapter%s of %d." % [" 1" if Campaign.chapter_count() == 1 else "s 1 to %d" % Campaign.chapter_count(), total]
 	var intro_label := UIKit.label(intro, 16, UIKit.DIM)
@@ -71,7 +76,8 @@ func _ready() -> void:
 	_validate()
 
 
-## One player's row: portrait of the campaign hero, name, faction, sub-faction, hero name.
+## One player's row: portrait of the campaign hero, name, who plays, faction, sub-faction,
+## hero name.
 func _player_row(i: int) -> Control:
 	var row := UIKit.hbox(14)
 	var pic_holder := Control.new()
@@ -91,8 +97,17 @@ func _player_row(i: int) -> Control:
 	top.add_child(UIKit.label("Player %d" % (i + 1), 20, UIKit.GOLD))
 	var name_edit := LineEdit.new()
 	name_edit.text = "Player %d" % (i + 1)
-	name_edit.custom_minimum_size = Vector2(180, 0)
+	name_edit.custom_minimum_size = Vector2(170, 0)
 	top.add_child(name_edit)
+	# Who plays this side: a person at this PC, or the computer at a difficulty level.
+	var who := OptionButton.new()
+	who.add_item("Human")
+	for lid: String in AIPlayer.level_ids():
+		who.add_item("Computer: %s" % AIPlayer.level(lid)["name"])
+		who.set_item_tooltip(who.item_count - 1, String(AIPlayer.level(lid).get("text", "")))
+	who.custom_minimum_size = Vector2(180, 0)
+	who.tooltip_text = "A person at this PC, or the computer."
+	top.add_child(who)
 	var fac := OptionButton.new()
 	for f in _factions:
 		fac.add_item(GameData.factions[f]["name"])
@@ -111,7 +126,7 @@ func _player_row(i: int) -> Control:
 	hero_row.add_child(class_label)
 	var hero_edit := LineEdit.new()
 	hero_edit.custom_minimum_size = Vector2(240, 0)
-	hero_edit.tooltip_text = "The hero you lead through every chapter. Keep the story's name or give your own."
+	hero_edit.tooltip_text = "The hero this side leads through every chapter. Keep the story's name or give your own."
 	hero_row.add_child(hero_edit)
 	var with := UIKit.label("", 17)
 	hero_row.add_child(with)
@@ -126,6 +141,8 @@ func _player_row(i: int) -> Control:
 		var fid: String = _factions[fac.selected]
 		var sd := GameData.subfaction(fid, GameData.subfaction_ids(fid)[sub.selected])
 		sub_text.text = "%s: %s" % [sd["bonus"], sd["text"]]
+		if who.selected > 0:
+			sub_text.text += "\nComputer: %s %s" % [String(AIPlayer.level(AIPlayer.level_ids()[who.selected - 1]).get("text", "")), COMPUTER_NOTE]
 	var fill := func():
 		var fid: String = _factions[fac.selected]
 		var f: Dictionary = Campaign.data["factions"][fid]
@@ -142,10 +159,13 @@ func _player_row(i: int) -> Control:
 		em.texture = Art.emblem(fid)
 		show_bonus.call()
 		_validate()
-	_rows.append({"name": name_edit, "faction": fac, "subfaction": sub, "hero": hero_edit})
+	_rows.append({"name": name_edit, "who": who, "faction": fac, "subfaction": sub, "hero": hero_edit})
 	fill.call()
 	fac.item_selected.connect(func(_i): fill.call())
 	sub.item_selected.connect(func(_i): show_bonus.call())
+	who.item_selected.connect(func(_i):
+		show_bonus.call()
+		_validate())
 	return row
 
 
@@ -154,12 +174,17 @@ func players() -> Array:
 	var out: Array = []
 	for r in _rows:
 		var fid: String = _factions[r["faction"].selected]
+		var sub_id: String = GameData.subfaction_ids(fid)[r["subfaction"].selected]
+		var level: String = "" if r["who"].selected <= 0 else String(AIPlayer.level_ids()[r["who"].selected - 1])
 		var player_name: String = r["name"].text.strip_edges()
+		if level != "" and (player_name == "" or player_name.begins_with("Player ")):
+			player_name = String(GameData.subfaction(fid, sub_id)["name"])   # a computer goes by its colours
 		out.append({
 			"name": player_name if player_name != "" else "Commander",
 			"faction": fid,
-			"subfaction": GameData.subfaction_ids(fid)[r["subfaction"].selected],
+			"subfaction": sub_id,
 			"hero_name": r["hero"].text.strip_edges(),
+			"ai": level,
 		})
 	return out
 
@@ -168,7 +193,7 @@ func _validate() -> void:
 	if _begin == null or _rows.size() < 2:
 		return
 	var p := players()
-	var problem := Campaign.setup_problem(p[0]["faction"], p[1]["faction"])
+	var problem := Campaign.setup_problem(p[0]["faction"], p[1]["faction"], p[0]["ai"], p[1]["ai"])
 	_problem.text = problem
 	_begin.disabled = problem != ""
 
@@ -177,13 +202,13 @@ func _describe(saved: GameState) -> String:
 	var c: Dictionary = saved.data["campaign"]
 	var sides: Array = []
 	for cp in 2:
-		sides.append("%s (%s)" % [c["players"][cp]["name"], GameData.factions[c["players"][cp]["faction"]]["name"]])
+		sides.append("%s (%s%s)" % [c["players"][cp]["name"], GameData.factions[c["players"][cp]["faction"]]["name"], ", the computer" if Campaign.is_computer(c, cp) else ""])
 	return "%s, day %d: %s." % [Campaign.chapter_heading(c), saved.data["day"], " against ".join(sides)]
 
 
 func _start() -> void:
 	var p := players()
-	if Campaign.setup_problem(p[0]["faction"], p[1]["faction"]) != "":
+	if Campaign.setup_problem(p[0]["faction"], p[1]["faction"], p[0]["ai"], p[1]["ai"]) != "":
 		return
 	close()
 	CampaignUI.begin_chapter(main, Campaign.start(p))

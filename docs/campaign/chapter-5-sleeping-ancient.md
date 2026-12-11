@@ -88,6 +88,7 @@ Lexicanum could not be opened from the cloud session in which this chapter was w
 | The cults of the under-hive and the renegade Astartes at the sluice gates, "of no warband we can name" | [invented] | New in this chapter. They are not the Turned of chapters 1 to 4, who are the garrison's deserters |
 | "Brother Ancient Thaddeon asked for Sergeant Hael by name. Sergeant Hael died in 712.M41. The Captain did not answer. Recommend the Chaplain speak with the Ancient before he is deployed." | from the outline | Section 6, the voice sample of the Librarius, used word for word |
 | The Warden of the Seed, Da Tin Boss, the Unsleeping | [invented] | What the other three factions call the Legend |
+| Necrons sleeping under the hive's deep levels; an Overlord in a vault (added 2026-12-10) | [invented] | Established names (decision 0023, "Lore"); that they lie under Cindrael is ours |
 
 ## Map brief
 
@@ -113,32 +114,36 @@ A hero has 18 movement a day and a fight ends the day's march, so the stair is t
 
 **Few resources**, as the outline asks. Each hall has a Manufactorum, three supply caches, an easy Feral Ork camp and an easy Den of the Turned. Each cistern has a Promethium Refinery, an Ancient Waystone, a Battlefield Memorial, a cache and a larger Feral Ork camp. Each of the two long roads has one cache with a Relic. That is two refineries on the whole map, where chapter 4 had six.
 
+**A relic in each cistern (added 2026-12-09).** The larger Feral Ork camp in each cistern holds a rare relic for the hero who beats it. The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
+**Monsters (added 2026-12-10).** Something older than the vault sleeps under the deep levels (decision 0023, "In the campaign"). The easy Feral Ork camp in each hall is now a Necron Tomb (30 Canoptek Scarabs, 15 Necron Warriors, 1 Lychguard), which costs an escort 9 to 37% of its worth. A Warboss has one camp fewer to gain troops from; monsters join nobody. Each side also has an Overlord's Vault, 21 moves from its own stronghold and 31 from the other: a Necron Overlord at 160% of its full strength, 30 Necron Warriors and 10 Lychguard, with 5,000 Requisition, 5 Promethium, 2 Relics and a legendary relic for the hero who beats it. That is more than this poor map gives anywhere else, behind a fight most armies can win only in their third week. Measured (`guard-report.md`): nobody wins with the escort or one week of recruits; with two weeks a Canoness and a Chaos Lord win, a Captain three times in ten and a Warboss never; with three, a Warboss seven times in ten and the others always.
+
 **Named sites.** The Sergeant's Post and the Hall of Slabs stand in the vestibule on either side of the stair, the Post nearer the first player's door and the Hall nearer the second player's. Each gives its owner +1 Relic a day and a text of its own to each player who takes it. Both lie behind the gun galleries and in front of the stair, so a player who opens a gallery early can hold both until the other player comes in.
 
 **Who follows whom.** A quarter of the keepers of a beaten sluice gate follow a Chaos Lord (20 Cultists, 4 Chaos Space Marines and 1 Havoc), and a quarter of a beaten sump tribe joins a Warboss (22 Gretchin, 10 Boyz and 2 Nobz), each with lines of their own: a renegade asks Vorkan by what right he claims the vault, and Vorkan tells him "the day and the hour at which its door was sealed"; the sump boyz ask whether they can come to the Tin Boss's door as well, "'cos nobody's ever come back from dere, an' dey want to see why". At the camps of the halls and the cisterns the survivors join as in earlier chapters. Guns follow nobody.
 
-**How hard the guards are.** Measured with the game's own battle rules; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back; when the hero falls the whole army counts as lost. Heroes begin this chapter at level 15.
+**How hard the guards are.** Measured with the quick battle, on the game as it is with played battles, powers and relics in; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back; when the hero falls the whole army counts as lost. Heroes begin this chapter at level 15.
 
 | Guarded place | With the starting escort | With one week of recruits | With two weeks | With three weeks |
 |---|---|---|---|---|
-| Camps of the hall | Won, 4 to 31% lost | Won, 1 to 19% | | |
-| Sluice Gate (80 Cultists, 18 Chaos Space Marines, 6 Havocs) | Won, 29 to 92% lost | Won, 13 to 56% | Won, 7 to 24% | |
-| Sump Tribe (90 Gretchin, 40 Boyz, 10 Nobz) | Won, 49 to 82% lost | Won, 23 to 65% | Won, 10 to 37% | |
-| Larger camp of the cistern | Won, 59 to 89% lost | Won, 27 to 71% | Won, 12 to 42% | Won, 5 to 30% |
-| Gun Gallery (30 Sentry Guns, 6 Lascannon Turrets) | Won, 70 to 99% lost | Won, 36 to 94% | Won, 16 to 50% | Won, 8 to 25% |
+| Camps of the hall | Won, 3 to 30% lost | Won, 2 to 16% | | |
+| Sluice Gate (80 Cultists, 18 Chaos Space Marines, 6 Havocs) | Won, 28 to 90% lost | Won, 14 to 56% | Won, 6 to 23% | |
+| Sump Tribe (90 Gretchin, 40 Boyz, 10 Nobz) | Won, 45 to 79% lost | Won, 23 to 61% | Won, 9 to 38% | |
+| Larger camp of the cistern | Won, 52 to 84% lost | Won, 28 to 65% | Won, 11 to 47% | Won, 5 to 26% |
+| Gun Gallery (30 Sentry Guns, 6 Lascannon Turrets) | Won, 70 to 99% lost | Won, 37 to 91% | Won, 16 to 52% | Won, 7 to 22% |
 
 As in chapter 4, no ordinary guard beats a campaign hero any more, but the gallery costs more than any gate so far: the guns shoot, and they do not break. The Sororitas pay nearly their whole escort for it, and nearly their whole army of one week. The Marines lose the least, as everywhere.
 
 **The stair** is the fight of the chapter: 24 Sentry Guns, 8 Lascannon Turrets and the Ancient. At the stair he has attack 300, defence 40, health 2,000 and damage 28 to 38 at range. The game multiplies damage by attack over defence, to four times at the most, so with that attack every shot of his does four times its base damage whatever armour it meets: this is the gun "that did not miss". With that health and defence no hero brings him down alone: at the chapter's level cap each of the four heroes beats the stair's guns without troops, and none of them beats the Ancient.
 
-| The hero's army | As the game is on this branch | With the changes of the powers and relics work |
-|---|---|---|
-| The starting escort, or one week of recruits | Lost by every faction | Lost by every faction |
-| Two weeks of recruits | Lost by the Marines, and all but always by the Sororitas and the Orks. Chaos wins three times in four with 88% of the army lost, and the Lord falls two times in five | A gamble for everybody: Chaos wins three times in four, the Orks and the Sororitas one time in three, the Marines one time in seven, and whoever wins has lost 91 to 99% of the army |
-| Three weeks | Won by all (the Sororitas and the Orks 19 times in 20), with 48 to 68% of the army lost; the hero falls in up to one fight in six | Won by all with the hero standing, 49 to 63% lost |
-| The hero alone, at the chapter's level cap | Lost | Lost |
+| The hero's army | How the fight goes |
+|---|---|
+| The starting escort, or one week of recruits | Lost by every faction |
+| Two weeks of recruits | A gamble for everybody: Chaos wins three times in four, the Orks and the Sororitas about one time in three, the Marines one time in seven, and whoever wins has lost 91 to 99% of the army |
+| Three weeks | Won by all with the hero standing, 49 to 63% lost |
+| The hero alone, at the chapter's level cap | Lost |
 
-The second column was measured on a trial merge with the powers and relics work (pull request 15), as for the Chained One. On both, the stair wants an army of three weeks and takes half to two thirds of it. The Chaos Lord's army can try a week sooner than the others with a real chance, at the price of the army: that edge is his in chapter 4 as well, and it is in the play-test notes below. After that work is merged I will measure every guard again.
+The stair wants an army of three weeks and takes half to two thirds of it. The Chaos Lord's army can try a week sooner than the others with a real chance, at the price of the army; that is in the play-test notes below. As for the Chained One, these numbers were first measured on a trial merge with the powers and relics work and again on the main branch once it was merged (2026-12-06), with the same result.
 
 Before the assault the player is told how the fight looks for the hero and the army as they stand, in the words the game uses for any fight (Easy, Favourable, Even, Risky, Deadly).
 
@@ -167,7 +172,7 @@ Before the assault the player is told how the fight looks for the hero and the a
 
 - **The price of the stair.** A three-week army loses half to two thirds of its worth there, two days from home. The winner gets the Ancient at once and the stair's loot (5,000 Requisition, 5 Promethium, 2 Relics), but for some days is weaker than a player who stayed away, and the chapter is still won by taking the last stronghold. I think that is the right question to put to the players. If it turns out that nobody goes for the stair, the guns are the number to lower.
 - **The price of failing.** A failed assault loses the army and the hero's day, and gains nothing, because the stair mends. The forecast before the assault is the player's protection. If players find it too harsh, the gentler rule is that the guns mend and the Ancient keeps his wounds.
-- **The Chaos Lord's early chance.** With two weeks of recruits a Chaos army takes the stair three times in four and is all but destroyed doing it; the other three need the third week. The same edge showed against the Chained One. It comes from the faction's troops and its Lord in the quick battle, not from the map, so I have not answered it with a rule here.
+- **The Chaos Lord's early chance.** With two weeks of recruits a Chaos army takes the stair three times in four and is all but destroyed doing it; the other three win one time in seven to two times in five at the same price, and need the third week. Against the Chained One it is the Marines who need a week more than the others. Both come from the factions' troops and heroes in the quick battle, not from the map, so I have not answered them with a rule here.
 - **The Sororitas at the gallery.** Their escort and their army of the first week are nearly wiped out by the guns, where the Marines lose seven tenths of the escort and a third of the first week's army. A Sororitas player should wait for the second week before opening the gallery, and so comes later to the two Relic sites of the vestibule.
 - **Reading time.** If the cards are too long even in pages, the opening is the place to cut: its paragraphs about chapter 4 and about the other player can each lose a sentence without the story losing a fact.
 
@@ -177,7 +182,7 @@ Before the assault the player is told how the fight looks for the hero and the a
 
 ```
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
- # + r . . . . . . # # # # # # # # # # # # c . . . . . . S #
+ # + r L . . . . . # # # # # # # # # # # # c . . . . . . S #
 # r . . . . S . = = = = = = = = = = = L = = L . . . r . . #
  # . L . . r . . . # # # # # = # # # # # # . . r = T r . . #
 # . . . . r . r . # # # # # . . # # # # # . . = = . . . . #
@@ -194,7 +199,7 @@ Before the assault the player is told how the fight looks for the hero and the a
  # . . . . = = . . # # # # # . . # # # # # . r . r . . . . #
 # . . r T = r . . # # # # # # = # # # # # . . . r . . L . #
  # . . r . . . L = = L = = = = = = = = = = = . S . . . . r #
-# S . . . . . . c # # # # # # # # # # # # . . . . . . r + #
+# S . . . . . . c # # # # # # # # # # # # . . . . . L r + #
  # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 ```
 
@@ -204,7 +209,7 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 |---|---|---|---|---|
 | Stronghold of player 1 | 4, 16 |  |  | 0 / 36 |
 | Supply Cache | 6, 13 |  | Loot: 3 Promethium. | 6 / 33 |
-| Feral Ork Camp | 7, 17 | 60 Gretchin, 22 Boyz | Loot: 1500 Requisition. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 7 / 35 |
+| Necron Tomb | 7, 17 | 30 Canoptek Scarabs, 15 Necron Warriors, 1 Lychguard | Loot: 1500 Requisition. Heavily guarded: a Necron tomb stirring awake. Defeat the guards for loot. | 7 / 35 |
 | Den of the Turned | 1, 13 | 60 Cultists, 11 Chaos Space Marines | Loot: 1500 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 8 / 43 |
 | Sluice Gate | 3, 9 | 80 Cultists, 18 Chaos Space Marines, 6 Havocs | Loot: 2500 Requisition, 3 Promethium. The gate on the stair between a hall and its cistern, held by cultists of the under-hive and the renegade Astartes who lead them. Defeat them to open it. Beaten by a Chaos Lord, a quarter of them follow him. | 9 / 36 |
 | Manufactorum | 1, 18 |  | Capture for +500 Requisition per day. | 9 / 44 |
@@ -213,10 +218,11 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Supply Cache | 10, 11 |  | Loot: 1500 Requisition. | 11 / 31 |
 | Gun Gallery | 12, 11 | 30 Sentry Guns, 6 Lascannon Turrets | Loot: 3000 Requisition, 1 Relic. A door of the Sanctum's vestibule, kept by sentry guns that fire on everything. Destroy them to enter. | 12 / 24 |
 | Sergeant's Post | 13, 10 |  | Relics of the lost company. Capture for +1 Relic per day. | 14 / 22 |
-| Feral Ork Camp | 2, 3 | 90 Gretchin, 40 Boyz, 12 Nobz | Loot: 4 Promethium, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 17 / 33 |
+| Feral Ork Camp | 2, 3 | 90 Gretchin, 40 Boyz, 12 Nobz | Loot: 4 Promethium, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. Holds a rare relic. | 17 / 33 |
 | Supply Cache | 5, 5 |  | Loot: 2500 Requisition. | 17 / 29 |
 | Sanctum Stair | 15, 10 | 24 Sentry Guns, 8 Lascannon Turrets, 1 Brother Ancient Thaddeon | Loot: 5000 Requisition, 5 Promethium, 2 Relics. The stair down to the vault of the lost company. Its guns and the Ancient hold it against everybody, and what an assault destroys is made good before the next: it must be taken in one fight. | 18 / 18 |
 | Supply Cache | 15, 14 |  | Loot: 1 Relic. | 19 / 35 |
+| Overlord's Vault | 3, 1 | 1 Necron Overlord at 160% strength, 30 Necron Warriors, 10 Lychguard | Loot: 5000 Requisition, 5 Promethium, 2 Relics. A Necron Overlord has woken in this vault with his guard. Defeat him for great spoils. Holds a legendary relic. | 21 / 31 |
 | Promethium Refinery | 6, 2 |  | Capture for +2 Promethium per day. | 21 / 25 |
 | Hall of Slabs | 16, 9 |  | Relics of the lost company. Capture for +1 Relic per day. | 22 / 14 |
 | Ancient Waystone | 1, 1 |  | Each hero gains +1 attack and defence, once. | 22 / 36 |
@@ -225,11 +231,12 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Promethium Refinery | 23, 17 |  | Capture for +2 Promethium per day. | 25 / 21 |
 | Battlefield Memorial | 21, 14 |  | Each hero gains 1000 experience, once. | 26 / 24 |
 | Supply Cache | 24, 14 |  | Loot: 2500 Requisition. | 29 / 17 |
+| Overlord's Vault | 26, 18 | 1 Necron Overlord at 160% strength, 30 Necron Warriors, 10 Lychguard | Loot: 5000 Requisition, 5 Promethium, 2 Relics. A Necron Overlord has woken in this vault with his guard. Defeat him for great spoils. Holds a legendary relic. | 31 / 21 |
 | Supply Cache | 19, 8 |  | Loot: 1500 Requisition. | 31 / 11 |
 | Supply Cache | 23, 6 |  | Loot: 3 Promethium. | 33 / 6 |
-| Feral Ork Camp | 27, 16 | 90 Gretchin, 40 Boyz, 12 Nobz | Loot: 4 Promethium, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 33 / 17 |
+| Feral Ork Camp | 27, 16 | 90 Gretchin, 40 Boyz, 12 Nobz | Loot: 4 Promethium, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. Holds a rare relic. | 33 / 17 |
 | Sump Tribe | 19, 2 | 90 Gretchin, 40 Boyz, 10 Nobz | Loot: 2500 Requisition, 1 Relic. Feral Orks of the deep levels, camped across the low road. Defeat them to open it. Beaten by a Warboss, a quarter of them join him. | 35 / 10 |
-| Feral Ork Camp | 22, 2 | 60 Gretchin, 22 Boyz | Loot: 1500 Requisition. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 35 / 7 |
+| Necron Tomb | 22, 2 | 30 Canoptek Scarabs, 15 Necron Warriors, 1 Lychguard | Loot: 1500 Requisition. Heavily guarded: a Necron tomb stirring awake. Defeat the guards for loot. | 35 / 7 |
 | Supply Cache | 14, 5 |  | Loot: 1 Relic. | 35 / 19 |
 | Stronghold of player 2 | 25, 3 |  |  | 36 / 0 |
 | Sluice Gate | 26, 10 | 80 Cultists, 18 Chaos Space Marines, 6 Havocs | Loot: 2500 Requisition, 3 Promethium. The gate on the stair between a hall and its cistern, held by cultists of the under-hive and the renegade Astartes who lead them. Defeat them to open it. Beaten by a Chaos Lord, a quarter of them follow him. | 36 / 9 |

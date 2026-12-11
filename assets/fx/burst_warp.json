@@ -1,0 +1,25 @@
+{
+ "name": "burst_warp",
+ "set": "battle",
+ "id": "shadow/dark-explosion",
+ "fps": 16,
+ "loop": false,
+ "frames": 29,
+ "columns": 6,
+ "size": [
+  249,
+  221
+ ],
+ "pivot": [
+  125,
+  179
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.3,
+ "duration": 1.813,
+ "peak": 0.563,
+ "act": null,
+ "source": "pixelfx 5294518 shadow/dark-explosion, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

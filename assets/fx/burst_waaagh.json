@@ -1,0 +1,25 @@
+{
+ "name": "burst_waaagh",
+ "set": "battle",
+ "id": "explosions/implosion",
+ "fps": 16,
+ "loop": false,
+ "frames": 25,
+ "columns": 6,
+ "size": [
+  168,
+  176
+ ],
+ "pivot": [
+  87,
+  87
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.5,
+ "duration": 1.563,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 explosions/implosion, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

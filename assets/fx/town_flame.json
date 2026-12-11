@@ -1,0 +1,23 @@
+{
+ "name": "town_flame",
+ "set": "town",
+ "id": "fire/spirit-flame",
+ "fps": 20,
+ "loop": true,
+ "frames": 60,
+ "columns": 9,
+ "size": [
+  80,
+  102
+ ],
+ "pivot": [
+  40,
+  72
+ ],
+ "light": true,
+ "smooth": true,
+ "scale": 2,
+ "duration": 3,
+ "act": null,
+ "source": "pixelfx 5294518 fire/spirit-flame, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

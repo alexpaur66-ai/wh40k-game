@@ -1,0 +1,25 @@
+{
+ "name": "hit_spark",
+ "set": "battle",
+ "id": "impacts/hit-spark",
+ "fps": 24,
+ "loop": false,
+ "frames": 11,
+ "columns": 3,
+ "size": [
+  123,
+  73
+ ],
+ "pivot": [
+  35,
+  57
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 2,
+ "duration": 0.458,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 impacts/hit-spark, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

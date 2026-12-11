@@ -377,7 +377,16 @@ static func button(text: String, on_press: Callable, tooltip := "") -> Button:
 	b.tooltip_text = tooltip
 	b.pressed.connect(func(): Audio.sfx("ui_click", -4.0))
 	b.pressed.connect(on_press)
+	press_feel(b)
 	return b
+
+
+## A button sinks a little under the mouse while it is held down.
+static func press_feel(b: BaseButton) -> void:
+	b.button_down.connect(func():
+		b.pivot_offset = b.size / 2.0
+		b.scale = Vector2(0.97, 0.97))
+	b.button_up.connect(func(): b.scale = Vector2.ONE)
 
 
 ## A button with a forged icon before its words (icons from assets/ui/icons).
@@ -544,17 +553,17 @@ static func pips(today: int, days := 7) -> HBoxContainer:
 
 
 ## A treasury number in a well: icon, the amount and what comes in each day (left out
-## when `income` is below 0).
-static func res_well(icon_id: String, amount: int, income: int, tooltip: String) -> Control:
+## when `income` is below 0). `key` is a resource (RES_KEYS); `faction` picks its icon.
+static func res_well(key: String, amount: int, income: int, tooltip: String, faction := "") -> Control:
 	var w := well(null, [4, 2, 10, 2])
-	w.name = "Res_" + icon_id  # tests find a resource by it
+	w.name = "Res_" + key  # tests find a resource by it
 	w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	w.tooltip_text = tooltip
 	w.mouse_filter = Control.MOUSE_FILTER_PASS
 	var h := hbox(6)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	w.add_child(h)
-	var t := Art.icon(icon_id)
+	var t := Art.icon(res_icon(key, faction))
 	if t != null:
 		h.add_child(picture(t, Vector2(28, 28)))
 	var a := label(str(amount), 18, Color("#f3e7c9"))
@@ -856,6 +865,169 @@ static func portrait_card(tex: Texture2D, caption: String, tooltip: String, size
 	return c
 
 
+## An army laid out as in Heroes (decision 0021): the hero's portrait in the gilt frame,
+## then one slot for each place in the army (GameData.world "max_stacks"), the empty ones
+## dark under a dim frame, so a glance tells how many places are free. `hero` may be
+## null (a garrison). `columns` 0 puts everything in one row; with `hero_slot` set the
+## hero stands beside the places, which fill `columns` columns. A filled unit slot calls
+## `on_unit` with its index when clicked (when valid), the hero's portrait `on_hero`;
+## `unit_hint` is added under a unit's tooltip.
+static func army_row(hero, army: Array, slot: Vector2, columns := 0, on_unit := Callable(), on_hero := Callable(), unit_hint := "", hero_slot := Vector2.ZERO) -> Control:
+	var places := int(GameData.world.get("max_stacks", 6))
+	var g := GridContainer.new()
+	g.add_theme_constant_override("h_separation", 5)
+	g.add_theme_constant_override("v_separation", 5)
+	var beside := hero != null and hero_slot != Vector2.ZERO and columns > 0
+	g.columns = columns if columns > 0 else places + (1 if hero != null else 0)
+	var out: Control = g
+	if hero != null:
+		var cls: Dictionary = GameData.hero_classes.get(hero["class_id"], {})
+		var tip := "%s\nLevel %d %s" % [hero["name"], int(hero["level"]), cls.get("name", "")]
+		if on_hero.is_valid():
+			tip += "\nClick for the hero screen."
+		var face := portrait_card(Art.hero_of(hero), "L%d" % int(hero["level"]), tip, hero_slot if beside else slot, true)
+		var cell: Control = slot_button(face, on_hero, tip) if on_hero.is_valid() else hover_glow(face)
+		if beside:
+			var row := hbox(6)
+			row.add_child(cell)
+			row.add_child(g)
+			out = row
+		else:
+			g.add_child(cell)
+	for i in places:
+		if i < army.size():
+			var st: Dictionary = army[i]
+			var tip := unit_tooltip(String(st["unit"]), int(st["count"]))
+			if unit_hint != "":
+				tip += "\n" + unit_hint
+			var card := portrait_card(Art.unit(st["unit"]), str(st["count"]), tip, slot)
+			g.add_child(slot_button(card, on_unit.bind(i), tip) if on_unit.is_valid() else hover_glow(card))
+		else:
+			g.add_child(empty_slot(slot))
+	return out
+
+
+## A thin bar with no words, `size` large: a hero's march or power points under its
+## portrait.
+static func mini_bar(frac: float, col: Color, size: Vector2) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = size
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var back := ColorRect.new()
+	back.color = Color(0, 0, 0, 0.8)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.add_child(back)
+	var f := ColorRect.new()
+	f.color = col
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	f.anchor_right = clampf(frac, 0.0, 1.0)
+	f.anchor_bottom = 1.0
+	f.offset_left = 1
+	f.offset_top = 1
+	f.offset_right = -1 if frac >= 1.0 else 0.0
+	f.offset_bottom = -1
+	c.add_child(f)
+	return c
+
+
+## A unit's name and numbers, for a tooltip.
+static func unit_tooltip(unit_id: String, count := 0) -> String:
+	var u := GameData.unit(unit_id)
+	if u.is_empty():
+		return unit_id
+	var head := "%d × %s" % [count, u["name"]] if count > 0 else String(u["name"])
+	return "%s\nAttack %d  Defence %d  Health %d\nDamage %d-%d  Speed %d%s" % [head, u["attack"], u["defense"], u["hp"], u["damage"][0], u["damage"][1], u["speed"], "  Ranged" if u["ranged"] else ""]
+
+
+## An empty place in an army: dark, under a dim iron frame.
+static func empty_slot(size: Vector2) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = size
+	c.mouse_filter = Control.MOUSE_FILTER_PASS
+	c.tooltip_text = "An empty place in the army."
+	var bg := ColorRect.new()
+	bg.color = Color(INK, 0.55)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.offset_left = 3
+	bg.offset_top = 3
+	bg.offset_right = -3
+	bg.offset_bottom = -3
+	c.add_child(bg)
+	var mark := picture(Art.icon("relics"), Vector2.ZERO)
+	mark.modulate = Color(0.8, 0.72, 0.58, 0.1)
+	mark.set_anchors_preset(Control.PRESET_CENTER)
+	var m := minf(size.x, size.y) * 0.42
+	mark.offset_left = -m / 2.0
+	mark.offset_top = -m / 2.0
+	mark.offset_right = m / 2.0
+	mark.offset_bottom = m / 2.0
+	c.add_child(mark)
+	var fr := overlay_frame("frame_unit")
+	fr.modulate = Color(0.55, 0.5, 0.45, 0.8)
+	c.add_child(fr)
+	return c
+
+
+## A gilt light that comes up round `c` while the mouse is over it: what can be looked at
+## or clicked answers the mouse.
+static func hover_glow(c: Control) -> Control:
+	var ring := Panel.new()
+	var sb := _box(Color(0, 0, 0, 0), Color(GOLD_HI, 0.9), 2, 3)
+	sb.draw_center = false
+	sb.set_expand_margin_all(1)
+	ring.add_theme_stylebox_override("panel", sb)
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ring.visible = false
+	ring.name = "Glow"
+	var halo := Panel.new()
+	var hb := _box(Color(0, 0, 0, 0), Color(1.0, 0.62, 0.22, 0.35), 3, 5)
+	hb.draw_center = false
+	hb.set_expand_margin_all(4)
+	halo.add_theme_stylebox_override("panel", hb)
+	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	halo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ring.add_child(halo)
+	c.add_child(ring)
+	if c.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+		c.mouse_filter = Control.MOUSE_FILTER_PASS
+	c.mouse_entered.connect(func():
+		if is_instance_valid(ring):
+			ring.visible = true
+			c.modulate = Color(1.15, 1.1, 1.02))
+	c.mouse_exited.connect(func():
+		if is_instance_valid(ring):
+			ring.visible = false
+			c.modulate = Color.WHITE)
+	return c
+
+
+## Makes a picture card clickable: a flat button the card's size with the card inside,
+## lit while the mouse is over it.
+static func slot_button(card: Control, on_press: Callable, tooltip := "") -> Button:
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = card.custom_minimum_size
+	b.tooltip_text = tooltip
+	for s in ["normal", "hover", "pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	b.pressed.connect(func(): Audio.sfx("ui_click", -4.0))
+	b.pressed.connect(on_press)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.tooltip_text = ""
+	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.add_child(card)
+	b.button_down.connect(func():
+		card.pivot_offset = card.size / 2.0
+		card.scale = Vector2(0.96, 0.96))
+	b.button_up.connect(func(): card.scale = Vector2.ONE)
+	hover_glow(b)
+	return b
+
+
 static func rich(bbcode: String, min_height := 0) -> RichTextLabel:
 	var r := RichTextLabel.new()
 	r.bbcode_enabled = true
@@ -885,6 +1057,148 @@ static func clear(node: Node) -> void:
 		c.queue_free()
 
 
+# --- Resources -------------------------------------------------------------------------
+# Every amount of Requisition, Promethium or Relics on screen carries its forged icon
+# (assets/ui/icons: req, prom, relics, and teef for the Orks, who pay in teef).
+
+## The resources, in the order every screen lists them.
+const RES_KEYS := ["req", "prom", "relics"]
+## Words in texts that name a resource, and the resource they name.
+const _RES_WORDS := {"Requisition": "req", "Req": "req", "Teef": "req", "Promethium": "prom", "Prom": "prom",
+	"Relics": "relics", "Relic": "relics"}
+
+static var _res_regex: RegEx
+
+
+## The icon of a resource for a side of `faction` ("" for no side): an Ork's
+## Requisition is teef.
+static func res_icon(key: String, faction := "") -> String:
+	if key == "req" and faction != "" and GameData.currency(faction) == "Teef":
+		return "teef"
+	return key
+
+
+## A resource's name for a side of `faction` ("" for no side).
+static func res_name(key: String, faction := "", amount := 2) -> String:
+	match key:
+		"req":
+			return GameData.currency(faction)
+		"prom":
+			return "Promethium"
+	return "Relic" if absi(amount) == 1 else "Relics"
+
+
+## A price or a gain as icons with their numbers, in RES_KEYS order: "(coin) 90  (drop) 2".
+## `prefix` goes before each number ("+" for a gain); `none` shows when it holds nothing.
+## Hovering it names the resources in words.
+static func cost_row(cost: Dictionary, faction := "", size := 14, color := GOLD, prefix := "", none := "Free") -> HBoxContainer:
+	var h := hbox(10)
+	h.name = "Cost"  # tests find a price by it
+	h.mouse_filter = Control.MOUSE_FILTER_PASS
+	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var words: Array = []
+	for k: String in RES_KEYS:
+		var n := int(cost.get(k, 0))
+		if n == 0:
+			continue
+		var pair := hbox(3)
+		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var t := Art.icon(res_icon(k, faction))
+		if t != null:
+			pair.add_child(picture(t, Vector2(size + 7, size + 7)))
+		var l := label("%s%d" % [prefix, n], size, color)
+		l.add_theme_font_override("font", caps_font(0))
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pair.add_child(l)
+		h.add_child(pair)
+		words.append("%s%d %s" % [prefix, n, res_name(k, faction, n)])
+	if words.is_empty():
+		var l := label(none, size, color)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(l)
+	h.tooltip_text = ", ".join(words)
+	return h
+
+
+## A line of words around a price: `before`, the price as cost_row(), then `after`.
+static func cost_line(before: String, cost: Dictionary, after: String, faction := "", size := 13, color := DIM) -> HBoxContainer:
+	var h := hbox(5)
+	h.mouse_filter = Control.MOUSE_FILTER_PASS
+	if before != "":
+		h.add_child(label(before, size, color))
+	var row := cost_row(cost, faction, size, color)
+	h.add_child(row)
+	h.tooltip_text = row.tooltip_text
+	if after != "":
+		h.add_child(label(after, size, color))
+	return h
+
+
+## Found or won resources shown large, one icon over its amount each, the way a
+## treasure is shown when a hero finds it. `suffix` follows each amount (" a day").
+static func loot_row(loot: Dictionary, faction := "", size := 56.0, suffix := "") -> HBoxContainer:
+	var row := hbox(26)
+	row.name = "Loot"  # tests find it by name
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	for k: String in RES_KEYS:
+		var n := int(loot.get(k, 0))
+		if n == 0:
+			continue
+		var v := vbox(2)
+		v.tooltip_text = res_name(k, faction, n)
+		v.mouse_filter = Control.MOUSE_FILTER_PASS
+		var t := Art.icon(res_icon(k, faction))
+		if t != null:
+			v.add_child(picture(t, Vector2(size, size)))
+		var l := label("%s%d%s" % ["+" if n > 0 else "", n, suffix], 20, GOOD if n > 0 else BAD)
+		l.add_theme_font_override("font", caps_font(0))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		outline(l, 4)
+		v.add_child(l)
+		row.add_child(v)
+	return row
+
+
+## A forged icon for rich text, `size` pixels high ("" when there is none).
+static func icon_bbcode(icon_id: String, size := 18) -> String:
+	var t := Art.icon(icon_id)
+	if t == null or t.resource_path == "":
+		return ""
+	return "[img=%dx%d]%s[/img]" % [size, size, t.resource_path]
+
+
+## A price or a gain for rich text: "(coin) 90  (drop) 2".
+static func cost_bbcode(cost: Dictionary, faction := "", size := 18, prefix := "") -> String:
+	var parts: Array = []
+	for k: String in RES_KEYS:
+		var n := int(cost.get(k, 0))
+		if n != 0:
+			parts.append("%s %s%d" % [icon_bbcode(res_icon(k, faction), size), prefix, n])
+	return "  ".join(parts)
+
+
+## `text` (rich text or plain) with the resource's icon put before every amount of a
+## resource it names, as in "Capture for (drop) +2 Promethium per day". For an Ork side
+## an amount of Requisition is called Teef and shows a tooth.
+static func res_rich(text: String, faction := "", size := 18) -> String:
+	if _res_regex == null:
+		_res_regex = RegEx.new()
+		_res_regex.compile("([+-]?\\d+)\\s+(%s)\\b" % "|".join(_RES_WORDS.keys()))
+	var out := ""
+	var at := 0
+	for m: RegExMatch in _res_regex.search_all(text):
+		var word := m.get_string(2)
+		var key: String = _RES_WORDS[word]
+		if key == "req" and faction != "":
+			word = GameData.currency(faction)
+		out += text.substr(at, m.get_start() - at)
+		out += "%s %s %s" % [icon_bbcode(res_icon(key, faction), size), m.get_string(1), word]
+		at = m.get_end()
+	return out + text.substr(at)
+
+
+## A price in words ("90 Req, 2 Prom"), for tooltips and plain text.
 static func cost_text(cost: Dictionary, req_name := "Req") -> String:
 	var parts: Array = []
 	if cost.get("req", 0) > 0:

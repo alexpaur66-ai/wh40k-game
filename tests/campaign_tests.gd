@@ -34,7 +34,10 @@ const TESTS := [
 	"the_endings",
 	"the_story_follows_a_spawn",
 	"carry_over_between_chapters",
+	"powers_and_relics_between_chapters",
+	"relics_with_the_guards",
 	"the_first_day_of_a_chapter",
+	"the_computer_takes_a_seat",
 	"save_and_load",
 	"whole_campaign_by_random_play",
 ]
@@ -335,7 +338,8 @@ func maps_are_fair() -> bool:
 			elif not named.has(o["type"]) and twin == null and pos == Vector2i(w >> 1, h >> 1) and not o.has("guards") and not o.has("loot"):
 				lone += 1
 			elif not named.has(o["type"]):
-				t.check(twin != null and _same_thing(twin["type"], o["type"]) and str(twin.get("guards", [])) == str(o.get("guards", [])) and str(twin.get("loot", {})) == str(o.get("loot", {})),
+				t.check(twin != null and _same_thing(twin["type"], o["type"]) and str(twin.get("guards", [])) == str(o.get("guards", [])) and str(twin.get("loot", {})) == str(o.get("loot", {}))
+					and String(twin.get("artifact", "")) == String(o.get("artifact", "")),
 					"%s: %s at %s has an identical twin" % [ch["map"], o["type"], pos])
 		t.check(lone <= 1, "%s has at most one place without a twin besides those of its story objective" % ch["map"])
 		t.check(towns == 2, "%s has two strongholds" % ch["map"])
@@ -2024,6 +2028,202 @@ func carry_over_between_chapters() -> bool:
 	return true
 
 
+## A first chapter in which the first campaign player's hero has risen to level 9, has
+## studied in a Great Shrine, holds one power back, wears five relics and has two more in
+## the pack. Returns [the game, the hero].
+func _learned_and_laden(f0: String, f1: String, seed: int) -> Array:
+	var gs := Campaign.start(players(f0, f1), seed)
+	var hero := campaign_hero(gs, 0)
+	gs.data["level_cap"] = 0
+	var saved_chance = GameData.chaos_boons["spawn_chance_pct"]
+	GameData.chaos_boons["spawn_chance_pct"] = 0
+	gs.grant_xp(hero, HeroStats.xp_for_level(9) - int(hero["xp"]))
+	GameData.chaos_boons["spawn_chance_pct"] = saved_chance
+	while hero["pending_levels"] > 0 and not hero["offer"].is_empty():
+		gs.choose_skill(hero, 0)
+	hero["skills"][String(Powers.discipline(hero)["skill"])] = 3
+	Powers.sync(hero, 4)
+	gs.set_power_enabled(hero, String(hero["powers"][-1]), false)
+	for id in GameData.artifacts:
+		if GameState.artifact_problem(hero, id) != "":
+			continue
+		var free: bool = GameState.artifact_slots(id).any(func(slot): return not hero["artifacts"].has(slot))
+		if free or (hero["artifacts"].size() == 5 and hero["pack"].size() < 2):
+			gs.give_artifact(hero, id)
+	return [gs, hero]
+
+
+## What a hero takes from chapter to chapter of powers and relics is one line of the
+## campaign's data ("carry"). Every setting of it is tried here, so that the line can be
+## changed without a change to the rules.
+func powers_and_relics_between_chapters() -> bool:
+	var saved: Dictionary = Campaign.data.get("carry", {}).duplicate(true)
+	t.check(saved.get("powers", false) is bool and ["worn", "all", "none"].has(String(saved.get("relics", "none"))), "the campaign's data says what a hero keeps of powers and relics (%s)" % str(saved))
+	for setting in [{"powers": true, "relics": "worn"}, {"powers": true, "relics": "all"}, {"powers": true, "relics": "none"}, {"powers": false, "relics": "worn"}, {"powers": false, "relics": "none"}, {}]:
+		Campaign.data["carry"] = setting
+		var keeps_powers := bool(setting.get("powers", false))
+		var relics := String(setting.get("relics", "none"))
+		var what := "powers %s, relics %s" % ["kept" if keeps_powers else "not kept", relics]
+		var made := _learned_and_laden("sororitas", "space_marines", 21)
+		var gs: GameState = made[0]
+		var hero: Dictionary = made[1]
+		var powers: Array = hero["powers"].duplicate()
+		var off: Array = hero["powers_off"].duplicate()
+		var worn: Dictionary = hero["artifacts"].duplicate()
+		var pack: Array = hero["pack"].duplicate()
+		var stats := HeroStats.compute(hero)
+		t.check(powers.size() >= 4 and off.size() == 1 and int(hero["studied"]) == 4 and worn.size() == 5 and pack.size() == 2, "a hero of the first chapter has learned powers, holds one back, wears five relics and packs two (%d powers, %d worn, %d packed)" % [powers.size(), worn.size(), pack.size()])
+		var c: Dictionary = gs.data["campaign"]
+		# The other player wins the chapter and its Legend: nothing here depends on winning.
+		Campaign.chapter_finished(gs, Campaign.seat_of(c, 1))
+		t.check(c["players"][0]["hero"].has("powers") == keeps_powers and c["players"][0]["hero"].has("artifacts") == (relics != "none") and c["players"][0]["hero"].has("pack") == (relics == "all"), "the record of the chapter holds what is carried and nothing else (%s)" % what)
+		var gs2 := Campaign.next_chapter(c, 22)
+		var c2: Dictionary = gs2.data["campaign"]
+		var seat := Campaign.seat_of(c2, 0)
+		var h2 := campaign_hero(gs2, seat)
+		play_to(gs2, 1, seat)
+		if keeps_powers:
+			t.check(h2["powers"] == powers and h2["powers_off"] == off and int(h2["studied"]) == 4, "the powers learned, the one held back and the hall studied in come along (%s)" % what)
+		else:
+			t.check(h2["powers"].size() < powers.size() and h2["powers"].has(String(Powers.discipline(h2)["starter"])) and h2["powers_off"].is_empty() and int(h2["studied"]) == 0, "the hero begins with what a new hero of her rank knows, and no more (%s)" % what)
+		t.check(h2["artifacts"] == (worn if relics != "none" else {}) and h2["pack"] == (pack if relics == "all" else []), "the relics worn and the pack are as the rule has them (%s: %d worn, %d packed)" % [what, h2["artifacts"].size(), h2["pack"].size()])
+		t.check((HeroStats.compute(h2) == stats) == (relics != "none"), "and the hero is as strong as she was only with her relics on (%s)" % what)
+		t.check(Powers.points(h2) == Powers.max_points(h2) and Powers.max_points(h2) > 0, "her pool is full on her first day, whatever she wears (%s: %d of %d)" % [what, Powers.points(h2), Powers.max_points(h2)])
+		t.check(int(h2["level"]) == 9 and h2["army"].size() == 2 and h2["bonus"]["attack"] == 0, "and nothing else of the carry-over changes (%s)" % what)
+	# A Lord who has become a Spawn has no mind for powers and wears nothing, whatever the
+	# rule says: what he wore went into his pack, and comes along only if packs do.
+	for setting in [{"powers": true, "relics": "all"}, {"powers": true, "relics": "worn"}, {"powers": false, "relics": "none"}]:
+		Campaign.data["carry"] = setting
+		var what := str(setting)
+		var made := _learned_and_laden("chaos", "space_marines", 23)
+		var gs: GameState = made[0]
+		var lord: Dictionary = made[1]
+		var owned := GameState.artifacts_of(lord).size()
+		var saved_chance = GameData.chaos_boons["spawn_chance_pct"]
+		GameData.chaos_boons["spawn_chance_pct"] = 100
+		gs.grant_xp(lord, HeroStats.xp_for_level(int(lord["level"]) + 1) - int(lord["xp"]))
+		GameData.chaos_boons["spawn_chance_pct"] = saved_chance
+		t.check(lord["class_id"] == "chaos_spawn" and owned == 7 and lord["artifacts"].is_empty() and lord["pack"].size() == 7, "a Lord with seven relics becomes a Spawn, and all seven are in its pack")
+		var c: Dictionary = gs.data["campaign"]
+		Campaign.chapter_finished(gs, Campaign.seat_of(c, 1))
+		var gs2 := Campaign.next_chapter(c, 24)
+		var c2: Dictionary = gs2.data["campaign"]
+		var seat := Campaign.seat_of(c2, 0)
+		var spawn := campaign_hero(gs2, seat)
+		play_to(gs2, 1, seat)
+		t.check(spawn["class_id"] == "chaos_spawn" and spawn["powers"].is_empty() and spawn["powers_off"].is_empty() and Powers.max_points(spawn) == 0 and Powers.points(spawn) == 0, "a Spawn begins the next chapter with no power on its list (%s)" % what)
+		t.check(spawn["artifacts"].is_empty() and spawn["pack"].size() == (7 if String(setting["relics"]) == "all" else 0), "it wears nothing, and drags its pack along only where packs are carried (%s: %d)" % [what, spawn["pack"].size()])
+	# A campaign saved before the rule was there has heroes on record without those keys.
+	Campaign.data["carry"] = {"powers": true, "relics": "all"}
+	var old := _learned_and_laden("orks", "sororitas", 25)
+	var old_gs: GameState = old[0]
+	var old_c: Dictionary = old_gs.data["campaign"]
+	Campaign.chapter_finished(old_gs, Campaign.seat_of(old_c, 0))
+	for k in ["powers", "powers_off", "studied", "artifacts", "pack"]:
+		old_c["players"][0]["hero"].erase(k)
+	var old_gs2 := Campaign.next_chapter(old_c, 26)
+	var boss := campaign_hero(old_gs2, Campaign.seat_of(old_gs2.data["campaign"], 0))
+	t.check(int(boss["level"]) == 9 and boss["powers"].has(String(Powers.discipline(boss)["starter"])) and boss["artifacts"].is_empty() and boss["pack"].is_empty(), "a hero recorded before the rule existed begins the next chapter as a hero did then")
+	# A chapter's usual end: the loser's last stronghold is stormed with the loser's hero in
+	# it. The game then counts every hero of the loser as fallen, so the loser's record is a
+	# dead hero's, and the victor has taken the finest relic from the body. He wears it at
+	# once only if his faction can use it and the slot is free; a trophy in the pack stays
+	# behind like the rest of the pack.
+	Campaign.data["carry"] = {"powers": true, "relics": "worn"}
+	for case in [{"victor": "space_marines", "usable": true, "laden": false}, {"victor": "space_marines", "usable": true, "laden": true}, {"victor": "orks", "usable": false, "laden": false}]:
+		var what := "the victor is of the %s, %s use the trophy and has his slots %s" % [case["victor"], "can" if case["usable"] else "cannot", "taken" if case["laden"] else "free"]
+		var made := _learned_and_laden("sororitas", String(case["victor"]), 27)
+		var gs: GameState = made[0]
+		var loser: Dictionary = made[1]
+		var c: Dictionary = gs.data["campaign"]
+		var victor := campaign_hero(gs, Campaign.seat_of(c, 1))
+		loser["artifacts"] = {}
+		loser["pack"] = []
+		for id in GameData.artifacts:
+			if GameState.artifact_problem(loser, id) == "" and (GameState.artifact_problem(victor, id) == "") == bool(case["usable"]):
+				gs.give_artifact(loser, id)
+		if case["laden"]:
+			for id in GameData.artifacts:
+				if GameState.artifact_problem(victor, id) == "" and not GameState.artifacts_of(loser).has(id) and GameState.artifact_slots(id).any(func(slot): return not victor["artifacts"].has(slot)):
+					gs.give_artifact(victor, id)
+		var powers: Array = loser["powers"].duplicate()
+		var towns: Array = gs.towns_of(Campaign.seat_of(c, 0))
+		t.check(towns.size() == 1 and gs.hero_at(towns[0]["pos"]) == loser and loser["artifacts"].size() == 5 and victor["artifacts"].size() == (5 if case["laden"] else 0), "the loser's hero stands in her last stronghold with five relics on (%s)" % what)
+		var battle := gs._siege_battle(victor, towns[0])
+		var trophies: Array = gs.finish_battle(battle, _decided(battle, true)).filter(func(e): return e["type"] == "message" and e["title"] == "Trophy")
+		t.check(trophies.size() == 1 and int(gs.data["winner"]) == Campaign.seat_of(c, 1) and not loser["alive"], "the stronghold falls, the chapter is won and the victor takes a trophy (%s)" % what)
+		var trophy: String = trophies[0]["artifact"]
+		var left: Dictionary = loser["artifacts"].duplicate()
+		var kept: Dictionary = victor["artifacts"].duplicate()
+		t.check(not GameState.artifacts_of(loser).has(trophy) and kept.values().has(trophy) == (bool(case["usable"]) and not case["laden"]) and victor["pack"].has(trophy) != kept.values().has(trophy), "the trophy is worn at once only by a victor who can use it and has the slot free (%s)" % what)
+		Campaign.chapter_finished(gs, int(gs.data["winner"]))
+		var gs2 := Campaign.next_chapter(c, 28)
+		var c2: Dictionary = gs2.data["campaign"]
+		var loser2 := campaign_hero(gs2, Campaign.seat_of(c2, 0))
+		var victor2 := campaign_hero(gs2, Campaign.seat_of(c2, 1))
+		t.check(loser2["alive"] and int(loser2["level"]) == 9 and loser2["powers"] == powers and loser2["artifacts"] == left and loser2["pack"].is_empty(), "a hero who lay dead when the chapter ended brings her powers and the relics that the victor left on her (%s: %d worn)" % [what, loser2["artifacts"].size()])
+		t.check(victor2["artifacts"] == kept and victor2["pack"].is_empty() and not GameState.artifacts_of(loser2).has(trophy), "the victor has the trophy in the next chapter only if he wore it when the chapter ended, and the loser never has it back (%s)" % what)
+	Campaign.data["carry"] = saved
+	return true
+
+
+## Some guards hold a relic for the hero who beats them (decision 0013, "Relics with the
+## guards"): on every map and on both sides of it, only where guards stand, never at a
+## place of the story objective, and of a kind that does not get poorer as the campaign
+## goes on. The relic is one that the hero who wins it can wear, and what a campaign hero
+## wears goes with it into the next chapter.
+func relics_with_the_guards() -> bool:
+	var kinds: Array = ["common", "uncommon", "rare", "great", "legendary"]
+	var names: Dictionary = GameData.artifact_rules["pool_names"]
+	var best_so_far := 0
+	for ch in Campaign.data["chapters"]:
+		var places: Array = GameData.load_map(ch["map"])["objects"].filter(func(o): return o.has("artifact"))
+		t.check(places.size() >= 2 and places.size() % 2 == 0, "%s: guards on both sides hold a relic (%d places)" % [ch["map"], places.size()])
+		var best := 0
+		for o in places:
+			var def := GameData.object_def(o["type"])
+			t.check(def["kind"] == "lair" and not o.get("guards", []).is_empty(), "%s: the relic at %s has guards" % [ch["map"], str(o["pos"])])
+			t.check(not Campaign.objective_places(ch).has(o["type"]), "%s: no relic waits at a place of the story objective (%s)" % [ch["map"], o["type"]])
+			t.check(GameData.artifact_rules["pools"].has(o["artifact"]) and names.has(o["artifact"]), "%s: %s is a kind of relic that the map can name" % [ch["map"], o["artifact"]])
+			# The map tells of the relic (the hover line and the glint), so the definition's text must not.
+			t.check(not def.has("artifact") and not def.has("pool") and not "relic" in String(def["text"]), "%s: %s is not said to hold a relic wherever it stands" % [ch["map"], o["type"]])
+			best = maxi(best, kinds.find(o["artifact"]))
+		t.check(best >= best_so_far, "%s: its best relic is no poorer than the chapter's before (%s)" % [ch["map"], kinds[best]])
+		best_so_far = best
+	t.check(best_so_far == kinds.find("legendary"), "the last chapter holds the best there is")
+
+	# In a game, chapter 2: the larger Den of the Turned on each side (and a boss lair on each
+	# side, decision 0023).
+	var gs := start_at(1, "space_marines", "orks")
+	var c: Dictionary = gs.data["campaign"]
+	var dens: Array = gs.data["objects"].filter(func(o): return o.has("artifact") and o["type"] == "turned_den")
+	t.check(dens.size() == 2 and dens.all(func(o): return o["type"] == "turned_den" and GameState.relic_words(o) == "a common relic"), "chapter 2 begins with a common relic in the larger Den of the Turned on each side")
+	t.check(int(Campaign.chapter_card(gs)["relic_guards"]) == 2 and int(Campaign.chapter_card(start_at(6))["relic_guards"]) == 3, "the chapter's card can say how many guards on each side hold a relic: two in chapter 2, three in chapter 7")
+	for seat in 2:
+		var hero := campaign_hero(gs, seat)
+		var town: Dictionary = gs.towns_of(seat)[0]
+		var mine: Array = dens.duplicate()
+		mine.sort_custom(func(a, b): return Hex.distance(a["pos"], town["pos"]) < Hex.distance(b["pos"], town["pos"]))
+		var den: Dictionary = mine[0]
+		var found: Array = _win_lair(gs, hero, den).filter(func(e): return e["type"] == "message" and e.get("title", "") == "Relic found")
+		t.check(found.size() == 1 and den["cleared"] and GameState.relic_words(den) == "", "the hero who beats the den finds its relic, and the den holds none after")
+		if found.is_empty():
+			continue
+		var id: String = found[0]["artifact"]
+		t.check(GameData.artifact(id)["rarity"] == "common" and GameState.artifact_problem(hero, id) == "" and hero["artifacts"].values().has(id) and hero["pack"].is_empty(),
+			"it is a common relic that this hero can wear, and it is put on at once (%s)" % id)
+	t.check(dens[0]["pos"] != dens[1]["pos"] and not gs.data["objects"].any(func(o): return o.has("artifact") and o["type"] == "turned_den"), "each side had its own")
+	t.check(int(Campaign.chapter_card(gs)["relic_guards"]) == 2, "the card counts the guards as the map was made: its number is the same when both relics are won")
+	var first := campaign_hero(gs, Campaign.seat_of(c, 0))
+	var worn: Dictionary = first["artifacts"].duplicate()
+	Campaign.chapter_finished(gs, Campaign.seat_of(c, 0))
+	var gs3 := Campaign.next_chapter(c, 9)
+	var c3: Dictionary = gs3.data["campaign"]
+	t.check(worn.size() == 1 and campaign_hero(gs3, Campaign.seat_of(c3, 0))["artifacts"] == worn, "and the hero wears it in the next chapter")
+	t.check(gs3.data["objects"].filter(func(o): return o.has("artifact") and o["type"] == "feral_camp").size() == 2, "where the larger Feral Ork Camp on each side holds the next")
+	return true
+
+
 ## A chapter is handed over with its first turn begun for the chapter as it stands: the
 ## campaign is attached and both heroes are as they were carried over. The game is set up
 ## before either is true, so what its first turn did too early has to be done again.
@@ -2088,6 +2288,133 @@ func the_first_day_of_a_chapter() -> bool:
 	t.check(writ == [[5, 0], [6, 1], [7, 0]], "the Forge Writ pays its 2 Promethium on the first day of chapters 5 to 7, whether its holder moves first or second (%s)" % str(writ))
 	t.check(tithes == 12, "from the second chapter on the first day pays what the campaign hero's own skill brings in, to both players (%d of 12 first turns)" % tithes)
 	t.check(levels == [6, 9, 12, 15, 18, 21], "and the heroes whose first days these were had risen to each chapter's cap (%s)" % str(levels))
+	return true
+
+
+## One of the two campaign players can be the computer ("ai": a level of data/ai.json). It
+## stays the computer through every chapter, whichever seat it moves from, and plays each
+## by the game's rules. Nothing is told to it and nothing waits for it: the cards, the
+## chronicle and the ending are the person's alone, a place's inscription waits for the
+## person, and the warden's fight with its hero is not kept to be shown.
+func the_computer_takes_a_seat() -> bool:
+	t.check(Campaign.setup_problem("orks", "chaos", "", "normal") == "" and Campaign.setup_problem("orks", "chaos", "hard", "") == "", "either of the two players can be the computer")
+	t.check(Campaign.setup_problem("orks", "chaos", "easy", "normal") != "", "but not both: somebody has to read the story")
+	t.check(Campaign.setup_problem("orks", "orks", "", "normal") != "", "and the two factions must still differ")
+	var gs := Campaign.start([{"name": "Red", "faction": "space_marines"}, {"name": "Evil Sunz", "faction": "orks", "ai": "normal"}], 11)
+	var c: Dictionary = gs.data["campaign"]
+	t.check(not Campaign.is_computer(c, 0) and Campaign.is_computer(c, 1), "the campaign knows which of its two players the computer is")
+	var openings := 0
+	for chapter in Campaign.chapter_count():
+		c = gs.data["campaign"]
+		var mine := Campaign.seat_of(c, 0)
+		var its := Campaign.seat_of(c, 1)
+		var where := "chapter %d" % (chapter + 1)
+		t.check(its == 1 - chapter % 2 and AIPlayer.is_ai(gs, its) and not AIPlayer.is_ai(gs, mine) and AIPlayer.humans(gs) == [mine], "%s: the computer moves from seat %d, and is the computer there" % [where, its])
+		t.check(String(gs.player(its)["ai"]) == "normal" and gs.player(its)["name"] == "Evil Sunz", "%s: at the level and under the name it was given" % where)
+		t.check(c["cards"][its].is_empty() and c["cards"][mine].size() == 1 and c["cards"][mine][0]["title"] == Campaign.chapter_heading(c), "%s: an opening waits for the person and none for the computer" % where)
+		t.check(Campaign.reader_seat(gs) == mine, "%s: the first thing read is the person's, whoever moves first" % where)
+		openings += c["cards"][mine].size()
+		# Three days: the computer plays its turns, the person lets theirs pass.
+		var home: Dictionary = gs.towns_of(its)[0]
+		var built: int = home["buildings"].size()
+		for _turn in 6:
+			if gs.current_index() == its:
+				t.check(Campaign.reader_seat(gs) == mine, "%s: the story on the screen stays the person's while the computer moves" % where)
+				AIPlayer.play_turn(gs)
+			else:
+				t.check(Campaign.reader_seat(gs) == mine, "%s: and is the person's on their own turn" % where)
+				Campaign.take_cards(gs, mine)
+			if gs.is_game_over():
+				break
+			gs.end_turn()
+		var hero := campaign_hero(gs, its)
+		t.check(home["buildings"].size() > built or hero["pos"] != home["pos"], "%s: the computer built or marched in its first three days" % where)
+		t.check(c["cards"][its].is_empty() and c["players"][1]["journal"].is_empty(), "%s: nothing was told to the computer and nothing waits for it" % where)
+		t.check(not c["seen"].keys().any(func(k): return String(k).begins_with("site:")), "%s: no place's inscription was used up by it" % where)
+		if not Campaign.has_next_chapter(c):
+			break
+		Campaign.chapter_finished(gs, mine if chapter % 2 == 0 else its)
+		gs = Campaign.next_chapter(c, 12 + chapter)
+	c = gs.data["campaign"]
+	t.check(openings == Campaign.chapter_count() and c["players"][0]["journal"].size() >= openings, "the person read an opening in every chapter, and their chronicle kept them (%d entries)" % c["players"][0]["journal"].size())
+	var path := "user://test_campaign_computer.tres"
+	t.check(gs.save_to(path) == OK, "a campaign against the computer saves")
+	var loaded := GameState.load_from(path)
+	t.check(loaded != null and Campaign.is_computer(loaded.data["campaign"], 1) and AIPlayer.is_ai(loaded, Campaign.seat_of(loaded.data["campaign"], 1)), "and the save keeps who the computer is")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+	# A place's inscription: the computer comes first and reads nothing, the person reads it.
+	gs = Campaign.start([{"name": "Bad Moons", "faction": "orks", "ai": "easy"}, {"name": "Blue", "faction": "sororitas"}], 9)
+	c = gs.data["campaign"]
+	var gate: Dictionary = objects_of(gs, "pilgrims_gate")[0]
+	gs._visit(campaign_hero(gs, 0), gate)
+	t.check(int(gate["owner"]) == 0 and not c["seen"].has("site:pilgrims_gate") and c["players"][0]["journal"].is_empty(), "a place the computer takes keeps its inscription, and nothing is written into a chronicle nobody reads")
+	gs.end_turn()
+	Campaign.take_cards(gs, 1)
+	var read := _story(gs._visit(campaign_hero(gs, 1), gate))
+	t.check(int(gate["owner"]) == 1 and read.any(func(e): return String(e["text"]).contains("HERE THE ROAD BEGINS")), "the person who takes the place after it is the first to read what is written there")
+	# The computer completes a story objective: the Legend is its own, the telling is the person's.
+	_own_all_shrines(gs, 0)
+	gs.end_turn()
+	t.check(c["objective"]["done"] and int(c["objective"]["by"]) == 0 and c["players"][0]["legends"] == ["boots"], "the computer can complete a story objective and win its Legend")
+	t.check(c["cards"][0].is_empty() and c["players"][0]["journal"].is_empty(), "the card of its own side is written for nobody")
+	t.check(gs.current_index() == 0 and Campaign.reader_seat(gs) == 1, "the computer's turn has begun, and what waits is the person's to read")
+	var lost := Campaign.take_cards(gs, Campaign.reader_seat(gs))
+	t.check(lost.size() == 1 and String(lost[0]["footer"]) == "Bad Moons has completed the story objective." and lost[0]["by"] != "", "the person is told of it in their own narrator's voice")
+
+	# The warden and the computer's hero (chapter 4): the fight is fought, and is not kept to be shown.
+	gs = Campaign.start([{"name": "Red", "faction": "space_marines"}, {"name": "Goffs", "faction": "orks", "ai": "hard"}], 31)
+	for i in 3:
+		Campaign.chapter_finished(gs, Campaign.seat_of(gs.data["campaign"], 0))
+		gs = Campaign.next_chapter(gs.data["campaign"], 32 + i)
+	c = gs.data["campaign"]
+	t.check(Campaign.chapter_def(c)["id"] == "cinder_forges" and Campaign.seat_of(c, 1) == 0 and Campaign.warden_alive(c), "the fourth chapter: the computer moves first, and the Chained One waits")
+	Campaign.take_cards(gs, 1)
+	var grukk := campaign_hero(gs, 0)
+	var forge: Dictionary = objects_of(gs, "great_forge")[0]
+	grukk["pos"] = forge["pos"]
+	grukk["army"] = [{"unit": "boyz", "count": 100}, {"unit": "nobz", "count": 30}]
+	gs._visit(grukk, forge)
+	gs.end_turn()
+	var heard := Campaign.take_cards(gs, 1)
+	t.check(heard.size() == 1 and heard[0]["title"] == "It wakes", "the person is warned when the computer takes the warden's place")
+	Campaign.warden_resolver = _warden_fight(true, false)
+	gs.end_turn()
+	Campaign.warden_resolver = Callable()
+	t.check(not Campaign.warden_alive(c) and int(c["warden"]["fights"]) == 1 and c["objective"]["done"] and int(c["objective"]["by"]) == 0, "the warden fights the computer's hero as it would fight a person's")
+	t.check(c["cards"][0].is_empty(), "no fight and no card waits to be shown to the computer")
+	t.check(gs.player(1)["news"].has("The Chained One attacked Warboss Grukk Skullsmasha of Goffs at the Great Forge and was destroyed."), "the person hears of the fight as news")
+	var after := Campaign.take_cards(gs, 1)
+	t.check(after.size() == 1 and String(after[0]["footer"]).begins_with("Goffs has completed the story objective."), "and reads what their side makes of the lost objective")
+
+	# The endings: one card, the person's, whether they won the campaign or lost it.
+	var with_legend: Array = Campaign.data["chapters"].filter(func(ch): return ch.get("objective", {}).has("legend")).map(func(ch): return ch["id"])
+	for winner in 2:
+		var spec := {"winner": winner, "by": {}, "holder": {}, "subs": [GameData.subfaction_ids("sororitas")[0], GameData.subfaction_ids("chaos")[0]],
+			"level": [20, 20], "deaths": [0, 0], "spawn": [false, false], "wins": [4, 3] if winner == 0 else [3, 4]}
+		for id in with_legend:
+			spec["by"][id] = winner
+			spec["holder"][id] = winner
+		var done := _finished_campaign(["sororitas", "chaos"], spec)
+		t.check(Campaign.ending_cards(done).size() == 2, "a campaign of two people ends with two cards")
+		done["players"][1]["ai"] = "normal"
+		var cards := Campaign.ending_cards(done)
+		t.check(cards.size() == 1 and int(cards[0]["cp"]) == 0 and String(cards[0]["title"]).ends_with("Victory" if winner == 0 else "Defeat"), "against the computer the campaign ends with the person's card alone, %s" % ("won" if winner == 0 else "lost"))
+		t.check(cards.size() == 1 and String(cards[0]["text"]).length() > 1500 and not String(cards[0]["text"]).contains("{"), "and that ending is told in full")
+
+	# A campaign begun before the computer could take a seat has no "ai" on record.
+	gs = Campaign.start(players(), 5)
+	c = gs.data["campaign"]
+	for p in c["players"]:
+		p.erase("ai")
+	t.check(not Campaign.is_computer(c, 0) and not Campaign.is_computer(c, 1), "a campaign record that does not say who plays is one of two people")
+	Campaign.chapter_finished(gs, 0)
+	gs = Campaign.next_chapter(c, 6)
+	c = gs.data["campaign"]
+	t.check(AIPlayer.humans(gs) == [0, 1] and c["cards"][0].size() == 1 and c["cards"][1].size() == 1, "it carries on into its next chapter with two people, each with an opening")
+	t.check(Campaign.reader_seat(gs) == gs.current_index(), "and each turn is its own player's to read")
+	gs.end_turn()
+	t.check(Campaign.reader_seat(gs) == gs.current_index(), "the second player's as much as the first's")
 	return true
 
 

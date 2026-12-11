@@ -1,0 +1,25 @@
+{
+ "name": "stomp_gork",
+ "set": "battle",
+ "id": "impacts/ground-slam",
+ "fps": 16,
+ "loop": false,
+ "frames": 26,
+ "columns": 5,
+ "size": [
+  246,
+  154
+ ],
+ "pivot": [
+  123,
+  110
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.4,
+ "duration": 1.625,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 impacts/ground-slam, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

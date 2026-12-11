@@ -56,6 +56,7 @@ The player who does not hold the Sanctorum reads what was lost: a Canoness who w
 | The ledger, Hael's casket, its contents, the twenty-four signals and the years 722.M41 to 942.M41 | [invented] | 712.M41 and Sergeant Hael are from the outline's voice samples |
 | The Field of Staves, the Last Well, the nineteen days at the gate | [invented] | The nineteen days mirror the saint's |
 | The Fallen Captain's Halo, Da 'Ard 'And, the Caged Hand | [invented] | What the other three factions call the Legend |
+| The dead pilgrims risen as Plague Zombies; a Great Unclean One in a rift (added 2026-12-10) | [invented] | Plague Zombies, Plaguebearers, Beasts of Nurgle and Great Unclean Ones are established names (decision 0023, "Lore"); their place on Cindrael is ours |
 
 ## Map brief
 
@@ -77,22 +78,26 @@ So nobody walks into an undefended stronghold in the first days, and nobody reac
 
 **Each half** has a home quarter round the stronghold (a Manufactorum, a Promethium Refinery, a Battlefield Memorial, three caches, an easy Feral Ork camp and an easy Den of the Turned) and a far wing behind the pilgrim road (a Manufactorum, a Reliquary, an Ancient Waystone, three caches, and a larger camp and den). The enemy's postern opens into your far wing.
 
+**A relic in each far wing (added 2026-12-09).** The larger Feral Ork camp in each far wing holds a relic for the hero who beats it: a common one three times in five, a rare one two times in five. The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
+**Monsters (added 2026-12-10).** The pilgrims who died before the shut gates have risen (decision 0023, "In the campaign"). The easy Feral Ork camp in each home quarter is now a Plague Pit (24 Plague Zombies, 8 Plaguebearers), which costs an escort 1 to 5% of its worth. A Warboss has one camp fewer to gain troops from; monsters join nobody. Each side also has a Plague Rift, 29 moves from its own stronghold and 36 from the other: a Great Unclean One at 90% of its full strength, 20 Plaguebearers and 4 Beasts of Nurgle, with 3,500 Requisition, 3 Promethium, 2 Relics and a rare or legendary relic for the hero who beats it. Measured (`guard-report.md`): nobody wins with the escort or one week of recruits; with two weeks a Canoness and a Chaos Lord win, a Warboss one time in three and a Captain never; with three, everyone wins.
+
 **Named sites.** The Field of Staves before the first player's gate and the Last Well before the second player's are each other's mirror image: +300 Requisition a day, and a line of text for whoever takes them first. The Sanctorum itself gives its owner +1 Relic a day.
 
 **The Penitent as units.** Sisters Repentia strike harder than any second-tier unit and are armoured like a first-tier one (attack 13, defence 4, 26 health); a Penitent Engine is about as strong as the Possessed. Neither can be recruited. A quarter of the Penitent of a beaten gate follow a Sororitas hero: 7 Sisters Repentia and 1 Penitent Engine from a great gate, 5 and 1 from a postern.
 
-**How hard the guards are.** Measured with the game's own battle rules; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back; when the hero falls the whole army counts as lost.
+**How hard the guards are.** Measured with the quick battle, on the game as it is with played battles, powers and relics in; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back; when the hero falls the whole army counts as lost.
 
 | Guarded place | With the starting escort | With one week of recruits | With two weeks | With three weeks |
 |---|---|---|---|---|
-| Camps of the home quarter | Won, 3 to 27% lost | Won, 2 to 15% | | |
-| Camps of the far wing | Won, but 36 to 86% lost | Won, 14 to 48% | Won, 6 to 27% | |
-| Penitent Postern (22 Repentia, 5 Engines, 1 Exorcist) | Lost, or won with nothing left | Won, but 49 to 83% lost | Won, 19 to 45% | Won, 9 to 26% |
-| Penitent Gate (28 Repentia, 7 Engines, 2 Exorcists) | Lost | Lost, or won with almost nothing left | Won, but 42 to 79% lost | Won, 16 to 43% |
+| Camps of the home quarter | Won, 4 to 27% lost | Won, 2 to 13% | | |
+| Camps of the far wing | Won, but 38 to 86% lost | Won, 13 to 46% | Won, 6 to 25% | |
+| Penitent Postern (22 Repentia, 5 Engines, 1 Exorcist) | Won with a tenth left by the Sororitas and Chaos; the Orks win two fights in three and the Space Marines two in five, with nothing left | Won, but 50 to 78% lost | Won, 19 to 44% | Won, 10 to 25% |
+| Penitent Gate (28 Repentia, 7 Engines, 2 Exorcists) | Lost; the Sororitas win and have nothing left | Lost, or won with almost nothing left | Won, but 40 to 73% lost | Won, 16 to 38% |
 
-So a postern is a fight for the second week and a great gate one for the third. A player who storms the great gate a week early can do it, and arrives in the Sanctorum with between a fifth and a half of the army left to hold it. I first set the gates a third stronger; measured, they cost the Sororitas and the Orks most of a three-week army, so I brought them down to these numbers.
+So a postern is a fight for the second week and a great gate one for the third. A player who storms the great gate a week early can do it, and arrives in the Sanctorum with between a quarter and three fifths of the army left to hold it. I first set the gates a third stronger; measured, they cost the Sororitas and the Orks most of a three-week army, so I brought them down to these numbers.
 
-As in chapter 2 the Space Marines lose least at every guard and the Sororitas most. Here the Sororitas get something back: the Penitent who join them.
+As in chapter 2 the Space Marines lose least at every guard, and the Sororitas and the Orks the most. Here the Sororitas get something back: the Penitent who join them.
 
 ## Objective, Legend and rules
 
@@ -100,7 +105,7 @@ As in chapter 2 the Space Marines lose least at every guard and the Sororitas mo
 - **Story objective: hold the Sanctorum.** Take the Sanctorum and still own it when your turn begins, three turns in a row. The count starts again whenever the other player takes it back. This is the outline's "hold the Sanctorum for three consecutive turns".
 - **A hero beaten on the Sanctorum loses it.** In this game a site stays with its owner until another hero walks in, and a hero who wins a battle cannot walk in on the same day. For a place that has to be held that would let a dead defender go on holding it. So the banner falls with the defender: the place is nobody's until a hero walks in, and the count stops. This holds for the three shrines of chapter 1 as well.
 - **The other player is told.** When a player's turn begins and the other player holds the Sanctorum, they read "They are inside" once, and a line under it says how many turns are left. After that the side panel keeps the count for both: "Red holds it and completes the objective in 2 turns."
-- **Legend: the Unburnt Hand.** The outline says "Sororitas get Faith, others get hero defence". In this game Faith is the skill Acts of Faith. For the Sororitas every army the campaign hero leads has +4% healing per battle round and takes 15% less psychic damage, on top of what she has learned (the first rank of Acts of Faith gives 9% and 15%). For everybody else the campaign hero has +3 defence and 15% more health, which is what the first rank of Fortitude gives. The other factions do not carry the Hand as a relic of faith, and name what they took: the Fallen Captain's Halo, Da 'Ard 'And, the Caged Hand.
+- **Legend: the Unburnt Hand.** The outline says "Sororitas get Faith, others get hero defence". In this game Faith is the skill Acts of Faith. For the Sororitas every army the campaign hero leads has +4% healing per battle round and takes 15% less psychic damage, on top of what she has learned (the first rank of Acts of Faith gives 6% and 10% since the powers and relics work trimmed it; when the Hand was set it gave 9% and 15%). For everybody else the campaign hero has +3 defence and 15% more health, which is what the first rank of Fortitude gives. The other factions do not carry the Hand as a relic of faith, and name what they took: the Fallen Captain's Halo, Da 'Ard 'And, the Caged Hand.
 - If nobody holds the Sanctorum for three turns before the chapter ends, the Legend goes to the chapter's winner.
 - **No special rule** in this chapter. The wall and the three-turn count are the chapter.
 - **Level cap: 12.**
@@ -113,7 +118,7 @@ As in chapter 2 the Space Marines lose least at every guard and the Sororitas mo
 `cindrael_3_sanctorum`, 30 by 20 hexes. North is up; odd rows sit half a hex to the right.
 
 ```
-# # . . . . r . # # . . c . # r . . . . . r . . r . . . . c
+# # . L . . r . # # . . c . # r . . . . . r . . r . . . . c
  # . r . . . . h . # . . . h # . . c . r . . S . . . . . r .
 . . . . . . L . . . S . . . # . . . . . . . . . . . h . S .
  . . S . h r . . . . . . = = L = = = = = = = . h . . . . . .
@@ -132,7 +137,7 @@ As in chapter 2 the Space Marines lose least at every guard and the Sororitas mo
 . . . . . . h . = = = = = = = L = = . . . . . . r h . S . .
  . S . h . . . . . . . . . . . # . . . S . . . L . . . . . .
 . r . . . . . S . . r . c . . # h . . . # . h . . . . r . #
- c . . . . r . . r . . . . . r # . c . . # # . r . . . . # #
+ c . . . . r . . r . . . . . r # . c . . # # . r . . L . # #
 ```
 
 Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply cache, L guarded lair, `.` ash plain, `=` road, `r` hive ruins, `h` hills, `#` crags (impassable), `~` burning sludge (impassable).
@@ -141,7 +146,7 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 |---|---|---|---|---|
 | Stronghold of player 1 | 4, 15 |  |  | 0 / 31 |
 | Supply Cache | 6, 12 |  | Loot: 1500 Requisition. | 5 / 29 |
-| Feral Ork Camp | 9, 15 | 40 Gretchin, 14 Boyz | Loot: 1500 Requisition. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 7 / 26 |
+| Plague Pit | 9, 15 | 24 Plague Zombies, 8 Plaguebearers | Loot: 1500 Requisition. A pit where the plague's dead have risen. Defeat them for loot. | 7 / 26 |
 | Den of the Turned | 2, 12 | 44 Cultists, 7 Chaos Space Marines | Loot: 1500 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 8 / 37 |
 | Manufactorum | 1, 17 |  | Capture for +500 Requisition per day. | 9 / 40 |
 | Promethium Refinery | 7, 18 |  | Capture for +2 Promethium per day. | 9 / 31 |
@@ -165,15 +170,17 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Manufactorum | 10, 2 |  | Capture for +500 Requisition per day. | 21 / 20 |
 | Reliquary | 2, 3 |  | Capture for +1 Relic per day. | 23 / 36 |
 | Supply Cache | 12, 0 |  | Loot: 1 Relic. | 23 / 20 |
-| Feral Ork Camp | 6, 2 | 60 Gretchin, 26 Boyz, 6 Nobz | Loot: 4 Promethium, 1 Relic. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 25 / 28 |
-| Feral Ork Camp | 20, 4 | 40 Gretchin, 14 Boyz | Loot: 1500 Requisition. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 26 / 7 |
+| Feral Ork Camp | 6, 2 | 60 Gretchin, 26 Boyz, 6 Nobz | Loot: 4 Promethium, 1 Relic. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. Holds a common or rare relic. | 25 / 28 |
+| Plague Pit | 20, 4 | 24 Plague Zombies, 8 Plaguebearers | Loot: 1500 Requisition. A pit where the plague's dead have risen. Defeat them for loot. | 26 / 7 |
 | Supply Cache | 17, 1 |  | Loot: 3 Promethium. | 26 / 12 |
 | Battlefield Memorial | 17, 6 |  | Each hero gains 1000 experience, once. | 27 / 13 |
-| Feral Ork Camp | 23, 17 | 60 Gretchin, 26 Boyz, 6 Nobz | Loot: 4 Promethium, 1 Relic. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 28 / 25 |
+| Feral Ork Camp | 23, 17 | 60 Gretchin, 26 Boyz, 6 Nobz | Loot: 4 Promethium, 1 Relic. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. Holds a common or rare relic. | 28 / 25 |
+| Plague Rift | 3, 0 | 1 Great Unclean One at 90% strength, 20 Plaguebearers, 4 Beasts of Nurgle | Loot: 3500 Requisition, 3 Promethium, 2 Relics. A wound in the world where a Great Unclean One has come through, with its plague host. Defeat it for great spoils. Holds a rare or legendary relic. | 29 / 36 |
 | Supply Cache | 23, 7 |  | Loot: 1500 Requisition. | 29 / 5 |
 | Stronghold of player 2 | 25, 4 |  |  | 31 / 0 |
 | Promethium Refinery | 22, 1 |  | Capture for +2 Promethium per day. | 31 / 9 |
 | Ancient Waystone | 25, 11 |  | Each hero gains +1 attack and defence, once. | 32 / 13 |
+| Plague Rift | 26, 19 | 1 Great Unclean One at 90% strength, 20 Plaguebearers, 4 Beasts of Nurgle | Loot: 3500 Requisition, 3 Promethium, 2 Relics. A wound in the world where a Great Unclean One has come through, with its plague host. Defeat it for great spoils. Holds a rare or legendary relic. | 36 / 29 |
 | Reliquary | 27, 16 |  | Capture for +1 Relic per day. | 36 / 23 |
 | Den of the Turned | 27, 7 | 44 Cultists, 7 Chaos Space Marines | Loot: 1500 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 37 / 8 |
 | Den of the Turned | 27, 13 | 60 Cultists, 12 Chaos Space Marines, 4 Havocs | Loot: 3000 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 39 / 18 |

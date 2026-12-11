@@ -1,0 +1,25 @@
+{
+ "name": "vomit",
+ "set": "battle",
+ "id": "nature/acid-splash",
+ "fps": 20,
+ "loop": false,
+ "frames": 33,
+ "columns": 6,
+ "size": [
+  115,
+  97
+ ],
+ "pivot": [
+  57,
+  81
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.6,
+ "duration": 1.65,
+ "peak": 0.3,
+ "act": null,
+ "source": "pixelfx 5294518 nature/acid-splash, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

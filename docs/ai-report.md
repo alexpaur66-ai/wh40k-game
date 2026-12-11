@@ -5,39 +5,39 @@ Whole games between two computer players on The Ember Reach, normal against norm
 
 | Player 1 | Player 2 | Winner | Day | Hero levels | Dwelling tiers | Sites | Battles | Slowest turn |
 |---|---|---|---|---|---|---|---|---|
-| Adepta Sororitas | Adepta Sororitas | Player 2 | 55 | 4/5 vs 5/2 | 4 vs 4 | 6 vs 2 | 21 | 141 ms |
-| Adepta Sororitas | Adepta Sororitas | Player 1 | 16 | 4/2 vs 3/1 | 4 vs 4 | 3 vs 2 | 12 | 117 ms |
-| Adepta Sororitas | Space Marines | Player 1 | 17 | 5/2 vs 3/1 | 4 vs 3 | 4 vs 2 | 12 | 105 ms |
-| Adepta Sororitas | Space Marines | Player 2 | 17 | 3/3 vs 4/3 | 4 vs 3 | 4 vs 2 | 13 | 71 ms |
-| Adepta Sororitas | Orks | Player 1 | 17 | 3/4 vs 2/2 | 3 vs 4 | 2 vs 4 | 11 | 86 ms |
-| Adepta Sororitas | Orks | Player 1 | 20 | 5/3 vs 2/2 | 3 vs 3 | 4 vs 1 | 12 | 158 ms |
-| Adepta Sororitas | Chaos Space Marines | Player 2 | 42 | 4/2 vs 3/5 | 4 vs 4 | 3 vs 4 | 16 | 163 ms |
-| Adepta Sororitas | Chaos Space Marines | Player 1 | 21 | 3/3 vs 4/2 | 3 vs 3 | 4 vs 3 | 15 | 80 ms |
-| Space Marines | Adepta Sororitas | Player 1 | 17 | 2/2 vs 3/1 | 3 vs 3 | 4 vs 2 | 10 | 96 ms |
-| Space Marines | Adepta Sororitas | Player 1 | 24 | 5/4 vs 3/2 | 4 vs 4 | 6 vs 2 | 15 | 126 ms |
-| Space Marines | Space Marines | Player 2 | 23 | 2/2 vs 3/4 | 3 vs 3 | 4 vs 3 | 12 | 132 ms |
-| Space Marines | Space Marines | Player 2 | 15 | 2/2 vs 4/1 | 4 vs 4 | 4 vs 4 | 10 | 75 ms |
-| Space Marines | Orks | Player 2 | 27 | 2/2 vs 2/2 | 4 vs 4 | 4 vs 4 | 6 | 132 ms |
-| Space Marines | Orks | Player 1 | 16 | 4/2 vs 2/2 | 4 vs 3 | 3 vs 3 | 8 | 95 ms |
-| Space Marines | Chaos Space Marines | Player 1 | 15 | 3/2 vs 3/2 | 4 vs 3 | 4 vs 3 | 11 | 65 ms |
-| Space Marines | Chaos Space Marines | Player 2 | 43 | 2/3 vs 7/4 | 3 vs 4 | 2 vs 6 | 17 | 84 ms |
-| Orks | Adepta Sororitas | Player 1 | 15 | 4/3 vs 2/2 | 3 vs 3 | 3 vs 3 | 10 | 118 ms |
-| Orks | Adepta Sororitas | Player 2 | 19 | 3/2 vs 8/3 | 4 vs 4 | 4 vs 3 | 16 | 92 ms |
-| Orks | Space Marines | Player 1 | 24 | 5/3 vs 4/2 | 4 vs 4 | 2 vs 6 | 12 | 82 ms |
-| Orks | Space Marines | Player 2 | 18 | 3/2 vs 4/2 | 4 vs 4 | 4 vs 4 | 10 | 89 ms |
-| Orks | Orks | Player 2 | 65 | 3/2 vs 4/2 | 4 vs 4 | 4 vs 2 | 13 | 180 ms |
-| Orks | Orks | Player 2 | 35 | 3/2 vs 5/4 | 4 vs 4 | 3 vs 4 | 17 | 124 ms |
-| Orks | Chaos Space Marines | Player 2 | 26 | 3/3 vs 5/2 | 3 vs 4 | 3 vs 3 | 15 | 166 ms |
-| Orks | Chaos Space Marines | Player 1 | 16 | 3/2 vs 3/2 | 3 vs 3 | 3 vs 2 | 9 | 91 ms |
-| Chaos Space Marines | Adepta Sororitas | Player 2 | 33 | 3/4 vs 5/2 | 4 vs 4 | 4 vs 2 | 18 | 144 ms |
-| Chaos Space Marines | Adepta Sororitas | Player 1 | 22 | 4/4 vs 2/2 | 4 vs 4 | 4 vs 3 | 11 | 98 ms |
-| Chaos Space Marines | Space Marines | Player 1 | 23 | 3/4 vs 4/1 | 4 vs 3 | 5 vs 3 | 16 | 113 ms |
-| Chaos Space Marines | Space Marines | Player 2 | 18 | 2/4 vs 3/1 | 4 vs 3 | 6 vs 1 | 11 | 71 ms |
-| Chaos Space Marines | Orks | Player 1 | 21 | 6/3 vs 3/2 | 4 vs 3 | 4 vs 2 | 15 | 57 ms |
-| Chaos Space Marines | Orks | Player 1 | 16 | 4/2 vs 2/2 | 4 vs 3 | 3 vs 3 | 8 | 96 ms |
-| Chaos Space Marines | Chaos Space Marines | Player 1 | 20 | 6/2 vs 3/2 | 4 vs 4 | 2 vs 4 | 13 | 68 ms |
-| Chaos Space Marines | Chaos Space Marines | Player 1 | 19 | 2/3 vs 3/1 | 4 vs 4 | 3 vs 1 | 12 | 76 ms |
+| Adepta Sororitas | Adepta Sororitas | Player 2 | 16 | 1/3 vs 5/2 | 3 vs 3 | 2 vs 5 | 14 | 218 ms |
+| Adepta Sororitas | Adepta Sororitas | Player 2 | 17 | 3/3 vs 4/2 | 3 vs 3 | 2 vs 2 | 15 | 202 ms |
+| Adepta Sororitas | Space Marines | Player 2 | 20 | 2/2 vs 5/2 | 3 vs 3 | 3 vs 1 | 14 | 173 ms |
+| Adepta Sororitas | Space Marines | Player 2 | 18 | 4/3 vs 4/2 | 3 vs 3 | 4 vs 2 | 17 | 307 ms |
+| Adepta Sororitas | Orks | Player 1 | 16 | 5/3 vs 2/4 | 3 vs 3 | 4 vs 2 | 19 | 191 ms |
+| Adepta Sororitas | Orks | Player 1 | 17 | 5/4 vs 4/2 | 3 vs 3 | 2 vs 2 | 18 | 184 ms |
+| Adepta Sororitas | Chaos Space Marines | Player 1 | 25 | 4/2 vs 3/2 | 3 vs 3 | 2 vs 2 | 11 | 182 ms |
+| Adepta Sororitas | Chaos Space Marines | Player 1 | 16 | 4/4 vs 3/2 | 3 vs 3 | 4 vs 2 | 17 | 110 ms |
+| Space Marines | Adepta Sororitas | Player 2 | 26 | 6/3 vs 12/4 | 4 vs 4 | 4 vs 4 | 34 | 245 ms |
+| Space Marines | Adepta Sororitas | Player 1 | 22 | 7/2 vs 3/3 | 4 vs 3 | 4 vs 2 | 18 | 184 ms |
+| Space Marines | Space Marines | Player 2 | 18 | 3/2 vs 6/3 | 3 vs 3 | 2 vs 2 | 19 | 175 ms |
+| Space Marines | Space Marines | Player 2 | 19 | 3/2 vs 5/2 | 3 vs 3 | 1 vs 3 | 16 | 198 ms |
+| Space Marines | Orks | Player 1 | 15 | 5/2 vs 3/2 | 3 vs 3 | 2 vs 2 | 14 | 126 ms |
+| Space Marines | Orks | Player 1 | 27 | 6/2 vs 3/3 | 4 vs 3 | 3 vs 3 | 15 | 255 ms |
+| Space Marines | Chaos Space Marines | Player 1 | 33 | 6/5 vs 3/2 | 3 vs 3 | 2 vs 4 | 19 | 269 ms |
+| Space Marines | Chaos Space Marines | Player 2 | 25 | 5/3 vs 9/3 | 3 vs 4 | 3 vs 5 | 26 | 212 ms |
+| Orks | Adepta Sororitas | Player 2 | 20 | 3/3 vs 6/2 | 3 vs 3 | 2 vs 2 | 16 | 205 ms |
+| Orks | Adepta Sororitas | Player 2 | 16 | 3/2 vs 6/3 | 3 vs 3 | 3 vs 3 | 17 | 154 ms |
+| Orks | Space Marines | Player 1 | 15 | 5/3 vs 4/2 | 3 vs 3 | 4 vs 2 | 18 | 166 ms |
+| Orks | Space Marines | Player 1 | 15 | 2/4 vs 4/2 | 3 vs 3 | 2 vs 3 | 17 | 154 ms |
+| Orks | Orks | Player 2 | 21 | 3/2 vs 5/3 | 3 vs 3 | 2 vs 2 | 13 | 155 ms |
+| Orks | Orks | Player 1 | 35 | 8/3 vs 6/2 | 3 vs 3 | 3 vs 2 | 24 | 144 ms |
+| Orks | Chaos Space Marines | Player 2 | 18 | 3/4 vs 4/2 | 3 vs 3 | 2 vs 3 | 13 | 179 ms |
+| Orks | Chaos Space Marines | Player 1 | 18 | 4/3 vs 4/2 | 3 vs 3 | 2 vs 3 | 16 | 115 ms |
+| Chaos Space Marines | Adepta Sororitas | Player 2 | 26 | 1/4 vs 11/3 | 3 vs 4 | 2 vs 3 | 28 | 170 ms |
+| Chaos Space Marines | Adepta Sororitas | Player 2 | 17 | 4/2 vs 5/3 | 3 vs 3 | 2 vs 4 | 19 | 221 ms |
+| Chaos Space Marines | Space Marines | Player 2 | 20 | 4/4 vs 7/2 | 3 vs 3 | 3 vs 4 | 20 | 186 ms |
+| Chaos Space Marines | Space Marines | Player 1 | 15 | 6/2 vs 4/2 | 3 vs 3 | 2 vs 2 | 15 | 167 ms |
+| Chaos Space Marines | Orks | Player 1 | 15 | 5/2 vs 2/1 | 3 vs 3 | 4 vs 1 | 15 | 128 ms |
+| Chaos Space Marines | Orks | Player 1 | 15 | 4/2 vs 3/3 | 3 vs 3 | 3 vs 3 | 16 | 127 ms |
+| Chaos Space Marines | Chaos Space Marines | Player 1 | 18 | 4/4 vs 4/2 | 3 vs 3 | 3 vs 2 | 17 | 126 ms |
+| Chaos Space Marines | Chaos Space Marines | Player 1 | 24 | 1/7 vs 3/2 | 3 vs 3 | 3 vs 3 | 20 | 176 ms |
 
-32 games: Player 1 won 18, Player 2 won 14, 0 unfinished at day 150. A decided game ended on day 24 on average. Slowest single turn: 180 ms. Whole report: 75 s.
+32 games: Player 1 won 17, Player 2 won 15, 0 unfinished at day 150. A decided game ended on day 20 on average. Slowest single turn: 307 ms. Whole report: 95 s.
 
-Wins by faction: Adepta Sororitas 8, Space Marines 9, Orks 6, Chaos Space Marines 9.
+Wins by faction: Adepta Sororitas 11, Space Marines 9, Orks 5, Chaos Space Marines 7.

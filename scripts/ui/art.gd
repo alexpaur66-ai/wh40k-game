@@ -11,6 +11,7 @@ class_name Art
 ## strongholds/<faction>_token, emblems/<faction>, screens/<name>, ui/<name>.
 
 const _FIRES := preload("res://scripts/ui/art_anchors.gd")
+const _CUTOUTS := preload("res://scripts/ui/cutout_table.gd")
 ## Kinds the UI forge makes (assets/ui/<kind>/).
 const _FORGED := ["icons", "emblems"]
 
@@ -74,6 +75,49 @@ static func _hero_key(h: Dictionary) -> String:
 		return cid
 	var pick := absi(hash(String(h.get("name", "")))) % n
 	return cid if pick == 0 else "%s_%02d" % [cid, pick + 1]
+
+
+## The five poses a battle model is painted in (pose sheets BM-*, docs/art part 4b; decision 0018).
+const POSES := ["idle", "move", "attack", "hit", "death"]
+
+
+## A battle model's poses, {pose: Texture2D}, from assets/art/figures/<id>_<pose> (made by
+## tools/art/import_figures.py); empty when the model has no idle pose, so the card is drawn instead.
+## `id` is a unit id, or "hero_<class>" for a hero.
+static func figure(id: String) -> Dictionary:
+	var idle := tex("figures", id + "_idle")
+	if idle == null:
+		return {}
+	var out := {}
+	for p: String in POSES:
+		var t := tex("figures", id + "_" + p)
+		out[p] = t if t != null else idle
+	return out
+
+
+## The battle figure cut out of a unit's or hero's painting (tools/art/cut_figures.py, decision 0020):
+## the battlefield's stand-in until the real battle model (figure() above) is painted. `id` is a unit
+## id, or "hero_<class>" (hero_cutout_of picks a hero's own painting). Null when there is none.
+static func cutout(id: String) -> Texture2D:
+	return tex("cutouts", id)
+
+
+## The cut-out's silhouette in white (its outline and the flash of a blow).
+static func cutout_mask(id: String) -> Texture2D:
+	return tex("cutouts", id + "_mask")
+
+
+## Which way the cut-out faces in its painting (1 right, -1 left) and how many figures a full squad
+## shows: {"face": int, "squad": int}, from tools/art/cutouts.json.
+static func cutout_row(id: String) -> Dictionary:
+	var row: Dictionary = _CUTOUTS.FIGURES.get(id, {"face": 1, "squad": 1})
+	return row
+
+
+## The id of a hero's cut-out: the one cut from the same painting as its portrait (hero_of).
+static func hero_cutout_id(h: Dictionary) -> String:
+	var id := "hero_" + _hero_key(h)
+	return id if cutout(id) != null else "hero_" + String(h["class_id"])
 
 
 static func icon(id: String) -> Texture2D:

@@ -4,7 +4,9 @@ extends RefCounted
 ##
 ## With one person in the game the map stays open on that person's side: the computer's
 ## heroes are seen marching wherever the person has sight, and an attack on the person
-## is fought on screen, watched from the defender's side. With several people at the PC
+## is fought on screen, watched from the defender's side. A game that opens on the
+## computer's move (the computer is the first player, or a campaign chapter in which it
+## moves first) opens on the person's side as well. With several people at the PC
 ## the map stays hidden, and attacks reach them as news and replays at their next turn,
 ## the same way another person's attacks do.
 
@@ -28,6 +30,8 @@ static func run(main) -> void:
 		main.map_view.visible = false
 		main.hud.visible = false
 	main.map_view.invalidate()
+	if watcher >= 0 and main.top_name.text == "":
+		main.open_on_side(watcher)   # the game opens on the computer's move: the screen is the person's from the start
 	var banner := _banner(main, gs.player(me))
 	await main.get_tree().process_frame
 
@@ -71,7 +75,10 @@ static func run(main) -> void:
 				if hero != null and sight.has(step["to"]):
 					main._follow_hero(hero)
 				Audio.sfx("march", -8.0)
-				await main.get_tree().create_timer(main.STEP_DELAY).timeout
+				if hero != null:
+					await main._await_march(hero)
+				else:
+					await main.get_tree().create_timer(main.STEP_DELAY).timeout
 				tick = Time.get_ticks_msec()
 		if over or main.gs != gs:
 			break

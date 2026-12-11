@@ -25,6 +25,7 @@ Every building carries its faction's own name (the Space Marines raise a Company
 - Hex grid, one shared map, fog of war per player.
 - Heroes move a set number of hexes per day and stop at objects.
 - Objects: resource sites (capture for daily income), shrines (one-off boosts), ruins with neutral guardians (fight for loot), and each player's stronghold.
+- **Neutral monsters** (decision 0023): four families hold the wilds, each with three tiers and a boss: the Plague of Nurgle (Great Unclean One), a Genestealer Cult (Patriarch), Necrons (Overlord) and Tyranids (Hive Tyrant). They guard lairs, and on the skirmish map also resource sites, caches and relic finds, which must be fought for before they are taken. Their guards grow every week for a while. Each boss holds a lair with a legendary relic and has a rule of its own in battle; beaten, it rises again four weeks later, stronger, with a new relic. Monsters that roam, flee or join come later.
 
 ## Resources (3)
 - **Requisition**: general currency, earned daily.
@@ -72,4 +73,4 @@ AI opponent, campaigns, real art, sound, online play.
 - A balancing pass using the Heroes 4 research in `/mnt/project-files/research/`, after the first play-test.
 
 ## The campaign (begun 3 Dec 2026)
-"Crusade of Embers": seven linked chapters for two players on the shrine world Cindrael. Each player leads one hero through all of them; the hero keeps level, skills and the Legends won, while armies and resources start afresh in every chapter. Each side reads the story in its own faction's voice. The outline and Saša's choices are in `/mnt/project-files/design/campaign-outline.md`, the script and map briefs in `docs/campaign/`, and how it is built in `docs/decisions/0013-campaign.md`.
+"Crusade of Embers": seven linked chapters for two players on the shrine world Cindrael; one of the two can be the computer, so a person can also play it alone. Each player leads one hero through all of them; the hero keeps level, skills, the powers learned, the relics worn and the Legends won, while armies and resources start afresh in every chapter. Each side reads the story in its own faction's voice. The outline and Saša's choices are in `/mnt/project-files/design/campaign-outline.md`, the script and map briefs in `docs/campaign/`, and how it is built in `docs/decisions/0013-campaign.md`.

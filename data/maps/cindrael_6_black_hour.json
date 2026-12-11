@@ -187,19 +187,23 @@
    }
   },
   {
-   "type": "turned_den",
+   "type": "zombie_pit",
    "pos": [
     1,
     16
    ],
    "guards": [
     [
-     "cultists",
-     70
+     "plague_zombies",
+     40
     ],
     [
-     "chaos_marines",
+     "plaguebearers",
      13
+    ],
+    [
+     "beasts_of_nurgle",
+     1
     ]
    ],
    "loot": {
@@ -208,24 +212,84 @@
    }
   },
   {
-   "type": "turned_den",
+   "type": "zombie_pit",
    "pos": [
     34,
     7
    ],
    "guards": [
     [
-     "cultists",
-     70
+     "plague_zombies",
+     40
     ],
     [
-     "chaos_marines",
+     "plaguebearers",
      13
+    ],
+    [
+     "beasts_of_nurgle",
+     1
     ]
    ],
    "loot": {
     "req": 2000,
     "prom": 2
+   }
+  },
+  {
+   "type": "plague_rift",
+   "pos": [
+    5,
+    0
+   ],
+   "guards": [
+    [
+     "great_unclean_one",
+     1
+    ],
+    [
+     "plaguebearers",
+     60
+    ],
+    [
+     "beasts_of_nurgle",
+     15
+    ]
+   ],
+   "boss_pct": 120,
+   "artifact": "legendary",
+   "loot": {
+    "req": 5500,
+    "prom": 5,
+    "relics": 3
+   }
+  },
+  {
+   "type": "plague_rift",
+   "pos": [
+    30,
+    23
+   ],
+   "guards": [
+    [
+     "great_unclean_one",
+     1
+    ],
+    [
+     "plaguebearers",
+     60
+    ],
+    [
+     "beasts_of_nurgle",
+     15
+    ]
+   ],
+   "boss_pct": 120,
+   "artifact": "legendary",
+   "loot": {
+    "req": 5500,
+    "prom": 5,
+    "relics": 3
    }
   },
   {
@@ -381,7 +445,8 @@
    "loot": {
     "prom": 5,
     "relics": 2
-   }
+   },
+   "artifact": "great"
   },
   {
    "type": "feral_camp",
@@ -406,7 +471,8 @@
    "loot": {
     "prom": 5,
     "relics": 2
-   }
+   },
+   "artifact": "great"
   },
   {
    "type": "turned_den",
@@ -435,7 +501,8 @@
    "loot": {
     "req": 3500,
     "prom": 3
-   }
+   },
+   "artifact": "rare"
   },
   {
    "type": "turned_den",
@@ -464,7 +531,8 @@
    "loot": {
     "req": 3500,
     "prom": 3
-   }
+   },
+   "artifact": "rare"
   },
   {
    "type": "cache",

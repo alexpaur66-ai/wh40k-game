@@ -104,6 +104,10 @@ MATERIALS = {
     "bone": dict(ramp=[(0.0, "#100c08"), (0.3, "#3a3024"), (0.5, "#7c6c54"), (0.62, "#a8977a"), (0.8, "#d4c6a6"),
                        (1.0, "#fbf4e2")],
                  spec=0.35, shin=16, spec_col="#fff8ea", bounce=0.5, bounce_col="#ff8a30", mottle=0.2, grain=0.02),
+    # yellowed tooth and tusk (the Orks' teef)
+    "ivory": dict(ramp=[(0.0, "#140c04"), (0.3, "#4a3618"), (0.5, "#8e7444"), (0.62, "#b89c62"), (0.8, "#e0cc94"),
+                        (1.0, "#fff6d8")],
+                  spec=0.4, shin=18, spec_col="#fff8e0", bounce=0.5, bounce_col="#ff8a30", mottle=0.25, grain=0.025),
     # near-white enamel, made to be tinted in the game (bar fills): white times the tint is the tint
     "pearl": dict(ramp=[(0.0, "#3a3836"), (0.3, "#8e8a84"), (0.5, "#cfcac2"), (0.62, "#e4e0d8"), (0.8, "#f4f1ec"),
                         (1.0, "#ffffff")],

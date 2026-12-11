@@ -1,0 +1,23 @@
+{
+ "name": "town_glow_warp",
+ "set": "town",
+ "id": "shadow/shadow-flames",
+ "fps": 20,
+ "loop": true,
+ "frames": 48,
+ "columns": 8,
+ "size": [
+  96,
+  101
+ ],
+ "pivot": [
+  48,
+  91
+ ],
+ "light": true,
+ "smooth": true,
+ "scale": 2,
+ "duration": 2.4,
+ "act": null,
+ "source": "pixelfx 5294518 shadow/shadow-flames, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

@@ -61,6 +61,7 @@ The rule of the chapter is his order. Whoever takes the Great Forge wakes him, a
 | "Forge-hive", "the Turned", the feral Orks of the old Waaagh! | from the outline | Sections 3.2, 3.3 and 4 |
 | The Great Forge and its doors, the works gates and scrap gates, the Muster Square, the Iron Graves and their count of 211, the slag conduit, the forge-master's seal and writ | [invented] | New in this chapter |
 | The Forge-Master's Seal, Da Big Tap, the Tithe of Cinders | [invented] | What the other three factions call the Legend |
+| The Genestealer Cult among the forge workers; its Patriarch's temple (added 2026-12-10) | [invented] | Established names (decision 0023, "Lore"); a cult on Cindrael is ours |
 
 ## Map brief
 
@@ -86,33 +87,37 @@ A hero has 18 movement a day and a fight ends the day's march, so the Great Forg
 
 **Each compound** has a Manufactorum, a Promethium Refinery, a Battlefield Memorial, three supply caches, an easy Feral Ork camp and an easy Den of the Turned. **Each yard** behind a scrap gate has a Reliquary, a Promethium Refinery, an Ancient Waystone, a cache and a larger Feral Ork camp. **Each side of the floor** has a Promethium Refinery, a Manufactorum, a larger Den of the Turned, three caches and a named site. The map has six refineries, three times as many as chapter 3, and the Great Forge pays Promethium as well: this is the outline's "Promethium-rich".
 
+**A relic on each side of the floor (added 2026-12-09).** The larger Den of the Turned on each side of the floor holds a rare relic for the hero who beats it. The floor is open ground, so a hero can also go for the other side's. The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
+**Monsters (added 2026-12-10).** The Genestealer Cult again, at home among the forge workers (decision 0023, "In the campaign"). The easy Den of the Turned in each compound is now a Genestealer Lair (30 Neophyte Hybrids, 12 Genestealers, 1 Aberrant), which costs an escort 9 to 35% of its worth. A Chaos Lord has one den fewer to gain troops from; monsters join nobody. Each side also has a Brood Temple, 24 moves from its own stronghold and 41 from the other: a Patriarch at 140% of its full strength, 36 Genestealers and 8 Aberrants, with 4,000 Requisition, 4 Promethium, 2 Relics and a rare or legendary relic for the hero who beats it. Measured (`guard-report.md`): a Canoness beats it with the escort and loses all of it, a Chaos Lord three times in four; a Captain and a Warboss need three weeks of recruits.
+
 **Named sites.** The Muster Square on the first player's side of the floor and the Iron Graves on the second player's are each other's mirror image: +300 Requisition a day, and a line of text for whoever takes them first. The Great Forge itself gives its owner +3 Promethium a day.
 
 **Who follows whom.** A quarter of the keepers of a beaten works gate or forge door follow a Chaos Lord (17 Cultists, 4 Chaos Space Marines and 1 Havoc from a gate, and 1 Possessed more from a door), with lines of their own: the door-keepers ask "whether the order still stands". A quarter of a scrap gate joins a Warboss (17 Gretchin, 7 Boyz, 1 Nobz). At the camps the survivors join as in earlier chapters. A works gate tells the story of the Dens of the Turned and a scrap gate that of the Feral Ork camps, so a player who met one in chapter 1 is not told it twice.
 
-**How hard the guards are.** Measured with the game's own battle rules; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back; when the hero falls the whole army counts as lost. Heroes begin this chapter at level 12.
+**How hard the guards are.** Measured with the quick battle, on the game as it is with played battles, powers and relics in; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back; when the hero falls the whole army counts as lost. Heroes begin this chapter at level 12.
 
 | Guarded place | With the starting escort | With one week of recruits | With two weeks | With three weeks |
 |---|---|---|---|---|
-| Camps of the compound | Won, 4 to 27% lost | Won, 2 to 15% | | |
-| Scrap Gate (70 Gretchin, 30 Boyz, 6 Nobz) | Won, 32 to 67% lost | Won, 17 to 43% | Won, 7 to 27% | |
-| Works Gate (70 Cultists, 16 Chaos Space Marines, 5 Havocs) | Won, 28 to 93% lost | Won, 17 to 52% | Won, 8 to 24% | |
-| Larger camps of the yards and the floor | Won, 32 to 96% lost | Won, 20 to 64% | Won, 8 to 36% | Won, 3 to 24% |
-| Forge Door (70 Cultists, 18 Chaos Space Marines, 6 Havocs, 4 Possessed) | Won, 49 to 99% lost | Won, 32 to 92% | Won, 15 to 44% | Won, 5 to 23% |
+| Camps of the compound | Won, 3 to 25% lost | Won, 2 to 14% | | |
+| Scrap Gate (70 Gretchin, 30 Boyz, 6 Nobz) | Won, 36 to 68% lost | Won, 16 to 46% | Won, 6 to 23% | |
+| Works Gate (70 Cultists, 16 Chaos Space Marines, 5 Havocs) | Won, 25 to 90% lost | Won, 15 to 53% | Won, 7 to 21% | |
+| Larger camps of the yards and the floor | Won, 29 to 92% lost | Won, 21 to 63% | Won, 8 to 37% | Won, 3 to 22% |
+| Forge Door (70 Cultists, 18 Chaos Space Marines, 6 Havocs, 4 Possessed) | Won, 47 to 98% lost | Won, 36 to 87% | Won, 15 to 39% | Won, 6 to 21% |
 
-**The gates do not stop a hero any more.** Every guard in this table is beaten by the hero with the starting escort, though it can cost the whole escort, and at a forge door the Marines' Captain falls one time in fifty. In chapter 3 a great gate beat the escort of the Marines and the Orks every time and that of Chaos nineteen times in twenty, and the Sororitas paid their whole escort for it. The reason is the heroes, who begin at level 12: the same escort under a hero of level 1 loses to a gate or a door every time, and three of the four heroes beat a works gate with no troops at all (the Marines' Captain does not). So the gates and the doors now cost troops and a day each, and no more than that. I left them so: a campaign hero who has grown strong is the point of the campaign, and the guard that an army is needed for is the Chained One. If the doors should be walls again, they need about twice these numbers: measured at twice, a door beats the Marines' and the Orks' escort and costs a two-week army between half and all of its worth.
+**The gates do not stop a hero any more.** Every guard in this table is beaten by the hero with the starting escort, though it can cost the whole escort, and at a forge door the Marines' Captain falls one time in twenty. In chapter 3 a great gate beat the escort of the Marines every time and those of the Orks and of Chaos all but every time, and the Sororitas paid their whole escort for it. The reason is the heroes, who begin at level 12: the same escort under a hero of level 1 loses to a gate or a door every time, and three of the four heroes beat a works gate with no troops at all (the Marines' Captain does not). So the gates and the doors now cost troops and a day each, and no more than that. I left them so: a campaign hero who has grown strong is the point of the campaign, and the guard that an army is needed for is the Chained One. If the doors should be walls again, they need about twice these numbers: measured at twice, a door beats the Marines' and the Orks' escort and costs a two-week army between half and all of its worth.
 
 **The Chained One** fights alone: attack 150, defence 3, health 16,000, damage 34 to 46, speed 5. With so little defence every warrior of an army hurts it, and with that much health a hero alone cannot bring it down before it kills him. It attacks, and the hero defends.
 
-| The hero's army | As the game is on this branch | With the changes of the powers and relics work |
-|---|---|---|
-| The starting escort, or one week of recruits | Lost by every faction | Lost by every faction |
-| Two weeks of recruits | The Orks win, Chaos mostly and the Sororitas half the time, but the hero falls nine times in ten and the army scatters; the Marines lose | Won by the Orks, Chaos and nine times in ten the Sororitas, with 73 to 80% of the army lost; the Marines win one time in eight |
-| Three weeks | Won by all, with 29 to 54% lost, except that the Marines' Captain falls every time | Won by all with the hero standing, 31 to 51% lost |
-| Four weeks | Won by all, 18 to 34% lost; the Captain still falls one time in five | Won by all, 19 to 31% lost |
-| The hero alone, at the chapter's level cap | Lost | Lost |
+| The hero's army | How the fight goes |
+|---|---|
+| The starting escort, or one week of recruits | Lost by every faction |
+| Two weeks of recruits | Won by the Orks, by Chaos and nine times in ten by the Sororitas, with 73 to 80% of the army lost; the Marines win one time in eight |
+| Three weeks | Won by all with the hero standing, 31 to 51% lost |
+| Four weeks | Won by all, 19 to 31% lost |
+| The hero alone, at the chapter's level cap | Lost |
 
-The second column is the one the Chained One was set for. The powers and relics work (pull request 15) changes the quick battle so that troops screen their hero, and with it a hero falls far less often in a fight his army wins. I measured it on a trial merge of both branches. Until that work is on the main branch, the Marines' Captain falls in this fight where the other three heroes stand. After the merge I will measure every guard again.
+These are the numbers the Chained One was set for. They rest on a rule of the quick battle that came with the powers and relics work: troops screen their hero, and so a hero seldom falls in a fight that his army wins. I first measured them on a trial merge with that work, and again on the main branch once it was merged (2026-12-06), with the same result. Before that rule, the Marines' Captain fell in this fight every time where the other three heroes stood.
 
 Before taking the Forge, and again after, the player is told how the fight looks for the hero and the army as they stand, in the words the game uses for any fight (Easy, Favourable, Even, Risky, Deadly).
 

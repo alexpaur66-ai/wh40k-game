@@ -49,6 +49,7 @@ The player who does not beat the congregation reads what they missed: the hymnal
 | Sergeant Hael, the year 712.M41 and the lost company's last signal | [invented] | The name and the year are from the outline's voice samples (section 6). The signal is new |
 | The Vigil, the Singing Hollow, the great congregation, the Hymnal Wall, the Lantern Stair, the cantors and the watches | [invented] | "Vigil" echoes one of the outline's alternative names for the Choirs (the Vigil Cantors) |
 | Skabgob | [invented] | An Ork who falls down a hole in one line. No published use of the name found in a web search on 3 Dec 2026 |
+| A Genestealer Cult among the ridge folk, its Patriarch in a hidden temple (added 2026-12-10) | [invented] | Genestealer Cults, Neophyte Hybrids, Aberrants and Patriarchs are established names (decision 0023, "Lore"); a cult on Cindrael is ours |
 
 ## Map brief
 
@@ -77,17 +78,21 @@ Nobody can walk into an undefended stronghold in the first days, which was possi
 
 **Neutrals, per side.** In the basin: a Feral Ork camp and a Den of the Turned, both easy. In the wing: an Ash Choir band, a larger Feral Ork camp and a larger Den of the Turned. As before, Feral Orks join an Ork hero who beats them and the Turned join a Chaos hero, at half the camp's strength.
 
+**A relic in each wing (added 2026-12-09).** The larger Den of the Turned in each wing holds a common relic for the hero who beats it. The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
+**Monsters (added 2026-12-10).** A Genestealer Cult hides among the ridge folk (decision 0023, "In the campaign"). The easy Den of the Turned in each basin is now a Genestealer Lair (24 Neophyte Hybrids, 8 Genestealers), about as hard: it costs an escort 10 to 31% of its worth. A Chaos Lord has one den fewer to gain troops from; monsters join nobody. Each side also has a Brood Temple, 23 moves from its own stronghold and 34 from the other: a Patriarch at 55% of its full strength, 14 Genestealers and 2 Aberrants, with 3,000 Requisition, 3 Promethium, a Relic and a rare relic for the hero who beats it. Measured (`guard-report.md`): with the escort only a Canoness wins, about half the time, and she falls in most fights; with one week of recruits the Canoness wins and the others in 5 to 77 fights of 100; with two weeks everyone wins.
+
 **Economy, per side.** In the basin: a Manufactorum, a Promethium Refinery and two supply caches. In the wing: the named site, a Manufactorum, a Reliquary, a Battlefield Memorial, an Ancient Waystone and four caches.
 
-**How hard the guards are.** Measured with the game's own battle rules; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back; when the hero falls the whole army counts as lost, because its survivors scatter.
+**How hard the guards are.** Measured with the quick battle, on the game as it is with played battles, powers and relics in; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back; when the hero falls the whole army counts as lost, because its survivors scatter.
 
 | Guarded place | With the starting escort | With one week of recruits | With two weeks | With three weeks |
 |---|---|---|---|---|
-| Basin camps | Won, 3 to 25% lost | Won, 1 to 15% | | |
-| Weak watch | Won, but 55 to 60% lost (Space Marines 19%) | Won, 7 to 34% | Won, 2 to 17% | |
-| Camps and the band in the wing | Won, but 63 to 89% lost (Space Marines 28 to 38%) | Won, 9 to 53% | Won, 3 to 23% | |
-| Strong watch | Lost, or won with nothing left | Won, but 68 to 88% lost (Space Marines 27%) | Won, 8 to 38% | Won, 4 to 22% |
-| Great Congregation | Lost | Lost, or won with almost nothing left | Won, 44 to 59% (Space Marines 17%) | Won, 7 to 29% |
+| Basin camps | Won, 1 to 26% lost | Won, 1 to 12% | | |
+| Weak watch | Won, but 53 to 69% lost (Space Marines 20%) | Won, 7 to 39% | Won, 3 to 17% | |
+| Camps and the band in the wing | Won, but 64 to 87% lost (Space Marines 28 to 42%); a Warboss loses one fight in ten at the larger camp | Won, 10 to 48% | Won, 4 to 23% | |
+| Strong watch | Lost, or won with nothing left | Won, but 68 to 83% lost (Space Marines 29%); the Orks lose one fight in five | Won, 11 to 40% | Won, 4 to 21% |
+| Great Congregation | Lost; the Sororitas win two fights in five and have nothing left | Won by the Sororitas with 92% lost and by the Space Marines with 48%; Chaos wins every second time and the Orks one time in four, with almost nothing left | Won, 48 to 59% (Space Marines 21%) | Won, 8 to 30% |
 
 So the weak watch is a fight for the second week, and the strong watch and the congregation are fights for the third: a player can afford one of the two then, not both. That is the chapter's choice: the Hollow and its Legend, or the door to the enemy.
 

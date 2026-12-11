@@ -1,0 +1,34 @@
+{
+ "name": "raise_holy",
+ "set": "battle",
+ "id": "holy/resurrection",
+ "fps": 16,
+ "loop": false,
+ "frames": 36,
+ "columns": 7,
+ "size": [
+  128,
+  160
+ ],
+ "pivot": [
+  64,
+  140
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.6,
+ "duration": 2.25,
+ "peak": 1.188,
+ "act": {
+  "windup": 0,
+  "recovery": 0,
+  "onBody": true,
+  "targets": [],
+  "hits": []
+ },
+ "body": [
+  "none"
+ ],
+ "source": "pixelfx 5294518 holy/resurrection, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

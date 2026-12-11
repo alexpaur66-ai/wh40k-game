@@ -1,0 +1,25 @@
+{
+ "name": "hands_warp",
+ "set": "battle",
+ "id": "shadow/grasping-hands",
+ "fps": 16,
+ "loop": false,
+ "frames": 39,
+ "columns": 6,
+ "size": [
+  146,
+  100
+ ],
+ "pivot": [
+  73,
+  84
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.6,
+ "duration": 2.438,
+ "peak": 0.125,
+ "act": null,
+ "source": "pixelfx 5294518 shadow/grasping-hands, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

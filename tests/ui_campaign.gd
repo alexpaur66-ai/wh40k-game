@@ -8,7 +8,11 @@ extends RefCounted
 ## the Ancient in the army, the sixth chapter's storm at its three depths, its Spire held
 ## through the Black Hour, a campaign that waits for a chapter the build does not have and
 ## carries on in a build that has it, the seventh chapter with no objective and no level
-## cap, its eighth day, and the two endings that close the campaign.
+## cap, its eighth day, and the two endings that close the campaign. Then the campaign
+## against the computer (_play_alone): a side given to the computer on the set-up screen,
+## its turn on the open map, leaving and continuing while it moves, a chapter in which it
+## moves first and which it wins on its own turn, and the one ending that closes that
+## campaign.
 ## Run by tests/ui_smoke.gd as its last part; `t` is that script, which has the helpers.
 
 var t
@@ -43,9 +47,12 @@ func run(smoke) -> void:
 	chapters.resize(6)
 	var done = await _play()
 	t._check(done == true, "the campaign part ran to its end")
-	t._check(_errors.count == 0, "no script errors in the campaign part (%d)" % _errors.count)
 	Campaign.data["chapters"] = real_chapters
 	Campaign.data["chapters_total"] = real_total
+	_remove_save()
+	var alone = await _play_alone()
+	t._check(alone == true, "the campaign against the computer ran to its end")
+	t._check(_errors.count == 0, "no script errors in the campaign part (%d)" % _errors.count)
 	_remove_save()
 	Campaign.save_path = real_path
 	OS.remove_logger(_errors)
@@ -87,6 +94,9 @@ func _play() -> bool:
 	# --- Chapter card, handover, opening ---
 	t._check(t._find_label(main, "Chapter One: Landfall") and t._has_button("Begin the chapter"), "the chapter card is shown to both players")
 	t._check(_find_rich(main, "Story objective"), "the chapter card states the objective")
+	var packs_stay := Campaign.carried_keys().has("artifacts") and not Campaign.carried_keys().has("pack")
+	t._check(_find_rich(main, "leaves the pack behind") == packs_stay, "and warns that the pack stays behind, where the campaign's rule has it so")
+	t._check(_find_rich(main, "one guard holds a relic for the hero who beats it") or _find_rich(main, "guards hold a relic for the hero who beats them"), "and says which guards on each side hold a relic")
 	await t._shot_as("campaign_chapter_card")
 	t._press("Begin the chapter")
 	await t._frames(5)
@@ -116,7 +126,7 @@ func _play() -> bool:
 	_stand_next_to(gs, varn, gate["pos"])
 	main._select_hero(varn["id"], true)
 	main._move_selected([gate["pos"]])
-	await t._frames(5)
+	await _message_up()
 	t._check(t._find_label(main, "Pilgrim's Gate") and await _continue(), "the shrine is captured")
 	await t._frames(5)
 	t._check(_find_rich(main, "HERE THE ROAD BEGINS"), "the shrine's inscription is shown")
@@ -130,6 +140,26 @@ func _play() -> bool:
 	await t._shot_as("campaign_chronicle")
 	t._press("Close")
 	await t._frames(3)
+
+	# --- A guard that holds a relic: the map marks it and the hover line says what it holds ---
+	var bands: Array = gs.data["objects"].filter(func(o): return o["type"] == "choir_band" and o.has("artifact"))
+	t._check(bands.size() == 2, "the Choir band at each end of the Candle Mile holds a relic")
+	if bands.size() == 2:
+		var home: Vector2i = gs.towns_of(0)[0]["pos"]
+		bands.sort_custom(func(a, b): return Hex.distance(a["pos"], home) < Hex.distance(b["pos"], home))
+		var band: Dictionary = bands[0]
+		var stood: Vector2i = varn["pos"]
+		_stand_next_to(gs, varn, band["pos"])
+		gs.update_explored(0)
+		main._select_hero(varn["id"], true)
+		main._on_hex_hovered(band["pos"])
+		await t._frames(20)
+		t._check(String(main._describe(band["pos"])).contains("They hold a common relic."), "the hover line of a guard that holds a relic says so (%s)" % main._describe(band["pos"]))
+		await t._shot_as("campaign_relic_guard")
+		varn["pos"] = stood
+		gs.update_explored(0)
+		main._select_hero(varn["id"], true)
+		await t._frames(3)
 
 	# --- The other player's turn, then the objective is completed ---
 	for o in gs.data["objects"]:
@@ -160,7 +190,19 @@ func _play() -> bool:
 	varn["xp"] = HeroStats.xp_for_level(4)
 	await _take_last_stronghold(gs, 0)
 	t._check(t._find_label(main, "Chapter One: Landfall") and _find_rich(main, "has taken the enemy's last stronghold"), "the chapter's result is shown")
-	t._check(_find_rich(main, "Next: Chapter Two"), "and names the next chapter")
+	t._check(_find_rich(main, "Next: Chapter Two") and _find_rich(main, CampaignUI.carry_text()), "and names the next chapter, and what both heroes take into it")
+	var carry_rule = Campaign.data.get("carry", {})
+	var carry_lines := {}
+	for setting in [{"powers": true, "relics": "worn"}, {"powers": true, "relics": "all"}, {"powers": true, "relics": "none"}, {}]:
+		Campaign.data["carry"] = setting
+		carry_lines[str(setting)] = CampaignUI.carry_text()
+	Campaign.data["carry"] = carry_rule
+	t._check(carry_lines.values() == [
+		"Both heroes keep their level, skills, powers, the relics they wear and Legends. Armies, resources and the relics in the pack are left behind.",
+		"Both heroes keep their level, skills, powers, relics and Legends. Armies and resources are left behind.",
+		"Both heroes keep their level, skills, powers and Legends. Armies, resources and relics are left behind.",
+		"Both heroes keep their level, skills and Legends. Armies, resources, learned powers and relics are left behind.",
+	], "that sentence follows the campaign's rule, whichever way it is set (%s)" % str(carry_lines.values()))
 	await t._shot_as("campaign_chapter_won")
 	await _continue()
 	await t._until(func(): return t._has_button("Begin the chapter"), 120)
@@ -254,7 +296,7 @@ func _play() -> bool:
 	_stand_next_to(gs, varn, shrine["pos"])
 	main._select_hero(varn["id"], true)
 	main._move_selected([shrine["pos"]])
-	await t._frames(5)
+	await _message_up()
 	t._check(t._find_label(main, "Sanctorum") and await _continue(), "the Sanctorum is captured")
 	await t._frames(5)
 	t._check(_find_rich(main, "to be given to the Captain who comes"), "what the player finds there is told in their own voice")
@@ -306,7 +348,7 @@ func _play() -> bool:
 	_stand_next_to(gs, vorkan, forge["pos"])
 	main._select_hero(vorkan["id"], true)
 	main._move_selected([forge["pos"]])
-	await t._frames(5)
+	await _message_up()
 	t._check(_find_rich(main, "raises your banner over the Great Forge") and await _continue(), "the Great Forge is captured")
 	await t._frames(5)
 	t._check(_find_rich(main, "three words long"), "what the player finds there is told in their own voice")
@@ -537,7 +579,7 @@ func _play() -> bool:
 	_stand_next_to(gs, vorkan, spire["pos"])
 	main._select_hero(vorkan["id"], true)
 	main._move_selected([spire["pos"]])
-	await t._frames(5)
+	await _message_up()
 	t._check(_find_rich(main, "raises your banner over the Null Spire") and await _continue(), "the Null Spire is captured")
 	await t._frames(5)
 	t._check(t._find_label(main, "The Null Spire") and _find_rich(main, "It is tired.") and _dialog_fits(), "what the player finds there is told in their own voice")
@@ -679,7 +721,7 @@ func _play() -> bool:
 	_stand_next_to(gs, varn, stair_head["pos"])
 	main._select_hero(varn["id"], true)
 	main._move_selected([stair_head["pos"]])
-	await t._frames(5)
+	await _message_up()
 	t._check(_find_rich(main, "raises your banner over the Stair Head") and await _continue(), "the Stair Head is captured")
 	await t._frames(5)
 	t._check(t._find_label(main, "The Stair Head") and _find_rich(main, "worn into two hollows") and _find_rich(main, "I held the foot of this stair. I never saw the head of it.") and _dialog_fits(), "what the player finds there is told in their own voice, with the paragraph for the Ancient he holds")
@@ -736,6 +778,229 @@ func _play() -> bool:
 	await t._frames(5)
 	t._check(main.gs == null and main.modal_count == 0 and main.overlay.get_child_count() == title_layers, "and the title screen is not stacked twice")
 	return true
+
+
+## The campaign played by one person against the computer.
+func _play_alone() -> bool:
+	var title_layers: int = main.overlay.get_child_count()
+
+	# --- The set-up screen: a side for the computer ---
+	t._check(t._press("The campaign"), "the title menu offers the campaign again")
+	await t._frames(5)
+	var screen := _screen()
+	t._check(screen != null and not t._has_button("Continue the campaign"), "no campaign is saved when this part begins")
+	var who: Array = [screen._rows[0]["who"], screen._rows[1]["who"]]
+	t._check(who[1].item_count == 1 + AIPlayer.level_ids().size() and who[1].get_item_text(0) == "Human" and who[1].get_item_text(2) == "Computer: Normal", "each side can be given to the computer, at any of its levels")
+	_pick(who[0], 1)
+	_pick(who[1], 2)
+	await t._frames(2)
+	t._check(not t._has_button("Begin the campaign") and t._find_label(screen, "has to be a person"), "two computers are refused, with the reason")
+	_pick(who[0], 0)
+	await t._frames(2)
+	t._check(t._has_button("Begin the campaign") and t._find_label(screen, "Computer: Plays by your rules") and t._find_label(screen, "knows nothing of the chapter's story objective"), "one computer is fine, and its row says how it plays, here as well")
+	screen._rows[0]["name"].text = "Red"
+	await t._frames(2)
+	await t._shot_as("campaign_setup_computer")
+	t._check(t._press("Begin the campaign"), "the campaign against the computer begins")
+	await t._frames(5)
+
+	# --- The first chapter: the person moves first ---
+	t._check(t._find_label(main, "Chapter One: Landfall") and t._has_button("Begin the chapter"), "the chapter card is shown")
+	t._press("Begin the chapter")
+	await t._frames(5)
+	var gs: GameState = main.gs
+	t._check(gs != null and Campaign.active(gs), "a campaign game is running")
+	var c: Dictionary = gs.data["campaign"]
+	var colours := String(GameData.subfaction("chaos", GameData.subfaction_ids("chaos")[0])["name"])
+	t._check(Campaign.is_computer(c, 1) and AIPlayer.is_ai(gs, 1) and String(gs.player(1)["ai"]) == "normal" and gs.player(1)["name"] == colours, "the second player is the computer, at the level picked, and goes by its colours (%s)" % gs.player(1)["name"])
+	t._check(not t._has_button("Begin turn") and _find_rich(main, "Record of the Librarius"), "nobody has to look away: the person's opening follows the chapter card")
+	t._check(await _continue(), "the opening closes")
+	await t._frames(5)
+	t._check(main.map_view.visible and main.modal_count == 0 and main.top_name.text == "Red", "and the map opens on the person's first turn")
+	main._end_turn()
+	# Nothing waited for the person, so the computer's turn began inside that call.
+	var early := GameState.load_from(Campaign.save_path)
+	t._check(main.busy and early != null and early.current_index() == 1 and int(early.data["day"]) == 1, "the campaign is saved when the computer's turn begins, so the turn the person ended is kept")
+	var told_its := false
+	for _i in 2000:
+		if gs.current_index() == 0 and not main.busy and int(gs.data["day"]) == 2:
+			break
+		told_its = told_its or _find_rich(main, "I promised my lord")
+		await t._frames(1)
+	await t._frames(5)
+	while await _continue():   # news, if the computer's march brought any
+		await t._frames(5)
+	t._check(int(gs.data["day"]) == 2 and gs.current_index() == 0 and main.map_view.visible and main.modal_count == 0, "the computer played its turn, and the person's next turn opens with no card in between")
+	t._check(not told_its and c["cards"][1].is_empty() and c["players"][1]["journal"].is_empty(), "the computer's side of the story was shown to nobody and is kept nowhere")
+	var kept := GameState.load_from(Campaign.save_path)
+	t._check(kept != null and kept.current_index() == 0 and int(kept.data["day"]) == 2, "and the campaign saved itself again when the person's turn began")
+	t._check(t._find_label(main, "Hold the pilgrim road. You hold ") and t._press("Chronicle"), "the side panel is the person's, and so is the chronicle")
+	await t._frames(5)
+	t._check(_find_rich(main, "Record of the Librarius") and not _find_rich(main, "I promised my lord"), "which holds the person's opening and not the computer's")
+	t._press("Close")
+	await t._frames(3)
+	await t._shot_as("campaign_computer_day_two")
+
+	# --- A campaign left while the computer moved carries on with the computer's turn ---
+	if early != null:
+		early.save_to(Campaign.save_path)
+	main._on_main_menu()
+	await t._frames(3)
+	t._press("Leave")
+	await t._frames(5)
+	t._press("The campaign")
+	await t._frames(5)
+	var cont: Array = []
+	t._buttons(t.root, cont)
+	cont = cont.filter(func(b): return b.text == "Continue the campaign")
+	var saved_as: String = String(cont[0].tooltip_text) if cont.size() == 1 else "no button"
+	t._check(saved_as == "Chapter One: Landfall, day 1: Red (Space Marines) against %s (Chaos Space Marines, the computer)." % colours, "the saved campaign says which side the computer plays (%s)" % saved_as)
+	t._press("Continue the campaign")
+	# The computer's turn began inside that press.
+	gs = main.gs
+	t._check(gs != null and main.busy and gs.current_index() == 1 and int(gs.data["day"]) == 1, "it continues with the computer's turn of the first day")
+	t._check(main.map_view.visible and main.map_view.viewer == 0 and main.top_name.text == "Red" and not t._has_button("Begin turn"), "on the person's side of the screen, with no look-away card")
+	await t._until(func(): return gs.current_index() == 0 and not main.busy, 2000)
+	await t._frames(5)
+	while await _continue():
+		await t._frames(5)
+	c = gs.data["campaign"]
+	t._check(int(gs.data["day"]) == 2 and gs.current_index() == 0 and main.map_view.visible and main.modal_count == 0, "and then with the person's second day")
+
+	# --- The second chapter: the computer moves first ---
+	await _take_last_stronghold(gs, 0)
+	t._check(_find_rich(main, "has taken the enemy's last stronghold") and _find_rich(main, "Next: Chapter Two"), "the first chapter is won from the computer")
+	_press_exact("Continue")
+	await t._until(func(): return t._has_button("Begin the chapter"), 120)
+	gs = main.gs
+	c = gs.data["campaign"]
+	var mine := Campaign.seat_of(c, 0)
+	var its := 1 - mine
+	t._check(int(c["chapter"]) == 1 and mine == 1 and AIPlayer.is_ai(gs, its) and gs.current_index() == its, "in the second chapter the computer moves first")
+	var opening: Dictionary = c["cards"][mine][0] if not c["cards"][mine].is_empty() else {"by": "no opening waits"}
+	t._press("Begin the chapter")
+	await t._frames(5)
+	t._check(not main.busy and gs.current_index() == its and c["cards"][mine].is_empty() and _find_rich(main, String(opening["by"])) and not t._has_button("Begin the chapter"), "the person's opening is read before the computer makes its first move")
+	kept = GameState.load_from(Campaign.save_path)
+	t._check(kept != null and int(kept.data["campaign"]["chapter"]) == 1 and kept.data["campaign"]["cards"][mine].size() == 1, "and the campaign was saved with that opening still to be read")
+	await t._shot_as("campaign_computer_first_opening")
+	t._check(await _continue(), "the opening closes")
+	# The computer's turn began inside that press: the map is open and the bars are the person's.
+	t._check(main.busy and main.map_view.visible and main.map_view.viewer == mine and main.top_name.text == "Red", "then the computer moves, on the open map, under the person's own bars")
+	t._check(t._find_label(main.hero_body, "Face the great congregation") and t._find_label(main.hero_body, "Your heroes"), "and beside the person's own side panel")
+	var fort: Dictionary = gs.towns_of(mine)[0]
+	t._check(gs.player(mine)["explored"].has(fort["pos"]) and main.camera.position.distance_to(main.map_view.cell_center(fort["pos"]) + main._field_offset()) < 400.0, "the map shows the person's own stronghold and what is in sight of it, not a blank")
+	await t._shot_as("campaign_computer_moves_first")
+	await t._until(func(): return gs.current_index() == mine and not main.busy, 2000)
+	await t._frames(5)
+	while await _continue():
+		await t._frames(5)
+	t._check(int(gs.data["day"]) == 1 and gs.current_index() == mine and main.map_view.visible and main.modal_count == 0 and not t._has_button("Begin turn"), "and the person's first turn follows with no card in between")
+	await t._shot_as("campaign_computer_chapter_two")
+
+	# --- The computer wins the chapter on its own turn ---
+	# Staged as in tests/ai_smoke.gd: the person's hero holds the stronghold nearly alone, the
+	# computer's stands three hexes away with an army, and it knows the whole map.
+	var hero: Dictionary = gs.hero_by_id(int(c["hero_ids"][mine]))
+	var foe: Dictionary = gs.hero_by_id(int(c["hero_ids"][its]))
+	fort["garrison"] = []
+	hero["pos"] = fort["pos"]
+	hero["army"] = [{"unit": hero["army"][0]["unit"], "count": 1}]
+	foe["army"] = [{"unit": foe["army"][0]["unit"], "count": 400}]
+	gs.data["day"] = 40
+	for y in gs.height():
+		for x in gs.width():
+			gs.player(its)["explored"][Vector2i(x, y)] = true
+	var spot = _spot_near(gs, fort["pos"], 3)
+	t._check(spot != null, "a place for the computer's hero near the person's stronghold")
+	if spot == null:
+		return false
+	foe["pos"] = spot
+	gs.update_explored(mine)
+	main._select_hero(hero["id"], true)
+	await t._frames(3)
+	main._end_turn()
+	await t._until(func(): return t._has_button("Quick battle") or main.gs != gs, 900)
+	t._check(t._press("Quick battle"), "the computer marches on the person's last stronghold, and the person is called to arms")
+	await t._until(func(): return t._has_button("Continue  [Space]"), 6000)
+	t._check(t._press("Continue  [Space]"), "the assault is fought on screen to its summary")
+	await t._until(func(): return t._has_button("Show battle log"), 300)
+	t._check(_press_exact("Continue"), "the person gets the battle report")
+	await t._until(func(): return _find_rich(main, "has taken the enemy's last stronghold"), 600)
+	await t._frames(5)   # the report that was just closed leaves the screen
+	t._check(t._find_label(main, "Chapter Two: The Ash Choirs") and _find_rich(main, colours) and _find_rich(main, "Next: Chapter Three"), "a chapter lost on the computer's turn ends with the chapter's result")
+	await t._shot_as("campaign_computer_wins")
+	_press_exact("Continue")
+	await t._until(func(): return t._has_button("Begin the chapter"), 120)
+	t._check(main.gs != null and main.gs != gs and not main.busy and int(main.gs.data["campaign"]["chapter"]) == 2, "and the next chapter begins")
+	gs = main.gs
+	c = gs.data["campaign"]
+	mine = Campaign.seat_of(c, 0)
+	t._check(c["players"][1]["wins"] == 1 and c["players"][0]["wins"] == 1 and c["players"][0]["deaths"] == 1, "with the computer's win and the fall of the person's hero on the campaign's record")
+	t._press("Begin the chapter")
+	await t._frames(5)
+	t._check(gs.current_index() == mine and not t._has_button("Begin turn") and _find_rich(main, "Record of the Librarius"), "the person moves first again, and reads how the last chapter was lost")
+	while await _continue():
+		await t._frames(5)
+	t._check(main.map_view.visible and main.modal_count == 0, "then the map opens")
+
+	# --- The last chapter, reached by the rules alone, and the one ending ---
+	var far := gs
+	while not Campaign.is_last_chapter(far.data["campaign"]):
+		var fc: Dictionary = far.data["campaign"]
+		Campaign.chapter_finished(far, Campaign.seat_of(fc, 1))   # the computer wins every chapter between
+		far = Campaign.next_chapter(fc, 70 + int(fc["chapter"]))
+	far.save_to(Campaign.save_path)
+	main._on_main_menu()
+	await t._frames(3)
+	t._press("Leave")
+	await t._frames(5)
+	t._press("The campaign")
+	await t._frames(5)
+	t._press("Continue the campaign")
+	await t._frames(5)
+	gs = main.gs
+	t._check(gs != null and Campaign.is_last_chapter(gs.data["campaign"]) and not t._has_button("Begin turn"), "the campaign continues in its last chapter")
+	c = gs.data["campaign"]
+	mine = Campaign.seat_of(c, 0)
+	while await _continue():
+		await t._frames(5)
+	t._check(gs.current_index() == mine and main.map_view.visible and main.modal_count == 0, "the person's turn is open")
+	await _take_last_stronghold(gs, 0)
+	t._check(t._find_label(main, "Chapter Seven: Crusade of Embers") and _find_rich(main, "Red") and _find_rich(main, "has taken the enemy's last stronghold"), "the person wins the last chapter")
+	_press_exact("Continue")
+	await t._frames(8)
+	t._check(main.gs == null and t._find_label(main, "The Debt of the Ancient: Victory") and _dialog_fits(), "the person's ending is told")
+	await t._shot_as("campaign_computer_ending")
+	await _last_page()
+	_press_exact("Continue")
+	await t._frames(8)
+	t._check(t._find_label(main, "The Crusade of Embers is over") and not t._find_label(main, "The Eighth Hour: Defeat"), "and no other: the computer's side has no ending to read")
+	t._check(_find_rich(main, "Red") and _find_rich(main, "has won the campaign") and _find_rich(main, "The last chapter decides the campaign"), "the campaign is over, and the person has won it with the last chapter")
+	await t._shot_as("campaign_computer_over")
+	t._press("Main menu")
+	await t._frames(5)
+	t._check(main.gs == null and main.modal_count == 0 and not main.busy and main.overlay.get_child_count() == title_layers, "and the title screen is back, with nothing left open")
+	return true
+
+
+func _pick(picker: OptionButton, index: int) -> void:
+	picker.select(index)
+	picker.item_selected.emit(index)
+
+
+## A free cell in open land, `far` hexes from `from` (as in tests/ai_smoke.gd).
+func _spot_near(gs: GameState, from: Vector2i, far: int) -> Variant:
+	for y in gs.height():
+		for x in gs.width():
+			var cell := Vector2i(x, y)
+			if Hex.distance(from, cell) != far or gs.move_cost(cell) < 0:
+				continue
+			if gs.hero_at(cell) != null or gs.town_at(cell) != null or gs.object_at(cell) != null:
+				continue
+			if Hex.neighbors(cell).all(func(n): return gs.move_cost(n) >= 0 and gs.object_at(n) == null):
+				return cell
+	return null
 
 
 func _screen() -> CampaignScreen:
@@ -831,6 +1096,13 @@ func _on_screen(text: String) -> bool:
 		if b.text == text and b.is_visible_in_tree():
 			return main.get_viewport().get_visible_rect().encloses(b.get_global_rect())
 	return false
+
+
+## Waits for the message a visit opens: the map lets the visit's effect show for a moment
+## first when there is a screen (decision 0018).
+func _message_up() -> void:
+	await t._until(func(): return main.overlay.get_children().any(func(c): return not c.is_queued_for_deletion()), 300)
+	await t._frames(5)
 
 
 ## Closes the story card or message that is up. A long one is read through its pages first.

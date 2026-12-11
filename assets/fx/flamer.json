@@ -1,0 +1,25 @@
+{
+ "name": "flamer",
+ "set": "battle",
+ "id": "fire/flamethrower",
+ "fps": 20,
+ "loop": true,
+ "frames": 32,
+ "columns": 5,
+ "size": [
+  183,
+  102
+ ],
+ "pivot": [
+  30,
+  58
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.9,
+ "duration": 1.6,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 fire/flamethrower, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

@@ -236,19 +236,19 @@
    }
   },
   {
-   "type": "turned_den",
+   "type": "genestealer_lair",
    "pos": [
     1,
     18
    ],
    "guards": [
     [
-     "cultists",
-     36
+     "neophyte_hybrids",
+     24
     ],
     [
-     "chaos_marines",
-     5
+     "genestealers",
+     8
     ]
    ],
    "loot": {
@@ -257,24 +257,80 @@
    }
   },
   {
-   "type": "turned_den",
+   "type": "genestealer_lair",
    "pos": [
     28,
     1
    ],
    "guards": [
     [
-     "cultists",
-     36
+     "neophyte_hybrids",
+     24
     ],
     [
-     "chaos_marines",
-     5
+     "genestealers",
+     8
     ]
    ],
    "loot": {
     "req": 1500,
     "prom": 2
+   }
+  },
+  {
+   "type": "brood_temple",
+   "pos": [
+    2,
+    0
+   ],
+   "guards": [
+    [
+     "patriarch",
+     1
+    ],
+    [
+     "genestealers",
+     14
+    ],
+    [
+     "aberrants",
+     2
+    ]
+   ],
+   "boss_pct": -45,
+   "artifact": "rare",
+   "loot": {
+    "req": 3000,
+    "prom": 3,
+    "relics": 1
+   }
+  },
+  {
+   "type": "brood_temple",
+   "pos": [
+    27,
+    19
+   ],
+   "guards": [
+    [
+     "patriarch",
+     1
+    ],
+    [
+     "genestealers",
+     14
+    ],
+    [
+     "aberrants",
+     2
+    ]
+   ],
+   "boss_pct": -45,
+   "artifact": "rare",
+   "loot": {
+    "req": 3000,
+    "prom": 3,
+    "relics": 1
    }
   },
   {
@@ -510,7 +566,8 @@
    "loot": {
     "req": 2500,
     "prom": 2
-   }
+   },
+   "artifact": "common"
   },
   {
    "type": "turned_den",
@@ -535,7 +592,8 @@
    "loot": {
     "req": 2500,
     "prom": 2
-   }
+   },
+   "artifact": "common"
   },
   {
    "type": "cache",

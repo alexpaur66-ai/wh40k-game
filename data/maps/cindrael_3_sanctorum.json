@@ -193,19 +193,19 @@
    ]
   },
   {
-   "type": "feral_camp",
+   "type": "zombie_pit",
    "pos": [
     9,
     15
    ],
    "guards": [
     [
-     "gretchin",
-     40
+     "plague_zombies",
+     24
     ],
     [
-     "boyz",
-     14
+     "plaguebearers",
+     8
     ]
    ],
    "loot": {
@@ -213,23 +213,79 @@
    }
   },
   {
-   "type": "feral_camp",
+   "type": "zombie_pit",
    "pos": [
     20,
     4
    ],
    "guards": [
     [
-     "gretchin",
-     40
+     "plague_zombies",
+     24
     ],
     [
-     "boyz",
-     14
+     "plaguebearers",
+     8
     ]
    ],
    "loot": {
     "req": 1500
+   }
+  },
+  {
+   "type": "plague_rift",
+   "pos": [
+    3,
+    0
+   ],
+   "guards": [
+    [
+     "great_unclean_one",
+     1
+    ],
+    [
+     "plaguebearers",
+     20
+    ],
+    [
+     "beasts_of_nurgle",
+     4
+    ]
+   ],
+   "boss_pct": -10,
+   "artifact": "great",
+   "loot": {
+    "req": 3500,
+    "prom": 3,
+    "relics": 2
+   }
+  },
+  {
+   "type": "plague_rift",
+   "pos": [
+    26,
+    19
+   ],
+   "guards": [
+    [
+     "great_unclean_one",
+     1
+    ],
+    [
+     "plaguebearers",
+     20
+    ],
+    [
+     "beasts_of_nurgle",
+     4
+    ]
+   ],
+   "boss_pct": -10,
+   "artifact": "great",
+   "loot": {
+    "req": 3500,
+    "prom": 3,
+    "relics": 2
    }
   },
   {
@@ -413,7 +469,8 @@
    "loot": {
     "prom": 4,
     "relics": 1
-   }
+   },
+   "artifact": "uncommon"
   },
   {
    "type": "feral_camp",
@@ -438,7 +495,8 @@
    "loot": {
     "prom": 4,
     "relics": 1
-   }
+   },
+   "artifact": "uncommon"
   },
   {
    "type": "turned_den",

@@ -110,6 +110,7 @@ Lexicanum cannot be opened from the cloud session in which this chapter was writ
 | The Hand grows hot and heavy, and is said to open | [invented] | The Unburnt Hand is the outline's; that it closed on the grip of a melta is from chapter 3 |
 | The Null Shard | from the outline | Section 4: "resistance to enemy psychic powers; Chaos and Orks also get bonus power" |
 | The Beacon Shard, Gork's Toenail, the Black Tooth | [invented] | What the other three factions call the Legend |
+| A Greater Daemon of Nurgle coming through the veil the Black Hour thins (added 2026-12-10) | [invented] | Established names (decision 0023, "Lore"); that the Black Hour lets it through is ours |
 
 ## Map brief
 
@@ -131,22 +132,24 @@ A hero has 18 movement a day before skills, and the Pall takes 3 of them in the 
 
 **Resources.** Each side has a landing ground with a Manufactorum, a Promethium Refinery, three supply caches, a Battlefield Memorial, an easy Feral Ork camp and an easy Den of the Turned. Beyond it, away from the pole, lie the wilds: a Reliquary, a second Manufactorum and Refinery, an Ancient Waystone, two larger camps and three caches. Between the landing ground and the rings stand a third Refinery, a middling Feral Ork camp and two caches. The Null Spire gives its owner +1 Relic a day.
 
+**Two relics in each side's wilds (added 2026-12-09).** Of the two larger camps in the wilds, the Den of the Turned holds a rare relic and the Feral Ork camp, in the far corner, a rare or legendary one (legendary two times in five). The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
+**Monsters (added 2026-12-10).** The Black Hour thins the veil, and a Greater Daemon comes through (decision 0023, "In the campaign"). The easy Den of the Turned on each landing ground is now a Plague Pit (40 Plague Zombies, 13 Plaguebearers, 1 Beast of Nurgle), which costs an escort 1 to 12% of its worth. A Chaos Lord has one den fewer to gain troops from; monsters join nobody. Each side also has a Plague Rift, 38 moves from its own stronghold and 57 from the other: a Great Unclean One at 220% of its full strength, 60 Plaguebearers and 15 Beasts of Nurgle, with 5,500 Requisition, 5 Promethium, 3 Relics and a legendary relic for the hero who beats it. It is the one guard on this map that can beat a campaign hero. Measured (`guard-report.md`): a Canoness wins with the escort alone and loses all of it; a Chaos Lord needs two weeks of recruits, a Captain and a Warboss three (the Warboss wins 93 fights in 100 then).
+
 **Named sites.** The Standing Choir and the Long Trace each give their owner +300 Requisition a day, and an inscription to whoever takes them first. Both stand outside the ring and can be taken without a fight. The Standing Choir is nearer the first stronghold and the Long Trace nearer the second.
 
 **Who follows whom.** A quarter of the wardens of a beaten gap follow a Sororitas or a Chaos hero: 37 Ash Choir Pilgrims, 27 Wardens and 10 Cantors, each time with a line of their own. To the Canoness they put one question, "whether the ring will be kept", and she answers that she has not yet ruled; they fall in behind the Order all the same, and sing the offices with the Sisters, "a half-tone under them". Ahzrael tells them, truthfully, that the ring will be kept through the Hour: "They did not ask what the note will be when the Hour ends." At the camps of the plain the survivors join a Warboss or a Chaos Lord as in earlier chapters. Wardens follow no Warboss and no Captain.
 
-**How hard the guards are.** Measured with the game's own battle rules; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back. Heroes begin this chapter at level 18.
+**How hard the guards are.** Measured with the quick battle, on the game as it is with played battles, powers and relics in; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back. Heroes begin this chapter at level 18.
 
 | Guarded place | With the starting escort | With one week of recruits | With two weeks | With three weeks |
 |---|---|---|---|---|
-| Camps of the landing ground (70 Gretchin, 26 Boyz; 70 Cultists, 13 Chaos Space Marines) | Won, 5 to 19% lost | Won, 2 to 15% | | |
-| Feral Ork camp before the rings (90 Gretchin, 40 Boyz, 10 Nobz) | Won, 42 to 64% lost | Won, 19 to 53% | Won, 8 to 32% | |
-| Larger camps of the wilds (110 Gretchin, 50 Boyz, 14 Nobz; 100 Cultists, 22 Chaos Space Marines, 8 Havocs, 5 Possessed) | Won, 54 to 97% lost | Won, 31 to 68% | Won, 17 to 47% | Won, 7 to 29% |
-| Ring Wardens (150 Ash Choir Pilgrims, 110 Wardens, 40 Cantors) | Won, 84 to 99% lost | Won, 50 to 90% | Won, 24 to 65% | Won, 11 to 34% |
+| Camps of the landing ground (70 Gretchin, 26 Boyz; 70 Cultists, 13 Chaos Space Marines) | Won, 4 to 19% lost | Won, 2 to 14% | | |
+| Feral Ork camp before the rings (90 Gretchin, 40 Boyz, 10 Nobz) | Won, 39 to 76% lost | Won, 18 to 58% | Won, 8 to 32% | |
+| Larger camps of the wilds (110 Gretchin, 50 Boyz, 14 Nobz; 100 Cultists, 22 Chaos Space Marines, 8 Havocs, 5 Possessed) | Won, 54 to 90% lost | Won, 31 to 79% | Won, 15 to 53% | Won, 7 to 28% |
+| Ring Wardens (150 Ash Choir Pilgrims, 110 Wardens, 40 Cantors) | Won, 86 to 100% lost | Won, 51 to 94% | Won, 24 to 72% | Won, 10 to 38% |
 
-No guard on this map beats a campaign hero, and no hero falls to one. What a gap costs is the question. By faction, with the escort and with one, two and three weeks of recruits, the wardens take 99, 88, 35 and 13% of a Sororitas army, 85, 50, 24 and 11% of the Marines', 99, 90, 65 and 34% of the Orks' and 84, 53, 34 and 21% of a Chaos army. The Orks pay the most at every stage, and they are also one of the two factions that the wardens do not follow.
-
-The same measurement on a local merge with the powers and relics work (PR #15) gives the same picture: the wardens take 86 to 100% of an escort, 51 to 94% with one week of recruits, 24 to 72% with two and 10 to 38% with three, and the Orks again pay the most.
+No guard on this map beats a campaign hero, and no hero falls to one, but for the Plague Rift added on 2026-12-10 ("Monsters" above). What a gap costs is the question. By faction, with the escort and with one, two and three weeks of recruits, the wardens take 99, 88, 42 and 18% of a Sororitas army, 87, 51, 24 and 10% of the Marines', 100, 94, 72 and 38% of the Orks' and 86, 57, 36 and 22% of a Chaos army. The Orks pay the most at every stage, and they are also one of the two factions that the wardens do not follow.
 
 There is no fight of the chapter such as the Chained One or the stair. The fight for the Spire is the one between the two players.
 
@@ -162,7 +165,7 @@ There is no fight of the chapter such as the Chained One or the stair. The fight
 - **The Pall lifts for everybody when the story objective is completed.** Both players' cards say so in their last line. If nobody completes it, the storm stays at its deepest until the chapter ends.
 - **The map shows the storm.** It is drawn darker and bluer in three steps, and in full light for the owner of the Spire.
 - **Timed story moments.** "The ringing stops", when a player's first turn on or after day 15 begins, with a line that says what the day means for the rules. "They hold the Spire", when a turn begins on or after day 15 and the other player owns the Spire, with the turns that are left. A first mover who owns the Spire on day 15 leaves the other player two turns to take it back, and a second mover's opponent has three.
-- **Legend: the Null Shard.** Every army that the campaign hero leads takes 40% less psychic damage. For the Orks and for Chaos it is 20%, and the hero also unleashes a warp blast every battle round, of 40 and 6 more for each level: 148 at level 18, 166 at this chapter's cap. For comparison, the skill Psychic Mastery gives 35 and 8 a level at its first rank and 220 and 30 a level at its fourth. This is the outline's "resistance to enemy psychic powers; Chaos and Orks also get bonus power".
+- **Legend: the Null Shard.** Every army that the campaign hero leads takes 40% less psychic damage. For the Orks and for Chaos it is 20%, and the hero also unleashes a warp blast every battle round, of 40 and 6 more for each level: 148 at level 18, 166 at this chapter's cap. For comparison, the skill Psychic Mastery gives 14 and 3 a level at its first rank and 88 and 12 a level at its fourth, since the powers and relics work trimmed it to make room for powers; when the Shard was set it gave 35 and 8, and 220 and 30. So the Shard's blast now stands a little above the skill's second rank (30 and 6 a level: 138 at level 18), where it was set a little under the first. This is the outline's "resistance to enemy psychic powers; Chaos and Orks also get bonus power".
 - **Its name in each army.** The Null Shard (Adepta Sororitas), the Beacon Shard (Space Marines), Gork's Toenail (Orks), the Black Tooth (Chaos Space Marines).
 - If nobody holds the Spire through the Hour before the chapter ends, the Legend goes to the chapter's winner.
 - **Level cap: 21.**
@@ -178,10 +181,10 @@ There is no fight of the chapter such as the Chained One or the stair. The fight
 
 - **Be near the ring before the Hour.** From day 15 a hero who does not own the Spire moves 9 a day. A relief that leaves a stronghold on day 15 reaches the gap on day 17, and the Spire is answered when its owner's turn of day 17 begins. The side panel says from the first day when the count begins, and the chapter card says what the storm will do. If this is too hard on the player who is late, the numbers to change are the storm's third step and the three turns.
 - **Who moves first.** A first mover who owns the Spire on day 15 completes the objective on day 17 after the other player has had two turns; if the second mover owns it, the first mover has three. In this chapter the second player of the campaign moves first, and has the stronghold that is one movement point further from the Spire.
-- **Taking the Spire early.** A hero can break a gap with the starting escort and own the Spire on the third day, at the cost of 84 to 99% of that escort. For it the player is free of the storm for two weeks, has +1 Relic a day and the wardens' loot (4,000 Requisition and 2 Relics), and a Sororitas or Chaos player has a quarter of the wardens. I think that is a fair price for a place that then has to be held against an army of two weeks. If everybody does it on day 3, the wardens are the number to raise.
+- **Taking the Spire early.** A hero can break a gap with the starting escort and own the Spire on the third day, at the cost of 86 to 100% of that escort. For it the player is free of the storm for two weeks, has +1 Relic a day and the wardens' loot (4,000 Requisition and 2 Relics), and a Sororitas or Chaos player has a quarter of the wardens. I think that is a fair price for a place that then has to be held against an army of two weeks. If everybody does it on day 3, the wardens are the number to raise.
 - **Waiting for the other player to open a gap.** A gap that one player has beaten is open to both. A player who waits pays nothing to the wardens, comes 5 movement later, and has to beat the army that is standing on the Spire.
-- **The Orks at the gap.** They lose two thirds of a two-week army there, where the others lose a quarter to a third, and no warden follows them. The camps of the plain join a Warboss, as before, and the Boss's Legend is the stronger form of the Shard.
-- **What the Shard is worth.** Its ward counts only against warp damage, and in the game as it is on this branch that comes from heroes with Psychic Mastery, from a Tzeentch warband and from three hero titles. Against an enemy without those the Sororitas and the Marines gain nothing from it in battle. The powers and relics work (pull request 15) adds more warp damage; after it is merged the Shard should be looked at again.
+- **The Orks at the gap.** They lose seven tenths of a two-week army there, where the others lose a quarter to two fifths, and no warden follows them. The camps of the plain join a Warboss, as before, and the Boss's Legend is the stronger form of the Shard.
+- **What the Shard is worth.** Its ward counts against the harm of an enemy hero's powers and warp blasts, and against nothing else. I looked at it again once powers were in the game, in quick battles between two campaign heroes of level 24, each with three weeks of recruits, the game's typical skills and every power learned. The ward of the Sororitas and of the Marines changed the result of no pairing, whether its holder attacked or defended. The form of the Orks and of Chaos did: a Warboss who loses every fight against a Captain wins two in five with it when he attacks and one in five when he defends, and a Chaos Lord's nine wins in ten against a Canoness become ten. So the plain ward is worth little between two campaign heroes, and the blast is the real gift. At that level nearly every pairing is decided before a Legend is counted, which is the base game's balance and not this map's; `docs/decisions/0013-campaign.md` has the numbers under "Measured again on main".
 - **The deepest storm is dark.** From day 15 the map is drawn at its darkest for whoever does not own the Spire, for at least three days. Places and markers can still be read in the screenshots. If it is too dark at the table, it is one colour in the screen code.
 - **Reading time.** If the openings are too long even in pages, the paragraphs that look back at the Great Forge and at the stair are the place to cut: each can lose a sentence without the story losing a fact.
 
@@ -190,7 +193,7 @@ There is no fight of the chapter such as the Chained One or the stair. The fight
 `cindrael_6_black_hour`, 36 by 24 hexes. North is up; odd rows sit half a hex to the right.
 
 ```
-c . r . . . . . r # # h . . . = . . . . . . . # # . . . r . . . . . # #
+c . r . . L . . r # # h . . . = . . . . . . . # # . . . r . . . . . # #
  . . . . . . h . h . # . . . c = . . . . . r . . # . . . h c . . . . . .
 . . . . . . . . S . . . . . r . = r . . . r c h . . . S . . r . . . S .
  . . S . h L . . . . . . ~ ~ . = r . . r . . r . . r . . r h . . . . . c
@@ -213,7 +216,7 @@ h r . . r . . ~ . L . . . . # . . S . . . . . r . . . h . h . . . h . .
 c . . . . . h r . . r . . r . . r . . r = . ~ ~ . . . . . . L h . S . .
  . S . . . r . . S . . . h c r . . . r = . r . . . . . S . . . . . . . .
 . . . . . . c h . . . # . . r . . . . . = c . . . # . h . h . . . . . .
- # # . . . . . r . . . # # . . . . . . . = . . . h # # r . . . . . r . c
+ # # . . . . . r . . . # # . . . . . . . = . . . h # # r . . L . . r . c
 ```
 
 Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply cache, L guarded lair, `.` ash plain, `=` road, `r` hive ruins, `h` hills, `#` crags (impassable), `~` burning sludge (impassable).
@@ -227,7 +230,7 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Supply Cache | 0, 20 |  | Loot: 2000 Requisition. | 10 / 60 |
 | Promethium Refinery | 8, 21 |  | Capture for +2 Promethium per day. | 11 / 49 |
 | Battlefield Memorial | 7, 14 |  | Each hero gains 1000 experience, once. | 11 / 40 |
-| Den of the Turned | 1, 16 | 70 Cultists, 13 Chaos Space Marines | Loot: 2000 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 12 / 55 |
+| Plague Pit | 1, 16 | 40 Plague Zombies, 13 Plaguebearers, 1 Beasts of Nurgle | Loot: 2000 Requisition, 2 Promethium. A pit where the plague's dead have risen. Defeat them for loot. | 12 / 55 |
 | Supply Cache | 2, 13 |  | Loot: 1 Relic. | 12 / 50 |
 | Promethium Refinery | 10, 16 |  | Capture for +2 Promethium per day. | 14 / 38 |
 | Supply Cache | 5, 9 |  | Loot: 2500 Requisition. | 21 / 48 |
@@ -236,24 +239,25 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Supply Cache | 12, 10 |  | Loot: 2000 Requisition. | 22 / 33 |
 | Feral Ork Camp | 14, 18 | 90 Gretchin, 40 Boyz, 10 Nobz | Loot: 2500 Requisition, 1 Relic. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 23 / 40 |
 | Promethium Refinery | 1, 7 |  | Capture for +2 Promethium per day. | 24 / 57 |
-| Den of the Turned | 9, 8 | 100 Cultists, 22 Chaos Space Marines, 8 Havocs, 5 Possessed | Loot: 3500 Requisition, 3 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 24 / 41 |
+| Den of the Turned | 9, 8 | 100 Cultists, 22 Chaos Space Marines, 8 Havocs, 5 Possessed | Loot: 3500 Requisition, 3 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. Holds a rare relic. | 24 / 41 |
 | Null Spire | 18, 12 |  | The black needle at the pole. Capture for +1 Relic per day. The Pall does not hinder whoever owns it. | 25 / 24 |
 | Ring Wardens | 20, 12 | 150 Ash Choir Pilgrims, 110 Ash Choir Wardens, 40 Ash Choir Cantors | Loot: 4000 Requisition, 2 Relics. Wardens of the Ash Choir close this gap in the ring of standing stones about the Null Spire, so that nothing breaks the song inside. Defeat them to pass. Beaten by a Sororitas or Chaos hero, a quarter of them follow the victor. | 27 / 22 |
 | Standing Choir | 17, 8 |  | What was left at the pole. Capture for +300 Requisition per day. | 29 / 32 |
 | Ancient Waystone | 11, 6 |  | Each hero gains +1 attack and defence, once. | 29 / 41 |
 | Long Trace | 18, 15 |  | What was left at the pole. Capture for +300 Requisition per day. | 32 / 29 |
 | Reliquary | 2, 3 |  | Capture for +1 Relic per day. | 32 / 59 |
-| Feral Ork Camp | 5, 3 | 110 Gretchin, 50 Boyz, 14 Nobz | Loot: 5 Promethium, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 32 / 53 |
+| Feral Ork Camp | 5, 3 | 110 Gretchin, 50 Boyz, 14 Nobz | Loot: 5 Promethium, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. Holds a rare or legendary relic. | 32 / 53 |
 | Supply Cache | 23, 13 |  | Loot: 2000 Requisition. | 33 / 22 |
 | Manufactorum | 8, 2 |  | Capture for +500 Requisition per day. | 34 / 51 |
 | Supply Cache | 14, 1 |  | Loot: 4 Promethium. | 37 / 37 |
 | Supply Cache | 21, 22 |  | Loot: 4 Promethium. | 37 / 37 |
+| Plague Rift | 5, 0 | 1 Great Unclean One at 220% strength, 60 Plaguebearers, 15 Beasts of Nurgle | Loot: 5500 Requisition, 5 Promethium, 3 Relics. A wound in the world where a Great Unclean One has come through, with its plague host. Defeat it for great spoils. Holds a legendary relic. | 38 / 57 |
 | Promethium Refinery | 25, 7 |  | Capture for +2 Promethium per day. | 38 / 14 |
 | Supply Cache | 0, 0 |  | Loot: 1 Relic. | 39 / 68 |
 | Battlefield Memorial | 28, 9 |  | Each hero gains 1000 experience, once. | 40 / 11 |
 | Feral Ork Camp | 21, 5 | 90 Gretchin, 40 Boyz, 10 Nobz | Loot: 2500 Requisition, 1 Relic. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 40 / 23 |
 | Ancient Waystone | 24, 17 |  | Each hero gains +1 attack and defence, once. | 41 / 29 |
-| Den of the Turned | 26, 15 | 100 Cultists, 22 Chaos Space Marines, 8 Havocs, 5 Possessed | Loot: 3500 Requisition, 3 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 41 / 24 |
+| Den of the Turned | 26, 15 | 100 Cultists, 22 Chaos Space Marines, 8 Havocs, 5 Possessed | Loot: 3500 Requisition, 3 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. Holds a rare relic. | 41 / 24 |
 | Feral Ork Camp | 27, 5 | 70 Gretchin, 26 Boyz | Loot: 2000 Requisition. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 43 / 8 |
 | Supply Cache | 22, 2 |  | Loot: 2500 Requisition. | 44 / 22 |
 | Supply Cache | 30, 14 |  | Loot: 2500 Requisition. | 48 / 21 |
@@ -262,8 +266,9 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Supply Cache | 33, 10 |  | Loot: 1 Relic. | 50 / 12 |
 | Manufactorum | 27, 21 |  | Capture for +500 Requisition per day. | 51 / 34 |
 | Supply Cache | 29, 1 |  | Loot: 4 Promethium. | 52 / 7 |
-| Feral Ork Camp | 30, 20 | 110 Gretchin, 50 Boyz, 14 Nobz | Loot: 5 Promethium, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 53 / 32 |
-| Den of the Turned | 34, 7 | 70 Cultists, 13 Chaos Space Marines | Loot: 2000 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 55 / 12 |
+| Feral Ork Camp | 30, 20 | 110 Gretchin, 50 Boyz, 14 Nobz | Loot: 5 Promethium, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. Holds a rare or legendary relic. | 53 / 32 |
+| Plague Pit | 34, 7 | 40 Plague Zombies, 13 Plaguebearers, 1 Beasts of Nurgle | Loot: 2000 Requisition, 2 Promethium. A pit where the plague's dead have risen. Defeat them for loot. | 55 / 12 |
+| Plague Rift | 30, 23 | 1 Great Unclean One at 220% strength, 60 Plaguebearers, 15 Beasts of Nurgle | Loot: 5500 Requisition, 5 Promethium, 3 Relics. A wound in the world where a Great Unclean One has come through, with its plague host. Defeat it for great spoils. Holds a legendary relic. | 57 / 38 |
 | Promethium Refinery | 34, 16 |  | Capture for +2 Promethium per day. | 57 / 24 |
 | Manufactorum | 34, 2 |  | Capture for +500 Requisition per day. | 58 / 8 |
 | Reliquary | 33, 20 |  | Capture for +1 Relic per day. | 59 / 32 |

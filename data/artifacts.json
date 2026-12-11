@@ -1,5 +1,5 @@
 {
-	"_comment": "Relics and wargear that heroes carry. A hero has five slots: weapon, armour, standard and two wargear. Effects use the same keys as skills (see docs/decisions/0009-artifacts.md for the list). 'who' lists the factions that can use it ('any' = everyone); 'psyker' limits it to heroes whose powers are psychic. 'value' is its worth in Requisition (the Relic Vault sells at value and buys at rules.sell_pct). 'lore': 'canon' = an established Warhammer 40,000 name found in the project's sourced research notes or checked on the web (the effect is our own design), 'unverified' = believed to be an established name but not re-checked in this pass, 'invented' = our own name. 'icon' picks the code-drawn picture (tools/art/make_art.py).",
+	"_comment": "Relics and wargear that heroes carry. A hero has five slots: weapon, armour, standard and two wargear. Effects use the same keys as skills (see docs/decisions/0009-artifacts.md for the list). 'who' lists the factions that can use it ('any' = everyone); 'psyker' limits it to heroes whose powers are psychic. 'value' is its worth in Requisition (the Relic Vault sells at value and buys at rules.sell_pct). 'lore': 'canon' = an established Warhammer 40,000 name found in the project's sourced research notes or checked on the web (the effect is our own design), 'unverified' = believed to be an established name but not re-checked in this pass, 'invented' = our own name. 'icon' picks the code-drawn picture (tools/art/make_art.py). rules.pools: what a place or a guard can hold (a map object's or an object definition's 'artifact'), as the chance of each rarity; rules.pool_names: how the map tells a player what waits there.",
 	"rules": {
 		"slots": ["weapon", "armour", "standard", "wargear_1", "wargear_2"],
 		"slot_names": {"weapon": "Weapon", "armour": "Armour", "standard": "Standard", "wargear_1": "Wargear", "wargear_2": "Wargear"},
@@ -13,7 +13,8 @@
 			"rare": {"rare": 100},
 			"great": {"rare": 60, "legendary": 40},
 			"legendary": {"legendary": 100}
-		}
+		},
+		"pool_names": {"common": "a common relic", "uncommon": "a common or rare relic", "rare": "a rare relic", "great": "a rare or legendary relic", "legendary": "a legendary relic"}
 	},
 	"artifacts": {
 		"power_fist": {"name": "Power Fist", "slot": "weapon", "rarity": "common", "who": ["sororitas", "space_marines", "chaos"], "value": 2200, "icon": "fist", "lore": "canon",

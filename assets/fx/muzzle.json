@@ -1,0 +1,25 @@
+{
+ "name": "muzzle",
+ "set": "battle",
+ "id": "projectiles/muzzle-pistol",
+ "fps": 24,
+ "loop": false,
+ "frames": 11,
+ "columns": 4,
+ "size": [
+  73,
+  61
+ ],
+ "pivot": [
+  31,
+  55
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.8,
+ "duration": 0.458,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 projectiles/muzzle-pistol, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

@@ -1,0 +1,25 @@
+{
+ "name": "heal_green",
+ "set": "battle",
+ "id": "nature/healing-bloom",
+ "fps": 20,
+ "loop": false,
+ "frames": 37,
+ "columns": 7,
+ "size": [
+  120,
+  119
+ ],
+ "pivot": [
+  60,
+  107
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.8,
+ "duration": 1.85,
+ "peak": 0.95,
+ "act": null,
+ "source": "pixelfx 5294518 nature/healing-bloom, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

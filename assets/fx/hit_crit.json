@@ -1,0 +1,25 @@
+{
+ "name": "hit_crit",
+ "set": "battle",
+ "id": "impacts/crit-hit",
+ "fps": 24,
+ "loop": false,
+ "frames": 20,
+ "columns": 4,
+ "size": [
+  176,
+  133
+ ],
+ "pivot": [
+  78,
+  103
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.8,
+ "duration": 0.833,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 impacts/crit-hit, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

@@ -155,6 +155,7 @@ Lexicanum cannot be opened from the cloud session in which this chapter was writ
 | The Stair Head, its post and the two hollows; the nine new inscriptions; the unseen keeper of the road | [invented] | The nine places are from chapters 1 to 4 |
 | The relief signal, its twenty-four sendings and its three answers; "We came." | [invented] | The twenty-four signals of Sergeant Hael and the lost company's last signal are from chapters 3 and 5 |
 | What each winner does with the Spire, and that Cindrael becomes "a mouth of the Rift" when Chaos wins | [invented], on the outline | The outline's section 3.4 has Cindrael become "a new mouth of the Rift"; the rest builds on chapter 6 |
+| The first Tyranids of a swarm drawn by the cults' call; Capillary Towers (added 2026-12-10) | [invented] | Established names (decision 0023, "Lore"); a swarm reaching Cindrael is ours |
 
 ## Map brief
 
@@ -181,24 +182,26 @@ A hero has 18 movement a day before skills, and a fight ends the day's march. So
 
 **Resources.** Each landing ground holds three Manufactoria, two Promethium Refineries, six supply caches, a Battlefield Memorial, a Reliquary, an Ancient Waystone and four camps: an easy Feral Ork camp and an easy Den of the Turned by the stronghold, and a larger one of each further off. A road runs from each stronghold through each of its passes to the pilgrim road. The road country holds two more Manufactoria and two Refineries, two Memorials, six caches, and a large Feral Ork camp and a large Den of the Turned on each side of the road.
 
+**Two relics on each landing ground (added 2026-12-09).** Of the two larger camps of a landing ground, the Den of the Turned in the hills holds a rare or legendary relic (legendary two times in five) and the Feral Ork camp in the wilds a legendary one: the best the campaign gives, in its last chapter. The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
+**Monsters (added 2026-12-10).** The first of a Tyranid swarm, drawn by the cults' call (decision 0023, "In the campaign"). The easy Feral Ork camp by each stronghold is now a Spore Crater (50 Termagants, 20 Tyranid Warriors, 1 Carnifex), which costs an escort 11 to 30% of its worth. A Warboss has one camp fewer to gain troops from; monsters join nobody. Each side also has the Capillary Towers, 28 moves from its own stronghold and 54 from the other: a Hive Tyrant at 350% of its full strength, 70 Tyranid Warriors and 20 Carnifexes, with 6,000 Requisition, 6 Promethium, 3 Relics and a legendary relic for the hero who beats it. Measured (`guard-report.md`): with the escort a Chaos Lord wins six times in ten and a Canoness two in ten, both losing everything and often falling; with two weeks of recruits a Canoness and a Chaos Lord win, a Captain one time in three; with three a Captain wins and a Warboss three times in four.
+
 **Named places.** The Sanctorum and the Stair Head each give their owner +1 Relic a day. The three road-shrines of chapter 1 (the Pilgrim's Gate, the Candle Mile, the Kneeling Stone) give +250 Requisition a day, and the six other named places +300: the Field of Staves and the Last Well beside the Sanctorum, the Hymnal Wall and the Lantern Stair beside the Mile, the Muster Square and the Iron Graves beside the Stair Head. All eleven can be taken without a fight, except that the Mile lies behind its bands.
 
 **Who follows whom.** A quarter of a beaten Garrison Redoubt follows a Chaos Lord: 40 Cultists, 10 Chaos Space Marines, 3 Havocs and 2 Possessed. A quarter of a beaten Feral Stockade joins a Warboss: 50 Gretchin, 22 Boyz and 6 Nobz. At the smaller camps the survivors join as in earlier chapters, at half the camp's strength. The bands of the Ash Choir follow nobody in this chapter: they "keep it against every banner, the Order's among them". The Space Marines again have no such camp.
 
-**How hard the guards are.** Measured with the game's own battle rules; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back. Heroes begin this chapter at level 21.
+**How hard the guards are.** Measured with the quick battle, on the game as it is with played battles, powers and relics in; every number is in `docs/campaign/guard-report.md`. "Lost" is the share of the army's worth that does not come back. Heroes begin this chapter at level 21.
 
 | Guarded place | With the starting escort | With one week of recruits | With two weeks | With three weeks |
 |---|---|---|---|---|
-| Camps by the stronghold (80 Gretchin, 30 Boyz; 80 Cultists, 15 Chaos Space Marines) | Won, 5 to 25% lost | Won, 3 to 15% | Won, 1 to 8% | |
-| Larger camps of the landing ground (130 Gretchin, 60 Boyz, 18 Nobz; 120 Cultists, 26 Chaos Space Marines, 10 Havocs, 6 Possessed) | Won, 70 to 86% lost | Won, 38 to 67% | Won, 16 to 36% | Won, 5 to 19% |
-| Camps of the road country (150 Gretchin, 70 Boyz, 22 Nobz; 130 Cultists, 30 Chaos Space Marines, 12 Havocs, 8 Possessed) | Won, 79 to 94% lost | Won, 57 to 82% | Won, 22 to 45% | Won, 9 to 25% |
-| Garrison Redoubt (160 Cultists, 40 Chaos Space Marines, 14 Havocs, 10 Possessed) | Won, 97 to 100% lost | Won, 84 to 94% | Won, 40 to 50% | Won, 14 to 26% |
-| Feral Stockade (200 Gretchin, 90 Boyz, 26 Nobz) | Won, 92 to 99% lost | Won, 82 to 93% | Won, 45 to 60% | Won, 21 to 37% |
-| Ash Choir Band of the Mile (200 Ash Choir Pilgrims, 150 Wardens, 60 Cantors) | Won, 97 to 100% lost | Won, 80 to 97% | Won, 35 to 56% | Won, 13 to 30% |
+| Camps by the stronghold (80 Gretchin, 30 Boyz; 80 Cultists, 15 Chaos Space Marines) | Won, 5 to 22% lost | Won, 3 to 15% | Won, 1 to 7% | |
+| Larger camps of the landing ground (130 Gretchin, 60 Boyz, 18 Nobz; 120 Cultists, 26 Chaos Space Marines, 10 Havocs, 6 Possessed) | Won, 67 to 91% lost | Won, 39 to 77% | Won, 20 to 41% | Won, 8 to 19% |
+| Camps of the road country (150 Gretchin, 70 Boyz, 22 Nobz; 130 Cultists, 30 Chaos Space Marines, 12 Havocs, 8 Possessed) | Won, 82 to 97% lost | Won, 55 to 88% | Won, 28 to 50% | Won, 11 to 26% |
+| Garrison Redoubt (160 Cultists, 40 Chaos Space Marines, 14 Havocs, 10 Possessed) | Won, 97 to 100% lost | Won, 80 to 97% | Won, 44 to 51% | Won, 16 to 25% |
+| Feral Stockade (200 Gretchin, 90 Boyz, 26 Nobz) | Won, 90 to 98% lost | Won, 80 to 92% | Won, 47 to 63% | Won, 26 to 41% |
+| Ash Choir Band of the Mile (200 Ash Choir Pilgrims, 150 Wardens, 60 Cantors) | Won, 97 to 100% lost | Won, 77 to 95% | Won, 42 to 62% | Won, 19 to 34% |
 
-No guard on this map beats a campaign hero who comes with troops; the one exception in the measurement is the Captain, who fell in 2 of 100 fights against a band of the Mile with his escort alone. A pass costs an escort nearly all of its troops, an army of two weeks about half, and an army of three weeks 14 to 37%. With one week of recruits the Marines lose the least. From two weeks on the Sororitas do, and the Orks and Chaos lose the most; those two are also the factions that a pass can join.
-
-The same measurement on a local merge with the powers and relics work (pull request 15) gives the same picture: a pass takes 90 to 100% of an escort, 80 to 97% of an army with one week of recruits, 44 to 63% with two and 16 to 41% with three, and no hero falls in any of those fights.
+No guard on this map beats a campaign hero who comes with troops, and no hero falls in any of those fights. A pass costs an escort nearly all of its troops (90 to 100%), an army with one week of recruits 80 to 97%, an army of two weeks about half (44 to 63%), and an army of three weeks 16 to 41%. With one week of recruits the Marines lose the least. From two weeks on the Sororitas do, though at the redoubt the Marines lose as little, and the Orks and Chaos lose the most; those two are also the factions that a pass can join.
 
 **Stand-in art.** The chapter has three new places, drawn by the art tool until painted art replaces them. The Stair Head is a low blockhouse with its blast door standing open, steps going down into a cold light, a round seal over the lintel and one lumen alight on a mast. The Garrison Redoubt is a rampart of gabions and sandbags behind a row of stakes, with two heavy guns, a watch fire and the regiment's colour. The Feral Stockade is a palisade of girders and hull plate with a gate, two skulls on poles and a fire behind. Two things in them are the art's and not the script's: the eight-pointed star daubed on the redoubt's colour where the script has only a hole, and the crossed choppas on the stockade's gate. The other eight named places and the Sanctorum use the pictures of their first chapters.
 
@@ -221,15 +224,15 @@ The same measurement on a local merge with the powers and relics work (pull requ
 
 **For the play-test.**
 
-- **A hero alone can open a pass.** A campaign hero of level 21 beats a pass with the escort and loses the escort. Alone, with the skills that the test picks, the Canoness and the Chaos Lord beat every guard on the map; the Captain beats the redoubt nine times in ten and falls to the stockade and the bands; the Warboss beats the redoubt and falls to the other two. A player's own picks will differ, so take these as a sign and not as a measure. On the local merge with the powers and relics work a hero alone does a little better: every hero beats the redoubt, the Captain beats the stockade about one time in three, and the Warboss beats the stockade and the bands about every second time.
+- **A hero alone can open a pass.** A campaign hero of level 21 beats a pass with the escort and loses the escort. Alone, with the skills that the test picks, the Canoness and the Chaos Lord beat every guard on the map, and every hero beats the redoubt; the Captain beats the stockade about one time in three and falls to the bands of the Mile; the Warboss beats the stockade and the bands about every second time. A player's own picks will differ, so take these as a sign and not as a measure.
 - **So the campaign can end in the first week.** A hero who breaks the nearer pass on the first day stands before the enemy's stockade on the second (17 movement further on) and, if they beat it, at the enemy's stronghold on the third (16 more). By the enemy's redoubt, which every hero can beat alone, it is the fourth day. A stronghold with nothing in it falls to whoever walks in. The answer is the same as in every chapter: the campaign hero is the army, and a player who sends theirs away must leave something at home or watch the passes. I left it so, because a hero who goes alone has paid the whole escort and stakes the campaign on finding nobody at home, and both players can do it. If a seven-chapter campaign should not be able to end like that, the simplest cure is a rule that no stronghold falls before a given day of this chapter; the next simplest is stronger passes, which also lengthens the opening.
 - **The first week is spent inside.** The landing ground has four camps, and an army of two weeks loses about half its worth at a pass. The eighth day's card is placed where I expect the breakout. If players sit behind their ridge for three weeks, the passes are the number to lower.
+- **Hero against hero.** This chapter is decided when the two campaign heroes meet, and in the quick battle that meeting is one-sided at this level. Measured between heroes of level 24 with the escort and three weeks of recruits each, the game's typical skills and every power learned: a Chaos Lord who is not a Spawn, with a boon from every level, beats a Captain and a Warboss every time and a Canoness about three times in four or better; a Canoness beats a Captain and a Warboss every time; a Captain beats only a Warboss; a Warboss beats nobody; and an army led by a Spawn loses to all of them. It is the same from chapter 4 on. The game's class report (`docs/skirmish-report.md`) stops at level 12 and counts no boons, so these levels had not been measured before. This is the base game's balance and not this map's, and two people who play the fight by hand may see it differently; the numbers, and what I suggest, are in `docs/decisions/0013-campaign.md` under "Measured again on main".
 - **Opening a pass opens it for both.** Whoever breaks out has made a door in their own wall, and whoever breaks into the other's ground has saved the other the cost of breaking out.
-- **The Mile.** It gives +250 Requisition a day, and each band guards 5,000 Requisition and 2 Relics. That is little for a fight that costs an army of two weeks a third to a half of its worth. The Mile is there for the story and for a player who wants the middle of the road; nobody has to take it.
+- **The Mile.** It gives +250 Requisition a day, and each band guards 5,000 Requisition and 2 Relics. That is little for a fight that costs an army of two weeks two fifths to three fifths of its worth. The Mile is there for the story and for a player who wants the middle of the road; nobody has to take it.
 - **The title level.** At 20 a hero who reached chapter 6's cap is already titled, and the sentry ending is read only by a Chaos player who wins well below it. If the titles should be earned in this chapter, set the level higher: the tests show that a hero can reach level 23 here.
 - **A short last chapter skips the eighth day.** A chapter that ends before day 8 never shows that card, and the endings do not depend on it.
 - **Reading time at the end.** The two endings together are four pages, read aloud at one screen by both players. Each player's card says what the other's confirms, so the second card is worth reading for both.
-- **After the powers and relics work is merged** (pull request 15), every guard of this chapter has to be measured again, as in chapter 6.
 
 ## The map as built
 
@@ -237,7 +240,7 @@ The same measurement on a local merge with the powers and relics work (pull requ
 
 ```
 c . . . . h . # # . . # # . h . . # # # # # . . h . . # # . h . # # . . . h # #
- . h . S h h . . . S . # # . c . h h # # # . ~ ~ . . . # # c . . . h . . . . h .
+ . h . S h h . . . S . # # . c . h h # # # . ~ ~ . . . # # c . . . h . . . . h L
 h . . . h . L . h h . . # # . . . . . S . . h . . . # # . h . . . h . . . . . .
  # . . . h . . . . . . . # . ~ . S . = . . h . S . . . # . . . . . . . S . . . h
 # # . . h . h h c h . . # . . ~ h . . = . . . . . . . # . h ~ . . . . . . h + .
@@ -260,7 +263,7 @@ r . r . . = . . . . r ~ ~ . . ~ ~ . . # = # r r S . ~ ~ . . . S . . . = r . . r
  . + r . . . . . . ~ r . ~ . . . . . . . = . . r ~ . . ~ . . r c r r . r . . # #
 r . . . S . . . . . . . ~ . . . S . r . . = . S . ~ . ~ . . . . . . . r . . . #
  . . . . . . r . . . r . ~ ~ . . . r . . S . . . . . ~ ~ . . r r . L . r . . . r
-. r . . . . r . . . c ~ ~ . . . ~ ~ . # # # r r . c . ~ ~ . S . . . r r S . r .
+L r . . . . r . . . c ~ ~ . . . ~ ~ . # # # r r . c . ~ ~ . S . . . r r S . r .
  # # r . . . # # . r . ~ ~ . . r . . # # # # # . . r . ~ ~ . . # # . r . . . . c
 ```
 
@@ -274,17 +277,17 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Garrison Redoubt | 12, 5 | 160 Cultists, 40 Chaos Space Marines, 14 Havocs, 10 Possessed | Loot: 4000 Requisition, 4 Promethium. The last redoubt of the garrison regiment, dug across a pass of the ridge. The Turned hold it against everybody. Defeat them to open the pass. Beaten by a Chaos Lord, a quarter of them follow him. | 9 / 33 |
 | Manufactorum | 2, 10 |  | Capture for +500 Requisition per day. | 9 / 46 |
 | Promethium Refinery | 8, 11 |  | Capture for +2 Promethium per day. | 9 / 44 |
-| Feral Ork Camp | 9, 9 | 80 Gretchin, 30 Boyz | Loot: 2000 Requisition. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 9 / 42 |
+| Spore Crater | 9, 9 | 50 Termagants, 20 Tyranid Warriors, 1 Carnifex | Loot: 2000 Requisition. A Tyranid spore came down here and its brood has spread out. Defeat them for loot. | 9 / 42 |
 | Den of the Turned | 2, 5 | 80 Cultists, 15 Chaos Space Marines | Loot: 2000 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 9 / 50 |
 | Supply Cache | 0, 8 |  | Loot: 2500 Requisition. | 11 / 51 |
-| Den of the Turned | 6, 2 | 120 Cultists, 26 Chaos Space Marines, 10 Havocs, 6 Possessed | Loot: 4000 Requisition, 3 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 13 / 48 |
+| Den of the Turned | 6, 2 | 120 Cultists, 26 Chaos Space Marines, 10 Havocs, 6 Possessed | Loot: 4000 Requisition, 3 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. Holds a rare or legendary relic. | 13 / 48 |
 | Reliquary | 3, 1 |  | Capture for +1 Relic per day. | 15 / 54 |
 | Manufactorum | 9, 1 |  | Capture for +500 Requisition per day. | 15 / 42 |
 | Promethium Refinery | 2, 17 |  | Capture for +2 Promethium per day. | 15 / 42 |
 | Supply Cache | 9, 15 |  | Loot: 4 Promethium. | 15 / 37 |
 | Promethium Refinery | 14, 8 |  | Capture for +2 Promethium per day. | 15 / 34 |
 | Feral Stockade | 12, 20 | 200 Gretchin, 90 Boyz, 26 Nobz | Loot: 4000 Requisition, 2 Relics. A stockade of wrecks across a pass of the ridge, held by the biggest of the wild tribes. Defeat them to open the pass. Beaten by a Warboss, a quarter of them join him. | 16 / 26 |
-| Feral Ork Camp | 6, 20 | 130 Gretchin, 60 Boyz, 18 Nobz | Loot: 5 Promethium, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 16 / 38 |
+| Feral Ork Camp | 6, 20 | 130 Gretchin, 60 Boyz, 18 Nobz | Loot: 5 Promethium, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. Holds a legendary relic. | 16 / 38 |
 | Kneeling Stone | 19, 7 |  | Road-shrine. Capture for +250 Requisition per day. | 17 / 25 |
 | Field of Staves | 16, 3 |  | Pilgrims' offerings. Capture for +300 Requisition per day. | 18 / 33 |
 | Supply Cache | 14, 1 |  | Loot: 1 Relic. | 18 / 40 |
@@ -311,6 +314,7 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Manufactorum | 25, 8 |  | Capture for +500 Requisition per day. | 26 / 23 |
 | Supply Cache | 14, 13 |  | Loot: 4 Promethium. | 26 / 34 |
 | Feral Ork Camp | 24, 9 | 150 Gretchin, 70 Boyz, 22 Nobz | Loot: 3000 Requisition, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 27 / 25 |
+| Capillary Towers | 0, 24 | 1 Hive Tyrant at 350% strength, 70 Tyranid Warriors, 20 Carnifex | Loot: 6000 Requisition, 6 Promethium, 3 Relics. Living towers that feed the swarm, watched over by a Hive Tyrant. Defeat it for great spoils. Holds a legendary relic. | 28 / 54 |
 | Battlefield Memorial | 17, 15 |  | Each hero gains 1000 experience, once. | 29 / 25 |
 | Stair Head | 20, 23 |  | The head of the stair to the vault of the lost company. Capture for +1 Relic per day. | 30 / 19 |
 | Iron Graves | 23, 22 |  | Salvage. Capture for +300 Requisition per day. | 33 / 18 |
@@ -321,22 +325,23 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Supply Cache | 25, 12 |  | Loot: 4 Promethium. | 34 / 26 |
 | Supply Cache | 29, 1 |  | Loot: 3000 Requisition. | 35 / 25 |
 | Supply Cache | 30, 10 |  | Loot: 4 Promethium. | 37 / 15 |
-| Feral Ork Camp | 33, 5 | 130 Gretchin, 60 Boyz, 18 Nobz | Loot: 5 Promethium, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 38 / 16 |
+| Feral Ork Camp | 33, 5 | 130 Gretchin, 60 Boyz, 18 Nobz | Loot: 5 Promethium, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. Holds a legendary relic. | 38 / 16 |
 | Supply Cache | 25, 24 |  | Loot: 1 Relic. | 40 / 18 |
 | Supply Cache | 31, 21 |  | Loot: 4 Promethium. | 41 / 8 |
 | Battlefield Memorial | 36, 13 |  | Each hero gains 1000 experience, once. | 41 / 7 |
-| Feral Ork Camp | 30, 16 | 80 Gretchin, 30 Boyz | Loot: 2000 Requisition. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 42 / 9 |
+| Spore Crater | 30, 16 | 50 Termagants, 20 Tyranid Warriors, 1 Carnifex | Loot: 2000 Requisition. A Tyranid spore came down here and its brood has spread out. Defeat them for loot. | 42 / 9 |
 | Manufactorum | 30, 24 |  | Capture for +500 Requisition per day. | 42 / 15 |
 | Promethium Refinery | 37, 8 |  | Capture for +2 Promethium per day. | 42 / 15 |
 | Stronghold of player 2 | 34, 17 |  |  | 43 / 0 |
 | Promethium Refinery | 31, 14 |  | Capture for +2 Promethium per day. | 44 / 9 |
 | Manufactorum | 35, 3 |  | Capture for +500 Requisition per day. | 44 / 21 |
 | Manufactorum | 37, 15 |  | Capture for +500 Requisition per day. | 46 / 9 |
-| Den of the Turned | 33, 23 | 120 Cultists, 26 Chaos Space Marines, 10 Havocs, 6 Possessed | Loot: 4000 Requisition, 3 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 48 / 13 |
+| Den of the Turned | 33, 23 | 120 Cultists, 26 Chaos Space Marines, 10 Havocs, 6 Possessed | Loot: 4000 Requisition, 3 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. Holds a rare or legendary relic. | 48 / 13 |
 | Supply Cache | 39, 6 |  | Loot: 1 Relic. | 48 / 19 |
 | Ancient Waystone | 38, 4 |  | Each hero gains +1 attack and defence, once. | 49 / 22 |
 | Den of the Turned | 37, 20 | 80 Cultists, 15 Chaos Space Marines | Loot: 2000 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 50 / 9 |
 | Supply Cache | 39, 17 |  | Loot: 2500 Requisition. | 51 / 11 |
+| Capillary Towers | 39, 1 | 1 Hive Tyrant at 350% strength, 70 Tyranid Warriors, 20 Carnifex | Loot: 6000 Requisition, 6 Promethium, 3 Relics. Living towers that feed the swarm, watched over by a Hive Tyrant. Defeat it for great spoils. Holds a legendary relic. | 54 / 28 |
 | Reliquary | 36, 24 |  | Capture for +1 Relic per day. | 54 / 15 |
 | Supply Cache | 39, 25 |  | Loot: 1 Relic. | 60 / 19 |
 

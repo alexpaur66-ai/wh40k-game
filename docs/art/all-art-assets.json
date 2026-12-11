@@ -4611,622 +4611,578 @@
   },
   {
    "n": 178,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
    "file": "ST-sororitas.png",
    "shape": "Square",
    "game_file": "assets/art/strongholds/sororitas_token.png",
    "size": "192 x 192",
    "source": "main",
-   "status": "replaces code-drawn token",
+   "status": "replaces code-drawn token; also the keep in the middle of the town screen",
    "prompt": "a fortified gothic convent-cathedral on a rocky outcrop, tall spires, glowing stained-glass windows, braziers burning on the walls, crimson banners, bone-white stone with black and gold trim"
   },
   {
    "n": 179,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
    "file": "ST-space_marines.png",
    "shape": "Square",
    "game_file": "assets/art/strongholds/space_marines_token.png",
    "size": "192 x 192",
    "source": "main",
-   "status": "replaces code-drawn token",
+   "status": "replaces code-drawn token; also the keep in the middle of the town screen",
    "prompt": "a massive fortress-monastery on a mountain crag, gothic cathedral spires behind thick bastions and gun batteries, blue and gold banners, searchlights"
   },
   {
    "n": 180,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
    "file": "ST-orks.png",
    "shape": "Square",
    "game_file": "assets/art/strongholds/orks_token.png",
    "size": "192 x 192",
    "source": "main",
-   "status": "replaces code-drawn token",
+   "status": "replaces code-drawn token; also the keep in the middle of the town screen",
    "prompt": "a ramshackle fort built from scrap metal and junk, crooked walls of welded plates and tyres, smokestacks, a tall boss tower with a crude painted glyph banner, burning barrels, yellow and black hazard stripes"
   },
   {
    "n": 181,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
    "file": "ST-chaos.png",
    "shape": "Square",
    "game_file": "assets/art/strongholds/chaos_token.png",
    "size": "192 x 192",
    "source": "main",
-   "status": "replaces code-drawn token",
+   "status": "replaces code-drawn token; also the keep in the middle of the town screen",
    "prompt": "a dark citadel of black stone and tarnished brass, jagged spiked towers, an eight-pointed star on the great gate, red fires burning in windows, chains hanging from the walls"
   },
   {
    "n": 182,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "SS-sororitas.png",
-   "shape": "Wide",
-   "game_file": "assets/art/screens/town_sororitas.jpg",
-   "size": "1600 x 900",
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-sororitas-dwelling_1.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/sororitas_dwelling_1.png",
+   "size": "about 512 x 512, cut out",
    "source": "main",
-   "status": "new: town screen backdrop like Heroes 4 (needs the town window to show it)",
-   "prompt": "wide view inside the walls of a fortified gothic convent at dusk, a cathedral facade with a glowing rose window, a training yard where novice sisters drill with rifles, an armoury chapel, a statue of a winged armoured saint, braziers, crimson banners, pilgrims, warm candlelight against a cold sky, the lower third darker and calmer so panels can sit over it"
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Schola Progenium: a stern gothic training hall of pale stone with a walled drill yard in front of it, practice targets and a small bell tower (Sororitas colours)"
   },
   {
    "n": 183,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "SS-space_marines.png",
-   "shape": "Wide",
-   "game_file": "assets/art/screens/town_space_marines.jpg",
-   "size": "1600 x 900",
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-sororitas-dwelling_2.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/sororitas_dwelling_2.png",
+   "size": "about 512 x 512, cut out",
    "source": "main",
-   "status": "new: town screen backdrop like Heroes 4 (needs the town window to show it)",
-   "prompt": "wide view of the courtyard of a vast fortress-monastery, an armoured gate, a dark chapel of relics, forge chimneys glowing, a landing pad with a gunship, giant statues of armoured heroes, blue and gold banners, storm clouds, the lower third darker and calmer so panels can sit over it"
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Seraphim Aerie: a tall slender gothic tower crowned by an open stone launching platform with carved golden wings, braziers burning at its top (Sororitas colours)"
   },
   {
    "n": 184,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "SS-orks.png",
-   "shape": "Wide",
-   "game_file": "assets/art/screens/town_orks.jpg",
-   "size": "1600 x 900",
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-sororitas-dwelling_2b.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/sororitas_dwelling_2b.png",
+   "size": "about 512 x 512, cut out",
    "source": "main",
-   "status": "new: town screen backdrop like Heroes 4 (needs the town window to show it)",
-   "prompt": "wide view inside a sprawling scrap-metal Ork town, a workshop showering sparks, pens of round toothy critters, a crowded fighting pit, a boss bunker made of tank hulls, small goblins hauling junk, smoke and fires, yellow and black hazard paint everywhere, the lower third darker and calmer so panels can sit over it"
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Dominion Preceptory: a fortified gothic hall with four squat corner turrets and a wide armoured gate for transports (Sororitas colours)"
   },
   {
    "n": 185,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "SS-chaos.png",
-   "shape": "Wide",
-   "game_file": "assets/art/screens/town_chaos.jpg",
-   "size": "1600 x 900",
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-sororitas-dwelling_3.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/sororitas_dwelling_3.png",
+   "size": "about 512 x 512, cut out",
    "source": "main",
-   "status": "new: town screen backdrop like Heroes 4 (needs the town window to show it)",
-   "prompt": "wide view inside a dark citadel of black stone and brass, an altar beneath a giant eight-pointed star, a soul forge where a chained daemonic war machine is being built, slave pens, chanting cultists, a red and purple warp-storm sky, the lower third darker and calmer so panels can sit over it"
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Battle Sanctum: a gothic chapel with a great glowing rose window above a heavy door, fuel tanks for flamers along its side, candles in the niches (Sororitas colours)"
   },
   {
    "n": 186,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-sororitas-dwelling_1.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/sororitas_dwelling_1.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Schola Progenium: a stern gothic training hall where young novice sisters drill with rifles under a watchful instructor (Sororitas colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-sororitas-dwelling_3b.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/sororitas_dwelling_3b.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Celestian Sanctum: a gilded dome over a round colonnade of white stone, a golden statue of a winged armoured saint on top (Sororitas colours)"
   },
   {
    "n": 187,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-sororitas-dwelling_2.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/sororitas_dwelling_2.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Seraphim Aerie: a tall gothic tower with launch platforms where armoured sisters with flaming jump packs take off (Sororitas colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-sororitas-dwelling_4.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/sororitas_dwelling_4.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Exorcist Organ-Chapel: a tall chapel whose front is a giant gilded pipe organ, its brass pipes rising above the roof, incense smoke (Sororitas colours)"
   },
   {
    "n": 188,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-sororitas-dwelling_2b.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/sororitas_dwelling_2b.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Dominion Preceptory: a fortified chapel-garage where armoured transports wait with ramps down and assault sisters with flamers mount up (Sororitas colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-sororitas-dwelling_4b.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/sororitas_dwelling_4b.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Paragon Forge: a gothic forge-chapel with tall chimneys and a great arched door glowing with forge light, an armoured walker suit standing by the door (Sororitas colours)"
   },
   {
    "n": 189,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-sororitas-dwelling_3.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/sororitas_dwelling_3.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Battle Sanctum: an armoury chapel where priests anoint heavy flamers and bulky heat-ray cannons with oil, weapons on racks, candles (Sororitas colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-sororitas-treasury.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/sororitas_treasury.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Administratum Office: a severe columned office of grey stone with a wide stair up to its portico, sealed parchment crates stacked by the door (Sororitas colours)"
   },
   {
    "n": 190,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-sororitas-dwelling_3b.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/sororitas_dwelling_3b.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Celestian Sanctum: a sanctum of honour where elite sisters stand vigil with tall shields and maces before an altar (Sororitas colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-sororitas-power_hall_1.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/sororitas_power_hall_1.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Scriptorium: a square library tower of pale stone with tall pointed windows lit by candlelight, a steep slate roof (Sororitas colours)"
   },
   {
    "n": 191,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-sororitas-dwelling_4.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/sororitas_dwelling_4.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Exorcist Organ-Chapel: a cathedral hangar where a tank with a golden pipe-organ missile turret is blessed with incense (Sororitas colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-sororitas-power_hall_2.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/sororitas_power_hall_2.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Convent-Shrine: the library tower grown into a great shrine spire, gilded pinnacles, rows of glowing windows, a golden fleur-de-lys at its peak (Sororitas colours)"
   },
   {
    "n": 192,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-sororitas-dwelling_4b.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/sororitas_dwelling_4b.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Paragon Forge: a gothic forge-chapel where armoured walker suits stand in cradles, sisters climbing into them, sparks and candles (Sororitas colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-sororitas-relic_vault.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/sororitas_relic_vault.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Relic Vault: a squat stone vault with iron-barred doors, crowned by a gilded reliquary casket under a small canopy (Sororitas colours)"
   },
   {
    "n": 193,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-sororitas-treasury.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/sororitas_treasury.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Administratum Office: a tithe hall full of scribes at tall desks, mountains of parchment, wax seals, candles (Sororitas colours)"
-  },
-  {
-   "n": 194,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
    "file": "B-sororitas-walls.png",
    "shape": "Wide",
    "game_file": "assets/art/buildings/sororitas_walls.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Void-Shielded Walls: high convent walls with gun turrets under a shimmering golden energy dome, crimson banners (Sororitas colours)"
+   "size": "build card, 3:2",
+   "source": "main",
+   "status": "the walls' build card (the town screen keeps its rendered walls)",
+   "prompt": "Void-Shielded Walls: high convent walls with gun turrets, seen from inside the stronghold, a shimmering golden energy dome rising over them, crimson banners (Sororitas colours); a wide view, not cut out"
+  },
+  {
+   "n": 194,
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-space_marines-dwelling_1.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/space_marines_dwelling_1.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Scout Barracks: low rockcrete bunker-barracks with a sandbagged firing range in front of it, targets and a sniper's watchtower (Space Marine colours)"
   },
   {
    "n": 195,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-sororitas-power_hall_1.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/sororitas_power_hall_1.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Scriptorium: a candlelit scriptorium where sisters copy holy texts at long desks, shelves of scrolls (Sororitas colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-space_marines-dwelling_2.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/space_marines_dwelling_2.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Company Barracks: a massive gothic barracks hall of grey stone with a square tower, blue and gold company banners, a two-headed eagle over the gate (Space Marine colours)"
   },
   {
    "n": 196,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-sororitas-power_hall_2.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/sororitas_power_hall_2.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Convent-Shrine: a great shrine within the convent, a gilded altar under a vaulted roof, hundreds of candles, sisters kneeling in prayer (Sororitas colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-space_marines-dwelling_2b.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/space_marines_dwelling_2b.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Assault Cloister: an arcaded stone cloister around a yard, a round raised launch pad for jump-pack warriors beside it (Space Marine colours)"
   },
   {
    "n": 197,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-sororitas-relic_vault.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/sororitas_relic_vault.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Relic Vault: a guarded vault of relic cases behind iron grilles, golden light on holy weapons and reliquaries (Sororitas colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-space_marines-dwelling_3.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/space_marines_dwelling_3.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Teleportarium: a domed hall ringed by tall metal pylons crackling with blue-white energy (Space Marine colours)"
   },
   {
    "n": 198,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-space_marines-dwelling_1.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/space_marines_dwelling_1.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Scout Barracks: a rocky proving ground where young recruits in light armour train with sniper rifles (Space Marine colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-space_marines-dwelling_3b.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/space_marines_dwelling_3b.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Chapter Armoury: a fortified armoury with heavy blast doors and a gantry crane, ammunition crates, coolant glowing blue through its vents (Space Marine colours)"
   },
   {
    "n": 199,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-space_marines-dwelling_2.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/space_marines_dwelling_2.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Company Barracks: a vaulted barracks hall with rows of armour racks and huge rifles, armoured warriors at prayer (Space Marine colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-space_marines-dwelling_4.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/space_marines_dwelling_4.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Sanctum of Ancients: a dark stone mausoleum hall with carved sarcophagi by its doors and an ancient armoured walking war machine standing guard before it, candles (Space Marine colours)"
   },
   {
    "n": 200,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-space_marines-dwelling_2b.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/space_marines_dwelling_2b.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Assault Cloister: a cloister yard where super-soldiers spar with chainswords and pistols under stone arches (Space Marine colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-space_marines-dwelling_4b.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/space_marines_dwelling_4b.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Chapter Forge: forge halls of dark stone under tall smoking stacks, a great cog on the gable, molten light in the doors, a half-built slab-sided battle tank outside (Space Marine colours)"
   },
   {
    "n": 201,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-space_marines-dwelling_3.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/space_marines_dwelling_3.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Teleportarium: a circular chamber with a glowing teleport ring where massive armoured veterans stand ready (Space Marine colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-space_marines-treasury.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/space_marines_treasury.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Administratum Office: a grim columned office of dark grey stone with a stair and bronze doors, blue banners (Space Marine colours)"
   },
   {
    "n": 202,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-space_marines-dwelling_3b.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/space_marines_dwelling_3b.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Chapter Armoury: an armoury of racked plasma rifles glowing with coolant light, servants checking each weapon (Space Marine colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-space_marines-power_hall_1.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/space_marines_power_hall_1.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Reclusiam: a dark chapel of black stone with a huge carved skull above its door, black and gold banners, skull candles (Space Marine colours)"
   },
   {
    "n": 203,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-space_marines-dwelling_4.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/space_marines_dwelling_4.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Sanctum of Ancients: a dark crypt where ancient walking war machines sleep in alcoves, carved sarcophagi lit by candles (Space Marine colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-space_marines-power_hall_2.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/space_marines_power_hall_2.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Librarius: a tall slender tower of grey stone with a great crystal burning with blue psychic light at its top, glowing blue windows (Space Marine colours)"
   },
   {
    "n": 204,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-space_marines-dwelling_4b.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/space_marines_dwelling_4b.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Chapter Forge: a huge forge hangar where a slab-sided battle tank is assembled under cranes, sparks and molten light (Space Marine colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-space_marines-relic_vault.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/space_marines_relic_vault.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Relic Vault: a squat sealed vault of grey stone with a heavy round door bearing a golden two-headed eagle (Space Marine colours)"
   },
   {
    "n": 205,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-space_marines-treasury.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/space_marines_treasury.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Administratum Office: a counting hall where robed servants keep ledgers under banners (Space Marine colours)"
-  },
-  {
-   "n": 206,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
    "file": "B-space_marines-walls.png",
    "shape": "Wide",
    "game_file": "assets/art/buildings/space_marines_walls.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Void-Shielded Walls: massive bastion walls with gun batteries under a shimmering blue energy shield (Space Marine colours)"
+   "size": "build card, 3:2",
+   "source": "main",
+   "status": "the walls' build card (the town screen keeps its rendered walls)",
+   "prompt": "Void-Shielded Walls: massive bastion walls with gun batteries, seen from inside the fortress, a shimmering blue energy shield over them (Space Marine colours); a wide view, not cut out"
+  },
+  {
+   "n": 206,
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-orks-dwelling_1.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/orks_dwelling_1.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Grot Pens: fenced scrap-metal pens full of small green goblins and round toothy critters, a leaning shack with a watch post (Ork colours)"
   },
   {
    "n": 207,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-space_marines-power_hall_1.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/space_marines_power_hall_1.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Reclusiam: a dark chapel of the warrior-priests with a black altar, skull candles and a great carved skull above it (Space Marine colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-orks-dwelling_2.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/orks_dwelling_2.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Da Mob Hut: a big ramshackle hut of welded scrap plates with a rusty corrugated roof, a smoking chimney and a crude glyph banner (Ork colours)"
   },
   {
    "n": 208,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-space_marines-power_hall_2.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/space_marines_power_hall_2.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Librarius: a vast library of chained books and glowing data-crystals where battle-psykers study in blue light (Space Marine colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-orks-dwelling_2b.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/orks_dwelling_2b.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Burna Works: a scorched scrap workshop of fuel tanks and pipes, a tall stack belching flame, fuel drums piled around it (Ork colours)"
   },
   {
    "n": 209,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-space_marines-relic_vault.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/space_marines_relic_vault.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Relic Vault: a sealed vault of ancient wargear on stands behind blast doors, golden light on master-crafted armour (Space Marine colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-orks-dwelling_3.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/orks_dwelling_3.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Fightin' Pit: a sunken ring of welded scrap walls with spiked posts and floodlights, a crude glyph banner over its gate (Ork colours)"
   },
   {
    "n": 210,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-orks-dwelling_1.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/orks_dwelling_1.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Grot Pens: fenced scrap-metal pens full of small green goblins, an overseer with a whip and a toothy hound-critter (Ork colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-orks-dwelling_3b.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/orks_dwelling_3b.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Mek Shop: a scrap workshop with a crane, a big cog sign on its roof and sparks flying from the open door, a small clanking walker half-built outside (Ork colours)"
   },
   {
    "n": 211,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-orks-dwelling_2.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/orks_dwelling_2.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Da Mob Hut: a big ramshackle hut of welded scrap where a mob of green-skinned brutes brawl and drink around a fire (Ork colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-orks-dwelling_4.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/orks_dwelling_4.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Mek's Foundry: a huge scrap foundry with a glowing furnace mouth and smokestacks, a giant clanking walker half-built beside it under a crane (Ork colours)"
   },
   {
    "n": 212,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-orks-dwelling_2b.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/orks_dwelling_2b.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Burna Works: a scorched scrap workshop full of fuel drums where brutes test flamethrowers on a heap of junk (Ork colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-orks-dwelling_4b.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/orks_dwelling_4b.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Da Bossbunka: a bunker of tank hulls welded together, gun barrels sticking out, yellow and black hazard stripes, a heavy gate (Ork colours)"
   },
   {
    "n": 213,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-orks-dwelling_3.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/orks_dwelling_3.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Fightin' Pit: a roaring fighting pit made of scrap walls where big armoured brutes brawl, crowd cheering (Ork colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-orks-treasury.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/orks_treasury.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Teef Bank: a squat scrap strongroom with a vault door and a big painted tooth sign on its roof, sacks of fangs by the door (Ork colours)"
   },
   {
    "n": 214,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-orks-dwelling_3b.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/orks_dwelling_3b.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Mek Shop: a smoky workshop showering sparks where green-skinned mechanics weld small clanking walkers, goblins fetching parts (Ork colours)"
-  },
-  {
-   "n": 215,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-orks-dwelling_4.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/orks_dwelling_4.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Mek's Foundry: a huge scrap foundry with a crane lowering a giant clanking walker, molten metal and smoke (Ork colours)"
-  },
-  {
-   "n": 216,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-orks-dwelling_4b.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/orks_dwelling_4b.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Da Bossbunka: a bunker built from tank hulls where huge brutes in piston-driven armour stomp out of the gate (Ork colours)"
-  },
-  {
-   "n": 217,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-orks-treasury.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/orks_treasury.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Teef Bank: a crude bank where a green-skinned brute counts big piles of fangs into sacks, armed guard at the door (Ork colours)"
-  },
-  {
-   "n": 218,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-orks-walls.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/orks_walls.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Scrap Ramparts: crooked walls of welded scrap and tyres under a crackling green force-field dome projected by a crude machine (Ork colours)"
-  },
-  {
-   "n": 219,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
    "file": "B-orks-power_hall_1.png",
-   "shape": "Wide",
+   "shape": "Square",
    "game_file": "assets/art/buildings/orks_power_hall_1.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
    "prompt": "Weirdboy Tower: a tall crooked scrap tower with copper rods on top crackling with green lightning (Ork colours)"
   },
   {
-   "n": 220,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
+   "n": 215,
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
    "file": "B-orks-power_hall_2.png",
-   "shape": "Wide",
+   "shape": "Square",
    "game_file": "assets/art/buildings/orks_power_hall_2.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Idol of Gork: a giant scrap-metal idol of a roaring tusked god towering over the town, fires burning in its eyes (Ork colours)"
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Idol of Gork: the weirdboy tower grown into a giant scrap-metal idol, the head of a roaring tusked god, fires burning in its eyes, green lightning (Ork colours)"
+  },
+  {
+   "n": 216,
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-orks-relic_vault.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/orks_relic_vault.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Da Loot Pile: a huge heap of looted weapons, helmets and trophies under a crooked tin roof on poles (Ork colours)"
+  },
+  {
+   "n": 217,
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-orks-walls.png",
+   "shape": "Wide",
+   "game_file": "assets/art/buildings/orks_walls.png",
+   "size": "build card, 3:2",
+   "source": "main",
+   "status": "the walls' build card (the town screen keeps its rendered walls)",
+   "prompt": "Scrap Ramparts: crooked walls of welded scrap and tyres, seen from inside the town, a crackling green force-field dome over them projected by a crude machine (Ork colours); a wide view, not cut out"
+  },
+  {
+   "n": 218,
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-chaos-dwelling_1.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/chaos_dwelling_1.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Cult Shrine: a desecrated stone altar under a brass eight-pointed star on a pole, the ragged tents of cultists, candles and bones (Chaos colours)"
+  },
+  {
+   "n": 219,
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-chaos-dwelling_2.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/chaos_dwelling_2.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Legion Barracks: a brutal black stone hall with spiked buttresses and brass trim, a horned helm carved above its heavy gate (Chaos colours)"
+  },
+  {
+   "n": 220,
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-chaos-dwelling_2b.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/chaos_dwelling_2b.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Havoc Redoubt: a spiked black redoubt bristling with heavy gun barrels on its battlements, ammunition crates (Chaos colours)"
   },
   {
    "n": 221,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-orks-relic_vault.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/orks_relic_vault.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Da Loot Pile: a huge heap of looted weapons, helmets and trophies guarded by a brute with a big gun (Ork colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-chaos-dwelling_3.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/chaos_dwelling_3.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Chapel of the Dark Gods: a spiked black chapel, its round window shaped as an eight-pointed star burning red, chains on the walls (Chaos colours)"
   },
   {
    "n": 222,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-chaos-dwelling_1.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/chaos_dwelling_1.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Cult Shrine: a desecrated shrine where hooded cultists kneel before an eight-pointed star painted in blood (Chaos colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-chaos-dwelling_3b.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/chaos_dwelling_3b.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Chosen Hall: a pillared hall of black stone and brass, skull trophies and tattered banners between the pillars (Chaos colours)"
   },
   {
    "n": 223,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-chaos-dwelling_2.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/chaos_dwelling_2.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Legion Barracks: a black stone barracks where fallen armoured warriors in spiked armour sharpen chainswords (Chaos colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-chaos-dwelling_4.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/chaos_dwelling_4.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Helbrute Pit: a deep pit walled in black stone, glowing red from below, great chains running down into it from iron posts (Chaos colours)"
   },
   {
    "n": 224,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-chaos-dwelling_2b.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/chaos_dwelling_2b.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Havoc Redoubt: a spiked black redoubt bristling with heavy guns on its battlements, warriors loading ammunition (Chaos colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-chaos-dwelling_4b.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/chaos_dwelling_4b.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Soul Forge: an infernal forge of brass and black stone, horned chimneys spewing warp fire, a six-legged daemonic war machine half-built beside it (Chaos colours)"
   },
   {
    "n": 225,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-chaos-dwelling_3.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/chaos_dwelling_3.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Chapel of the Dark Gods: a dark chapel where a sorcerer performs a rite and a daemon enters an armoured warrior, flesh tearing (Chaos colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-chaos-treasury.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/chaos_treasury.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Slave Pens: iron cages and pens of captives beside a counting house of black stone, braziers (Chaos colours)"
   },
   {
    "n": 226,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-chaos-dwelling_3b.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/chaos_dwelling_3b.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Chosen Hall: a hall of trophies where elite fallen warriors kneel before a throne, skulls and banners on the walls (Chaos colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-chaos-power_hall_1.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/chaos_power_hall_1.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Dark Fane: a slender black stone spire lit by red candles, a burning eight-pointed star at its tip (Chaos colours)"
   },
   {
    "n": 227,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-chaos-dwelling_4.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/chaos_dwelling_4.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Helbrute Pit: a deep pit of black stone where a mad walking war machine is held by chains, cultists feeding the chains (Chaos colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-chaos-power_hall_2.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/chaos_power_hall_2.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Sorcerer's Spire: a tall twisted spire of black stone with rings of warp fire floating around its peak (Chaos colours)"
   },
   {
    "n": 228,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-chaos-dwelling_4b.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/chaos_dwelling_4b.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Soul Forge: a soul forge of brass and black stone where a six-legged daemonic war machine is built, sparks and warp fire (Chaos colours)"
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
+   "file": "B-chaos-relic_vault.png",
+   "shape": "Square",
+   "game_file": "assets/art/buildings/chaos_relic_vault.png",
+   "size": "about 512 x 512, cut out",
+   "source": "main",
+   "status": "replaces the rendered building on its plot in the town screen and on its build card",
+   "prompt": "Trophy Vault: a brass-doored vault of black stone heaped with skulls, stolen relics glowing in iron cages beside it (Chaos colours)"
   },
   {
    "n": 229,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-chaos-treasury.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/chaos_treasury.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Slave Pens: cages and pens of captives beneath a black citadel, overseers with whips, braziers (Chaos colours)"
-  },
-  {
-   "n": 230,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
+   "part": "Part 5. Strongholds: map tokens and the buildings of the town screen",
    "file": "B-chaos-walls.png",
    "shape": "Wide",
    "game_file": "assets/art/buildings/chaos_walls.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Noctilith Crown: jagged walls crowned with tall black stone spires that hum with dark energy (Chaos colours)"
+   "size": "build card, 3:2",
+   "source": "main",
+   "status": "the walls' build card (the town screen keeps its rendered walls)",
+   "prompt": "Noctilith Crown: jagged black walls crowned with tall black stone spires that hum with dark energy, seen from inside the citadel (Chaos colours); a wide view, not cut out"
   },
   {
-   "n": 231,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-chaos-power_hall_1.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/chaos_power_hall_1.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Dark Fane: a small fane of black stone lit by red candles, a sorcerer reading from a skin-bound book (Chaos colours)"
-  },
-  {
-   "n": 232,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-chaos-power_hall_2.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/chaos_power_hall_2.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Sorcerer's Spire: a tall twisted spire of black stone with warp-fire swirling around its peak (Chaos colours)"
-  },
-  {
-   "n": 233,
-   "part": "Part 5. Strongholds: map tokens, town views and buildings",
-   "file": "B-chaos-relic_vault.png",
-   "shape": "Wide",
-   "game_file": "assets/art/buildings/chaos_relic_vault.png",
-   "size": "about 400 x 225",
-   "source": "main + PR #15",
-   "status": "replaces the code-drawn building card in the town window",
-   "prompt": "Trophy Vault: a vault of brass cages holding stolen relics and daemon weapons that glow and whisper (Chaos colours)"
-  },
-  {
-   "n": 234,
+   "n": 230,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-ASH_01.png",
    "shape": "Square",
@@ -5237,7 +5193,7 @@
    "prompt": "grey-brown ash plain, cracked dry earth, fine drifts of ash, scattered pebbles, a few charred bone fragments and spent brass shell casings, overall tone dusty olive-brown (#5f5947)"
   },
   {
-   "n": 235,
+   "n": 231,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-ASH_02.png",
    "shape": "Square",
@@ -5248,7 +5204,7 @@
    "prompt": "grey-brown ash plain, cracked dry earth, fine drifts of ash, scattered pebbles, a few charred bone fragments and spent brass shell casings, overall tone dusty olive-brown (#5f5947), a different arrangement from the other versions"
   },
   {
-   "n": 236,
+   "n": 232,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-ASH_03.png",
    "shape": "Square",
@@ -5259,7 +5215,7 @@
    "prompt": "grey-brown ash plain, cracked dry earth, fine drifts of ash, scattered pebbles, a few charred bone fragments and spent brass shell casings, overall tone dusty olive-brown (#5f5947), a different arrangement from the other versions"
   },
   {
-   "n": 237,
+   "n": 233,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-ROAD_01.png",
    "shape": "Square",
@@ -5270,7 +5226,7 @@
    "prompt": "ancient paved military road of huge worn stone slabs and cracked rockcrete, ash filling the cracks, faint worn gold inlay lines, overall tone pale tan-brown (#8d7f63)"
   },
   {
-   "n": 238,
+   "n": 234,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-ROAD_02.png",
    "shape": "Square",
@@ -5281,7 +5237,7 @@
    "prompt": "ancient paved military road of huge worn stone slabs and cracked rockcrete, ash filling the cracks, faint worn gold inlay lines, overall tone pale tan-brown (#8d7f63), a different arrangement from the other versions"
   },
   {
-   "n": 239,
+   "n": 235,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-ROAD_03.png",
    "shape": "Square",
@@ -5292,7 +5248,7 @@
    "prompt": "ancient paved military road of huge worn stone slabs and cracked rockcrete, ash filling the cracks, faint worn gold inlay lines, overall tone pale tan-brown (#8d7f63), a different arrangement from the other versions"
   },
   {
-   "n": 240,
+   "n": 236,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-RUIN_01.png",
    "shape": "Square",
@@ -5303,7 +5259,7 @@
    "prompt": "rubble of a collapsed gothic hive city seen from directly above, broken carved masonry, twisted iron girders, shattered statue fragments, dark gaps, overall tone dark grey-brown (#45413a)"
   },
   {
-   "n": 241,
+   "n": 237,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-RUIN_02.png",
    "shape": "Square",
@@ -5314,7 +5270,7 @@
    "prompt": "rubble of a collapsed gothic hive city seen from directly above, broken carved masonry, twisted iron girders, shattered statue fragments, dark gaps, overall tone dark grey-brown (#45413a), a different arrangement from the other versions"
   },
   {
-   "n": 242,
+   "n": 238,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-RUIN_03.png",
    "shape": "Square",
@@ -5325,7 +5281,7 @@
    "prompt": "rubble of a collapsed gothic hive city seen from directly above, broken carved masonry, twisted iron girders, shattered statue fragments, dark gaps, overall tone dark grey-brown (#45413a), a different arrangement from the other versions"
   },
   {
-   "n": 243,
+   "n": 239,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-HILL_01.png",
    "shape": "Square",
@@ -5336,7 +5292,7 @@
    "prompt": "rough rocky upland ground, scree, cracked boulders, dry dead scrub, ridged earth, overall tone warm brown (#6f6047)"
   },
   {
-   "n": 244,
+   "n": 240,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-HILL_02.png",
    "shape": "Square",
@@ -5347,7 +5303,7 @@
    "prompt": "rough rocky upland ground, scree, cracked boulders, dry dead scrub, ridged earth, overall tone warm brown (#6f6047), a different arrangement from the other versions"
   },
   {
-   "n": 245,
+   "n": 241,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-HILL_03.png",
    "shape": "Square",
@@ -5358,7 +5314,7 @@
    "prompt": "rough rocky upland ground, scree, cracked boulders, dry dead scrub, ridged earth, overall tone warm brown (#6f6047), a different arrangement from the other versions"
   },
   {
-   "n": 246,
+   "n": 242,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-CRAG_01.png",
    "shape": "Square",
@@ -5369,7 +5325,7 @@
    "prompt": "jagged black rock crags, sharp ridges and deep shadowed crevices, impassable broken stone, overall tone near-black (#26231f)"
   },
   {
-   "n": 247,
+   "n": 243,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-CRAG_02.png",
    "shape": "Square",
@@ -5380,7 +5336,7 @@
    "prompt": "jagged black rock crags, sharp ridges and deep shadowed crevices, impassable broken stone, overall tone near-black (#26231f), a different arrangement from the other versions"
   },
   {
-   "n": 248,
+   "n": 244,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-CRAG_03.png",
    "shape": "Square",
@@ -5391,7 +5347,7 @@
    "prompt": "jagged black rock crags, sharp ridges and deep shadowed crevices, impassable broken stone, overall tone near-black (#26231f), a different arrangement from the other versions"
   },
   {
-   "n": 249,
+   "n": 245,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-SLUDGE_01.png",
    "shape": "Square",
@@ -5402,7 +5358,7 @@
    "prompt": "toxic sludge pool, thick oily green chemical swamp with bubbles and a rainbow slick, half-sunk rusted drums, overall tone dark murky green (#3a5530)"
   },
   {
-   "n": 250,
+   "n": 246,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-SLUDGE_02.png",
    "shape": "Square",
@@ -5413,7 +5369,7 @@
    "prompt": "toxic sludge pool, thick oily green chemical swamp with bubbles and a rainbow slick, half-sunk rusted drums, overall tone dark murky green (#3a5530), a different arrangement from the other versions"
   },
   {
-   "n": 251,
+   "n": 247,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-SLUDGE_03.png",
    "shape": "Square",
@@ -5424,7 +5380,7 @@
    "prompt": "toxic sludge pool, thick oily green chemical swamp with bubbles and a rainbow slick, half-sunk rusted drums, overall tone dark murky green (#3a5530), a different arrangement from the other versions"
   },
   {
-   "n": 252,
+   "n": 248,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "T-SHROUD.png",
    "shape": "Square",
@@ -5435,7 +5391,7 @@
    "prompt": "seamless drifting dark smoke and ash cloud for unexplored land, soft and even, no shapes, dark charcoal grey with faint ember specks"
   },
   {
-   "n": 253,
+   "n": 249,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-MANU.png",
    "shape": "Square",
@@ -5446,7 +5402,7 @@
    "prompt": "a grim gothic factory complex, a manufactorum with tall smokestacks belching black smoke, riveted walls, glowing furnace windows, cog-shaped ornaments"
   },
   {
-   "n": 254,
+   "n": 250,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-REFINE.png",
    "shape": "Square",
@@ -5457,7 +5413,7 @@
    "prompt": "a promethium fuel refinery, round storage tanks and pipes, a tall flare stack burning with orange flame, pumps and valves, puddles of fuel"
   },
   {
-   "n": 255,
+   "n": 251,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-RELIQ.png",
    "shape": "Square",
@@ -5468,7 +5424,7 @@
    "prompt": "a small sealed reliquary shrine, a heavy armoured vault door set into a gothic chapel, skull carvings, candles and parchment seals on the door, faint golden glow from inside"
   },
   {
-   "n": 256,
+   "n": 252,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-MEMORIAL.png",
    "shape": "Square",
@@ -5479,7 +5435,7 @@
    "prompt": "a battlefield memorial, a tall stone monument covered in carved rows of tiny marks, a statue of an armoured soldier on top, tattered banners and helmets left at its base, candles"
   },
   {
-   "n": 257,
+   "n": 253,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-WAYSTONE.png",
    "shape": "Square",
@@ -5490,7 +5446,7 @@
    "prompt": "an ancient alien standing stone, a tall smooth monolith of dark stone, faint glowing curved runes, older than humanity, cracked ground around it"
   },
   {
-   "n": 258,
+   "n": 254,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-CACHE.png",
    "shape": "Square",
@@ -5501,7 +5457,7 @@
    "prompt": "a pile of military supply crates and ammunition boxes under a torn tarpaulin, a fuel canister"
   },
   {
-   "n": 259,
+   "n": 255,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-HABBLOCK.png",
    "shape": "Square",
@@ -5512,7 +5468,7 @@
    "prompt": "a ruined hab-block tower, windows boarded up, grey rotting hands pushing through the gaps, green-brown mist creeping out of the doors"
   },
   {
-   "n": 260,
+   "n": 256,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-PLAGUEPIT.png",
    "shape": "Square",
@@ -5523,7 +5479,7 @@
    "prompt": "a diseased pit in the ground, green-brown toxic mist rising, rotting timbers and bones around the rim, buzzing flies, a few clawing grey hands reaching out"
   },
   {
-   "n": 261,
+   "n": 257,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-GSLAIR.png",
    "shape": "Square",
@@ -5534,7 +5490,7 @@
    "prompt": "a dark tunnel mouth breaking through the floor of a ruined hive, organic resin and chitin growing over broken pipes, purple glow deep inside, gnawed bones"
   },
   {
-   "n": 262,
+   "n": 258,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-TOMB.png",
    "shape": "Square",
@@ -5545,7 +5501,7 @@
    "prompt": "the entrance to an ancient alien tomb, a black stone step pyramid with sharp angles, green light pulsing from carved channels, metallic doors, half buried in rock"
   },
   {
-   "n": 263,
+   "n": 259,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-WARGEAR.png",
    "shape": "Square",
@@ -5556,7 +5512,7 @@
    "prompt": "a single ornate weapon and helmet lying on an old battlefield among bones and spent shell casings, a faint golden glow on them"
   },
   {
-   "n": 264,
+   "n": 260,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-pilgrims_gate.png",
    "shape": "Square",
@@ -5567,7 +5523,7 @@
    "prompt": "a road-shrine gate: a stone arch over a pilgrim road, hung with prayer strips and candles, a small statue of a saint in a niche"
   },
   {
-   "n": 265,
+   "n": 261,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-candle_mile.png",
    "shape": "Square",
@@ -5578,7 +5534,7 @@
    "prompt": "a road-shrine: a stretch of road lined with hundreds of melted candles on stone posts, a small shrine at its head"
   },
   {
-   "n": 266,
+   "n": 262,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-kneeling_stone.png",
    "shape": "Square",
@@ -5589,7 +5545,7 @@
    "prompt": "a road-shrine: a great worn stone where pilgrims kneel, its top polished by hands, offerings and candles around it"
   },
   {
-   "n": 267,
+   "n": 263,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-choir_band.png",
    "shape": "Square",
@@ -5600,7 +5556,7 @@
    "prompt": "a camp of ash-grey robed pilgrims around a fire on the road, staves and banners, candles on poles"
   },
   {
-   "n": 268,
+   "n": 264,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-feral_camp.png",
    "shape": "Square",
@@ -5611,7 +5567,7 @@
    "prompt": "a crude camp of green-skinned brutes: scrap huts, a fire pit, trophy poles with skulls, a crooked glyph banner"
   },
   {
-   "n": 269,
+   "n": 265,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-turned_den.png",
    "shape": "Square",
@@ -5622,7 +5578,7 @@
    "prompt": "a fortified ruin taken by deserters, an eight-pointed star daubed on the wall, stolen rifles stacked, torches"
   },
   {
-   "n": 270,
+   "n": 266,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-choir_watch.png",
    "shape": "Square",
@@ -5633,7 +5589,7 @@
    "prompt": "a watch post of ash-grey robed pilgrims blocking a narrow mountain pass with barricades and candles"
   },
   {
-   "n": 271,
+   "n": 267,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-great_congregation.png",
    "shape": "Square",
@@ -5644,7 +5600,7 @@
    "prompt": "a huge crowd of ash-grey robed pilgrims gathered in a hollow between ridges, banners and thousands of candles, singing"
   },
   {
-   "n": 272,
+   "n": 268,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-hymnal_wall.png",
    "shape": "Square",
@@ -5655,7 +5611,7 @@
    "prompt": "a long stone wall covered in carved and painted hymns (shown only as patterns, no letters), offerings piled at its foot"
   },
   {
-   "n": 273,
+   "n": 269,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-lantern_stair.png",
    "shape": "Square",
@@ -5666,7 +5622,7 @@
    "prompt": "a long stone stair climbing a hillside, lined with hanging lanterns and offerings"
   },
   {
-   "n": 274,
+   "n": 270,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-sanctorum.png",
    "shape": "Square",
@@ -5677,7 +5633,7 @@
    "prompt": "a great gothic shrine-cathedral with a golden reliquary glow at its heart, spires, buttresses and candles"
   },
   {
-   "n": 275,
+   "n": 271,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-penitent_gate.png",
    "shape": "Square",
@@ -5688,7 +5644,7 @@
    "prompt": "a massive fortified gate of a shrine fortress, chains, spikes and red penitent cloth hanging from it, braziers"
   },
   {
-   "n": 276,
+   "n": 272,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-penitent_postern.png",
    "shape": "Square",
@@ -5699,7 +5655,7 @@
    "prompt": "a small fortified side door in a high shrine wall, red penitent cloth and chains over it"
   },
   {
-   "n": 277,
+   "n": 273,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-field_of_staves.png",
    "shape": "Square",
@@ -5710,7 +5666,7 @@
    "prompt": "a field of pilgrim staves driven into the ash, hundreds of them, prayer strips fluttering"
   },
   {
-   "n": 278,
+   "n": 274,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-last_well.png",
    "shape": "Square",
@@ -5721,7 +5677,7 @@
    "prompt": "an old stone well with a little shrine roof, pilgrims' cups and candles around it"
   },
   {
-   "n": 279,
+   "n": 275,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-great_forge.png",
    "shape": "Square",
@@ -5732,7 +5688,7 @@
    "prompt": "the heart of a dead forge-hive: a colossal forge with a glowing hearth, chimneys, chains and cranes"
   },
   {
-   "n": 280,
+   "n": 276,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-forge_door.png",
    "shape": "Square",
@@ -5743,7 +5699,7 @@
    "prompt": "a huge riveted iron door into a forge hall, red light under it, guarded by barricades"
   },
   {
-   "n": 281,
+   "n": 277,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-works_gate.png",
    "shape": "Square",
@@ -5754,7 +5710,7 @@
    "prompt": "a heavy industrial gate in a compound wall of a manufactorum, barricaded with crates"
   },
   {
-   "n": 282,
+   "n": 278,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-scrap_gate.png",
    "shape": "Square",
@@ -5765,7 +5721,7 @@
    "prompt": "a side gate walled up with wrecked vehicles and scrap, a crude glyph painted on it"
   },
   {
-   "n": 283,
+   "n": 279,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-muster_square.png",
    "shape": "Square",
@@ -5776,7 +5732,7 @@
    "prompt": "a ruined parade square with fallen statues and abandoned supply crates"
   },
   {
-   "n": 284,
+   "n": 280,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-iron_graves.png",
    "shape": "Square",
@@ -5787,7 +5743,7 @@
    "prompt": "a field of wrecked and rusted war machines half sunk in ash"
   },
   {
-   "n": 285,
+   "n": 281,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-sanctum_stair.png",
    "shape": "Square",
@@ -5798,7 +5754,7 @@
    "prompt": "the top of a deep stone stair leading down into the dark, gun turrets on either side, faint candlelight below"
   },
   {
-   "n": 286,
+   "n": 282,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-gun_gallery.png",
    "shape": "Square",
@@ -5809,7 +5765,7 @@
    "prompt": "a vaulted stone doorway lined with automated gun turrets on brackets, red sensor lights"
   },
   {
-   "n": 287,
+   "n": 283,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-sergeants_post.png",
    "shape": "Square",
@@ -5820,7 +5776,7 @@
    "prompt": "an old guard post with a helmet, a rifle and a faded banner left on a stand, dust over everything"
   },
   {
-   "n": 288,
+   "n": 284,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-hall_of_slabs.png",
    "shape": "Square",
@@ -5831,7 +5787,7 @@
    "prompt": "a low hall of stone slabs with carved armoured figures on each slab, candles burning"
   },
   {
-   "n": 289,
+   "n": 285,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-sluice_gate.png",
    "shape": "Square",
@@ -5842,7 +5798,7 @@
    "prompt": "a rusted sluice gate on a stair down to an underground cistern, dark water, cultist rags and an eight-pointed star scratched on it"
   },
   {
-   "n": 290,
+   "n": 286,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-sump_tribe.png",
    "shape": "Square",
@@ -5853,7 +5809,7 @@
    "prompt": "a crude camp of green-skinned brutes in a dripping underground tunnel, scrap huts and a fire"
   },
   {
-   "n": 291,
+   "n": 287,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-ring_wardens.png",
    "shape": "Square",
@@ -5864,7 +5820,7 @@
    "prompt": "a gap in a ring of tall standing stones, ash-grey robed pilgrims standing guard with candles and rifles"
   },
   {
-   "n": 292,
+   "n": 288,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-standing_choir.png",
    "shape": "Square",
@@ -5875,7 +5831,7 @@
    "prompt": "a ring of pilgrims standing still in the ash, cased in grey ash like statues, candles at their feet"
   },
   {
-   "n": 293,
+   "n": 289,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "O-null_spire.png",
    "shape": "Square",
@@ -5886,7 +5842,7 @@
    "prompt": "a tall needle of seamless black stone with no door or joint, rising from black ground, a ring of standing stones around it, a faint dark shimmer in the air"
   },
   {
-   "n": 294,
+   "n": 290,
    "part": "Part 6. Adventure map: terrain and sites",
    "file": "SHEET-M-DECOR.png",
    "shape": "Square",
@@ -5944,7 +5900,7 @@
    ]
   },
   {
-   "n": 295,
+   "n": 291,
    "part": "Part 7. Battles",
    "file": "S-BATTLE-field.png",
    "shape": "Wide",
@@ -5955,7 +5911,7 @@
    "prompt": "an open battlefield on the ash plains, scorched craters, a distant ruined hive skyline under a red sky, smoke along the horizon"
   },
   {
-   "n": 296,
+   "n": 292,
    "part": "Part 7. Battles",
    "file": "S-BATTLE-lair.png",
    "shape": "Wide",
@@ -5966,7 +5922,7 @@
    "prompt": "the floor of a dark ruined cavern or hive basement, broken pillars and bones around the edges, a sickly glow from the shadows"
   },
   {
-   "n": 297,
+   "n": 293,
    "part": "Part 7. Battles",
    "file": "S-BATTLE-siege.png",
    "shape": "Wide",
@@ -5977,7 +5933,7 @@
    "prompt": "ground before the walls of a fortress, the walls along the right side, fires on the battlements, shell craters in the open ground"
   },
   {
-   "n": 298,
+   "n": 294,
    "part": "Part 7. Battles",
    "file": "BO-rubble.png",
    "shape": "Square",
@@ -5988,7 +5944,7 @@
    "prompt": "a heap of broken gothic masonry and twisted girders"
   },
   {
-   "n": 299,
+   "n": 295,
    "part": "Part 7. Battles",
    "file": "BO-crater.png",
    "shape": "Square",
@@ -5999,7 +5955,7 @@
    "prompt": "a shell crater in scorched earth, smoke rising"
   },
   {
-   "n": 300,
+   "n": 296,
    "part": "Part 7. Battles",
    "file": "BO-wreck.png",
    "shape": "Square",
@@ -6010,7 +5966,7 @@
    "prompt": "a burned-out armoured vehicle wreck"
   },
   {
-   "n": 301,
+   "n": 297,
    "part": "Part 7. Battles",
    "file": "BO-ruin.png",
    "shape": "Square",
@@ -6021,7 +5977,7 @@
    "prompt": "a broken section of gothic wall with an empty window arch"
   },
   {
-   "n": 302,
+   "n": 298,
    "part": "Part 7. Battles",
    "file": "BO-bones.png",
    "shape": "Square",
@@ -6032,7 +5988,7 @@
    "prompt": "a mound of bones and skulls"
   },
   {
-   "n": 303,
+   "n": 299,
    "part": "Part 7. Battles",
    "file": "BO-siege_wall.png",
    "shape": "Square",
@@ -6043,7 +5999,7 @@
    "prompt": "a straight section of thick fortress wall with battlements, seen side-on from the front"
   },
   {
-   "n": 304,
+   "n": 300,
    "part": "Part 7. Battles",
    "file": "BO-siege_breach.png",
    "shape": "Square",
@@ -6054,7 +6010,7 @@
    "prompt": "the same fortress wall with a broken breach blasted through it, rubble spilling out"
   },
   {
-   "n": 305,
+   "n": 301,
    "part": "Part 7. Battles",
    "file": "BO-siege_tower.png",
    "shape": "Square",
@@ -6065,7 +6021,7 @@
    "prompt": "a squat fortress gate tower with a gun on top, fires burning"
   },
   {
-   "n": 306,
+   "n": 302,
    "part": "Part 7. Battles",
    "file": "SHEET-FX.png",
    "shape": "Square",
@@ -6123,7 +6079,7 @@
    ]
   },
   {
-   "n": 307,
+   "n": 303,
    "part": "Part 8. Full screens",
    "file": "S-TITLE.png",
    "shape": "Wide",
@@ -6134,7 +6090,7 @@
    "prompt": "a shattered hive world at dusk split by black crags, burning ruins and rivers of embers, two vast armies facing each other across a ravine, gothic spires and a blood-red sky, plenty of dark empty space in the upper middle for a title"
   },
   {
-   "n": 308,
+   "n": 304,
    "part": "Part 8. Full screens",
    "file": "S-HANDOVER.png",
    "shape": "Wide",
@@ -6145,7 +6101,7 @@
    "prompt": "a heavy gothic door sealed with a large wax seal and chains, candles on either side, darkness around it"
   },
   {
-   "n": 309,
+   "n": 305,
    "part": "Part 8. Full screens",
    "file": "S-SETUP.png",
    "shape": "Wide",
@@ -6156,7 +6112,7 @@
    "prompt": "a war council table in a dark gothic hall, an old map spread on it lit by candles, model banners and markers on the map, empty chairs"
   },
   {
-   "n": 310,
+   "n": 306,
    "part": "Part 8. Full screens",
    "file": "S-WEEK.png",
    "shape": "Wide",
@@ -6167,7 +6123,7 @@
    "prompt": "ranks of fresh recruits mustering at dawn before a gothic gate, banners raised, smoke and light"
   },
   {
-   "n": 311,
+   "n": 307,
    "part": "Part 8. Full screens",
    "file": "S-LEVEL.png",
    "shape": "Wide",
@@ -6178,7 +6134,7 @@
    "prompt": "a lone armoured hero standing on a ruined height, a shaft of light from the clouds falling on them, wind and embers"
   },
   {
-   "n": 312,
+   "n": 308,
    "part": "Part 8. Full screens",
    "file": "S-SPAWN.png",
    "shape": "Wide",
@@ -6189,7 +6145,7 @@
    "prompt": "an armoured warrior screaming as their body erupts into tentacles and mutated flesh, armour cracking apart, red and purple warp-light, cultists fleeing"
   },
   {
-   "n": 313,
+   "n": 309,
    "part": "Part 8. Full screens",
    "file": "S-REVIVE.png",
    "shape": "Wide",
@@ -6200,7 +6156,7 @@
    "prompt": "a fallen armoured hero lying on a stone altar in a candlelit chapel, golden light rising from their body as they wake"
   },
   {
-   "n": 314,
+   "n": 310,
    "part": "Part 8. Full screens",
    "file": "S-HERO.png",
    "shape": "Wide",
@@ -6211,7 +6167,7 @@
    "prompt": "a dark armoury alcove with an empty armour stand in the centre, weapon racks and banners in shadow at the sides, candles, calm and dim so panels can sit over it"
   },
   {
-   "n": 315,
+   "n": 311,
    "part": "Part 8. Full screens",
    "file": "S-BATTLE-sororitas.png",
    "shape": "Wide",
@@ -6222,7 +6178,7 @@
    "prompt": "armoured warrior nuns charging through fire behind a winged saint statue, flamers and rifles blazing (Sororitas colours)"
   },
   {
-   "n": 316,
+   "n": 312,
    "part": "Part 8. Full screens",
    "file": "S-BATTLE-space_marines.png",
    "shape": "Wide",
@@ -6233,7 +6189,7 @@
    "prompt": "armoured super-soldiers holding a ruined bridge under heavy fire, a walking war machine behind them (Space Marine colours)"
   },
   {
-   "n": 317,
+   "n": 313,
    "part": "Part 8. Full screens",
    "file": "S-BATTLE-orks.png",
    "shape": "Wide",
@@ -6244,7 +6200,7 @@
    "prompt": "a green tide of roaring brutes and clanking walkers crashing over a ruined wall (Ork colours)"
   },
   {
-   "n": 318,
+   "n": 314,
    "part": "Part 8. Full screens",
    "file": "S-BATTLE-chaos.png",
    "shape": "Wide",
@@ -6255,7 +6211,7 @@
    "prompt": "fallen armoured warriors and daemon-possessed monsters storming a burning city under a warp-storm (Chaos colours)"
   },
   {
-   "n": 319,
+   "n": 315,
    "part": "Part 8. Full screens",
    "file": "S-VICTORY-sororitas.png",
    "shape": "Wide",
@@ -6266,7 +6222,7 @@
    "prompt": "armoured warrior nuns raising a crimson banner over a captured fortress, a choir of light (Sororitas colours)"
   },
   {
-   "n": 320,
+   "n": 316,
    "part": "Part 8. Full screens",
    "file": "S-VICTORY-space_marines.png",
    "shape": "Wide",
@@ -6277,7 +6233,7 @@
    "prompt": "armoured super-soldiers standing over the ruins of an enemy fortress, a company banner planted (Space Marine colours)"
   },
   {
-   "n": 321,
+   "n": 317,
    "part": "Part 8. Full screens",
    "file": "S-VICTORY-orks.png",
    "shape": "Wide",
@@ -6288,7 +6244,7 @@
    "prompt": "green-skinned brutes cheering on top of a smashed fortress, painting glyphs on the walls (Ork colours)"
   },
   {
-   "n": 322,
+   "n": 318,
    "part": "Part 8. Full screens",
    "file": "S-VICTORY-chaos.png",
    "shape": "Wide",
@@ -6299,7 +6255,7 @@
    "prompt": "fallen armoured warriors raising an eight-pointed star over a burning fortress, a sorcerer laughing (Chaos colours)"
   },
   {
-   "n": 323,
+   "n": 319,
    "part": "Part 8. Full screens",
    "file": "S-DEFEAT.png",
    "shape": "Wide",
@@ -6310,7 +6266,7 @@
    "prompt": "a broken banner lying in the ash before a burning fortress, a cracked helmet beside it, smoke and falling embers, no figures standing"
   },
   {
-   "n": 324,
+   "n": 320,
    "part": "Part 9. Campaign: Crusade of Embers on Cindrael",
    "file": "CH-1-landfall.png",
    "shape": "Wide",
@@ -6321,7 +6277,7 @@
    "prompt": "chapter picture for 'Landfall': two landing zones on a grey ash plain, smoke trails of descending craft, a pilgrim road with small shrines running between them, ash falling like snow"
   },
   {
-   "n": 325,
+   "n": 321,
    "part": "Part 9. Campaign: Crusade of Embers on Cindrael",
    "file": "CH-2-ash_choirs.png",
    "shape": "Wide",
@@ -6332,7 +6288,7 @@
    "prompt": "chapter picture for 'The Ash Choirs': ridge roads and narrow passes at night, long lines of ash-grey robed pilgrims with candles singing on the heights, red sky"
   },
   {
-   "n": 326,
+   "n": 322,
    "part": "Part 9. Campaign: Crusade of Embers on Cindrael",
    "file": "CH-3-sanctorum.png",
    "shape": "Wide",
@@ -6343,7 +6299,7 @@
    "prompt": "chapter picture for 'The Sanctorum of Saint Ilsabet': a great shrine-cathedral in a northern valley ringed by a grim fortress wall, red penitent cloth on the walls, pipe-organ missile tanks on the ramparts"
   },
   {
-   "n": 327,
+   "n": 323,
    "part": "Part 9. Campaign: Crusade of Embers on Cindrael",
    "file": "CH-4-cinder_forges.png",
    "shape": "Wide",
@@ -6354,7 +6310,7 @@
    "prompt": "chapter picture for 'The Cinder Forges': a dead forge-hive at the equator, colossal chimneys and furnaces, rivers of burning promethium, a chained war machine kneeling before a hearth in the far distance"
   },
   {
-   "n": 328,
+   "n": 324,
    "part": "Part 9. Campaign: Crusade of Embers on Cindrael",
    "file": "CH-5-sleeping_ancient.png",
    "shape": "Wide",
@@ -6365,7 +6321,7 @@
    "prompt": "chapter picture for 'The Sleeping Ancient': deep under-hive corridors leading down a stone stair to a vault, gun turrets in the dark, the silhouette of an ancient walking war machine at the bottom in candlelight"
   },
   {
-   "n": 329,
+   "n": 325,
    "part": "Part 9. Campaign: Crusade of Embers on Cindrael",
    "file": "CH-6-black_hour.png",
    "shape": "Wide",
@@ -6376,7 +6332,7 @@
    "prompt": "chapter picture for 'The Black Hour': the south pole under a standing storm of ash, a black needle of stone rising from blackstone fields ringed by standing stones and dead pilgrims cased in ash"
   },
   {
-   "n": 330,
+   "n": 326,
    "part": "Part 9. Campaign: Crusade of Embers on Cindrael",
    "file": "CH-7-crusade_of_embers.png",
    "shape": "Wide",
@@ -6387,7 +6343,7 @@
    "prompt": "chapter picture for 'Crusade of Embers': the whole northern half of the burning world seen from a height: strongholds, the shrine-cathedral, the forges and the pilgrim road, armies marching to the final battle"
   },
   {
-   "n": 331,
+   "n": 327,
    "part": "Part 9. Campaign: Crusade of Embers on Cindrael",
    "file": "CMP-WORLD.png",
    "shape": "Wide",
