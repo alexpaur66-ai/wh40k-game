@@ -5,11 +5,18 @@ extends RefCounted
 ## (Prefs); the settings panel switches them off or shows them all again. A hint is a card
 ## at the top left that does not stop the game; "Got it" puts it away. A window that covers
 ## the screen (codex, settings, saves, spellbook) hides the card while it is open (`cover`),
-## unless the hint is about that window.
+## unless the hint is about that window; a hint about a window goes when it closes. A
+## person asked something on another side's turn gets the hint under their own name
+## (`show_to`); the title screen's hints are seen once on the PC (`show_at_title`).
 
 const LAYER := 115
 ## A hint that has been on screen this long gives way to a new one.
 const REPLACE_AFTER_MS := 4000
+## Hints shown before any game begins (the title screen) are kept under this name: each
+## is seen once on this PC.
+const AT_TITLE := "_title"
+## The kinds of map place whose first visit brings the "place" hint.
+const PLACE_KINDS := ["shrine", "school", "blessing", "camp", "trade", "watchtower", "font"]
 
 static var _texts: Dictionary = {}
 static var _queue: Array = []
@@ -29,22 +36,79 @@ static func texts() -> Dictionary:
 ## Shows hint `id` to the person whose turn it is, unless they have seen it, hints are off
 ## or the computer is playing. `about` is the window the hint explains, if it has one.
 static func show(main: Node, id: String, about: Node = null) -> void:
-	if not Prefs.hints_on() or main == null or main.gs == null or not texts().has(id):
+	if main == null or main.gs == null:
+		return
+	show_to(main, id, main.gs.current_index(), about)
+
+
+## Shows hint `id` to player `who` (an index), unless the computer plays that seat: a person
+## asked a question on another side's turn sees it under their own name.
+static func show_to(main: Node, id: String, who: int, about: Node = null) -> void:
+	if main == null or main.gs == null:
 		return
 	var gs: GameState = main.gs
-	if AIPlayer.is_ai(gs, gs.current_index()):
+	if who < 0 or who >= gs.data["players"].size() or AIPlayer.is_ai(gs, who):
 		return
-	var who := String(gs.current_player()["name"])
+	_offer(main, id, String(gs.player(who)["name"]), about)
+
+
+## Shows hint `id` before any game has begun, on the title screen: once on this PC. It goes
+## with the window it is `about` when that closes.
+static func show_at_title(main: Node, id: String, about: Node = null) -> void:
+	if main != null:
+		_offer(main, id, AT_TITLE, about, true)
+
+
+## The hints a person's turn may bring once the map is open: an ally on the map, and from
+## the second day the autosave.
+static func turn_begins(main: Node) -> void:
+	if main == null or main.gs == null:
+		return
+	var gs: GameState = main.gs
+	var me := gs.current_index()
+	for i in gs.data["players"].size():
+		if i != me and gs.allied(me, i):
+			show(main, "ally")
+			break
+	if int(gs.data["day"]) >= 2 and Prefs.autosave_on():
+		show(main, "autosave")
+
+
+## A played battle opens: a person whose side may retreat learns how.
+static func battle_opens(main: Node, battle: Dictionary, ctl: Dictionary) -> void:
+	for side in ["attacker", "defender"]:
+		if String(ctl.get(side, "")) == "human" and GameState.can_retreat(battle, side):
+			show_to(main, "retreat", int(battle[side]["player"]))
+
+
+## An event of the map: a hero's first visit to a place (a shrine, a scholam, a camp...)
+## brings the "place" hint.
+static func for_event(main: Node, e: Dictionary) -> void:
+	if not String(e.get("type", "")) in ["message", "choice"]:
+		return
+	var title := String(e.get("title", ""))
+	for oid in GameData.world.get("objects", {}):
+		var od: Dictionary = GameData.world["objects"][oid]
+		if String(od.get("name", "")) == title and PLACE_KINDS.has(String(od.get("kind", ""))):
+			show(main, "place")
+			return
+
+
+## `beside`: the card goes beside the window it is about, under it in the same screen,
+## so that any window opened over that screen later covers the card too.
+static func _offer(main: Node, id: String, who: String, about: Node, beside := false) -> void:
+	if not Prefs.hints_on() or not texts().has(id):
+		return
 	if Prefs.hints_seen(who).has(id) or _queue.any(func(q): return q[1] == id):
 		return
 	Prefs.mark_hint_seen(who, id)
 	if _card != null and is_instance_valid(_card) and Time.get_ticks_msec() - _shown_at > REPLACE_AFTER_MS:
 		# The card on screen has had its time: the new hint, about what is happening now,
 		# takes its place. Hints that come together still wait their turn.
-		_queue.push_front([main, id, about])
+		_queue.push_front([main, id, about, beside])
 		_close(_card.get_parent(), false)
 		return
-	_queue.append([main, id, about])
+	_queue.append([main, id, about, beside])
 	if _card == null or not is_instance_valid(_card):
 		_next()
 
@@ -89,16 +153,25 @@ static func _next() -> void:
 		if is_instance_valid(main) and main.is_inside_tree():
 			var about: Variant = q[2]
 			_owner = about if about != null and is_instance_valid(about) else null
-			_build(main, String(q[1]))
+			_build(main, String(q[1]), bool(q[3]))
 			_refresh()
 			return
 
 
-static func _build(main: Node, id: String) -> void:
+static func _build(main: Node, id: String, beside := false) -> void:
 	var h: Dictionary = texts()[id]
-	var layer := CanvasLayer.new()
-	layer.layer = LAYER
-	main.add_child(layer)
+	var layer: Node
+	if beside and _owner != null and _owner.get_parent() != null:
+		var holder := Control.new()
+		holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_owner.get_parent().add_child(holder)
+		layer = holder
+	else:
+		var top := CanvasLayer.new()
+		top.layer = LAYER
+		main.add_child(top)
+		layer = top
 	var card := UIKit.parchment()
 	card.theme = UIKit.theme()
 	card.add_theme_stylebox_override("panel", UIKit.piece("parchment", Color.WHITE, [28, 24, 28, 22]))
@@ -127,6 +200,11 @@ static func _build(main: Node, id: String) -> void:
 	v.add_child(row)
 	_card = card
 	_shown_at = Time.get_ticks_msec()
+	if _owner != null:
+		# A hint about a window goes when the window closes (unless put away before).
+		_owner.tree_exiting.connect(func():
+			if is_instance_valid(layer) and not layer.is_queued_for_deletion():
+				_close(layer, false), CONNECT_ONE_SHOT)
 	ScreenFade.fade_in(card)
 	Audio.sfx("ui_open")
 
