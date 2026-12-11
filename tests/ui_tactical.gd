@@ -382,6 +382,8 @@ func _run() -> void:
 			await _frames(5)
 			_check(main.modal_count == 0, "no dialog left after the replay")
 
+	await load("res://tests/ui_muster.gd").new().run(self)    # the muster shot cut short (decision 0035)
+
 	if _errors.count > 0:
 		_ok = false
 		printerr("UI TACTICAL: %d script errors" % _errors.count)

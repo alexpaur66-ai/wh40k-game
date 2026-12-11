@@ -143,6 +143,7 @@ var _log_box: RichTextLabel
 var _log_shown := 0
 var _power_menu: Control
 var _herald_box: VBoxContainer    # the herald's call during the muster (decision 0035)
+var _herald_tw: Tween              # the herald's fade in and out, cut short when the muster ends
 
 
 ## One stack or hero on the field. Plain data; the unit layer draws it.
@@ -1883,7 +1884,8 @@ func _muster() -> void:
 	var skip := [false]
 	catcher.gui_input.connect(func(ev: InputEvent):
 		if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventKey and ev.pressed):
-			skip[0] = true)
+			skip[0] = true
+			catcher.accept_event())   # the key that skips gives no order
 	add_child(catcher)
 	catcher.grab_focus()
 	var mt := _tw()
@@ -1892,6 +1894,7 @@ func _muster() -> void:
 	mt.tween_method(_muster_cam, at, Vector3(first.x, first.y, MUSTER_ZOOM), _dt(0.55)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	at = Vector3(first.x, first.y, MUSTER_ZOOM)
 	var elapsed := 0.55
+	var calls: Array[Tween] = []
 	for i in legs.size():
 		var leg: Array = legs[i]
 		var top: Vector2 = leg[0]
@@ -1910,12 +1913,19 @@ func _muster() -> void:
 			var call := _tw()
 			call.tween_interval(_dt(elapsed + down * k * 0.8))
 			call.tween_callback(_herald.bind(hero))
+			calls.append(call)
 		elapsed += down
 	mt.tween_method(_muster_cam, at, home, _dt(0.6)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	while mt.is_valid() and mt.is_running() and not skip[0] and not _aborted and not _fast:
 		await get_tree().process_frame
 	if mt.is_valid():
 		mt.kill()
+	# A skipped muster calls no more names: the herald's pending calls and its own fade go too.
+	for call in calls:
+		if call.is_valid():
+			call.kill()
+	if _herald_tw != null and _herald_tw.is_valid():
+		_herald_tw.kill()
 	_muster_cam(home)
 	_stage.pivot_offset = Vector2.ZERO
 	if _herald_box != null:
@@ -1972,7 +1982,10 @@ func _herald(t: Tok) -> void:
 	(_herald_box.get_child(1) as Label).text = words
 	(_herald_box.get_child(0) as Label).add_theme_color_override("font_color", _side_color(t.side).lightened(0.35))
 	_herald_box.modulate.a = 0.0
+	if _herald_tw != null and _herald_tw.is_valid():
+		_herald_tw.kill()
 	var tw := _tw()
+	_herald_tw = tw
 	tw.tween_property(_herald_box, "modulate:a", 1.0, _dt(0.2))
 	tw.tween_interval(_dt(1.0))
 	tw.tween_property(_herald_box, "modulate:a", 0.0, _dt(0.35))

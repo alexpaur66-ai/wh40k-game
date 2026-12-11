@@ -11,8 +11,8 @@ Saša chose "Stage 1: spectacle" from the ideas to make the game grander, with m
 - **Where.** In ranks on the stack's hex: at most about 2.4 hexes wide and 1 deep, odd ranks set half a file over, each figure nudged a little. A stack still stands on one hex and fights as one. The block stands 0.2 hex toward the enemy (`HOST_LEAN`), because a side's back rank stands at the field's edge beside the panels. The ring on the ground grows to take in the ranks.
 - **The leader** stands front and centre, a little larger, and is drawn as every figure was before (bent strip, outline, gold rim when it acts, smear of a lunge). The ranks behind are drawn as sheared rectangles: they breathe, sway, bob on the march, take up the stack's pose a moment late one after another (so a volley or a charge ripples through), follow the leader's path a moment late by rank (`RANK_LAG`), reel and flash when hit and lie down in the death pose and sink.
 - **Losses.** Each time the stack loses its share of models one picture falls, in a random order with the leader last; a healed or raised stack stands its fallen up again (`FigureRig.standing`, `sync_losses`, as for squads of three since decision 0020).
-- **The cost.** `tools/dev/host_bench.gd` draws 600 figures. On the cloud machine the script spends about 18 ms a frame when every figure is drawn the old way (5 draw calls each, 3,000 a frame), and about 0.5 ms with rectangles, which the renderer batches into about a dozen draw calls. A battle of twelve full hosts is about 430 figures. The frame rate on a real PC has not been measured: the cloud renders in software.
-- **The muster shot.** After the armies march in, the camera closes in (1.75x) and travels down the attacker's host, across the field and down the defender's, then draws back (`tactical_scene._muster`): about four seconds at speed 1, shorter at higher speeds, cut short by any click or key. It runs at the end of `_march_in`, so whatever plays after the march (the great-powers thread's entrances) comes after it.
+- **The cost.** `tools/dev/host_bench.gd` draws 600 figures. On the cloud machine the script spends about 18.8 ms a frame when every figure is drawn the old way (5 draw calls each, 3,000 a frame), and 3.4 to 4.1 ms (two runs) as 17 real hosts of 36, in 119 draw calls; the soft shadow under each figure is about 0.6 ms of that. Bare rectangles alone take about 0.6 ms in a dozen draw calls, because the renderer batches rectangles of one picture. A battle of twelve full hosts is about 430 figures. The frame rate on a real PC has not been measured: the cloud renders in software.
+- **The muster shot.** After the armies march in, the camera closes in (1.75x) and travels down the attacker's host, across the field and down the defender's, then draws back (`tactical_scene._muster`): about four seconds at speed 1, shorter at higher speeds, cut short by any click or key (the key gives no order, and no hero is named after it: `tests/ui_muster.gd`, run by `ui_tactical.gd`). It runs at the end of `_march_in`, so whatever plays after the march (the great-powers thread's entrances) comes after it.
 
 ## Heroes of renown (M2)
 
@@ -29,7 +29,7 @@ Saša chose "Stage 1: spectacle" from the ideas to make the game grander, with m
 ## Tried and left
 
 - 40 pictures for the largest host, smaller still: in a 1500-pixel window the figures were about 40 pixels tall and the host read as a dark mass. 36 a little larger read as ranks.
-- The ranks on the same bent strip as the leader, without an outline: 3.4 ms a frame for 600 and one draw call each. Rectangles batch.
+- Every figure of a host drawn like the leader (outline and bent strip): 18.8 ms a frame for 600 (above). The ranks as sheared rectangles keep most of the motion for about a fifth of that.
 
 ## Not done
 
