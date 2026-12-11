@@ -714,7 +714,7 @@ func _bless(hero: Dictionary, obj: Dictionary) -> Dictionary:
 	var words: Array = []
 	for k in b["effects"]:
 		var desc := String(HeroStats.EFFECT_KEYS.get(k, k))
-		words.append(("%+d%s" if desc.begins_with("%") else "%+d %s") % [int(b["effects"][k]), desc])
+		words.append(("%d%s" if desc.begins_with("%") else "%+d %s") % [int(b["effects"][k]), desc])
 	var deed := "smashes the shrine and howls over its ruin" if b == desecrate else "kneels and prays"
 	if obj["type"] == "motor_pool":
 		deed = "fires up the old transports"
