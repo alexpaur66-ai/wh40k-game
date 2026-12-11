@@ -656,12 +656,13 @@ func _card_out() -> void:
 	tw.tween_callback(c.queue_free)
 
 
-## `p` moved down or in, if need be, so that an effect `r` hexes across stays on the field and
-## out from under the bars (a target in the top row would have its vortex cut in half).
-func _inside(p: Vector2, r: float) -> Vector2:
-	var f := ts._field_rect()
-	var m := ts._hex * r
-	return Vector2(clampf(p.x, f.position.x + m * 0.6, f.end.x - m * 0.6), clampf(p.y, f.position.y + m, f.end.y - m * 0.5))
+## `p` moved in, if need be, so that an effect reaching `half` pixels to each side of it
+## stays on the visible field (a target in a corner would have its vortex cut in half).
+func _inside(p: Vector2, half: Vector2) -> Vector2:
+	# The field, less what the side columns cover.
+	var f := ts._field_rect().intersection(Rect2(TacticalScene.SIDE_W, 0.0, ts._view.x - 2.0 * TacticalScene.SIDE_W, ts._view.y))
+	return Vector2(clampf(p.x, f.position.x + half.x, maxf(f.position.x + half.x, f.end.x - half.x)),
+		clampf(p.y, f.position.y + half.y, maxf(f.position.y + half.y, f.end.y - half.y)))
 
 
 ## A mark this scene leaves, placed at its blow (or at the end if the scene is skipped first).
@@ -828,11 +829,12 @@ func _vortex(a: TacticalScene.Tok, targets: Array, col: Color, short: bool) -> v
 	if targets.is_empty():
 		return
 	var t: TacticalScene.Tok = targets[0]
-	var at := _inside(ts._chest(t), 1.6)
+	# The sheet's pivot is under the drawing; its hole sits 74 sheet pixels above it, and its
+	# rings reach about 75 to each side and 35 above.
+	var px := 1.5 * float(FxSheet.info("vortex").get("scale", 2.0)) * ts._vfx.sheet_scale
+	var at := _inside(ts._chest(t), Vector2(75.0, 35.0) * px)
 	ts._cam.hold(at, 0.06, 1.4 if not short else 0.4, 0.8, 0.6)
 	ts._ground_fx.rune_circle(ts._foot(t), col, ts._hex * 1.7, 2.6 if not short else 1.0)
-	# The sheet's pivot is under the drawing; its hole sits 74 sheet pixels above it.
-	var px := 1.5 * float(FxSheet.info("vortex").get("scale", 2.0)) * ts._vfx.sheet_scale
 	ts._vfx.sheet("vortex", at + Vector2(0.0, 74.0 * px), {"hold": 2.2 if not short else 0.8, "size": 1.5, "fade": 0.4})
 	Audio.sfx("warp_blast", -4.0)
 	var n := 5 if not short else 2
