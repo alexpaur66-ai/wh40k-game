@@ -1,7 +1,7 @@
 {
 	"_comment": "Lines of lore for the codex (scripts/ui/codex.gd) and the war record (scripts/ui/war_record_window.gd), decision 0032. Everything else the codex shows is read from the other data files, so it never goes stale. Names are established Warhammer 40,000 names; each line says only what is broadly known of them.",
 	"sections": {
-		"armies": "The four armies at war for Cindrael, with both troops each dwelling can raise.",
+		"armies": "The four armies of this war, with both troops each dwelling can raise.",
 		"heroes": "The hero classes, the skills they learn and the titles two skills earn together.",
 		"powers": "The powers of every discipline. A hero has one discipline, set by its class.",
 		"relics": "Wargear and relics a hero can wear: one in each of five places, the rest in the pack.",

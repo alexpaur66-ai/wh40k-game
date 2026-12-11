@@ -64,6 +64,7 @@ var _pending: Dictionary = {}  # battle waiting for battle_done()
 var _said := ""                # the last line spoken to a person, until a step has carried it
 var _explored: Dictionary = {}
 var _visible: Dictionary = {}
+var _met: Dictionary = {}       # enemy hero id -> where it stood when it was seen this turn
 var _stops: Dictionary = {}     # cell -> OWN_HERO or STOP, heroes in sight included
 var _static: Dictionary = {}    # cell -> STOP for towns and map objects only
 var _income: Dictionary = {}
@@ -943,7 +944,21 @@ func _seen() -> Dictionary:
 	if _seen_dirty:
 		_seen_dirty = false
 		_visible = gs.visible_cells(me)
+		for h in gs.data["heroes"]:
+			if h["alive"] and gs.is_foe(me, h["owner"]) and _visible.has(h["pos"]):
+				_met[h["id"]] = h["pos"]
 	return _visible
+
+
+## True for an enemy hero in sight, or seen earlier this turn and still where it stood.
+## Nobody else moves during this player's turn, so a hero that one step took out of
+## sight is still there, as a person would remember. Without this a hero told to defend
+## forgot the order with the step that hid the enemy, turned back to its old goal, saw
+## the enemy again, and spent its whole day walking between two hexes (decision 0039).
+func _known_foe(h: Dictionary) -> bool:
+	if not h["alive"] or not gs.is_foe(me, h["owner"]):
+		return false
+	return _visible.has(h["pos"]) or (_met.has(h["id"]) and _met[h["id"]] == h["pos"])
 
 
 func _look() -> void:
@@ -966,7 +981,7 @@ func _look() -> void:
 			continue
 		if gs.allied(me, h["owner"]):
 			_stops[h["pos"]] = OWN_HERO   # its own and its allies' heroes: nobody walks into them
-		elif _visible.has(h["pos"]):
+		elif _known_foe(h):
 			_stops[h["pos"]] = STOP
 	# How far everything is from home and from the enemy, as far as the land is known.
 	var mine: Array = []
@@ -1012,10 +1027,11 @@ func _foe_field(e: Dictionary) -> Dictionary:
 	return _foe_fields[key]
 
 
+## Enemy heroes in sight, and those seen earlier this turn (see _known_foe).
 func _enemies_in_sight() -> Array:
 	var out: Array = []
 	for h in gs.data["heroes"]:
-		if h["alive"] and gs.is_foe(me, h["owner"]) and _visible.has(h["pos"]):
+		if _known_foe(h):
 			out.append(h)
 	return out
 
@@ -1033,7 +1049,7 @@ func _knowledge_sig() -> int:
 		if explored.has(t["pos"]):
 			parts.append([t["id"], t["owner"], seen.has(t["pos"])])
 	for h in gs.data["heroes"]:
-		if h["alive"] and gs.is_foe(me, h["owner"]) and seen.has(h["pos"]):
+		if _known_foe(h):
 			parts.append([h["id"], h["pos"]])
 	return hash(parts)
 
@@ -1171,6 +1187,15 @@ func _decide(hero: Dictionary) -> Dictionary:
 				for t in gs.towns_of(me):
 					cands.append({"cell": t["pos"], "value": float(val["retreat"]), "safe_spot": true, "why": "falls back to the %s" % t["name"]})
 
+	# The hero told to hold a stronghold may strike the enemy that threatens it instead,
+	# when it can catch and beat that enemy (the hero targets above): that defends the
+	# walls as well as standing on them, and does not send a far stronger army home to
+	# wait for a foe that will never knock (decision 0039).
+	if guard_town != null and _threats.has(guard_town["id"]):
+		var threat_id: int = _threats[guard_town["id"]]["enemy"]["id"]
+		for c: Dictionary in cands:
+			if int(c.get("hero_id", -1)) == threat_id:
+				c["value"] = maxf(float(c["value"]), float(val["defend"]))
 	# The main hero keeps close to home until it marches on the enemy.
 	var leash := float(cfg["leash_days"]) * move_max if is_main else 0.0
 	var best := {}
@@ -1206,7 +1231,7 @@ func _step_outside(here: Vector2i, dist: Dictionary) -> Dictionary:
 	return {}
 
 
-## Enemy heroes in sight that can be caught today or tomorrow and beaten.
+## Enemy heroes in sight (or seen this turn) that can be caught today or tomorrow and beaten.
 func _add_hero_targets(cands: Array, hero: Dictionary, dist: Dictionary, move_max: int, my_value: float) -> void:
 	for e in _enemies_in_sight():
 		var pos: Vector2i = e["pos"]
@@ -1221,7 +1246,7 @@ func _add_hero_targets(cands: Array, hero: Dictionary, dist: Dictionary, move_ma
 		var gain := army_value(e["army"]) * float(val["kill_army"]) + float(val["kill_hero"]) + float(e["level"]) * float(val["kill_hero_per_level"])
 		var value := gain - float(f["losses"]) * my_value * float(val["loss_weight"])
 		if value >= float(val["min_fight_value"]):
-			cands.append({"cell": pos, "value": value, "fight": true, "far_ok": true, "odds": "safe", "odds_min": float(cfg["min_safe"]), "why": "attacks %s" % e["name"]})
+			cands.append({"cell": pos, "value": value, "fight": true, "far_ok": true, "odds": "safe", "odds_min": float(cfg["min_safe"]), "hero_id": e["id"], "why": "attacks %s" % e["name"]})
 
 
 ## Strongholds of other players. Any hero walks into an empty one or storms one it

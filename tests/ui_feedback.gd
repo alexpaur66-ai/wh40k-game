@@ -8,11 +8,12 @@ extends RefCounted
 
 ## An invented player name: a note calls the player by the seat instead.
 const PERSON := "Ilsabet Varn"
-const DIR := "user://test_feedback"
 
 var t
 var main: Node
 var fb: Node
+## Where the notes of this run go: the run's own folder (tests/test_env.gd).
+var dir := "user://test_feedback"
 var _errors := ErrorCounter.new()
 
 
@@ -29,11 +30,13 @@ func run(smoke) -> bool:
 	t = smoke
 	main = t.main
 	fb = main.get_node("/root/Feedback")
+	if t.get("env") != null:
+		dir = t.env.path("feedback")
 	OS.add_logger(_errors)
 	var real_dir := FeedbackFiles.dir
-	FeedbackFiles.dir = DIR
+	FeedbackFiles.dir = dir
 	FeedbackFiles.open_folders = false
-	SelfTest._remove_tree(DIR)
+	SelfTest._remove_tree(dir)
 	t._check(main.gs == null and main.modal_count == 0 and main.setup_root != null, "the feedback part starts on the title screen")
 
 	_build_number()
@@ -45,7 +48,7 @@ func run(smoke) -> bool:
 
 	t._check(_errors.count == 0, "no script errors in the feedback part (%d)" % _errors.count)
 	OS.remove_logger(_errors)
-	SelfTest._remove_tree(DIR)
+	SelfTest._remove_tree(dir)
 	FeedbackFiles.dir = real_dir
 	return true
 
@@ -79,7 +82,7 @@ func _scrubbing() -> void:
 	var copy = str_to_var(FeedbackFiles.game_copy(odd))
 	t._check(copy is Dictionary and int(copy.get("version", -1)) == GameState.SAVE_VERSION, "a person called \"version\" leaves the save's version key alone")
 	t._check(copy is Dictionary and String(copy["players"][1]["faction"]) == "orks" and String(copy["players"][1]["name"]) == "Player 2" and String(copy["players"][0]["name"]) == "Player 1", "a person called \"orks\" is the seat, the faction stays the Orks")
-	var odd_path := "user://test_feedback_odd.tres"
+	var odd_path := dir + "_odd.tres"
 	var f := FileAccess.open(odd_path, FileAccess.WRITE)
 	f.store_string(FeedbackFiles.game_copy(odd))
 	f.close()
@@ -186,7 +189,7 @@ func _f8_in_a_game() -> void:
 	t._check(t._press("Continue  [Space]"), "the battle ends")
 	await t._until(func(): return main.modal_count == 0, 300)
 	for f in FeedbackFiles.unsent():
-		_check_private(DIR + "/" + f)
+		_check_private(dir + "/" + f)
 
 	# Out of the game, to the title.
 	main.gs = null
@@ -200,11 +203,11 @@ func _send_feedback() -> void:
 	t._check(t._has_button("Send feedback (5)"), "the title says how many notes wait")
 	t._check(t._press("Send feedback"), "Send feedback")
 	await t._frames(3)
-	var zips := Array(DirAccess.get_files_at(DIR)).filter(func(f): return f.begins_with("crusade-feedback-") and f.ends_with(".zip"))
+	var zips := Array(DirAccess.get_files_at(dir)).filter(func(f): return f.begins_with("crusade-feedback-") and f.ends_with(".zip"))
 	t._check(zips.size() == 1, "one zip is packed")
 	if zips.size() == 1:
 		var z := ZIPReader.new()
-		t._check(z.open(DIR + "/" + zips[0]) == OK, "the zip opens")
+		t._check(z.open(dir + "/" + zips[0]) == OK, "the zip opens")
 		var inside := z.get_files()
 		t._check(inside.has("README.txt") and waiting.all(func(d): return inside.has(d + "/note.txt")), "it holds a readme and every note")
 		t._check(String(z.read_file("README.txt").get_string_from_utf8()).begins_with(BuildInfo.stamp()), "its readme begins with the build")

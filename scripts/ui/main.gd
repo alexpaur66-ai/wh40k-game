@@ -11,6 +11,11 @@ const SIDE_PANEL_W := 368
 const TOP_BAR_H := 56
 const BOTTOM_BAR_H := 54
 const MINIMAP_H := 188
+## How near the window's edge the mouse moves the map, as in Heroes (decision 0042).
+const EDGE_PAN_PX := 10.0
+## How long a click on the end of a road into your own stronghold waits to see whether it is
+## the first of a double-click, which enters the stronghold instead of marching (decision 0042).
+const DOUBLE_CLICK_WAIT := 0.5
 ## The side panel's army row: the hero's portrait beside six places in two rows.
 const ARMY_SLOT := Vector2(68, 84)
 const ARMY_HERO := Vector2(92, 173)
@@ -53,6 +58,11 @@ var _pan_v := Vector2.ZERO       # the map camera's keyboard pan, eased in and o
 var _zoom_to := START_ZOOM       # where the map camera's zoom is easing to
 var _follow_id := -1             # the hero the map camera keeps in view while it marches
 var _follow_t := 0.0
+var _place_info: PlaceInfo       # the card of a right-clicked place (decision 0042)
+var _mouse_in := false           # the mouse is over the window, so its edges move the map
+var _press_frame := -1           # the frame of the last left press of the mouse, and whether
+var _press_double := false       # it was the second of a double-click
+var _click_serial := 0           # counts map clicks: a click waiting for a double-click checks it
 var _battle_choice := ""   # "play" or "quick": what the attacker picked before the battle now starting
 
 
@@ -62,6 +72,7 @@ func _ready() -> void:
 	Prefs.apply(get_window())   # full screen or a window, battle and march speed (settings panel)
 	_fit_window_to_screen()
 	Cursors.install(minf(get_window().size.x / 1600.0, get_window().size.y / 900.0))
+	get_window().mouse_exited.connect(func(): _mouse_in = false)   # the edge pan stops
 	overlay = CanvasLayer.new()
 	overlay.layer = 10
 	add_child(overlay)
@@ -297,9 +308,7 @@ func _enter_game() -> void:
 	map_view.gs = gs
 	add_child(map_view)
 	map_view.hex_clicked.connect(_on_hex_clicked)
-	map_view.hex_right_clicked.connect(func(_c):
-		_stop_aiming()
-		_clear_path())
+	map_view.hex_right_clicked.connect(_on_hex_right_clicked)
 	map_view.hex_hovered.connect(_on_hex_hovered)
 	camera = Camera2D.new()
 	camera.zoom = Vector2(START_ZOOM, START_ZOOM)
@@ -320,6 +329,7 @@ func _teardown_game() -> void:
 	hud = null
 	aiming = {}
 	Hints.clear()
+	_close_place_info()
 	_close_town()
 	_close_hero()
 	for c in overlay.get_children():
@@ -912,6 +922,7 @@ func _process(delta: float) -> void:
 		dir.y -= 1
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 		dir.y += 1
+	dir += _edge_pan_dir()
 	# The pan gathers speed and coasts to a stop instead of starting and halting dead.
 	_pan_v = _pan_v.lerp(dir.normalized() * PAN_SPEED, 1.0 - exp(-delta * (10.0 if dir != Vector2.ZERO else 7.0)))
 	if _pan_v.length() > 4.0:
@@ -919,6 +930,38 @@ func _process(delta: float) -> void:
 		_clamp_camera()
 	else:
 		_pan_v = Vector2.ZERO
+
+
+## Where the mouse at the window's edge moves the map (decision 0042): a step left, right,
+## up or down for each edge it touches, nothing while it is outside the window, the window
+## is not in front, or there is no screen (the headless tests).
+func _edge_pan_dir() -> Vector2:
+	if not _mouse_in or DisplayServer.get_name() == "headless" or not get_window().has_focus():
+		return Vector2.ZERO
+	var vp := get_viewport().get_visible_rect().size
+	var m := get_viewport().get_mouse_position()
+	if not Rect2(Vector2.ZERO, vp).has_point(m):
+		return Vector2.ZERO
+	var d := Vector2.ZERO
+	if m.x <= EDGE_PAN_PX:
+		d.x -= 1
+	elif m.x >= vp.x - 1.0 - EDGE_PAN_PX:
+		d.x += 1
+	if m.y <= EDGE_PAN_PX:
+		d.y -= 1
+	elif m.y >= vp.y - 1.0 - EDGE_PAN_PX:
+		d.y += 1
+	return d
+
+
+## Notes what the map's clicks need to know of the mouse: whether it is over the window (the
+## edge pan) and whether a left press is the second of a double-click.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_mouse_in = true
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_press_frame = Engine.get_process_frames()
+		_press_double = event.double_click
 
 
 ## The zoom eases toward where the wheel set it, keeping the point under the mouse in place.
@@ -1065,6 +1108,18 @@ func _on_hex_clicked(c: Vector2i) -> void:
 		_aim_at(c)
 		return
 	var pi := gs.current_index()
+	_click_serial += 1
+	# The press that made this click came from the mouse (the tests call this directly).
+	var by_mouse := _press_frame == Engine.get_process_frames()
+	var own_town = gs.town_at(c)
+	if own_town != null and int(own_town["owner"]) != pi:
+		own_town = null
+	if by_mouse and _press_double and own_town != null:
+		# A double-click on your own stronghold enters it, moves left or not, and the hero
+		# stays where it is (as in Heroes).
+		_clear_path()
+		_open_town(own_town["id"])
+		return
 	var h = gs.hero_at(c)
 	if h != null and h["owner"] == pi:
 		if h["id"] == map_view.selected_hero_id:
@@ -1081,6 +1136,12 @@ func _on_hex_clicked(c: Vector2i) -> void:
 			_open_town(town["id"])
 		return
 	if not map_view.path_preview.is_empty() and map_view.path_preview[-1] == c:
+		if by_mouse and own_town != null:
+			# Maybe the first click of a double-click, which enters the stronghold instead.
+			var serial := _click_serial
+			await get_tree().create_timer(DOUBLE_CLICK_WAIT).timeout
+			if serial != _click_serial or gs == null or busy or modal_count > 0 or map_view.path_preview.is_empty() or map_view.path_preview[-1] != c:
+				return
 		_move_selected(map_view.path_preview.duplicate())
 		return
 	var p := gs.find_path(sel, c)
@@ -1105,6 +1166,54 @@ func _on_hex_hovered(c: Vector2i) -> void:
 	hover_label.text = _describe(c)
 	_cursor_key = 0
 	_update_cursor()
+
+
+## A right-click on the map: puts away a power being aimed, or else shows what stands on the
+## place (decision 0042). A planned road stays; Esc clears it.
+func _on_hex_right_clicked(c: Vector2i) -> void:
+	if not aiming.is_empty():
+		_stop_aiming()
+		return
+	show_place_info(c)
+
+
+## The card of what stands on `cell` (PlaceInfo), beside the mouse or the point `at`.
+func show_place_info(cell: Vector2i, at := Vector2(-1, -1)) -> void:
+	if gs == null or map_view == null or not map_view.visible or busy or modal_count > 0 or not gs.in_bounds(cell):
+		return
+	var card := PlaceInfo.new()
+	overlay.add_child(card)
+	var vp := get_viewport().get_visible_rect().size
+	var field := Rect2(0, TOP_BAR_H, vp.x - SIDE_PANEL_W, vp.y - TOP_BAR_H - BOTTOM_BAR_H)
+	if not card.setup(gs, _shown_player(), cell, gs.hero_by_id(map_view.selected_hero_id), at if at.x >= 0.0 else get_viewport().get_mouse_position(), field):
+		card.queue_free()
+		return
+	_place_info = card
+	modal_count += 1
+	Hints.cover(card)   # a hint card waits under it
+	Audio.sfx("ui_hover", -4.0)
+	card.closed.connect(func():
+		modal_count = maxi(0, modal_count - 1)
+		if _place_info == card:
+			_place_info = null)
+	card.look_again.connect(_look_again)
+
+
+## A right-click while a place's card is open: the place under it, if it is on the open map.
+func _look_again(at: Vector2) -> void:
+	if map_view == null:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	if not Rect2(0, TOP_BAR_H, vp.x - SIDE_PANEL_W, vp.y - TOP_BAR_H - BOTTOM_BAR_H).has_point(at):
+		return
+	var to_map := map_view.get_global_transform_with_canvas().affine_inverse()
+	show_place_info(Hex.from_pixel(to_map * at, MapView.HEX_SIZE), at)
+
+
+func _close_place_info() -> void:
+	if _place_info != null and is_instance_valid(_place_info):
+		_place_info.close()
+	_place_info = null
 
 
 ## The cursor over the map says what a click there would do (decision 0021): march,
@@ -1504,8 +1613,8 @@ func _play_battle(battle: Dictionary, ctl: Dictionary) -> Dictionary:
 	overlay.add_child(scene)
 	scene.setup(battle, ctl, "attacker" if ctl["attacker"] == "human" else "defender")
 	scene.time_scale = battle_time_scale
-	Hints.show(self, "battlefield")
-	Hints.battle_opens(self, battle, ctl)
+	Hints.show(self, "battlefield", scene)
+	Hints.battle_opens(self, battle, ctl, scene)
 	await scene.play()
 	var result: Dictionary = scene.result
 	scene.queue_free()
@@ -1577,7 +1686,7 @@ func _confirm_battle(h: Dictionary, battle: Dictionary) -> bool:
 	row.add_child(vs)
 	row.add_child(_army_column("Enemy", battle["defender"], false))
 	Audio.sfx("battle_horn")
-	Hints.show(self, {"lair": "lair", "siege": "siege"}.get(String(battle["context"]), "field_battle"))
+	Hints.battle_question(self, battle, row)
 	var text := "[center][font_size=24]Threat: [b][color=%s]%s[/color][/b][/font_size]\n%s\n[color=#9a917f]Attack to command the battle yourself, or let your officers fight a quick battle. Withdraw to keep your movement.[/color][/center]" % [UIKit.hex_color(col), word, "  ".join(notes)]
 	var pick := await dialog(where + "?", text, ["Attack!", "Quick battle", "Withdraw"], 760, false, 0, row)
 	_battle_choice = ["play", "quick", ""][pick]
@@ -2074,7 +2183,7 @@ func _open_hero(id: int) -> void:
 	center.add_child(hero_window)
 	hero_window.setup(gs, h)
 	modal_count += 1
-	Hints.show(self, "hero_screen")
+	Hints.show(self, "hero_screen", hero_window)
 	hero_window.changed.connect(refresh_hud)
 	hero_window.closed.connect(_close_hero)
 	hero_window.cast_requested.connect(func(power_id: String):
