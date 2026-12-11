@@ -11,10 +11,12 @@ signal changed
 signal cast_requested(power_id: String)
 
 const COL_W := [330, 500, 370]
+const ARMY_SLOT := Vector2(60, 75)
 
 var gs: GameState
 var hero: Dictionary
 var _cols: HBoxContainer
+var _army_box: HBoxContainer
 var _status: Label
 
 
@@ -27,17 +29,25 @@ func setup(state: GameState, h: Dictionary) -> void:
 	var outer := UIKit.vbox(8)
 	add_child(outer)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(1240, 700)
+	scroll.custom_minimum_size = Vector2(1240, 628)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	outer.add_child(scroll)
 	_cols = UIKit.hbox(18)
 	_cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_cols)
-	var footer := UIKit.hbox()
+	outer.add_child(UIKit.rule())
+	# As in Heroes: the hero's army along the foot of the window.
+	var footer := UIKit.hbox(14)
+	_army_box = UIKit.hbox(10)
+	footer.add_child(_army_box)
 	_status = UIKit.label("", 15, UIKit.BAD)
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	footer.add_child(_status)
-	footer.add_child(UIKit.icon_button("Close  [Esc]", "close", func(): closed.emit()))
+	var close := UIKit.icon_button("Close  [Esc]", "close", func(): closed.emit())
+	close.size_flags_vertical = Control.SIZE_SHRINK_END
+	footer.add_child(close)
 	outer.add_child(footer)
 	refresh()
 
@@ -50,6 +60,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func refresh() -> void:
 	UIKit.clear(_cols)
+	UIKit.clear(_army_box)
+	var who := UIKit.vbox(0)
+	who.alignment = BoxContainer.ALIGNMENT_CENTER
+	who.add_child(UIKit.caps("Army", 15, UIKit.GOLD))
+	var n := 0
+	for st in hero["army"]:
+		n += int(st["count"])
+	who.add_child(UIKit.label("%d troops" % n if n > 0 else "Travelling alone", 14, UIKit.DIM))
+	who.custom_minimum_size.x = 120
+	_army_box.add_child(who)
+	_army_box.add_child(UIKit.army_row(hero, hero["army"], ARMY_SLOT))
 	_cols.add_child(_who_column())
 	_cols.add_child(_powers_column())
 	_cols.add_child(_relics_column())
@@ -63,7 +84,7 @@ func _who_column() -> Control:
 	var hs := HeroStats.compute(hero)
 	var head := UIKit.hbox(12)
 	v.add_child(head)
-	head.add_child(UIKit.portrait_card(Art.hero_of(hero), "L%d" % hero["level"], cls["name"], Vector2(150, 188), true))
+	head.add_child(UIKit.hover_glow(UIKit.portrait_card(Art.hero_of(hero), "L%d" % hero["level"], cls["name"], Vector2(168, 210), true)))
 	var info := UIKit.vbox(3)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(info)

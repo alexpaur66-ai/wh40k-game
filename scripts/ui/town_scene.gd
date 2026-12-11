@@ -10,6 +10,13 @@ extends Control
 ## Where each goes: scripts/ui/town_layout.gd. Effects: assets/fx/town_* (FxSheet).
 ##
 ## Built in the 1600 x 900 game screen; the window scales it with everything else.
+##
+## Each picture (the ground, the walls, the keep, every building) is its own Piece on the
+## stage, drawn far to near, with the light of its windows and fires added over it by a
+## glow pass (glow_pass.gdshader, decision 0024) so a nearer building hides a farther
+## one's glow. TownLife (decision 0024) fills the town with life: its garrison walks the
+## roads among the pieces, banners stream from the wall towers, searchlights, gunships
+## and far gunfire move in the sky, ash drifts down and smoke climbs from the keep.
 
 signal building_clicked(building_id: String)
 
@@ -42,6 +49,11 @@ var _shake := 0.0
 var _next_critter := 3.0
 var _tag: PanelContainer
 var _tag_label: Label
+var _stage: Node2D  # the pieces and the walkers, far to near
+var _pieces := {}  # "base", "keep" or building id -> Piece
+var _front: Node2D  # smoke and dust in front of everything
+var _glow_mat: ShaderMaterial
+var life: TownLife
 
 
 func _init() -> void:
@@ -65,11 +77,23 @@ func _init() -> void:
 func setup(faction_id: String, built: Array) -> void:
 	faction = faction_id
 	_town = LAYOUT.TOWNS.get(faction, {})
+	life = TownLife.new()
+	_glow_mat = TownLife.glow_material(faction)
+	life.make_sky(self)
+	_stage = Node2D.new()
+	_stage.name = "Stage"
+	add_child(_stage)
+	_front = FrontLayer.new()
+	_front.scene = self
+	add_child(_front)
+	_add_piece("base", -INF)
+	_add_piece("keep", -5000.0)
 	_tag = UIKit.plaque("", 15)
 	_tag.custom_minimum_size.x = 0
 	_tag.visible = false
 	_tag_label = _tag.get_child(0)
 	add_child(_tag)
+	life.setup(self, built)
 	set_built(built, false)
 
 
@@ -87,9 +111,11 @@ func set_built(built: Array, animate := true) -> void:
 	for bid in shown:
 		if not now.has(bid):
 			_drop_fx(bid)
+			_remove_piece(bid)
 	for bid in now:
 		if shown.has(bid):
 			continue
+		_add_piece(bid, float(_info(bid).get("z", 0.0)))
 		# A building that replaces another on its plot (the Great Shrine) rises too.
 		if animate:
 			_rise[bid] = 0.0
@@ -97,6 +123,9 @@ func set_built(built: Array, animate := true) -> void:
 		else:
 			_start_fx(bid)
 	shown = now
+	if life != null:
+		life.set_built(built)
+	sort_stage()
 	queue_redraw()
 
 
@@ -116,11 +145,18 @@ func _process(delta: float) -> void:
 		_rise[bid] += delta
 		if randf() < delta * 14.0:
 			_dust(bid, 1)
+		_redraw_piece(bid)
 		if _rise[bid] >= RISE_TIME:
 			_rise.erase(bid)
 			_start_fx(bid)
 	_shake = maxf(0.0, _shake - delta * 2.5)
+	var off := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 4.0 if _shake > 0.0 else Vector2.ZERO
+	_stage.position = off
+	_front.position = off
 	_update_smoke(delta)
+	if life != null:
+		life.update(delta)
+	_front.queue_redraw()
 	_next_critter -= delta
 	if _next_critter <= 0.0:
 		_next_critter = randf_range(9.0, 16.0)
@@ -131,7 +167,7 @@ func _process(delta: float) -> void:
 # --- Drawing ---------------------------------------------------------------------------
 
 func _draw() -> void:
-	var off := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 4.0
+	var off := _stage.position if _stage != null else Vector2.ZERO
 	draw_set_transform(off, 0.0, Vector2.ONE)
 	var sky := _gen(faction + "_sky")
 	if sky != null:
@@ -145,16 +181,99 @@ func _draw() -> void:
 		var x := fmod(_t * 5.0, w)
 		draw_texture_rect(clouds, Rect2(Vector2(x - w, 0), Vector2(w, h)), false, Color(1, 1, 1, 0.9))
 		draw_texture_rect(clouds, Rect2(Vector2(x, 0), Vector2(w, h)), false, Color(1, 1, 1, 0.9))
-	var base := _gen(faction + "_base")
-	if base != null:
-		draw_texture_rect(base, Rect2(Vector2.ZERO, SIZE), false)
-	for item in _draw_order():
-		if item == "keep":
-			_draw_keep()
-		else:
-			_draw_building(item)
-	_draw_smoke()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# --- The stage: one piece per picture, far to near ----------------------------------------
+
+## A picture on the stage (the ground, the walls, the keep or a building) and, over it, the
+## light of its windows and fires.
+class Piece:
+	extends Node2D
+	var scene: TownScene
+	var bid := ""
+	## Draw order: far first (the town layout's "z", minus the distance from the camera).
+	var depth := 0.0
+	var glow: PieceGlow
+
+	func _draw() -> void:
+		scene._draw_piece(self, bid)
+
+
+class PieceGlow:
+	extends Node2D
+	var scene: TownScene
+	var bid := ""
+
+	func _draw() -> void:
+		scene._draw_piece(self, bid, true)
+
+
+## In front of everything: the smoke of chimneys and the dust of a rising building.
+class FrontLayer:
+	extends Node2D
+	var scene: TownScene
+
+	func _draw() -> void:
+		scene._draw_smoke(self)
+
+
+func _add_piece(bid: String, depth: float) -> void:
+	if _pieces.has(bid):
+		return
+	var p := Piece.new()
+	p.scene = self
+	p.bid = bid
+	p.depth = depth
+	p.name = "Piece_" + bid
+	var g := PieceGlow.new()
+	g.scene = self
+	g.bid = bid
+	g.material = _glow_mat
+	g.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	p.add_child(g)
+	p.glow = g
+	_stage.add_child(p)
+	_pieces[bid] = p
+
+
+func _remove_piece(bid: String) -> void:
+	var p: Piece = _pieces.get(bid)
+	if p != null:
+		_pieces.erase(bid)
+		p.queue_free()
+
+
+func _redraw_piece(bid: String) -> void:
+	var p: Piece = _pieces.get(bid)
+	if p != null:
+		p.queue_redraw()
+		p.glow.queue_redraw()
+
+
+## Puts the stage's pieces and walkers in order, far to near.
+func sort_stage() -> void:
+	var kids: Array = _stage.get_children().filter(func(n): return not n.is_queued_for_deletion())
+	kids.sort_custom(func(a, b): return float(a.get("depth")) < float(b.get("depth")))
+	for i in kids.size():
+		if kids[i].get_index() != i:
+			_stage.move_child(kids[i], i)
+
+
+## The piece where `bid` stands (for effects that belong to it), or the stage.
+func piece_node(bid: String) -> Node2D:
+	return _pieces.get(bid, _stage)
+
+
+func _draw_piece(ci: CanvasItem, bid: String, glow := false) -> void:
+	if bid == "base":
+		var base := _gen(faction + "_base")
+		if base != null:
+			ci.draw_texture_rect(base, Rect2(Vector2.ZERO, SIZE), false)
+	elif bid == "keep":
+		_draw_keep(ci, glow)
+	else:
+		_draw_building(ci, bid, glow)
 
 
 ## Walls first, then the keep, then the plots from far to near.
@@ -167,13 +286,13 @@ func _draw_order() -> Array:
 	return items.map(func(a): return a[1])
 
 
-func _draw_keep() -> void:
+func _draw_keep(ci: CanvasItem, glow := false) -> void:
 	var t := Art.tex("strongholds", faction)
 	if t == null:
 		return
 	var r := keep_rect()
-	var col := Color(1.16, 1.12, 1.04) if hover == "keep" else Color.WHITE
-	draw_texture_rect(t, r, false, col)
+	var col := Color(1.16, 1.12, 1.04) if hover == "keep" and not glow else Color.WHITE
+	ci.draw_texture_rect(t, r, false, col)
 
 
 ## Where the keep's painting stands.
@@ -184,12 +303,12 @@ func keep_rect() -> Rect2:
 	return Rect2(a - Vector2(w / 2.0, w * 0.9), Vector2(w, w))
 
 
-func _draw_building(bid: String) -> void:
+func _draw_building(ci: CanvasItem, bid: String, glow := false) -> void:
 	var t := _tex(bid)
 	if t == null:
 		return
 	var r := picture_rect(bid)
-	var col := Color(1.2, 1.15, 1.06) if hover == bid else Color.WHITE
+	var col := Color(1.2, 1.15, 1.06) if hover == bid and not glow else Color.WHITE
 	if _rise.has(bid):
 		# Rises out of the ground: pushed up from below its foot, which hides what is
 		# still underground, with a last little settle.
@@ -199,9 +318,11 @@ func _draw_building(bid: String) -> void:
 		var shown_h := clampf(r.size.y * e, 0.0, r.size.y)
 		var src := Rect2(Vector2.ZERO, Vector2(ts.x, ts.y * shown_h / r.size.y))
 		var dst := Rect2(Vector2(r.position.x, r.end.y - shown_h), Vector2(r.size.x, shown_h))
-		draw_texture_rect_region(t, dst, src, Color(col.r, col.g, col.b, minf(1.0, p * 4.0)))
+		if glow:
+			return  # its lights come on once it stands
+		ci.draw_texture_rect_region(t, dst, src, Color(col.r, col.g, col.b, minf(1.0, p * 4.0)))
 		return
-	draw_texture_rect(t, r, false, col)
+	ci.draw_texture_rect(t, r, false, col)
 
 
 ## Where a building's picture is drawn on the screen.
@@ -239,13 +360,13 @@ static func painting(faction_id: String, bid: String) -> Texture2D:
 	return Art.tex("buildings", "%s_%s" % [faction_id, bid])
 
 
-func _draw_smoke() -> void:
+func _draw_smoke(ci: CanvasItem) -> void:
 	var col: Color = FX.get(faction, FX["sororitas"])["smoke"]
 	for p in _puffs:
 		var k: float = p["age"] / p["life"]
 		var a := sin(k * PI) * (0.8 if p.has("c") else 0.5)
 		var r: float = p["r"] * (0.6 + k * 1.6)
-		draw_texture_rect(_puff_tex, Rect2(p["p"] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(p.get("c", col), a))
+		ci.draw_texture_rect(_puff_tex, Rect2(p["p"] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(p.get("c", col), a))
 
 
 # --- Pictures and clicks ---------------------------------------------------------------
@@ -323,6 +444,8 @@ func _notification(what: int) -> void:
 func _set_hover(bid: String) -> void:
 	if bid == hover:
 		return
+	_redraw_piece(hover)
+	_redraw_piece(bid)
 	hover = bid
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if bid != "" else Control.CURSOR_ARROW
 	if bid == "":
@@ -369,22 +492,22 @@ func _start_fx(bid: String) -> void:
 	if bid == "walls":
 		ppm = 1333.0 / 165.0
 	for p in inf.get("fires", []):
-		nodes.append(_loop(fx["flame"], p, clampf(ppm * 0.05, 0.3, 1.1)))
+		nodes.append(_loop(fx["flame"], p, clampf(ppm * 0.05, 0.3, 1.1), bid))
 	for p in inf.get("glows", []):
-		nodes.append(_loop(fx["glow"], p, clampf(ppm * 0.05, 0.3, 1.0)))
+		nodes.append(_loop(fx["glow"], p, clampf(ppm * 0.05, 0.3, 1.0), bid))
 	for p in inf.get("sparks", []):
-		nodes.append(_loop("town_sparks", p, clampf(ppm * 0.035, 0.25, 0.7)))
+		nodes.append(_loop("town_sparks", p, clampf(ppm * 0.035, 0.25, 0.7), bid))
 	for p in inf.get("smokes", []):
 		_smoke_at.append([p, ppm, bid])
 	_fx[bid] = nodes
 
 
-func _loop(sheet: String, at: Vector2, sc: float) -> Node:
+func _loop(sheet: String, at: Vector2, sc: float, bid := "") -> Node:
 	var f := FxSheet.new()
 	f.position = at
 	f.px_scale = sc
-	add_child(f)
-	move_child(f, _tag.get_index())
+	# On its own building's piece, so a nearer building or a passer-by stands in front of it.
+	piece_node(bid).add_child(f)
 	f.play(sheet, true, true)
 	return f
 

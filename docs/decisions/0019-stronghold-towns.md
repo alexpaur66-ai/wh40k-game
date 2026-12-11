@@ -21,3 +21,5 @@ Date: 2026-12-07
 - The rendered buildings are simple shapes next to the painted keep; they are stand-ins until the `B-` paintings arrive.
 - The keep painting is seen from higher up (about 45 degrees) than the rendered town (about 12 to 25 degrees).
 - Seen only in screenshots at 1600 × 900 under xvfb, not yet on a real Windows PC.
+
+The town came alive in decision 0024: lit windows, the garrison on the roads, banners, the keep smoking, the sky.
