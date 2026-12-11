@@ -38,6 +38,7 @@ func _initialize() -> void:
 		"test_ai_does_not_hold_still_under_fire",
 		"test_played_result_applies_to_the_map",
 		"test_neutral_bosses",
+		"test_retreat",
 	]
 	for t in tests:
 		_current = t
@@ -1118,3 +1119,71 @@ func test_neutral_bosses() -> void:
 		check(q["winner"] in ["attacker", "defender"] and q["defender"]["stacks"].size() == guards.size(), "%s: the quick battle finishes" % boss)
 		for i in guards.size():
 			check(int(q["defender"]["stacks"][i]["count"]) <= int(guards[i]["count"]), "%s: nobody stands up beyond what was there" % boss)
+
+
+## A hero may quit the field (decision 0029): the troops still standing are lost, the
+## hero escapes, and the other side wins. Defenders of a stronghold never retreat, and a
+## computer's side does so only when the fight is lost beyond saving.
+func test_retreat() -> void:
+	var att := [{"unit": "tactical_marines", "count": 6}, {"unit": "scouts", "count": 8}]
+	var def := [{"unit": "chaos_marines", "count": 14}, {"unit": "havocs", "count": 6}]
+	var b := battle_of(att, def, Balance.typical_hero("captain", 4), Balance.typical_hero("chaos_lord", 4), 9)
+	var tb := TacticalBattle.new(b)
+	check(tb.retreat_problem("attacker") != "", "no stronghold to run to: no retreat")
+	check(tb.can({"type": "retreat"}) != "", "and the order is refused")
+	b["attacker"]["retreat"] = "Fortress Monastery"
+	var h := hero(tb, "attacker")
+	bring_up(tb, h)
+	check(tb.retreat_problem("attacker") == "", "with a stronghold the attacker may retreat")
+	var lost_before := 0
+	for u in tb.living("defender"):
+		if not u["is_hero"]:
+			lost_before += int(u["count"])
+	check(tb.act({"type": "retreat"}) == "", "the retreat is sounded")
+	check(tb.over and tb.winner == "defender" and tb.retreated() == "attacker", "the battle ends, won by the side that stayed")
+	check(tb.act({"type": "defend"}) != "" and tb.retreat_problem("defender") != "", "nothing more happens after it")
+	var r := tb.result()
+	check(r.get("retreat", "") == "attacker", "the result says who retreated")
+	check(r["attacker"]["hero_alive"], "the hero escapes alive")
+	for st in r["attacker"]["stacks"]:
+		check(int(st["count"]) == 0, "the army that followed is lost")
+	var left := 0
+	for st in r["defender"]["stacks"]:
+		left += int(st["count"])
+	check(left == lost_before, "the defenders stand as they were")
+	check(int(r["defender"]["kills_xp"]) == 0, "nobody was slain, so the victor earns nothing for the fled troops")
+	var ev: Dictionary = r["events"][-2] if r["events"][-1]["t"] == "end" else r["events"][-1]
+	check(ev["t"] == "retreat" and ev["side"] == "attacker" and ev["slots"].size() == 2 and ev["to"] == "Fortress Monastery", "a retreat event names the slots lost and the refuge")
+	check(r["log"].any(func(l): return "retreat" in String(l)), "the log says so")
+
+	# Without a hero, or behind the walls, there is no retreat.
+	var b2 := battle_of(att, def, null, Balance.typical_hero("chaos_lord", 4))
+	b2["attacker"]["retreat"] = "Fortress Monastery"
+	check("hero" in TacticalBattle.new(b2).retreat_problem("attacker"), "only a hero leads a retreat")
+	var b3 := battle_of(att, def, Balance.typical_hero("captain", 4), Balance.typical_hero("chaos_lord", 4), 7, "siege")
+	check("walls" in TacticalBattle.new(b3).retreat_problem("defender"), "the defenders of a stronghold stand or fall with its walls")
+
+	# The battle AI retreats only for a computer player, with a seasoned hero, in a lost fight.
+	var tiny := [{"unit": "scouts", "count": 2}]
+	var horde := [{"unit": "chaos_marines", "count": 40}, {"unit": "havocs", "count": 14}]
+	var b4 := battle_of(tiny, horde, Balance.typical_hero("captain", 4), Balance.typical_hero("chaos_lord", 4), 3)
+	b4["attacker"]["retreat"] = "Fortress Monastery"
+	var tb4 := TacticalBattle.new(b4)
+	check(not BattleAI.should_retreat(tb4, "attacker"), "a person's side is never retreated by the officers")
+	b4["attacker"]["retreat_auto"] = true
+	check(BattleAI.should_retreat(tb4, "attacker"), "a computer's hero quits a hopeless fight")
+	check(not BattleAI.should_retreat(tb4, "defender"), "the winning side stays")
+	b4["attacker"]["hero"]["level"] = 1
+	var tb5 := TacticalBattle.new(b4)
+	check(not BattleAI.should_retreat(tb5, "attacker"), "a fresh hero fights to the end")
+	b4["attacker"]["hero"]["level"] = 4
+	var tb6 := TacticalBattle.new(b4)
+	tb6.auto_finish()
+	var r6 := tb6.result()
+	check(r6.get("retreat", "") == "attacker" and r6["attacker"]["hero_alive"], "the automated side sounds the retreat (%s)" % r6.get("retreat", "none"))
+	var fair := battle_of(def, def, Balance.typical_hero("chaos_lord", 4), Balance.typical_hero("chaos_lord", 4), 4)
+	fair["attacker"]["retreat"] = "Dark Citadel"
+	fair["attacker"]["retreat_auto"] = true
+	fair["defender"]["retreat"] = "Dark Citadel"
+	fair["defender"]["retreat_auto"] = true
+	check(not BattleAI.should_retreat(TacticalBattle.new(fair), "attacker"), "an even fight is fought")

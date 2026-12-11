@@ -32,7 +32,10 @@
 			"hero:3"
 		],
 		"leash_days": 1.5,
-		"field_min_tier": 2
+		"field_min_tier": 2,
+		"retreat_min_level": 2,
+		"retreat_below": 0.25,
+		"retreat_odds": 0.9
 	},
 	"levels": {
 		"easy": {

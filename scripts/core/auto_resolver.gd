@@ -168,7 +168,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 		# Stalemate after MAX_ROUNDS: the side with more health left holds the field.
 		winner = "attacker" if _hp_fraction(sides["attacker"]) > _hp_fraction(sides["defender"]) else "defender"
 		_wipe(sides[_other(winner)])
-	log.append("%s wins after %d rounds." % [winner.capitalize(), rounds])
+	log.append("%s wins after %d round%s." % [winner.capitalize(), rounds, "" if rounds == 1 else "s"])
 	# Mark the final blow so the presentation can slow it down.
 	for i in range(events.size() - 1, -1, -1):
 		if events[i]["t"] in ["hit", "back", "psy"] or (events[i]["t"] == "power" and events[i]["kind"] == "blast"):
