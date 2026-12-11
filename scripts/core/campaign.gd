@@ -74,7 +74,13 @@ static func register(units: Dictionary, objects: Dictionary) -> void:
 ## The two factions must differ: the story is told by two different narrators. One of the
 ## two can be the computer; see setup_problem() and is_computer().
 static func start(players: Array, seed: int = 0) -> GameState:
+	return _start_chapter(_new_campaign(players), seed)
+
+
+## A campaign's record before its first chapter: the two players and nothing done yet.
+static func _new_campaign(players: Array) -> Dictionary:
 	GameData.ensure_loaded()
+	ensure_loaded()
 	var c := {"version": 1, "chapter": 0, "players": [], "results": [], "counters": {}}
 	for p in players:
 		var f: Dictionary = data["factions"][p["faction"]]
@@ -94,7 +100,7 @@ static func start(players: Array, seed: int = 0) -> GameState:
 			"spawn": false,  # true once this player's Chaos Lord has become a Chaos Spawn
 			"journal": [],
 		})
-	return _start_chapter(c, seed)
+	return c
 
 
 ## "" if a campaign can start with these two factions, otherwise the reason. `ai_a` and
@@ -338,6 +344,205 @@ static func next_chapter(c: Dictionary, seed: int = 0) -> GameState:
 	return _start_chapter(nc, seed)
 
 
+# --- Starting at a later chapter ----------------------------------------------------
+
+## How many hauls of relics a ready-made hero is given to choose from (ready_hero): the
+## one of middling worth is worn.
+const READY_HAULS := 9
+
+## Starts a campaign at the chapter with this index (0 is the first), with a ready-made
+## hero for each side, and returns that chapter's GameState. `players` is as for start().
+## `history` says how each earlier chapter went, one entry per chapter:
+## {"winner": cp, "legend_by": cp, "by_default": bool} (see default_history()). Its
+## Legend goes to `legend_by`; "by_default" says that nobody completed the story objective,
+## and then the Legend goes to the winner, as it does in play. The story texts ask about
+## all of it ("won_last", "holds", "did", "nobody_did", "min_wins" and so on), so a later
+## chapter reads as it would after those chapters had been played.
+static func start_at(players: Array, chapter: int, history: Array = [], seed: int = 0) -> GameState:
+	if chapter <= 0:
+		return start(players, seed)
+	if history.size() != chapter:
+		history = default_history(chapter)
+	var c := _new_campaign(players)
+	c["chapter"] = chapter
+	c["started_at"] = chapter
+	for k in chapter:
+		var ch: Dictionary = data["chapters"][k]
+		var h: Dictionary = history[k]
+		var winner := int(h["winner"])
+		var by_default := bool(h.get("by_default", false))
+		var legend_by := winner if by_default else int(h.get("legend_by", winner))
+		var legend_id := String(ch.get("objective", {}).get("legend", ""))
+		if legend_id == "":
+			legend_by = -1
+		else:
+			_give_legend(c, legend_by, legend_id)
+		c["players"][winner]["wins"] += 1
+		c["results"].append({"chapter": ch["id"], "winner": winner, "legend_by": legend_by, "by_default": by_default, "days": 0})
+	var level := ready_level(chapter)
+	for cp in 2:
+		var p: Dictionary = c["players"][cp]
+		p["hero"] = ready_hero(String(p["faction"]), level, chapter, hash([seed, cp, p["faction"]]))
+	return _start_chapter(c, seed)
+
+
+## How the earlier chapters go when the players say nothing: each is won by the side that
+## moved first in it (the first campaign player in the first, the other in the second, and
+## so on), and its winner completed the story objective and holds the Legend. The two
+## sides take turns, so neither holds every Legend, and the side that moves second in the
+## chosen chapter won the chapter before it.
+static func default_history(chapter: int) -> Array:
+	var out: Array = []
+	for k in chapter:
+		out.append({"winner": k % 2, "legend_by": k % 2, "by_default": false})
+	return out
+
+
+## The level of a ready-made hero for the chapter with this index: the level cap of the
+## chapter before it, the most a hero can carry in (1 for the first chapter).
+static func ready_level(chapter: int) -> int:
+	ensure_loaded()
+	if chapter <= 0:
+		return 1
+	return maxi(1, int(data["chapters"][chapter - 1].get("level_cap", 1)))
+
+
+## A ready-made campaign hero of this faction, as carried into a chapter (the keys of
+## carried_keys()): `level`, the typical skills of its class (Balance.typical_hero, the
+## build the balance reports measure), every power those skills allow, a Chaos Lord's
+## boons as the game rolls them (but never Spawndom), and the relics it would have found
+## on its side of the `chapters` chapters before (dress_hero): of READY_HAULS possible
+## hauls, the one of middling worth. The same for both sides, so neither starts ahead.
+## Which places count is the campaign's "ready_made" "relics": "all" (the guards and the
+## boss lairs), "guards" (the guards alone) or "none".
+static func ready_hero(faction: String, level: int, chapters: int, seed: int) -> Dictionary:
+	GameData.ensure_loaded()
+	ensure_loaded()
+	var class_id := String(data["factions"][faction]["hero_class"])
+	var hero := Balance.typical_hero(class_id, level)
+	hero["owner"] = -1   # nobody's yet: equipping a relic then reveals no map
+	if GameData.hero_classes[class_id].get("chaos_boons", false):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed
+		var ids: Array = GameData.chaos_boons["boons"].keys()
+		for _i in level - 1:
+			hero["boons"].append(ids[rng.randi_range(0, ids.size() - 1)])
+	var relics := String(data.get("ready_made", {}).get("relics", "all"))
+	var chosen: Dictionary = hero
+	if relics != "none":
+		var scratch := GameState.new()
+		var hauls: Array = []
+		for kit in READY_HAULS:
+			var h: Dictionary = hero.duplicate(true)
+			dress_hero(scratch, h, chapters, hash([seed, kit]), relics != "guards")
+			hauls.append(h)
+		hauls.sort_custom(func(a, b): return relics_worth(a) < relics_worth(b))
+		chosen = hauls[hauls.size() / 2]
+	var snap := {}
+	for k in carried_keys():
+		if chosen.has(k) and k != "name":   # the chapter names the hero after its player's choice
+			snap[k] = chosen[k]
+	return snap
+
+
+## The relic pools on one side of each campaign map, chapter by chapter: the guards that
+## hold a relic and, with `bosses`, the boss lairs. Every place that holds a relic has a
+## twin that holds the same (tools/campaign/make_maps.py), so a side's share is every
+## second one of the map's.
+static func relic_pools(bosses: bool = true) -> Array:
+	ensure_loaded()
+	var out: Array = []
+	for ch in data["chapters"]:
+		var held: Array = []
+		for o in GameData.load_map(String(ch["map"]))["objects"]:
+			if o.has("artifact") and (bosses or not bool(GameData.object_def(String(o["type"])).get("boss", false))):
+				held.append(String(o["artifact"]))
+		held.sort()
+		var side: Array = []
+		for i in range(0, held.size(), 2):
+			side.append(held[i])
+		out.append(side)
+	return out
+
+
+## Gives `hero` what it would have found at the places on its side that hold a relic in
+## chapters 1 to `chapters` (a count: 0 gives nothing), drawn as the game draws a relic for its finder
+## (GameState._pick_artifact) with this `kit` as the seed, and has it wear the most
+## valuable relic that fits each slot. As between chapters, the pack is left behind at the
+## end of each one.
+## Without `bosses`, the boss lairs' relics are left out.
+static func dress_hero(gs: GameState, hero: Dictionary, chapters: int, kit: int, bosses: bool = true) -> void:
+	var faction: String = GameData.hero_classes[hero["class_id"]].get("faction", "")
+	var pools := relic_pools(bosses)
+	var weights: Dictionary = GameData.artifact_rules["pools"]
+	for ci in mini(chapters, pools.size()):
+		var side: Array = pools[ci]
+		for i in side.size():
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash([kit, ci, i])
+			gs.give_artifact(hero, gs._pick_artifact(rng, weights[side[i]], faction, GameState.artifacts_of(hero), hero))
+			wear_best(gs, hero)
+		hero["pack"] = []   # the pack stays behind at the end of each chapter
+
+
+## Puts on whatever in the pack is worth more than what is worn in a slot it fits.
+static func wear_best(gs: GameState, hero: Dictionary) -> void:
+	var swapped := true
+	while swapped:
+		swapped = false
+		for id in hero["pack"].duplicate():
+			if GameState.artifact_problem(hero, id) != "" or hero["artifacts"].values().has(id):
+				continue
+			var into := ""
+			var least := GameState.artifact_price(id)
+			for slot in GameState.artifact_slots(id):
+				if not hero["artifacts"].has(slot):
+					into = slot
+					break
+				var worn := GameState.artifact_price(String(hero["artifacts"][slot]))
+				if worn < least:
+					least = worn
+					into = slot
+			if into != "" and gs.equip_artifact(hero, id, into) == "":
+				swapped = true
+				break
+
+
+## What the relics a hero wears are worth, in Requisition.
+static func relics_worth(hero: Dictionary) -> int:
+	var total := 0
+	for id in hero.get("artifacts", {}).values():
+		total += GameState.artifact_price(String(id))
+	return total
+
+
+## What a campaign begun at a later chapter took as told, for the chapter card: one line
+## per earlier chapter, "The Ash Choirs: Blue won, and holds The Right Hymn." Empty for a
+## campaign begun at the first chapter, and once its first chapter is over.
+static func history_lines(c: Dictionary) -> Array:
+	var out: Array = []
+	var at := int(c.get("started_at", 0))
+	if at == 0 or at != int(c["chapter"]):
+		return out
+	for k in at:
+		var r: Dictionary = c["results"][k]
+		var winner := String(c["players"][int(r["winner"])]["name"])
+		var line := "%s: %s won" % [data["chapters"][k]["title"], winner]
+		var legend_id := String(data["chapters"][k].get("objective", {}).get("legend", ""))
+		var by := int(r["legend_by"])
+		if legend_id != "" and by >= 0:
+			var holder: Dictionary = c["players"][by]
+			var legend := legend_name(legend_id, String(holder["faction"]))
+			if bool(r.get("by_default", false)):
+				line += ", and holds %s; nobody completed the story objective" % legend
+			elif by == int(r["winner"]):
+				line += ", and holds %s" % legend
+			else:
+				line += "; %s completed the story objective and holds %s" % [holder["name"], legend]
+		out.append(line + ".")
+	return out
+
+
 # --- Hooks called by GameState ------------------------------------------------------
 
 static func turn_beginning(gs: GameState) -> void:
@@ -385,6 +590,42 @@ static func site_captured(gs: GameState, hero: Dictionary, obj: Dictionary) -> A
 		events.append({"type": "message", "title": String(w["name"]),
 			"text": "%s wakes. When your next turn begins it attacks %s at the %s. As the army stands, your officers call that fight: [b]%s[/b].\n\nIf no hero of yours stands at the %s then, it is nobody's again." % [
 				w["name"], hero["name"], def["name"], warden_forecast(gs, hero)["word"], def["name"]]})
+	return events
+
+
+## What a player's narrator says the first time a place comes into their sight: texts
+## "sighted" of the chapter, by the kind of place (each chapter's boss lair). Told once per
+## player and kind, whichever of the twins is seen first. GameState calls this after a hero
+## has moved (`now`: the text comes back as an event, marked "sighted" so that a march goes
+## on after it) and when a turn begins (the text waits as a card). The computer reads nothing.
+static func sighted(gs: GameState, seat: int, now := true) -> Array:
+	if not gs.data.has("campaign"):
+		return []
+	var c: Dictionary = gs.data["campaign"]
+	var told: Dictionary = chapter_texts(c).get("sighted", {})
+	var cp := cp_of(c, seat)
+	if told.is_empty() or is_computer(c, cp):
+		return []
+	var faction := String(c["players"][cp]["faction"])
+	var explored: Dictionary = gs.player(seat)["explored"]
+	var events: Array = []
+	for o in gs.data["objects"]:
+		var type := String(o["type"])
+		var key := "sighted:%d:%s" % [seat, type]
+		if not told.has(type) or c["seen"].has(key) or not explored.has(o["pos"]):
+			continue
+		var value = told[type].get(faction)
+		if value == null:
+			continue
+		c["seen"][key] = true
+		var def := GameData.object_def(type)
+		var card := _story_card(c, cp, String(def.get("title", def["name"])), value)
+		if now:
+			var e := _event(card)
+			e["sighted"] = true
+			events.append(e)
+		else:
+			_queue(c, seat, card)
 	return events
 
 

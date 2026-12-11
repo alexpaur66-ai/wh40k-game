@@ -47,6 +47,8 @@ static func run(main) -> void:
 			break   # the game was left while a battle played
 		if step.is_empty():
 			break
+		if watcher >= 0 and String(step.get("say", "")) != "":
+			_speak(banner, gs.hero_by_id(step["hero_id"]), String(step["say"]))
 		if step["kind"] == "battle":
 			var battle: Dictionary = step["battle"]
 			var events: Array = []
@@ -59,8 +61,8 @@ static func run(main) -> void:
 				events = await main._run_battle(battle, false)
 				if main.gs != gs:
 					break
-				ai.after_battle()
 				_forget_report(gs, defender)   # the person has just watched it
+				ai.after_battle()             # may add a line from the victor: that one stays
 				banner.visible = true
 			else:
 				var fled := AIPlayer.pre_battle_retreat(gs, battle)
@@ -71,6 +73,10 @@ static func run(main) -> void:
 					if main.gs != gs:
 						break
 				events = ai.battle_done(battle, fled if not fled.is_empty() else quiet.resolve_now(battle))
+			# The victor's line belongs to this battle's hero, not to whoever steps next.
+			var won_line := ai.take_said()
+			if watcher >= 0 and won_line != "":
+				_speak(banner, gs.hero_by_id(step["hero_id"]), won_line)
 			if watcher >= 0:
 				sight = gs.visible_cells(watcher)
 			main.map_view.invalidate()
@@ -164,6 +170,21 @@ static func _banner(main, player: Dictionary) -> Control:
 	em.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	em.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row.add_child(em)
-	row.add_child(UIKit.label("%s is on the march..." % player["name"], 20, UIKit.GOLD))
+	var col := UIKit.vbox(2)
+	row.add_child(col)
+	col.add_child(UIKit.label("%s is on the march..." % player["name"], 20, UIKit.GOLD))
+	var said := UIKit.label("", 16)
+	said.visible = false
+	col.add_child(said)
+	holder.set_meta("said", said)
 	main.overlay.add_child(holder)
 	return holder
+
+
+## Shows a line the computer has just spoken to the person, under the banner's title.
+static func _speak(banner: Control, hero, line: String) -> void:
+	if not is_instance_valid(banner) or not banner.has_meta("said"):
+		return
+	var said: Label = banner.get_meta("said")
+	said.text = "%s: \"%s\"" % [hero["name"], line] if hero != null else "\"%s\"" % line
+	said.visible = true

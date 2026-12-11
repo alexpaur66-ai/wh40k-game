@@ -9,6 +9,8 @@ signal changed
 ## The player asked to cast a map power; the map screen takes it from here (a teleport
 ## needs a hex picked on the map).
 signal cast_requested(power_id: String)
+## The player asked for the hero's spellbook (B).
+signal spellbook_requested
 
 const COL_W := [330, 500, 370]
 const ARMY_SLOT := Vector2(60, 75)
@@ -45,6 +47,9 @@ func setup(state: GameState, h: Dictionary) -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	footer.add_child(_status)
+	var book := UIKit.icon_button("Spellbook  [B]", "spellbook", func(): spellbook_requested.emit(), "Every power and skill of the hero, and what it has not learned yet.")
+	book.size_flags_vertical = Control.SIZE_SHRINK_END
+	footer.add_child(book)
 	var close := UIKit.icon_button("Close  [Esc]", "close", func(): closed.emit())
 	close.size_flags_vertical = Control.SIZE_SHRINK_END
 	footer.add_child(close)
@@ -55,6 +60,9 @@ func setup(state: GameState, h: Dictionary) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		closed.emit()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_B:
+		spellbook_requested.emit()
 		get_viewport().set_input_as_handled()
 
 

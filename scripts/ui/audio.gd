@@ -17,7 +17,8 @@ extends Node
 ##
 ## Mix: Master (limiter) <- Music (ducks under SFX), Ambience, SFX, UI. Volumes per
 ## bus plus mute live in user://settings.cfg. M mutes; F10 opens the settings panel
-## (open_settings() does the same, for a Settings button).
+## (settings_panel.gd: sound, screen and pace, hints, keys; open_settings() does the same,
+## for a Settings button). The other settings in that file are Prefs'.
 
 signal settings_changed
 
@@ -533,6 +534,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif k.keycode == KEY_F10:
 		open_settings()
 		get_viewport().set_input_as_handled()
+	elif k.keycode == KEY_F11:
+		Prefs.set_fullscreen(not Prefs.fullscreen(), get_window())
+		get_viewport().set_input_as_handled()
 
 
 ## Opens (or closes, if open) the sound settings panel over whatever is on screen.
@@ -550,8 +554,9 @@ func open_settings() -> void:
 		_modal_owner.modal_count += 1
 	else:
 		_modal_owner = null
-	var panel: Control = load("res://scripts/ui/audio_settings.gd").new()
+	var panel: Control = load("res://scripts/ui/settings_panel.gd").new()
 	_settings_layer.add_child(panel)
+	Hints.cover(panel)   # the hint card hides while the panel is open
 	sfx("ui_open")
 
 
@@ -567,6 +572,11 @@ func close_settings() -> void:
 
 func settings_open() -> bool:
 	return _settings_layer != null and is_instance_valid(_settings_layer)
+
+
+## A short line in the top right corner that fades away ("Muted", "Saved").
+func toast(text: String) -> void:
+	_show_toast(text)
 
 
 func _show_toast(text: String) -> void:

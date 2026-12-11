@@ -6,7 +6,7 @@ extends RefCounted
 ## file is just var_to_str(data). Heroes, towns and map objects are Dictionaries and
 ## are referenced by their "id".
 
-const SAVE_VERSION := 6
+const SAVE_VERSION := 7
 const NOWHERE := Vector2i(-1, -1)
 ## Battles kept per player for the "watch the battle" replay at turn start.
 const MAX_REPLAYS := 3
@@ -122,6 +122,7 @@ static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 			{"unit": t2, "count": maxi(1, int(round(3 * pct)))},
 		]
 	gs.begin_turn()
+	WarRecord.sample(gs)
 	return gs
 
 
@@ -373,6 +374,7 @@ func begin_turn() -> void:
 		t["built_today"] = false
 		t["hired_today"] = false
 	update_explored(pi)
+	Campaign.sighted(self, pi, false)   # a place first seen in a campaign chapter: a card for the handover
 
 
 func daily_income(player_index: int) -> Dictionary:
@@ -421,6 +423,8 @@ func end_turn() -> Dictionary:
 			_bosses_rise()
 	data["current"] = next
 	begin_turn()
+	if new_day:
+		WarRecord.sample(self)
 	return {"new_day": new_day, "new_week": new_week}
 
 
@@ -671,6 +675,14 @@ func _is_ruin(obj: Dictionary) -> bool:
 ## Returns {"events": Array, "battle": Dictionary or null}. If "battle" is set, the
 ## caller must resolve it and then call finish_battle(battle, result).
 func move_hero(hero: Dictionary, path: Array) -> Dictionary:
+	var out := _march(hero, path)
+	# In a campaign chapter, a place first seen on the way may have a story (Campaign.sighted).
+	if out["battle"] == null:
+		out["events"].append_array(Campaign.sighted(self, int(hero["owner"])))
+	return out
+
+
+func _march(hero: Dictionary, path: Array) -> Dictionary:
 	var events: Array = []
 	for next in path:
 		var cost := move_cost(next)
@@ -1035,6 +1047,7 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 	var defender = null
 	if battle.get("defender_hero_id", -1) >= 0:
 		defender = hero_by_id(battle["defender_hero_id"])
+	WarRecord.note_battle(self, battle, result)
 
 	# Power points spent in the fight stay spent.
 	attacker["pp"] = clampi(int(a_res.get("hero_pp", Powers.points(attacker))), 0, Powers.max_points(attacker))
@@ -1084,8 +1097,16 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 		var def_left: Array = defender["army"]
 		_kill_hero(defender)
 		if not att_won and context == "siege":
+			# The fallen hero's troops join the garrison they fought beside. Those it has no
+			# place for wait with the hero and march again when the hero is revived.
+			var waiting: Array = []
 			for s in def_left:
-				add_stack(town["garrison"], s["unit"], s["count"])
+				if not add_stack(town["garrison"], s["unit"], s["count"]):
+					waiting.append({"unit": s["unit"], "count": int(s["count"])})
+			if not waiting.is_empty():
+				defender["waiting"] = waiting
+				_news(defender["owner"], "The %s has no place for %d of %s's troops. They wait for their commander and march again when %s is revived." % [
+					town["name"], _army_size(waiting), defender["name"], defender["name"]])
 		events.append(_msg("Hero slain", "%s has fallen. They can be revived for free in a stronghold." % defender["name"]))
 	# The victor's hero takes the fallen hero's finest relic as a trophy.
 	if defender != null and att_won and a_res["hero_alive"] and not d_res["hero_alive"]:
@@ -1184,8 +1205,8 @@ func _purge_lair(attacker: Dictionary, obj: Dictionary, host: Array = []) -> Arr
 ## they were away. Only the attacker sees the battle itself in hotseat play.
 func _report_to_defender(battle: Dictionary, result: Dictionary, defender, town) -> void:
 	var who: int = battle["defender"]["player"]
-	if who < 0:
-		return
+	if who < 0 or bool(battle.get("defender_watched", false)):
+		return   # nobody to tell, or the defender commanded the battle and saw it all
 	var att_name: String = battle["attacker"]["hero"]["name"]
 	var att_player: String = player(battle["attacker"]["player"])["name"]
 	var att_won: bool = result["winner"] == "attacker"
@@ -1283,6 +1304,7 @@ func _check_elimination(events: Array) -> void:
 				winners.append(i)
 		data["winner"] = alive[0]
 		data["winners"] = winners
+		WarRecord.sample(self)
 		events.append({"type": "game_over", "winner": alive[0], "winners": winners})
 
 
@@ -1717,6 +1739,7 @@ func _award_artifact(hero: Dictionary, obj: Dictionary, lead: String) -> Diction
 	var id := _roll_artifact(obj["artifact"], faction, artifacts_of(hero), hero)
 	obj.erase("artifact")
 	var worn := give_artifact(hero, id)
+	WarRecord.add(self, int(hero["owner"]), "relics_found")
 	var a: Dictionary = GameData.artifact(id)
 	var fate := "It is put to use at once." if worn else "It goes into the pack."
 	return {"type": "message", "title": "Relic found", "artifact": id, "hero_id": hero["id"],
@@ -1741,6 +1764,7 @@ func _take_trophy(victor: Dictionary, fallen: Dictionary) -> String:
 	else:
 		fallen["pack"].erase(best)
 	give_artifact(victor, best)
+	WarRecord.add(self, int(victor["owner"]), "relics_found")
 	return best
 
 
@@ -1840,6 +1864,7 @@ func recruit(town: Dictionary, unit_id: String, count: int) -> String:
 		total[k] = cost[k] * count
 	_pay(town["owner"], total)
 	town["available"][unit_id] -= count
+	WarRecord.add(self, int(town["owner"]), "recruited", count)
 	return ""
 
 
@@ -1910,6 +1935,9 @@ func revive_hero(town: Dictionary, hero: Dictionary) -> String:
 	town["hired_today"] = true
 	hero["alive"] = true
 	hero["pos"] = town["pos"]
+	if hero.has("waiting"):
+		hero["army"] = hero["waiting"]   # the troops who waited since the hero fell in a held siege
+		hero.erase("waiting")
 	hero["move_left"] = 0
 	study(hero, town)
 	hero["pp"] = Powers.max_points(hero)
@@ -2012,9 +2040,11 @@ static func _upgrade(d: Dictionary) -> Dictionary:
 		# before keeps its guards as they are.
 		if not d.has("guards_grow"):
 			d["guards_grow"] = false
-	if int(d["version"]) < 6:
+	if int(d["version"]) < 7:
 		# Version 6 added seats, teams and the income handicap (decision 0029): every
-		# player of an older game sits alone in its own seat at full income.
+		# player of an older game sits alone in its own seat at full income. Two test
+		# branches both called their saves version 6, so version 7 runs both steps;
+		# each is safe on a save that already has what it adds.
 		for i in d["players"].size():
 			var p: Dictionary = d["players"][i]
 			for key in ["seat", "team"]:
@@ -2022,6 +2052,8 @@ static func _upgrade(d: Dictionary) -> Dictionary:
 					p[key] = i
 			if not p.has("income_pct"):
 				p["income_pct"] = 100
+		# Version 6 also added the war record; a game begun before counts from here on.
+		WarRecord.ensure(d)
 	d["version"] = SAVE_VERSION
 	return d
 
