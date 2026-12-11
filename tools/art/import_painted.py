@@ -219,7 +219,8 @@ def flames(cut, size):
 def make_object(img, oid, spec, anchors):
     cut, _ = cutout(img)
     sq = standing(cut, 256)
-    anchors["objects/" + oid] = flames(cut, 256)
+    # "fires": false for a painting whose warm highlights are not flames (gold, rust, red cloth).
+    anchors["objects/" + oid] = flames(cut, 256) if spec.get("fires", True) else []
     return [save(sq, "objects", oid)]
 
 

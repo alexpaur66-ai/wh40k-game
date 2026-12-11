@@ -100,7 +100,7 @@
   "reliquary":        {"src": "O-RELIQ"},
   "necron_tomb":      {"src": "O-TOMB"},
   "waystone":         {"src": "O-WAYSTONE"},
-  "lost_wargear":      {"src": "O-WARGEAR"},
+  "lost_wargear":      {"src": "O-WARGEAR", "fires": false},
   "pilgrims_gate":     {"src": "O-pilgrims_gate"},
   "candle_mile":       {"src": "O-candle_mile"},
   "kneeling_stone":    {"src": "O-kneeling_stone"},

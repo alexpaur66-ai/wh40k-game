@@ -1,5 +1,5 @@
 {
- "_comment": "How tools/art/import_sheets.py cuts each sheet of pictures into game files. cell = [left, top, right, bottom) in sheet pixels (one grid cell); art = roughly where the picture sits in it. kind: icons (painted on black, cut onto transparency), emblems (round badges on black, cut to their circle), props (painted on light grey, cut out like the map sites). out is the file under assets/art without its extension. Cells and ids come from the art batches' sheet-cell tables (batches 15-34).",
+ "_comment": "How tools/art/import_sheets.py cuts each sheet of pictures into game files. cell = [left, top, right, bottom) in sheet pixels (one grid cell); art = roughly where the picture sits in it. kind: icons (painted on black, cut onto transparency), emblems (round badges on black, cut to their circle), props (painted on light grey, cut out like the map sites; fires = false keeps rust and red cloth from flickering as flames). out is the file under assets/art without its extension. Cells and ids come from the art batches' sheet-cell tables (batches 15-34).",
  "SHEET-I-POWERS-1": {"kind": "icons", "cells": [
   {"id": "I-POWER-divine_guidance", "out": "icons/power_divine_guidance", "cell": [0, 0, 418, 418], "art": [100, 68, 345, 362], "motif": "a beam of golden light falling on a raised sword"},
   {"id": "I-POWER-hand_of_the_emperor", "out": "icons/power_hand_of_the_emperor", "cell": [418, 0, 836, 418], "art": [472, 69, 753, 369], "motif": "a giant golden hand pushing forward behind a marching boot"},
@@ -181,14 +181,14 @@
   {"id": "L-shard", "out": "icons/legend_shard", "cell": [1024, 512, 1536, 1024], "art": [1131, 586, 1413, 927], "motif": "a splinter of the black needle of stone"}
  ]},
  "SHEET-M-DECOR": {"kind": "props", "cells": [
-  {"id": "M-dead_tree", "out": "objects/decor_dead_tree", "cell": [0, 0, 418, 418], "art": [64, 48, 379, 377], "motif": "a dead blackened tree"},
-  {"id": "M-tank_wreck", "out": "objects/decor_tank_wreck", "cell": [418, 0, 836, 418], "art": [450, 119, 794, 339], "motif": "a burned-out tank wreck"},
-  {"id": "M-fallen_statue", "out": "objects/decor_fallen_statue", "cell": [836, 0, 1254, 418], "art": [868, 93, 1206, 359], "motif": "a fallen statue of an armoured saint"},
-  {"id": "M-skull_pile", "out": "objects/decor_skull_pile", "cell": [0, 418, 418, 836], "art": [44, 510, 392, 746], "motif": "a pile of skulls and helmets"},
+  {"id": "M-dead_tree", "fires": false, "out": "objects/decor_dead_tree", "cell": [0, 0, 418, 418], "art": [64, 48, 379, 377], "motif": "a dead blackened tree"},
+  {"id": "M-tank_wreck", "fires": false, "out": "objects/decor_tank_wreck", "cell": [418, 0, 836, 418], "art": [450, 119, 794, 339], "motif": "a burned-out tank wreck"},
+  {"id": "M-fallen_statue", "fires": false, "out": "objects/decor_fallen_statue", "cell": [836, 0, 1254, 418], "art": [868, 93, 1206, 359], "motif": "a fallen statue of an armoured saint"},
+  {"id": "M-skull_pile", "fires": false, "out": "objects/decor_skull_pile", "cell": [0, 418, 418, 836], "art": [44, 510, 392, 746], "motif": "a pile of skulls and helmets"},
   {"id": "M-bonfire", "out": "objects/decor_bonfire", "cell": [418, 418, 836, 836], "art": [477, 444, 755, 773], "motif": "a burning promethium bonfire"},
-  {"id": "M-broken_pipes", "out": "objects/decor_broken_pipes", "cell": [836, 418, 1254, 836], "art": [869, 482, 1178, 765], "motif": "broken industrial pipes sticking out of the ground"},
+  {"id": "M-broken_pipes", "fires": false, "out": "objects/decor_broken_pipes", "cell": [836, 418, 1254, 836], "art": [869, 482, 1178, 765], "motif": "broken industrial pipes sticking out of the ground"},
   {"id": "M-burning_crater", "out": "objects/decor_burning_crater", "cell": [0, 836, 418, 1254], "art": [31, 870, 388, 1180], "motif": "a crater with burning fuel in it"},
   {"id": "M-roadside_shrine", "out": "objects/decor_roadside_shrine", "cell": [418, 836, 836, 1254], "art": [479, 840, 741, 1193], "motif": "a small roadside shrine with candles"},
-  {"id": "M-gun_emplacement", "out": "objects/decor_gun_emplacement", "cell": [836, 836, 1254, 1254], "art": [853, 909, 1220, 1181], "motif": "an abandoned gun emplacement behind sandbags"}
+  {"id": "M-gun_emplacement", "fires": false, "out": "objects/decor_gun_emplacement", "cell": [836, 836, 1254, 1254], "art": [853, 909, 1220, 1181], "motif": "an abandoned gun emplacement behind sandbags"}
  ]}
 }

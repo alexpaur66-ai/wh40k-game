@@ -11,7 +11,8 @@ becomes. This tool writes, under assets/art/:
                                   in place of their code-made badges), battle_ and points_
   emblems/<id>.webp               256 x 256, the round badge cut to its circle
   objects/decor_<id>.webp         256 x 256 cut-out standing on the bottom edge, like a map site,
-                                  with its fires added to tools/art/anchors.json
+                                  with its fires added to tools/art/anchors.json (none where the
+                                  cell says "fires": false)
 
     python3 tools/art/import_sheets.py                       # every sheet in /mnt/project-files
     python3 tools/art/import_sheets.py SHEET-I-POWERS-1      # only these sheets
@@ -112,10 +113,10 @@ def cut_emblem(cell):
     return crop
 
 
-def cut_prop(cell, out, anchors):
+def cut_prop(cell, out, anchors, fires=True):
     cut, _ = painted.cutout(cell)
     key = out.split("/", 1)[1]
-    anchors["objects/" + key] = painted.flames(cut, PROP)
+    anchors["objects/" + key] = painted.flames(cut, PROP) if fires else []
     return painted.standing(cut, PROP)
 
 
@@ -168,7 +169,7 @@ def main():
             elif spec["kind"] == "emblems":
                 img = cut_emblem(cell)
             else:
-                img = cut_prop(cell, c["out"], anchors)
+                img = cut_prop(cell, c["out"], anchors, c.get("fires", True))
             made.append(save(img, c["out"]))
         print("%-24s %2d pictures" % (name, len(spec["cells"])))
     if any(spec["kind"] == "props" for n, spec in table.items() if not n.startswith("_") and (not args or n in args)):
