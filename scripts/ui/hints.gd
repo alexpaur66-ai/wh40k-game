@@ -8,12 +8,15 @@ extends RefCounted
 ## unless the hint is about that window.
 
 const LAYER := 115
+## A hint that has been on screen this long gives way to a new one.
+const REPLACE_AFTER_MS := 4000
 
 static var _texts: Dictionary = {}
 static var _queue: Array = []
 static var _card: Control = null
 static var _owner: Node = null      # the window the hint on screen is about, if any
 static var _covers: Array = []      # windows open over the game, newest last
+static var _shown_at := 0           # when the card on screen appeared (msec)
 
 
 static func texts() -> Dictionary:
@@ -35,6 +38,12 @@ static func show(main: Node, id: String, about: Node = null) -> void:
 	if Prefs.hints_seen(who).has(id) or _queue.any(func(q): return q[1] == id):
 		return
 	Prefs.mark_hint_seen(who, id)
+	if _card != null and is_instance_valid(_card) and Time.get_ticks_msec() - _shown_at > REPLACE_AFTER_MS:
+		# The card on screen has had its time: the new hint, about what is happening now,
+		# takes its place. Hints that come together still wait their turn.
+		_queue.push_front([main, id, about])
+		_close(_card.get_parent(), false)
+		return
 	_queue.append([main, id, about])
 	if _card == null or not is_instance_valid(_card):
 		_next()
@@ -93,9 +102,9 @@ static func _build(main: Node, id: String) -> void:
 	var card := UIKit.parchment()
 	card.theme = UIKit.theme()
 	card.add_theme_stylebox_override("panel", UIKit.piece("parchment", Color.WHITE, [28, 24, 28, 22]))
-	card.position = Vector2(24, 72)
 	card.custom_minimum_size = Vector2(420, 0)
 	layer.add_child(card)
+	_place(card, String(h.get("at", "top_left")))
 	var v := UIKit.vbox(6)
 	card.add_child(v)
 	var head := UIKit.label(String(h["title"]), 19, UIKit.PARCHMENT_INK)
@@ -117,8 +126,20 @@ static func _build(main: Node, id: String) -> void:
 	row.add_child(ok)
 	v.add_child(row)
 	_card = card
+	_shown_at = Time.get_ticks_msec()
 	ScreenFade.fade_in(card)
 	Audio.sfx("ui_open")
+
+
+## Puts the card in a corner of the 1600x900 screen, clear of the top bar and the bottom
+## buttons; the bottom corners wait for the card's height.
+static func _place(card: Control, at: String) -> void:
+	card.position = Vector2(24, 72)
+	if at.ends_with("right"):
+		card.position.x = 1600 - 24 - 420
+	if at.begins_with("bottom"):
+		card.position.y = 900 - 120 - 200
+		card.resized.connect(func(): card.position.y = 900 - 110 - card.size.y, CONNECT_DEFERRED)
 
 
 static func _close(layer: Node, all: bool) -> void:
