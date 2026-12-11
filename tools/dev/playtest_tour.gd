@@ -65,10 +65,6 @@ func _title() -> void:
 	press("The campaign")
 	await wait(1.5)
 	await shot("title_campaign", "The campaign's first window")
-	await key(KEY_ESCAPE)
-	await wait(0.5)
-	if has_button("Begin the campaign"):
-		note("Escape left the campaign window open")
 	await click_at(begin_at)
 	await wait(1.0)
 	if main.gs != null:
@@ -77,7 +73,10 @@ func _title() -> void:
 		main.gs = null
 		main.show_setup()
 		await wait(2.0)
-	else:
+	await key(KEY_ESCAPE)
+	await wait(0.5)
+	if has_button("Begin the campaign"):
+		note("Escape left the campaign window open")
 		press("Back")
 		await wait(1.0)
 	note("after the campaign window: " + ", ".join(button_texts()).left(200))

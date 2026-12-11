@@ -134,7 +134,8 @@ func _row(info: Dictionary) -> Control:
 	return card
 
 
-## "Ember Reach · Day 12, week 2 · Sister Aurelia against Warboss Grukk · 11 Dec, 21:40"
+## "Ember Reach · Day 12, week 2 · Sister Aurelia against Warboss Grukk · 11 Dec, 21:40";
+## allies are joined by "and": "Red and Ultramarines (computer) against Blue".
 func _line(info: Dictionary) -> String:
 	var parts: Array = []
 	var where := String(info.get("campaign", ""))
@@ -144,17 +145,33 @@ func _line(info: Dictionary) -> String:
 		parts.append(where)
 	if info.has("day"):
 		parts.append("Day %d, week %d" % [int(info["day"]), int(info.get("week", 1))])
-	var names: Array = []
-	for p in info.get("players", []):
-		names.append(String(p.get("name", "")) + (" (computer)" if String(p.get("ai", "")) != "" else ""))
-	if not names.is_empty():
-		parts.append(" against ".join(names))
+	var sides := sides_text(info.get("players", []))
+	if sides != "":
+		parts.append(sides)
 	if int(info.get("winner", -1)) >= 0:
 		parts.append("ended")
 	var when := SaveSlots.when_text(int(info.get("saved_at", 0)))
 	if when != "":
 		parts.append(when)
 	return "  ·  ".join(parts)
+
+
+## The players of a save's summary by team, in the order they play: "A and B against C".
+## A player without a "team" (a summary from before teams) stands alone.
+static func sides_text(players: Array) -> String:
+	var teams: Array = []   # team id per group, in order of first appearance
+	var groups: Array = []  # the names of each group
+	for i in players.size():
+		var p: Dictionary = players[i]
+		var name := String(p.get("name", "")) + (" (computer)" if String(p.get("ai", "")) != "" else "")
+		var team := int(p.get("team", i))
+		var at := teams.find(team)
+		if at < 0:
+			teams.append(team)
+			groups.append([name])
+		else:
+			groups[at].append(name)
+	return " against ".join(groups.map(func(g: Array) -> String: return " and ".join(g)))
 
 
 func _save_new() -> void:

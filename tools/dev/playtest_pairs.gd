@@ -139,6 +139,7 @@ func _teamsave() -> void:
 	press_tip("Load a saved game")
 	await wait(1.0)
 	await shot("teamsave_load_window", "The load window")
+	note("load window lines: %s" % [texts().filter(func(t: String) -> bool: return t.contains(" against ")).slice(0, 2)])
 	await _load_named()
 	await wait(2.0)
 	await shot("teamsave_loaded", "After loading: the handover")
