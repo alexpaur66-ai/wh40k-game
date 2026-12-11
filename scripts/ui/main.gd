@@ -1665,6 +1665,9 @@ func _battle_report(e: Dictionary) -> void:
 	if fled != "" and battle[fled]["hero"] != null:
 		var when := "before a blow was struck" if int(result["rounds"]) == 0 else "after %d round%s" % [result["rounds"], "" if int(result["rounds"]) == 1 else "s"]
 		text = "[center]%s%s retreated %s.[/center]" % [xp_line, battle[fled]["hero"]["name"], when]
+	for n in e.get("epithets", []):
+		# A deed done in this battle earns its hero a name (decision 0035).
+		text += "\n[center][color=#e8c872]%s[/color][/center]" % Epithets.line(String(n["name"]), String(n["epithet"]))
 	var choice := await dialog(e["title"], text, ["Continue", "Show battle log"], 760, false, 0, cols, _battle_art(battle))
 	if choice == 1:
 		await dialog("Battle log", "\n".join(result["log"]), ["Close"], 720, false, 460)

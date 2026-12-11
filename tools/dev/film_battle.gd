@@ -9,7 +9,8 @@ extends SceneTree
 ## units_a=burna_boyz:8,meganobz:2 (and units_b) sets a side's army instead of the stage's; b=none
 ## leaves that side without a hero, like neutral guards in a lair (units_b=plague_zombies:20).
 ## context=lair lair=zombie_pit (or context=siege) films that kind of battle; ground=# sets the
-## terrain under the field (a terrain code: . = r h # ~).
+## terrain under the field (a terrain code: . = r h # ~). level_a=20 (and level_b) sets a hero's level
+## for its looks only (decision 0035: a hero's honours every five levels), its stats stay the stage's.
 
 const SCENE := "res://scripts/ui/tactical_scene.gd"
 
@@ -53,6 +54,8 @@ func _run() -> void:
 			side["stacks"] = stacks
 			if side["hero"] != null:
 				side["hero"]["army"] = stacks.duplicate(true)
+		if args.has("level_" + k) and side["hero"] != null:
+			side["hero"]["level"] = int(args["level_" + k])
 		if cls[k] == "none":
 			side["hero"] = null
 			side["player"] = -1
