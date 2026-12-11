@@ -1,0 +1,14 @@
+{
+	"_comment": "Effects from PVFX Foundry (CC0 1.0, Pixel VFX Studio; Saša's download in the project files), baked into assets/fx by tools/fx/import_pvfx.py (decision 0027). Kept out of tools/fx/sets/, which lists pixelfx programs for export_sheets.mjs. Only looks the pixelfx bake (battle.json) has nothing for: they are named pv_* and FxRecipes says where they play. scale: screen pixels per sheet pixel on a hex of 50 pixels.",
+	"effects": [
+		{"name": "pv_laser_impact", "id": "scifi/laser-impact", "scale": 1.8},
+		{"name": "pv_gauss_hit", "id": "scifi/plasma-impact", "variant": "venom", "scale": 1.9},
+		{"name": "pv_shrapnel", "id": "explosions/shrapnel-blast", "scale": 2.0},
+		{"name": "pv_barrel_blast", "id": "explosions/barrel-explosion", "scale": 1.8},
+		{"name": "pv_void_implosion", "id": "shadow/void-implosion", "scale": 2.8},
+		{"name": "pv_angel_feathers", "id": "holy/angel-feathers", "scale": 2.4},
+		{"name": "pv_crater", "id": "impacts/crater-impact", "scale": 2.4},
+		{"name": "pv_ground_slam", "id": "impacts/ground-slam", "scale": 2.4},
+		{"name": "pv_blood_nova", "id": "shadow/blood-nova", "scale": 2.4}
+	]
+}

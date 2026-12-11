@@ -1,0 +1,25 @@
+{
+ "name": "pv_shrapnel",
+ "set": "pvfx",
+ "id": "explosions/shrapnel-blast",
+ "fps": 15.385,
+ "loop": false,
+ "frames": 19,
+ "columns": 8,
+ "size": [
+  112,
+  112
+ ],
+ "pivot": [
+  56,
+  82
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 2.0,
+ "duration": 1.235,
+ "peak": 0,
+ "act": null,
+ "source": "PVFX Foundry 1.2 explosions/shrapnel-blast, CC0 1.0 (Pixel VFX Studio; drawn with pixelfx, MIT)"
+}

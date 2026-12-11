@@ -1,0 +1,25 @@
+{
+ "name": "pv_laser_impact",
+ "set": "pvfx",
+ "id": "scifi/laser-impact",
+ "fps": 16.667,
+ "loop": false,
+ "frames": 18,
+ "columns": 8,
+ "size": [
+  80,
+  56
+ ],
+ "pivot": [
+  64,
+  30
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.8,
+ "duration": 1.08,
+ "peak": 0,
+ "act": null,
+ "source": "PVFX Foundry 1.2 scifi/laser-impact, CC0 1.0 (Pixel VFX Studio; drawn with pixelfx, MIT)"
+}
