@@ -25,3 +25,6 @@ The project review of 2026-12-10 listed what the game lacked around the play its
 - `tests/run_tests.gd`: `test_save_slots`, `test_war_record`, `test_watched_defence_brings_no_news`, `test_fallen_defenders_troops_wait`.
 - `tests/ui_extras.gd` (run by `tests/ui_smoke.gd`): the autosave of the turn, the quick save, the save and load windows, every settings tab, every codex section and a monster lord's page, every spellbook tab from the hero screen and from the map, a hint shown once and hidden under the codex, the war record, loading a slot.
 - `tests/ui_tactical.gd`: a defender who takes command saw the battle; one who lets the officers fight is offered the replay.
+
+## After decision 0034 (more skills)
+The spellbook's skill tabs show every skill the hero could hold: the class's favoured skills (its six and its faction's special, marked as that faction's alone), then the shared skills a level-up offers now and then outside them ("a level-up offers it now and then"), then anything else the hero has learned. A family's skills are split between the two pages. The codex's class and skill pages name the same three groups.

@@ -116,6 +116,10 @@ func run(smoke) -> bool:
 	if books.size() == 1:
 		var book: Spellbook = books[0]
 		t._check(book._tabs.count() >= 3, "the book has a tab for the discipline and each family of skills (%d)" % book._tabs.count())
+		var own := GameData.faction_skill(String(gs.player(me)["faction"]))
+		var all: Array = book._class_skills()
+		t._check(own == "" or all.has(own), "the book shows the faction's own skill")
+		t._check(GameData.other_skills(String(h["class_id"])).all(func(sid): return all.has(sid)), "and the shared skills a level-up offers now and then")
 		for i in range(1, book._tabs.count()):
 			book._tabs.select(i)
 			await t._frames(2)

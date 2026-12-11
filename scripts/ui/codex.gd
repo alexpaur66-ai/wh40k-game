@@ -295,13 +295,17 @@ func _class_page(c: String) -> void:
 	grid.add_child(UIKit.icon_label("damage", "Damage %d-%d  (+%d)" % [int(base["damage"][0]), int(base["damage"][1]), int(grow.get("damage", 0))], 16))
 	grid.add_child(UIKit.icon_label("speed", "Speed %d" % int(base["speed"]), 16))
 	t.add_child(grid)
-	var skills: Array = cls.get("skills", [])
+	var skills: Array = GameData.favoured_skills(c)
 	if skills.is_empty():
 		t.add_child(_para("Learns no skills, casts no powers and wears no wargear.", UIKit.DIM))
 	else:
 		t.add_child(UIKit.heading("Skills it can learn"))
 		var names: Array = skills.map(func(s): return String(GameData.skills[s]["name"]))
-		t.add_child(_para(", ".join(names) + ". Starts with %s." % GameData.skills[cls.get("starting_skill", skills[0])]["name"]))
+		var others: Array = GameData.other_skills(c).map(func(s): return String(GameData.skills[s]["name"]))
+		var text := ", ".join(names) + ". Starts with %s." % GameData.skills[cls.get("starting_skill", skills[0])]["name"]
+		if not others.is_empty():
+			text += " Now and then a level-up offers one of the others: %s." % ", ".join(others)
+		t.add_child(_para(text))
 		var d := GameData.class_discipline(c)
 		if d != "":
 			var disc: Dictionary = GameData.disciplines[d]
@@ -329,11 +333,20 @@ func _skill_page(sid: String) -> void:
 		row.add_child(_para(Spellbook.effects_line(sk["effects"], r)))
 		_page.add_child(row)
 	var who: Array = []
+	var now_and_then: Array = []
 	for c in GameData.hero_classes:
-		if GameData.hero_classes[c].get("skills", []).has(sid):
+		if GameData.favoured_skills(c).has(sid):
 			who.append(String(GameData.hero_classes[c]["name"]))
+		elif GameData.other_skills(c).has(sid):
+			now_and_then.append(String(GameData.hero_classes[c]["name"]))
 	_page.add_child(UIKit.heading("Learned by"))
-	_page.add_child(_para(", ".join(who) + "." if not who.is_empty() else "No class."))
+	var own := String(sk.get("faction", ""))
+	var text := ", ".join(who) + "." if not who.is_empty() else "No class."
+	if own != "":
+		text = "A skill of the %s alone. Favoured by %s" % [GameData.factions[own]["name"], text]
+	if not now_and_then.is_empty():
+		text += " Now and then offered to: %s." % ", ".join(now_and_then)
+	_page.add_child(_para(text))
 
 
 func _titles_page(f: String) -> void:
