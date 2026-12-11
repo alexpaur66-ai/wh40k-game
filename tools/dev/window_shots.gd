@@ -1,8 +1,8 @@
 extends SceneTree
 ## Stills of the windows dressed with pictures (decision 0028), after their animations have
 ## settled: the living title, the level-up ceremony before and during the badge's flight,
-## victory, defeat, a new week, the Spawn, a campaign story card with its teller and the
-## chapter card. Needs a display:
+## the hero screen, a new week, victory, defeat, the Spawn, a chapter card, campaign story cards
+## with their tellers and the campaign and skirmish setups. Needs a display:
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tools/dev/window_shots.gd -- out=/tmp/wshots
 
 var main: Node
@@ -55,13 +55,30 @@ func _run() -> void:
 			_press("Continue")
 	await _wait(0.5)
 	var faction := String(gs.current_player()["faction"])
+	# The hero screen (its painted backdrop and the points icon beside the bar).
+	main._open_hero(int(h["id"]))
+	await _wait(0.8)
+	await _shot("hero_screen")
+	main._close_hero()
+	await _wait(0.3)
+	# A new week: the painted muster, else the faction's stronghold.
+	var wk := func(): await main.show_handover(true)
+	wk.call()
+	await _wait(1.5)
+	await _shot("new_week")
+	_press("Begin turn")
+	await _wait(0.5)
 	for look in ["victory", "defeat", "warp", "pan"]:
 		var art: GDScript = load("res://scripts/ui/art.gd")
-		var tex: Texture2D = art.tex("screens", "faction_" + faction)
+		# The pictures the game picks: victory_art for a win and a loss, the Spawn's look.
+		var tex: Texture2D = main.victory_art(faction, look == "defeat")
 		if look == "warp":
-			tex = art.hero("chaos_spawn")
+			tex = main._message_look({"title": "Spawndom!"})[0]
 		if look == "pan":
-			tex = art.tex("strongholds", faction)
+			var wa: GDScript = load("res://scripts/ui/window_art.gd")
+			tex = wa.chapter_art(0, "landfall")
+			if tex == null:
+				tex = art.tex("strongholds", faction)
 		var dl := func(): await main.dialog(look.capitalize(), "[center][font_size=28]A test of the %s look[/font_size][/center]" % look, ["Continue"], 600, true, 0, null, tex, look)
 		dl.call()
 		await _wait(1.8)
@@ -80,6 +97,13 @@ func _run() -> void:
 		await _shot("story_" + fid)
 		_press("Continue")
 		await _wait(0.3)
+	# The campaign's and the skirmish's setup windows (sub-faction paintings, emblems, washes).
+	load("res://scripts/ui/campaign_screen.gd").open(main)
+	await _wait(1.0)
+	await _shot("campaign_setup")
+	load("res://scripts/ui/skirmish.gd").open(main)
+	await _wait(1.0)
+	await _shot("skirmish_setup")
 	quit(0)
 
 

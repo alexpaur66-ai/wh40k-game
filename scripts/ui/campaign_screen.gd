@@ -28,7 +28,7 @@ func _ready() -> void:
 	theme = UIKit.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_factions = GameData.faction_ids()
-	UIKit.backdrop(self, Art.tex("screens", CampaignUI.TITLE_ART), 0.45, true)
+	UIKit.backdrop(self, WindowArt.screen(["campaign_world", CampaignUI.TITLE_ART]), 0.45, true)
 	add_child(UIKit.ember_layer(40))
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -158,6 +158,7 @@ func _player_row(i: int) -> Control:
 		var sc := WindowArt.subfaction_card(fid, sid, Vector2(64, 80))
 		if sc != null:
 			sub_pic.add_child(sc)
+		WindowArt.fill_wash(wash, fid, sub.selected, 0.32)
 		if who.selected > 0:
 			sub_text.text += "\nComputer: %s %s" % [String(AIPlayer.level(AIPlayer.level_ids()[who.selected - 1]).get("text", "")), COMPUTER_NOTE]
 	var fill := func():
@@ -174,10 +175,6 @@ func _player_row(i: int) -> Control:
 		UIKit.clear(pic_holder)
 		pic_holder.add_child(UIKit.portrait_card(Art.hero(f["hero_class"]), "", GameData.hero_classes[f["hero_class"]]["name"], Vector2(110, 138), true))
 		em.texture = Art.emblem(fid)
-		UIKit.clear(wash)
-		var w := WindowArt.row_wash(Art.tex("screens", "faction_" + fid), 0.32)
-		w.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		wash.add_child(w)
 		show_bonus.call()
 		_validate()
 	_rows.append({"name": name_edit, "who": who, "faction": fac, "subfaction": sub, "hero": hero_edit})
