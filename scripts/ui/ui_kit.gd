@@ -764,6 +764,8 @@ static func relic_tooltip(artifact_id: String) -> String:
 	var rules: Dictionary = GameData.artifact_rules
 	var slot_name: String = "Wargear" if a["slot"] == "wargear" else String(rules["slot_names"].get(a["slot"], a["slot"]))
 	var lines: Array = [String(a["name"]), "%s · %s" % [slot_name, rules["rarity_names"].get(a["rarity"], a["rarity"])], String(a["text"])]
+	if String(a.get("flavour", "")) != "":
+		lines.append("“%s”" % String(a["flavour"]))
 	var who: Array = a["who"]
 	if not who.has("any"):
 		lines.append("Only for: " + ", ".join(who.map(func(f): return String(GameData.factions[f]["name"]))))
@@ -795,8 +797,9 @@ static func power_tile(power_id: String, size := 40, known := true) -> Control:
 static func power_tooltip(power_id: String) -> String:
 	var pw: Dictionary = GameData.power(power_id)
 	var disc: Dictionary = GameData.disciplines.get(String(pw.get("discipline", "")), {})
-	return "%s\nLevel %d · %d %s · %s\n%s" % [pw["name"], int(pw["level"]), Powers.cost(power_id), disc.get("points", "points"),
-		"on the map" if pw["use"] == "map" else "in battle", pw["text"]]
+	var flav := String(pw.get("flavour", ""))
+	return "%s\nLevel %d · %d %s · %s\n%s%s" % [pw["name"], int(pw["level"]), Powers.cost(power_id), disc.get("points", "points"),
+		Spellbook.where_words(power_id), pw["text"], ("\n“%s”" % flav) if flav != "" else ""]
 
 
 ## Drifting embers over menus and screens.

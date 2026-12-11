@@ -649,7 +649,7 @@ func _hero_powers(h: Dictionary) -> void:
 	var tiles := HFlowContainer.new()
 	tiles.add_theme_constant_override("h_separation", 5)
 	tiles.add_theme_constant_override("v_separation", 5)
-	for id in Powers.usable(h, "battle") + Powers.usable(h, "map"):
+	for id in Powers.usable_all(h):
 		var tile := UIKit.power_tile(id, 40, Powers.is_on(h, id))
 		tiles.add_child(tile)
 	hero_body.add_child(tiles)
@@ -1374,7 +1374,7 @@ func _cast_map_power(hero_id: int, power_id: String) -> void:
 		return
 	var err := gs.can_cast_map_power(h, power_id)
 	var from := map_view.hero_shown(h)
-	if err == "" and GameData.powers[power_id]["effect"]["type"] == "teleport":
+	if err == "" and Powers.map_fx(power_id)["type"] == "teleport":
 		var cells := gs.map_power_cells(h, power_id)
 		if cells.is_empty():
 			err = "There is no open ground in reach."

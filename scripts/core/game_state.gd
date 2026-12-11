@@ -420,6 +420,7 @@ func end_turn() -> Dictionary:
 			new_week = true
 			for t in data["towns"]:
 				_weekly_growth(t)
+				t.erase("blessed_pct")
 			for p in data["players"]:
 				p["wins_week"] = 0   # the Waaagh! Banner counts the battles of one week
 			# Blessings end with their week for every hero, not only at its owner's turn:
@@ -523,6 +524,7 @@ func weekly_growth(town: Dictionary, unit_id: String) -> int:
 		sub = GameData.subfaction(town["faction"], data["players"][town["owner"]].get("subfaction", ""))
 		pct = recruiting_pct(int(town["owner"]))
 		pct += banner_pct(town)
+	pct += int(town.get("blessed_pct", 0))  # a hero's blessing, for this week
 	var growth := float(GameData.unit(unit_id)["growth"])
 	growth *= (100 + int(sub.get("growth", {}).get(unit_id, 0)) + pct) / 100.0
 	return int(round(growth))
@@ -1312,14 +1314,19 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 	var d_stacks: Array = d_res["stacks"]
 	var returned := 0
 	if att_won and a_res["hero_alive"]:
-		var back := _return_losses(battle["attacker"]["stacks"], a_stacks, HeroStats.compute(attacker)["raise_pct"])
+		var back := _return_losses(battle["attacker"]["stacks"], a_stacks, raise_pct(attacker))
 		a_stacks = back["stacks"]
 		returned = back["returned"]
 	elif not att_won and defender != null and d_res["hero_alive"]:
-		var back := _return_losses(battle["defender"]["stacks"], d_stacks, HeroStats.compute(defender)["raise_pct"])
+		var back := _return_losses(battle["defender"]["stacks"], d_stacks, raise_pct(defender))
 		d_stacks = back["stacks"]
 		if back["returned"] > 0:
 			_news(defender["owner"], "%d of %s's fallen return to the ranks after the battle." % [back["returned"], defender["name"]])
+
+	# A preparation lasts for one battle, won or lost (Rites of Restoration and the like).
+	attacker.erase("prepared")
+	if defender != null:
+		defender.erase("prepared")
 
 	attacker["army"] = _survivors(a_stacks)
 	match context:
@@ -1734,13 +1741,32 @@ func can_cast_map_power(hero: Dictionary, power_id: String) -> String:
 		return "Already used today."
 	if Powers.points(hero) < Powers.cost(power_id):
 		return "Not enough %s." % Powers.points_name(hero)
+	var fx := Powers.map_fx(power_id)
+	match String(fx["type"]):
+		"bless":
+			var town = blessable_town(hero)
+			if town == null:
+				return "Stand in one of your own strongholds to bless it."
+			if int(town.get("blessed_pct", 0)) >= int(fx.get("growth_pct", 0)):
+				return "This stronghold is already blessed this week."
+		"prepare":
+			if not hero.get("prepared", {}).is_empty():
+				return "The hero is already prepared for the next battle."
 	return ""
+
+
+## The stronghold a hero standing in it can bless: its owner's, else null.
+func blessable_town(hero: Dictionary) -> Variant:
+	var town = town_at(hero["pos"])
+	if town == null or int(town["owner"]) != int(hero["owner"]):
+		return null
+	return town
 
 
 ## Hexes a teleport power can take the hero to now: explored open ground within range,
 ## with nothing standing on it. Empty for other powers.
 func map_power_cells(hero: Dictionary, power_id: String) -> Array:
-	var fx: Dictionary = GameData.powers[power_id]["effect"]
+	var fx := Powers.map_fx(power_id)
 	var out: Array = []
 	if fx["type"] != "teleport":
 		return out
@@ -1764,10 +1790,16 @@ func cast_map_power(hero: Dictionary, power_id: String, target := NOWHERE) -> St
 	var err := can_cast_map_power(hero, power_id)
 	if err != "":
 		return err
-	var fx: Dictionary = GameData.powers[power_id]["effect"]
+	var fx := Powers.map_fx(power_id)
 	match fx["type"]:
 		"march":
 			hero["move_left"] += int(fx["move"])
+		"prepare":
+			# Kept until the hero's next battle (see finish_battle).
+			hero["prepared"] = {"power": power_id, "restore_pct": int(fx.get("restore_pct", 0))}
+		"bless":
+			var town: Dictionary = blessable_town(hero)
+			town["blessed_pct"] = maxi(int(town.get("blessed_pct", 0)), int(fx.get("growth_pct", 0)))
 		"teleport":
 			if not map_power_cells(hero, power_id).has(target):
 				return "The power cannot reach that hex."
@@ -2040,6 +2072,12 @@ func _take_trophy(victor: Dictionary, fallen: Dictionary) -> String:
 
 
 ## Stacks after a share of each stack's losses returns: {"stacks": Array, "returned": int}.
+## Share of a won battle's losses that come back to the hero's ranks: its relics and
+## skills ("raise_pct") and a preparation made on the map before the battle.
+func raise_pct(hero: Dictionary) -> int:
+	return int(HeroStats.compute(hero)["raise_pct"]) + int(hero.get("prepared", {}).get("restore_pct", 0))
+
+
 func _return_losses(start: Array, end: Array, pct: int) -> Dictionary:
 	if pct <= 0:
 		return {"stacks": end, "returned": 0}
@@ -2437,6 +2475,14 @@ static func _upgrade(d: Dictionary) -> Dictionary:
 		for h in d["heroes"]:
 			if not h.has("blessings"):
 				h["blessings"] = []
+	# Every load: powers follow the data of this build. A power that moved to another
+	# discipline (the Hospitaller's own list) or left the game is dropped, and powers a
+	# hero is due by rank and study are learned. Safe on any save.
+	for h in d.get("heroes", []):
+		if h.has("powers") and h.has("class_id"):
+			Powers.sync(h)
+			if h.has("pp"):
+				h["pp"] = clampi(int(h["pp"]), 0, Powers.max_points(h))
 	d["version"] = SAVE_VERSION
 	return d
 

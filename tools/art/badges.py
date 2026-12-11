@@ -183,6 +183,31 @@ POWER_GLYPH = {
     "miasma_of_pestilence": "fly", "delightful_agonies": "heart",
     # Dark Pacts
     "dark_pact": "hand", "death_to_the_false_emperor": "skull", "the_long_war": "crossed", "dark_apotheosis": "chaos_crown",
+    # Stage 1 of the larger spell set (decision 0046)
+    "holy_fusillade": ("relic", "gun"), "purge_the_unclean": "flame", "the_emperors_wrath": "strike",
+    "faith_is_our_shield": ("relic", "shield"), "wrath_of_the_righteous": "crossed", "divine_intervention": ("relic", "halo"),
+    "blessed_radiance": ("relic", "brazier"),
+    # Hymns and Rites
+    "divine_ministration": "candle", "verse_of_holy_piety": "book", "rites_of_restoration": ("power", "prepare"),
+    "chorus_of_spiritual_fortitude": "seal", "catechism_of_repugnance": "scroll", "refrain_of_blazing_piety": ("relic", "icon"),
+    "psalm_of_righteous_smiting": ("relic", "mace"), "litany_of_enduring_faith": "heart", "pure_faith": ("relic", "amulet"),
+    "blessings_of_the_faithful": ("power", "bless"), "suffering_and_sacrifice": ("relic", "nails"), "final_redemption": "laurel",
+    # Stratagems
+    "armour_of_contempt": ("relic", "armour"), "honour_the_chapter": ("relic", "sword"), "hellfire_shells": "shard",
+    "transhuman_physiology": "helm", "steady_advance": "boot", "linebreaker_bombardment": "comet", "combat_revival": ("relic", "device"),
+    # Librarius
+    "quickening": "wings", "the_avenger": "flame", "machine_curse": "cog", "temporal_corridor": "hourglass",
+    "psychic_fortress": ("relic", "hood"), "force_dome": ("relic", "shield"), "psychic_scourge": "eye",
+    "storm_of_the_emperors_wrath": "strike",
+    # Waaagh! and Da Boss's Orders
+    "fists_of_gork": ("relic", "fist"), "jabbin_fingerz": "hand", "da_krunch": ("relic", "hammer"),
+    "hit_em_harder": ("relic", "axe"), "da_big_race": "boot", "more_dakka": ("relic", "gun"), "breakin_eads": "skull",
+    "bigkilla_boss": "crown",
+    # Dark Hereticus and Dark Pacts and Prayers
+    "dark_flame": "flame", "warp_marked": "shard", "pact_of_flesh": ("relic", "nails"), "cursed_earth": "skull",
+    "possession": "chaos_crown", "daemonforge": ("relic", "sword"), "litany_of_despair": "scroll",
+    "hatred_eternal": ("relic", "axe"), "tide_of_traitors": "crowd", "winds_of_the_warp": "spiral",
+    "soultearer_portent": "horned_skull",
 }
 
 SKILL_GLYPH = {

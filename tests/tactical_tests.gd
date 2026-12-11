@@ -40,6 +40,7 @@ func _initialize() -> void:
 		"test_played_result_applies_to_the_map",
 		"test_neutral_bosses",
 		"test_retreat",
+		"test_new_power_kinds",
 	]
 	for t in tests:
 		_current = t
@@ -435,8 +436,10 @@ func test_powers_cost_points() -> void:
 	check(abs[0]["id"] == TacticalBattle.WARP_BLAST and int(abs[0]["cost"]) == 0, "the free warp blast comes first")
 	check(abs.size() == 1 + psyker["powers"].size() and psyker["powers"].size() >= 4, "then every battle power the hero brought (%d)" % psyker["powers"].size())
 	for ab in abs.slice(1):
-		check(int(ab["cost"]) > 0 and ab["points"] == "Warp Charge" and ab["why"] == "", "%s has a price in Warp Charge and can be cast" % ab["name"])
-		check(ab["target"] in ["enemy", "enemies", "ally", "allies", "self"] and ab["kind"] in ["blast", "buff", "curse", "heal"], "%s says what it is and whom it is for" % ab["name"])
+		var nothing: bool = ab["why"] == "Nothing here for it to work on."  # Machine Curse with no vehicle in sight
+		check(int(ab["cost"]) > 0 and ab["points"] == "Warp Charge" and (ab["why"] == "" or nothing), "%s has a price in Warp Charge and can be cast" % ab["name"])
+		check(ab["target"] in ["enemy", "enemies", "ally", "allies", "self", "area", "line", "chain", "near"] and ab["kind"] in ["blast", "buff", "curse", "heal"], "%s says what it is and whom it is for" % ab["name"])
+	check(abs.any(func(ab): return ab["id"] == "machine_curse" and ab["why"] == "Nothing here for it to work on."), "a power with nothing to work on says so")
 	bring_up(tb, psyker)
 	var pool := int(psyker["pp"])
 	var want := tb.power_damage(psyker, "smite", boyz)
@@ -479,7 +482,7 @@ func test_powers_cost_points() -> void:
 		var psyker2 := hero(tb2, "attacker")
 		bring_up(tb2, psyker2)
 		if held:
-			check(tb2.abilities(psyker2).slice(1).all(func(ab): return ab["held"] and ab["why"] == ""), "held-back powers are still on the player's list")
+			check(tb2.abilities(psyker2).slice(1).all(func(ab): return ab["held"] and (ab["why"] == "" or ab["id"] == "machine_curse")), "held-back powers are still on the player's list")
 			check(tb2.can({"type": "cast", "power": "smite", "target": stack(tb2, "defender", "boyz")["uid"]}) == "", "and the player can cast them")
 		else:
 			check(not tb2.abilities(psyker2).any(func(ab): return ab["held"]), "nothing is held back unless the player says so")
@@ -712,6 +715,9 @@ func test_events_replay_to_the_result() -> void:
 				"rout":
 					for slot in e["slots"]:
 						count["%s:%d" % [e["side"], int(slot)]] = 0
+				"tick":
+					for t in e["targets"]:
+						count["%s:%d" % [t["side"], int(t["slot"])]] = int(t["left"])
 				"power":
 					powers += 1
 					for t in e["targets"]:
@@ -1223,3 +1229,104 @@ func test_retreat() -> void:
 	fair["defender"]["retreat"] = "Dark Citadel"
 	fair["defender"]["retreat_auto"] = true
 	check(not BattleAI.should_retreat(TacticalBattle.new(fair), "attacker"), "an even fight is fought")
+
+
+## The kinds of decision 0046 on the battlefield: an area takes everyone beside the aimed
+## enemy, a line runs from the caster through it, a stunned unit loses its turn, a power
+## that grants another action gives it at once, a guarding hero steps in front of the
+## blow, and a burn bites at the end of the round.
+func test_new_power_kinds() -> void:
+	var make := func(cls: String) -> TacticalBattle:
+		var b := TacticalBattle.new(battle_of([{"unit": "tactical_marines" if cls == "librarian" else "battle_sisters", "count": 10}],
+			[{"unit": "boyz", "count": 60}, {"unit": "boyz", "count": 60}, {"unit": "nobz", "count": 8}], master(cls, 12)))
+		clear_obstacles(b)
+		return b
+	# Area: Vortex of Doom on one mob takes the mob beside it, not the Nobz far off.
+	var tb: TacticalBattle = make.call("librarian")
+	var psyker := hero(tb, "attacker")
+	var foes: Array = tb.sides["defender"].filter(func(u): return not u["is_hero"])
+	put(tb, psyker, Vector2i(2, 4))
+	put(tb, foes[0], Vector2i(8, 4))
+	var beside: Vector2i = Hex.neighbors(Vector2i(8, 4)).filter(func(c): return tb.is_free(c))[0]
+	put(tb, foes[1], beside)
+	put(tb, foes[2], Vector2i(12, 0))
+	bring_up(tb, psyker)
+	tb.take_events()
+	check(tb.act({"type": "cast", "power": "vortex_of_doom", "target": foes[0]["uid"]}) == "", "Vortex of Doom is aimed at an enemy")
+	var ev: Dictionary = tb.take_events().filter(func(e): return e["t"] == "power")[0]
+	var slots: Array = ev["targets"].map(func(t): return int(t["slot"]))
+	check(slots.has(int(foes[0]["index"])) and slots.has(int(foes[1]["index"])) and not slots.has(int(foes[2]["index"])), "it takes everyone beside the aimed enemy and nobody further off")
+	check(ev.has("cells") and ev["cells"].has(Vector2i(8, 4)) and ev["cells"].has(beside) and ev.has("anchor"), "the event names the hexes it covers, for the screen")
+	# Line: Fury of the Ancients runs from the caster through the aimed enemy and beyond.
+	tb = make.call("librarian")
+	psyker = hero(tb, "attacker")
+	foes = tb.sides["defender"].filter(func(u): return not u["is_hero"])
+	put(tb, psyker, Vector2i(2, 4))
+	put(tb, foes[0], Vector2i(5, 4))
+	var path: Array = Hex.line(Vector2i(2, 4), Vector2i(5, 4), 8)
+	check(path.size() == 8 and path.has(Vector2i(5, 4)) and not path.has(Vector2i(2, 4)), "a line of 8 hexes from the caster through the aim")
+	var behind: Vector2i = path[5]
+	put(tb, foes[1], behind)
+	put(tb, foes[2], Vector2i(5, 0))
+	bring_up(tb, psyker)
+	tb.take_events()
+	check(tb.act({"type": "cast", "power": "fury_of_the_ancients", "target": foes[0]["uid"]}) == "", "Fury of the Ancients is aimed")
+	ev = tb.take_events().filter(func(e): return e["t"] == "power")[0]
+	slots = ev["targets"].map(func(t): return int(t["slot"]))
+	check(slots.has(int(foes[0]["index"])) and slots.has(int(foes[1]["index"])) and not slots.has(int(foes[2]["index"])), "it hits the aim and whoever stands behind it in the line, not those beside it")
+	# Another action at once: Quickening gives the Librarian his turn again.
+	bring_up(tb, psyker)
+	check(tb.act({"type": "cast", "power": "quickening"}) == "" and tb.active()["uid"] == psyker["uid"] and not psyker["acted"], "Quickening: the Librarian acts again at once")
+	# Stunned: the unit loses its next turn and nothing else.
+	var mob: Dictionary = foes[0]
+	mob["stunned"] = 1
+	tb.take_events()
+	var was_up := false
+	var seen := false
+	for i in 60:
+		if seen or tb.over:
+			break
+		if tb.active()["uid"] == mob["uid"]:
+			was_up = true
+		tb.act({"type": "defend"})
+		for e in tb.take_events():
+			if e["t"] == "stunned" and e["side"] == "defender" and int(e["slot"]) == int(mob["index"]):
+				seen = true
+	check(seen and not was_up and int(mob["stunned"]) == 0, "a stunned unit loses its next turn (and the screen is told)")
+	# Burn: The Avenger sets the line alight; it bites at the end of the round.
+	tb = make.call("librarian")
+	psyker = hero(tb, "attacker")
+	foes = tb.sides["defender"].filter(func(u): return not u["is_hero"])
+	put(tb, psyker, Vector2i(2, 4))
+	put(tb, foes[0], Vector2i(4, 4))
+	bring_up(tb, psyker)
+	check(tb.act({"type": "cast", "power": "the_avenger", "target": foes[0]["uid"]}) == "", "The Avenger is aimed")
+	check(foes[0].get("burns", {}).size() > 0, "the mob burns")
+	tb.take_events()
+	var bitten := false
+	for i in 60:
+		if bitten or tb.over:
+			break
+		tb.act({"type": "defend"})
+		for e in tb.take_events():
+			if e["t"] == "tick":
+				for t in e["targets"]:
+					if t["side"] == "defender" and int(t["slot"]) == int(foes[0]["index"]) and t["why"] == "burn" and int(t["dmg"]) > 0:
+						bitten = true
+	check(bitten, "the burn bites at the end of the round, and a tick event shows it")
+	# Guard: Suffering and Sacrifice, and the Hospitaller takes the blow meant for her Sisters.
+	tb = make.call("hospitaller")
+	var hosp := hero(tb, "attacker")
+	var sisters := stack(tb, "attacker", "battle_sisters")
+	var brute: Dictionary = tb.sides["defender"].filter(func(u): return not u["is_hero"])[2]
+	put(tb, sisters, Vector2i(5, 4))
+	put(tb, hosp, Vector2i(4, 4))
+	put(tb, brute, Vector2i(6, 4))
+	bring_up(tb, hosp)
+	check(tb.act({"type": "cast", "power": "suffering_and_sacrifice", "target": sisters["uid"]}) == "", "Suffering and Sacrifice is cast on the Sisters")
+	bring_up(tb, brute)
+	var sisters_hp := int(sisters["total_hp"])
+	var hosp_hp := int(hosp["total_hp"])
+	check(tb.act({"type": "attack", "target": sisters["uid"]}) == "", "the Nobz strike at the Sisters")
+	check(int(sisters["total_hp"]) == sisters_hp and int(hosp["total_hp"]) < hosp_hp, "the Hospitaller takes the blow instead")
+	check(tb.log_lines.any(func(l): return String(l).contains("steps in front")), "and the log says so")
