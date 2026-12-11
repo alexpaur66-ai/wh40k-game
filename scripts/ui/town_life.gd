@@ -31,6 +31,9 @@ const PITCH := 0.21816616  # 12.5 degrees below level
 ## The town is drawn bigger than life (BUILDING_SCALE in tools/town/layout.py), and its people
 ## bigger still, as town screens draw them, so a squad reads at a glance.
 const SCALE := 1.6
+## A battle model's picture (a group of three, the back ones standing higher) is this much
+## taller than one figure of the cut-outs.
+const MODEL_H := 1.6
 const SIZE := Vector2(1600, 900)
 
 ## Each faction's light and air. "tint" is the dusk light on a walker's painting, "light" the
@@ -305,10 +308,11 @@ func set_built(built: Array) -> void:
 		_muster()
 
 
-## Whether a unit's figure can walk the town: it has a cut-out to draw and is not a machine.
+## Whether a unit's figure can walk the town: it has a battle model or a cut-out to draw and
+## is not a machine.
 func _walks(unit_id: String) -> bool:
 	var u: Dictionary = GameData.units.get(unit_id, {})
-	return not u.is_empty() and int(u.get("tier", 1)) <= 3 and Art.cutout(unit_id) != null and not unit_id in NO_WALK
+	return not u.is_empty() and int(u.get("tier", 1)) <= 3 and (not Art.figure(unit_id).is_empty() or Art.cutout(unit_id) != null) and not unit_id in NO_WALK
 
 
 ## Sentries at the gate's braziers, and a few bands already on their way.
@@ -364,7 +368,7 @@ func _send(midway := false) -> void:
 		w.fade = 1.0
 	# A painting of one model walks as a squad in file, two or three a few paces apart; a
 	# painting of a squad walks as it is.
-	var n := randi_range(2, 3) if int(Art.cutout_row(u).get("squad", 1)) > 1 else 1
+	var n := randi_range(2, 3) if Art.figure(u).is_empty() and int(Art.cutout_row(u).get("squad", 1)) > 1 else 1
 	for i in range(1, n):
 		var f := _walker(u)
 		if f == null:
@@ -376,17 +380,26 @@ func _send(midway := false) -> void:
 		f.fade = w.fade
 
 
+## One walker of unit `u`: its battle model (a pose sheet paints a group of three, which walks
+## as one band, a little taller than one man), else the figure cut out of its painting.
 func _walker(u: String) -> Walker:
-	var tex := Art.cutout(u)
-	if tex == null:
+	var rig: FigureRig = null
+	var k := SCALE
+	var fig := Art.figure(u)
+	if not fig.is_empty():
+		rig = FigureRig.from_sheet(fig, 1, Art.figure_masks(u))
+		k *= MODEL_H
+	elif Art.cutout(u) != null:
+		var row := Art.cutout_row(u)
+		rig = FigureRig.from_cutout(Art.cutout(u), Art.cutout_mask(u), float(row.get("face", 1)), 1)
+	if rig == null:
 		return null
-	var row := Art.cutout_row(u)
 	var w := Walker.new()
 	w.life = self
-	w.rig = FigureRig.from_cutout(tex, Art.cutout_mask(u), float(row.get("face", 1)), 1)
+	w.rig = rig
 	w.tok = LifeToken.new()
-	w.height = float(HEIGHT_OF.get(u, HEIGHT.get(faction, 2.0))) * SCALE
-	w.speed = randf_range(1.15, 1.5) * (0.85 if w.height > 2.6 * SCALE else 1.0)
+	w.height = float(HEIGHT_OF.get(u, HEIGHT.get(faction, 2.0))) * k
+	w.speed = randf_range(1.15, 1.5) * (0.85 if w.height > 2.6 * k else 1.0)
 	w.stride_ph = randf() * TAU
 	w.modulate = look["tint"]
 	scene._stage.add_child(w)

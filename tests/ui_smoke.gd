@@ -200,6 +200,7 @@ func _run() -> void:
 	_scroll_to(tw, 1.0)
 	await _frames(3)
 	await _shot_as("town_buildings")
+	await load("res://tests/ui_town.gd").new().run(self, tw)   # decision 0043: all in one Build window, close-ups, troops in town
 	main._close_town()
 	await _frames(3)
 
