@@ -104,7 +104,7 @@ func run(smoke) -> bool:
 	t._check(t._find_label(main, "Eliminated") and _scene() == null, "then the foe is told to be eliminated")
 	# A hint left on screen when the war ends does not stay over the triumph and the victory.
 	var prefs = load("res://scripts/ui/prefs.gd")
-	var unseen: Array = Hints.texts().keys().filter(func(id): return not prefs.hints_seen(String(gs.player(me)["name"])).has(id))
+	var unseen: Array = Hints.texts().keys().filter(func(id): return Hints.texts()[id] is Dictionary and not prefs.hints_seen(String(gs.player(me)["name"])).has(id))
 	if not unseen.is_empty():
 		Hints.show(main, String(unseen[0]))
 	await t._frames(2)
