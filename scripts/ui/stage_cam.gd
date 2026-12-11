@@ -10,6 +10,7 @@ extends Node
 ##   add_child(cam)
 ##   cam.shake(0.6, blow_dir)
 ##   cam.punch(impact_point, 0.05)
+##   cam.hold(point, -0.05, 0.6, 2.0, 0.8)    # a slow pull back, held, then eased home (decision 0036)
 
 const MAX_OFFSET := 13.0       # pixels at full trauma
 const MAX_ROLL := 0.011        # radians at full trauma
@@ -22,6 +23,7 @@ var time_scale := 1.0
 var _trauma := 0.0
 var _lean := Vector2.ZERO
 var _punches: Array = []       # {"at", "amount", "t", "dur"}
+var _holds: Array = []         # {"at", "amount", "t", "in", "keep", "out"}: slow zooms held a while
 var _pivot := Vector2.ZERO
 var _noise := FastNoiseLite.new()
 var _t := 0.0
@@ -49,10 +51,42 @@ func punch(at: Vector2, amount := 0.04, dur := 0.4) -> void:
 		_punches.pop_front()
 
 
+## A slow zoom of `amount` toward `at` (negative pulls back to show more of the land), eased in
+## over `dur_in` seconds, held for `keep` and eased home over `dur_out`: the camera of a great
+## scene (decision 0036). A new hold replaces one still running.
+func hold(at: Vector2, amount: float, dur_in := 0.6, keep := 1.5, dur_out := 0.8) -> void:
+	if _holds.is_empty() and _punches.is_empty():
+		_pivot = at
+	_holds = [{"at": at, "amount": amount, "t": 0.0, "in": maxf(dur_in, 0.01), "keep": maxf(keep, 0.0), "out": maxf(dur_out, 0.01)}]
+
+
+## Ends a held zoom early, easing home over `dur` seconds from where it stands.
+func release_hold(dur := 0.5) -> void:
+	for h in _holds:
+		var now := _hold_k(h)
+		h["amount"] = float(h["amount"]) * now
+		h["in"] = 0.001
+		h["keep"] = 0.0
+		h["out"] = maxf(dur, 0.01)
+		h["t"] = 0.001
+
+
+func _hold_k(h: Dictionary) -> float:
+	var t: float = h["t"]
+	var a: float = h["in"]
+	var k: float = h["keep"]
+	if t < a:
+		return smoothstep(0.0, 1.0, t / a)
+	if t < a + k:
+		return 1.0
+	return 1.0 - smoothstep(0.0, 1.0, (t - a - k) / float(h["out"]))
+
+
 ## Puts the stage back at once.
 func reset() -> void:
 	_trauma = 0.0
 	_punches.clear()
+	_holds.clear()
 	if stage != null:
 		stage.position = Vector2.ZERO
 		stage.rotation = 0.0
@@ -60,7 +94,7 @@ func reset() -> void:
 
 
 func busy() -> bool:
-	return _trauma > 0.0 or not _punches.is_empty()
+	return _trauma > 0.0 or not _punches.is_empty() or not _holds.is_empty()
 
 
 func _process(delta: float) -> void:
@@ -82,8 +116,13 @@ func _process(delta: float) -> void:
 		zoom += float(p["amount"]) * z
 		_pivot = _pivot.lerp(p["at"], minf(1.0, dt * 10.0))
 	_punches = _punches.filter(func(p): return p["t"] < p["dur"])
+	for h in _holds:
+		h["t"] += dt
+		zoom += float(h["amount"]) * _hold_k(h)
+		_pivot = _pivot.lerp(h["at"], minf(1.0, dt * 4.0))
+	_holds = _holds.filter(func(h): return float(h["t"]) < float(h["in"]) + float(h["keep"]) + float(h["out"]))
 	stage.pivot_offset = _pivot
-	stage.scale = Vector2.ONE * (1.0 + minf(zoom, 0.12))
+	stage.scale = Vector2.ONE * (1.0 + clampf(zoom, -0.08, 0.16))
 	stage.rotation = roll
 	stage.position = off
 	if not busy():

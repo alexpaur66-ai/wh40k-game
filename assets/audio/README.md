@@ -18,6 +18,12 @@ python3 tools/audio/import_music.py --src DIR --preview /tmp/joins   # also seam
 ```
 `DIR` holds the downloaded originals (not committed); `--fetch` fills it from each entry's `download` URL and checks its `sha256`.
 
+The battle's music states (`battle_<faction>_muster`, `battle_<faction>_last`, `battle_muster`,
+`battle_last`) and the monster lords' themes (`lord_<unit id>`) are stretches of those tracks,
+listed in `tools/audio/battle_cuts.json` and cut by `tools/audio/cut_battle_music.py`
+(decision 0036); their credits copy the source track's. Run it after changing a range there
+(`--preview DIR` writes seam previews, `--report` prints how busy each shipped loop is).
+
 The world map's place sounds (`ambience/map/`, decision 0044) are made by
 `tools/audio/map_sounds.py` from CC0 recordings listed in `tools/audio/map_sound_sources.json`
 (OpenGameArt packs, taken from the zuujis-cc0 copy on GitHub, SHA-256 checked) layered with
@@ -39,6 +45,7 @@ ffmpeg must be on PATH (loudness measurement and OGG encoding).
 | Folder | Files | Played by |
 |---|---|---|
 | `music/` | `title`, `map_<faction>`, `town_<faction>`, `battle`, `battle_<faction>` (loops) | `Audio.music(id)` |
+| `music/` | `battle_<faction>_muster`, `battle_<faction>_last`, `battle_muster`, `battle_last`, `lord_<unit id>` (loops) | `BattleMusic` |
 | `music/` | `win`, `lose`, `level_up`, `handover`, `new_week`, `spawn`, `victory`, `victory_<faction>` (stings) | `Audio.sting(id)` |
 | `ambience/` | `amb_map`, `amb_town`, `amb_battle` (loops) | started by `Audio.music` to match the track |
 | `ambience/map/` | the world map's place sounds (`forge`, `holy`, `hive`, `town_<faction>`, `bed_sludge`, ...) and calls (`crow_N`, `bell_N`, `growl_N`, `thunder_N`), mono | `MapSoundscape` (decision 0044), on the Ambience bus |
