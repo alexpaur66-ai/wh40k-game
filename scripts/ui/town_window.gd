@@ -238,6 +238,9 @@ func close_panel() -> void:
 	panel = ""
 	_panel_layer.visible = false
 	if _panel_box != null:
+		# Taken out at once: left in until the frame ends, the closed panel and its buttons
+		# would show again under a panel opened in the same frame.
+		_panel_layer.remove_child(_panel_box)
 		_panel_box.queue_free()
 		_panel_box = null
 
@@ -867,6 +870,8 @@ func _on_sell(artifact_id: String) -> void:
 
 
 func _on_recruit(uid: String) -> void:
+	if not _counts.has(uid):
+		return  # a button of a panel that has been closed
 	_done(gs.recruit(town, uid, int(_counts[uid].value)), "recruit")
 
 

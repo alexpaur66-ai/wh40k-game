@@ -209,6 +209,1023 @@
    "note": ""
   },
   {
+   "file": "icons/badges/boon_daemon_weapon.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "Chaos boon badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/boon_daemonic_strength.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "Chaos boon badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/boon_dark_charisma.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "Chaos boon badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/boon_iron_hide.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "Chaos boon badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/boon_unholy_vigour.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "Chaos boon badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/boon_unnatural_swiftness.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "Chaos boon badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/legend_ancient.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "campaign Legend badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/legend_boots.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "campaign Legend badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/legend_hand.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "campaign Legend badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/legend_hymn.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "campaign Legend badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/legend_shard.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "campaign Legend badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/legend_writ.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "campaign Legend badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_aegis_of_the_emperor.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_combat_doctrines.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_da_jump.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_dark_apotheosis.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_dark_pact.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_death_hex.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_death_to_the_false_emperor.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_delightful_agonies.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_diabolic_strength.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_divine_guidance.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_eadbanger.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_foot_of_gork.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_frazzle.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_fury_of_the_ancients.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_gate_of_infinity.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_get_stuck_in.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_gift_of_chaos.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_green_tide.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_hand_of_the_emperor.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_infernal_gaze.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_light_of_the_emperor.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_living_lightning.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_miasma_of_pestilence.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_might_of_heroes.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_mob_rule.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_null_zone.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_oath_of_moment.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_orbital_bombardment.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_power_vomit.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_prescience.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_rites_of_battle.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_smite.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_spirit_of_the_martyr.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_the_long_war.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_the_passion.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_unleash_rage.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_veil_of_time.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_vortex_of_doom.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_waaagh_call.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_warpath.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_warptime.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_weaver_of_fates.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_zzap.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_accursed_crozius.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_adamantine_mantle.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_armour_indomitus.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_artificer_armour.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_attack_squig.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_auspex.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_axe_of_khorne.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_banner_of_blood.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_blasted_standard.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_blessed_blade.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_boss_pole.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_brazier_of_holy_fire.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_butchers_nails.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_chapter_banner.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_collar_of_khorne.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_crozius_arcanum.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_cybork_body.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_daemon_weapon.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_eavy_armour.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_eviscerator.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_eye_of_tzeentch.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_eyez_of_mork.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_force_staff.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_iron_halo.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_jump_pack.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_kustom_force_field.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_mace_of_the_righteous.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_mega_armour.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_narthecium.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_noctilith_shard.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_plague_banner.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_power_fist.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_power_klaw.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_praesidium_protectiva.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_psychic_hood.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_purity_seals.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_rapturous_standard.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_resurrection_orb.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_rosarius.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_sacred_standard.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_shield_eternal.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_shokk_attack_gun.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_simulacrum_imperialis.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_standard_of_the_emperor_ascendant.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_storm_shield.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_terminator_armour.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_thunder_hammer.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/relic_waaagh_banner.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "relic badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/skill_acts_of_faith.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/skill_close_combat.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/skill_command.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/skill_fortitude.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/skill_logistics.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/skill_marks_of_chaos.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/skill_psychic_mastery.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/skill_requisition.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/skill_scouting.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/skill_waaagh.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "skill badge; no painted prompt yet"
+  },
+  {
    "file": "icons/damage.png",
    "prompt_id": "I-STAT",
    "size": [

@@ -7,7 +7,7 @@ the same path replaces the code-made one in the game (scripts/ui/art.gd).
 
 Seeded and deterministic. Run from the repo root:
     python3 tools/art/make_art.py [kind ...]     kinds: units heroes objects strongholds
-                                                  terrain emblems screens relics ui
+                                                  terrain emblems screens relics badges ui
     python3 tools/art/make_art.py units/choir_pilgrims objects/null_spire
                                                   only these images (units and objects)
 A run that makes only some images updates just their entries in the manifest.
@@ -1973,6 +1973,13 @@ def main():
         for name, shapes in R.POWERS.items():
             save(engraved(R.draw(shapes), 96, "#f2ead8"), "icons", "power_" + name, None, "power icon, tinted by discipline in the game; no painted prompt yet")
         print("relic and power icons")
+    if want("badges"):
+        # One engraved badge per power, relic, skill, Chaos boon and Legend (tools/art/badges.py).
+        import badges as B
+        icons = {"orks": em_orks, "chaos": em_chaos, "space_marines": em_space_marines, "sororitas": em_sororitas}
+        for name, img, note in B.all_badges(icons, ICONS):
+            save(img, "icons", "badges/" + name, None, note + "; no painted prompt yet")
+        print("badges")
     write_manifest()
 
 
