@@ -123,6 +123,28 @@ func run(smoke) -> bool:
 	await t._frames(3)
 	t._check(not Hints.showing() and main.modal_count == 0, "and its hint goes with it")
 
+	# A window's hint that waits behind another card, and whose window closes first, is not
+	# shown over the map later, and comes the next time the window opens.
+	prefs.reset_hints()
+	Hints.show(main, "place")
+	await t._frames(2)
+	main._on_save()
+	await t._frames(4)
+	t._check(_holds(Hints._card, "A place on the map") and not prefs.hints_seen(my_name).has("save_slots"),
+		"a window's hint waits while another card is new, and is not yet counted as seen")
+	t._press("Close")
+	await t._frames(3)
+	t._check(t._press("Got it"), "the card before it is put away")
+	await t._frames(3)
+	t._check(not Hints.showing() and not prefs.hints_seen(my_name).has("save_slots"),
+		"the closed window's hint is dropped, not shown over the map")
+	main._on_save()
+	await t._frames(4)
+	t._check(_card_says("Saved games"), "and it comes when the window opens again")
+	t._press("Close")
+	await t._frames(3)
+	t._check(not Hints.showing() and main.modal_count == 0, "and goes with it")
+
 	# The codex: every place of the map is listed, the places to visit say what they give.
 	main.open_codex()
 	await t._frames(5)

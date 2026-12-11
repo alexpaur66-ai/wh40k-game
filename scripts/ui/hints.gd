@@ -101,14 +101,16 @@ static func _offer(main: Node, id: String, who: String, about: Node, beside := f
 		return
 	if Prefs.hints_seen(who).has(id) or _queue.any(func(q): return q[1] == id):
 		return
-	Prefs.mark_hint_seen(who, id)
+	# A hint counts as seen once it is on screen (`_next`): one that waits and is dropped
+	# comes again.
+	var entry := [main, id, about, beside, who, about != null]
 	if _card != null and is_instance_valid(_card) and Time.get_ticks_msec() - _shown_at > REPLACE_AFTER_MS:
 		# The card on screen has had its time: the new hint, about what is happening now,
 		# takes its place. Hints that come together still wait their turn.
-		_queue.push_front([main, id, about, beside])
+		_queue.push_front(entry)
 		_close(_card.get_parent(), false)
 		return
-	_queue.append([main, id, about, beside])
+	_queue.append(entry)
 	if _card == null or not is_instance_valid(_card):
 		_next()
 
@@ -150,12 +152,16 @@ static func _next() -> void:
 	while not _queue.is_empty():
 		var q: Array = _queue.pop_front()
 		var main: Node = q[0]
-		if is_instance_valid(main) and main.is_inside_tree():
-			var about: Variant = q[2]
-			_owner = about if about != null and is_instance_valid(about) else null
-			_build(main, String(q[1]), bool(q[3]))
-			_refresh()
-			return
+		if not is_instance_valid(main) or not main.is_inside_tree():
+			continue
+		var about: Variant = q[2]
+		if bool(q[5]) and not (is_instance_valid(about) and (about as Node).is_inside_tree()):
+			continue   # its window closed while the hint waited: it comes the next time it opens
+		Prefs.mark_hint_seen(String(q[4]), String(q[1]))
+		_owner = about if bool(q[5]) else null
+		_build(main, String(q[1]), bool(q[3]))
+		_refresh()
+		return
 
 
 static func _build(main: Node, id: String, beside := false) -> void:
