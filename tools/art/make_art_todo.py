@@ -585,15 +585,15 @@ def main():
       "paintings, %d screens (title and the four factions); the whole interface (forged in code); %d animated "
       "effects for weapons, powers, deaths and map and town events (pixelfx); 48 rendered town buildings that "
       "work until their paintings come."
-      % (count_files("assets/art/figures", skip=("_move", "_attack", "_hit", "_death")),
+      % (count_files("assets/art/figures", skip=("_move", "_attack", "_hit", "_death", "_mask")),
          count_files("assets/art/cutouts"),
          count_files("assets/art/units") - len([1 for k, *_ in stand_ins if k == "units"]),
          count_files("assets/art/heroes"),
          count_files("assets/art/objects") - len([1 for k, *_ in stand_ins if k == "objects"]),
          len(PAINTED["strongholds"]), len(PAINTED["terrain"]), count_files("assets/art/screens"), n_fx()))
-    w("- **Animation** comes from the battle-model pose sheets (section 1): five poses per unit, moved, "
-      "squashed and blended in code. Spells and effects are code (pixelfx), so the only spell pictures "
-      "still missing are the power icons (section 6).")
+    w("- **Animation** comes from the battle-model pose sheets: five poses per unit, moved, squashed and "
+      "blended in code. Spells and effects are code (pixelfx)%s."
+      % (", so the only spell pictures still missing are the power icons" if n_ready + n_code else ""))
     w("")
     w("| # | Section | Images | Picked up |")
     w("|---|---|---|---|")
