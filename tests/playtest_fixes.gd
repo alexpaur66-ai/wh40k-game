@@ -180,6 +180,7 @@ func _escape_in_dialogs(gs: GameState) -> void:
 	var words: Array = []
 	_labels(_top_layer(), words)
 	t._check(words.has("Lots") and not words.any(func(w): return String(w).ends_with(" of")), "the guards' cards say 'Lots', not 'Lots of' (play-test F21): %s" % [words])
+	t._check(words.has("Assault the lair?"), "a lair's question is an assault on the lair: %s" % [words])
 	await t._shot_as("playtest_attack_question")
 	_key(KEY_ESCAPE)
 	await t._frames(3)
@@ -188,6 +189,43 @@ func _escape_in_dialogs(gs: GameState) -> void:
 		t._press("Withdraw")
 		await t._frames(3)
 	lair["guards"] = kept_guards
+	# F04: guards on a mine or a site are not a lair.
+	var site: Dictionary = {}
+	for o in gs.data["objects"]:
+		if GameData.object_def(o["type"])["kind"] == "site":
+			site = o
+			break
+	t._check(not site.is_empty(), "a site on the map")
+	if not site.is_empty():
+		var had_guards: bool = site.has("guards")
+		var site_guards = site.get("guards")
+		var had_cleared: bool = site.has("cleared")
+		var site_cleared = site.get("cleared")
+		site["cleared"] = false
+		site["guards"] = [{"unit": String(kept_guards[0]["unit"]), "count": 12}]
+		var spv: Dictionary = gs.battle_preview(h, site["pos"])
+		t._check(not spv.is_empty() and main.battle_question_title(spv) == "Attack the guards?", "the question at a guarded site is about its guards, not a lair (play-test F04)")
+		if not spv.is_empty():
+			var got_site := [null]
+			var ask_site := func(): got_site[0] = await main._confirm_battle(h, spv)
+			ask_site.call()
+			await t._frames(3)
+			var site_words: Array = []
+			_labels(_top_layer(), site_words)
+			t._check(site_words.has("Attack the guards?") and not site_words.has("Assault the lair?"), "the window at a guarded site says 'Attack the guards?': %s" % [site_words])
+			_key(KEY_ESCAPE)
+			await t._frames(3)
+			if got_site[0] == null:
+				t._press("Withdraw")
+				await t._frames(3)
+		if had_guards:
+			site["guards"] = site_guards
+		else:
+			site.erase("guards")
+		if had_cleared:
+			site["cleared"] = site_cleared
+		else:
+			site.erase("cleared")
 	# The battle report after a fight.
 	var battle := gs.battle_preview(h, lair["pos"])
 	var result: Dictionary = AutoResolver.new().resolve_now(battle.duplicate(true))

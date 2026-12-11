@@ -1758,7 +1758,6 @@ func _confirm_battle(h: Dictionary, battle: Dictionary) -> bool:
 		notes.append("Expected losses: about %d%% of your troops." % int(round(fc["losses"] * 100.0)))
 	if fc["hero_falls"] >= 0.3:
 		notes.append("[color=#d65a4a]%s will likely fall.[/color]" % h["name"])
-	var where: String = {"lair": "Assault the lair", "siege": "Storm the stronghold", "field": "Battle in the field"}[battle["context"]]
 	var row := UIKit.hbox(24)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(_army_column("Your army", battle["attacker"], true))
@@ -1769,9 +1768,23 @@ func _confirm_battle(h: Dictionary, battle: Dictionary) -> bool:
 	Audio.sfx("battle_horn")
 	Hints.battle_question(self, battle, row)
 	var text := "[center][font_size=24]Threat: [b][color=%s]%s[/color][/b][/font_size]\n%s\n[color=#9a917f]Attack to command the battle yourself, or let your officers fight a quick battle. Withdraw to keep your movement.[/color][/center]" % [UIKit.hex_color(col), word, "  ".join(notes)]
-	var pick := await dialog(where + "?", text, ["Attack!", "Quick battle", "Withdraw"], 760, false, 0, row, null, "", null, 2)
+	var pick := await dialog(battle_question_title(battle), text, ["Attack!", "Quick battle", "Withdraw"], 760, false, 0, row, null, "", null, 2)
 	_battle_choice = ["play", "quick", ""][pick]
 	return pick <= 1
+
+
+## The title of the attack question. Guards on a mine, a site or a cache are not a lair
+## (play-test F04): the same test as the hint's (Hints.battle_question).
+func battle_question_title(battle: Dictionary) -> String:
+	match String(battle["context"]):
+		"siege":
+			return "Storm the stronghold?"
+		"field":
+			return "Battle in the field?"
+	var obj = gs.object_by_id(int(battle.get("object_id", -1))) if gs != null else null
+	if obj != null and String(GameData.object_def(obj["type"]).get("kind", "")) != "lair":
+		return "Attack the guards?"
+	return "Assault the lair?"
 
 
 func _army_column(title: String, side: Dictionary, exact: bool) -> Control:
