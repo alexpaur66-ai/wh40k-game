@@ -2,14 +2,16 @@ class_name MapView
 extends Node2D
 ## Draws the hex map and turns clicks into hex events.
 ##
-## Layers. This node paints what changes rarely: the ash-cloud shroud (it runs far
-## past the map so the camera can show a corner mid-screen), the painted terrain laid in
-## world-space UVs (one painting per terrain, so its hexes join without seams, and a
-## soft fade where two terrains meet), relief drawn with the same paintings (ridges,
-## crags, ruins, sludge pools), a soft cloud edge where the explored land ends, and the
-## painted sites, lairs and strongholds. It repaints only when what the viewer knows
-## changes. The child MapOverlay repaints every frame: drifting cloud shadows, reach
-## outline, lair markers with threat badges, hero tokens (they slide between hexes),
+## Layers. MapGround (decision 0025) bakes the ground once per map from the terrain
+## paintings (all three variants, ragged soft seams, a colour grade per region) and draws it
+## behind this node; its fog shader lies over the land, the places and their guards: drifting
+## smoke over the unexplored, a cold veil over land out of sight. This node paints what
+## changes rarely: standing crags, hills and ruins (cut-outs from tools/map/make_map_art.py),
+## sludge pools, and the painted sites, lairs and strongholds. Headless, or until the bake is
+## done, it also paints the old ground: shroud, terrain hex by hex with soft fades, a cloud
+## edge. It repaints only when what the viewer knows changes. No hex outlines: hexes show
+## only under the mouse, along the path and round the reach. The child MapOverlay repaints
+## every frame: drifting cloud shadows, reach outline, lair markers with threat badges, hero tokens (they slide between hexes),
 ## the selection ring, the planned path and the hover outline. MapLights adds the
 ## flicker of the fires painted on sites and strongholds, and an FxLayer the embers
 ## that rise from them, the dust of marching heroes and the pixelfx effects of visits,
@@ -83,6 +85,7 @@ var _trail := {}              # hero id -> the hexes' points it still has to wal
 var _carrot := {}             # hero id -> the point walking that trail exactly; the token eases after it
 var _ambience: MapAmbience
 var _life: MapLife
+var _ground: MapGround        # the baked ground and the fog (decision 0025); inactive headless
 var _hide_until := {}         # hero id -> _time until its token is hidden (between a teleport's leaving and arriving)
 var _sky: MapSky
 var _crows: Array = []        # flocks crossing the map: {"p", "v", "t", "offs"}
@@ -121,6 +124,11 @@ func _ready() -> void:
 	# The life of the places (decision 0024): guards at their lairs, lit windows, moving sludge.
 	_life = MapLife.new()
 	_life.setup(self)
+	# The baked ground behind everything; the fog over the land, the places and their guards,
+	# under the heroes, markers and effects (decision 0025).
+	_ground = MapGround.new()
+	_ground.setup(self)
+	_ground.place_fog(_life.guards.get_index() + 1)
 
 
 func _process(delta: float) -> void:
@@ -347,6 +355,8 @@ func invalidate() -> void:
 	if sig != _terrain_sig:
 		_terrain_sig = sig
 		_find_fires()
+		_ground.ensure()
+		_ground.update_fog(gs.player(viewer)["explored"], _visible_cache)
 		queue_redraw()
 	if _overlay:
 		_overlay.queue_redraw()
@@ -455,8 +465,9 @@ func _uvs(pts: PackedVector2Array, world: float) -> PackedVector2Array:
 	return uvs
 
 
+## Which of its land's three paintings a hex wears: steady per hex.
 func _variant(c: Vector2i) -> int:
-	return 1 + int(abs(c.x * 73856093 ^ c.y * 19349663)) % 3
+	return 1 + mini(2, int(_rnd(c, 11) * 3.0))
 
 
 ## A steady pseudo-random number in 0..1 for a hex, so features never jump about.
@@ -514,8 +525,34 @@ func _draw() -> void:
 		return
 	var explored: Dictionary = gs.player(viewer)["explored"]
 	var seen := visible_now()
-	var terrain_defs: Dictionary = GameData.world["terrain"]
+	# Baked ground and the fog shader carry the land, the shroud and the dimming of land out
+	# of sight (decision 0025). Until the bake is done, and headless, the ground is drawn here.
+	var baked := _ground != null and _ground.active()
+	if not baked:
+		_draw_ground_polys(explored, seen)
 
+	# Features, top rows first so nearer ones overlap farther ones. No hex outlines: the land
+	# reads as land, and hexes show only under the mouse, along the path and round the reach.
+	for y in gs.height():
+		for x in gs.width():
+			var c := Vector2i(x, y)
+			if explored.has(c):
+				_draw_feature(gs.terrain_at(c), c, cell_center(c), Color.WHITE if baked else _cell_tint(c, seen.has(c)))
+
+	if not baked:
+		_draw_cloud_edge(explored)
+
+	for o in gs.data["objects"]:
+		if explored.has(o["pos"]) and gs.object_at(o["pos"]) != null:
+			_draw_object(o, seen.has(o["pos"]) or baked)
+	for town in gs.data["towns"]:
+		if explored.has(town["pos"]):
+			_draw_town(town)
+
+
+## The ground drawn hex by hex (headless, and for the frame or two before the bake is done).
+func _draw_ground_polys(explored: Dictionary, seen: Dictionary) -> void:
+	var terrain_defs: Dictionary = GameData.world["terrain"]
 	# The shroud lies under everything and runs far past the map.
 	var size := map_pixel_size()
 	var m := SHROUD_MARGIN
@@ -534,7 +571,7 @@ func _draw() -> void:
 				continue
 			var pts := Hex.corners(cell_center(c), HEX_SIZE + 0.6)
 			var t: String = gs.terrain_at(c)
-			var tex := Art.terrain(t, 1)
+			var tex := Art.terrain(t, _variant(c))
 			var tint := _cell_tint(c, seen.has(c))
 			if tex != null:
 				draw_colored_polygon(pts, tint, _uvs(pts, TILE_WORLD), tex)
@@ -547,32 +584,6 @@ func _draw() -> void:
 			if explored.has(c):
 				_blend_edges(c, explored, seen)
 	_draw_shade(explored)
-
-	# Hex rims, kept faint so the land reads as land.
-	for y in gs.height():
-		for x in gs.width():
-			var c := Vector2i(x, y)
-			if not explored.has(c):
-				continue
-			var pts := Hex.corners(cell_center(c), HEX_SIZE - 0.5)
-			pts.append(pts[0])
-			draw_polyline(pts, Color(0, 0, 0, 0.07), 1.0, true)
-
-	# Features, top rows first so nearer ones overlap farther ones.
-	for y in gs.height():
-		for x in gs.width():
-			var c := Vector2i(x, y)
-			if explored.has(c):
-				_draw_feature(gs.terrain_at(c), c, cell_center(c), _cell_tint(c, seen.has(c)))
-
-	_draw_cloud_edge(explored)
-
-	for o in gs.data["objects"]:
-		if explored.has(o["pos"]) and gs.object_at(o["pos"]) != null:
-			_draw_object(o, seen.has(o["pos"]))
-	for town in gs.data["towns"]:
-		if explored.has(town["pos"]):
-			_draw_town(town)
 
 
 ## Land in sight is shown as it is; land seen earlier is dimmed and cooled. Painted
@@ -588,7 +599,7 @@ func _cell_tint(c: Vector2i, in_sight: bool) -> Color:
 ## from full at the shared edge to nothing, so terrains meet in a soft line.
 func _blend_edges(c: Vector2i, explored: Dictionary, seen: Dictionary) -> void:
 	var t: String = gs.terrain_at(c)
-	var tex := Art.terrain(t, 1)
+	var tex := Art.terrain(t, _variant(c))
 	if tex == null:
 		return
 	var nb := Hex.neighbors(c)
@@ -659,6 +670,8 @@ func _puff_at(p: Vector2, r: float, alpha: float) -> void:
 
 
 func _draw_feature(t: String, c: Vector2i, o: Vector2, tint: Color) -> void:
+	if _standing(t, c, o, tint):
+		return
 	match t:
 		"h":
 			_feature_hills(c, o, tint)
@@ -670,6 +683,45 @@ func _draw_feature(t: String, c: Vector2i, o: Vector2, tint: Color) -> void:
 			_feature_sludge(c, o, tint)
 		".":
 			_feature_plains(c, o, tint)
+
+
+const STANDING := {"#": ["crag", 6, 2.3], "h": ["hill", 5, 2.2], "r": ["ruin", 6, 1.9]}   # kind, pictures, width in hex sizes
+
+
+## Crags, hills and ruins stand on their hexes as cut-outs (tools/map/make_map_art.py; a
+## painting in assets/art/map wins), the back one first, each on its contact shadow and
+## tinted by the colour of its land. A hex with a place on it stays clear. False when the
+## terrain has no cut-outs (then the old shapes are drawn).
+func _standing(t: String, c: Vector2i, o: Vector2, tint: Color) -> bool:
+	if not STANDING.has(t):
+		return false
+	var spec: Array = STANDING[t]
+	var kind: String = spec[0]
+	var count: int = spec[1]
+	if Art.tex("map", kind + "_01") == null:
+		return false
+	if gs.object_at(c) != null or gs.town_at(c) != null:
+		return true
+	var col := tint
+	if _ground != null and _ground.active():
+		var land := _ground.land_tint(c)
+		col = Color(tint.r * sqrt(land.r), tint.g * sqrt(land.g), tint.b * sqrt(land.b))
+	var n := 1
+	if (kind == "crag" and _rnd(c, 401) < 0.55) or (kind == "ruin" and _rnd(c, 402) < 0.3):
+		n = 2
+	for i in n:
+		var tex := Art.tex("map", "%s_%02d" % [kind, 1 + mini(count - 1, int(_rnd(c, 410 + i) * count))])
+		if tex == null:
+			continue
+		var w: float = HEX_SIZE * float(spec[2]) * (0.8 if n > 1 else 1.0) * lerpf(0.88, 1.12, _rnd(c, 420 + i))
+		var s := Vector2(w, w * tex.get_height() / maxf(1.0, tex.get_width()))
+		var dx := 0.0 if n == 1 else (-11.0 if i == 0 else 10.0)
+		var feet := o + Vector2(dx + lerpf(-5.0, 5.0, _rnd(c, 430 + i)), (7.0 if i == 0 else 15.0) + lerpf(-3.0, 3.0, _rnd(c, 440 + i)))
+		if n == 1:
+			feet.y += 4.0
+		draw_texture_rect(_puff, Rect2(feet + Vector2(-s.x * 0.56, -s.y * 0.14), Vector2(s.x * 1.12, s.y * 0.3)), false, Color(0, 0, 0, 0.4))
+		draw_texture_rect(tex, Rect2(feet - Vector2(s.x / 2.0, s.y * 0.93), s), false, col)
+	return true
 
 
 ## A shape filled with a terrain's painting at a finer scale than the ground, so relief
@@ -888,7 +940,7 @@ class MapOverlay:
 
 		# How far the selected hero can go today: a faint wash and a gold outline.
 		for c: Vector2i in map.reach_shown():
-			draw_colored_polygon(Hex.corners(map.cell_center(c), MapView.HEX_SIZE - 2), Color(1, 0.85, 0.4, 0.06))
+			draw_colored_polygon(Hex.corners(map.cell_center(c), MapView.HEX_SIZE), Color(1, 0.85, 0.4, 0.07))
 		if map._reach_edges.size() >= 2:
 			draw_multiline(map._reach_edges, Color(UIKit.GOLD, 0.5), 1.6)
 
@@ -1132,6 +1184,9 @@ class MapOverlay:
 			var col := UIKit.GOOD if ok else Color(0.95, 0.68, 0.2)
 			var dir := (c - prev).normalized()
 			var mid := prev.lerp(c, 0.5)
+			var rim := Hex.corners(c, MapView.HEX_SIZE - 1.5)
+			rim.append(rim[0])
+			draw_polyline(rim, Color(col, 0.28), 1.4, true)
 			if i == map.path_preview.size() - 1:
 				if map.path_ends_in_fight():
 					_blades(c, UIKit.BAD, 1.4)
