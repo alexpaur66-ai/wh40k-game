@@ -22,6 +22,12 @@ const DEEP_TINT := Color(0.40, 0.38, 0.56)
 static var _tags: RegEx   # matches a BBCode tag
 
 
+## The chapter card's picture: the chapter's own painting (screens/ch-<n>-<id>), else the title.
+static func chapter_backdrop(c: Dictionary) -> Texture2D:
+	var art := WindowArt.chapter_art(int(c["chapter"]), String(Campaign.chapter_def(c).get("id", "")))
+	return art if art != null else Art.tex("screens", TITLE_ART)
+
+
 static func open_setup(main: Node) -> void:
 	CampaignScreen.open(main)
 
@@ -35,7 +41,7 @@ static func begin_chapter(main: Node, gs: GameState) -> void:
 	main.hud.visible = false
 	Audio.stop_music()
 	Audio.sting("new_week")
-	await main.dialog(Campaign.chapter_heading(gs.data["campaign"]), chapter_bbcode(gs), ["Begin the chapter"], CARD_WIDTH, true, 0, null, Art.tex("screens", TITLE_ART), "pan")
+	await main.dialog(Campaign.chapter_heading(gs.data["campaign"]), chapter_bbcode(gs), ["Begin the chapter"], CARD_WIDTH, true, 0, null, chapter_backdrop(gs.data["campaign"]), "pan")
 	if main.gs == gs:
 		main.show_handover(false)
 
@@ -181,9 +187,9 @@ static func chapter_over(main: Node, winner_seat: int) -> void:
 	gs.save_to(Campaign.save_path)
 	Audio.stop_music()
 	Audio.sting("victory")
-	var art := Art.tex("screens", "faction_" + String(c["players"][result["winner"]]["faction"]))
 	# Under ash when the computer took the chapter from the person, in fire light otherwise.
 	var look := "defeat" if AIPlayer.is_ai(gs, winner_seat) and not AIPlayer.humans(gs).is_empty() else "victory"
+	var art: Texture2D = main.victory_art(String(c["players"][result["winner"]]["faction"]), look == "defeat")
 	await main.dialog(Campaign.chapter_heading(c), result_bbcode(gs, result), ["Continue"], 720, true, 0, null, art, look)
 	await _between_chapters(main, c)
 
@@ -201,7 +207,7 @@ static func _between_chapters(main: Node, c: Dictionary) -> void:
 		# A winner with fewer chapters than the loser is told why the count did not decide it.
 		var why := "\n[color=#9a917f]The last chapter decides the campaign, whatever the count of chapters before it.[/color]" if int(w["wins"]) < int(c["players"][1 - won_by]["wins"]) else ""
 		var text := "[center][font_size=28]%s[/font_size]\nleading the %s, has won the campaign.%s\n\n%s[/center]" % [w["name"], GameData.factions[w["faction"]]["name"], why, summary_bbcode(c)]
-		var end_art: Texture2D = Art.tex("screens", "faction_" + String(w["faction"]))
+		var end_art: Texture2D = main.victory_art(String(w["faction"]), Campaign.is_computer(c, won_by))
 		await main.dialog("The %s is over" % Campaign.data["title"], text, ["Main menu"], 720, true, 0, null, end_art if end_art != null else Art.tex("screens", TITLE_ART), "defeat" if Campaign.is_computer(c, won_by) else "victory")
 		_to_menu(main)
 	elif Campaign.has_next_chapter(c):
