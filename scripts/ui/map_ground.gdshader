@@ -4,8 +4,8 @@ render_mode unshaded;
 // For each pixel it finds the hex it lies in and that hex's six neighbours, and mixes their
 // terrain paintings: each hex keeps its own painting in the middle and melts into its
 // neighbours across a ragged, noise-warped seam. Each hex wears one of the three variants of
-// its terrain (stable per hex). Then a slow colour grade per region (MapGround's land
-// texture: forges warm, sludge sick green, shrines and roads pale gold, the map's rim cold
+// its terrain (stable per hex). Roads are laid as paved strips joining road hexes. Then a slow
+// colour grade per region (MapGround's land texture: forges warm, sludge sick green, shrines and roads pale gold, the map's rim cold
 // violet), big soft patches of light and shade, and brighter mid-tones.
 
 uniform sampler2D cells : filter_nearest;         // per hex: r = terrain index, g = variant (x255)
@@ -20,6 +20,9 @@ uniform float band = 0.46;                        // width of the seam, in hex s
 uniform float warp = 0.30;                        // how ragged the seams are, in hex sizes
 uniform float seed = 0.0;
 uniform float lift = 0.86;                        // gamma of the mid-tone lift (< 1 brightens)
+uniform float road_width = 0.34;                  // half the width of a road, in hex sizes
+
+const float ROAD = 1.0;                           // terrain index of the imperial road
 
 const float SQRT3 = 1.7320508;
 const vec2 DIRS[7] = {vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(1.0, -1.0), vec2(0.0, -1.0), vec2(-1.0, 0.0), vec2(-1.0, 1.0), vec2(0.0, 1.0)};
@@ -68,12 +71,30 @@ vec2 axial_center(vec2 a) {
 	return vec2(hex_size * SQRT3 * (a.x + a.y * 0.5), hex_size * 1.5 * a.y);
 }
 
-// Offset ("odd-r") cell of an axial hex, kept on the map: hexes past the rim repeat the rim.
-ivec2 cell_of(vec2 a) {
+// Offset ("odd-r") cell of an axial hex.
+ivec2 raw_cell(vec2 a) {
 	int r = int(a.y);
 	int q = int(a.x);
-	ivec2 c = ivec2(q + (r - (r & 1)) / 2, r);
-	return clamp(c, ivec2(0), dims - ivec2(1));
+	return ivec2(q + (r - (r & 1)) / 2, r);
+}
+
+// The same, kept on the map: hexes past the rim repeat the rim.
+ivec2 cell_of(vec2 a) {
+	return clamp(raw_cell(a), ivec2(0), dims - ivec2(1));
+}
+
+bool on_map(ivec2 c) {
+	return c.x >= 0 && c.y >= 0 && c.x < dims.x && c.y < dims.y;
+}
+
+int terrain(ivec2 c) {
+	return int(floor(texelFetch(cells, c, 0).r * 255.0 + 0.5));
+}
+
+float seg_dist(vec2 p, vec2 a, vec2 b) {
+	vec2 ab = b - a;
+	float t = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0);
+	return length(p - a - ab * t);
 }
 
 void fragment() {
@@ -97,7 +118,12 @@ void fragment() {
 	for (int i = 0; i < 7; i++) {
 		ivec2 c = cell_of(a0 + DIRS[i]);
 		vec4 cell = texelFetch(cells, c, 0);
-		float layer = floor(cell.r * 255.0 + 0.5) * 3.0 + floor(cell.g * 255.0 + 0.5);
+		float t = floor(cell.r * 255.0 + 0.5);
+		// A road hex is ash plain under its road; the road itself is laid below as a strip.
+		if (t == ROAD) {
+			t = 0.0;
+		}
+		float layer = t * 3.0 + floor(cell.g * 255.0 + 0.5);
 		vec3 tx = textureLod(paint, vec3(uv, layer), 0.0).rgb;
 		// Height blend: across a seam the brighter (higher) grains of a painting win, so two
 		// lands meet in a crumbling line, not a smear.
@@ -114,6 +140,42 @@ void fragment() {
 	}
 	col /= max(wsum, 1e-4);
 	grade /= max(gsum, 1e-4);
+	// Roads: a paved strip from each road hex's centre to each road hex beside it (a small
+	// square where a road hex stands alone), with worn, ragged edges and a dark shoulder.
+	vec2 rp = p + n * 0.35 * hex_size;
+	float road = 0.0;
+	float near_road = 0.0;
+	float rw = road_width * hex_size;
+	vec2 ar = axial_round(to_axial(rp));
+	for (int i = 0; i < 7; i++) {
+		vec2 a = ar + DIRS[i];
+		ivec2 c = raw_cell(a);
+		if (!on_map(c) || float(terrain(c)) != ROAD) {
+			continue;
+		}
+		vec2 ca = axial_center(a);
+		bool joined = false;
+		float d = 1e9;
+		for (int j = 1; j < 7; j++) {
+			vec2 b = a + DIRS[j];
+			ivec2 cb = raw_cell(b);
+			if (on_map(cb) && float(terrain(cb)) == ROAD) {
+				joined = true;
+				d = min(d, seg_dist(rp, ca, axial_center(b)));
+			}
+		}
+		if (!joined) {
+			d = length(rp - ca) * 0.8;
+		}
+		road = max(road, 1.0 - smoothstep(rw * 0.78, rw, d));
+		near_road = max(near_road, 1.0 - smoothstep(rw, rw * 1.6, d));
+	}
+	if (near_road > 0.0) {
+		vec3 pave = textureLod(paint, vec3(uv * 1.15, ROAD * 3.0 + 1.0), 0.0).rgb;
+		pave *= 0.92 + 0.16 * grain;
+		col *= 1.0 - 0.28 * near_road * (1.0 - road);
+		col = mix(col, pave, road * 0.94);
+	}
 	// The land's colour and light.
 	col *= grade.rgb * 2.0;
 	col *= grade.a * 2.0;
