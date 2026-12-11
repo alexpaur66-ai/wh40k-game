@@ -39,7 +39,6 @@ const BIG_HIT := 0.3
 const SHAKE_MAX := 8.0
 const BACK_SCALE := 0.7
 const LAST_BLOW_SCALE := 1.8
-const HERO_FALL_PAUSE := 0.7
 const HEAL_TIME := 0.5
 const AI_PAUSE := 0.28           # a beat before the computer acts, so the eye can follow
 const NOTE_TIME := 0.22          # "Waits", "Holds"
@@ -124,6 +123,7 @@ var _vfx: FxLayer                # dust, flashes, smoke and fire over the tokens
 var _ground_fx: FxLayer          # under the tokens: rings on the ground, rune circles, scorches
 var _nums: FxNumbers             # damage that pops, "Destroyed", the round's banner, the turn marker
 var _cam: StageCam               # shakes and zooms the stage (the field, not the panels)
+var _pieces: SetPieces           # great powers, monster lords' entrances, a hero's fall; the battle music (decision 0036)
 var _intro: SplitArt             # the two armies' paintings before battle is joined
 var _outro: TextureRect          # the winner's painting behind the banner
 var _ember_t := 0.0
@@ -279,6 +279,8 @@ func _build() -> void:
 	_cam = StageCam.new()
 	_cam.stage = _stage
 	add_child(_cam)
+	_pieces = SetPieces.new()
+	_pieces.attach(self)
 
 	_build_header()
 	_build_order_column()
@@ -807,6 +809,7 @@ func play() -> void:
 		if not _aborted:
 			result = tb.result()
 	_fast = false
+	_pieces.end_battle()
 	if not _aborted:
 		if _replay:
 			_sync_from_result()
@@ -1137,6 +1140,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if Audio.settings_open():
 		return   # the settings panel is over the battlefield: its keys wait
+	if _pieces != null and _pieces.playing():
+		# A great scene is playing: Space, Esc or Enter skips it; other keys wait.
+		if event.keycode in [KEY_SPACE, KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER]:
+			_pieces.skip()
+		get_viewport().set_input_as_handled()
+		return
 	var handled := true
 	if _ended:
 		if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
@@ -1636,6 +1645,8 @@ func _kill_tweens() -> void:
 		_nums.clear()
 	if _cam != null:
 		_cam.reset()
+	if _pieces != null:
+		_pieces.reset()
 	if _intro != null:
 		_intro.queue_free()
 		_intro = null
@@ -1688,7 +1699,7 @@ func _preload_fx() -> void:
 
 
 func _face_off() -> void:
-	Audio.music("battle")
+	_pieces.begin_battle()   # the muster (decision 0036)
 	Audio.sfx("battle_horn")
 	Audio.sfx("battle_start", -4.0)
 	_round_label.text = "Battle is joined"
@@ -1768,7 +1779,9 @@ func _show(evs: Array) -> void:
 				_make_tokens(e)
 				if not _fast:
 					_preload_fx()
+				var lords := _pieces.hold_lords()   # a monster lord makes its own entrance (decision 0036)
 				await _march_in()
+				await _pieces.lords_enter(lords)
 			"round":
 				_round_n = int(e["n"])
 				_round_label.text = "Round %d" % _round_n
@@ -1800,6 +1813,7 @@ func _show(evs: Array) -> void:
 					if not _fast:
 						_vfx.aura(_chest(t), UIKit.GOOD, 0.8, _dt(0.55))
 				await _anim_note(e, "Holds", UIKit.GOOD)
+		_pieces.after_event(e)
 
 
 func _march_in() -> void:
@@ -2072,7 +2086,7 @@ func _anim_blow(e: Dictionary) -> void:
 	await _wait(RESULT * scale)
 	if dead and t.is_hero and not _fast:
 		_round_label.text = "%s has fallen!" % t.name
-		await _wait(HERO_FALL_PAUSE)
+		await _pieces.hero_fall(t)
 		_round_label.text = "Round %d" % _round_n
 
 
@@ -2298,7 +2312,11 @@ func _anim_power(e: Dictionary) -> void:
 	if a != null:
 		_active_key = a.key
 		a.defending = false
-	if not _fast:
+	# A level 4 power is a scene of its own (SetPieces, decision 0036); the numbers below follow it.
+	var staged := _pieces.stages(e)
+	if staged:
+		await _pieces.power(e)
+	if not _fast and not staged:
 		if a != null:
 			_float_text(a.pos + Vector2(0, -_hex * 1.35), String(e.get("name", "")), col.lightened(0.3), maxf(0.6, _dt(1.2)), 19, HORIZONTAL_ALIGNMENT_CENTER, 20.0)
 			# Casting: the hero rises a little and the power gathers.
@@ -2427,6 +2445,13 @@ func _anim_power(e: Dictionary) -> void:
 			_sheet("zap_waaagh", a, {"size": 0.8})
 			_shake_tok(a, 5.0)
 	await _wait(0.5)
+	# A hero the power has killed falls in a scene of its own.
+	for tg in targets:
+		var t := _tok(tg["side"], tg["slot"])
+		if t != null and t.is_hero and not t.alive and tg.has("left") and int(tg["left"]) <= 0 and not _fast:
+			_round_label.text = "%s has fallen!" % t.name
+			await _pieces.hero_fall(t)
+			_round_label.text = "Round %d" % _round_n
 
 
 ## A hero working a power: runes burn open on the ground under them, light is drawn in from
