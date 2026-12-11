@@ -418,12 +418,21 @@ func _victory() -> void:
 	await click_cell(last["pos"], false)
 	await until(func(): return has_button("Quick battle"), 8.0)
 	press("Quick battle")
+	# film=1: a still every few tenths of a second from the attack to the victory (at most
+	# 120), pressing Continue only every few seconds so that scenes play out.
+	var filmed := 0
+	var loops := 0
 	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 60000:
+	while Time.get_ticks_msec() - t0 < 90000:
 		if has_button("The war record"):
 			break
-		press("Continue  [Space]", null, true)
-		press("Continue", null, true)
+		loops += 1
+		if args.has("film") and filmed < 120:
+			filmed += 1
+			await shot("victory_film", "From the attack to the victory, %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
+		if not args.has("film") or loops % 8 == 0:
+			press("Continue  [Space]", null, true)
+			press("Continue", null, true)
 		await wait(0.3)
 	await wait(1.5)
 	await shot("victory", "Victory with two winners")

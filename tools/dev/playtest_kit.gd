@@ -35,6 +35,10 @@ func _initialize() -> void:
 
 func _go() -> void:
 	await frames(5)   # the game sizes its window first (main._fit_window_to_screen)
+	# A person sees the scenes that scripts driving the game skip (decision 0037's Triumph.wanted).
+	if ResourceLoader.exists("res://scripts/ui/triumph.gd"):
+		load("res://scripts/ui/triumph.gd").set("wanted", true)
+		note("triumph scenes on: %s" % load("res://scripts/ui/triumph.gd").get("wanted"))
 	note("window %s, viewport %s, screen %s" % [root.size, root.get_visible_rect().size, DisplayServer.screen_get_size()])
 	await run()
 	_write_index()
