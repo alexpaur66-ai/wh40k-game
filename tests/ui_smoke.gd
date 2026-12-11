@@ -259,8 +259,11 @@ func _run() -> void:
 		await _frames(2)
 		if kind == "refinery":
 			_check(String(main._describe(site["pos"])).contains("icons/prom.png"), "the map's hover text shows Promethium's icon")
+			# The skirmish map's refineries are guarded (decision 0023): the hover says by whom.
+			_check(not GameState.is_guarded(site) or String(main._describe(site["pos"])).contains("Guarded by"), "the hover text names a site's guards")
 			main._on_hex_hovered(site["pos"])
 			await _shot_as("hover_refinery")
+			site["guards"] = []   # beaten, for this part of the test
 		main._move_selected([site["pos"]])
 		await _until(func(): return _has_button("Continue"), 300)
 		var loot: Node = main.overlay.find_child("Loot", true, false)

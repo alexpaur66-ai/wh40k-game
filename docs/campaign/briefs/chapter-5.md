@@ -84,6 +84,7 @@ Lexicanum could not be opened from the cloud session in which this chapter was w
 | The cults of the under-hive and the renegade Astartes at the sluice gates, "of no warband we can name" | [invented] | New in this chapter. They are not the Turned of chapters 1 to 4, who are the garrison's deserters |
 | "Brother Ancient Thaddeon asked for Sergeant Hael by name. Sergeant Hael died in 712.M41. The Captain did not answer. Recommend the Chaplain speak with the Ancient before he is deployed." | from the outline | Section 6, the voice sample of the Librarius, used word for word |
 | The Warden of the Seed, Da Tin Boss, the Unsleeping | [invented] | What the other three factions call the Legend |
+| Necrons sleeping under the hive's deep levels; an Overlord in a vault (added 2026-12-10) | [invented] | Established names (decision 0023, "Lore"); that they lie under Cindrael is ours |
 
 ## Map brief
 
@@ -110,6 +111,8 @@ A hero has 18 movement a day and a fight ends the day's march, so the stair is t
 **Few resources**, as the outline asks. Each hall has a Manufactorum, three supply caches, an easy Feral Ork camp and an easy Den of the Turned. Each cistern has a Promethium Refinery, an Ancient Waystone, a Battlefield Memorial, a cache and a larger Feral Ork camp. Each of the two long roads has one cache with a Relic. That is two refineries on the whole map, where chapter 4 had six.
 
 **A relic in each cistern (added 2026-12-09).** The larger Feral Ork camp in each cistern holds a rare relic for the hero who beats it. The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
+**Monsters (added 2026-12-10).** Something older than the vault sleeps under the deep levels (decision 0023, "In the campaign"). The easy Feral Ork camp in each hall is now a Necron Tomb (30 Canoptek Scarabs, 15 Necron Warriors, 1 Lychguard), which costs an escort 9 to 37% of its worth. A Warboss has one camp fewer to gain troops from; monsters join nobody. Each side also has an Overlord's Vault, 21 moves from its own stronghold and 31 from the other: a Necron Overlord at 160% of its full strength, 30 Necron Warriors and 10 Lychguard, with 5,000 Requisition, 5 Promethium, 2 Relics and a legendary relic for the hero who beats it. That is more than this poor map gives anywhere else, behind a fight most armies can win only in their third week. Measured (`guard-report.md`): nobody wins with the escort or one week of recruits; with two weeks a Canoness and a Chaos Lord win, a Captain three times in ten and a Warboss never; with three, a Warboss seven times in ten and the others always.
 
 **Named sites.** The Sergeant's Post and the Hall of Slabs stand in the vestibule on either side of the stair, the Post nearer the first player's door and the Hall nearer the second player's. Each gives its owner +1 Relic a day and a text of its own to each player who takes it. Both lie behind the gun galleries and in front of the stair, so a player who opens a gallery early can hold both until the other player comes in.
 

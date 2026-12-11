@@ -26,6 +26,14 @@ The heroes wear no relics here. A guarded place that holds a relic for the hero 
 |  | + week 1 | 100 / 3 / 0 | 100 / 2 / 0 | 100 / 13 / 0 | 100 / 7 / 0 |
 |  | + week 2 | 100 / 0 / 0 | 100 / 0 / 0 | 100 / 5 / 0 | 100 / 2 / 0 |
 |  | + week 3 | 100 / 0 / 0 | 100 / 0 / 0 | 100 / 3 / 0 | 100 / 1 / 0 |
+| Necron Tomb (14 Canoptek Scarabs, 3 Necron Warriors) | escort | 100 / 13 / 0 | 100 / 14 / 0 | 100 / 20 / 0 | 100 / 19 / 0 |
+|  | + week 1 | 100 / 2 / 0 | 100 / 3 / 0 | 100 / 9 / 0 | 100 / 6 / 0 |
+|  | + week 2 | 100 / 0 / 0 | 100 / 0 / 0 | 100 / 3 / 0 | 100 / 2 / 0 |
+|  | + week 3 | 100 / 0 / 0 | 100 / 0 / 0 | 100 / 2 / 0 | 100 / 1 / 0 |
+| Overlord's Vault (1 Necron Overlord at 40% strength, 8 Necron Warriors, 2 Lychguard); holds a rare relic | escort | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
+|  | + week 1 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
+|  | + week 2 | 50 / 85 / 50 | 100 / 34 / 0 | 100 / 41 / 2 | 100 / 45 / 0 |
+|  | + week 3 | 100 / 14 / 0 | 100 / 5 / 0 | 100 / 15 / 0 | 100 / 12 / 0 |
 | Feral Ork Camp (16 Gretchin, 4 Boyz) | escort | 100 / 5 / 0 | 100 / 2 / 0 | 100 / 4 / 0 | 100 / 7 / 0 |
 |  | + week 1 | 100 / 4 / 0 | 100 / 0 / 0 | 100 / 5 / 0 | 100 / 5 / 0 |
 |  | + week 2 | 100 / 0 / 0 | 100 / 0 / 0 | 100 / 2 / 0 | 100 / 1 / 0 |
@@ -55,10 +63,14 @@ The heroes wear no relics here. A guarded place that holds a relic for the hero 
 |  | + week 1 | 100 / 4 / 0 | 100 / 1 / 0 | 100 / 9 / 0 | 100 / 12 / 0 |
 |  | + week 2 | 100 / 1 / 0 | 100 / 0 / 0 | 100 / 6 / 0 | 100 / 4 / 0 |
 |  | + week 3 | 100 / 0 / 0 | 100 / 0 / 0 | 100 / 3 / 0 | 100 / 2 / 0 |
-| Den of the Turned (36 Cultists, 5 Chaos Space Marines) | escort | 100 / 26 / 0 | 100 / 5 / 0 | 100 / 16 / 0 | 100 / 19 / 0 |
-|  | + week 1 | 100 / 5 / 0 | 100 / 2 / 0 | 100 / 12 / 0 | 100 / 11 / 0 |
-|  | + week 2 | 100 / 1 / 0 | 100 / 1 / 0 | 100 / 6 / 0 | 100 / 4 / 0 |
-|  | + week 3 | 100 / 1 / 0 | 100 / 0 / 0 | 100 / 4 / 0 | 100 / 2 / 0 |
+| Genestealer Lair (24 Neophyte Hybrids, 8 Genestealers) | escort | 100 / 31 / 0 | 100 / 10 / 0 | 100 / 27 / 0 | 100 / 28 / 0 |
+|  | + week 1 | 100 / 14 / 0 | 100 / 5 / 0 | 100 / 20 / 0 | 100 / 16 / 0 |
+|  | + week 2 | 100 / 7 / 0 | 100 / 2 / 0 | 100 / 12 / 0 | 100 / 10 / 0 |
+|  | + week 3 | 100 / 4 / 0 | 100 / 1 / 0 | 100 / 6 / 0 | 100 / 4 / 0 |
+| Brood Temple (1 Patriarch at 55% strength, 14 Genestealers, 2 Aberrants); holds a rare relic | escort | 47 / 98 / 85 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
+|  | + week 1 | 100 / 90 / 3 | 77 / 83 / 30 | 5 / 100 / 100 | 45 / 92 / 60 |
+|  | + week 2 | 100 / 49 / 0 | 100 / 25 / 0 | 100 / 67 / 0 | 100 / 56 / 0 |
+|  | + week 3 | 100 / 22 / 0 | 100 / 11 / 0 | 100 / 30 / 0 | 100 / 26 / 0 |
 | Ash Choir Band (50 Ash Choir Pilgrims, 30 Ash Choir Wardens, 8 Ash Choir Cantors) | escort | 100 / 66 / 0 | 100 / 28 / 0 | 100 / 81 / 0 | 100 / 69 / 0 |
 |  | + week 1 | 100 / 29 / 0 | 100 / 10 / 0 | 100 / 48 / 0 | 100 / 45 / 0 |
 |  | + week 2 | 100 / 11 / 0 | 100 / 4 / 0 | 100 / 20 / 0 | 100 / 16 / 0 |
@@ -84,10 +96,14 @@ The heroes wear no relics here. A guarded place that holds a relic for the hero 
 |  | + week 1 | 100 / 78 / 0 | 100 / 50 / 0 | 100 / 75 / 2 | 100 / 68 / 0 |
 |  | + week 2 | 100 / 44 / 0 | 100 / 19 / 0 | 100 / 42 / 0 | 100 / 27 / 0 |
 |  | + week 3 | 100 / 21 / 0 | 100 / 10 / 0 | 100 / 25 / 0 | 100 / 14 / 0 |
-| Feral Ork Camp (40 Gretchin, 14 Boyz) | escort | 100 / 12 / 0 | 100 / 4 / 0 | 100 / 9 / 0 | 100 / 18 / 0 |
-|  | + week 1 | 100 / 4 / 0 | 100 / 2 / 0 | 100 / 10 / 0 | 100 / 13 / 0 |
-|  | + week 2 | 100 / 2 / 0 | 100 / 1 / 0 | 100 / 7 / 0 | 100 / 3 / 0 |
-|  | + week 3 | 100 / 1 / 0 | 100 / 0 / 0 | 100 / 5 / 0 | 100 / 1 / 0 |
+| Plague Pit (24 Plague Zombies, 8 Plaguebearers) | escort | 100 / 3 / 0 | 100 / 1 / 0 | 100 / 5 / 0 | 100 / 3 / 0 |
+|  | + week 1 | 100 / 4 / 0 | 100 / 0 / 0 | 100 / 9 / 0 | 100 / 5 / 0 |
+|  | + week 2 | 100 / 1 / 0 | 100 / 0 / 0 | 100 / 5 / 0 | 100 / 2 / 0 |
+|  | + week 3 | 100 / 0 / 0 | 100 / 0 / 0 | 100 / 3 / 0 | 100 / 1 / 0 |
+| Plague Rift (1 Great Unclean One at 90% strength, 20 Plaguebearers, 4 Beasts of Nurgle); holds a rare or legendary relic | escort | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
+|  | + week 1 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
+|  | + week 2 | 100 / 83 / 0 | 0 / 100 / 100 | 32 / 98 / 77 | 100 / 61 / 0 |
+|  | + week 3 | 100 / 40 / 0 | 100 / 21 / 0 | 100 / 36 / 0 | 100 / 20 / 0 |
 | Den of the Turned (44 Cultists, 7 Chaos Space Marines) | escort | 100 / 27 / 0 | 100 / 6 / 0 | 100 / 15 / 0 | 100 / 11 / 0 |
 |  | + week 1 | 100 / 12 / 0 | 100 / 3 / 0 | 100 / 13 / 0 | 100 / 9 / 0 |
 |  | + week 2 | 100 / 3 / 0 | 100 / 1 / 0 | 100 / 8 / 0 | 100 / 2 / 0 |
@@ -121,10 +137,14 @@ The heroes wear no relics here. A guarded place that holds a relic for the hero 
 |  | + week 1 | 100 / 7 / 0 | 100 / 2 / 0 | 100 / 9 / 0 | 100 / 7 / 0 |
 |  | + week 2 | 100 / 3 / 0 | 100 / 1 / 0 | 100 / 7 / 0 | 100 / 3 / 0 |
 |  | + week 3 | 100 / 1 / 0 | 100 / 0 / 0 | 100 / 6 / 0 | 100 / 2 / 0 |
-| Den of the Turned (50 Cultists, 9 Chaos Space Marines) | escort | 100 / 25 / 0 | 100 / 7 / 0 | 100 / 16 / 0 | 100 / 3 / 0 |
-|  | + week 1 | 100 / 14 / 0 | 100 / 4 / 0 | 100 / 14 / 0 | 100 / 4 / 0 |
-|  | + week 2 | 100 / 4 / 0 | 100 / 2 / 0 | 100 / 10 / 0 | 100 / 2 / 0 |
-|  | + week 3 | 100 / 2 / 0 | 100 / 1 / 0 | 100 / 6 / 0 | 100 / 1 / 0 |
+| Genestealer Lair (30 Neophyte Hybrids, 12 Genestealers, 1 Aberrants) | escort | 100 / 35 / 0 | 100 / 9 / 0 | 100 / 31 / 0 | 100 / 13 / 0 |
+|  | + week 1 | 100 / 22 / 0 | 100 / 6 / 0 | 100 / 23 / 0 | 100 / 9 / 0 |
+|  | + week 2 | 100 / 12 / 0 | 100 / 3 / 0 | 100 / 12 / 0 | 100 / 5 / 0 |
+|  | + week 3 | 100 / 7 / 0 | 100 / 1 / 0 | 100 / 8 / 0 | 100 / 3 / 0 |
+| Brood Temple (1 Patriarch at 140% strength, 36 Genestealers, 8 Aberrants); holds a rare or legendary relic | escort | 100 / 100 / 0 | 0 / 100 / 100 | 0 / 100 / 100 | 73 / 99 / 52 |
+|  | + week 1 | 100 / 99 / 0 | 0 / 100 / 100 | 0 / 100 / 100 | 98 / 91 / 2 |
+|  | + week 2 | 100 / 99 / 0 | 32 / 99 / 85 | 8 / 100 / 98 | 100 / 73 / 0 |
+|  | + week 3 | 100 / 81 / 0 | 100 / 42 / 0 | 100 / 87 / 3 | 100 / 53 / 0 |
 | Feral Ork Camp (80 Gretchin, 36 Boyz, 9 Nobz) | escort | 100 / 83 / 0 | 100 / 77 / 0 | 100 / 83 / 0 | 100 / 45 / 0 |
 |  | + week 1 | 100 / 63 / 0 | 100 / 32 / 0 | 100 / 62 / 0 | 100 / 33 / 0 |
 |  | + week 2 | 100 / 33 / 0 | 100 / 13 / 0 | 100 / 37 / 0 | 100 / 17 / 0 |
@@ -160,10 +180,14 @@ The heroes wear no relics here. A guarded place that holds a relic for the hero 
 |  | + week 1 | 100 / 61 / 0 | 100 / 23 / 0 | 100 / 61 / 0 | 100 / 55 / 0 |
 |  | + week 2 | 100 / 31 / 0 | 100 / 9 / 0 | 100 / 38 / 0 | 100 / 33 / 0 |
 |  | + week 3 | 100 / 12 / 0 | 100 / 4 / 0 | 100 / 24 / 0 | 100 / 17 / 0 |
-| Feral Ork Camp (60 Gretchin, 22 Boyz) | escort | 100 / 17 / 0 | 100 / 3 / 0 | 100 / 13 / 0 | 100 / 23 / 0 |
-|  | + week 1 | 100 / 12 / 0 | 100 / 2 / 0 | 100 / 11 / 0 | 100 / 14 / 0 |
-|  | + week 2 | 100 / 3 / 0 | 100 / 1 / 0 | 100 / 8 / 0 | 100 / 8 / 0 |
-|  | + week 3 | 100 / 1 / 0 | 100 / 0 / 0 | 100 / 7 / 0 | 100 / 7 / 0 |
+| Necron Tomb (30 Canoptek Scarabs, 15 Necron Warriors, 1 Lychguard) | escort | 100 / 37 / 0 | 100 / 9 / 0 | 100 / 20 / 0 | 100 / 28 / 0 |
+|  | + week 1 | 100 / 23 / 0 | 100 / 4 / 0 | 100 / 17 / 0 | 100 / 15 / 0 |
+|  | + week 2 | 100 / 6 / 0 | 100 / 2 / 0 | 100 / 10 / 0 | 100 / 8 / 0 |
+|  | + week 3 | 100 / 2 / 0 | 100 / 1 / 0 | 100 / 6 / 0 | 100 / 6 / 0 |
+| Overlord's Vault (1 Necron Overlord at 160% strength, 30 Necron Warriors, 10 Lychguard); holds a legendary relic | escort | 2 / 100 / 98 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
+|  | + week 1 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
+|  | + week 2 | 98 / 100 / 2 | 30 / 97 / 70 | 0 / 100 / 100 | 100 / 97 / 0 |
+|  | + week 3 | 100 / 97 / 0 | 100 / 47 / 0 | 70 / 86 / 32 | 100 / 78 / 0 |
 | Den of the Turned (60 Cultists, 11 Chaos Space Marines) | escort | 100 / 30 / 0 | 100 / 7 / 0 | 100 / 17 / 0 | 100 / 23 / 0 |
 |  | + week 1 | 100 / 16 / 0 | 100 / 4 / 0 | 100 / 14 / 0 | 100 / 14 / 0 |
 |  | + week 2 | 100 / 5 / 0 | 100 / 2 / 0 | 100 / 11 / 0 | 100 / 8 / 0 |
@@ -185,10 +209,14 @@ The heroes wear no relics here. A guarded place that holds a relic for the hero 
 |  | + week 1 | 100 / 11 / 0 | 100 / 2 / 0 | 100 / 11 / 0 | 100 / 9 / 0 |
 |  | + week 2 | 100 / 3 / 0 | 100 / 1 / 0 | 100 / 9 / 0 | 100 / 5 / 0 |
 |  | + week 3 | 100 / 1 / 0 | 100 / 0 / 0 | 100 / 6 / 0 | 100 / 3 / 0 |
-| Den of the Turned (70 Cultists, 13 Chaos Space Marines) | escort | 100 / 16 / 0 | 100 / 8 / 0 | 100 / 19 / 0 | 100 / 5 / 0 |
-|  | + week 1 | 100 / 11 / 0 | 100 / 4 / 0 | 100 / 14 / 0 | 100 / 6 / 0 |
-|  | + week 2 | 100 / 5 / 0 | 100 / 2 / 0 | 100 / 11 / 0 | 100 / 2 / 0 |
-|  | + week 3 | 100 / 2 / 0 | 100 / 1 / 0 | 100 / 6 / 0 | 100 / 2 / 0 |
+| Plague Pit (40 Plague Zombies, 13 Plaguebearers, 1 Beasts of Nurgle) | escort | 100 / 3 / 0 | 100 / 1 / 0 | 100 / 12 / 0 | 100 / 2 / 0 |
+|  | + week 1 | 100 / 5 / 0 | 100 / 1 / 0 | 100 / 12 / 0 | 100 / 2 / 0 |
+|  | + week 2 | 100 / 2 / 0 | 100 / 0 / 0 | 100 / 8 / 0 | 100 / 1 / 0 |
+|  | + week 3 | 100 / 1 / 0 | 100 / 0 / 0 | 100 / 3 / 0 | 100 / 1 / 0 |
+| Plague Rift (1 Great Unclean One at 220% strength, 60 Plaguebearers, 15 Beasts of Nurgle); holds a legendary relic | escort | 100 / 100 / 0 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
+|  | + week 1 | 100 / 100 / 0 | 0 / 100 / 100 | 0 / 100 / 100 | 18 / 100 / 92 |
+|  | + week 2 | 100 / 100 / 0 | 10 / 100 / 95 | 5 / 100 / 98 | 100 / 93 / 0 |
+|  | + week 3 | 100 / 96 / 0 | 100 / 85 / 0 | 93 / 99 / 15 | 100 / 73 / 0 |
 | Feral Ork Camp (110 Gretchin, 50 Boyz, 14 Nobz); holds a rare or legendary relic | escort | 100 / 82 / 0 | 100 / 63 / 0 | 100 / 88 / 0 | 100 / 61 / 0 |
 |  | + week 1 | 100 / 63 / 0 | 100 / 34 / 0 | 100 / 79 / 0 | 100 / 43 / 0 |
 |  | + week 2 | 100 / 30 / 0 | 100 / 15 / 0 | 100 / 53 / 0 | 100 / 27 / 0 |
@@ -218,10 +246,14 @@ The heroes wear no relics here. A guarded place that holds a relic for the hero 
 |  | + week 1 | 100 / 89 / 0 | 100 / 80 / 0 | 100 / 92 / 0 | 100 / 84 / 0 |
 |  | + week 2 | 100 / 47 / 0 | 100 / 51 / 0 | 100 / 60 / 0 | 100 / 63 / 0 |
 |  | + week 3 | 100 / 26 / 0 | 100 / 27 / 0 | 100 / 32 / 0 | 100 / 41 / 0 |
-| Feral Ork Camp (80 Gretchin, 30 Boyz) | escort | 100 / 9 / 0 | 100 / 5 / 0 | 100 / 10 / 0 | 100 / 22 / 0 |
-|  | + week 1 | 100 / 7 / 0 | 100 / 3 / 0 | 100 / 9 / 0 | 100 / 15 / 0 |
-|  | + week 2 | 100 / 1 / 0 | 100 / 1 / 0 | 100 / 5 / 0 | 100 / 7 / 0 |
-|  | + week 3 | 100 / 1 / 0 | 100 / 1 / 0 | 100 / 3 / 0 | 100 / 4 / 0 |
+| Spore Crater (50 Termagants, 20 Tyranid Warriors, 1 Carnifex) | escort | 100 / 27 / 0 | 100 / 11 / 0 | 100 / 30 / 0 | 100 / 30 / 0 |
+|  | + week 1 | 100 / 18 / 0 | 100 / 7 / 0 | 100 / 25 / 0 | 100 / 21 / 0 |
+|  | + week 2 | 100 / 5 / 0 | 100 / 4 / 0 | 100 / 10 / 0 | 100 / 8 / 0 |
+|  | + week 3 | 100 / 2 / 0 | 100 / 3 / 0 | 100 / 4 / 0 | 100 / 4 / 0 |
+| Capillary Towers (1 Hive Tyrant at 350% strength, 70 Tyranid Warriors, 20 Carnifex); holds a legendary relic | escort | 22 / 100 / 78 | 0 / 100 / 100 | 0 / 100 / 100 | 63 / 100 / 37 |
+|  | + week 1 | 50 / 100 / 50 | 0 / 100 / 100 | 0 / 100 / 100 | 67 / 100 / 33 |
+|  | + week 2 | 100 / 100 / 0 | 33 / 100 / 72 | 0 / 100 / 100 | 100 / 100 / 0 |
+|  | + week 3 | 100 / 98 / 0 | 100 / 99 / 0 | 77 / 98 / 45 | 100 / 96 / 0 |
 | Den of the Turned (80 Cultists, 15 Chaos Space Marines) | escort | 100 / 17 / 0 | 100 / 8 / 0 | 100 / 16 / 0 | 100 / 17 / 0 |
 |  | + week 1 | 100 / 9 / 0 | 100 / 5 / 0 | 100 / 12 / 0 | 100 / 12 / 0 |
 |  | + week 2 | 100 / 4 / 0 | 100 / 3 / 0 | 100 / 5 / 0 | 100 / 6 / 0 |

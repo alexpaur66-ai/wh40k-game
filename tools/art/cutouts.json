@@ -1,0 +1,45 @@
+{
+ "_comment": "How each painting is cut into a battle figure by tools/art/cut_figures.py (decision 0020): face = which way the figure looks in its painting (1 right, -1 left; a figure facing the viewer counts as 1); squad = how many figures a full squad shows (a painting that already shows a group: 1; heroes and tier-4 units always stand alone); keep = \"largest\" keeps only the biggest figure; box = [x0, y0, x1, y1] in 0..1 of the painting keeps only that part. Ids not listed: face 1, squad 1.",
+ "assault_intercessors": {
+  "face": -1
+ },
+ "boyz": {
+  "face": -1
+ },
+ "burna_boyz": {
+  "squad": 3
+ },
+ "chosen": {
+  "face": -1,
+  "squad": 3
+ },
+ "genestealers": {
+  "face": -1
+ },
+ "havocs": {
+  "squad": 3
+ },
+ "killa_kans": {
+  "face": -1,
+  "squad": 2
+ },
+ "meganobz": {
+  "face": -1
+ },
+ "necron_warriors": {
+  "face": -1
+ },
+ "possessed": {
+  "squad": 2
+ },
+ "raptors": {
+  "squad": 3
+ },
+ "seraphim": {
+  "squad": 3,
+  "keep": "largest"
+ },
+ "stormboyz": {
+  "squad": 3
+ }
+}

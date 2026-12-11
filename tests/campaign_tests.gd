@@ -2192,12 +2192,13 @@ func relics_with_the_guards() -> bool:
 		best_so_far = best
 	t.check(best_so_far == kinds.find("legendary"), "the last chapter holds the best there is")
 
-	# In a game, chapter 2: the larger Den of the Turned on each side.
+	# In a game, chapter 2: the larger Den of the Turned on each side (and a boss lair on each
+	# side, decision 0023).
 	var gs := start_at(1, "space_marines", "orks")
 	var c: Dictionary = gs.data["campaign"]
-	var dens: Array = gs.data["objects"].filter(func(o): return o.has("artifact"))
+	var dens: Array = gs.data["objects"].filter(func(o): return o.has("artifact") and o["type"] == "turned_den")
 	t.check(dens.size() == 2 and dens.all(func(o): return o["type"] == "turned_den" and GameState.relic_words(o) == "a common relic"), "chapter 2 begins with a common relic in the larger Den of the Turned on each side")
-	t.check(int(Campaign.chapter_card(gs)["relic_guards"]) == 1 and int(Campaign.chapter_card(start_at(6))["relic_guards"]) == 2, "the chapter's card can say how many guards on each side hold a relic: one in chapter 2, two in chapter 7")
+	t.check(int(Campaign.chapter_card(gs)["relic_guards"]) == 2 and int(Campaign.chapter_card(start_at(6))["relic_guards"]) == 3, "the chapter's card can say how many guards on each side hold a relic: two in chapter 2, three in chapter 7")
 	for seat in 2:
 		var hero := campaign_hero(gs, seat)
 		var town: Dictionary = gs.towns_of(seat)[0]
@@ -2211,8 +2212,8 @@ func relics_with_the_guards() -> bool:
 		var id: String = found[0]["artifact"]
 		t.check(GameData.artifact(id)["rarity"] == "common" and GameState.artifact_problem(hero, id) == "" and hero["artifacts"].values().has(id) and hero["pack"].is_empty(),
 			"it is a common relic that this hero can wear, and it is put on at once (%s)" % id)
-	t.check(dens[0]["pos"] != dens[1]["pos"] and not gs.data["objects"].any(func(o): return o.has("artifact")), "each side had its own")
-	t.check(int(Campaign.chapter_card(gs)["relic_guards"]) == 1, "the card counts the guards as the map was made: its number is the same when both relics are won")
+	t.check(dens[0]["pos"] != dens[1]["pos"] and not gs.data["objects"].any(func(o): return o.has("artifact") and o["type"] == "turned_den"), "each side had its own")
+	t.check(int(Campaign.chapter_card(gs)["relic_guards"]) == 2, "the card counts the guards as the map was made: its number is the same when both relics are won")
 	var first := campaign_hero(gs, Campaign.seat_of(c, 0))
 	var worn: Dictionary = first["artifacts"].duplicate()
 	Campaign.chapter_finished(gs, Campaign.seat_of(c, 0))

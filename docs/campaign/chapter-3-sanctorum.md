@@ -56,6 +56,7 @@ The player who does not hold the Sanctorum reads what was lost: a Canoness who w
 | The ledger, Hael's casket, its contents, the twenty-four signals and the years 722.M41 to 942.M41 | [invented] | 712.M41 and Sergeant Hael are from the outline's voice samples |
 | The Field of Staves, the Last Well, the nineteen days at the gate | [invented] | The nineteen days mirror the saint's |
 | The Fallen Captain's Halo, Da 'Ard 'And, the Caged Hand | [invented] | What the other three factions call the Legend |
+| The dead pilgrims risen as Plague Zombies; a Great Unclean One in a rift (added 2026-12-10) | [invented] | Plague Zombies, Plaguebearers, Beasts of Nurgle and Great Unclean Ones are established names (decision 0023, "Lore"); their place on Cindrael is ours |
 
 ## Map brief
 
@@ -78,6 +79,8 @@ So nobody walks into an undefended stronghold in the first days, and nobody reac
 **Each half** has a home quarter round the stronghold (a Manufactorum, a Promethium Refinery, a Battlefield Memorial, three caches, an easy Feral Ork camp and an easy Den of the Turned) and a far wing behind the pilgrim road (a Manufactorum, a Reliquary, an Ancient Waystone, three caches, and a larger camp and den). The enemy's postern opens into your far wing.
 
 **A relic in each far wing (added 2026-12-09).** The larger Feral Ork camp in each far wing holds a relic for the hero who beats it: a common one three times in five, a rare one two times in five. The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
+**Monsters (added 2026-12-10).** The pilgrims who died before the shut gates have risen (decision 0023, "In the campaign"). The easy Feral Ork camp in each home quarter is now a Plague Pit (24 Plague Zombies, 8 Plaguebearers), which costs an escort 1 to 5% of its worth. A Warboss has one camp fewer to gain troops from; monsters join nobody. Each side also has a Plague Rift, 29 moves from its own stronghold and 36 from the other: a Great Unclean One at 90% of its full strength, 20 Plaguebearers and 4 Beasts of Nurgle, with 3,500 Requisition, 3 Promethium, 2 Relics and a rare or legendary relic for the hero who beats it. Measured (`guard-report.md`): nobody wins with the escort or one week of recruits; with two weeks a Canoness and a Chaos Lord win, a Warboss one time in three and a Captain never; with three, everyone wins.
 
 **Named sites.** The Field of Staves before the first player's gate and the Last Well before the second player's are each other's mirror image: +300 Requisition a day, and a line of text for whoever takes them first. The Sanctorum itself gives its owner +1 Relic a day.
 
@@ -115,7 +118,7 @@ As in chapter 2 the Space Marines lose least at every guard, and the Sororitas a
 `cindrael_3_sanctorum`, 30 by 20 hexes. North is up; odd rows sit half a hex to the right.
 
 ```
-# # . . . . r . # # . . c . # r . . . . . r . . r . . . . c
+# # . L . . r . # # . . c . # r . . . . . r . . r . . . . c
  # . r . . . . h . # . . . h # . . c . r . . S . . . . . r .
 . . . . . . L . . . S . . . # . . . . . . . . . . . h . S .
  . . S . h r . . . . . . = = L = = = = = = = . h . . . . . .
@@ -134,7 +137,7 @@ As in chapter 2 the Space Marines lose least at every guard, and the Sororitas a
 . . . . . . h . = = = = = = = L = = . . . . . . r h . S . .
  . S . h . . . . . . . . . . . # . . . S . . . L . . . . . .
 . r . . . . . S . . r . c . . # h . . . # . h . . . . r . #
- c . . . . r . . r . . . . . r # . c . . # # . r . . . . # #
+ c . . . . r . . r . . . . . r # . c . . # # . r . . L . # #
 ```
 
 Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply cache, L guarded lair, `.` ash plain, `=` road, `r` hive ruins, `h` hills, `#` crags (impassable), `~` burning sludge (impassable).
@@ -143,7 +146,7 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 |---|---|---|---|---|
 | Stronghold of player 1 | 4, 15 |  |  | 0 / 31 |
 | Supply Cache | 6, 12 |  | Loot: 1500 Requisition. | 5 / 29 |
-| Feral Ork Camp | 9, 15 | 40 Gretchin, 14 Boyz | Loot: 1500 Requisition. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 7 / 26 |
+| Plague Pit | 9, 15 | 24 Plague Zombies, 8 Plaguebearers | Loot: 1500 Requisition. A pit where the plague's dead have risen. Defeat them for loot. | 7 / 26 |
 | Den of the Turned | 2, 12 | 44 Cultists, 7 Chaos Space Marines | Loot: 1500 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 8 / 37 |
 | Manufactorum | 1, 17 |  | Capture for +500 Requisition per day. | 9 / 40 |
 | Promethium Refinery | 7, 18 |  | Capture for +2 Promethium per day. | 9 / 31 |
@@ -167,15 +170,17 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Manufactorum | 10, 2 |  | Capture for +500 Requisition per day. | 21 / 20 |
 | Reliquary | 2, 3 |  | Capture for +1 Relic per day. | 23 / 36 |
 | Supply Cache | 12, 0 |  | Loot: 1 Relic. | 23 / 20 |
-| Feral Ork Camp | 6, 2 | 60 Gretchin, 26 Boyz, 6 Nobz | Loot: 4 Promethium, 1 Relic. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 25 / 28 |
-| Feral Ork Camp | 20, 4 | 40 Gretchin, 14 Boyz | Loot: 1500 Requisition. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 26 / 7 |
+| Feral Ork Camp | 6, 2 | 60 Gretchin, 26 Boyz, 6 Nobz | Loot: 4 Promethium, 1 Relic. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. Holds a common or rare relic. | 25 / 28 |
+| Plague Pit | 20, 4 | 24 Plague Zombies, 8 Plaguebearers | Loot: 1500 Requisition. A pit where the plague's dead have risen. Defeat them for loot. | 26 / 7 |
 | Supply Cache | 17, 1 |  | Loot: 3 Promethium. | 26 / 12 |
 | Battlefield Memorial | 17, 6 |  | Each hero gains 1000 experience, once. | 27 / 13 |
-| Feral Ork Camp | 23, 17 | 60 Gretchin, 26 Boyz, 6 Nobz | Loot: 4 Promethium, 1 Relic. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 28 / 25 |
+| Feral Ork Camp | 23, 17 | 60 Gretchin, 26 Boyz, 6 Nobz | Loot: 4 Promethium, 1 Relic. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. Holds a common or rare relic. | 28 / 25 |
+| Plague Rift | 3, 0 | 1 Great Unclean One at 90% strength, 20 Plaguebearers, 4 Beasts of Nurgle | Loot: 3500 Requisition, 3 Promethium, 2 Relics. A wound in the world where a Great Unclean One has come through, with its plague host. Defeat it for great spoils. Holds a rare or legendary relic. | 29 / 36 |
 | Supply Cache | 23, 7 |  | Loot: 1500 Requisition. | 29 / 5 |
 | Stronghold of player 2 | 25, 4 |  |  | 31 / 0 |
 | Promethium Refinery | 22, 1 |  | Capture for +2 Promethium per day. | 31 / 9 |
 | Ancient Waystone | 25, 11 |  | Each hero gains +1 attack and defence, once. | 32 / 13 |
+| Plague Rift | 26, 19 | 1 Great Unclean One at 90% strength, 20 Plaguebearers, 4 Beasts of Nurgle | Loot: 3500 Requisition, 3 Promethium, 2 Relics. A wound in the world where a Great Unclean One has come through, with its plague host. Defeat it for great spoils. Holds a rare or legendary relic. | 36 / 29 |
 | Reliquary | 27, 16 |  | Capture for +1 Relic per day. | 36 / 23 |
 | Den of the Turned | 27, 7 | 44 Cultists, 7 Chaos Space Marines | Loot: 1500 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 37 / 8 |
 | Den of the Turned | 27, 13 | 60 Cultists, 12 Chaos Space Marines, 4 Havocs | Loot: 3000 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 39 / 18 |

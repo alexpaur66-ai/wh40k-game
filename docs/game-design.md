@@ -25,6 +25,7 @@ Every building carries its faction's own name (the Space Marines raise a Company
 - Hex grid, one shared map, fog of war per player.
 - Heroes move a set number of hexes per day and stop at objects.
 - Objects: resource sites (capture for daily income), shrines (one-off boosts), ruins with neutral guardians (fight for loot), and each player's stronghold.
+- **Neutral monsters** (decision 0023): four families hold the wilds, each with three tiers and a boss: the Plague of Nurgle (Great Unclean One), a Genestealer Cult (Patriarch), Necrons (Overlord) and Tyranids (Hive Tyrant). They guard lairs, and on the skirmish map also resource sites, caches and relic finds, which must be fought for before they are taken. Their guards grow every week for a while. Each boss holds a lair with a legendary relic and has a rule of its own in battle; beaten, it rises again four weeks later, stronger, with a new relic. Monsters that roam, flee or join come later.
 
 ## Resources (3)
 - **Requisition**: general currency, earned daily.

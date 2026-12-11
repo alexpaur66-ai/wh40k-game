@@ -44,6 +44,7 @@ Two forces reach Cindrael within a day of each other and land on the ash plain, 
 | The lost company, the year 712.M41, Brother Ancient Thaddeon | [invented] | Outline, section 3.2. The Chapter is whichever one the player picked, so the game attributes an invented event to a real Chapter |
 | The Pilgrim's Gate, the Candle Mile, the Kneeling Stone, the Ash-walker and the boots | [invented] | New in this chapter |
 | Every named character | [invented] | Grukk, Wazzdakka and Ahzrael are our own characters. They share or echo the names of official ones (Grukk Face-Rippa, Wazdakka Gutsmek, Azrael) and are not them; kept by Saša's decision of 3 Dec 2026 |
+| Necrons in a tomb under the plain, woken by the landings; an Overlord in a vault (added 2026-12-10) | [invented] | Necrons, Canoptek Scarabs, Lychguard and Overlords are established names (decision 0023, "Lore"); that they lie under Cindrael is ours |
 
 ## Map brief
 
@@ -60,6 +61,8 @@ So each player has one shrine on their own doorstep, one to fight the Choir for,
 **Neutrals (weak, as the outline asks).** Per side: a Feral Ork camp a few hexes from the stronghold as the easy first fight, a Den of the Turned, a small Choir band on the road, and the larger Choir band at the Candle Mile. Feral Orks join an Ork hero who beats them, and the Turned join a Chaos hero, at half the camp's strength.
 
 **A relic at the Candle Mile (added 2026-12-09).** The larger Choir band at each end of the Candle Mile holds a common relic for the hero who beats it: the first relic of the campaign, behind its first real fight. What a campaign hero wears goes with it into the next chapter. The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
+**Monsters (added 2026-12-10).** Saša asked for the new monster families in every chapter (decision 0023, "In the campaign"). Here they are Necrons, woken by the landings. Each side has a small Necron Tomb (14 Canoptek Scarabs, 3 Necron Warriors), 15 moves from its own stronghold, and an Overlord's Vault, 21 moves from its own stronghold and 26 from the other: a Necron Overlord at 40% of its full strength, 8 Necron Warriors and 2 Lychguard, with 2,500 Requisition, 2 Promethium, a Relic and a rare relic for the hero who beats it. Monsters join nobody. Measured (`guard-report.md`): the tomb costs an escort 13 to 20% of its worth; nobody beats the vault with the escort or one week of recruits; with two weeks the Marines, Orks and Chaos win and a Canoness half the time; with three, everyone wins and loses 5 to 15%.
 
 The camps and the small band fall to the hero's starting escort. The band at the Candle Mile is the one real fight of the chapter. The escort alone wins it less than every second time, and with next to nothing left: in two fights of three the hero falls, and then the survivors scatter and the whole army is gone. An army with the first week's recruits wins it every time and pays for it: the Marines lose 20% of their worth, the Sororitas 26%, Chaos 33% and the Orks 52%, and a Warboss falls one time in ten. With a second week of recruits and two more levels every faction takes it cheaply (3 to 20% of the army). The numbers are those of the quick battle, on the game as it is with played battles, powers and relics in, and are listed in `docs/campaign/guard-report.md`.
 
@@ -82,10 +85,10 @@ The map as built, with every object, guard and travel cost, is listed further do
 `cindrael_1_landfall`, 24 by 16 hexes. North is up; odd rows sit half a hex to the right.
 
 ```
-. r . . h . . . # . . . . r . . . . . . . . . =
+. r . . h . . . # L . . . r . . . . . . . . . =
  r c . . h . . . # . S ~ h r c . r . . . . = = .
 . r . . . h S . r # . ~ r . . r h h . . = = ~ .
- . h . T . h . . . # . . . . . . . . = S . . . .
+ . h . T . h . . . # . . . L . . . . = S . . . .
 . . r = = . L . . . . . . h r . = L = = r . . .
  . h = . = = . . . . . . . . = = = ~ . = h . L .
 . S = . h h = . . . . # # L = . . = . . = # . .
@@ -94,10 +97,10 @@ The map as built, with every object, guard and travel cost, is listed further do
  . . # = . . = . . = L # # . . . . = h h . = S .
 . L . h = . ~ = = = . . . . . . . . = = . = h .
  . . . r = = L = . r h . . . . . . L . = = r . .
-. . . . S = . . . . . . . . # . . . h . T . h .
+. . . . S = . . . . L . . . # . . . h . T . h .
  . ~ = = . . h h r . . r ~ . # r . S h . . . r .
 . = = . . . . r . c r h ~ S . # . . . h . . c r
- = . . . . . . . . . r . . . . # . . . h . . r .
+ = . . . . . . . . . r . . . L # . . . h . . r .
 ```
 
 Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply cache, L guarded lair, `.` ash plain, `=` road, `r` hive ruins, `h` hills, `#` crags (impassable), `~` burning sludge (impassable).
@@ -114,17 +117,21 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Pilgrim's Gate | 4, 12 |  | Road-shrine. Capture for +250 Requisition per day. | 9 / 24 |
 | Ash Choir Band | 6, 11 | 18 Ash Choir Pilgrims, 6 Ash Choir Wardens | Loot: 1000 Requisition. Pilgrim road-wardens who trust nobody. Defeat them for their offerings. | 9 / 21 |
 | Den of the Turned | 1, 10 | 20 Cultists, 2 Chaos Space Marines | Loot: 1000 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 10 / 31 |
-| Ash Choir Band | 10, 9 | 50 Ash Choir Pilgrims, 24 Ash Choir Wardens | Loot: 2000 Requisition, 1 Relic. Pilgrim road-wardens who trust nobody. Defeat them for their offerings. | 12 / 16 |
+| Ash Choir Band | 10, 9 | 50 Ash Choir Pilgrims, 24 Ash Choir Wardens | Loot: 2000 Requisition, 1 Relic. Pilgrim road-wardens who trust nobody. Defeat them for their offerings. Holds a common relic. | 12 / 16 |
 | Candle Mile | 12, 8 |  | Road-shrine. Capture for +250 Requisition per day. | 14 / 14 |
-| Ash Choir Band | 13, 6 | 50 Ash Choir Pilgrims, 24 Ash Choir Wardens | Loot: 2000 Requisition, 1 Relic. Pilgrim road-wardens who trust nobody. Defeat them for their offerings. | 16 / 12 |
+| Necron Tomb | 10, 12 | 14 Canoptek Scarabs, 3 Necron Warriors | Loot: 1000 Requisition. Heavily guarded: a Necron tomb stirring awake. Defeat the guards for loot. | 15 / 21 |
+| Ash Choir Band | 13, 6 | 50 Ash Choir Pilgrims, 24 Ash Choir Wardens | Loot: 2000 Requisition, 1 Relic. Pilgrim road-wardens who trust nobody. Defeat them for their offerings. Holds a common relic. | 16 / 12 |
 | Supply Cache | 9, 14 |  | Loot: 1 Relic. | 16 / 25 |
 | Reliquary | 10, 1 |  | Capture for +1 Relic per day. | 19 / 24 |
 | Ash Choir Band | 17, 4 | 18 Ash Choir Pilgrims, 6 Ash Choir Wardens | Loot: 1000 Requisition. Pilgrim road-wardens who trust nobody. Defeat them for their offerings. | 21 / 9 |
+| Necron Tomb | 13, 3 | 14 Canoptek Scarabs, 3 Necron Warriors | Loot: 1000 Requisition. Heavily guarded: a Necron tomb stirring awake. Defeat the guards for loot. | 21 / 15 |
+| Overlord's Vault | 9, 0 | 1 Necron Overlord at 40% strength, 8 Necron Warriors, 2 Lychguard | Loot: 2500 Requisition, 2 Promethium, 1 Relic. A Necron Overlord has woken in this vault with his guard. Defeat him for great spoils. Holds a rare relic. | 21 / 26 |
 | Battlefield Memorial | 15, 7 |  | Each hero gains 1000 experience, once. | 21 / 8 |
 | Kneeling Stone | 19, 3 |  | Road-shrine. Capture for +250 Requisition per day. | 24 / 9 |
 | Reliquary | 13, 14 |  | Capture for +1 Relic per day. | 24 / 19 |
 | Supply Cache | 18, 7 |  | Loot: 3 Promethium. | 25 / 8 |
 | Supply Cache | 14, 1 |  | Loot: 1 Relic. | 25 / 16 |
+| Overlord's Vault | 14, 15 | 1 Necron Overlord at 40% strength, 8 Necron Warriors, 2 Lychguard | Loot: 2500 Requisition, 2 Promethium, 1 Relic. A Necron Overlord has woken in this vault with his guard. Defeat him for great spoils. Holds a rare relic. | 26 / 21 |
 | Feral Ork Camp | 17, 11 | 16 Gretchin, 4 Boyz | Loot: 800 Requisition. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 27 / 5 |
 | Stronghold of player 2 | 20, 12 |  |  | 29 / 0 |
 | Manufactorum | 17, 13 |  | Capture for +500 Requisition per day. | 30 / 7 |

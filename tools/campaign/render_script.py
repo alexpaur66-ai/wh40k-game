@@ -48,6 +48,7 @@ script = load("data/campaign_script.json")
 factions = load("data/factions.json")
 subfactions = load("data/subfactions.json")
 units = load("data/units.json")
+artifact_rules = load("data/artifacts.json").get("rules", {})
 units.update(campaign.get("units", {}))
 world = load("data/world.json")
 objects = dict(world["objects"])
@@ -221,8 +222,9 @@ def by_faction(block, where, heading_level="####"):
     return lines
 
 
-def army_text(stacks):
-    return ", ".join("%d %s" % (n, units[u]["name"]) for u, n in stacks)
+def army_text(stacks, boss_pct=0):
+    """The guards; a boss set to its chapter (boss_pct) says how strong it is."""
+    return ", ".join("%d %s%s" % (n, units[u]["name"], " at %d%% strength" % (100 + boss_pct) if boss_pct and units[u].get("boss") else "") for u, n in stacks)
 
 
 def loot_text(loot):
@@ -261,7 +263,9 @@ def render_map(map_id):
             effect = d.get("text", "")
             if o.get("loot"):
                 effect = "Loot: %s." % loot_text(o["loot"]) if d["kind"] != "lair" else "Loot: %s. %s" % (loot_text(o["loot"]), effect)
-        lines.append("| %s | %d, %d | %s | %s | %d / %d |" % (name, pos[0], pos[1], army_text(o.get("guards", [])), effect, dist[0][pos], dist[1][pos]))
+        if o.get("artifact"):
+            effect += " Holds %s." % artifact_rules.get("pool_names", {}).get(o["artifact"], "a relic")
+        lines.append("| %s | %d, %d | %s | %s | %d / %d |" % (name, pos[0], pos[1], army_text(o.get("guards", []), o.get("boss_pct", 0)), effect.strip(), dist[0][pos], dist[1][pos]))
     lines.append("")
     lines.append("Travel cost is in movement points: a hero has 18 a day before skills, road costs 1 a hex, ash plain 2, ruins and hills 3. Stronghold to stronghold is %d." % dist[0][towns[1]])
     return lines

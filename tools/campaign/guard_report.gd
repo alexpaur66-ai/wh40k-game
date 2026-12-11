@@ -35,9 +35,12 @@ func _initialize() -> void:
 	GameData.ensure_loaded()
 	Campaign.ensure_loaded()
 	var only := -1
+	var only_type := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("chapter="):
 			only = int(a.trim_prefix("chapter=")) - 1
+		elif a.begins_with("only="):
+			only_type = a.trim_prefix("only=")
 		elif a == "relics=1":
 			relics = true
 	var factions := GameData.faction_ids()
@@ -101,7 +104,7 @@ func _initialize() -> void:
 			var veteran: Dictionary = grown.duplicate(true)
 			_raise(gs, veteran, start_level + 3)
 			stages.append([army.duplicate(true), veteran])
-			if not Campaign.warden(c).is_empty():
+			if not Campaign.warden(c).is_empty() and only_type == "":
 				var w := Campaign.warden(c)
 				var parts: Array = []
 				for g in w["guards"]:
@@ -121,11 +124,17 @@ func _initialize() -> void:
 			for o in gs.data["objects"]:
 				if not o.has("guards") or o["guards"].is_empty():
 					continue
+				if only_type != "" and not String(o["type"]).contains(only_type):
+					continue
 				var key := "%s %s" % [o["type"], str(o["guards"])]
 				if not rows.has(key):
 					var parts: Array = []
 					for g in o["guards"]:
-						parts.append("%d %s" % [g["count"], GameData.unit(g["unit"])["name"]])
+						var part := "%d %s" % [g["count"], GameData.unit(g["unit"])["name"]]
+						var pct := GameState.boss_strength_pct(o)
+						if pct != 0 and GameData.is_boss(String(g["unit"])):
+							part += " at %d%% strength" % (100 + pct)
+						parts.append(part)
 					var holds := GameState.relic_words(o)
 					rows[key] = {"name": "%s (%s)%s" % [GameData.object_def(o["type"])["name"], ", ".join(parts), ("; holds " + holds) if holds != "" else ""], "cells": {}}
 					order.append(key)

@@ -6,6 +6,8 @@ extends SceneTree
 ##     -s res://tools/dev/film_battle.gd -- out=/tmp/film a=librarian b=weirdboy stage=2 seconds=40 seed=3
 ##   ffmpeg -framerate 30 -i /tmp/film/%05d.jpg -c:v libx264 -pix_fmt yuv420p -crf 20 battle.mp4
 ## shots=1 saves only every 15th frame (a contact sheet's worth) instead of all of them.
+## units_a=burna_boyz:8,meganobz:2 (and units_b) sets a side's army instead of the stage's; b=none
+## leaves that side without a hero, like neutral guards in a lair (units_b=plague_zombies:20).
 
 const SCENE := "res://scripts/ui/tactical_scene.gd"
 
@@ -36,7 +38,24 @@ func _run() -> void:
 	for i in 5:
 		await process_frame
 	GameData.ensure_loaded()
-	var battle := Balance.skirmish([_side(String(args["a"])), _side(String(args["b"]))], int(args["stage"]), int(args["seed"]))
+	var cls := {"a": String(args["a"]), "b": String(args["b"])}
+	var battle := Balance.skirmish([_side(cls["a"] if cls["a"] != "none" else "canoness"),
+		_side(cls["b"] if cls["b"] != "none" else "canoness")], int(args["stage"]), int(args["seed"]))
+	for k in ["a", "b"]:
+		var side: Dictionary = battle["attacker" if k == "a" else "defender"]
+		if args.has("units_" + k):
+			var stacks: Array = []
+			for part in String(args["units_" + k]).split(","):
+				var uc := part.split(":")
+				stacks.append({"unit": uc[0], "count": int(uc[1]) if uc.size() > 1 else 6})
+			side["stacks"] = stacks
+			if side["hero"] != null:
+				side["hero"]["army"] = stacks.duplicate(true)
+		if cls[k] == "none":
+			side["hero"] = null
+			side["player"] = -1
+			side.erase("name")  # named like the guards of a lair
+			battle["attacker_hero_id" if k == "a" else "defender_hero_id"] = -1
 	var scene: Node = load(SCENE).new()
 	main.overlay.add_child(scene)
 	scene.setup(battle, {"attacker": "ai", "defender": "ai"}, "attacker")
