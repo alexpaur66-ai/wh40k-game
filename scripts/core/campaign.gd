@@ -468,7 +468,8 @@ static func relic_pools(bosses: bool = true) -> Array:
 ## Gives `hero` what it would have found at the places on its side that hold a relic in
 ## chapters 1 to `chapters` (a count: 0 gives nothing), drawn as the game draws a relic for its finder
 ## (GameState._pick_artifact) with this `kit` as the seed, and has it wear the most
-## valuable relic that fits each slot. As between chapters, the pack is left behind.
+## valuable relic that fits each slot. As between chapters, the pack is left behind at the
+## end of each one.
 ## Without `bosses`, the boss lairs' relics are left out.
 static func dress_hero(gs: GameState, hero: Dictionary, chapters: int, kit: int, bosses: bool = true) -> void:
 	var faction: String = GameData.hero_classes[hero["class_id"]].get("faction", "")
@@ -481,7 +482,7 @@ static func dress_hero(gs: GameState, hero: Dictionary, chapters: int, kit: int,
 			rng.seed = hash([kit, ci, i])
 			gs.give_artifact(hero, gs._pick_artifact(rng, weights[side[i]], faction, GameState.artifacts_of(hero), hero))
 			wear_best(gs, hero)
-	hero["pack"] = []
+		hero["pack"] = []   # the pack stays behind at the end of each chapter
 
 
 ## Puts on whatever in the pack is worth more than what is worn in a slot it fits.
