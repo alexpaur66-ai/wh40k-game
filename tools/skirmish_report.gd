@@ -84,10 +84,11 @@ func _class_tables() -> void:
 			var total := 0.0
 			for b in classes:
 				var win := _cell(a, b, stage, "", "")
-				line += " %d |" % int(100.0 * win)
+				var pct := int(100.0 * roundi(win * n) / n)  # as 100 * wins / n, without the float's rounding
+				line += " %d |" % pct
 				if a != b:
-					lo = mini(lo, int(100.0 * win))
-					hi = maxi(hi, int(100.0 * win))
+					lo = mini(lo, pct)
+					hi = maxi(hi, pct)
 				total += win
 			typical_avg["%s/%d" % [a[1], stage]] = 100.0 * total / classes.size()
 			if not brief:
