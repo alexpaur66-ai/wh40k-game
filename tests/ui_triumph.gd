@@ -159,6 +159,13 @@ func run(smoke) -> bool:
 		t._check(lead == w and champ != null and int(champ["owner"]) == lead and String(said[1]).begins_with(String(champ["name"]))
 			and ("host of the %s through the %s" % [fname, stronghold["name"]]) in String(said[1]) and String(said[0]) == "The Triumph of Red and Blue"
 			and "won 5 battles" in String(said[2]), "the triumph of allies won by seat %d is that side's own host: %s" % [w, str(said.slice(0, 3))])
+	# The herald reads the champion's newest epithet (decision 0035).
+	var famed = triumph.champion_of(team_game, 0)
+	var deed: Dictionary = Epithets.deeds()[0]
+	famed["epithets"] = [String(deed["id"])]
+	var hailed: Array = triumph.herald_lines(team_game, 0, famed, triumph.home_of(team_game, 0))
+	var epithet := Epithets.name_of(String(deed["id"]), "sororitas")
+	t._check(epithet != "" and String(hailed[1]).begins_with("%s, %s, at level" % [famed["name"], epithet]), "the herald hails the champion by the newest epithet: %s" % hailed[1])
 	t._check(_errors.count == 0, "no script errors in the triumph part (%d)" % _errors.count)
 	triumph.wanted = false
 	OS.remove_logger(_errors)

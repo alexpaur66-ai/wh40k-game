@@ -92,11 +92,27 @@ func _who_column() -> Control:
 	var hs := HeroStats.compute(hero)
 	var head := UIKit.hbox(12)
 	v.add_child(head)
-	head.add_child(UIKit.hover_glow(UIKit.portrait_card(Art.hero_of(hero), "L%d" % hero["level"], cls["name"], Vector2(168, 210), true)))
+	var face := UIKit.portrait_card(Art.hero_of(hero), "L%d" % hero["level"], cls["name"], Vector2(168, 210), true)
+	HeroHonours.dress_portrait(face, hero)
+	head.add_child(UIKit.hover_glow(face))
 	var info := UIKit.vbox(3)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(info)
 	info.add_child(UIKit.label("Level %d %s" % [hero["level"], cls["name"]], 19))
+	# Epithets earned by deeds and the honours of the hero's level (decision 0035): words only.
+	var named := Epithets.herald(hero)
+	if named != "":
+		var el := UIKit.label(named, 16, Color("#e8c872"))
+		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_child(el)
+	var hon := HeroHonours.words(hero)
+	var nxt := HeroHonours.next_words(hero)
+	if hon != "" or nxt != "":
+		var hl := UIKit.label(("Honours: %s. " % hon if hon != "" else "") + nxt, 13, UIKit.DIM)
+		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hl.tooltip_text = "Every five levels a hero stands larger on the battlefield and gains an honour: a gilded frame, an aura, a banner bearer, two honour guards. Looks only."
+		hl.mouse_filter = Control.MOUSE_FILTER_PASS
+		info.add_child(hl)
 	var ht := HeroStats.title(hero)
 	if not ht.is_empty():
 		var tl := UIKit.label("%s: %s" % [ht["name"], ht["bonus"]], 15, UIKit.GOLD)

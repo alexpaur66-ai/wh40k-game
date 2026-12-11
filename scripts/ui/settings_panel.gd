@@ -209,7 +209,7 @@ func _screen_page() -> Control:
 	short.button_pressed = Prefs.short_scenes()
 	short.toggled.connect(func(on: bool): Prefs.set_value("short_scenes", on))
 	v.add_child(short)
-	v.add_child(_note("A level 4 power, a monster lord's entrance and a hero's fall play as a scene of a few seconds. On: a quicker cut of each. Space or Esc skips any of them."))
+	v.add_child(_note("A level 4 power, a monster lord's entrance and a hero's fall play as a scene of a few seconds, and as a battle opens the camera passes along both armies. On: a quicker cut of each. Space or Esc skips any of them."))
 	return v
 
 

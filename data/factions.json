@@ -7,6 +7,7 @@
 		"units": ["battle_sisters", "seraphim", "retributors", "exorcist"],
 		"alt_units": ["novitiates", "dominions", "celestian_sacresants", "paragon_warsuits"],
 		"hero_classes": ["canoness", "hospitaller"],
+		"honour_guard": "celestian_sacresants", "banner": {"cloth": "#8e1a1c", "trim": "#e6dcc2"},
 		"flavour": "The Emperor protects. Faith-powered, stubborn in defence, and the wounded rise again.",
 		"triumph": "Let the bells of the convent toll for the faithful and the fallen. The Emperor protects."
 	},
@@ -18,6 +19,7 @@
 		"units": ["scouts", "tactical_marines", "terminators", "dreadnought"],
 		"alt_units": ["intercessors", "assault_intercessors", "hellblasters", "land_raider"],
 		"hero_classes": ["captain", "librarian"],
+		"honour_guard": "terminators", "banner": {"cloth": "#2a4f96", "trim": "#d4a64a"},
 		"flavour": "They shall know no fear. Few in number, expensive, and very hard to kill.",
 		"triumph": "The Chapter's honour is upheld, its oaths fulfilled. They shall know no fear."
 	},
@@ -30,6 +32,7 @@
 		"units": ["gretchin", "boyz", "nobz", "deff_dread"],
 		"alt_units": ["stormboyz", "burna_boyz", "killa_kans", "meganobz"],
 		"hero_classes": ["warboss", "weirdboy"],
+		"honour_guard": "nobz", "banner": {"cloth": "#c9a227", "trim": "#2c2a24"},
 		"flavour": "WAAAGH! Cheap, numerous, and growing more dangerous with every fight.",
 		"triumph": "WAAAGH! Da boyz 'ave krumped 'em all, an' now everyone knows whose lot is da biggest!"
 	},
@@ -41,6 +44,7 @@
 		"units": ["cultists", "chaos_marines", "possessed", "helbrute"],
 		"alt_units": ["raptors", "havocs", "chosen", "defiler"],
 		"hero_classes": ["chaos_lord", "sorcerer"],
+		"honour_guard": "chosen", "banner": {"cloth": "#5e1420", "trim": "#c9a227"},
 		"flavour": "Death to the False Emperor. Great power, at a price.",
 		"triumph": "The Dark Gods have watched, and they are pleased. Let the vanquished kneel and be forgotten."
 	}

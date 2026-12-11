@@ -382,6 +382,14 @@ func _run() -> void:
 	# 6. Great scenes and the battle's music (decision 0036).
 	await _great_scenes()
 
+	# The muster shot cut short, orders and names while a battle opens (decision 0035).
+	var muster_part = TestEnv.part("res://tests/ui_muster.gd")
+	_check(muster_part != null, "tests/ui_muster.gd compiles")
+	var muster = false
+	if muster_part != null:
+		muster = await muster_part.run(self)
+	_check(muster == true, "the muster's part (tests/ui_muster.gd) ran to its end")
+
 	_ok = env.finish() and _ok
 	print("UI TACTICAL %s" % ("PASSED" if _ok else "FAILED"))
 	quit(0 if _ok else 1)
@@ -582,7 +590,7 @@ func _check_figures(scene: Node) -> void:
 	squad.start = 12
 	squad.count = 12
 	scene._make_rig(squad, cut_id)
-	_check(squad.rig != null and squad.rig.cutout and squad.rig.squad == 3, "a squad with no battle model stands as three figures cut from its painting")
+	_check(squad.rig != null and squad.rig.cutout and squad.rig.squad == FigureRig.host_pictures(12, 1), "a squad with no battle model stands as a host of figures cut from its painting, one a model (decision 0035)")
 	var hero: Array = scene._toks.values().filter(func(t): return t.is_hero and Art.cutout(Art.hero_cutout_id(scene.battle[t.side]["hero"])) != null)
 	_check(not hero.is_empty() and hero.all(func(t): return t.rig != null and t.rig.squad == 1), "and heroes as theirs, alone")
 	var tok = load(SCENE).Tok.new()
@@ -591,7 +599,7 @@ func _check_figures(scene: Node) -> void:
 	tok.start = 12
 	tok.count = 12
 	scene._make_rig(tok, cut_id)
-	_check(tok.rig != null and not tok.rig.cutout and tok.rig.squad == 1, "a painted battle model wins over the cut-out (its sheet already shows the squad)")
+	_check(tok.rig != null and not tok.rig.cutout and tok.rig.squad == FigureRig.host_pictures(12, 3), "a painted battle model wins over the cut-out (each picture of its sheet shows three)")
 	var sheets: Array = scene._toks.values().filter(func(t): return not Art.figure("hero_" + String(scene.battle[t.side]["hero"]["class_id"]) if t.is_hero else t.unit_id).is_empty())
 	_check(sheets.all(func(t): return t.rig != null and not t.rig.cutout), "units and heroes with a pose sheet stand as their battle models")
 	_check(not sheets.is_empty() and sheets.all(func(t): return t.rig.masks.size() == Art.POSES.size()), "with a silhouette for every pose: the outline, the gold rim and the white flash of a blow")

@@ -151,7 +151,7 @@ static func host_ranks(state: GameState, hero: Variant, town: Dictionary, factio
 
 
 ## The herald's words: [the title, then the lines read one after another]. Who leads the host and
-## where (`lead`'s hero, faction and stronghold), what the war has seen (the war record of every
+## where (`lead`'s hero with its newest epithet, faction and stronghold), what the war has seen (the war record of every
 ## side that won), and the faction's cry (data/factions.json "triumph").
 static func herald_lines(state: GameState, lead: int, hero: Variant, town: Dictionary) -> Array:
 	var p: Dictionary = state.player(lead)
@@ -164,8 +164,12 @@ static func herald_lines(state: GameState, lead: int, hero: Variant, town: Dicti
 	var out: Array = ["The Triumph of %s" % GameState._and_list(names)]
 	var place := String(town.get("name", "the stronghold"))
 	if hero != null:
-		var title := String(HeroStats.title(hero).get("name", ""))
-		var who := String(hero["name"]) + (", " + title if title != "" else "")
+		# The name with the newest epithet from the hero's deeds (decision 0035), else the
+		# advanced title when one is earned.
+		var who := Epithets.titled(hero)
+		if who == String(hero["name"]):
+			var title := String(HeroStats.title(hero).get("name", ""))
+			who += (", " + title if title != "" else "")
 		out.append("%s, at level %d, leads the host of the %s through the %s." % [who, int(hero["level"]), fname, place])
 	else:
 		out.append("The host of the %s marches through the %s." % [fname, place])
