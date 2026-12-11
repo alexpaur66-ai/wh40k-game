@@ -10,6 +10,9 @@ extends SceneTree
 ## leaves that side without a hero, like neutral guards in a lair (units_b=plague_zombies:20).
 ## context=lair lair=zombie_pit (or context=siege) films that kind of battle; ground=# sets the
 ## terrain under the field (a terrain code: . = r h # ~).
+## great=1 has the attacker's hero work its level 4 power at its first chance (decision 0036's
+## great scenes); short=1 films the short cut of the scenes; fall=1 plays the scene of the
+## defender's hero falling once the battle is joined (the scene only: the hero fights on).
 
 const SCENE := "res://scripts/ui/tactical_scene.gd"
 
@@ -67,17 +70,42 @@ func _run() -> void:
 	if args.has("ground"):
 		scene.ground = String(args["ground"])
 	main.overlay.add_child(scene)
-	scene.setup(battle, {"attacker": "ai", "defender": "ai"}, "attacker")
+	var great := args.has("great")
+	load("res://scripts/ui/prefs.gd").set_value("short_scenes", args.has("short"))   # loaded: Prefs needs the autoloads
+	var steer := great or args.has("fall")   # the attacker's orders come from this script
+	scene.setup(battle, {"attacker": "human" if steer else "ai", "defender": "ai"}, "attacker")
 	scene.time_scale = float(args["speed"])
 	var closed := [false]
 	scene.done.connect(func(): closed[0] = true)
 	scene.play.call_deferred()
 	var frames := int(float(args["seconds"]) * float(args["fps"]))  # one frame per --fixed-fps tick
 	var n := 0
+	var cast := false
+	var fell := not args.has("fall")
 	for f in frames:
 		await process_frame
 		if closed[0] or scene._ended:
 			break
+		if not fell and scene._awaiting:
+			fell = true
+			var hero: Variant = null
+			for k in scene._toks:
+				if scene._toks[k].is_hero and scene._toks[k].side == "defender":
+					hero = scene._toks[k]
+			if hero != null:
+				scene._pieces.hero_fall(hero)
+		if steer and fell and scene._awaiting and not scene.tb.over and not scene._pieces.playing():
+			# The attacker's orders: its hero's great power at the first chance, else the battle AI's.
+			var u: Dictionary = scene.tb.active()
+			var order: Dictionary = BattleAI.choose(scene.tb, u)
+			if great and u["is_hero"] and not cast:
+				for ab in scene.tb.abilities(u):
+					# every level 4 power finds its own targets (all foes, all friends, the biggest, the hero)
+					if int(GameData.powers.get(ab["id"], {}).get("level", 0)) >= 4 and ab["why"] == "":
+						order = {"type": "cast", "power": String(ab["id"])}
+						cast = true
+						break
+			scene._pick(order)
 		if out_dir != "" and f % every == 0:
 			root.get_texture().get_image().save_jpg("%s/%05d.jpg" % [out_dir, n], 0.9)
 			n += 1

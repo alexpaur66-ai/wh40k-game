@@ -30,6 +30,7 @@ const KEYS := [
 		["A", "Hand the battle to your officers, or take command again"],
 		["B", "Spellbook of your hero"],
 		["Space or Enter", "Skip a replay; close the battle once it ends"],
+		["Space or Esc", "Skip a great scene: a great power, a monster lord's entrance, a hero's fall"],
 	]],
 	["The stronghold", [
 		["B", "Build"],
@@ -40,6 +41,7 @@ const KEYS := [
 	]],
 	["Anywhere", [
 		["F1", "The codex: every unit, hero, power, relic, monster and place"],
+		["F8", "Keep a feedback note with a screenshot (any screen)"],
 		["F10", "This panel"],
 		["F11", "Full screen or a window"],
 		["M", "Mute all sound"],
@@ -198,6 +200,14 @@ func _screen_page() -> Control:
 		Prefs.set_value("march_speed", float(Prefs.MARCH_SPEEDS[i]))
 		Prefs.apply(null))
 	v.add_child(_row("Marching on the map", march, "How fast heroes walk on the map, yours and the computer's."))
+	v.add_child(UIKit.spacer(6))
+
+	var short := CheckButton.new()
+	short.text = "Short great scenes"
+	short.button_pressed = Prefs.short_scenes()
+	short.toggled.connect(func(on: bool): Prefs.set_value("short_scenes", on))
+	v.add_child(short)
+	v.add_child(_note("A level 4 power, a monster lord's entrance and a hero's fall play as a scene of a few seconds. On: a quicker cut of each. Space or Esc skips any of them."))
 	return v
 
 
