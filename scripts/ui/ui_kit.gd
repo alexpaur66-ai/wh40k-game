@@ -1244,11 +1244,28 @@ static func size_word(count: int) -> String:
 
 # --- Badges: one engraved icon per power, relic, skill, Chaos boon and Legend (decision 0028) ---
 
-## The badge drawn for one power, relic, skill, boon or Legend (tools/art/badges.py), or null.
-## `kind` is "power", "relic", "skill", "boon" or "legend". A painting at
-## assets/art/icons/badges/<kind>_<id> wins, as for every picture.
+## The icon of one power, relic, skill, boon or Legend, or null. `kind` is "power", "relic",
+## "skill", "boon" or "legend". A painted icon (assets/art/icons/<kind>_<id>, cut from the
+## SHEET-I- sheets) wins; else the badge drawn by tools/art/badges.py.
 static func badge(kind: String, id: String) -> Texture2D:
-	return Art.icon("badges/%s_%s" % [kind, id])
+	var painted := painted_icon("%s_%s" % [kind, id])
+	return painted if painted != null else Art.icon("badges/%s_%s" % [kind, id])
+
+
+static var _painted_icons := {}
+
+
+## A painted icon at assets/art/icons/<name> only (never the forged or drawn one), or null.
+static func painted_icon(name: String) -> Texture2D:
+	if not _painted_icons.has(name):
+		var t: Texture2D = null
+		for ext in [".png", ".webp", ".jpg"]:
+			var p: String = "res://assets/art/icons/" + name + ext
+			if ResourceLoader.exists(p):
+				t = load(p)
+				break
+		_painted_icons[name] = t
+	return _painted_icons[name]
 
 
 ## A badge in a slot with a tooltip, lit gold under the mouse. `caption` (a rank, a count)
