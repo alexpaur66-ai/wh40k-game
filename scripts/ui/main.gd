@@ -2026,6 +2026,8 @@ func _game_over(winner: int) -> void:
 		await CampaignUI.chapter_over(self, winner)  # leaves this game; may start the next chapter
 		return
 	var p := gs.player(winner)
+	# The war is over: no hint stays over the triumph, the victory or the war record.
+	Hints.clear()
 	Audio.stop_music()
 	Audio.sting("victory")
 	# Allies win together (decision 0029); the game is lost only when every winner is a computer.

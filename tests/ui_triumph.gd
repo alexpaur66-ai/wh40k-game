@@ -102,6 +102,14 @@ func run(smoke) -> bool:
 	await t._until(func(): return main.overlay.find_children("*", "Triumph", true, false).is_empty(), 60)
 	await t._until(func(): return t._find_label(main, "Eliminated"), 900)
 	t._check(t._find_label(main, "Eliminated") and _scene() == null, "then the foe is told to be eliminated")
+	# A hint left on screen when the war ends does not stay over the triumph and the victory.
+	var prefs = load("res://scripts/ui/prefs.gd")
+	var unseen: Array = Hints.texts().keys().filter(func(id): return not prefs.hints_seen(String(gs.player(me)["name"])).has(id))
+	if not unseen.is_empty():
+		Hints.show(main, String(unseen[0]))
+	await t._frames(2)
+	var hinted := Hints.showing()
+	t._check(hinted or unseen.is_empty(), "a hint is up as the war ends")
 	t._check(t._press("Continue"), "and that is read")
 
 	# The triumph, then the victory and the war record.
@@ -121,6 +129,7 @@ func run(smoke) -> bool:
 			tri._end()
 	await t._until(func(): return t._has_button("The war record"), 900)
 	t._check(t._has_button("The war record") and t._find_label(main, "Victory"), "then the victory")
+	t._check(not Hints.showing(), "with no hint over it (one was up before: %s)" % hinted)
 	t._check(t._press("The war record"), "and the war record")
 	await t._frames(5)
 	t._check(not main.overlay.find_children("*", "WarRecordWindow", true, false).is_empty(), "the war record opens after the triumph")

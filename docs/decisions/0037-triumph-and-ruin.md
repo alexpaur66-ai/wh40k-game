@@ -31,7 +31,12 @@ threes), the outer files of the first rank carrying standards; three craft fly o
 guns fire a salute, and the herald reads who triumphs, the champion's name and level, the
 war's deeds from the war record (battles won, foes slain, strongholds taken, lairs cleared)
 and the faction's cry (new `"triumph"` line in `data/factions.json`, invented text in each
-faction's voice). A war lost to the computer has no triumph.
+faction's voice). A war lost to the computer has no triumph. When allies win together, one side's host
+marches (`Triumph.lead_of`: a person before a computer, the side whose move ended the war
+first, one that holds a stronghold): its hero, faction, stronghold and banners, while the
+herald names all the winners and reads the deeds of all of them. The triumph ends on black,
+which stays under the victory window while that fades in; hints are put away when a war
+ends, so none stays over the triumph, the victory or the war record.
 
 Both scenes end by themselves, or at once with a click, Space, Enter, Escape or Continue.
 
