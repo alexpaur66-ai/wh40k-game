@@ -104,14 +104,14 @@ Largest army of Genestealers (in Requisition value) a typical hero beats alone i
 
 | Class | Level 1 | Level 5 | Level 10 | Level 15 | Level 20 |
 |---|---|---|---|---|---|
-| Canoness | 1074 | 8032 | 21228 | 32519 | 40429 |
-| Hospitaller | 598 | 3234 | 8752 | 17395 | 22912 |
-| Captain | 830 | 7788 | 20996 | 28674 | 36352 |
-| Librarian | 830 | 6115 | 19555 | 30834 | 37792 |
+| Canoness | 1074 | 8032 | 21228 | 32519 | 54357 |
+| Hospitaller | 830 | 3479 | 8276 | 16674 | 21948 |
+| Captain | 1074 | 7788 | 23632 | 32275 | 40917 |
+| Librarian | 830 | 5151 | 16674 | 24829 | 31311 |
 | Warboss | 598 | 4675 | 11877 | 23632 | 31799 |
-| Weirdboy | 598 | 3710 | 10913 | 22192 | 29394 |
-| Chaos Lord | 830 | 5871 | 20751 | 33239 | 42358 |
-| Sorcerer | 830 | 5151 | 15478 | 31311 | 39709 |
+| Weirdboy | 598 | 3479 | 10192 | 21472 | 28430 |
+| Chaos Lord | 830 | 5871 | 17639 | 33239 | 42358 |
+| Sorcerer | 830 | 5151 | 16198 | 32995 | 43310 |
 
 ## 4. Lairs
 
@@ -122,8 +122,8 @@ Win rate of a faction's starting hero and army, then the same with a week-2 army
 | Adepta Sororitas | Promethium Refinery | 100% | 100% | 0% |
 | Adepta Sororitas | Infested Hab-Block | 100% | 100% | 0% |
 | Adepta Sororitas | Plague Pit | 100% | 100% | 0% |
-| Adepta Sororitas | Genestealer Lair | 32% | 100% | 0% |
-| Adepta Sororitas | Reliquary | 0% | 100% | 0% |
+| Adepta Sororitas | Genestealer Lair | 34% | 100% | 0% |
+| Adepta Sororitas | Reliquary | 8% | 100% | 0% |
 | Adepta Sororitas | Manufactorum | 100% | 100% | 0% |
 | Adepta Sororitas | Necron Tomb | 0% | 0% | – |
 | Adepta Sororitas | Spore Crater | 0% | 100% | 0% |
@@ -136,7 +136,7 @@ Win rate of a faction's starting hero and army, then the same with a week-2 army
 | Space Marines | Promethium Refinery | 100% | 100% | 0% |
 | Space Marines | Infested Hab-Block | 100% | 100% | 0% |
 | Space Marines | Plague Pit | 100% | 100% | 0% |
-| Space Marines | Genestealer Lair | 16% | 100% | 2% |
+| Space Marines | Genestealer Lair | 22% | 100% | 2% |
 | Space Marines | Reliquary | 0% | 100% | 0% |
 | Space Marines | Manufactorum | 100% | 100% | 0% |
 | Space Marines | Necron Tomb | 0% | 0% | – |
@@ -151,8 +151,8 @@ Win rate of a faction's starting hero and army, then the same with a week-2 army
 | Orks | Infested Hab-Block | 100% | 100% | 0% |
 | Orks | Plague Pit | 100% | 100% | 0% |
 | Orks | Genestealer Lair | 0% | 100% | 2% |
-| Orks | Reliquary | 0% | 100% | 0% |
-| Orks | Manufactorum | 44% | 100% | 0% |
+| Orks | Reliquary | 16% | 100% | 0% |
+| Orks | Manufactorum | 64% | 100% | 0% |
 | Orks | Necron Tomb | 0% | 0% | – |
 | Orks | Spore Crater | 0% | 100% | 4% |
 | Orks | Supply Cache | 100% | 100% | 0% |
@@ -164,9 +164,9 @@ Win rate of a faction's starting hero and army, then the same with a week-2 army
 | Chaos Space Marines | Promethium Refinery | 100% | 100% | 0% |
 | Chaos Space Marines | Infested Hab-Block | 100% | 100% | 0% |
 | Chaos Space Marines | Plague Pit | 100% | 100% | 0% |
-| Chaos Space Marines | Genestealer Lair | 38% | 100% | 4% |
+| Chaos Space Marines | Genestealer Lair | 64% | 100% | 4% |
 | Chaos Space Marines | Reliquary | 2% | 100% | 0% |
-| Chaos Space Marines | Manufactorum | 100% | 100% | 0% |
+| Chaos Space Marines | Manufactorum | 94% | 100% | 0% |
 | Chaos Space Marines | Necron Tomb | 0% | 0% | – |
 | Chaos Space Marines | Spore Crater | 0% | 100% | 0% |
 | Chaos Space Marines | Supply Cache | 100% | 100% | 0% |

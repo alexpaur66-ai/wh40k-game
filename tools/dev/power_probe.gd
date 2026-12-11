@@ -1,46 +1,95 @@
 extends SceneTree
-## Dev probe: which powers the battle AI casts in played Skirmish battles.
+## Which powers each hero class casts in quick battles, and what each one is worth.
+## godot --headless --path . -s res://tools/dev/power_probe.gd -- class=weirdboy stage=1 n=20
+## Prints, for the class at the stage, its win rate against every typical class, how
+## often each of its powers is cast per battle, and with "worth" the win rate with that
+## one power held back (a big drop = a strong power). "all" probes every class.
+## "take=<skill>" has the probed hero take a skill as decision 0041's tests do.
+## "off=a,b" holds powers back in every run ("off=all" shows the class without powers).
+## "set=<power>.<key>=<json>" tries another number first (e.g. set=foot_of_gork.stun_pct=30;
+## "null" removes the key), so variants can run side by side.
+
+var n := 20
+var stage := 1
+var only := ""
+var worth := false
+var take := ""  # "take=fire_discipline": the probed hero takes this skill (Balance.take_skill, decision 0041)
+var held: Array = []  # "off=a,b" holds these powers back in every run ("off=all": every power)
+
 
 func _initialize() -> void:
 	GameData.ensure_loaded()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("n="):
+			n = int(a.substr(2))
+		elif a.begins_with("stage="):
+			stage = int(a.substr(6))
+		elif a.begins_with("class="):
+			only = a.substr(6)
+		elif a == "worth":
+			worth = true
+		elif a.begins_with("take="):
+			take = a.substr(5)
+		elif a.begins_with("off="):
+			held = Array(a.substr(4).split(","))
+		elif a.begins_with("knob="):
+			var kv := a.substr(5).split("=")
+			if kv[0] == "lasting_weight":
+				Powers.lasting_weight = float(kv[1])
+			elif kv[0] == "blow_weight":
+				Powers.blow_weight = float(kv[1])
+		elif a.begins_with("set="):
+			var eq := a.find("=", 4)
+			var path := a.substr(4, eq - 4).split(".")
+			var value = JSON.parse_string(a.substr(eq + 1))
+			var fx: Dictionary = GameData.powers[path[0]]["effect"]
+			if value == null:
+				fx.erase(path[1])
+			else:
+				fx[path[1]] = value
 	var classes: Array = []
 	for f in GameData.faction_ids():
-		classes.append_array(GameData.factions[f]["hero_classes"])
+		for c in GameData.factions[f]["hero_classes"]:
+			classes.append([f, c])
+	for c in classes:
+		if only != "" and only != "all" and c[1] != only:
+			continue
+		var r := _run(c, classes, [])
+		var line := "%s stage %d: wins %d%%  casts/battle:" % [c[1], stage, int(100.0 * r["wins"])]
+		var casts: Dictionary = r["casts"]
+		var ids: Array = casts.keys()
+		ids.sort_custom(func(x, y): return float(casts[x]) > float(casts[y]))
+		for id in ids:
+			line += " %s %.2f" % [id, float(casts[id])]
+		print(line)
+		if worth:
+			for id in ids:
+				var r2 := _run(c, classes, [id])
+				print("   without %-30s wins %d%% (%+d)" % [id, int(100.0 * r2["wins"]), int(round(100.0 * (r2["wins"] - r["wins"])))])
+	quit()
+
+
+func _run(c: Array, classes: Array, off: Array) -> Dictionary:
+	var wins := 0
+	var total := 0
 	var casts := {}
-	var battles := 0
-	var raised := 0
-	var backfires := 0
-	var pp_left := {}
-	for stage in 3:
-		for i in classes.size():
-			for j in classes.size():
-				if i == j or GameData.hero_classes[classes[i]]["faction"] == GameData.hero_classes[classes[j]]["faction"]:
-					continue
-				var sides: Array = []
-				for cls in [classes[i], classes[j]]:
-					var f: String = GameData.hero_classes[cls]["faction"]
-					sides.append({"name": GameData.factions[f]["name"], "faction": f, "hero_class": cls, "subfaction": GameData.subfaction_ids(f)[0]})
-				var b := Balance.skirmish(sides, stage, 1000 + i * 10 + j)
-				var r := TacticalResolver.new().resolve_now(b)
-				battles += 1
-				for e in r["events"]:
-					if e["t"] == "psy":
-						casts["warp_blast"] = int(casts.get("warp_blast", 0)) + 1
-					if e["t"] == "power":
-						casts[e["power"]] = int(casts.get(e["power"], 0)) + 1
-						if e.has("backfire"):
-							backfires += 1
-						for t in e["targets"]:
-							if int(t.get("raised", 0)) > 0:
-								raised += 1
-								if not t.has("cell"):
-									print("RAISED WITHOUT CELL ", e)
-				for s in ["attacker", "defender"]:
-					if not r[s].has("hero_pp"):
-						print("NO hero_pp ", s)
-	print("battles ", battles, " raised ", raised, " backfires ", backfires)
-	var ids: Array = casts.keys()
-	ids.sort_custom(func(a, b): return casts[a] > casts[b])
-	for id in ids:
-		print("%-28s %d" % [id, casts[id]])
-	quit(0)
+	for b in classes:
+		var sa := {"faction": c[0], "hero_class": c[1], "subfaction": GameData.subfaction_ids(c[0])[0]}
+		var sb := {"faction": b[0], "hero_class": b[1], "subfaction": GameData.subfaction_ids(b[0])[0]}
+		for i in n:
+			var mine := "attacker" if i % 2 == 0 else "defender"
+			var battle := Balance.skirmish([sa, sb] if i % 2 == 0 else [sb, sa], stage, i)
+			var hero: Dictionary = battle[mine]["hero"]
+			if take != "":
+				Balance.take_skill(hero, take, int(Balance.TAKE_RANK[clampi(stage, 0, Balance.TAKE_RANK.size() - 1)]))
+			hero["powers_off"] = off.duplicate() + (hero.get("powers", []).duplicate() if held == ["all"] else held)
+			var res := AutoResolver.new().resolve_now(battle)
+			total += 1
+			if res["winner"] == mine:
+				wins += 1
+			for e in res["events"]:
+				if e["t"] == "power" and e["side"] == mine:
+					casts[e["power"]] = float(casts.get(e["power"], 0.0)) + 1.0
+	for k in casts:
+		casts[k] = float(casts[k]) / total
+	return {"wins": float(wins) / total, "casts": casts}

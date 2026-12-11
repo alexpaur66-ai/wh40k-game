@@ -65,3 +65,37 @@ static func _cube_round(fq: float, fr: float, fs: float) -> Vector3i:
 	else:
 		s = -q - r
 	return Vector3i(q, r, s)
+
+
+## Cells within `radius` of `c` (c itself included), nearest first by ring.
+static func within(c: Vector2i, radius: int) -> Array:
+	var out: Array = [c]
+	var cc := to_cube(c)
+	for r in range(1, radius + 1):
+		for dq in range(-r, r + 1):
+			for dr in range(maxi(-r, -dq - r), mini(r, -dq + r) + 1):
+				var ds := -dq - dr
+				if maxi(absi(dq), maxi(absi(dr), absi(ds))) != r:
+					continue
+				out.append(from_cube(Vector3i(cc.x + dq, cc.y + dr, cc.z + ds)))
+	return out
+
+
+## The cells a straight line crosses from `a` towards `b`, `a` left out, carried on
+## past `b` until it is `length` cells long (length 0: stop at `b`).
+static func line(a: Vector2i, b: Vector2i, length := 0) -> Array:
+	var out: Array = []
+	var n := distance(a, b)
+	if n == 0:
+		return out
+	var ca := to_cube(a)
+	var cb := to_cube(b)
+	var steps := maxi(n, length)
+	var k := float(steps) / n
+	# A hair off the true line so that it never runs exactly along a hex edge.
+	var fa := Vector3(ca.x + 1e-6, ca.y + 2e-6, ca.z - 3e-6)
+	var fb := Vector3(ca.x + (cb.x - ca.x) * k + 1e-6, ca.y + (cb.y - ca.y) * k + 2e-6, ca.z + (cb.z - ca.z) * k - 3e-6)
+	for i in range(1, steps + 1):
+		var p := fa.lerp(fb, float(i) / steps)
+		out.append(from_cube(_cube_round(p.x, p.y, p.z)))
+	return out

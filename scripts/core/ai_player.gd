@@ -873,7 +873,7 @@ func _cast_for(hero: Dictionary, plan: Dictionary, dist: Dictionary) -> Dictiona
 	for power_id: String in Powers.map_powers(hero):
 		if gs.can_cast_map_power(hero, power_id) != "" or Powers.points(hero) - Powers.cost(power_id) < keep:
 			continue
-		var fx: Dictionary = GameData.powers[power_id]["effect"]
+		var fx := Powers.map_fx(power_id)
 		var from: Vector2i = hero["pos"]
 		match String(fx["type"]):
 			"march":

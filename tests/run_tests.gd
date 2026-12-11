@@ -50,6 +50,8 @@ func _initialize() -> void:
 		"test_powers_learned_and_points",
 		"test_powers_in_battle",
 		"test_map_powers",
+		"test_power_effects",
+		"test_hospitaller_list_and_map_kinds",
 		"test_artifacts",
 		"test_subfaction_packages",
 		"test_save_upgrade_adds_powers",
@@ -1137,14 +1139,21 @@ func test_factions_trade_fairly() -> void:
 # --- Powers, artifacts and sub-faction packages --------------------------------
 
 func test_power_and_artifact_data() -> void:
-	var types := ["blast", "buff", "curse", "heal", "march", "teleport"]
+	var types := ["blast", "buff", "curse", "heal", "march", "teleport", "prepare", "bless"]
+	var map_types := ["march", "teleport", "prepare", "bless"]
 	var levels := {}
 	for pid in GameData.powers:
 		var p: Dictionary = GameData.powers[pid]
 		check(GameData.disciplines.has(p["discipline"]), "power %s has a discipline" % pid)
 		check(int(p["level"]) >= 1 and int(p["level"]) <= 4, "power %s has level 1-4" % pid)
 		check(types.has(p["effect"]["type"]), "power %s effect type is known" % pid)
-		check(p["use"] == ("map" if p["effect"]["type"] in ["march", "teleport"] else "battle"), "power %s use matches its effect" % pid)
+		if p["use"] == "both":
+			check(not map_types.has(p["effect"]["type"]) and map_types.has(Powers.map_fx(pid)["type"]), "power %s works in battle and on the map" % pid)
+		else:
+			check(p["use"] == ("map" if p["effect"]["type"] in map_types else "battle"), "power %s use matches its effect" % pid)
+		check(String(p.get("flavour", "")).length() > 8 and String(p.get("text", "")).length() > 8, "power %s has a text and a flavour line" % pid)
+		check(String(p.get("source", "")) != "", "power %s says where its name was checked" % pid)
+		check(["enemy", "enemies", "ally", "allies", "self", "area", "line", "chain", "near"].has(String(p["effect"].get("target", "allies"))), "power %s target kind is known" % pid)
 		check(["canon", "unverified", "invented"].has(p["lore"]), "power %s says where its name comes from" % pid)
 		check(Art.icon("power_" + String(p["effect"]["type"])) is Texture2D, "power %s has an icon" % pid)
 		if p.has("subfaction"):
@@ -1173,6 +1182,7 @@ func test_power_and_artifact_data() -> void:
 		check(slots.has(a["slot"]), "artifact %s slot" % aid)
 		check(GameData.artifact_rules["rarity_names"].has(a["rarity"]), "artifact %s rarity" % aid)
 		check(Art.icon("relic_" + String(a["icon"])) is Texture2D, "artifact %s has an icon" % aid)
+		check(String(a.get("flavour", "")).length() > 8, "artifact %s has a flavour line" % aid)
 		check(["canon", "unverified", "invented"].has(a["lore"]), "artifact %s says where its name comes from" % aid)
 		for k in a["effects"]:
 			check(_known_effect(k), "artifact %s effect %s is used by HeroStats" % [aid, k])
@@ -1227,7 +1237,7 @@ func test_powers_learned_and_points() -> void:
 	lib["skills"]["psychic_mastery"] = 4
 	Powers.sync(lib)
 	check(lib["powers"].has("vortex_of_doom") and lib["powers"].has("gate_of_infinity"), "a Master who studied knows the level 4 powers")
-	check(Powers.battle_powers(lib).has("vortex_of_doom") and not Powers.battle_powers(lib).has("gate_of_infinity") and Powers.map_powers(lib) == ["gate_of_infinity"], "battle and map powers are told apart")
+	check(Powers.battle_powers(lib).has("vortex_of_doom") and not Powers.battle_powers(lib).has("gate_of_infinity") and Powers.map_powers(lib) == ["temporal_corridor", "gate_of_infinity"], "battle and map powers are told apart")
 	check(gs.set_power_enabled(lib, "smite", false) == "" and not Powers.battle_powers(lib).has("smite"), "a power can be held back")
 	check(gs.set_power_enabled(lib, "smite", true) == "" and Powers.battle_powers(lib).has("smite"), "and released again")
 	check(gs.set_power_enabled(lib, "frazzle", false) != "", "unknown powers are refused")
@@ -1266,7 +1276,7 @@ func test_powers_in_battle() -> void:
 	var foes := _side(gs, foe_hero, [{"unit": "boyz", "count": 40}, {"unit": "gretchin", "count": 30}], "defender")
 	var me: Dictionary = own[0]
 	check(me["pp"] == Powers.max_points(lib) and me["powers"].has("smite") and not me["powers"].has("gate_of_infinity"), "the hero combatant carries points and battle powers")
-	check(Powers.target_kind("smite") == "enemy" and Powers.target_kind("fury_of_the_ancients") == "enemies" and Powers.target_kind("might_of_heroes") == "ally" and Powers.target_kind("veil_of_time") == "allies", "target kinds")
+	check(Powers.target_kind("smite") == "enemy" and Powers.target_kind("storm_of_the_emperors_wrath") == "enemies" and Powers.target_kind("fury_of_the_ancients") == "line" and Powers.target_kind("vortex_of_doom") == "area" and Powers.target_kind("might_of_heroes") == "ally" and Powers.target_kind("veil_of_time") == "allies", "target kinds")
 	# Blast: full strength on troops, half on a hero.
 	var raw := Powers.strength("smite", me)
 	var fx: Dictionary = GameData.powers["smite"]["effect"]
@@ -1301,7 +1311,7 @@ func test_powers_in_battle() -> void:
 		rng.seed = i
 		plain += res._roll_damage(marines, foes[2], rng)
 	Powers.apply("might_of_heroes", me, own, foes, marines, rng)
-	check(marines["dmg_pct"] == 30 and marines["ward_pct"] == 15, "Might of Heroes marks the unit")
+	check(marines["dmg_pct"] == 30 and marines["ward_pct"] == int(GameData.powers["might_of_heroes"]["effect"]["ward_pct"]), "Might of Heroes marks the unit")
 	for i in 200:
 		rng.seed = i
 		buffed += res._roll_damage(marines, foes[2], rng)
@@ -1315,7 +1325,7 @@ func test_powers_in_battle() -> void:
 	check(Powers.taken_multiplier(marines) < 1.0 and Powers.taken_multiplier(boyz) > 1.0, "wards and curses change the damage taken")
 	# Area blast hits everyone, once-only powers only once, and no points means no cast.
 	var living: int = foes.filter(func(c): return c["total_hp"] > 0).size()
-	check(Powers.apply("fury_of_the_ancients", me, own, foes, null, rng)["targets"].size() == living, "Fury of the Ancients hits every enemy unit")
+	check(Powers.apply("storm_of_the_emperors_wrath", me, own, foes, null, rng)["targets"].size() == living, "Storm of the Emperor's Wrath hits every enemy unit")
 	me["pp"] = 2
 	check(Powers.can_cast(me, "smite") != "" and "Warp Charge" in Powers.can_cast(me, "smite"), "too few points is refused with the reason")
 	check(Powers.can_cast(me, "frazzle") != "", "another discipline's power is refused")
@@ -1359,7 +1369,7 @@ func test_powers_in_battle() -> void:
 			"heal":
 				for k in e["left"]:
 					counts[e["side"]][k] = int(e["left"][k])
-			"power":
+			"power", "tick":
 				for t in e["targets"]:
 					counts[t["side"]][t["slot"]] = int(t["left"])
 	for side in ["attacker", "defender"]:
@@ -1407,6 +1417,184 @@ func test_map_powers() -> void:
 	gs.end_turn()
 	gs.end_turn()
 	check(lib["cast_today"].is_empty(), "a new day frees the map powers again")
+
+
+## The kinds of effect of decision 0046 in a quick battle, where nobody stands anywhere.
+func test_power_effects() -> void:
+	var gs := new_game()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var lib := make_hero(gs, "librarian", 10, {"psychic_mastery": 4}, [])
+	lib["subfaction"] = ""
+	Powers.learn_all(lib)
+	var own := _side(gs, lib, [{"unit": "tactical_marines", "count": 10}, {"unit": "scouts", "count": 10}], "attacker")
+	var boss := make_hero(gs, "warboss", 10, {"close_combat": 2}, [])
+	boss["powers"] = []
+	var foes := _side(gs, boss, [{"unit": "boyz", "count": 40}, {"unit": "gretchin", "count": 30}, {"unit": "nobz", "count": 6}, {"unit": "deff_dread", "count": 1}], "defender")
+	var me: Dictionary = own[0]
+	me["pp"] = 999
+	# An area in a quick battle: the aimed enemy and "radius" others, the biggest troops first.
+	var boyz: Dictionary = foes[1]
+	var hit := Powers.hits("vortex_of_doom", me, own, foes, foes[3])
+	check(hit.size() == 2 and hit[0] == foes[3] and hit[1] == boyz, "an area catches the aimed enemy and the biggest one beside it")
+	check(Powers.hits("fury_of_the_ancients", me, own, foes, foes[2]).size() == 2, "a line catches two")
+	# A chain: three, each a third weaker.
+	var weird := make_hero(gs, "weirdboy", 10, {"psychic_mastery": 4}, [])
+	Powers.learn_all(weird)
+	var orks := _side(gs, weird, [{"unit": "boyz", "count": 10}], "defender")
+	var marines := _side(gs, null, [{"unit": "tactical_marines", "count": 10}, {"unit": "scouts", "count": 10}, {"unit": "terminators", "count": 3}], "attacker")
+	orks[0]["pp"] = 99
+	var ev := Powers.apply("jabbin_fingerz", orks[0], orks, marines, marines[0], rng)
+	check(ev["targets"].size() == 3, "Jabbin' Fingerz leaps to three")
+	check(int(ev["targets"][1]["dmg"]) < int(ev["targets"][0]["dmg"]) or int(ev["targets"][1]["dmg"]) == 0, "weaker after each leap")
+	# Burns bite at the end of the round, then go out.
+	var dread: Dictionary = foes[4]
+	var hp0 := int(boyz["total_hp"])
+	ev = Powers.apply("the_avenger", me, own, foes, boyz, rng)
+	check(ev["targets"][0].get("status", []).has("burn") and boyz["burns"].has("the_avenger"), "The Avenger sets its victims burning")
+	var after_cast := int(boyz["total_hp"])
+	check(after_cast < hp0, "and strikes at once")
+	var log: Array = []
+	var ticks := Powers.round_end({"attacker": own, "defender": foes}, log)
+	check(ticks.size() == 1 and ticks[0]["t"] == "tick" and int(boyz["total_hp"]) < after_cast, "the burn bites at the end of the round")
+	Powers.round_end({"attacker": own, "defender": foes}, log)
+	check(not boyz["burns"].has("the_avenger"), "and is out after two rounds")
+	# Stuns, and a stunned unit losing its turn in the quick battle.
+	ev = Powers.apply("machine_curse", me, own, foes, dread, rng)
+	check(int(dread.get("stunned", 0)) == 2, "Machine Curse stuns a vehicle for two actions")
+	check(Powers.targets("machine_curse", me, own, foes) == [dread], "and finds nothing but vehicles to curse")
+	# Shields soak first; a reprieve keeps a hero standing once.
+	var marines0: Dictionary = own[1]
+	Powers.apply("force_dome", me, own, foes, null, rng)
+	var shield := int(marines0["shield"])
+	check(shield > 0, "Force Dome shields every unit in a quick battle")
+	var hp1 := int(marines0["total_hp"])
+	Powers.take(marines0, shield - 1)
+	check(int(marines0["total_hp"]) == hp1 and int(marines0["shield"]) == 1, "the shield soaks damage first")
+	var can := make_hero(gs, "canoness", 10, {"acts_of_faith": 4}, [])
+	Powers.learn_all(can)
+	var sisters := _side(gs, can, [{"unit": "battle_sisters", "count": 10}], "attacker")
+	sisters[0]["pp"] = 99
+	Powers.apply("divine_intervention", sisters[0], sisters, foes, null, rng)
+	Powers.take(sisters[0], 99999)
+	check(int(sisters[0]["total_hp"]) == int(ceil(float(sisters[0]["start_hp"]) / 2.0)), "Divine Intervention: the killing blow leaves her at half")
+	Powers.take(sisters[0], 99999)
+	check(int(sisters[0]["total_hp"]) == 0, "but only once")
+	check(Powers.can_cast(sisters[0], "divine_intervention") != "", "and a fallen hero casts nothing")
+	# Strikes back more often, and first.
+	var t := {"retaliated": false, "counters": 2}
+	Powers.used_strike_back(t)
+	Powers.used_strike_back(t)
+	check(not t["retaliated"], "counters: a third blow can still be answered")
+	Powers.used_strike_back(t)
+	check(t["retaliated"], "but not a fourth")
+	# Cleansing and stripping take back exactly what a power added.
+	var atk := int(boyz["attack"])
+	Powers.apply("null_zone", me, own, foes, null, rng)
+	check(boyz["effects"].has("null_zone") and int(boyz["vulnerable_pct"]) > 0, "Null Zone curses the boyz")
+	boss["powers"] = ["get_stuck_in"]
+	foes[0]["powers"] = ["get_stuck_in"]
+	foes[0]["pp"] = 99
+	Powers.apply("get_stuck_in", foes[0], foes, own, boyz, rng)
+	check(int(boyz["dmg_pct"]) >= 25, "a blessing on the boyz")
+	Powers.apply("death_hex", me, own, foes, boyz, rng)
+	check(not boyz["effects"].has("get_stuck_in") and int(boyz["attack"]) == atk, "Death Hex strips it, and the numbers go back")
+	Powers._cleanse(boyz, true)
+	check(int(boyz.get("vulnerable_pct", 0)) == 0 and boyz["effects"].is_empty() and int(boyz.get("stunned", 0)) == 0, "cleansing lifts every curse")
+	# Deny: a power aimed at a unit that turns powers aside does nothing.
+	var holy := _side(gs, can, [{"unit": "battle_sisters", "count": 10}], "defender")
+	holy[1]["deny_pct"] = 90
+	var denied := 0
+	for i in 40:
+		var hp := int(holy[1]["total_hp"])
+		me["pp"] = 99
+		var e := Powers.apply("smite", me, own, holy, holy[1], rng)
+		if int(holy[1]["total_hp"]) == hp and e["targets"][0].get("status", []).has("denied"):
+			denied += 1
+		holy[1]["total_hp"] = holy[1]["start_hp"]
+		holy[1]["count"] = holy[1]["start_count"]
+	check(denied >= 28 and denied < 40, "deny_pct 90 turns aside most powers (%d of 40)" % denied)
+	# An oath fulfilled gives points back.
+	var cap := make_hero(gs, "captain", 10, {"command": 4}, [])
+	Powers.learn_all(cap)
+	var astartes := _side(gs, cap, [{"unit": "tactical_marines", "count": 10}], "attacker")
+	var grots := _side(gs, null, [{"unit": "gretchin", "count": 5}], "defender")
+	astartes[0]["pp"] = 10
+	Powers.apply("oath_of_moment", astartes[0], astartes, grots, grots[0], rng)
+	check(int(astartes[0]["pp"]) == 10 - Powers.cost("oath_of_moment"), "the oath is paid for")
+	Powers.take(grots[0], 9999)
+	Powers.refresh({"attacker": astartes, "defender": grots})
+	check(int(astartes[0]["pp"]) == 10 - Powers.cost("oath_of_moment") + 3, "and when the sworn unit falls, 3 Command return")
+	# Revives bring destroyed units back at their share, and nothing else.
+	var mobs := _side(gs, weird, [{"unit": "boyz", "count": 20}, {"unit": "gretchin", "count": 20}], "attacker")
+	mobs[1]["total_hp"] = 0
+	mobs[1]["count"] = 0
+	mobs[2]["total_hp"] = int(mobs[2]["start_hp"]) / 2
+	mobs[2]["count"] = 10
+	var wb := make_hero(gs, "warboss", 12, {"waaagh": 4}, [])
+	Powers.learn_all(wb)
+	mobs[0]["powers"] = Powers.battle_powers(wb)
+	mobs[0]["discipline"] = "waaagh"
+	mobs[0]["pp"] = 99
+	mobs[0]["cast"] = {}
+	var revive := float(GameData.powers["green_tide"]["effect"]["revive_pct"])
+	Powers.apply("green_tide", mobs[0], mobs, foes, null, rng)
+	check(int(mobs[1]["count"]) == int(ceil(ceil(20 * revive / 100.0 * mobs[1]["hp_each"]) / mobs[1]["hp_each"])) and int(mobs[2]["count"]) == 10, "the Green Tide refills the broken mob at its share and heals nobody else")
+	# Silence: possession ends the Sorcerer's powers.
+	var sorc := make_hero(gs, "sorcerer", 12, {"psychic_mastery": 4}, [])
+	Powers.learn_all(sorc)
+	var host := _side(gs, sorc, [{"unit": "chaos_marines", "count": 10}], "attacker")
+	host[0]["pp"] = 99
+	Powers.apply("possession", host[0], host, foes, null, rng)
+	check(Powers.can_cast(host[0], "infernal_gaze") != "", "a possessed Sorcerer works no more powers")
+	# A whole quick battle with every kind still ends, and its events replay to the result.
+	for cls in ["canoness", "hospitaller", "captain", "librarian", "warboss", "weirdboy", "chaos_lord", "sorcerer"]:
+		var f := String(GameData.hero_classes[cls]["faction"])
+		var r := AutoResolver.new().resolve_now(Balance.skirmish([{"faction": f, "hero_class": cls, "subfaction": ""}, {"faction": "orks", "hero_class": "weirdboy", "subfaction": ""}], 2, 5))
+		check(r["winner"] in ["attacker", "defender"], "%s fights a quick battle with the new powers to the end" % cls)
+
+
+## The Hospitaller's own list, an old Hospitaller's powers carried over, and the map
+## kinds that prepare a hero for battle or bless a stronghold.
+func test_hospitaller_list_and_map_kinds() -> void:
+	var gs := GameState.new_game("ember_reach", [
+		{"name": "A", "faction": "sororitas", "hero_class": "hospitaller"},
+		{"name": "B", "faction": "orks", "hero_class": "warboss"}], 6)
+	var hos: Dictionary = gs.heroes_of(0)[0]
+	check(Powers.discipline_id(hos) == "hymns_and_rites" and hos["powers"] == ["divine_ministration"], "a new Hospitaller knows Divine Ministration from her own list")
+	# A save from before: she knew the Canoness's Acts of Faith.
+	hos["powers"] = ["divine_guidance", "light_of_the_emperor", "aegis_of_the_emperor"]
+	hos["powers_off"] = ["aegis_of_the_emperor"]
+	hos["studied"] = 2
+	hos["skills"]["acts_of_faith"] = 2
+	var d: Dictionary = GameState._upgrade(gs.data.duplicate(true))
+	var old: Dictionary = d["heroes"][0]
+	check(not old["powers"].has("divine_guidance") and not old["powers"].has("aegis_of_the_emperor") and old["powers"].has("light_of_the_emperor") and old["powers"].has("divine_ministration"), "loading drops the Canoness's powers and teaches her own (%s)" % str(old["powers"]))
+	check(old["powers_off"].is_empty(), "a held-back power she no longer has is forgotten")
+	# Rites of Restoration: a won battle gives back more of the fallen, once.
+	var town: Dictionary = gs.towns_of(0)[0]
+	hos["skills"]["acts_of_faith"] = 4
+	hos["studied"] = 4
+	Powers.sync(hos)
+	hos["pp"] = Powers.max_points(hos)
+	check(gs.can_cast_map_power(hos, "rites_of_restoration") == "", "Rites of Restoration can be cast")
+	var base := gs.raise_pct(hos)
+	check(gs.cast_map_power(hos, "rites_of_restoration") == "" and gs.raise_pct(hos) == base + 15, "the next won battle returns 15% more of the fallen")
+	check(gs.can_cast_map_power(hos, "rites_of_restoration") != "", "once until that battle")
+	# Blessings of the Faithful: only in an own stronghold, for one week.
+	hos["pos"] = Vector2i(1, 1) if town["pos"] != Vector2i(1, 1) else Vector2i(2, 2)
+	check("stronghold" in gs.can_cast_map_power(hos, "blessings_of_the_faithful"), "a blessing needs an own stronghold")
+	hos["pos"] = town["pos"]
+	var unit_id: String = GameData.factions["sororitas"]["units"][0]
+	var plain := gs.weekly_growth(town, unit_id)
+	check(gs.cast_map_power(hos, "blessings_of_the_faithful") == "", "blessed")
+	check(int(town["blessed_pct"]) == 20 and gs.weekly_growth(town, unit_id) >= plain, "the stronghold musters more this week")
+	check(gs.can_cast_map_power(hos, "blessings_of_the_faithful") != "", "and is blessed only once")
+	for _i in 16:
+		gs.end_turn()
+	check(not town.has("blessed_pct"), "the blessing ends with the week")
+	# Warptime works on the map and in battle.
+	check(Powers.works_in("warptime", "map") and Powers.works_in("warptime", "battle") and Powers.map_fx("warptime")["type"] == "march", "Warptime is a march on the map and an action in battle")
 
 
 func test_artifacts() -> void:

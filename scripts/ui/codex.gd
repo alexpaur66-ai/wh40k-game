@@ -450,8 +450,10 @@ func _discipline_page(d: String) -> void:
 			var row := UIKit.hbox(10)
 			row.add_child(UIKit.power_tile(pid, 48))
 			var kind := String(Spellbook.KINDS.get(String(p["effect"]["type"]), "Power"))
-			row.add_child(_para("[b]%s[/b]  [color=#%s]%s %s, %d %s[/color]\n%s" % [p["name"], UIKit.DIM.to_html(false), kind,
-				"on the map" if String(p["use"]) == "map" else "in battle", Powers.cost(pid), disc["points"], p["text"]], UIKit.PARCHMENT, false, true))
+			var flav := String(p.get("flavour", ""))
+			row.add_child(_para("[b]%s[/b]  [color=#%s]%s %s, %d %s[/color]\n%s%s" % [p["name"], UIKit.DIM.to_html(false), kind,
+				Spellbook.where_words(pid), Powers.cost(pid), disc["points"], p["text"],
+				("\n[i][color=#%s]%s[/color][/i]" % [UIKit.DIM.to_html(false), flav]) if flav != "" else ""], UIKit.PARCHMENT, false, true))
 			_page.add_child(row)
 
 
@@ -466,7 +468,7 @@ func _power_page(pid: String) -> void:
 	t.add_child(_title(String(p["name"])))
 	var kind := String(Spellbook.KINDS.get(String(p["effect"]["type"]), "Power"))
 	t.add_child(UIKit.label("%s, level %s  ·  %s %s  ·  %d %s" % [disc.get("name", ""), ["I", "II", "III", "IV"][int(p["level"]) - 1], kind,
-		"on the map" if String(p["use"]) == "map" else "in battle", Powers.cost(pid), disc.get("points", "points")], 16, UIKit.GOLD))
+		Spellbook.where_words(pid), Powers.cost(pid), disc.get("points", "points")], 16, UIKit.GOLD))
 	if p.has("subfaction"):
 		var owner_f := ""
 		for f in GameData.faction_ids():
@@ -474,6 +476,8 @@ func _power_page(pid: String) -> void:
 				owner_f = f
 		t.add_child(UIKit.label("Only for the %s" % GameData.subfaction(owner_f, String(p["subfaction"])).get("name", p["subfaction"]), 15, UIKit.DIM))
 	t.add_child(_para(String(p["text"])))
+	if String(p.get("flavour", "")) != "":
+		t.add_child(_para(String(p["flavour"]), UIKit.DIM, true))
 	_page.add_child(head)
 
 
@@ -488,6 +492,8 @@ func _relic_page(aid: String) -> void:
 	t.add_child(_title(String(a["name"]), UIKit.RARITY.get(String(a["rarity"]), UIKit.PARCHMENT).lightened(0.2)))
 	t.add_child(UIKit.label("%s  ·  %s" % [String(rules.get("rarity_names", {}).get(String(a["rarity"]), a["rarity"])), rules["slot_names"][a["slot"]]], 16, UIKit.GOLD))
 	t.add_child(_para(String(a["text"])))
+	if String(a.get("flavour", "")) != "":
+		t.add_child(_para(String(a["flavour"]), UIKit.DIM, true))
 	var who: Array = a.get("who", []).map(func(f): return String(GameData.factions.get(f, {}).get("name", f)))
 	if not who.is_empty():
 		t.add_child(_para("Worn by heroes of the %s%s." % [", ".join(who), " (psykers only)" if bool(a.get("psyker", false)) else ""], UIKit.DIM))
