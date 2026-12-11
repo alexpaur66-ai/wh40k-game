@@ -221,7 +221,8 @@ func _powers_column() -> Control:
 	v.add_child(dt)
 	var top := Powers.max_points(hero)
 	var pname := Powers.points_name(hero)
-	v.add_child(UIKit.bar(float(Powers.points(hero)) / maxf(1.0, top), col.darkened(0.4), "%s %d / %d" % [pname, Powers.points(hero), top]))
+	var pool := UIKit.bar(float(Powers.points(hero)) / maxf(1.0, top), col.darkened(0.4), "%s %d / %d" % [pname, Powers.points(hero), top])
+	v.add_child(WindowArt.with_icon(pool, WindowArt.points_icon(pname), 30.0))
 	var skill: Dictionary = GameData.skills[disc["skill"]]
 	var rank := Powers.rank(hero)
 	var rank_text := "%s is %s: powers up to level %d." % [skill["name"], GameData.skill_ranks[rank - 1], rank] if rank > 0 else "No rank in %s yet: only level 1 powers." % skill["name"]
