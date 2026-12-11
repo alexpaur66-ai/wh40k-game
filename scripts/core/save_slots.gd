@@ -153,13 +153,15 @@ static func _info_from_save(id: String) -> Dictionary:
 
 
 ## What the load window shows of a game: {"map_name", "day", "week", "players": [{"name",
-## "faction", "ai", "alive"}], "current" (whose turn), "campaign" (the chapter's heading, or
-## ""), "winner" (-1 while the game goes on)}.
+## "faction", "ai", "alive", "team"}], "current" (whose turn), "campaign" (the chapter's
+## heading, or ""), "winner" (-1 while the game goes on). A summary written before teams
+## has no "team": each player is then alone.
 static func summary(d: Dictionary) -> Dictionary:
 	var players: Array = []
-	for p in d.get("players", []):
+	for i in d.get("players", []).size():
+		var p: Dictionary = d["players"][i]
 		players.append({"name": String(p.get("name", "")), "faction": String(p.get("faction", "")),
-			"ai": String(p.get("ai", "")), "alive": bool(p.get("alive", true))})
+			"ai": String(p.get("ai", "")), "alive": bool(p.get("alive", true)), "team": int(p.get("team", i))})
 	var day := int(d.get("day", 1))
 	var chapter := ""
 	if d.has("campaign") and typeof(d["campaign"]) == TYPE_DICTIONARY and d["campaign"].has("chapter"):

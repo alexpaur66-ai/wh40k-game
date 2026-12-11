@@ -238,3 +238,10 @@ func close() -> void:
 	main.modal_count -= 1
 	Audio.music("title")
 	queue_free()
+
+
+## Escape goes back to the title, as Back does; not while a battle or its result is up.
+func _unhandled_input(event: InputEvent) -> void:
+	if not _busy and visible and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close()
