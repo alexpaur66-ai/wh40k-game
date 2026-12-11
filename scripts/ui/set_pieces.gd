@@ -517,15 +517,7 @@ func _open(look: Dictionary, spots: Array, title: String, over: String, line: St
 	if not _short():
 		_bars_in()
 	if title != "":
-		# The title goes to the half of the field away from where the scene looks last.
-		var low := false
-		var pts: Array = around if not around.is_empty() else spots.slice(-1)
-		if not pts.is_empty():
-			var y := 0.0
-			for p: Vector2 in pts:
-				y += p.y
-			low = y / pts.size() < ts._view.y * 0.45
-		_card_in(title, over, line, look["light"], low)
+		_card_in(title, over, line, look["light"], around if not around.is_empty() else spots.slice(-1))
 
 
 ## The dark lifts, the bars part and the music comes back over `back` seconds.
@@ -619,9 +611,10 @@ func _bars_out() -> void:
 	_bars.clear()
 
 
-## The scene's title in the upper (or, `low`, the lower) part of the field: who works it
-## (small), its name (large) and its line from the game's own texts (small).
-func _card_in(title: String, over: String, line: String, col: Color, low := false) -> void:
+## The scene's title, in the upper or the lower part of the field, whichever hides fewer
+## figures and none of `focus` (the points the scene looks at; on a tie, the half away from
+## them): who works it (small), its name (large) and its line from the game's own texts (small).
+func _card_in(title: String, over: String, line: String, col: Color, focus: Array = []) -> void:
 	if _card != null and is_instance_valid(_card):
 		_card.queue_free()
 	var box := VBoxContainer.new()
@@ -629,20 +622,20 @@ func _card_in(title: String, over: String, line: String, col: Color, low := fals
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 2)
 	box.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	box.offset_top = ts._view.y * 0.12 if not low else ts._view.y - TacticalScene.BOTTOM_H - 176.0
-	box.offset_bottom = box.offset_top + 170.0
 	box.offset_left = TacticalScene.SIDE_W + 10.0
 	box.offset_right = -TacticalScene.SIDE_W - 10.0
 	if over != "":
 		var o := ts._outlined_label(over.to_upper(), 20, UIKit.PARCHMENT)
 		o.add_theme_font_override("font", UIKit.caps_font(3))
 		box.add_child(o)
-	# Large, but never wider than the field: a long name ("Chaos Lord Vorkan the Unbound has
-	# fallen") comes down a size or two.
+	# Large, but no wider than about two thirds of the field: a long name ("Chaos Lord Vorkan
+	# the Unbound has fallen") comes down a size or a few.
 	var size := 62
-	var room := ts._view.x - 2.0 * TacticalScene.SIDE_W - 60.0
-	while size > 30 and UIKit.display_font().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+	var room := (ts._view.x - 2.0 * TacticalScene.SIDE_W) * 0.66
+	var wide := UIKit.display_font().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	while size > 30 and wide > room:
 		size -= 2
+		wide = UIKit.display_font().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var big := ts._outlined_label(title, size, col.lerp(UIKit.GOLD_HI, 0.35))
 	box.add_child(big)
 	if line != "":
@@ -650,6 +643,13 @@ func _card_in(title: String, over: String, line: String, col: Color, low := fals
 		l.add_theme_font_override("font", UIKit.body_font())
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(l)
+		wide = maxf(wide, minf(room, UIKit.body_font().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x))
+	var tall := (26.0 if over != "" else 0.0) + size * 1.3 + (30.0 if line != "" else 0.0)
+	var top := ts._view.y * 0.12
+	var low := ts._view.y - TacticalScene.BOTTOM_H - 176.0
+	var y := top if _card_score(top, wide, tall, focus, false) <= _card_score(low, wide, tall, focus, true) else low
+	box.offset_top = y
+	box.offset_bottom = y + 170.0
 	box.modulate.a = 0.0
 	ts.add_child(box)
 	box.scale = Vector2(1.06, 1.06)
@@ -663,6 +663,32 @@ func _card_in(title: String, over: String, line: String, col: Color, low := fals
 	tw.parallel().tween_property(box, "scale", Vector2.ONE, _d(grow)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(_d(0.0 if _short() else 0.35))
 	tw.tween_property(box, "modulate:a", 0.0, _d(0.45))
+
+
+## How badly a title `wide` x `tall` whose box starts at `y` would sit: one point for every
+## figure it would hide, many for hiding what the scene looks at, half a point for being on the
+## side the scene looks at (`low` says which side this is).
+func _card_score(y: float, wide: float, tall: float, focus: Array, low: bool) -> float:
+	var cx := ts._view.x / 2.0
+	var mid := y + 85.0
+	var r := Rect2(cx - wide / 2.0 - 10.0, mid - tall / 2.0, wide + 20.0, tall)
+	var score := 0.0
+	for k in ts._toks:
+		var t: TacticalScene.Tok = ts._toks[k]
+		if not t.alive or t.alpha <= 0.05:
+			continue
+		var c := ts._chest(t)
+		var f := ts._foot(t)
+		if r.intersects(Rect2(c.x - ts._hex * 0.7, c.y - ts._hex * 0.8, ts._hex * 1.4, f.y - c.y + ts._hex * 1.0)):
+			score += 1.0
+	var fy := 0.0
+	for p: Vector2 in focus:
+		fy += p.y
+		if r.grow(ts._hex * 0.5).has_point(p):
+			score += 50.0
+	if not focus.is_empty() and (fy / focus.size() >= ts._view.y * 0.45) == low:
+		score += 0.5
+	return score
 
 
 func _card_out() -> void:
