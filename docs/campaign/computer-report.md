@@ -104,4 +104,4 @@ The story objective was completed in 22 of the 72 chapters played that have one.
 
 Relics: the guards of these maps held 384, and the computers took 159 of them. By chapter: 1 Landfall 33 of 48, 2 The Ash Choirs 22 of 48, 3 The Sanctorum of Saint Ilsabet 12 of 48, 4 The Cinder Forges 23 of 48, 5 The Sleeping Ancient 14 of 48, 6 The Black Hour 21 of 72, 7 Crusade of Embers 34 of 72. The computer gives a relic no worth of its own: it fights such a guard when the guard's other loot is worth the fight.
 
-Slowest single turn: 668 ms. Whole report: 412 s.
+Slowest single turn: 590 ms. Whole report: 403 s.
