@@ -7,7 +7,25 @@
 		"relics": "Wargear and relics a hero can wear: one in each of five places, the rest in the pack.",
 		"monsters": "The neutral hosts that hold lairs and guard places, and the monster lords who lead them.",
 		"places": "What stands on the map, and what a hero finds there.",
-		"subfactions": "The orders, chapters, clans and legions a side can march under, and what each brings."
+		"subfactions": "The orders, chapters, clans and legions a side can march under, and what each brings.",
+		"rules": "How the war is fought: retreat, allies and handicaps, and the computer's four levels."
+	},
+	"rules": {
+		"retreat": {"name": "Retreat", "lore": "A hero who lives can raise another army.", "paras": [
+			"When a battle goes wrong, a hero may run. They escape to the nearest stronghold of their side that has no other hero in it, and live. The army they led is lost, and nothing is paid back for it.",
+			"A side may retreat when its hero is in the battle and a stronghold of its side has room. Both sides of a battle in the field may, and so may whoever storms a stronghold or a lair. The defenders of a stronghold never do: they stand or fall with its walls.",
+			"On the battlefield, Retreat stands among the orders, below Automate. The first press says what it costs and arms the button (Sound retreat!); the second sounds it, and the army leaves the field.",
+			"Before a battle, a person who is attacked is asked whether to stand or retreat, even on another side's turn while the map stays hidden.",
+			"A retreat before a blow is struck gives nobody experience; later in the battle, the victor earns experience only for what it had already slain. When the defender of a field battle retreats, the attacker gets back the march it had before the battle and may go on.",
+			"The computer retreats only when its hero has reached level {retreat_level} and the fight is lost beyond saving: {lose_pct}% or less to win before the battle, or less than {below_pct}% of the enemy's strength left on the field. It never retreats for a person: Automate fights to the end."]},
+		"teams": {"name": "Teams and handicaps", "lore": "No crusade is won alone.", "paras": [
+			"On a map for four, each player joins Team 1, 2 or 3, or fights Alone. The map suggests teams: on The Four Spires, players 1 and 2 against 3 and 4.",
+			"Players of one team are allies. They share their sight, never fight each other, cannot walk into each other's heroes or strongholds, and cannot take a site an ally holds. The war is won when only one team stands, and an ally who fell on the way shares the victory.",
+			"When all the people at the PC are allies, they share one open map while the computer moves, and the turn passes between them without hiding the map.",
+			"A seat left to Nobody takes no part: a neutral garrison of its faction holds its stronghold, and anyone may storm it and keep it.",
+			"A handicap evens a game between a new player and a veteran: each player's daily income can be set to {income} percent, and the army they start with to {army} percent of the usual."]},
+		"computer": {"name": "The computer's four levels", "lore": "The enemy does not tire, and it does not forgive.", "levels": true, "paras": [
+			"Any seat may be given to the computer, as long as one person plays. Its level is chosen for each seat in the new-game window. Each faction's computer keeps a temper of its own and speaks to the person it fights in its faction's voice, but never taunts an ally."]}
 	},
 	"units": {
 		"battle_sisters": "Warriors of the Adepta Sororitas in power armour, bolters in hand and faith in the God-Emperor unshaken.",
