@@ -5,6 +5,11 @@ its own transparent picture, rendered with the same camera so it lands on its pl
 its shadow on the ground. Then tools/town/finish.py paints them over, crops them and
 writes assets/gen/town/ and scripts/ui/town_layout.gd.
 
+The empty town is also rendered in two parts for tools/town/make_ground.py, which lays
+painted ground under it: ground.png (the bare ground, yard, roads and far hills, for their
+light and shade) and props.png (the keep's rock, braziers, statues and rubble, with their
+shadows on a transparent ground).
+
 Needs Blender's Python module (pip install bpy==5.3.0, Python 3.13):
 
   BPY_PYTHON tools/town/make_town.py [--faction sororitas] [--only base,dwelling_1]
@@ -21,9 +26,10 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import bpy  # noqa: E402
 import scene  # noqa: E402
 from kit import Kit  # noqa: E402
-from layout import BUILDING_SCALE, PLOTS, WALLS  # noqa: E402
+from layout import BUILDING_SCALE, PLOTS, ROADS, WALLS, YARD  # noqa: E402
 from styles import STYLES, palette  # noqa: E402
 
 FACTIONS = ["sororitas", "space_marines", "orks", "chaos"]
@@ -39,18 +45,11 @@ def build_town(faction):
     scene.reset()
     cam = scene.camera()
     scene.lights(st["sun"][0], st["sun"][1], st["sun"][2], st["sky"][0], st["sky"][1])
+    scene.rim_light(*st["rim"])
     pal = palette(faction)
     ground, far, _h = scene.ground(pal, seed={"sororitas": 3, "space_marines": 5, "orks": 9, "chaos": 11}[faction])
-    yard = scene.plaza(pal, (0, 96), 36, "paving", squash=0.78, seed=2)
-    roads = [
-        scene.road(pal, [(0, 30), (0, 56), (0, 102)], 5.0, "paving", "road_main", z=0.24),
-        scene.road(pal, [(-1, 56), (-13, 58)], 3.2, "paving", "road_d2"),
-        scene.road(pal, [(1, 56), (13, 57.5)], 3.2, "paving", "road_d3"),
-        scene.road(pal, [(-6, 72), (-32, 70)], 3.2, "paving", "road_d1"),
-        scene.road(pal, [(6, 72), (32, 67)], 3.2, "paving", "road_d4"),
-        scene.road(pal, [(-20, 98), (-39, 104)], 3.2, "paving", "road_ph"),
-        scene.road(pal, [(20, 96), (39, 101)], 3.2, "paving", "road_tr"),
-    ]
+    yard = scene.plaza(pal, YARD[0], YARD[1], "paving", squash=YARD[2], seed=2)
+    roads = [scene.road(pal, pts, w, "paving", name, z=0.24 if name == "road_main" else 0.2) for name, pts, w in ROADS]
     catchers = [ground, yard] + roads
     models, props = models_of(faction)
 
@@ -62,14 +61,16 @@ def build_town(faction):
     mound_obj = mound.build("mound", (kx, ky - 2.0, 0), 0, bevel=0.3)
 
     base_objs = [ground, far, yard, mound_obj] + roads
+    standing = [mound_obj]
     if props:
         pk = Kit(pal)
         props(pk)
-        base_objs.append(pk.build("props", (0, 0, 0), 0, bevel=0.03))
+        standing.append(pk.build("props", (0, 0, 0), 0, bevel=0.03))
     # The near ground: braziers along the road, a gate where it enters, rubble and rocks.
     fk = Kit(pal)
     _foreground(fk, faction)
-    base_objs.append(fk.build("foreground", (0, 0, 0), 0, bevel=0.04))
+    standing.append(fk.build("foreground", (0, 0, 0), 0, bevel=0.04))
+    base_objs += standing[1:]
 
     blds = {}
     for pid, (x, y, rot, ids) in PLOTS.items():
@@ -82,7 +83,8 @@ def build_town(faction):
     kw = Kit(pal)
     models[WALLS](kw)
     blds[WALLS] = kw.build(WALLS, (0, 0, 0), 0)
-    return cam, base_objs, catchers, blds
+    flat = [ground, far, yard] + roads
+    return cam, base_objs, catchers, blds, (flat, standing)
 
 
 def _foreground(k, faction):
@@ -150,11 +152,11 @@ def main():
     only = set(args.only.split(",")) if args.only else None
     for f in factions:
         t0 = time.time()
-        cam, base_objs, catchers, blds = build_town(f)
+        cam, base_objs, catchers, blds, (flat, standing) = build_town(f)
+        rim = bpy.context.scene.objects.get("rim")
         out = os.path.join(args.out, f)
         os.makedirs(out, exist_ok=True)
         if args.preview:
-            import bpy
             bpy.context.scene.render.resolution_percentage = 50
             show = []
             for pid, (_, _, _, ids) in PLOTS.items():
@@ -169,9 +171,20 @@ def main():
             print(f, "preview", round(time.time() - t0, 1), "s")
             continue
         meta = {"faction": f, "buildings": {}}
+        # The ground takes no rim light: it is lit from the front, as before.
+        if rim is not None:
+            rim.hide_render = True
         if only is None or "base" in only:
             scene.only(base_objs)
             scene.render(os.path.join(out, "base.png"), args.samples)
+        if only is None or "ground" in only:
+            scene.only(flat)
+            scene.render(os.path.join(out, "ground.png"), args.samples)
+        if only is None or "props" in only:
+            scene.only(standing, flat)
+            scene.render(os.path.join(out, "props.png"), args.samples)
+        if rim is not None:
+            rim.hide_render = False
         for bid, ob in blds.items():
             info = {
                 "rect": scene.screen_rect(cam, ob),

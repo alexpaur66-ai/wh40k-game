@@ -42,6 +42,22 @@ FOOT = {
 }
 
 
+# The paved yard before the keep: centre (x, y), radius, how much it is squashed in y.
+YARD = ((0.0, 96.0), 36.0, 0.78)
+
+# Roads: (name, polyline of (x, y), width). The main road runs from the gate to the keep;
+# the others branch off it to the plots (tools/town/make_ground.py paints them too).
+ROADS = [
+    ("road_main", [(0, 30), (0, 56), (0, 102)], 5.0),
+    ("road_d2", [(-1, 56), (-13, 58)], 3.2),
+    ("road_d3", [(1, 56), (13, 57.5)], 3.2),
+    ("road_d1", [(-6, 72), (-32, 70)], 3.2),
+    ("road_d4", [(6, 72), (32, 67)], 3.2),
+    ("road_ph", [(-20, 98), (-39, 104)], 3.2),
+    ("road_tr", [(20, 96), (39, 101)], 3.2),
+]
+
+
 def plot_of(building_id: str) -> str:
     for pid, (_, _, _, ids) in PLOTS.items():
         if building_id in ids:
