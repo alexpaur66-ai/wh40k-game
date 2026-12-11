@@ -131,6 +131,7 @@ func run(smoke) -> void:
 		await t._frames(3)
 		t._check(_pressed(codex) == "The %s" % GameData.factions[last]["name"], "the Armies open on the player's own faction (%s)" % _pressed(codex))
 		t._check(not _holds(codex._list, "Cindrael"), "the Armies intro does not name the campaign's world")
+		t._check((codex._list.get_parent() as ScrollContainer).scroll_vertical > 0, "and the list is scrolled to it")
 		await t._shot_as("codex_own_faction")
 		codex._tabs.select(_section("heroes"))
 		await t._frames(3)

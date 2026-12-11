@@ -138,9 +138,10 @@ func show_section(id: String) -> void:
 			get_tree().process_frame.connect(_scroll_to.bind(mine_button), CONNECT_ONE_SHOT)
 
 
+## Scrolls the list so that entry `b` stands near the top, under its faction's heading.
 func _scroll_to(b: Variant) -> void:
-	if is_instance_valid(b) and (b as Node).is_inside_tree() and not (b as Node).is_queued_for_deletion():
-		(_list.get_parent() as ScrollContainer).ensure_control_visible(b)
+	if is_instance_valid(b) and (b as Node).is_inside_tree() and (b as Node).get_parent() == _list:
+		(_list.get_parent() as ScrollContainer).scroll_vertical = maxi(0, int((b as Control).position.y) - 40)
 
 
 ## The name of the faction of the side whose turn it is, "" outside a game.
