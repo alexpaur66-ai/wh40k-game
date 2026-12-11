@@ -33,6 +33,8 @@ const OBJECT_SIZE := 84.0
 const TOWN_SIZE := 128.0
 const HERO_SIZE := 46.0
 const MARCH_SPEED := 430.0    # world pixels a second a marching token walks (about 7 hexes)
+## The player's march speed (Prefs, the settings panel): a share of MARCH_SPEED.
+static var march_scale := 1.0
 const MARCH_EASE := 20.0      # how softly the token follows its path (rounds the corners)
 const STRIDE := 9.0           # stride phase per second of a marching hero (bob and rock)
 ## Edge i of a hex faces Hex.neighbors()[i] and runs between these two corners.
@@ -157,7 +159,7 @@ func _process(delta: float) -> void:
 			var left := carrot.distance_to(trail[0])
 			for i in range(1, trail.size()):
 				left += (trail[i - 1] as Vector2).distance_to(trail[i])
-			var step := MARCH_SPEED * (1.0 + maxf(0.0, left / (HEX_SIZE * Hex.SQRT3) - 1.2) * 0.7) * delta
+			var step := MARCH_SPEED * march_scale * (1.0 + maxf(0.0, left / (HEX_SIZE * Hex.SQRT3) - 1.2) * 0.7) * delta
 			if absf((trail[0] as Vector2).x - carrot.x) > 1.0:
 				m["face"] = signf((trail[0] as Vector2).x - carrot.x)
 			while step > 0.0 and not trail.is_empty():

@@ -34,7 +34,6 @@ func _run() -> void:
 			games = int(a.substr(6))
 		if a.begins_with("first="):
 			first = int(a.substr(6))
-	var save_path: String = main.SAVE_PATH
 	var won := 0
 	for g in range(first, first + games):
 		rng.seed = 7000 + g
@@ -74,7 +73,7 @@ func _run() -> void:
 			var roll := rng.randf()
 			if roll < 0.01:
 				main._on_save()
-			elif roll < 0.015 and FileAccess.file_exists(save_path):
+			elif roll < 0.015 and not SaveSlots.list().is_empty():
 				main._on_load()
 			elif roll < 0.06:
 				main._open_first_town()

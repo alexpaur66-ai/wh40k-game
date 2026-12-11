@@ -1,0 +1,17 @@
+{
+	"_comment": "Hints shown the first time something happens in a game (scripts/ui/hints.gd, decision 0025). Each player sees each one once, by the name they play under; the settings panel switches them off or shows them all again.",
+	"first_turn": {"title": "Your first turn", "text": "Click a hex to plan your hero's march, then click its end again or press Space to go. Green steps are reached today, orange ones on later days. Tab picks the next hero, T opens your stronghold, E ends the turn. F1 opens the codex, F10 the settings and the list of keys."},
+	"stronghold": {"title": "Your stronghold", "text": "You can raise one building a day. Dwellings muster new troops at the start of every week; recruit them into the garrison, then move them to a hero standing in the stronghold. A fallen hero can be revived here for free."},
+	"hero_screen": {"title": "The hero screen", "text": "A hero grows strong as in the old Heroes games: experience brings levels, each level a skill. B opens the spellbook, with every power and skill the hero could learn."},
+	"spellbook": {"title": "The spellbook", "text": "Each tab is one branch of the hero's craft: the powers of its discipline, its skills by family, the titles two skills earn together. Greyed out is what it has not learned yet, with what would bring it."},
+	"level_up": {"title": "A level gained", "text": "Pick one of the skills offered. Each skill has four ranks. Two skills raised together, both to Advanced or better, earn a title with a bonus of its own."},
+	"lair": {"title": "A lair", "text": "Monsters hold lairs, with spoils and often a relic inside. On some maps their guards grow week by week, so strike early. A monster lord rises again some weeks after it falls."},
+	"siege": {"title": "Storming a stronghold", "text": "The defenders fight behind walls: built walls give the garrison more defence. A side that loses its last stronghold is out of the war."},
+	"field_battle": {"title": "Battle", "text": "Attack! lets you command the battle yourself on the battlefield. Quick battle lets your officers fight it out at once. The threat word says how likely you are to win."},
+	"battlefield": {"title": "The battlefield", "text": "Hover over a hex to see the order: move, shoot or charge. W waits, D defends, C casts a power, A hands the battle to your officers. B opens your hero's spellbook."},
+	"relic": {"title": "A relic", "text": "A hero wears five relics, one in each place, and carries the rest in the pack. Open the hero screen to change what it wears."},
+	"powers": {"title": "New powers", "text": "Powers cost points, which come back a little every morning, and in full when the day starts in your own stronghold. The spellbook shows every power of the discipline."},
+	"site": {"title": "A captured site", "text": "A site pays its owner every day for as long as they hold it. An enemy hero who walks in takes it over."},
+	"new_week": {"title": "A new week", "text": "Every dwelling has mustered new troops. Monsters in their lairs have grown too."},
+	"hero_fallen": {"title": "A hero has fallen", "text": "A fallen hero is not lost: revive them for free in one of your strongholds, one hero a day. They keep their level and skills. An enemy hero who beat them takes their finest relic."}
+}
