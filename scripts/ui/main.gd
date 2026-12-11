@@ -42,6 +42,10 @@ var busy := false
 var modal_count := 0
 ## Battle playback speed multiplier; tests raise it so battles flash by.
 var battle_time_scale := 1.0
+var _pan_v := Vector2.ZERO       # the map camera's keyboard pan, eased in and out
+var _zoom_to := START_ZOOM       # where the map camera's zoom is easing to
+var _follow_id := -1             # the hero the map camera keeps in view while it marches
+var _follow_t := 0.0
 var _battle_choice := ""   # "play" or "quick": what the attacker picked before the battle now starting
 
 
@@ -310,6 +314,7 @@ func _enter_game() -> void:
 	map_view.hex_hovered.connect(_on_hex_hovered)
 	camera = Camera2D.new()
 	camera.zoom = Vector2(START_ZOOM, START_ZOOM)
+	_zoom_to = START_ZOOM
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 9.0
 	add_child(camera)
@@ -823,7 +828,12 @@ func _end_turn() -> void:
 # --- Map input ---------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	if camera == null or modal_count > 0 or not map_view.visible:
+	if camera == null or map_view == null or not map_view.visible:
+		return
+	_ease_zoom(delta)
+	_keep_in_view(delta)
+	if modal_count > 0:
+		_pan_v = Vector2.ZERO
 		return
 	var dir := Vector2.ZERO
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
@@ -834,8 +844,50 @@ func _process(delta: float) -> void:
 		dir.y -= 1
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 		dir.y += 1
-	if dir != Vector2.ZERO:
-		camera.position += dir.normalized() * PAN_SPEED * delta / camera.zoom.x
+	# The pan gathers speed and coasts to a stop instead of starting and halting dead.
+	_pan_v = _pan_v.lerp(dir.normalized() * PAN_SPEED, 1.0 - exp(-delta * (10.0 if dir != Vector2.ZERO else 7.0)))
+	if _pan_v.length() > 4.0:
+		camera.position += _pan_v * delta / camera.zoom.x
+		_clamp_camera()
+	else:
+		_pan_v = Vector2.ZERO
+
+
+## The zoom eases toward where the wheel set it, keeping the point under the mouse in place.
+func _ease_zoom(delta: float) -> void:
+	var z := camera.zoom.x
+	if absf(z - _zoom_to) < 0.001:
+		return
+	var nz := lerpf(z, _zoom_to, 1.0 - exp(-delta * 12.0))
+	if absf(nz - _zoom_to) < 0.002:
+		nz = _zoom_to
+	var vp := get_viewport().get_visible_rect().size
+	var m := get_viewport().get_mouse_position() - vp / 2.0
+	camera.position += m * (1.0 / z - 1.0 / nz)
+	camera.zoom = Vector2(nz, nz)
+	_clamp_camera()
+
+
+## While a hero marches the camera keeps it inside the middle of the open field, gliding
+## along as it nears the edge rather than jumping to centre it.
+func _keep_in_view(delta: float) -> void:
+	if _follow_id < 0 or gs == null:
+		return
+	var h = gs.hero_by_id(_follow_id)
+	_follow_t -= delta
+	if h == null or not h["alive"] or (_follow_t <= 0.0 and map_view.march_lag(h) < 2.0):
+		_follow_id = -1
+		return
+	if h["owner"] != map_view.viewer and not map_view.visible_now().has(h["pos"]):
+		_follow_id = -1   # an enemy gone into the fog is not followed: that would give its road away
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var field := Rect2(Vector2(0, TOP_BAR_H), Vector2(vp.x - SIDE_PANEL_W, vp.y - TOP_BAR_H - BOTTOM_BAR_H))
+	var inner := field.grow_individual(-field.size.x * 0.3, -field.size.y * 0.3, -field.size.x * 0.3, -field.size.y * 0.3)
+	var at: Vector2 = map_view.get_global_transform_with_canvas() * map_view.hero_shown(h)
+	var push := Vector2(at.x - clampf(at.x, inner.position.x, inner.end.x), at.y - clampf(at.y, inner.position.y, inner.end.y))
+	if push != Vector2.ZERO:
+		camera.position += push / camera.zoom.x * minf(1.0, delta * 6.0)
 		_clamp_camera()
 
 
@@ -844,9 +896,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			camera.zoom = (camera.zoom * 1.1).clamp(Vector2(0.8, 0.8), Vector2(2.6, 2.6))
+			_zoom_to = clampf(_zoom_to * 1.15, 0.8, 2.6)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			camera.zoom = (camera.zoom / 1.1).clamp(Vector2(0.8, 0.8), Vector2(2.6, 2.6))
+			_zoom_to = clampf(_zoom_to / 1.15, 0.8, 2.6)
 	elif event is InputEventMouseMotion and (event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE)):
 		camera.position -= event.relative / camera.zoom
 		_clamp_camera()
@@ -874,17 +926,30 @@ func _field_offset() -> Vector2:
 	return Vector2(SIDE_PANEL_W / 2.0 / camera.zoom.x, 0)
 
 
-## Recentres the camera (smoothly) when a marching hero gets within 20 % of the
-## open field's edge. The field is the window minus the top bar, the bottom bar and
-## the hero panel.
+## Keeps a marching hero in view: the camera glides after it while it walks (_keep_in_view).
+## A hero that has gone far outside the open field (another hero's turn, a battle report) is
+## brought back at once.
 func _follow_hero(h: Dictionary) -> void:
+	_follow_id = int(h["id"])
+	_follow_t = 0.4
 	var vp := get_viewport().get_visible_rect().size
 	var field := Rect2(Vector2(0, TOP_BAR_H), Vector2(vp.x - SIDE_PANEL_W, vp.y - TOP_BAR_H - BOTTOM_BAR_H))
-	var inner := field.grow_individual(-field.size.x * 0.2, -field.size.y * 0.2, -field.size.x * 0.2, -field.size.y * 0.2)
 	var screen_pos: Vector2 = map_view.get_global_transform_with_canvas() * map_view.cell_center(h["pos"])
-	if not inner.has_point(screen_pos):
+	if not field.grow(-40.0).has_point(screen_pos):
 		camera.position = map_view.cell_center(h["pos"]) + _field_offset()
 		_clamp_camera()
+
+
+## Lets a marching hero's token catch up with its hex before the next step, so the march flows
+## at the token's own pace. Never long, and not at all without a screen (the headless tests).
+func _await_march(h: Dictionary) -> void:
+	await get_tree().create_timer(STEP_DELAY).timeout
+	if DisplayServer.get_name() == "headless":
+		return
+	var waited := 0.0
+	while gs != null and map_view != null and map_view.visible and waited < 0.3 and map_view.march_lag(h) > MapView.HEX_SIZE * 0.9:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
 
 
 ## Centres the open field on a map cell.
@@ -1079,7 +1144,7 @@ func _move_selected(path: Array) -> void:
 			break
 		Audio.sfx("march", -8.0)
 		_follow_hero(h)
-		await get_tree().create_timer(STEP_DELAY).timeout
+		await _await_march(h)
 	busy = false
 	if gs == null or gs.is_game_over():
 		return  # the victory screen already returned to the main menu
