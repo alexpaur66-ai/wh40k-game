@@ -25,6 +25,7 @@ uniform float road_width = 0.34;                  // half the width of a road, i
 uniform float crater_odds = 0.24;                 // share of open hexes with a shell crater
 
 const float ROAD = 1.0;                           // terrain index of the imperial road
+const float SLUDGE = 5.0;                         // terrain index of the toxic sludge
 
 const float SQRT3 = 1.7320508;
 const vec2 DIRS[7] = {vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(1.0, -1.0), vec2(0.0, -1.0), vec2(-1.0, 0.0), vec2(-1.0, 1.0), vec2(0.0, 1.0)};
@@ -113,6 +114,7 @@ void fragment() {
 	}
 	vec3 col = vec3(0.0);
 	float wsum = 0.0;
+	float sludge = 0.0;
 	vec4 grade = vec4(0.0);
 	float gsum = 0.0;
 	vec2 uv = p / tile_world;
@@ -134,6 +136,9 @@ void fragment() {
 		wt = wt * wt * (0.55 + h + 0.25 * grain);
 		col += tx * wt;
 		wsum += wt;
+		if (t == SLUDGE) {
+			sludge += wt;
+		}
 		// The colour grade follows the real point, smoothly over the hexes around it.
 		float dg = length(p - axial_center(a0 + DIRS[i])) / hex_size;
 		float gw = exp(-dg * dg / 0.55);
@@ -142,6 +147,26 @@ void fragment() {
 	}
 	col /= max(wsum, 1e-4);
 	grade /= max(gsum, 1e-4);
+	sludge /= max(wsum, 1e-4);
+	// Toxic sludge pools: deep, glossy, a sick bright scum on their rims and streaks of light
+	// on the surface, well inside the sludge only.
+	if (sludge > 0.05) {
+		vec2 q = p / 46.0 + vec2(seed * 1.7, 3.1);
+		float f = fbm(q);
+		float e = 0.02;
+		float fx = fbm(q + vec2(e, 0.0)) - f;
+		float fy = fbm(q + vec2(0.0, e)) - f;
+		float pool = smoothstep(0.445, 0.475, f + (sludge - 1.0) * 0.6);
+		float rim = smoothstep(0.415, 0.445, f + (sludge - 1.0) * 0.6) * (1.0 - pool);
+		vec3 nrm = normalize(vec3(-fx / e * 0.6, -fy / e * 0.6, 1.0));
+		vec3 L = normalize(vec3(-0.5, -0.6, 0.62));
+		vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+		float spec = pow(max(dot(nrm, H), 0.0), 60.0);
+		vec3 deep = mix(vec3(0.015, 0.04, 0.01), vec3(0.07, 0.13, 0.025), vnoise(p / 14.0));
+		vec3 liquid = deep + vec3(0.75, 0.95, 0.35) * spec * 0.9;
+		col = mix(col, liquid, pool * 0.92);
+		col = mix(col, vec3(0.7, 0.85, 0.25) * (0.8 + 0.4 * grain), rim * 0.7);
+	}
 	// Roads: a paved strip from each road hex's centre to each road hex beside it (a small
 	// square where a road hex stands alone), with worn, ragged edges and a dark shoulder.
 	vec2 rp = p + n * 0.35 * hex_size;
@@ -193,7 +218,7 @@ void fragment() {
 		vec2 cc = axial_center(a) + (vec2(hash21(a + 3.1), hash21(a + 7.7)) - 0.5) * 0.7 * hex_size;
 		float R = mix(0.11, 0.30, pow(hash21(a + 11.3), 1.6)) * hex_size;
 		vec2 d = (p - cc) / R;
-		float r = length(d) * (1.0 + 0.3 * (vnoise(p / 5.0 + a * 3.7) - 0.5)) * (1.0 + 0.12 * sin(atan(d.y, d.x) * 3.0 + roll * 20.0));
+		float r = length(d) * (1.0 + 0.16 * (vnoise(p / 5.0 + a * 3.7) - 0.5)) * (1.0 + 0.06 * sin(atan(d.y, d.x) * 3.0 + roll * 20.0));
 		if (r > 1.9) {
 			continue;
 		}

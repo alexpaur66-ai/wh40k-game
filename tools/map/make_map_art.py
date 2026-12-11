@@ -182,33 +182,37 @@ def make_hill(idx, rng, soil, grass):
     W, H = 112 * SS, 64 * SS
     ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
     height = np.zeros((H, W), np.float32)
-    owner = np.full((H, W), -1, np.int32)
+    alpha = np.zeros((H, W), np.float32)
     n = rng.integers(2, 4)
     mounds = []
     for i in range(n):
-        rx = rng.uniform(26, 40) * SS
-        ry = rng.uniform(13, 24) * SS
+        rx = rng.uniform(24, 40) * SS
+        ry = rng.uniform(12, 22) * SS
         cx = W / 2 + rng.uniform(-26, 26) * SS
         by = H - rng.uniform(8, 18) * SS
-        mounds.append((by, cx, rx, ry))
+        skew = rng.uniform(-0.35, 0.35)
+        mounds.append((by, cx, rx, ry, skew))
     mounds.sort()
-    alpha = np.zeros((H, W), np.float32)
-    for k, (by, cx, rx, ry) in enumerate(mounds):
-        bump = jag(rng, W, 0.07, 7)[xs.astype(int)]
+    detail = sample(soil, xs / SS + 77, ys / SS + 31, 2.2).mean(-1)
+    for (by, cx, rx, ry, skew) in mounds:
+        bump = jag(rng, W, 0.10, 9)[xs.astype(int)] + jag(rng, W, 0.04, 23)[xs.astype(int)]
         dx = (xs - cx) / rx
+        dx = dx - skew * (1 - dx * dx) * 0.5          # the crest leans to one side
         dy = (by - ys) / (ry * (1 + bump))
         r2 = dx * dx + dy * dy
-        inside = (r2 < 1) & (dy >= -0.25)
-        hgt = np.sqrt(np.clip(1 - r2, 0, 1)) * ry
+        inside = (r2 < 1) & (dy >= -0.3)
+        hgt = np.sqrt(np.clip(1 - r2, 0, 1)) * ry * (0.85 + 0.3 * detail)
         height = np.where(inside, np.maximum(height, hgt), height)
-        alpha = np.where(inside, np.maximum(alpha, np.clip((by - ys) / (12 * SS) + 0.1, 0, 1)), alpha)
-    lit = shade(height / SS, 0.9)
+        alpha = np.where(inside, np.maximum(alpha, np.clip((by - ys) / (16 * SS) + 0.05, 0, 1)), alpha)
+    lit = shade(height / SS, 1.25)
     tex = sample(soil, xs / SS, ys / SS, 1.5)
     tg = sample(grass, xs / SS + 200, ys / SS, 1.2)
-    alb = tex * 0.6 + tg * 0.45
-    col = alb * (0.36 + 1.0 * lit[..., None])
-    # paler crest where the light catches the top
-    col += (np.clip(lit - 0.75, 0, 1) * 0.5)[..., None] * np.array([1.0, 0.85, 0.6])
+    alb = tex * 0.55 + tg * 0.5
+    m = alb.mean()
+    alb = np.clip((alb - m) * 1.35 + m, 0, 1)
+    col = alb * (0.28 + 1.15 * lit[..., None])
+    # paler crest where the light catches the top, a darker foot
+    col += (np.clip(lit - 0.8, 0, 1) * 0.45)[..., None] * np.array([1.0, 0.85, 0.6])
     finish(col, alpha, "hill_%02d.png" % idx, (112, 64))
 
 

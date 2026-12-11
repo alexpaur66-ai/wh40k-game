@@ -889,8 +889,10 @@ func _feature_ruins(c: Vector2i, o: Vector2, tint: Color) -> void:
 			draw_rect(Rect2(b + Vector2(-w * 0.62, -h * 0.62), Vector2(2.4, 3.4)), _col(Color(1.0, 0.66, 0.24, 0.9), tint))
 
 
-## Pools that glow a sick green.
+## Pools that glow a sick green (the baked ground has its own, decision 0025).
 func _feature_sludge(c: Vector2i, o: Vector2, tint: Color) -> void:
+	if _ground != null and _ground.active():
+		return
 	var a := 0.55 if Art.terrain("~", 1) != null else 1.0
 	for i in 2:
 		var p := o + Vector2(lerpf(-13.0, 13.0, _rnd(c, 130 + i)), lerpf(-9.0, 11.0, _rnd(c, 140 + i)))
