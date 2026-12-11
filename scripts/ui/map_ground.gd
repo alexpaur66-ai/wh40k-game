@@ -15,6 +15,12 @@ extends RefCounted
 ##
 ## Headless (the tests) nothing bakes: `ready` stays false and MapView draws the ground the
 ## old way, polygon by polygon.
+##
+## Relief and liquid (decision 0044): the bake lights the land's height with the map's sun, and
+## keeps in each chunk's alpha where the sludge lies as liquid. The ground layer draws the chunks
+## opaque; the liquid layer (map_liquid.gdshader) draws them again over the sludge, flowing,
+## glinting and lapping at its shores. The fog shader also casts the shadows of the high clouds
+## (MapClouds) on the known land.
 
 const BAKE_SCALE := 2.0             # texels per world pixel in a baked chunk
 const CHUNK_PX := 1024              # texels per side of a chunk
@@ -34,6 +40,7 @@ var map: MapView
 var ready := false                  # the chunks are baked and drawn
 var chunks: Array = []              # [Rect2 world, ImageTexture]
 var layer: MapGroundLayer
+var liquid: MapGroundLayer           # the chunks again, over the sludge, flowing
 var fog: Node2D
 var _sig := 0
 var _for_gs: GameState            # the game whose map is baked (or baking)
@@ -60,7 +67,21 @@ func setup(m: MapView) -> void:
 	layer.show_behind_parent = true
 	layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	layer.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
+	var opaque := ShaderMaterial.new()
+	opaque.shader = Shader.new()
+	opaque.shader.code = "shader_type canvas_item;\nvoid fragment() {\n\tCOLOR = vec4(texture(TEXTURE, UV).rgb * COLOR.rgb, 1.0);\n}\n"
+	layer.material = opaque
 	m.add_child(layer)
+	liquid = MapGroundLayer.new()
+	liquid.ground = self
+	liquid.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	liquid.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
+	var lm := ShaderMaterial.new()
+	lm.shader = load("res://scripts/ui/map_liquid.gdshader")
+	liquid.material = lm
+	liquid.visible = false
+	m.add_child(liquid)
+	m.move_child(liquid, 0)
 	fog = MapFogLayer.new()
 	fog.ground = self
 	_fog_mat = ShaderMaterial.new()
@@ -69,6 +90,9 @@ func setup(m: MapView) -> void:
 	if smoke != null:
 		_fog_mat.set_shader_parameter("smoke", smoke)
 	_fog_mat.set_shader_parameter("hex_size", MapView.HEX_SIZE)
+	_fog_mat.set_shader_parameter("cloud_scale", MapClouds.SCALE)
+	_fog_mat.set_shader_parameter("cloud_shadow", 0.2 * cloud_shadow_k)
+	_fog_mat.set_shader_parameter("cloud_wind", MapClouds.WIND)
 	# A painted shroud (assets/art/terrain/shroud) colours the smoke; the generated one does not.
 	for ext in [".webp", ".png", ".jpg"]:
 		if ResourceLoader.exists("res://assets/art/terrain/shroud" + ext):
@@ -103,8 +127,14 @@ func ensure() -> void:
 	_sig = sig
 	ready = false
 	fog.visible = false
+	liquid.visible = false
 	_bake.call_deferred(sig)
 
+
+## How strongly the land's relief is lit (decision 0044; 0 bakes it flat, for comparisons).
+static var relief_k := 1.0
+## How dark the clouds' shadows lie on the land (decision 0044).
+static var cloud_shadow_k := 1.0
 
 const REVEAL_TIME := 0.9            # seconds the smoke takes to roll back off new land
 
@@ -204,7 +234,7 @@ func _bake(sig: int) -> void:
 			var vp := SubViewport.new()
 			vp.size = Vector2i(CHUNK_PX, CHUNK_PX)
 			vp.disable_3d = true
-			vp.transparent_bg = false
+			vp.transparent_bg = true   # the alpha carries the liquid
 			vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 			var rect := ColorRect.new()
 			rect.size = Vector2(CHUNK_PX, CHUNK_PX)
@@ -220,6 +250,8 @@ func _bake(sig: int) -> void:
 			mat.set_shader_parameter("tile_world", MapView.TILE_WORLD)
 			mat.set_shader_parameter("seed", seed)
 			mat.set_shader_parameter("lift", 0.84 if not _dark_map(gs) else 0.92)
+			mat.set_shader_parameter("relief", relief_k)
+			mat.set_shader_parameter("bump", relief_k)
 			rect.material = mat
 			vp.add_child(rect)
 			map.add_child(vp)
@@ -252,10 +284,20 @@ func _bake(sig: int) -> void:
 	if OS.is_debug_build():
 		print("map ground baked: %d chunks in %d ms" % [out.size(), Time.get_ticks_msec() - t0])
 	fog.visible = true
+	liquid.visible = _has_sludge(gs)
 	layer.queue_redraw()
+	liquid.queue_redraw()
 	map.queue_redraw_all()
 	if map.gs != _for_gs:
 		ensure()   # another game began while this one baked
+
+
+static func _has_sludge(gs: GameState) -> bool:
+	for y in gs.height():
+		for x in gs.width():
+			if gs.terrain_at(Vector2i(x, y)) == "~":
+				return true
+	return false
 
 
 ## The colour of the land on a hex (its grade times its light), for things standing on it.
@@ -413,7 +455,8 @@ static func _zeros(n: int) -> PackedFloat32Array:
 	return a
 
 
-## Draws the baked chunks, behind everything the map draws itself.
+## Draws the baked chunks: behind everything the map draws itself (the ground), or over the
+## sludge with the liquid's shader.
 class MapGroundLayer:
 	extends Node2D
 	var ground: MapGround

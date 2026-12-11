@@ -7,6 +7,9 @@ shader_type canvas_item;
 // viewer knows changes; the smoke drifts by itself. It is fully opaque up to the border and
 // feathers inward over the known land; relief, places and heroes are drawn only on explored
 // hexes, so the wandering edge can uncover a little bare ground but never what stands on it.
+// The high clouds' shadows (decision 0044) sweep over the known land with the wind: the cloud
+// field is the one MapClouds draws in the sky (map_clouds.gdshader), seen from the sun, so each
+// shadow lies below and to the right of its cloud.
 
 uniform sampler2D state : filter_nearest;
 uniform sampler2D state_prev : filter_nearest;   // the state before the last change
@@ -21,6 +24,10 @@ uniform vec4 veil : source_color = vec4(0.05, 0.05, 0.10, 1.0);
 uniform float veil_alpha = 0.40;
 uniform sampler2D shroud_paint : repeat_enable, filter_linear_mipmap;   // a painted shroud, when there is one
 uniform bool use_paint = false;
+uniform float cloud_shadow = 0.2;                 // how dark a cloud's shadow is
+uniform float cloud_scale = 640.0;                // world pixels of a cloud
+uniform vec2 cloud_wind = vec2(8.0, 2.6);         // world pixels a second the clouds drift
+uniform vec2 cloud_off = vec2(-130.0, -84.0);     // where the cloud is, seen from its shadow
 
 const float SQRT3 = 1.7320508;
 const vec2 DIRS[7] = {vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(1.0, -1.0), vec2(0.0, -1.0), vec2(-1.0, 0.0), vec2(-1.0, 1.0), vec2(0.0, 1.0)};
@@ -58,6 +65,14 @@ vec2 axial_round(vec2 qr) {
 		r.y = -r.x - r.z;
 	}
 	return r.xy;
+}
+
+// The high clouds over a ground point (MapClouds draws the same field): 0 clear .. 1 thick.
+float cloud_field(vec2 q, float t) {
+	vec2 u = (q - cloud_wind * t) / cloud_scale;
+	float a = fbm3(u + vec2(1.7, 9.2));
+	float b = fbm3(u * 2.3 + vec2(4.1, 0.6 - t * 0.004));
+	return smoothstep(0.5, 0.74, a * 0.75 + b * 0.35);
 }
 
 void fragment() {
@@ -108,5 +123,9 @@ void fragment() {
 	}
 	float a = fog + dim * veil_alpha;
 	vec3 col = mix(veil.rgb, smoke_col, fog / max(a, 1e-4));
-	COLOR = vec4(col, clamp(a, 0.0, 1.0));
+	// The clouds' shadows darken the known land and all that stands on it.
+	float cs = cloud_field(p + cloud_off, t) * cloud_shadow * (1.0 - fog);
+	float a2 = a + (1.0 - a) * cs;
+	col = col * a / max(a2, 1e-4);
+	COLOR = vec4(col, clamp(a2, 0.0, 1.0));
 }
