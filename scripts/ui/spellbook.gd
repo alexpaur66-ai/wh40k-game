@@ -184,8 +184,22 @@ static func why_unknown(h: Dictionary, id: String) -> String:
 
 # --- Skills -------------------------------------------------------------------------------
 
+## Every skill this hero could hold (decision 0034): its class's favoured skills (its own
+## six and its faction's special), then the shared skills a level-up offers now and then,
+## then anything else it has learned. Empty for a class that learns nothing.
 func _class_skills() -> Array:
-	return GameData.hero_classes[hero["class_id"]].get("skills", [])
+	var cid := String(hero["class_id"])
+	var out: Array = GameData.favoured_skills(cid) + GameData.other_skills(cid)
+	if out.is_empty():
+		return out
+	for sid in hero.get("skills", {}):
+		if GameData.skills.has(sid) and not out.has(sid):
+			out.append(sid)
+	return out
+
+
+func _favoured(sid: String) -> bool:
+	return GameData.favoured_skills(String(hero["class_id"])).has(sid)
 
 
 ## The skills of one family: the first on the left page, the rest on the right (or all on
@@ -202,9 +216,10 @@ func _fill_family(fam: String) -> void:
 			_text(_right, "%s also opens the levels of %s: level I powers need no rank, Advanced opens level II, Expert level III and Master level IV, and every rank holds more %s." % [GameData.skills[ids[0]]["name"], disc["name"], Powers.points_name(hero)], false)
 		_text(_right, "Two skills raised together earn a title: see the Titles tab.", false)
 		return
-	_left.add_child(_skill_entry(ids[0]))
-	for i in range(1, ids.size()):
-		_right.add_child(_skill_entry(ids[i]))
+	# The first half on the left page under the family's name, the rest on the right.
+	var split := maxi(1, ids.size() / 2)
+	for i in ids.size():
+		(_left if i < split else _right).add_child(_skill_entry(ids[i]))
 
 
 func _skill_entry(sid: String) -> Control:
@@ -229,8 +244,15 @@ func _skill_entry(sid: String) -> Control:
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size = Vector2(PAGE.x - 200, 0)
 	words.add_child(t)
+	var own_faction := String(sk.get("faction", ""))
+	if own_faction != "":
+		words.add_child(UIKit.label("A skill of the %s alone" % GameData.factions[own_faction]["name"], 13, Color("#7a4a1a") if rank > 0 else FADED))
 	if rank == 0:
-		var n := UIKit.label("Not learned yet: a level-up may offer it.", 14, Color("#8a3a1a"))
+		var why := "Not learned yet: a level-up may offer it." if _favoured(sid) else \
+			"Not learned yet: outside the %s's own skills, a level-up offers it now and then." % GameData.hero_classes[hero["class_id"]]["name"]
+		var n := UIKit.label(why, 14, Color("#8a3a1a"))
+		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		n.custom_minimum_size = Vector2(PAGE.x - 200, 0)
 		words.add_child(n)
 	for r in range(1, 5):
 		var have := rank >= r
@@ -238,6 +260,8 @@ func _skill_entry(sid: String) -> Control:
 		var badge := UIKit.label(String(GameData.skill_ranks[r - 1]), 14, INK if have else FADED)
 		badge.add_theme_font_override("font", UIKit.caps_font(1))
 		badge.custom_minimum_size = Vector2(92, 0)
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		line.add_child(badge)
 		var fx := UIKit.label(effects_line(sk["effects"], r), 14, INK if have else FADED)
 		fx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
