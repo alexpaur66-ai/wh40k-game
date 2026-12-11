@@ -13,7 +13,10 @@ extends Control
 signal closed
 signal changed
 
-const ARMY_CARD := Vector2(74, 92)
+const ARMY_CARD := Vector2(56, 68)
+## The left end of each army row: who it is.
+const ROW_LABEL_W := 150.0
+const MUSTER_CARD := Vector2(64, 80)
 const TOP_H := 64.0
 const BOTTOM_H := 168.0
 
@@ -27,7 +30,8 @@ var _body: VBoxContainer
 var _panel_layer: Control
 var _panel_box: PanelContainer
 var _top_row: HBoxContainer
-var _army_row_box: HBoxContainer
+var _army_row_box: VBoxContainer
+var _muster_box: VBoxContainer
 var _buttons_box: GridContainer
 var _status: Label
 var _counts := {}
@@ -71,12 +75,17 @@ func setup(state: GameState, t: Dictionary) -> void:
 	bottom.size = Vector2(TownScene.SIZE.x, BOTTOM_H)
 	add_child(bottom)
 	var brow := UIKit.hbox(18)
-	brow.position = Vector2(26, 16)
-	brow.size = Vector2(TownScene.SIZE.x - 48, BOTTOM_H - 26)
+	brow.position = Vector2(26, 12)
+	brow.size = Vector2(TownScene.SIZE.x - 48, BOTTOM_H - 20)
 	bottom.add_child(brow)
-	_army_row_box = UIKit.hbox(24)
-	_army_row_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_army_row_box = UIKit.vbox(6)
+	_army_row_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	brow.add_child(_army_row_box)
+	# What the dwellings offer this week, as in Heroes: a click opens recruiting.
+	_muster_box = UIKit.vbox(4)
+	_muster_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_muster_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	brow.add_child(_muster_box)
 	_buttons_box = GridContainer.new()
 	_buttons_box.columns = 2
 	_buttons_box.add_theme_constant_override("h_separation", 8)
@@ -165,13 +174,13 @@ func _fill_bottom() -> void:
 	UIKit.clear(_buttons_box)
 	var hero = gs.hero_at(town["pos"])
 	var has_hero: bool = hero != null and hero["owner"] == town["owner"]
+	# As in Heroes: the garrison above, the visiting hero below, each with its places.
 	_army_row_box.add_child(_army_row("Garrison", town["garrison"], true, has_hero))
 	if has_hero:
 		_army_row_box.add_child(_army_row(hero["name"], hero["army"], false, true, hero))
 	else:
-		var none := UIKit.label("No hero in the stronghold.", 15, UIKit.DIM)
-		none.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_army_row_box.add_child(none)
+		_army_row_box.add_child(_army_row("No hero visiting", [], false, false, null, true))
+	_fill_muster()
 	var builds := "Build  [B]" if not town["built_today"] else "Build (done today)  [B]"
 	for spec in [[builds, "stronghold", "build"], ["Recruit  [R]", "recruit", "recruit"],
 			["Heroes  [H]", "hero", "heroes"], ["%s  [V]" % GameData.building_name("relic_vault", town["faction"]), "relics", "vault"]]:
@@ -187,6 +196,32 @@ func _fill_bottom() -> void:
 	leave.focus_mode = Control.FOCUS_NONE
 	leave.custom_minimum_size = Vector2(230, 0)
 	_buttons_box.add_child(leave)
+
+
+## The bottom bar's middle: each troop the dwellings offer, with how many are ready this
+## week. A click opens recruiting.
+func _fill_muster() -> void:
+	UIKit.clear(_muster_box)
+	var units: Array = gs.recruitable_units(town)
+	var head := UIKit.caps("Ready to muster" if not units.is_empty() else "No dwellings yet", 14, UIKit.GOLD if not units.is_empty() else UIKit.DIM)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_muster_box.add_child(head)
+	if units.is_empty():
+		var hint := UIKit.label("Build a dwelling to recruit.", 14, UIKit.DIM)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_muster_box.add_child(hint)
+		return
+	var row := UIKit.hbox(5)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	for uid in units:
+		var left := int(town["available"].get(uid, 0))
+		var u := GameData.unit(uid)
+		var tip := "%s\n%d ready now, %d more each week.\nClick to recruit." % [u["name"], left, gs.weekly_growth(town, uid)]
+		var card := UIKit.portrait_card(Art.unit(uid), str(left), "", MUSTER_CARD)
+		if left == 0:
+			card.modulate = Color(0.6, 0.58, 0.55)
+		row.add_child(UIKit.slot_button(card, show_panel.bind("recruit"), tip))
+	_muster_box.add_child(row)
 
 
 # --- Panels ----------------------------------------------------------------------
@@ -553,37 +588,54 @@ func _unit_card(uid: String) -> Control:
 
 # --- Garrison and hero -------------------------------------------------------
 
-func _army_row(heading: String, army: Array, is_garrison: bool, can_move: bool, hero = null) -> Control:
-	var v := UIKit.vbox(2)
-	var hl := UIKit.caps(heading, 14, UIKit.GOLD)
+## One army in the bottom bar: who it is, then its places (UIKit.army_row). A hero in
+## the stronghold moves a unit across with a click.
+func _army_row(heading: String, army: Array, is_garrison: bool, can_move: bool, hero = null, nobody := false) -> Control:
+	var row := UIKit.hbox(10)
+	var who := UIKit.vbox(0)
+	who.custom_minimum_size.x = ROW_LABEL_W
+	who.alignment = BoxContainer.ALIGNMENT_CENTER
+	var hl := UIKit.caps(heading, 14, UIKit.GOLD if not nobody else UIKit.DIM)
+	hl.clip_text = true
 	hl.tooltip_text = "Click a unit to move it across." if can_move else "A hero in the stronghold can take units from the garrison."
 	hl.mouse_filter = Control.MOUSE_FILTER_PASS
-	v.add_child(hl)
-	var row := UIKit.hbox(5)
+	who.add_child(hl)
+	var sub := ""
 	if hero != null:
-		row.add_child(UIKit.portrait_card(Art.hero_of(hero), "L%d" % hero["level"], hero["name"], ARMY_CARD, true))
-	if army.is_empty():
-		row.add_child(UIKit.label("(empty)", 14, UIKit.DIM))
-	for i in army.size():
-		var s: Dictionary = army[i]
-		var uname: String = GameData.unit(s["unit"])["name"]
-		var b := Button.new()
-		b.text = "%d × %s %s" % [s["count"], uname, ">>" if is_garrison else "<<"]
-		b.custom_minimum_size = ARMY_CARD
-		b.flat = true
-		b.clip_text = true
-		b.add_theme_color_override("font_color", Color(0, 0, 0, 0))
-		b.add_theme_color_override("font_hover_color", Color(0, 0, 0, 0))
-		b.add_theme_color_override("font_disabled_color", Color(0, 0, 0, 0))
-		b.tooltip_text = "%d × %s\n%s" % [s["count"], uname, ("Move to the hero" if is_garrison else "Move to the garrison") if can_move else ""]
-		b.disabled = not can_move
-		b.pressed.connect(_on_transfer.bind(is_garrison, i))
-		var c := UIKit.portrait_card(Art.unit(s["unit"]), str(s["count"]), uname, ARMY_CARD)
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(c)
-		row.add_child(b)
-	v.add_child(row)
-	return v
+		sub = "Level %d %s" % [hero["level"], GameData.hero_classes[hero["class_id"]]["name"]]
+	elif is_garrison:
+		sub = "Holds the walls" if not army.is_empty() else "Empty"
+	if sub != "":
+		var sl := UIKit.label(sub, 14, UIKit.DIM)
+		sl.clip_text = true
+		who.add_child(sl)
+	if can_move and not army.is_empty():
+		var hint := UIKit.label("Click to move across", 13, UIKit.DIM.darkened(0.15))
+		hint.clip_text = true
+		who.add_child(hint)
+	row.add_child(who)
+	var hint_line := ("Click: move to the hero" if is_garrison else "Click: move to the garrison") if can_move else ""
+	if is_garrison:
+		# The stronghold itself stands where a hero's portrait would.
+		var keep := UIKit.portrait_card(Art.tex("strongholds", String(town["faction"]) + "_token"), "", String(town["name"]), ARMY_CARD, true)
+		row.add_child(UIKit.hover_glow(keep))
+	elif hero == null:
+		row.add_child(UIKit.empty_slot(ARMY_CARD))
+	var on_unit := _on_transfer.bind(is_garrison) if can_move else Callable()
+	row.add_child(UIKit.army_row(hero, army, ARMY_CARD, 0, on_unit, Callable(), hint_line))
+	if can_move:
+		# Keep the words the old buttons had, for keyboard readers and tests.
+		var grid := row.get_child(row.get_child_count() - 1)
+		var i := 0
+		for b in grid.get_children():
+			if b is Button and i < army.size():
+				var s: Dictionary = army[i]
+				b.text = "%d × %s %s" % [s["count"], GameData.unit(s["unit"])["name"], ">>" if is_garrison else "<<"]
+				b.clip_text = true
+				for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+					b.add_theme_color_override(c, Color(0, 0, 0, 0))
+				i += 1
+	return row
 
 
 # --- Relic vault -----------------------------------------------------------------
@@ -816,7 +868,7 @@ func _on_recruit(uid: String) -> void:
 	_done(gs.recruit(town, uid, int(_counts[uid].value)), "recruit")
 
 
-func _on_transfer(from_garrison: bool, index: int) -> void:
+func _on_transfer(index: int, from_garrison: bool) -> void:
 	var hero = gs.hero_at(town["pos"])
 	if hero == null:
 		return

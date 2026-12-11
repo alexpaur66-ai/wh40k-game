@@ -1163,18 +1163,25 @@ func click_cell(cell: Vector2i) -> void:
 ## and the click itself: {"kind": "move" | "shoot" | "attack" | "cast" | "", ...}.
 func _refresh_plan() -> void:
 	_work_out_plan()
-	if _unit_layer == null:
-		return
-	var shape := Control.CURSOR_ARROW
+	if _unit_layer == null or not is_inside_tree() or is_queued_for_deletion():
+		return  # a new cursor while the screen is taken down would make the window look for a control that is going
+	# The forged cursor says what the click would do (decision 0021).
+	var kind := "pointer"
 	match String(_plan.get("kind", "")):
-		"move", "attack":
-			shape = Control.CURSOR_POINTING_HAND
-		"shoot", "cast":
-			shape = Control.CURSOR_CROSS
+		"move":
+			kind = "move"
+		"attack":
+			kind = "attack"
+		"shoot":
+			kind = "shoot"
+		"cast":
+			kind = "cast"
 		_:
 			if _plan.has("why"):
-				shape = Control.CURSOR_FORBIDDEN
-	_unit_layer.mouse_default_cursor_shape = shape
+				kind = "blocked"
+			elif not _awaiting and not _ended and not _replay and tb != null and not tb.over and _in_field(_hover):
+				kind = "busy"
+	_unit_layer.mouse_default_cursor_shape = Cursors.shape(kind)
 
 
 func _work_out_plan() -> void:
@@ -1343,49 +1350,68 @@ func _refresh_order() -> void:
 		if t == null:
 			continue
 		# Who acts now sits in a gilt card; the rest are a line each with their side's mark.
+		# Each shows its portrait with its number, and how much of it still stands.
 		var row := PanelContainer.new()
 		if first:
 			row.add_theme_stylebox_override("panel", UIKit.piece("frame_card", Color.WHITE, [8, 4, 6, 4]))
 		else:
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = Color(0, 0, 0, 0)
+			var sb := StyleBoxEmpty.new()
 			sb.content_margin_left = 9
 			sb.content_margin_right = 6
-			sb.content_margin_top = 3
-			sb.content_margin_bottom = 3
+			sb.content_margin_top = 2
+			sb.content_margin_bottom = 2
 			row.add_theme_stylebox_override("panel", sb)
-		var h := UIKit.hbox(8)
+		var h := UIKit.hbox(7)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(h)
 		var mark := ColorRect.new()
 		mark.color = _side_color(t.side)
-		mark.custom_minimum_size = Vector2(3, 34)
+		mark.custom_minimum_size = Vector2(3, 40)
 		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(mark)
-		if t.tex != null:
-			var pic := Control.new()
-			pic.custom_minimum_size = Vector2(36, 45)
-			var r := Art.rect(t.tex, Vector2.ZERO)
-			r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			r.offset_left = 3
-			r.offset_top = 3
-			r.offset_right = -3
-			r.offset_bottom = -3
-			r.flip_h = t.side == "defender"
-			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			pic.add_child(r)
-			pic.add_child(UIKit.overlay_frame("frame_unit"))
-			h.add_child(pic)
-		var txt := UIKit.vbox(0)
+		var pic := UIKit.portrait_card(t.tex, "" if t.is_hero else str(int(u["count"])), "", Vector2(42, 52), t.is_hero)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if t.side == "defender":
+			for c in pic.get_children():
+				if c is TextureRect:
+					(c as TextureRect).flip_h = true
+		h.add_child(pic)
+		var txt := UIKit.vbox(2)
 		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		txt.alignment = BoxContainer.ALIGNMENT_CENTER
+		txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var nm := UIKit.label(t.name, 15, UIKit.GOLD if first else UIKit.PARCHMENT)
 		nm.clip_text = true
 		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		txt.add_child(nm)
-		txt.add_child(UIKit.label("Hero" if t.is_hero else "× %d" % int(u["count"]), 14, UIKit.DIM))
+		var left := float(maxi(0, int(u["total_hp"]))) / maxf(1.0, float(u["start_hp"]))
+		var hp := UIKit.mini_bar(left, UIKit.GOOD.lerp(UIKit.BAD, 1.0 - left), Vector2(0, 5))
+		hp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		txt.add_child(hp)
+		txt.add_child(UIKit.label("Hero" if t.is_hero else "× %d" % int(u["count"]), 13, UIKit.DIM))
 		h.add_child(txt)
+		# The mouse on a line shows that unit on the field, as the field's own hover does.
+		row.mouse_filter = Control.MOUSE_FILTER_PASS
+		row.tooltip_text = "%s\n%d%% of its strength stands." % [t.name, roundi(left * 100.0)]
+		var cell: Vector2i = u["cell"]
+		UIKit.hover_glow(row)
+		# Deferred: a line can lose the mouse while the order or the whole screen is being
+		# taken down, and the hover must not change the screen then.
+		row.mouse_entered.connect(func(): _hover_from_order.call_deferred(cell, true))
+		row.mouse_exited.connect(func(): _hover_from_order.call_deferred(cell, false))
 		_order_box.add_child(row)
 		first = false
+
+
+## The mouse came onto (or left) the order's line for the unit on `cell`.
+func _hover_from_order(cell: Vector2i, entered: bool) -> void:
+	if _closed or not is_inside_tree() or is_queued_for_deletion():
+		return
+	if entered:
+		_set_hover(cell)
+	elif _hover == cell:
+		_set_hover(Vector2i(-1, -1))
 
 
 ## "Round 2" between two thin lines, where the next round starts in the order.
