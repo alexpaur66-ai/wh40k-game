@@ -164,7 +164,7 @@ func _run() -> void:
 		await _until(func(): return scene._awaiting or scene.tb.over, 4000)
 		_check(_press("Automate"), "automate button")
 		await _frames(1)
-		_check(_has_button("Take command"), "automate can be taken back")
+		_check(_has_button("Take over"), "automate can be taken back")
 		_check(_has_button("Finish now"), "finish now is offered once nobody gives orders")
 		if shots_dir != "":
 			await _frames(30)
@@ -426,18 +426,35 @@ func _check_result(battle: Dictionary, r: Dictionary) -> void:
 ## a painted battle model wins over that, and a squad's figures fall as it loses models.
 func _check_figures(scene: Node) -> void:
 	var cut: Array = scene._toks.values().filter(func(t): return not t.is_hero and Art.figure(t.unit_id).is_empty() and Art.cutout(t.unit_id) != null)
-	_check(not cut.is_empty() and cut.all(func(t): return t.rig != null and t.rig.cutout), "units without a battle model stand as the figures cut from their paintings")
+	_check(cut.all(func(t): return t.rig != null and t.rig.cutout), "units without a battle model stand as the figures cut from their paintings")
+	# The armies above may all have battle models by now, so a squad of a unit with a three-figure
+	# cut-out is stood up on its own, without a sheet, the way _make_tokens stands one.
+	var cut_id := ""
+	for uid in GameData.units:
+		if Art.cutout(uid) != null and int(Art.cutout_row(uid).get("squad", 1)) == 3:
+			cut_id = String(uid)
+			break
+	_check(cut_id != "", "some unit has a three-figure cut-out")
+	if cut_id == "":
+		return
+	var squad = load(SCENE).Tok.new()
+	squad.unit_id = cut_id
+	squad.start = 12
+	squad.count = 12
+	scene._make_rig(squad, cut_id)
+	_check(squad.rig != null and squad.rig.cutout and squad.rig.squad == 3, "a squad with no battle model stands as three figures cut from its painting")
 	var hero: Array = scene._toks.values().filter(func(t): return t.is_hero and Art.cutout(Art.hero_cutout_id(scene.battle[t.side]["hero"])) != null)
 	_check(not hero.is_empty() and hero.all(func(t): return t.rig != null and t.rig.squad == 1), "and heroes as theirs, alone")
 	var tok = load(SCENE).Tok.new()
-	var tex: Texture2D = Art.cutout(String(cut[0].unit_id))
+	var tex: Texture2D = Art.cutout(cut_id)
 	tok.fig = {"idle": tex, "move": tex, "attack": tex, "hit": tex, "death": tex}
 	tok.start = 12
 	tok.count = 12
-	scene._make_rig(tok, String(cut[0].unit_id))
+	scene._make_rig(tok, cut_id)
 	_check(tok.rig != null and not tok.rig.cutout and tok.rig.squad == 1, "a painted battle model wins over the cut-out (its sheet already shows the squad)")
 	var sheets: Array = scene._toks.values().filter(func(t): return not Art.figure("hero_" + String(scene.battle[t.side]["hero"]["class_id"]) if t.is_hero else t.unit_id).is_empty())
 	_check(sheets.all(func(t): return t.rig != null and not t.rig.cutout), "units and heroes with a pose sheet stand as their battle models")
+	_check(not sheets.is_empty() and sheets.all(func(t): return t.rig.masks.size() == Art.POSES.size()), "with a silhouette for every pose: the outline, the gold rim and the white flash of a blow")
 	_check(FigureRig.standing(3, 12, 12) == 3 and FigureRig.standing(3, 8, 12) == 2 and FigureRig.standing(3, 1, 12) == 1 and FigureRig.standing(3, 0, 12) == 0, "a squad's figures fall as it loses models")
 	var rig := FigureRig.from_cutout(tex, null, 1.0, 3)
 	rig.sync_losses(4, 12)

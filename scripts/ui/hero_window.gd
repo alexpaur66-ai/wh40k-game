@@ -132,9 +132,16 @@ func _who_column() -> Control:
 		for b in hero["boons"]:
 			counts[b] = counts.get(b, 0) + 1
 		var gifts := HFlowContainer.new()
+		gifts.add_theme_constant_override("h_separation", 8)
+		gifts.add_theme_constant_override("v_separation", 6)
 		for b in counts:
 			var boon: Dictionary = GameData.chaos_boons["boons"][b]
-			gifts.add_child(UIKit.chip("%s%s" % [boon["name"], " ×%d" % counts[b] if counts[b] > 1 else ""], String(boon.get("text", ""))))
+			var gift := UIKit.hbox(6)
+			gift.add_child(UIKit.boon_tile(String(b), 40.0))
+			var gl := UIKit.label("%s%s" % [boon["name"], " ×%d" % counts[b] if counts[b] > 1 else ""], 14, Color("#e07a6a"))
+			gl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			gift.add_child(gl)
+			gifts.add_child(gift)
 		v.add_child(gifts)
 	v.add_child(_heading("Skills"))
 	if hero["skills"].is_empty():
@@ -142,12 +149,18 @@ func _who_column() -> Control:
 	for sid in hero["skills"]:
 		var sk: Dictionary = GameData.skills[sid]
 		var rank: int = hero["skills"][sid]
+		var line := UIKit.hbox(10)
+		var tile := UIKit.skill_tile(String(sid), rank, 52.0)
+		tile.name = "Skill_" + String(sid)
+		line.add_child(tile)
 		var row := UIKit.vbox(0)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(UIKit.label("%s  %s  %s" % [sk["name"], "●".repeat(rank) + "○".repeat(4 - rank), GameData.skill_ranks[rank - 1]], 16))
 		var t := UIKit.label(sk["text"], 14, UIKit.DIM)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(t)
-		v.add_child(row)
+		line.add_child(row)
+		v.add_child(line)
 	return v
 
 
@@ -208,7 +221,8 @@ func _powers_column() -> Control:
 	v.add_child(dt)
 	var top := Powers.max_points(hero)
 	var pname := Powers.points_name(hero)
-	v.add_child(UIKit.bar(float(Powers.points(hero)) / maxf(1.0, top), col.darkened(0.4), "%s %d / %d" % [pname, Powers.points(hero), top]))
+	var pool := UIKit.bar(float(Powers.points(hero)) / maxf(1.0, top), col.darkened(0.4), "%s %d / %d" % [pname, Powers.points(hero), top])
+	v.add_child(WindowArt.with_icon(pool, WindowArt.points_icon(pname), 30.0))
 	var skill: Dictionary = GameData.skills[disc["skill"]]
 	var rank := Powers.rank(hero)
 	var rank_text := "%s is %s: powers up to level %d." % [skill["name"], GameData.skill_ranks[rank - 1], rank] if rank > 0 else "No rank in %s yet: only level 1 powers." % skill["name"]

@@ -37,7 +37,7 @@ func _ready() -> void:
 	theme = UIKit.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_factions = GameData.faction_ids()
-	UIKit.backdrop(self, Art.tex("screens", CampaignUI.TITLE_ART), 0.45, true)
+	UIKit.backdrop(self, WindowArt.screen(["campaign_world", CampaignUI.TITLE_ART]), 0.45, true)
 	add_child(UIKit.ember_layer(40))
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -91,7 +91,13 @@ func _ready() -> void:
 ## One player's row: portrait of the campaign hero, name, who plays, faction, sub-faction,
 ## hero name.
 func _player_row(i: int) -> Control:
+	# Over a faint wash of the faction's painting (decision 0028).
+	var row_box := MarginContainer.new()
+	var wash := Control.new()
+	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row_box.add_child(wash)
 	var row := UIKit.hbox(14)
+	row_box.add_child(row)
 	var pic_holder := Control.new()
 	pic_holder.custom_minimum_size = Vector2(110, 138)
 	row.add_child(pic_holder)
@@ -144,15 +150,27 @@ func _player_row(i: int) -> Control:
 	hero_row.add_child(with)
 	var voice := UIKit.label("", 15, UIKit.DIM)
 	col.add_child(voice)
+	var sub_line := UIKit.hbox(10)
+	col.add_child(sub_line)
+	var sub_pic := Control.new()
+	sub_pic.custom_minimum_size = Vector2(64, 80)
+	sub_line.add_child(sub_pic)
 	var sub_text := UIKit.label("", 15, UIKit.DIM)
 	sub_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub_text.custom_minimum_size = Vector2(820, 0)
-	col.add_child(sub_text)
+	sub_text.custom_minimum_size = Vector2(746, 0)
+	sub_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub_line.add_child(sub_text)
 
 	var show_bonus := func():
 		var fid: String = _factions[fac.selected]
-		var sd := GameData.subfaction(fid, GameData.subfaction_ids(fid)[sub.selected])
+		var sid: String = GameData.subfaction_ids(fid)[sub.selected]
+		var sd := GameData.subfaction(fid, sid)
 		sub_text.text = "%s: %s" % [sd["bonus"], sd["text"]]
+		UIKit.clear(sub_pic)
+		var sc := WindowArt.subfaction_card(fid, sid, Vector2(64, 80))
+		if sc != null:
+			sub_pic.add_child(sc)
+		WindowArt.fill_wash(wash, fid, sub.selected, 0.32)
 		if who.selected > 0:
 			sub_text.text += "\nComputer: %s %s" % [String(AIPlayer.level(AIPlayer.level_ids()[who.selected - 1]).get("text", "")), COMPUTER_NOTE]
 	var fill := func():
@@ -179,7 +197,7 @@ func _player_row(i: int) -> Control:
 	who.item_selected.connect(func(_i):
 		show_bonus.call()
 		_validate())
-	return row
+	return row_box
 
 
 ## The chapter to begin at: the first, or any later one with ready-made heroes. For a later

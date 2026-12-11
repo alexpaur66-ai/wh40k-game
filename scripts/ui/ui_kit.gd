@@ -730,9 +730,12 @@ static func relic_tile(artifact_id: String, size := 56, empty_hint := "") -> Con
 		_slot_picture(p, Art.icon("relics"), 0.52, Color(0.8, 0.75, 0.65, 0.2))
 		return p
 	p.tooltip_text = relic_tooltip(artifact_id)
-	var tex: Texture2D = Art.icon("relic_" + String(a.get("icon", "")))
+	var tex: Texture2D = badge("relic", artifact_id)
 	if tex != null:
-		_slot_picture(p, tex, 0.7)
+		_slot_picture(p, tex, 0.84)
+		hover_glow(p)
+	elif Art.icon("relic_" + String(a.get("icon", ""))) != null:
+		_slot_picture(p, Art.icon("relic_" + String(a.get("icon", ""))), 0.7)
 	else:
 		var l := label(String(a["name"]).substr(0, 2), 18, DIM)
 		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -777,6 +780,11 @@ static func power_tile(power_id: String, size := 40, known := true) -> Control:
 	var col := Color(String(disc.get("color", "#d4a64a")))
 	var p := slot(size)
 	p.tooltip_text = power_tooltip(power_id)
+	var own := badge("power", power_id)
+	if own != null:
+		_slot_picture(p, own, 0.86, Color.WHITE if known else Color(0.42, 0.4, 0.38))
+		hover_glow(p)
+		return p
 	var tex := Art.icon("power_" + String(pw.get("effect", {}).get("type", "")))
 	if tex != null:
 		_slot_picture(p, tex, 0.72, col.lightened(0.35) if known else Color(0.45, 0.43, 0.4))
@@ -1232,3 +1240,90 @@ static func size_word(count: int) -> String:
 	if count < 100:
 		return "A horde of"
 	return "A legion of"
+
+
+# --- Badges: one engraved icon per power, relic, skill, Chaos boon and Legend (decision 0028) ---
+
+## The icon of one power, relic, skill, boon or Legend, or null. `kind` is "power", "relic",
+## "skill", "boon" or "legend". A painted icon (assets/art/icons/<kind>_<id>, cut from the
+## SHEET-I- sheets) wins; else the badge drawn by tools/art/badges.py.
+static func badge(kind: String, id: String) -> Texture2D:
+	var painted := painted_icon("%s_%s" % [kind, id])
+	return painted if painted != null else Art.icon("badges/%s_%s" % [kind, id])
+
+
+static var _painted_icons := {}
+
+
+## A painted icon at assets/art/icons/<name> only (never the forged or drawn one), or null.
+static func painted_icon(name: String) -> Texture2D:
+	if not _painted_icons.has(name):
+		var t: Texture2D = null
+		for ext in [".png", ".webp", ".jpg"]:
+			var p: String = "res://assets/art/icons/" + name + ext
+			if ResourceLoader.exists(p):
+				t = load(p)
+				break
+		_painted_icons[name] = t
+	return _painted_icons[name]
+
+
+## A badge in a slot with a tooltip, lit gold under the mouse. `caption` (a rank, a count)
+## sits in the lower right corner. Falls back to the name's first letters.
+static func badge_tile(kind: String, id: String, size: float, tooltip: String, caption := "", fallback := "") -> Control:
+	var p := slot(size)
+	p.tooltip_text = tooltip
+	var tex := badge(kind, id)
+	if tex != null:
+		_slot_picture(p, tex, 0.86)
+	else:
+		var l := label(fallback.substr(0, 2), int(size * 0.3), DIM)
+		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		p.get_child(0).add_child(l)
+	if caption != "":
+		var c := label(caption, maxi(11, int(size * 0.22)), GOLD_HI)
+		outline(c, 4)
+		c.anchor_left = 0.0
+		c.anchor_right = 1.0
+		c.anchor_top = 1.0
+		c.anchor_bottom = 1.0
+		c.offset_top = -size * 0.34
+		c.offset_right = -size * 0.06
+		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.get_child(0).add_child(c)
+	hover_glow(p)
+	return p
+
+
+## A hero skill's badge with its rank as Roman numerals.
+static func skill_tile(skill_id: String, rank: int, size := 48.0) -> Control:
+	var sk: Dictionary = GameData.skills.get(skill_id, {})
+	var rank_name := ""
+	if rank > 0 and rank <= GameData.skill_ranks.size():
+		rank_name = String(GameData.skill_ranks[rank - 1])
+	var tip := "%s%s\n%s" % [sk.get("name", skill_id), (" · " + rank_name) if rank_name != "" else "", sk.get("text", "")]
+	return badge_tile("skill", skill_id, size, tip, ["", "I", "II", "III", "IV", "V", "VI"][clampi(rank, 0, 6)], String(sk.get("name", skill_id)))
+
+
+## A Chaos boon's badge.
+static func boon_tile(boon_id: String, size := 44.0) -> Control:
+	var boons: Dictionary = GameData.chaos_boons.get("boons", {})
+	var b: Dictionary = boons.get(boon_id, {})
+	return badge_tile("boon", boon_id, size, String(b.get("name", boon_id)), "", String(b.get("name", boon_id)))
+
+
+## A campaign Legend's badge, under the name the hero's faction knows it by.
+static func legend_tile(legend_id: String, tooltip: String, size := 48.0) -> Control:
+	return badge_tile("legend", legend_id, size, tooltip, "", legend_id)
+
+
+## A soft light that sweeps once across `c` (a badge landing, a title earned).
+static func flash(c: Control, color := Color(1.0, 0.85, 0.5)) -> void:
+	if not is_instance_valid(c):
+		return
+	var tw := c.create_tween()
+	c.modulate = Color(color.r * 2.2, color.g * 2.2, color.b * 2.2)
+	tw.tween_property(c, "modulate", Color.WHITE, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

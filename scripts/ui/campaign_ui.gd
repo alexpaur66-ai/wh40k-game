@@ -22,6 +22,12 @@ const DEEP_TINT := Color(0.40, 0.38, 0.56)
 static var _tags: RegEx   # matches a BBCode tag
 
 
+## The chapter card's picture: the chapter's own painting (screens/ch-<n>-<id>), else the title.
+static func chapter_backdrop(c: Dictionary) -> Texture2D:
+	var art := WindowArt.chapter_art(int(c["chapter"]), String(Campaign.chapter_def(c).get("id", "")))
+	return art if art != null else Art.tex("screens", TITLE_ART)
+
+
 static func open_setup(main: Node) -> void:
 	CampaignScreen.open(main)
 
@@ -35,7 +41,7 @@ static func begin_chapter(main: Node, gs: GameState) -> void:
 	main.hud.visible = false
 	Audio.stop_music()
 	Audio.sting("new_week")
-	await main.dialog(Campaign.chapter_heading(gs.data["campaign"]), chapter_bbcode(gs), ["Begin the chapter"], CARD_WIDTH, true, 0, null, Art.tex("screens", TITLE_ART))
+	await main.dialog(Campaign.chapter_heading(gs.data["campaign"]), chapter_bbcode(gs), ["Begin the chapter"], CARD_WIDTH, true, 0, null, chapter_backdrop(gs.data["campaign"]), "pan")
 	if main.gs == gs:
 		main.show_handover(false)
 
@@ -70,7 +76,7 @@ static func turn_cards(main: Node) -> void:
 	for card in Campaign.take_cards(gs, seat):
 		if card.has("battle"):
 			# A fight that was settled when the turn began: said in a line, then played.
-			await main.dialog(String(card["title"]), "[center][font_size=18]%s[/font_size][/center]" % String(card["text"]), ["To battle"], 620, true, 0, null, Art.tex("screens", "faction_" + faction))
+			await main.dialog(String(card["title"]), "[center][font_size=18]%s[/font_size][/center]" % String(card["text"]), ["To battle"], 620, true, 0, null, Art.tex("screens", "faction_" + faction), "pan")
 			await main._present_battle(card["battle"], card["result"])
 		else:
 			await show_card(main, card, faction)
@@ -78,20 +84,27 @@ static func turn_cards(main: Node) -> void:
 
 ## One story card, full screen, over the art of the faction that tells it.
 static func show_card(main: Node, card: Dictionary, faction: String) -> void:
-	await read(main, String(card["title"]), Campaign.card_bbcode(card), CARD_WIDTH, CARD_FONT, true, Art.tex("screens", "faction_" + faction))
+	var speaker := faction if String(card.get("by", "")) != "" else ""
+	await read(main, String(card["title"]), Campaign.card_bbcode(card), CARD_WIDTH, CARD_FONT, true, Art.tex("screens", "faction_" + faction), speaker)
 
 
 ## A story text that arrives in the middle of a turn, over the map.
 static func show_news(main: Node, event: Dictionary) -> void:
-	await read(main, String(event["title"]), String(event["text"]), NEWS_WIDTH, NEWS_FONT, false, null)
+	var gs: GameState = main.gs
+	var speaker := ""
+	if gs != null and Campaign.active(gs):
+		speaker = String(gs.player(Campaign.reader_seat(gs))["faction"])
+	await read(main, String(event["title"]), String(event["text"]), NEWS_WIDTH, NEWS_FONT, false, null, speaker)
 
 
 ## Shows a story text in a dialog and waits until it has been read. One that is too long
 ## for the window is told in pages ("Read on", "Back"), all in a dialog of one size.
-static func read(main: Node, title: String, bbcode: String, width: int, font_size: int, opaque: bool, bg: Texture2D) -> void:
+## `speaker` (a faction) puts the portrait of the one who tells it beside the text.
+static func read(main: Node, title: String, bbcode: String, width: int, font_size: int, opaque: bool, bg: Texture2D, speaker := "") -> void:
 	var all := pages(bbcode, width, font_size)
+	var look := "pan" if bg != null else ""
 	if all.size() == 1:
-		await main.dialog(title, "[font_size=%d]%s[/font_size]" % [font_size, bbcode], ["Continue"], width, opaque, 0, null, bg)
+		await main.dialog(title, "[font_size=%d]%s[/font_size]" % [font_size, bbcode], ["Continue"], width, opaque, 0, null, bg, look, speaker_portrait(speaker))
 		return
 	var height := 0.0
 	for page in all:
@@ -103,8 +116,30 @@ static func read(main: Node, title: String, bbcode: String, width: int, font_siz
 		var options: Array = ["Continue" if i == all.size() - 1 else "Read on"]
 		if i > 0:
 			options.append("Back")
-		var choice: int = await main.dialog(title, "[font_size=%d]%s[/font_size]" % [font_size, all[i]], options, width, opaque, ceili(height) + 6, count, bg)
+		var choice: int = await main.dialog(title, "[font_size=%d]%s[/font_size]" % [font_size, all[i]], options, width, opaque, ceili(height) + 6, count, bg, look, speaker_portrait(speaker))
 		i += 1 if choice == 0 else -1
+
+
+## Who tells a faction's story, as a portrait from the paintings in the game (decision 0028):
+## the companion hero for the Sisters, the Marines and Chaos (the Hagiolater's record, the
+## Librarian Ezekar, the Sorcerer Ahzrael), a Boy for Nizzit the banner-waver. Null for "".
+static func speaker_portrait(faction: String) -> Control:
+	if faction == "" or not Campaign.data.get("factions", {}).has(faction):
+		return null
+	var f: Dictionary = Campaign.data["factions"][faction]
+	var tex: Texture2D = Art.unit("boyz") if faction == "orks" else Art.hero(String(f.get("companion_class", "")))
+	if tex == null:
+		return null
+	var v := UIKit.vbox(6)
+	var card := UIKit.portrait_card(tex, "", String(f.get("narrator", "")), Vector2(132, 165), faction != "orks")
+	v.add_child(card)
+	var em := Art.emblem(faction)
+	if em != null:
+		var e := Art.rect(em, Vector2(44, 44))
+		e.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		e.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(e)
+	return v
 
 
 ## Splits a story text (BBCode; its paragraphs are separated by an empty line) into pages
@@ -152,8 +187,10 @@ static func chapter_over(main: Node, winner_seat: int) -> void:
 	gs.save_to(Campaign.save_path)
 	Audio.stop_music()
 	Audio.sting("victory")
-	var art := Art.tex("screens", "faction_" + String(c["players"][result["winner"]]["faction"]))
-	await main.dialog(Campaign.chapter_heading(c), result_bbcode(gs, result), ["Continue"], 720, true, 0, null, art)
+	# Under ash when the computer took the chapter from the person, in fire light otherwise.
+	var look := "defeat" if AIPlayer.is_ai(gs, winner_seat) and not AIPlayer.humans(gs).is_empty() else "victory"
+	var art: Texture2D = main.victory_art(String(c["players"][result["winner"]]["faction"]), look == "defeat")
+	await main.dialog(Campaign.chapter_heading(c), result_bbcode(gs, result), ["Continue"], 720, true, 0, null, art, look)
 	await _between_chapters(main, c)
 
 
@@ -170,7 +207,8 @@ static func _between_chapters(main: Node, c: Dictionary) -> void:
 		# A winner with fewer chapters than the loser is told why the count did not decide it.
 		var why := "\n[color=#9a917f]The last chapter decides the campaign, whatever the count of chapters before it.[/color]" if int(w["wins"]) < int(c["players"][1 - won_by]["wins"]) else ""
 		var text := "[center][font_size=28]%s[/font_size]\nleading the %s, has won the campaign.%s\n\n%s[/center]" % [w["name"], GameData.factions[w["faction"]]["name"], why, summary_bbcode(c)]
-		await main.dialog("The %s is over" % Campaign.data["title"], text, ["Main menu"], 720, true, 0, null, Art.tex("screens", TITLE_ART))
+		var end_art: Texture2D = main.victory_art(String(w["faction"]), Campaign.is_computer(c, won_by))
+		await main.dialog("The %s is over" % Campaign.data["title"], text, ["Main menu"], 720, true, 0, null, end_art if end_art != null else Art.tex("screens", TITLE_ART), "defeat" if Campaign.is_computer(c, won_by) else "victory")
 		_to_menu(main)
 	elif Campaign.has_next_chapter(c):
 		# Whatever led here (a march, a battle) is still unwinding with the finished game,
@@ -179,7 +217,7 @@ static func _between_chapters(main: Node, c: Dictionary) -> void:
 	else:
 		var text := "[center]%s\n\nThe next chapter, [color=#d4a64a]%s[/color], is not in this build of the game yet.\n\nYour campaign is saved. When the chapter is there, choose \"Continue the campaign\" and it carries on from here with both heroes as they are now.[/center]" % [
 			summary_bbcode(c), next_title(c)]
-		await main.dialog("To be continued", text, ["Main menu"], 720, true, 0, null, Art.tex("screens", TITLE_ART))
+		await main.dialog("To be continued", text, ["Main menu"], 720, true, 0, null, Art.tex("screens", TITLE_ART), "pan")
 		_to_menu(main)
 
 
@@ -376,7 +414,15 @@ static func side_block(main: Node, body: VBoxContainer) -> void:
 		chips.add_theme_constant_override("h_separation", 6)
 		chips.add_theme_constant_override("v_separation", 6)
 		for l in legends:
-			chips.add_child(UIKit.chip(String(l["name"]), "Legend. " + String(l["text"])))
+			var tip := "Legend: %s\n%s" % [l["name"], l["text"]]
+			var one := UIKit.hbox(6)
+			one.tooltip_text = tip
+			one.mouse_filter = Control.MOUSE_FILTER_PASS
+			one.add_child(UIKit.legend_tile(String(l["id"]), tip, 36.0))
+			var ln := UIKit.label(String(l["name"]), 14, UIKit.GOLD)
+			ln.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			one.add_child(ln)
+			chips.add_child(one)
 		body.add_child(chips)
 	body.add_child(UIKit.rule())
 
