@@ -15,6 +15,15 @@ extends RefCounted
 ## A squad cut from a painting of one model shows up to three figures (cutouts.json "squad"), and
 ## one of them falls each time the squad loses its share of models. A pose sheet already shows a group.
 ##
+## A large stack stands as a host (idea S1): up to HOST_MAX pictures in ranks on its hex, smaller the
+## more there are, thinning as it takes losses. The one in front leads and is drawn as above; the
+## ranks behind are drawn as sheared rectangles, which the renderer draws in a handful of calls
+## (tools/dev/host_bench.gd), follow the leader a moment late, take up its pose one after another
+## and fall one by one as the stack loses its share of models.
+##
+## A hero of renown has an escort (idea M2, HeroHonours): a banner bearer and honour guards in its
+## faction's elite figures, standing behind the hero, following its poses and falling with it.
+##
 ## The rig reads the token's state, which the battle's animations set (pose, lean, lift, offset,
 ## flash, burn, alpha, face); it keeps its own clocks so it needs nothing else from them.
 
@@ -30,6 +39,21 @@ const FORMATION := {
 	2: [[-0.34, -0.22, 0.86], [0.18, 0.06, 1.0]],
 	3: [[-0.46, -0.3, 0.8], [0.44, -0.26, 0.82], [0.0, 0.08, 1.0]],
 }
+
+## The most pictures a host shows, and the most for big machines (one machine to a picture).
+const HOST_MAX := 36
+const BIG_MAX := 4
+## How far behind the leader each rank of a host marches, in seconds of battle time.
+const RANK_LAG := 0.024
+## How far a host stands toward the enemy from its hex's centre, in hexes: the back rank of a side
+## stands at the field's edge, and the panels beside the field would hide it.
+const HOST_LEAN := 0.2
+## Battle models whose pose sheet paints one model, not a group of three: a host of them shows a
+## picture for each model.
+const ONE_TO_A_PICTURE := ["ancient", "ancient_at_stair", "ancient_chaos", "ancient_ork", "carnifex",
+	"chained_one", "deff_dread", "defiler", "dreadnought", "exorcist", "great_unclean_one", "helbrute",
+	"hive_tyrant", "killa_kans", "land_raider", "lascannon_turrets", "necron_overlord",
+	"paragon_warsuits", "patriarch", "penitent_engine", "sentry_guns"]
 
 static var _indices := PackedInt32Array()
 
@@ -50,8 +74,15 @@ var _prev_lift := 0.0
 var _lift_vel := 0.0
 var _land_at := -9.0
 var _trail: Array = []       # [clock, at, lift] of the last moments, for the smear of a lunge
-var _figs: Array = []        # one per figure: {dx, dy, k, phase, fell}
+var _figs: Array = []        # one per figure: {dx, dy, k, phase, fell}; the leader last
+var _order: Array = []       # indices of _figs from the back rank to the front
 var _shown := 0
+var _prev_pose := "idle"     # the pose before this one: the ranks of a host take up a new pose late
+var _ranks := 1
+## The hero's escort (HeroHonours.escort): [{poses, masks, dx, dy, k, phase, delay, banner}], dx and
+## dy in hexes from the hero's feet, k its size beside the hero's.
+var escort: Array = []
+var banner := {}             # {"col": Color, "emblem": Texture2D, "trim": Color}: the bearer's standard
 
 
 ## A rig for a real battle model: `fig` is Art.figure(id), `silhouettes` Art.figure_masks(id). Saša's
@@ -78,11 +109,121 @@ static func from_cutout(tex: Texture2D, silhouette: Texture2D, face: float, figu
 	return r
 
 
+## A rig for a stack of `models` drawn as a host: `pictures` (host_pictures) pictures of its battle
+## model, or of the figure cut out of its painting when `fig` is empty.
+static func host(fig: Dictionary, silhouettes: Dictionary, pictures: int, cut: Texture2D = null, cut_mask: Texture2D = null, face := 1.0) -> FigureRig:
+	var r := FigureRig.new()
+	if fig.is_empty():
+		r.poses = {"idle": cut}
+		r.mask = cut_mask
+		r.painted_face = face
+		r.cutout = true
+	else:
+		r.poses = fig
+		r.masks = silhouettes
+	r.squad = clampi(pictures, 1, HOST_MAX)
+	r._place()
+	return r
+
+
+## How many pictures a stack of `models` shows when each picture paints `per_picture` of them: one
+## for each picture's worth up to six, then fewer than that as the host grows, HOST_MAX at about
+## five hundred (BIG_MAX for big machines, one to a picture).
+static func host_pictures(models: int, per_picture: int, big := false) -> int:
+	if models <= 0:
+		return 1
+	var n := ceili(float(models) / float(maxi(1, per_picture)))
+	if big:
+		return clampi(n, 1, BIG_MAX)
+	if n <= 6:
+		return n
+	return clampi(int(round(6.0 + 9.0 * log(float(n) / 6.0))), 6, HOST_MAX)
+
+
+## How large a figure of a squad or host of `n` pictures stands beside one standing alone.
+static func size_k(n: int) -> float:
+	if n <= 3:
+		return [1.0, 1.0, 0.92, 0.82][maxi(n, 0)]
+	return lerpf(0.76, 0.47, clampf(log(float(n) / 3.0) / log(float(HOST_MAX) / 3.0), 0.0, 1.0))
+
+
 func _place() -> void:
 	_figs.clear()
-	for f: Array in FORMATION[squad]:
-		_figs.append({"dx": float(f[0]), "dy": float(f[1]), "k": float(f[2]), "phase": randf() * TAU, "fell": -1.0})
+	if squad <= 3:
+		for f: Array in FORMATION[squad]:
+			_figs.append({"dx": float(f[0]), "dy": float(f[1]), "k": float(f[2]), "phase": randf() * TAU, "fell": -1.0, "rank": 0, "delay": 0.0})
+	else:
+		_figs = _host_layout(squad)
+	_order = range(_figs.size())
+	_order.sort_custom(func(a, b): return float(_figs[a]["dy"]) < float(_figs[b]["dy"]))
 	_shown = squad
+
+
+## A host of n > 3 pictures in ranks, the front rank nearest the eye: [{dx, dy, k, ...}] with dx and dy
+## in hexes from the stack's feet. The block is wider and deeper the more there are (at most about
+## 2.2 hexes by 1, so it keeps to its hex's neighbourhood), odd ranks are set half a file over, and
+## every figure is nudged a little so the ranks look marched, not printed. The order of the list
+## is the order they fall in: random, the leader (front and centre) last.
+func _host_layout(n: int) -> Array:
+	_ranks = clampi(ceili(sqrt(float(n) / 2.3)), 2, 6)
+	var per := ceili(float(n) / float(_ranks))
+	var f := clampf(float(n - 4) / float(HOST_MAX - 4), 0.0, 1.0)
+	var width := lerpf(1.25, 2.4, f)
+	var depth := lerpf(0.42, 1.05, f)
+	var gap := width / float(per)
+	var out: Array = []
+	var left := n
+	var lead := -1
+	for r in _ranks:
+		var m := mini(per, left)
+		left -= m
+		var y := -depth * float(r) / float(_ranks - 1)
+		for i in m:
+			var x := (float(i) - float(m - 1) / 2.0) * gap + (gap * 0.5 if r % 2 == 1 else 0.0)
+			var fig := {"dx": x + randf_range(-0.14, 0.14) * gap, "dy": y + randf_range(-0.045, 0.045),
+				"k": 1.0 - 0.045 * r, "phase": randf() * TAU, "fell": -1.0, "rank": r,
+				"delay": 0.03 * r + randf_range(0.0, 0.07), "host": true}
+			if r == 0 and (lead < 0 or absf(x) < absf(float(out[lead]["dx"]))):
+				lead = out.size()
+			out.append(fig)
+	var leader: Dictionary = out[lead]
+	out.remove_at(lead)
+	out.shuffle()
+	leader["dx"] = 0.0
+	leader["dy"] = 0.07
+	leader["k"] = 1.14
+	leader["delay"] = 0.0
+	out.append(leader)
+	return out
+
+
+## The size of the figure in front (a host's leader) for a figure `h` tall that may be `max_w` wide,
+## as draw() stands it: where the turn marker floats.
+func lead_size(h: float, max_w: float) -> Vector2:
+	h *= size_k(squad)
+	if squad > 3:
+		max_w *= size_k(squad)
+	var w := width_for(h)
+	if w > max_w:
+		h *= max_w / w
+		w = max_w
+	var k: float = _figs[-1]["k"] if squad > 3 else 1.0
+	return Vector2(w, h) * k
+
+
+## How much ground the host covers, in hexes: its width and how deep its ranks go behind its
+## feet (0 for a single figure or a squad of up to three).
+func footprint() -> Vector2:
+	if squad <= 3:
+		return Vector2.ZERO
+	var lo := 0.0
+	var hi := 0.0
+	var back := 0.0
+	for f: Dictionary in _figs:
+		lo = minf(lo, float(f["dx"]))
+		hi = maxf(hi, float(f["dx"]))
+		back = minf(back, float(f["dy"]))
+	return Vector2(hi - lo, -back)
 
 
 ## The picture's size in pixels for a figure `h` tall.
@@ -98,7 +239,9 @@ func width_for(h: float) -> float:
 ## outline (black, or gold for the one whose turn it is).
 func draw(ci: CanvasItem, t, pivot: Vector2, h: float, max_w: float, hex: float, now: float, speed: float, rim: Color) -> void:
 	_tick(t, now, speed)
-	h *= [1.0, 1.0, 0.92, 0.82][squad]     # three in a hex stand a little smaller
+	h *= size_k(squad)     # three in a hex stand a little smaller, a host much smaller
+	if squad > 3:
+		max_w *= size_k(squad)
 	var w := width_for(h)
 	if w > max_w:
 		h *= max_w / w
@@ -108,6 +251,11 @@ func draw(ci: CanvasItem, t, pivot: Vector2, h: float, max_w: float, hex: float,
 	var start: int = t.start
 	if alive:
 		sync_losses(count, start)
+	if not escort.is_empty():
+		_draw_escort(ci, t, pivot, h, hex)
+	if squad > 3:
+		_draw_host(ci, t, pivot, h, w, hex, rim)
+		return
 	# Back figures first, so the front one stands before them.
 	var order := range(_figs.size())
 	order.sort_custom(func(a, b): return float(_figs[a]["dy"]) < float(_figs[b]["dy"]))
@@ -169,6 +317,7 @@ func _tick(t, now: float, speed: float) -> void:
 	_clock += dt
 	var pose: String = t.pose
 	if pose != _pose:
+		_prev_pose = _pose
 		_pose = pose
 		_pose_since = _clock
 	var at: Vector2 = t.pos + t.offset
@@ -182,7 +331,12 @@ func _tick(t, now: float, speed: float) -> void:
 	_prev_at = at
 	_prev_lift = lift
 	_trail.push_front([_clock, at, lift])
-	while _trail.size() > 2 and _clock - float(_trail[-1][0]) > 0.12:
+	var keep_trail := 0.12
+	if squad > 3:
+		keep_trail = maxf(keep_trail, RANK_LAG * _ranks + 0.03)
+	if not escort.is_empty():
+		keep_trail = maxf(keep_trail, 0.16)
+	while _trail.size() > 2 and _clock - float(_trail[-1][0]) > keep_trail:
 		_trail.pop_back()
 
 
@@ -342,3 +496,225 @@ func _sample(when: float) -> Array:
 static func _ease(x: float) -> float:
 	var c := clampf(x, 0.0, 1.0)
 	return c * c * (3.0 - 2.0 * c)
+
+
+# --- A host and an escort ---------------------------------------------------------------
+
+## The host's ranks back to front: each rank where the leader was a moment ago, each figure in
+## the stack's pose a moment late; the leader in front drawn in full (_draw_one), the rest as
+## sheared rectangles, which batch.
+func _draw_host(ci: CanvasItem, t, pivot: Vector2, h: float, w: float, hex: float, rim: Color) -> void:
+	var alive: bool = t.alive
+	var now_at: Vector2 = t.pos + t.offset
+	var now_lift: float = t.lift
+	var shift: Array = [Vector2.ZERO]
+	for r in range(1, _ranks):
+		var past := _sample(_clock - RANK_LAG * r)
+		if past.is_empty():
+			past = _trail[-1]
+		shift.append((past[1] as Vector2) - now_at + Vector2(0, now_lift - float(past[2])))
+	var moving := _vel.length() > 60.0
+	var soft := FxLayer.soft_tex()
+	var ground := pivot + Vector2(0, now_lift)
+	var lead := _figs.size() - 1
+	# Feet in their own small shadows, all first, so no shadow falls over a figure.
+	for i: int in _order:
+		var f: Dictionary = _figs[i]
+		var fell: float = f["fell"]
+		if (fell >= 0.0 and _clock - fell > 1.0) or (not alive and t.alpha < 0.3):
+			continue
+		var g: Vector2 = ground + Vector2((float(f["dx"]) + HOST_LEAN * float(t.face)) * hex, float(f["dy"]) * hex) + (shift[int(f["rank"])] as Vector2) * Vector2(1, 0)
+		var sw := w * float(f["k"]) * 0.42
+		ci.draw_texture_rect(soft, Rect2(g - Vector2(sw, sw * 0.3), Vector2(sw, sw * 0.3) * 2.0), false, Color(0, 0, 0, 0.42 * float(t.alpha)))
+	for i: int in _order:
+		var f: Dictionary = _figs[i]
+		var fell: float = f["fell"]
+		var dying := not alive or fell >= 0.0
+		var since := 0.0
+		if fell >= 0.0:
+			since = _clock - fell
+		elif not alive and _pose == "death":
+			since = _clock - _pose_since - float(f["delay"]) * 4.0
+		if dying and fell < 0.0 and since < 0.0 and float(t.alpha) > 0.5:
+			dying = false       # the stack is falling: this one has not yet
+		if fell >= 0.0 and since > 1.4:
+			continue
+		var at := pivot + Vector2((float(f["dx"]) + HOST_LEAN * float(t.face)) * hex, float(f["dy"]) * hex)
+		var a: float = t.alpha
+		if fell >= 0.0:
+			a *= clampf(1.0 - (since - 0.8) / 0.6, 0.0, 1.0)
+		elif f.has("rose"):
+			a *= clampf((_clock - float(f["rose"])) / 0.35, 0.0, 1.0)
+		var k: float = f["k"]
+		if i == lead:
+			ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+			_draw_one(ci, t, at, h * k, w * k, float(f["phase"]), dying, maxf(0.0, since), a, rim, true)
+			continue
+		at += shift[int(f["rank"])]
+		_draw_quad(ci, t, poses, masks, mask, cutout, at, h * k, w * k, f, dying, maxf(0.0, since), a, moving, 0.04 + 0.03 * float(f["rank"]))
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## One figure of a host's ranks or a hero's escort as a sheared rectangle: it breathes and sways,
+## bobs while marching, takes up the stack's pose `f.delay` late, reels from a blow, and lies in its
+## death pose (a cut-out topples) and sinks. `shade` darkens it (the ranks behind are in shadow).
+func _draw_quad(ci: CanvasItem, t, pz: Dictionary, mz: Dictionary, cut_mask: Texture2D, cut: bool, at: Vector2, h: float, w: float, f: Dictionary, dying: bool, since: float, a: float, moving: bool, shade: float) -> void:
+	if a <= 0.01:
+		return
+	var phase: float = f["phase"]
+	var face: float = t.face
+	var kick := BEND_CUTOUT if cut else BEND_SHEET
+	var bend := 0.0
+	var sy := 1.0
+	var tilt := 0.0
+	var sink := 0.0
+	var bob := 0.0
+	var pose := _pose
+	var pose_t := _clock - _pose_since - float(f["delay"])
+	if pose_t < 0.0:
+		pose = _prev_pose
+		pose_t = 1.0
+	if not dying:
+		sy *= 1.0 + 0.016 * sin(_clock * 1.7 + phase)
+		bend += 0.018 * sin(_clock * 0.83 + phase * 1.7)
+		if pose != "idle":
+			bend += float(t.lean) * kick * 0.8
+		if moving:
+			bend += clampf(_vel.x / 2600.0, -0.14, 0.14) * (1.0 if cut else 0.5)
+			bob = absf(sin(_clock * 13.0 + phase)) * h * 0.045
+		if pose == "attack" and pose_t < 0.12:
+			sy *= 1.0 - 0.07 * sin(pose_t / 0.12 * PI)
+		elif pose == "hit":
+			var e := exp(-pose_t * 7.0)
+			bend -= face * 0.2 * e * cos(pose_t * 19.0) * (1.0 if cut else 0.5)
+			sy *= 1.0 - 0.09 * exp(-pose_t * 12.0)
+	else:
+		var big: bool = t.big
+		if big:
+			tilt = -face * 0.12 * _ease(since / 0.5)
+			sink = 0.42 * _ease((since - 0.15) / 1.1)
+		elif cut:
+			tilt = -face * 1.28 * _ease(since / 0.42)
+			sink = 0.3 * _ease((since - 0.6) / 0.8)
+		else:
+			sink = 0.35 * _ease((since - 0.6) / 0.8)
+	var pose_name := "death" if dying else (pose if pz.has(pose) else "idle")
+	var tex: Texture2D = pz["idle"] if cut else pz.get(pose_name, pz["idle"])
+	var mirror := face * (painted_face if cut else 1.0)
+	var burn: float = t.burn
+	if dying:
+		burn = maxf(burn, clampf((since - 0.55) / 0.6, 0.0, 0.85))
+	var v := 1.0 - shade
+	var col := Color(v, v, v).lerp(Color(0.1, 0.07, 0.05), burn * 0.85)
+	col.a = a
+	var sx := 1.0 + (1.0 - sy) * 0.6
+	var xf := Transform2D(tilt, at + Vector2(0, -bob)) * Transform2D(Vector2(mirror * sx, 0.0), Vector2(-bend, sy), Vector2.ZERO)
+	var ts := tex.get_size()
+	var keep := 1.0 - sink
+	var rect := Rect2(-w * 0.5, -h * keep, w, h * keep)
+	var src := Rect2(0, 0, ts.x, ts.y * keep)
+	ci.draw_set_transform_matrix(xf)
+	ci.draw_texture_rect_region(tex, rect, src, col)
+	var flash: float = t.flash if not dying else 0.0
+	if flash > 0.02:
+		var sil: Texture2D = cut_mask if cut or mz.is_empty() else mz.get(pose_name, mz["idle"])
+		if sil != null:
+			var fc: Color = t.flash_col
+			var each := 0.55 + 0.45 * absf(sin(phase * 3.0))
+			ci.draw_texture_rect_region(sil, rect, Rect2(0, 0, sil.get_size().x, sil.get_size().y * keep), Color(Color.WHITE.lerp(fc.lightened(0.5), 0.35), clampf(flash, 0.0, 1.0) * 0.85 * a * each))
+
+
+## A hero's escort (HeroHonours.escort): the banner bearer and honour guards stand behind the hero,
+## follow its march and its poses a moment late, outlined like the hero, and fall when it falls.
+func _draw_escort(ci: CanvasItem, t, pivot: Vector2, h: float, hex: float) -> void:
+	var alive: bool = t.alive
+	var now_at: Vector2 = t.pos + t.offset
+	var now_lift: float = t.lift
+	var moving := _vel.length() > 60.0
+	var soft := FxLayer.soft_tex()
+	var order := range(escort.size())
+	order.sort_custom(func(a, b): return float(escort[a]["dy"]) < float(escort[b]["dy"]))
+	for j: int in order:
+		var e: Dictionary = escort[j]
+		var pz: Dictionary = e["poses"]
+		var past := _sample(_clock - 0.05 - 0.03 * j)
+		if past.is_empty():
+			past = _trail[-1]
+		var at := pivot + Vector2(float(e["dx"]) * hex * float(t.face), float(e["dy"]) * hex)
+		at += (past[1] as Vector2) - now_at + Vector2(0, now_lift - float(past[2]))
+		var eh := h * float(e["k"])
+		var tex: Texture2D = pz["idle"]
+		var ew := eh * tex.get_size().x / maxf(1.0, tex.get_size().y)
+		var since := 0.0
+		var dying := not alive
+		if dying:
+			since = _clock - _pose_since - 0.12 * (j + 1)
+			if since < 0.0 and float(t.alpha) > 0.5:
+				dying = false
+		var a: float = t.alpha
+		ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+		ci.draw_texture_rect(soft, Rect2(at + Vector2(0, now_lift) - Vector2(ew * 0.45, ew * 0.13), Vector2(ew * 0.9, ew * 0.26)), false, Color(0, 0, 0, 0.5 * a))
+		if bool(e.get("banner", false)) and not banner.is_empty():
+			_draw_banner(ci, at + Vector2(-float(t.face) * ew * 0.12, -eh * 0.5), eh, float(t.face), a * (1.0 if not dying else clampf(1.0 - since / 0.5, 0.0, 1.0)), float(e["phase"]))
+		var mz: Dictionary = e.get("masks", {})
+		if not mz.is_empty() and not dying:
+			# Outlined like the hero, so the escort reads against the ground.
+			var sil: Texture2D = mz.get(_pose, mz["idle"]) if _pose != "death" else mz["idle"]
+			var stx: Texture2D = sil
+			for o in [Vector2(-1.4, 0), Vector2(1.4, 0), Vector2(0, -1.4), Vector2(0, 1.1)]:
+				ci.draw_set_transform_matrix(Transform2D(0.0, at + o) * Transform2D(Vector2(float(t.face), 0), Vector2(0, 1), Vector2.ZERO))
+				ci.draw_texture_rect(stx, Rect2(-ew * 0.5, -eh, ew, eh), false, Color(0, 0, 0, 0.45 * a))
+		_draw_quad(ci, t, pz, mz, null, false, at, eh, ew, e, dying, maxf(0.0, since), a, moving, 0.06)
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## The bearer's standard: a pole from its hands, a gilt crossbar and a cloth in the side's colour
+## with its faction's emblem, rippling in the wind; `base` is where the hands hold it.
+func _draw_banner(ci: CanvasItem, base: Vector2, h: float, face: float, a: float, phase: float) -> void:
+	if a <= 0.01:
+		return
+	var col: Color = banner.get("col", Color(0.5, 0.1, 0.08))
+	var trim: Color = banner.get("trim", Color(0.83, 0.65, 0.29))
+	var sway := 0.03 * sin(_clock * 0.9 + phase) + clampf(-_vel.x / 5000.0, -0.08, 0.08)
+	var top := base + Vector2(sway * h - face * h * 0.06, -h * 1.3)
+	var iron := Color(0.12, 0.1, 0.08, a)
+	ci.draw_line(base + Vector2(0, h * 0.3), top, iron, maxf(2.0, h * 0.035), true)
+	var gold := Color(trim, a)
+	var bar := h * 0.21
+	ci.draw_line(top + Vector2(-bar, h * 0.04), top + Vector2(bar, h * 0.04), gold, maxf(2.0, h * 0.03), true)
+	ci.draw_circle(top + Vector2(0, -h * 0.03), maxf(2.0, h * 0.035), gold)
+	# The cloth: rows from the crossbar down, each pushed by a wave that grows toward the hem.
+	var rows := 6
+	var cw := bar * 1.75
+	var ch := h * 0.5
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	for j in rows + 1:
+		var s := float(j) / rows
+		var wave := sin(_clock * 2.6 - s * 3.2 + phase) * h * 0.035 * s - face * s * s * h * 0.05 + sway * h * s * 0.4
+		var y := top.y + h * 0.06 + s * ch
+		left.append(Vector2(top.x - cw * 0.5 + wave, y))
+		right.append(Vector2(top.x + cw * 0.5 + wave, y))
+	# A swallowtail hem.
+	var hem := Vector2((left[rows].x + right[rows].x) * 0.5, left[rows].y - ch * 0.16)
+	var pts := PackedVector2Array()
+	pts.append_array(left)
+	pts.append(hem)
+	var rr := right.duplicate()
+	rr.reverse()
+	pts.append_array(rr)
+	var cols := PackedColorArray()
+	for j in rows + 1:
+		cols.append(Color(col.lightened(0.08 - 0.05 * j), a))
+	cols.append(Color(col.darkened(0.35), a))
+	for j in rows + 1:
+		cols.append(Color(col.darkened(0.05 * (rows - j)), a))
+	ci.draw_polygon(pts, cols)
+	var edge := pts.duplicate()
+	edge.append(pts[0])
+	ci.draw_polyline(edge, Color(trim, 0.85 * a), maxf(1.2, h * 0.014), true)
+	var emblem: Texture2D = banner.get("emblem")
+	if emblem != null:
+		var mid := (left[2] + right[2]) * 0.5
+		var es := cw * 0.62
+		ci.draw_texture_rect(emblem, Rect2(mid - Vector2(es, es) * 0.5 + Vector2(0, es * 0.18), Vector2(es, es)), false, Color(1.0, 0.92, 0.7, 0.95 * a))

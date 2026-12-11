@@ -31,8 +31,9 @@ class_name Campaign
 ## inscription stays for the person. The screen shows the person's side throughout
 ## (reader_seat()).
 
-## Carried from chapter to chapter (outline: level, skills, Chaos boons; not armies or map bonuses).
-const HERO_KEYS := ["level", "xp", "skills", "boons", "class_id", "name", "pending_levels", "offer"]
+## Carried from chapter to chapter (outline: level, skills, Chaos boons; not armies or map bonuses),
+## and the deeds and epithets a hero has earned (decision 0035).
+const HERO_KEYS := ["level", "xp", "skills", "boons", "class_id", "name", "pending_levels", "offer", "deeds", "epithets"]
 ## What "carry" in data/campaign.json adds to them (see carried_keys): the powers a hero
 ## has learned, with the best hall it studied in and the powers it holds back.
 const POWER_KEYS := ["powers", "powers_off", "studied"]

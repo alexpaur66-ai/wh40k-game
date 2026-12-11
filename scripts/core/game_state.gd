@@ -760,6 +760,7 @@ func _march(hero: Dictionary, path: Array) -> Dictionary:
 			_step(hero, next, cost)
 			hero["move_left"] = 0
 			events.append_array(_capture_town(town, hero["owner"]))
+			events.append_array(Epithets.note_capture(hero))
 			break
 		if is_guarded(obj):
 			hero["move_left"] = 0
@@ -1318,6 +1319,7 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 	if battle.get("defender_hero_id", -1) >= 0:
 		defender = hero_by_id(battle["defender_hero_id"])
 	WarRecord.note_battle(self, battle, result)
+	var named := Epithets.note_battle(self, battle, result)   # words only (decision 0035)
 
 	# Power points spent in the fight stay spent.
 	attacker["pp"] = clampi(int(a_res.get("hero_pp", Powers.points(attacker))), 0, Powers.max_points(attacker))
@@ -1352,7 +1354,7 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 			obj["guards"] = _survivors(d_stacks)
 
 	var title := "Victory!" if att_won else "Defeat"
-	events.append({"type": "battle_report", "title": title, "battle": battle, "result": result})
+	events.append({"type": "battle_report", "title": title, "battle": battle, "result": result, "epithets": named})
 	if returned > 0:
 		events.append(_msg("The wounded return", "%d of the fallen are brought back to the ranks after the battle." % returned))
 
