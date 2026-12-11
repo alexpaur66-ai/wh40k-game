@@ -3,7 +3,8 @@ extends RefCounted
 ## The player's settings on this PC (decision 0032), kept in user://settings.cfg beside the
 ## sound settings the Audio autoload keeps there: full screen or a window, how fast
 ## battles and marches play, hints and autosaves on or off, and which hints each player
-## has seen. The settings panel (settings_panel.gd) changes them; apply() puts them to work.
+## has seen, and whether the battle's great scenes play short (decision 0036). The settings panel
+## (settings_panel.gd) changes them; apply() puts them to work.
 
 const SECTION := "game"
 ## The speeds a battle can play at (the battlefield's Speed button cycles them too).
@@ -18,6 +19,7 @@ const DEFAULTS := {
 	"hints": true,
 	"autosave": true,
 	"hints_seen": {},
+	"short_scenes": false,
 }
 
 ## The settings file. Tests point it elsewhere.
@@ -65,6 +67,11 @@ static func hints_on() -> bool:
 
 static func autosave_on() -> bool:
 	return bool(value("autosave"))
+
+
+## The great powers, a monster lord's entrance and a hero's fall play as a short cut (SetPieces).
+static func short_scenes() -> bool:
+	return bool(value("short_scenes"))
 
 
 ## Puts the settings to work: the window's mode, the battle and march speeds.
