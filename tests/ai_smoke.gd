@@ -163,9 +163,7 @@ func _hidden_map_retreat() -> void:
 	mine["pos"] = spot
 	home["garrison"] = [{"unit": GameData.factions["sororitas"]["units"][3], "count": 40}]   # no walking into it
 	foe["pos"] = beside
-	# Nobz, sure to win: with 120 gretchin the fight was close, and about one game in four
-	# the computer took the guarded refinery nearby instead of attacking.
-	foe["army"] = [{"unit": GameData.factions["orks"]["units"][2], "count": 30}]
+	foe["army"] = [{"unit": foe["army"][0]["unit"], "count": 120}]
 	gs.data["day"] = 40
 	gs.update_explored(0)
 	gs.update_explored(1)
