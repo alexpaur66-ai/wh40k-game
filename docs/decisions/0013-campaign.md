@@ -371,4 +371,4 @@ Saša's pick on the question of decision 0023 ("Monsters in every chapter"): eac
 
 ## The monsters told, and a chapter picker (2026-12-11)
 
-The story texts name each chapter's boss lair when it is first seen and when it first falls, and the setup screen can begin the campaign at any chapter with ready-made heroes and a told account of the chapters before: decision 0029.
+The story texts name each chapter's boss lair when it is first seen and when it first falls, and the setup screen can begin the campaign at any chapter with ready-made heroes and a told account of the chapters before: decision 0031.

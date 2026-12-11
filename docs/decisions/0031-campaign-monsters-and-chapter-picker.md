@@ -1,4 +1,4 @@
-# 0029: The campaign names its monsters, and can begin at any chapter
+# 0031: The campaign names its monsters, and can begin at any chapter
 
 Date: 2026-12-11
 
