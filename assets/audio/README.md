@@ -4,12 +4,12 @@ Most files in this folder are synthesised from scratch by `tools/audio/make_audi
 (numpy and scipy; no samples, no downloads, no AI services). Rerunning that script
 gives the same files (it is seeded).
 
-The exception is music by other composers, used under free licences (GNU GPL v2+, CC BY, CC BY-SA or CC0): the Warzone 2100 soundtrack, Scott Buckley's tracks as kept in Battle for Wesnoth, and CC0 pieces from OpenGameArt (see `docs/decisions/0029-darker-music.md`). The GPL text is in `licenses/`.
+The exception is music by other composers, used under free licences (GNU GPL v2+, CC BY, CC BY-SA or CC0): the Warzone 2100 soundtrack, Scott Buckley's tracks as kept in Battle for Wesnoth, and CC0 pieces from OpenGameArt (see `docs/decisions/0030-darker-music.md`). The GPL text is in `licenses/`.
 Every such track is listed in `tools/audio/music_sources.json` and cut in by
 `tools/audio/import_music.py`, which also writes `CREDITS.md` and `music_credits.json`
 here (the in-game Credits panel reads the JSON). `make_audio.py` skips the ids listed
 there unless you name them. See
-`docs/decisions/0015-licensed-music.md` and `0029-darker-music.md`.
+`docs/decisions/0015-licensed-music.md` and `0030-darker-music.md`.
 
 ```
 python3 tools/audio/import_music.py --src DIR --fetch      # every listed track, downloading missing sources

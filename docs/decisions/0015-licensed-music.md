@@ -3,7 +3,7 @@
 Date: 2026-12-04
 
 The Wesnoth track list below was replaced on 2026-12-11 by darker tracks (decision
-0029); the tool, the manifest and the credits work as described here.
+0030); the tool, the manifest and the credits work as described here.
 
 ## Decision
 
