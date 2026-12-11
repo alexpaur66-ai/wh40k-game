@@ -21,6 +21,10 @@ func _initialize() -> void:
 		"test_comes_home_to_defend",
 		"test_searches_for_a_stronghold",
 		"test_skill_choice",
+		"test_wears_the_best_relics",
+		"test_buys_and_sells_in_the_vault",
+		"test_casts_map_powers",
+		"test_speaks_to_people",
 		"test_new_content_is_handled",
 		"test_whole_games_every_faction",
 		"test_hard_beats_easy",
@@ -125,6 +129,21 @@ func test_settings() -> void:
 	check(is_equal_approx(float(orks["min_safe"]), float(plain["min_safe"]) + float(conf["tempers"]["orks"]["min_safe"])), "a faction's temper is added to the level")
 	check(AIPlayer.level("no_such_level")["id"] == conf["default"], "an unknown level falls back to the default")
 	check(float(AIPlayer.level("hard")["min_win_assault"]) < float(AIPlayer.level("easy")["min_win_assault"]), "hard dares more than easy")
+	var hard := AIPlayer.level("hard")
+	var merciless := AIPlayer.level("merciless")
+	for k in ["max_heroes", "relics", "map_powers", "min_safe", "no_assault_before_day"]:
+		check(merciless[k] == hard[k], "a level made 'like' another starts from it (%s)" % k)
+	check(int(merciless["income_pct"]) > int(hard["income_pct"]) and merciless["name"] != hard["name"], "and keeps what it changes itself")
+	check(int(hard["income_pct"]) == 100, "hard earns what a person earns")
+	for fid in conf["taunts"]:
+		check(GameData.factions.has(fid), "the lines of '%s' belong to a faction" % fid)
+	for fid: String in GameData.faction_ids():
+		for event in ["site", "battle", "march"]:
+			var lines: Array = conf["taunts"].get(fid, {}).get(event, [])
+			check(not lines.is_empty(), "%s has lines for '%s'" % [fid, event])
+			for line: String in lines:
+				var said := line.format({"site": "Manufactorum", "foe": "Captain Varn", "town": "Ork Fort"})
+				check(not said.contains("{") and said.length() < 110, "%s, %s: '%s' fills in and fits a line" % [fid, event, line])
 
 
 func test_computer_flag_and_saves() -> void:
@@ -147,7 +166,7 @@ func test_computer_flag_and_saves() -> void:
 
 
 func test_income_by_level() -> void:
-	for pair in [["easy", 75], ["normal", 100], ["hard", 125]]:
+	for pair in [["easy", 75], ["normal", 100], ["hard", 100], ["merciless", 125]]:
 		var gs := new_game("space_marines", "orks", pair[0])
 		var before: int = gs.player(0)["res"]["req"]
 		var income: int = gs.daily_income(0)["req"]
@@ -401,6 +420,183 @@ func test_skill_choice() -> void:
 	GameData.skills.erase("test_mystery")
 	hero["skills"][best] = GameData.skill_ranks.size()
 	check(ai.skill_gain(hero, best) == 0.0, "a skill at its last rank has nothing more to give")
+
+
+func test_wears_the_best_relics() -> void:
+	for lv in ["normal", "easy"]:
+		var gs := new_game("space_marines", "orks", lv)
+		var hero: Dictionary = gs.heroes_of(0)[0]
+		for id in ["power_fist", "purity_seals", "auspex", "thunder_hammer", "iron_halo", "force_staff"]:
+			gs.give_artifact(hero, id)
+		check(hero["artifacts"]["weapon"] == "power_fist" and hero["pack"].has("thunder_hammer"), "%s: the rules leave a second weapon in the pack" % lv)
+		AIPlayer.new(gs, 0)._wear_best(hero)
+		var worn: Array = hero["artifacts"].values()
+		if lv == "easy":
+			check(hero["artifacts"]["weapon"] == "power_fist", "easy wears what fell into a free slot")
+			continue
+		check(hero["artifacts"]["weapon"] == "thunder_hammer", "normal swaps the better weapon in")
+		check(worn.has("iron_halo") and (worn.has("purity_seals") or worn.has("auspex")), "the better wargear takes the place of a lesser piece")
+		check(hero["pack"].has("force_staff") and not worn.has("force_staff"), "what the hero cannot use stays in the pack")
+		check(hero["pack"].size() == 3 and GameState.artifacts_of(hero).size() == 6, "nothing is lost in the swap")
+
+
+func test_buys_and_sells_in_the_vault() -> void:
+	for lv in ["hard", "normal"]:
+		var gs := new_game("space_marines", "orks", lv)
+		var hero: Dictionary = gs.heroes_of(0)[0]
+		var town: Dictionary = gs.towns_of(0)[0]
+		hero["pos"] = town["pos"]
+		town["buildings"].append("relic_vault")
+		town["relic_stock"] = ["chapter_banner", "purity_seals", "force_staff"]
+		gs.give_artifact(hero, "sacred_standard")
+		gs.give_artifact(hero, "eviscerator")
+		gs.give_artifact(hero, "power_fist")   # the lesser weapon... by 100
+		gs.player(0)["res"]["req"] = 20000
+		var ai := AIPlayer.new(gs, 0)
+		var keep := int(ai.cfg["vault_keep"])
+		ai._visit_vault(hero, town, {})
+		if lv == "normal":
+			check(int(gs.player(0)["res"]["req"]) == 20000 and town["relic_stock"].size() == 3, "normal leaves the vault alone")
+			check(hero["artifacts"]["weapon"] == "power_fist", "but still wears its best weapon")
+			continue
+		check(hero["artifacts"]["standard"] == "chapter_banner", "hard buys the better standard and raises it")
+		check(hero["artifacts"].values().has("purity_seals"), "and a piece for a free slot")
+		check(town["relic_stock"] == ["force_staff"], "it leaves what the hero cannot use")
+		check(hero["pack"].is_empty(), "it sells what it no longer wears")
+		check(int(gs.player(0)["res"]["req"]) == 20000 - 6000 - 1500 + 1500 + 1050, "it paid the prices and was paid half for what it sold")
+		# Not rich: nothing is bought that would leave less than "vault_keep".
+		town["relic_stock"] = ["iron_halo"]
+		gs.player(0)["res"]["req"] = keep + 4999
+		ai._visit_vault(hero, town, {})
+		check(town["relic_stock"] == ["iron_halo"], "it does not buy when that would empty the coffers")
+		gs.player(0)["res"]["req"] = keep + 5000 + 3500
+		ai._visit_vault(hero, town, {"req": 3500})
+		check(town["relic_stock"].is_empty(), "it buys once the price is spare")
+		gs.player(0)["res"]["req"] = keep + 5000 + 3499
+		town["relic_stock"] = ["storm_shield"]
+		ai._visit_vault(hero, town, {"req": 3500})
+		check(town["relic_stock"] == ["storm_shield"], "what the next building costs is not spent on relics")
+
+
+func test_casts_map_powers() -> void:
+	# A march power: the goal lies three points past today's march.
+	for lv in ["hard", "normal"]:
+		var gs := new_game("sororitas", "orks", lv)
+		var hero: Dictionary = gs.heroes_of(0)[0]
+		hero["powers"].append("hand_of_the_emperor")
+		hero["pp"] = Powers.max_points(hero)
+		var ai := AIPlayer.new(gs, 0)
+		ai._main_id = -1   # not the army's leader: it may spend every point
+		var left: int = hero["move_left"]
+		var goal := Vector2i(9, 9)
+		var step := ai._cast_for(hero, {"cell": goal}, {goal: left + 3})
+		if lv == "normal":
+			check(step.is_empty() and int(hero["move_left"]) == left, "normal casts no map power")
+			continue
+		check(step.get("kind", "") == "power" and step.get("power", "") == "hand_of_the_emperor", "hard casts the march power for a goal just out of reach")
+		check(int(hero["move_left"]) == left + 6, "and marches further today")
+		check(ai._cast_for(hero, {"cell": goal}, {goal: left + 40}).is_empty(), "not twice a day, and not for a goal still out of reach")
+		hero["cast_today"] = []
+		check(ai._cast_for(hero, {"cell": goal}, {goal: 4}).is_empty(), "and not for a goal within today's march")
+		ai._main_id = hero["id"]
+		hero["pp"] = Powers.cost("hand_of_the_emperor")
+		check(ai._cast_for(hero, {"cell": goal}, {goal: int(hero["move_left"]) + 3}).is_empty(), "the army's leader keeps points for battle")
+	# A teleport: the Weirdboy jumps towards a far goal.
+	var gs := new_game("orks", "space_marines", "hard")
+	var town: Dictionary = gs.towns_of(0)[0]
+	gs.heroes_of(0)[0]["pos"] = spot_near(gs, town["pos"], 2)
+	gs.player(0)["res"]["req"] = 9000
+	check(gs.hire_hero(town, "weirdboy") == "", "a Weirdboy is hired")
+	var boy: Dictionary = gs.hero_at(town["pos"])
+	boy["skills"]["psychic_mastery"] = 2
+	boy["powers"].append("da_jump")
+	boy["pp"] = Powers.max_points(boy)
+	boy["move_left"] = 18
+	reveal_all(gs, 0)
+	var ai := AIPlayer.new(gs, 0)
+	ai._main_id = -1
+	ai._look()
+	var from: Vector2i = boy["pos"]
+	var goal: Vector2i = gs.towns_of(1)[0]["pos"]
+	var dist: Dictionary = ai._flood(from, ai._stops)["dist"]
+	var before: int = dist[goal]
+	var step := ai._cast_for(boy, {"cell": goal}, dist)
+	check(step.get("kind", "") == "power" and step.get("power", "") == "da_jump" and step["to"] == boy["pos"], "hard steps through Da Jump towards a far goal")
+	check(boy["pos"] != from and Hex.distance(from, boy["pos"]) <= 9, "it lands within the power's range")
+	var after: int = ai._flood(boy["pos"], ai._stops)["dist"][goal]
+	check(after <= before - int(ai.val["teleport_min_gain"]), "and the march to the goal is shorter by a good part of a day (%d to %d)" % [before, after])
+	check(gs.hero_at(boy["pos"]) == boy and gs.town_at(boy["pos"]) == null and gs.object_at(boy["pos"]) == null, "on a free hex")
+	# In whole turns: the powers are used and nothing breaks.
+	var cast := 0
+	for seed in 3:
+		var g := GameState.new_game("ember_reach", [{"name": "Red", "faction": "orks", "ai": "hard"}, {"name": "Blue", "faction": "sororitas", "ai": "hard"}], 40 + seed)
+		while not g.is_game_over() and int(g.data["day"]) <= 30:
+			var turn := AIPlayer.new(g, g.current_index())
+			turn.start_turn()
+			while true:
+				var st := turn.next_step()
+				if st.is_empty():
+					break
+				if st["kind"] == "power":
+					cast += 1
+				elif st["kind"] == "battle":
+					turn.battle_done(st["battle"], AutoResolver.new().resolve_now(st["battle"]))
+			if not g.is_game_over():
+				g.end_turn()
+	check(cast > 0, "in three games between hard computers map powers are cast (%d times)" % cast)
+
+
+func test_speaks_to_people() -> void:
+	# Player 0 is a person; the computer (player 1) takes a site of theirs.
+	var gs := GameState.new_game("ember_reach", [{"name": "Red", "faction": "space_marines"}, {"name": "Blue", "faction": "orks", "ai": "normal"}], 77)
+	var site = null
+	for o in gs.data["objects"]:
+		if String(GameData.object_def(o["type"]).get("kind", "")) == "site" and not GameState.is_guarded(o):
+			site = o
+			break
+	if site == null:
+		for o in gs.data["objects"]:
+			if String(GameData.object_def(o["type"]).get("kind", "")) == "site":
+				site = o
+				o["guards"] = []
+				break
+	check(site != null, "the map has a site")
+	site["owner"] = 0
+	var ork: Dictionary = gs.heroes_of(1)[0]
+	gs.end_turn()
+	var ai := AIPlayer.new(gs, 1)
+	gs.take_news(0)
+	site["owner"] = 1
+	ai._after_move(ork, site, 0)
+	var news: Array = gs.take_news(0)
+	check(news.size() == 1 and String(news[0]).contains("has seized your") and String(news[0]).contains("\""), "a person reads who took their site, and a line in the taker's voice")
+	check(String(news[0]).contains(String(GameData.object_def(site["type"])["name"])) and not String(news[0]).contains("{"), "the line names the place")
+	check(ai._take_said() != "" and ai._take_said() == "", "the screen is handed the line once")
+	# It says so when it sets out for their stronghold, once a week.
+	var home: Dictionary = gs.towns_of(0)[0]
+	ai._announce(ork, {"town_id": home["id"]})
+	ai._announce(ork, {"town_id": home["id"]})
+	news = gs.take_news(0)
+	check(news.size() == 1 and String(news[0]).contains("marches on your %s" % home["name"]) and String(news[0]).contains("\""), "a person is told once that it marches on their stronghold")
+	gs.data["day"] = int(gs.data["day"]) + 7
+	ai._announce(ork, {"town_id": home["id"]})
+	check(gs.take_news(0).size() == 1, "and again a week later")
+	# A line after a battle it won against a person.
+	var loser: Dictionary = gs.heroes_of(0)[0]
+	var fight := gs._field_battle(ork, loser, true)
+	loser["alive"] = false
+	ai._gloat(fight)
+	news = gs.take_news(0)
+	check(news.size() == 1 and String(news[0]).begins_with(String(ork["name"])) and String(news[0]).contains(String(loser["name"])), "the victor has a word for the person it beat")
+	loser["alive"] = true
+	ai._gloat(fight)
+	check(gs.take_news(0).is_empty(), "and none when the person's hero still stands")
+	# Between two computers nothing is said: only the plain fact is noted.
+	var g2 := new_game("space_marines", "orks")
+	var ai2 := AIPlayer.new(g2, 1)
+	ai2._tell(0, "A fact.", "site", {"site": "Manufactorum"})
+	ai2._announce(g2.heroes_of(1)[0], {"town_id": g2.towns_of(0)[0]["id"]})
+	check(g2.take_news(0) == ["A fact."] and ai2._take_said() == "", "a computer is not spoken to")
 
 
 func test_new_content_is_handled() -> void:
