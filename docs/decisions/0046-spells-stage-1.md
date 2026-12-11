@@ -44,11 +44,24 @@ The automatic caster (`Powers.auto_pick`, used by quick battles, the battlefield
 ## Balance
 Every class's average against all eight typical builds (`docs/skirmish-report.md`), 35-65% in every stage (decision 0007):
 
-RESULT_TABLE
+| Class | Border clash | Warzone | Apocalypse |
+|---|---|---|---|
+| Canoness | 47 | 56 | 36 |
+| Hospitaller | 50 | 40 | 55 |
+| Captain | 47 | 39 | 57 |
+| Librarian | 49 | 44 | 55 |
+| Warboss | 58 | 46 | 47 |
+| Weirdboy | 48 | 61 | 51 |
+| Chaos Lord | 38 | 48 | 45 |
+| Sorcerer | 57 | 63 | 49 |
+
+Single match-ups stay as one-sided as they were on main where one class's powers answer another's (the Librarian beats the Hospitaller 99 to 1 in the later stages, the Weirdboy the Librarian about 95 to 5, as before this change).
 
 The skill bands of decision 0041 hold (`tests/skill_balance_tests.gd`): the Hospitaller with Fire Discipline or Martyrdom at Master stays at or under 65%, the Sorcerer at a table where everyone took Warding at or over 30%.
 
-Where the numbers differ from the doc: Orbital Bombardment strikes an area of radius 2 and your own troops in it; Rites of Battle gives +1 attack and +1 defence to everyone within three hexes; Da Bigga Dey Iz gives 1% more damage for every two models, up to 25%; Combat Revival brings back the largest destroyed unit at half its numbers; Final Redemption the largest at three quarters (all units at a small share made too many small stacks that drew blows away, in the quick battle); Death to the False Emperor is +15% damage for the army (the extra return blows were worth less than they cost); Pure Faith turns aside one power in four, not nine in ten; the Hospitaller's hymns and the Weirdboy's Foot of Gork were lowered and her first hymns raised, so that she is not too weak in the Warzone stage and not too strong late. Possession gives +3 defence and a shield of a seventh of the Sorcerer's health (not +6 and a third): with more, a lone possessed Sorcerer and a Hospitaller who heals each round could not finish their duel in 40 rounds.
+Played battles (`docs/tactical-report.md`, the battle AI on both sides) still spread wider than quick battles, as decision 0012 found: at the Border the Chaos Lord wins 6% played (18% on main before this), the Warboss 87%; in the Warzone the Sorcerer 90% and the Weirdboy 14%. These are not banded; they are where a later tuning of the battle AI should look first. The faction pairs and lairs of `docs/balance-report.md` did not move outside their bands; alone against Genestealers a level 20 Canoness now beats armies worth about 54,000 (40,000 before), the others stay near where they were.
+
+Where the numbers differ from the doc: Orbital Bombardment strikes an area of radius 2 and your own troops in it; Rites of Battle gives +1 attack and +1 defence to everyone within three hexes; Da Bigga Dey Iz gives 1% more damage for every two models, up to 25%; Combat Revival brings back the largest destroyed unit at half its numbers; Final Redemption the largest at three quarters (all units at a small share made too many small stacks that drew blows away, in the quick battle); Death to the False Emperor is +15% damage for the army (the extra return blows were worth less than they cost); Pure Faith turns aside one power in four, not nine in ten; Divine Guidance gives one unit 45% more damage and no longer long range as well (the Canoness won too many played battles at the Border with both); a line power reaches only as far as its length, so it is aimed at an enemy up to that many hexes away; the Hospitaller's hymns and the Weirdboy's Foot of Gork were lowered and her first hymns raised, so that she is not too weak in the Warzone stage and not too strong late. Possession gives +3 defence and a shield of a seventh of the Sorcerer's health (not +6 and a third): with more, a lone possessed Sorcerer and a Hospitaller who heals each round could not finish their duel in 40 rounds.
 
 ## Not in stage 1
 Summons, fear, smoke and walls, moving units on the battlefield, scrying, recall, veils, blights, looting, "last blow" powers, Endless Crusade, "I've Got a Plan", powers for the sub-factions that have none yet, the five psychic schools, new relics and Chaos boons. The icons are badges; painted icons per the doc's style plan are a later stage.

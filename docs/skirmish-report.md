@@ -6,38 +6,38 @@ Win % of each hero class (row) against each (column) in the title screen's Skirm
 ## Border clash
 | attacker \ defender | canoness | hospitaller | captain | librarian | warboss | weirdboy | chaos_lord | sorcerer | avg |
 |---|---|---|---|---|---|---|---|---|---|
-| canoness | 52 | 62 | 33 | 40 | 54 | 55 | 43 | 41 | avg 47 |
-| hospitaller | 33 | 53 | 35 | 3 | 68 | 60 | 53 | 51 | avg 44 |
-| captain | 67 | 70 | 45 | 25 | 44 | 54 | 66 | 29 | avg 50 |
-| librarian | 58 | 97 | 73 | 51 | 40 | 4 | 81 | 53 | avg 57 |
-| warboss | 41 | 28 | 51 | 58 | 50 | 80 | 38 | 46 | avg 49 |
-| weirdboy | 41 | 39 | 49 | 92 | 21 | 56 | 52 | 77 | avg 53 |
-| chaos_lord | 62 | 46 | 34 | 12 | 69 | 49 | 46 | 30 | avg 43 |
-| sorcerer | 63 | 46 | 71 | 48 | 53 | 23 | 71 | 48 | avg 53 |
+| canoness | 52 | 42 | 27 | 59 | 62 | 60 | 42 | 36 | avg 47 |
+| hospitaller | 48 | 53 | 58 | 18 | 40 | 54 | 68 | 63 | avg 50 |
+| captain | 70 | 39 | 49 | 37 | 36 | 57 | 68 | 21 | avg 47 |
+| librarian | 45 | 80 | 67 | 50 | 42 | 18 | 75 | 16 | avg 49 |
+| warboss | 36 | 59 | 66 | 53 | 49 | 83 | 56 | 64 | avg 58 |
+| weirdboy | 35 | 43 | 49 | 81 | 16 | 56 | 45 | 60 | avg 48 |
+| chaos_lord | 60 | 28 | 34 | 20 | 45 | 54 | 46 | 19 | avg 38 |
+| sorcerer | 63 | 41 | 78 | 82 | 30 | 36 | 80 | 51 | avg 57 |
 
 ## Warzone
 | attacker \ defender | canoness | hospitaller | captain | librarian | warboss | weirdboy | chaos_lord | sorcerer | avg |
 |---|---|---|---|---|---|---|---|---|---|
-| canoness | 49 | 85 | 92 | 81 | 66 | 30 | 83 | 16 | avg 62 |
-| hospitaller | 8 | 50 | 41 | 0 | 86 | 55 | 27 | 55 | avg 40 |
-| captain | 12 | 61 | 46 | 42 | 57 | 24 | 60 | 18 | avg 40 |
-| librarian | 23 | 99 | 59 | 54 | 14 | 1 | 31 | 16 | avg 37 |
-| warboss | 35 | 15 | 42 | 87 | 48 | 79 | 30 | 43 | avg 47 |
-| weirdboy | 70 | 44 | 83 | 98 | 21 | 53 | 65 | 55 | avg 61 |
-| chaos_lord | 19 | 71 | 42 | 75 | 72 | 35 | 51 | 37 | avg 50 |
-| sorcerer | 82 | 43 | 85 | 85 | 53 | 42 | 66 | 48 | avg 63 |
+| canoness | 49 | 80 | 70 | 71 | 67 | 34 | 71 | 12 | avg 56 |
+| hospitaller | 16 | 54 | 61 | 0 | 68 | 51 | 30 | 39 | avg 40 |
+| captain | 27 | 43 | 46 | 34 | 67 | 26 | 57 | 9 | avg 39 |
+| librarian | 26 | 99 | 61 | 41 | 44 | 7 | 42 | 31 | avg 44 |
+| warboss | 38 | 32 | 37 | 54 | 46 | 80 | 36 | 47 | avg 46 |
+| weirdboy | 68 | 53 | 72 | 94 | 21 | 50 | 62 | 71 | avg 61 |
+| chaos_lord | 27 | 73 | 47 | 58 | 64 | 41 | 49 | 30 | avg 48 |
+| sorcerer | 90 | 62 | 90 | 68 | 50 | 26 | 69 | 52 | avg 63 |
 
 ## Apocalypse
 | attacker \ defender | canoness | hospitaller | captain | librarian | warboss | weirdboy | chaos_lord | sorcerer | avg |
 |---|---|---|---|---|---|---|---|---|---|
-| canoness | 50 | 96 | 28 | 12 | 89 | 24 | 30 | 51 | avg 47 |
-| hospitaller | 6 | 50 | 3 | 0 | 85 | 87 | 29 | 98 | avg 45 |
-| captain | 66 | 96 | 53 | 13 | 94 | 34 | 48 | 65 | avg 58 |
-| librarian | 88 | 100 | 90 | 46 | 51 | 5 | 45 | 14 | avg 55 |
-| warboss | 10 | 17 | 5 | 47 | 53 | 81 | 31 | 78 | avg 40 |
-| weirdboy | 77 | 9 | 65 | 96 | 19 | 50 | 74 | 45 | avg 54 |
-| chaos_lord | 71 | 74 | 55 | 60 | 63 | 23 | 48 | 34 | avg 53 |
-| sorcerer | 43 | 4 | 32 | 85 | 20 | 48 | 65 | 49 | avg 43 |
+| canoness | 51 | 31 | 8 | 18 | 73 | 27 | 44 | 35 | avg 36 |
+| hospitaller | 63 | 51 | 39 | 0 | 71 | 56 | 70 | 88 | avg 55 |
+| captain | 89 | 56 | 49 | 27 | 85 | 51 | 66 | 32 | avg 57 |
+| librarian | 82 | 99 | 68 | 49 | 60 | 3 | 44 | 38 | avg 55 |
+| warboss | 28 | 34 | 15 | 39 | 50 | 96 | 37 | 82 | avg 47 |
+| weirdboy | 81 | 43 | 53 | 95 | 4 | 52 | 33 | 47 | avg 51 |
+| chaos_lord | 56 | 24 | 33 | 58 | 66 | 64 | 47 | 18 | avg 45 |
+| sorcerer | 65 | 9 | 65 | 58 | 14 | 49 | 81 | 52 | avg 49 |
 
 ## The new skills
 
@@ -50,38 +50,38 @@ Average win % of each class against all eight with one skill of decision 0034 in
 ### Border clash (level 2)
 | class | typical | takes own special | takes Fire Discipline | takes Shock Assault | takes Warding | all take own special | all take Fire Discipline | all take Shock Assault | all take Warding | all take Supply Lines |
 |---|---|---|---|---|---|---|---|---|---|---|
-| canoness | 47 | 18 | 20 | 13 | 12 | 39 (-2) | 37 (-4) | 38 (-3) | 43 (+2) | 41 |
-| hospitaller | 44 | 17 | 27 | 13 | 15 | 40 (-4) | 42 (-2) | 40 (-4) | 46 (+2) | 44 |
-| captain | 50 | 27 | 31 | 18 | 21 | 55 (+2) | 43 (-10) | 50 (-3) | 57 (+4) | 53 |
-| librarian | 57 | 36 | 42 | 25 | 28 | 68 (-4) | 63 (-9) | 66 (-6) | 71 (-1) | 72 |
-| warboss | 49 | 32 | 41 | 36 | 27 | 54 (+3) | 65 (+14) | 59 (+8) | 51 (+0) | 51 |
-| weirdboy | 53 | 23 | 31 | 27 | 17 | 41 (-1) | 54 (+12) | 53 (+11) | 39 (-3) | 42 |
-| chaos_lord | 43 | 19 | 26 | 13 | 15 | 46 (+4) | 42 (+0) | 40 (-2) | 43 (+1) | 42 |
-| sorcerer | 53 | 14 | 23 | 8 | 9 | 50 (+4) | 47 (+1) | 44 (-2) | 44 (-2) | 46 |
+| canoness | 47 | 18 | 22 | 13 | 15 | 35 (-4) | 37 (-2) | 37 (-2) | 41 (+2) | 39 |
+| hospitaller | 50 | 15 | 20 | 8 | 10 | 43 (-2) | 40 (-5) | 42 (-3) | 47 (+2) | 45 |
+| captain | 47 | 28 | 31 | 20 | 23 | 54 (+1) | 45 (-8) | 50 (-3) | 56 (+3) | 53 |
+| librarian | 49 | 22 | 27 | 13 | 15 | 57 (-3) | 55 (-5) | 55 (-5) | 59 (-1) | 60 |
+| warboss | 58 | 48 | 51 | 51 | 42 | 72 (+4) | 70 (+2) | 76 (+8) | 68 (+0) | 68 |
+| weirdboy | 48 | 23 | 31 | 24 | 16 | 40 (+1) | 52 (+13) | 50 (+11) | 36 (-3) | 39 |
+| chaos_lord | 38 | 13 | 21 | 8 | 10 | 37 (+3) | 37 (+3) | 31 (-3) | 37 (+3) | 34 |
+| sorcerer | 57 | 14 | 26 | 7 | 10 | 59 (+6) | 58 (+5) | 52 (-1) | 46 (-7) | 53 |
 
 ### Warzone (level 6)
 | class | typical | takes own special | takes Fire Discipline | takes Shock Assault | takes Warding | all take own special | all take Fire Discipline | all take Shock Assault | all take Warding | all take Supply Lines |
 |---|---|---|---|---|---|---|---|---|---|---|
-| canoness | 62 | 25 | 29 | 16 | 20 | 60 (-6) | 65 (-1) | 59 (-7) | 69 (+3) | 66 |
-| hospitaller | 40 | 2 | 4 | 1 | 1 | 27 (+0) | 26 (-1) | 18 (-9) | 30 (+3) | 27 |
-| captain | 40 | 13 | 15 | 13 | 12 | 48 (-4) | 48 (-4) | 53 (+1) | 55 (+3) | 52 |
-| librarian | 37 | 26 | 24 | 22 | 23 | 41 (-2) | 41 (-2) | 42 (-1) | 42 (-1) | 43 |
-| warboss | 47 | 27 | 28 | 30 | 21 | 60 (+5) | 53 (-2) | 67 (+12) | 55 (+0) | 55 |
-| weirdboy | 61 | 47 | 46 | 44 | 38 | 59 (+3) | 60 (+4) | 65 (+9) | 49 (-7) | 56 |
-| chaos_lord | 50 | 10 | 13 | 9 | 11 | 41 (+0) | 40 (-1) | 38 (-3) | 45 (+4) | 41 |
-| sorcerer | 63 | 31 | 35 | 27 | 27 | 59 (+2) | 53 (-4) | 55 (-2) | 51 (-6) | 57 |
+| canoness | 56 | 25 | 25 | 15 | 19 | 55 (-4) | 58 (-1) | 52 (-7) | 65 (+6) | 59 |
+| hospitaller | 40 | 1 | 3 | 0 | 0 | 23 (+2) | 21 (+0) | 16 (-5) | 24 (+3) | 21 |
+| captain | 39 | 16 | 16 | 13 | 14 | 50 (-4) | 50 (-4) | 52 (-2) | 58 (+4) | 54 |
+| librarian | 44 | 30 | 32 | 27 | 28 | 56 (+0) | 52 (-4) | 54 (-2) | 51 (-5) | 56 |
+| warboss | 46 | 25 | 25 | 25 | 19 | 53 (+3) | 53 (+3) | 60 (+10) | 52 (+2) | 50 |
+| weirdboy | 61 | 41 | 44 | 39 | 33 | 59 (+3) | 64 (+8) | 64 (+8) | 49 (-7) | 56 |
+| chaos_lord | 48 | 8 | 13 | 6 | 8 | 41 (+1) | 39 (-1) | 36 (-4) | 44 (+4) | 40 |
+| sorcerer | 63 | 37 | 40 | 34 | 34 | 61 (+0) | 61 (+0) | 59 (-2) | 55 (-6) | 61 |
 
 ### Apocalypse (level 12)
 | class | typical | takes own special | takes Fire Discipline | takes Shock Assault | takes Warding | all take own special | all take Fire Discipline | all take Shock Assault | all take Warding | all take Supply Lines |
 |---|---|---|---|---|---|---|---|---|---|---|
-| canoness | 47 | 40 | 32 | 19 | 27 | 46 (-3) | 45 (-4) | 40 (-9) | 56 (+7) | 49 |
-| hospitaller | 45 | 62 | 62 | 32 | 40 | 51 (-1) | 58 (+6) | 38 (-14) | 55 (+3) | 52 |
-| captain | 58 | 52 | 42 | 30 | 35 | 63 (-5) | 59 (-9) | 63 (-5) | 73 (+5) | 68 |
-| librarian | 55 | 48 | 41 | 31 | 36 | 54 (-1) | 53 (-2) | 49 (-6) | 51 (-4) | 55 |
-| warboss | 40 | 29 | 22 | 32 | 18 | 44 (+6) | 46 (+8) | 58 (+20) | 38 (+0) | 38 |
-| weirdboy | 54 | 50 | 42 | 47 | 33 | 55 (+4) | 58 (+7) | 64 (+13) | 45 (-6) | 51 |
-| chaos_lord | 53 | 30 | 13 | 12 | 13 | 42 (+7) | 34 (-1) | 40 (+5) | 46 (+11) | 35 |
-| sorcerer | 43 | 40 | 28 | 25 | 23 | 46 (+5) | 45 (+4) | 42 (+1) | 33 (-8) | 41 |
+| canoness | 36 | 39 | 32 | 14 | 20 | 40 (-6) | 43 (-3) | 40 (-6) | 52 (+6) | 46 |
+| hospitaller | 55 | 59 | 56 | 20 | 30 | 39 (-2) | 42 (+1) | 27 (-14) | 49 (+8) | 41 |
+| captain | 57 | 46 | 44 | 27 | 32 | 61 (-7) | 61 (-7) | 65 (-3) | 77 (+9) | 68 |
+| librarian | 55 | 51 | 46 | 37 | 41 | 54 (-11) | 56 (-9) | 56 (-9) | 54 (-11) | 65 |
+| warboss | 47 | 33 | 30 | 35 | 23 | 46 (+5) | 49 (+8) | 60 (+19) | 42 (+1) | 41 |
+| weirdboy | 51 | 50 | 42 | 47 | 33 | 54 (+0) | 57 (+3) | 66 (+12) | 43 (-11) | 54 |
+| chaos_lord | 45 | 35 | 17 | 12 | 16 | 48 (+9) | 38 (-1) | 36 (-3) | 46 (+7) | 39 |
+| sorcerer | 49 | 47 | 34 | 34 | 27 | 47 (+0) | 45 (-2) | 48 (+1) | 29 (-18) | 47 |
 
 Outside the band: none
 (**!** outside its band.)

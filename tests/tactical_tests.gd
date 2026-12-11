@@ -482,7 +482,7 @@ func test_powers_cost_points() -> void:
 		var psyker2 := hero(tb2, "attacker")
 		bring_up(tb2, psyker2)
 		if held:
-			check(tb2.abilities(psyker2).slice(1).all(func(ab): return ab["held"] and (ab["why"] == "" or ab["id"] == "machine_curse")), "held-back powers are still on the player's list")
+			check(tb2.abilities(psyker2).slice(1).all(func(ab): return ab["held"] and (ab["why"] == "" or ab["why"] == "Nothing here for it to work on.")), "held-back powers are still on the player's list")
 			check(tb2.can({"type": "cast", "power": "smite", "target": stack(tb2, "defender", "boyz")["uid"]}) == "", "and the player can cast them")
 		else:
 			check(not tb2.abilities(psyker2).any(func(ab): return ab["held"]), "nothing is held back unless the player says so")
