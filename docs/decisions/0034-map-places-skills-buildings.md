@@ -46,6 +46,7 @@ The typical builds in `docs/skirmish-report.md` take no new skill, so its class 
 
 - The specials were tuned to this: Martyrdom started at up to 100% and took the Hospitaller to 77-91; Codex Tactics and Veterans of the Long War were raised a little. Each special alone, the others' builds untouched: Sisters 40/59, Space Marines 56/50, Orks 37/54, Chaos 38/45 (the faction's two classes).
 - **Warding** counters psykers: when every other class has it at Master, the Sorcerer wins 21% (41 without it). It was lowered twice (from 60% resistance to 20%); most of what remains is the Sorcerer's warp blasts and curses being resisted. Cells in this table already run from 0 to 100 (the Hospitaller's Acts of Faith beats the Sorcerer 98 to 4), so this is the same rock-paper-scissors; worth a look after a play evening.
+- Decision 0041 later weighed every skill at each stage's rank (a section of `docs/skirmish-report.md`) and lowered Fire Discipline to +1/2/3/4, Warding to 3-10% and Martyrdom to 57% at Master. The numbers above are as this decision left them.
 - Taking a special in place of **Command** is weak for the Canoness, the Captain and the Librarian (Command's +6 attack and defence for the whole army is worth more), so those heroes should keep Command; the computer's skill weights (`data/ai.json`) value it so.
 
 ## Stronghold buildings (H3)

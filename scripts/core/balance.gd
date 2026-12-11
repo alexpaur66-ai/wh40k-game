@@ -133,6 +133,66 @@ static func typical_hero(class_id: String, level: int) -> Dictionary:
 	return hero
 
 
+## The rank a hero holds a skill at when it took it as its second skill, by Skirmish
+## stage: Basic at level 2, Advanced at level 6, Master at level 12 (decision 0041).
+const TAKE_RANK := [1, 2, 4]
+
+
+## Gives a built hero (typical_hero) `skill_id` at `rank` ("special" = its faction's
+## special), paid for with Fortitude's ranks first, then the last ranks of its build in
+## the class's order, and learns its powers again. At level 12 that is Fortitude's place.
+## For reports and tests that weigh one skill (tools/skirmish_report.gd, decision 0041).
+static func take_skill(hero: Dictionary, skill_id: String, rank: int) -> void:
+	var cls: Dictionary = GameData.hero_classes[hero["class_id"]]
+	var sid := GameData.faction_skill(String(cls.get("faction", ""))) if skill_id == "special" else skill_id
+	var skills: Dictionary = hero["skills"].duplicate()
+	if sid == "" or skills.has(sid):
+		return
+	rank = mini(rank, int(hero["level"]))
+	var need := rank
+	var order: Array = cls["skills"].duplicate()
+	order.reverse()
+	order.push_front("fortitude")
+	for s in order:
+		if need <= 0:
+			break
+		if not skills.has(s):
+			continue
+		var t := mini(need, int(skills[s]))
+		skills[s] = int(skills[s]) - t
+		need -= t
+		if int(skills[s]) <= 0:
+			skills.erase(s)
+	skills[sid] = rank
+	hero["skills"] = skills
+	hero["powers"] = []
+	hero["powers_off"] = []
+	Powers.learn_all(hero)
+
+
+## Share of Skirmish fights class `a` wins against class `b` in `stage`, each attacking
+## in half of `n`. take_a and take_b: a skill that side's hero took (take_skill at the
+## stage's TAKE_RANK), "" for the typical build. Uses each faction's first sub-faction.
+static func class_duel(a: String, b: String, stage: int, n: int, take_a := "", take_b := "") -> float:
+	var fa := String(GameData.hero_classes[a]["faction"])
+	var fb := String(GameData.hero_classes[b]["faction"])
+	var sa := {"faction": fa, "hero_class": a, "subfaction": GameData.subfaction_ids(fa)[0]}
+	var sb := {"faction": fb, "hero_class": b, "subfaction": GameData.subfaction_ids(fb)[0]}
+	var wins := 0
+	for i in n:
+		var first := i % 2 == 0
+		var battle := skirmish([sa, sb] if first else [sb, sa], stage, i)
+		var rank := int(TAKE_RANK[clampi(stage, 0, TAKE_RANK.size() - 1)])
+		for k in ["attacker", "defender"]:
+			var mine: bool = (k == "attacker") == first
+			var take: String = take_a if mine else take_b
+			if take != "":
+				take_skill(battle[k]["hero"], take, rank)
+		if AutoResolver.new().resolve_now(battle)["winner"] == ("attacker" if first else "defender"):
+			wins += 1
+	return float(wins) / n
+
+
 ## Largest neutral army (in Requisition value) the hero beats alone in at least half the fights.
 static func hero_solo_value(hero: Dictionary, neutral_unit: String, n: int) -> float:
 	var lo := 0.0
