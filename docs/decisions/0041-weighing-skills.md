@@ -54,4 +54,5 @@ They play typical builds only, so this change does not move them.
 - `docs/power-report.md`: identical to the stored one. It has no band of its own. The Librarian's powers are worth an army 26 to 48% larger, the Canoness's 0 to 10%.
 - `docs/tactical-report.md` (30 fights per pair): identical but for the time per battle (37 ms, stored 33). Played battles outside 35-65%: Border clash Canoness 75, Warboss 81, Captain 31, Chaos Lord 18; Warzone Canoness 83, Sorcerer 80, Weirdboy 23; Apocalypse Hospitaller 30, Librarian 67. The quick battle on the same armies: Warzone Weirdboy 66. Played battles wait for the play evening (G3).
 - `docs/neutral-report.md` (`-- late`): identical, and decision 0023's account of when each guard and boss falls still holds.
-- `docs/balance-report.md`: see the pull request.
+- `docs/balance-report.md`: identical to the stored one. The one faction pair outside 90-110% is still Chaos Space Marines against Orks in the early game (112%), outside since before decision 0007.
+- `docs/skirmish-report.md`: the class tables regenerate exactly as stored; the new section follows them.
