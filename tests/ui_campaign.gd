@@ -52,6 +52,9 @@ func run(smoke) -> void:
 	_remove_save()
 	var alone = await _play_alone()
 	t._check(alone == true, "the campaign against the computer ran to its end")
+	_remove_save()
+	var later = await _begin_later()
+	t._check(later == true, "the campaign begun at a later chapter ran to its end")
 	t._check(_errors.count == 0, "no script errors in the campaign part (%d)" % _errors.count)
 	_remove_save()
 	Campaign.save_path = real_path
@@ -982,6 +985,92 @@ func _play_alone() -> bool:
 	await t._frames(5)
 	t._check(main.gs == null and main.modal_count == 0 and not main.busy and main.overlay.get_child_count() == title_layers, "and the title screen is back, with nothing left open")
 	return true
+
+
+## A campaign begun at chapter 7 with ready-made heroes, as the two players say the six
+## chapters before it went. On its map the Capillary Towers come into sight on a march: the
+## Hagiolater tells it, and the march goes on.
+func _begin_later() -> bool:
+	var title_layers: int = main.overlay.get_child_count()
+	t._check(t._press("The campaign"), "the title menu offers the campaign once more")
+	await t._frames(5)
+	var screen := _screen()
+	t._check(screen != null and screen._chapter.item_count == Campaign.chapter_count() and screen._chapter.selected == 0 and screen._history.is_empty(), "the campaign screen offers every chapter, the first one picked")
+	_pick(screen._rows[0]["faction"], 0)
+	_pick(screen._rows[1]["faction"], 2)
+	screen._rows[0]["name"].text = "Red"
+	screen._rows[0]["name"].text_changed.emit("Red")
+	screen._rows[1]["name"].text = "Blue"
+	screen._rows[1]["name"].text_changed.emit("Blue")
+	_pick(screen._chapter, 6)
+	await t._frames(3)
+	t._check(screen._history.size() == 6 and t._find_label(screen, "come ready-made, at level 21"), "chapter 7 knows the six chapters before it, and says what the heroes bring")
+	t._check(t._find_label(screen, "Red won chapters 1, 3 and 5 and holds The Ash-walker's Boots, The Unburnt Hand and The Warden of the Seed; Blue won chapters 2, 4 and 6 and holds Da Shoutin' Song, Da Big Tap and Gork's Toenail."), "the two sides take turns to begin with, each Legend in its holder's words")
+	t._check(main.get_viewport().get_visible_rect().encloses(screen._begin.get_global_rect()), "the page still fits the window")
+	await t._shot_as("campaign_setup_later")
+	t._check(t._press("The chapters before") and screen._history_panel.visible and t._find_label(screen, "Before Chapter Seven: Crusade of Embers"), "a panel says how the chapters before went")
+	t._check(screen._history[1]["winner"].get_item_text(1) == "Blue" and screen._history[1]["winner"].selected == 1 and t._find_label(screen, "Blue holds Da Shoutin' Song"), "by the players' names")
+	_pick(screen._history[3]["objective"], 1)
+	await t._frames(2)
+	t._check(t._find_label(screen, "Red holds The Forge Writ") and not screen.history()[3]["by_default"], "the loser of a chapter can have completed its objective, and then holds its Legend")
+	_pick(screen._history[3]["objective"], 2)
+	await t._frames(2)
+	t._check(t._find_label(screen, "Blue holds Da Big Tap") and screen.history()[3]["by_default"], "when nobody did a chapter's objective, its winner holds the Legend")
+	await t._shot_as("campaign_setup_chapters_before")
+	t._check(t._press("Done") and not screen._history_panel.visible, "the panel closes")
+	t._check(t._press("Begin the campaign"), "the campaign begins at chapter 7")
+	await t._frames(5)
+	t._check(t._find_label(main, "Chapter Seven: Crusade of Embers") and _find_rich(main, "The campaign begins here") and _find_rich(main, "The Cinder Forges: Blue won, and holds Da Big Tap; nobody completed the story objective."), "the chapter card tells how the chapters before went")
+	t._check(_dialog_fits(), "and fits the window")
+	await t._shot_as("campaign_later_card")
+	t._press("Begin the chapter")
+	await t._frames(5)
+	var gs: GameState = main.gs
+	var c: Dictionary = gs.data["campaign"]
+	t._check(gs != null and int(c["chapter"]) == 6 and int(gs.hero_by_id(int(c["hero_ids"][0]))["level"]) == 21, "a campaign game is running in chapter 7, with heroes of level 21")
+	t._press("Begin turn")
+	await t._frames(5)
+	while await _continue():
+		await t._frames(5)
+	t._check(main.map_view.visible and main.modal_count == 0, "the opening is read and the map opens")
+	# A march past the edge of sight of the Capillary Towers.
+	var seat := gs.current_index()
+	var hero: Dictionary = gs.hero_by_id(int(c["hero_ids"][seat]))
+	var vault: Dictionary = gs.data["objects"].filter(func(o): return o["type"] == "capillary_towers")[0]
+	var sight := int(HeroStats.compute(hero)["sight"])
+	var walk: Array = []
+	for y in gs.height():
+		for x in gs.width():
+			var a := Vector2i(x, y)
+			if not walk.is_empty() or Hex.distance(a, vault["pos"]) != sight + 1 or not _open(gs, a):
+				continue
+			for b in Hex.neighbors(a):
+				if walk.is_empty() and Hex.distance(b, vault["pos"]) == sight and _open(gs, b):
+					for d in Hex.neighbors(b):
+						if walk.is_empty() and d != a and Hex.distance(d, vault["pos"]) >= sight - 1 and _open(gs, d):
+							walk = [a, b, d]
+	t._check(walk.size() == 3, "a march of two steps crosses into sight of the towers")
+	if walk.size() == 3:
+		hero["pos"] = walk[0]
+		hero["move_left"] = 40
+		main._select_hero(hero["id"], true)
+		main._move_selected([walk[1], walk[2]])
+		await _message_up()
+		t._check(t._find_label(main, "Capillary Towers") and _told("Towers of living matter"), "the towers coming into sight are told on the march")
+		await t._shot_as("campaign_towers_sighted")
+		await _continue()
+		await t._until(func(): return not main.busy, 200)
+		t._check(hero["pos"] == walk[2], "and the march goes on to where it was going")
+	main._on_main_menu()
+	await t._frames(3)
+	t._press("Leave")
+	await t._frames(5)
+	t._check(main.gs == null and main.modal_count == 0 and main.overlay.get_child_count() == title_layers, "and back to the title screen")
+	return true
+
+
+func _open(gs: GameState, cell: Vector2i) -> bool:
+	return gs.in_bounds(cell) and gs.move_cost(cell) > 0 and gs.object_at(cell) == null and gs.town_at(cell) == null and gs.hero_at(cell) == null
 
 
 func _pick(picker: OptionButton, index: int) -> void:

@@ -1343,6 +1343,12 @@ func _move_selected(path: Array) -> void:
 		if res["battle"] != null:
 			await _run_battle(res["battle"])
 			break
+		# A place first seen on the way is told (Campaign.sighted), and the march goes on.
+		if not res["events"].is_empty() and res["events"].all(func(e): return e.get("sighted", false)):
+			await show_events(res["events"])
+			res["events"] = []
+			if gs == null:
+				break
 		if not res["events"].is_empty():
 			Audio.visit(found)
 			await _let_fx_show(map_view.visit_fx(h, found, res["events"]))

@@ -95,6 +95,8 @@ A hero has 18 movement a day and a fight ends the day's march, so the Great Forg
 
 **Monsters (added 2026-12-10).** The Genestealer Cult again, at home among the forge workers (decision 0023, "In the campaign"). The easy Den of the Turned in each compound is now a Genestealer Lair (30 Neophyte Hybrids, 12 Genestealers, 1 Aberrant), which costs an escort 9 to 35% of its worth. A Chaos Lord has one den fewer to gain troops from; monsters join nobody. Each side also has a Brood Temple, 24 moves from its own stronghold and 41 from the other: a Patriarch at 140% of its full strength, 36 Genestealers and 8 Aberrants, with 4,000 Requisition, 4 Promethium, 2 Relics and a rare or legendary relic for the hero who beats it. Measured (`guard-report.md`): a Canoness beats it with the escort and loses all of it, a Chaos Lord three times in four; a Captain and a Warboss need three weeks of recruits.
 
+**The monsters in the story (added 2026-12-11).** The Brood Temple is told again, as a second, older cult among the forge workers, with its temple in a furnace gone cold (decision 0031). The Hospitaller finds the mark in a fleeing worker; the Space Marine record wonders whether the lost company of 712.M41 fought this brood; Wazzdakka's glowing head goes wiggly near it. As it dies the Patriarch calls outward again, and Ezekar hears it. The cult in the forge labour and the call [invented], set on the Genestealer Cult of the setting [general knowledge, check].
+
 **Named sites.** The Muster Square on the first player's side of the floor and the Iron Graves on the second player's are each other's mirror image: +300 Requisition a day, and a line of text for whoever takes them first. The Great Forge itself gives its owner +3 Promethium a day.
 
 **Who follows whom.** A quarter of the keepers of a beaten works gate or forge door follow a Chaos Lord (17 Cultists, 4 Chaos Space Marines and 1 Havoc from a gate, and 1 Possessed more from a door), with lines of their own: the door-keepers ask "whether the order still stands". A quarter of a scrap gate joins a Warboss (17 Gretchin, 7 Boyz, 1 Nobz). At the camps the survivors join as in earlier chapters. A works gate tells the story of the Dens of the Turned and a scrap gate that of the Feral Ork camps, so a player who met one in chapter 1 is not told it twice.
@@ -495,6 +497,60 @@ The thing in the Forge has beaten us, and I have learned something by it. It doe
 **Muster Square.** The parade square of the regiment that garrisoned this world. Its last order of the day is still pinned to the board, under glass: all companies to stand down from the walls and assemble before the Great Forge, without arms, to hear the word. Below the Colonel's name someone has added a line by hand: "It answered us. Nothing else did."
 
 **Iron Graves.** The wrecks of the Waaagh! that broke on this hive three centuries ago, rusted where they stopped: wagons, walkers, a Stompa down on its knees. Each has one hole in it, the width of a man's arm, burned clean through where its driver sat.
+
+### Brood Temple sighted (shown once per player, the first time one comes into their sight)
+
+#### Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+The brood of the ridges was not the only one. Among the forge workers of the lower works there is another, older and larger, with its temple in a furnace that went cold long ago. Hospitaller {companion} examined a worker who fled it, and found the mark in a family that has served the same forge since before the sky broke. The Canoness asked how so great a brood was never found. The answer she was given is that since the sky broke, nobody on this world has looked for anything.
+
+#### Space Marines
+
+*Librarius battle record, annotated by Librarian Ezekar*
+
+Contact: a second Genestealer Cult, in the lower works among the forge labour. Larger and older than the brood of the ridges; its Patriarch is assessed as strong. Annotation, Ezekar: if the brood was here in 712.M41, the lost company fought in this hive and never saw it. If it came afterwards, it came while the Ancient slept below. I like neither answer.
+
+#### Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+More of dem four-arm gitz, down in da forges dis time, mixed in wiv da workers. Dey got a temple in a big cold oven. {companion}'s 'ead glowed when we went past it, an' den da glow went all wiggly, like it was 'avin' a fight wiv somefing. Da Boss sez da last four-arm boss went down too quick for a proper fight, so dis one 'ad better be bigger. Da Meks 'ad a look. Dey fink it is.
+
+#### Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+The forge workers keep a second faith under the first. Behind the furnaces stands a temple of the Genestealer, older than the one in the ridges, and its Patriarch is a fat and patient thing that has raised children in the heat for centuries. They do not kneel to our banner, and they do not kneel to the Chained One either. They are waiting for the sky. I begin to think the sky is waiting for them.
+
+
+### First Brood Temple beaten (shown once per player)
+
+#### Adepta Sororitas
+
+*From the record of the Order's Hagiolater*
+
+The temple in the furnace was given to the flame, and its master died in the heat it had grown old in. The Dogmata read the names of its people aloud from the forge rolls, every one, so that it is written who they were before the brood had them. The tunnels under the works go further than the Order can follow, and what fled down them will gather again. The Canoness has set a watch, and turned back to the Forge.
+
+#### Space Marines
+
+*Librarius battle record, annotated by Librarian Ezekar*
+
+Brood Temple cleared; Patriarch confirmed dead. Survivors withdrew into the deep conduits; pursuit not authorised. Annotation, Ezekar: I heard the call again as it died, outward, as in the ridges, and louder. Two broods on one world, both calling. I have stopped entering it as a hypothesis.
+
+#### Orks
+
+*As told by Nizzit, da Boss's banner-waver*
+
+Dis one was bigger, an' it took a lot more killin', an' it took a lot of da ladz wiv it. Da Boss sez dat's 'ow you know it was a proper boss. When it died, {companion}'s 'ead went out, an' den it came back on brighter dan before, all of it pointin' up, like 'is 'ead wanted to look at da sky. 'E sez somefing up dere 'eard it. Da Boss sez let it come.
+
+#### Chaos Space Marines
+
+*From the grimoire of Ahzrael*
+
+Its Patriarch is dead and its temple is ours, and its children will raise another in the dark, because they always do. I read its last thought as it went. It was not fear and it was not prayer. It was a direction: up. Something beyond the sky has now heard two of them. I have not told the warband. They are cheerful about the plunder, and I see no reason to spoil a good mood.
+
 
 ### First Forge Door beaten (shown once per player)
 

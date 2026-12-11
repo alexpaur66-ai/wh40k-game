@@ -368,3 +368,7 @@ The campaign's maps held no relic ("Measured again on main" above), so the rule 
 ## Monsters in every chapter (2026-12-10)
 
 Saša's pick on the question of decision 0023 ("Monsters in every chapter"): each chapter's map gets one of the four neutral monster families. One easy camp a side becomes a lair of the family, and each half of the map holds a boss lair, its boss set to the heroes' levels in that chapter (`"boss_pct"` on the map object) and holding a rare to legendary relic. The relic a lair holds is now set on the map object for every lair, as it already was for the campaign's guards. Everything else, with the measurements, is in decision 0023, "In the campaign", and each brief's "Monsters".
+
+## The monsters told, and a chapter picker (2026-12-11)
+
+The story texts name each chapter's boss lair when it is first seen and when it first falls, and the setup screen can begin the campaign at any chapter with ready-made heroes and a told account of the chapters before: decision 0031.
