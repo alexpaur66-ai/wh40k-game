@@ -80,13 +80,13 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
-	var panel := UIKit.panel()
+	# The forged window with its title plaque, like the sound panel (decision 0017).
+	var panel := UIKit.window("Credits")
 	panel.theme = UIKit.theme()
-	panel.custom_minimum_size = Vector2(760, 0)
+	panel.custom_minimum_size = Vector2(780, 0)
 	center.add_child(panel)
 	var box := UIKit.vbox(12)
 	panel.add_child(box)
-	box.add_child(UIKit.title("Credits", 26))
 	var text := RichTextLabel.new()
 	text.bbcode_enabled = true
 	text.fit_content = false
@@ -96,10 +96,12 @@ func _ready() -> void:
 	text.add_theme_color_override("default_color", UIKit.PARCHMENT)
 	text.text = bbcode()
 	text.meta_clicked.connect(func(meta: Variant): OS.shell_open(str(meta)))
-	box.add_child(text)
-	var close_b := UIKit.button("Close", close)
-	close_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(close_b)
+	box.add_child(UIKit.well(text))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	box.add_child(row)
+	var close_b := UIKit.button("Close  [Esc]", close)
+	row.add_child(close_b)
 	# Keyboard focus moves into the panel and stays there: Enter/Space close it
 	# instead of pressing the menu button behind it again.
 	var here := close_b.get_path()
