@@ -144,6 +144,7 @@ static func _show(main, gs: GameState, events: Array, fought: bool, watcher := -
 					mine["title"] = "Defeat" if e["result"]["winner"] == "attacker" else "Victory!"
 					await main._battle_report(mine)
 			"game_over":
+				Hints.clear()   # no hint stays over the end of the game
 				main.busy = false
 				await main._game_over(e["winner"])
 				return true

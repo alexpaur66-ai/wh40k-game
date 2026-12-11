@@ -84,11 +84,16 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Fills the list with one section's entries and shows the first.
+## Fills the list with one section's entries and shows the first, or in a game the first
+## of the player's own faction (the armies and the heroes are listed by faction).
 func show_section(id: String) -> void:
 	_section = id
 	UIKit.clear(_list)
 	var first := Callable()
+	var first_button: Button = null
+	var mine := _own_faction_name()
+	var mine_show := Callable()
+	var mine_button: Button = null
 	var intro := String(lore().get("sections", {}).get(id, ""))
 	if intro != "":
 		var l := UIKit.label(intro, 14, UIKit.DIM)
@@ -97,6 +102,7 @@ func show_section(id: String) -> void:
 		_list.add_child(l)
 	for group in _entries(id):
 		_list.add_child(UIKit.heading(String(group[0]), 14))
+		var own := mine != "" and String(group[0]) == mine
 		for e in group[1]:
 			var show: Callable = e[1]
 			var b := Button.new()
@@ -115,9 +121,35 @@ func show_section(id: String) -> void:
 			_list.add_child(b)
 			if not first.is_valid():
 				first = show
-				b.set_pressed_no_signal(true)
+				first_button = b
+			if own and not mine_show.is_valid():
+				mine_show = show
+				mine_button = b
+	if mine_show.is_valid():
+		first = mine_show
+		first_button = mine_button
 	if first.is_valid():
+		first_button.set_pressed_no_signal(true)
 		_open(first)
+		if first_button != mine_button:
+			return
+		# Scroll the list to the player's faction once it has been laid out.
+		if is_inside_tree():
+			get_tree().process_frame.connect(_scroll_to.bind(mine_button), CONNECT_ONE_SHOT)
+
+
+## Scrolls the list so that entry `b` stands near the top, under its faction's heading.
+func _scroll_to(b: Variant) -> void:
+	if is_instance_valid(b) and (b as Node).is_inside_tree() and (b as Node).get_parent() == _list:
+		(_list.get_parent() as ScrollContainer).scroll_vertical = maxi(0, int((b as Control).position.y) - 40)
+
+
+## The name of the faction of the side whose turn it is, "" outside a game.
+func _own_faction_name() -> String:
+	if gs == null or gs.data.get("players", []).is_empty():
+		return ""
+	var f := String(gs.current_player().get("faction", ""))
+	return String(GameData.factions.get(f, {}).get("name", ""))
 
 
 func _open(show: Callable) -> void:

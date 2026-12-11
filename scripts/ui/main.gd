@@ -1547,8 +1547,8 @@ func _play_battle(battle: Dictionary, ctl: Dictionary) -> Dictionary:
 	overlay.add_child(scene)
 	scene.setup(battle, ctl, "attacker" if ctl["attacker"] == "human" else "defender")
 	scene.time_scale = battle_time_scale
-	Hints.show(self, "battlefield")
-	Hints.battle_opens(self, battle, ctl)
+	Hints.show(self, "battlefield", scene)
+	Hints.battle_opens(self, battle, ctl, scene)
 	await scene.play()
 	var result: Dictionary = scene.result
 	scene.queue_free()
@@ -1620,7 +1620,7 @@ func _confirm_battle(h: Dictionary, battle: Dictionary) -> bool:
 	row.add_child(vs)
 	row.add_child(_army_column("Enemy", battle["defender"], false))
 	Audio.sfx("battle_horn")
-	Hints.show(self, {"lair": "lair", "siege": "siege"}.get(String(battle["context"]), "field_battle"))
+	Hints.battle_question(self, battle, row)
 	var text := "[center][font_size=24]Threat: [b][color=%s]%s[/color][/b][/font_size]\n%s\n[color=#9a917f]Attack to command the battle yourself, or let your officers fight a quick battle. Withdraw to keep your movement.[/color][/center]" % [UIKit.hex_color(col), word, "  ".join(notes)]
 	var pick := await dialog(where + "?", text, ["Attack!", "Quick battle", "Withdraw"], 760, false, 0, row)
 	_battle_choice = ["play", "quick", ""][pick]
@@ -2135,7 +2135,7 @@ func _open_hero(id: int) -> void:
 	center.add_child(hero_window)
 	hero_window.setup(gs, h)
 	modal_count += 1
-	Hints.show(self, "hero_screen")
+	Hints.show(self, "hero_screen", hero_window)
 	hero_window.changed.connect(refresh_hud)
 	hero_window.closed.connect(_close_hero)
 	hero_window.cast_requested.connect(func(power_id: String):

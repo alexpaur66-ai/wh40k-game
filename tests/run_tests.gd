@@ -71,6 +71,7 @@ func _initialize() -> void:
 		"test_war_record",
 		"test_watched_defence_brings_no_news",
 		"test_fallen_defenders_troops_wait",
+		"test_seams",   # tests/seam_tests.gd: old saves, and the checks "test the tests" found missing
 		"test_triumph",
 	]
 	for t in tests:
@@ -1945,6 +1946,15 @@ func test_bosses_rise() -> void:
 	gs.finish_battle(res["battle"], _result("attacker", [{"unit": "terminators", "count": 25}], true, [], false))
 	check(rift["cleared"] and rift.get("host", []).any(func(s): return s["unit"] == "great_unclean_one" and int(s["count"]) == 1), "and it will rise with the rest: %s" % str(rift.get("host", [])))
 
+## Old saves and the seams between features have their own file: tests/seam_tests.gd.
+func test_seams() -> void:
+	var script = load("res://tests/seam_tests.gd")
+	var usable: bool = script != null and script.can_instantiate()
+	check(usable, "tests/seam_tests.gd compiles")
+	if usable:
+		script.new().run(self)
+
+
 ## The campaign has its own file of tests: tests/campaign_tests.gd.
 func test_campaign() -> void:
 	var script = load("res://tests/campaign_tests.gd")
@@ -2626,4 +2636,8 @@ func test_fallen_defenders_troops_wait() -> void:
 
 ## Triumph and ruin (decision 0037) have their own file: tests/triumph_tests.gd.
 func test_triumph() -> void:
-	load("res://tests/triumph_tests.gd").new().run(self)
+	var script = load("res://tests/triumph_tests.gd")
+	var usable: bool = script != null and script.can_instantiate()
+	check(usable, "tests/triumph_tests.gd compiles")
+	if usable:
+		script.new().run(self)

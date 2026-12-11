@@ -1675,6 +1675,8 @@ func choose_skill(hero: Dictionary, index: int) -> bool:
 	# A higher rank may open powers the hero has already studied, and a bigger pool.
 	Powers.sync(hero)
 	_grow_pool(hero, pool_before)
+	if hero["alive"]:
+		update_explored(int(hero["owner"]))   # Scouting sees further at once
 	hero["pending_levels"] -= 1
 	hero["offer"] = []
 	if hero["pending_levels"] > 0:
@@ -2291,6 +2293,7 @@ func hire_hero(town: Dictionary, class_id: String) -> String:
 	hero["move_left"] = 0
 	study(hero, town)
 	hero["pp"] = Powers.max_points(hero)
+	update_explored(int(town["owner"]))   # a hero sees further than the walls do
 	Campaign.hero_hired(self, hero)
 	return ""
 
@@ -2319,6 +2322,7 @@ func revive_hero(town: Dictionary, hero: Dictionary) -> String:
 	hero["move_left"] = 0
 	study(hero, town)
 	hero["pp"] = Powers.max_points(hero)
+	update_explored(int(town["owner"]))
 	return ""
 
 
