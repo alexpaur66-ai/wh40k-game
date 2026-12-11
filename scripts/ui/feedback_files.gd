@@ -11,6 +11,11 @@ const LOG_LINES := 300
 
 ## Where the notes, the self-test reports and the packed zips go. Tests point it elsewhere.
 static var dir := "user://feedback"
+## The feedback folder, never anywhere outside the game's own user folder.
+static func base() -> String:
+	return dir if dir.begins_with("user://") else "user://feedback"
+
+
 ## Whether a finished zip opens its folder on the PC. Tests turn it off.
 static var open_folders := true
 ## The game's own record of what it printed and every error, since it started.
@@ -106,11 +111,11 @@ static func main_node(tree: SceneTree) -> Node:
 ## Writes one note's folder: screenshot.png, note.txt, game.tres (when there is a game) and
 ## log.txt. Returns its path ("" if it could not be written).
 static func write_folder(kind: String, text: String, shot: Image, place: Dictionary, save_text: String) -> String:
-	var folder := "%s/note-%s-%s" % [dir, time_tag(), kind]
+	var folder := "%s/note-%s-%s" % [base(), time_tag(), kind]
 	var n := 1
 	while DirAccess.dir_exists_absolute(folder):
 		n += 1
-		folder = "%s/note-%s-%s-%d" % [dir, time_tag(), kind, n]
+		folder = "%s/note-%s-%s-%d" % [base(), time_tag(), kind, n]
 	if DirAccess.make_dir_recursive_absolute(folder) != OK:
 		return ""
 	var lines: Array = [BuildInfo.stamp(), "", "Kind: %s" % _kind_name(kind), "Note: %s" % scrub(text.strip_edges()), "Written: %s" % local_time(), ""]
@@ -402,8 +407,9 @@ static func _escape(s: String) -> String:
 ## The note and report folders not yet packed, oldest first.
 static func unsent() -> Array:
 	var out: Array = []
-	if DirAccess.dir_exists_absolute(dir):
-		for d in DirAccess.get_directories_at(dir):
+	var home := base()
+	if DirAccess.dir_exists_absolute(home):
+		for d in DirAccess.get_directories_at(home):
 			if d != "sent":
 				out.append(d)
 	out.sort()
@@ -417,18 +423,19 @@ static func pack() -> String:
 	var folders := unsent()
 	if folders.is_empty():
 		return ""
-	var zip_path := "%s/crusade-feedback-%s.zip" % [dir, time_tag()]
+	var home := base()
+	var zip_path := "%s/crusade-feedback-%s.zip" % [home, time_tag()]
 	var readme: Array = [BuildInfo.stamp(), "", "Packed: %s" % local_time(), "Notes and reports in this file:"]
 	for d in folders:
 		readme.append("  " + d)
 	var files: Array = [["README.txt", ("\n".join(PackedStringArray(readme)) + "\n").to_utf8_buffer()]]
 	for d in folders:
-		_gather(dir + "/" + d, d, files)
+		_gather(home + "/" + d, d, files)
 	if zip_files(zip_path, files) != OK:
 		return ""
-	DirAccess.make_dir_recursive_absolute(dir + "/sent")
+	DirAccess.make_dir_recursive_absolute(home + "/sent")
 	for d in folders:
-		DirAccess.rename_absolute(dir + "/" + d, dir + "/sent/" + d)
+		DirAccess.rename_absolute(home + "/" + d, home + "/sent/" + d)
 	show_in_folder(zip_path)
 	return zip_path
 

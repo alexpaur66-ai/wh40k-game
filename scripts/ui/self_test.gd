@@ -96,7 +96,7 @@ func run() -> void:
 	if not is_inside_tree():
 		await ready
 	_start_msec = Time.get_ticks_msec()
-	out_dir = "%s/self-test-%s" % [FeedbackFiles.dir, FeedbackFiles.time_tag()]
+	out_dir = "%s/self-test-%s" % [FeedbackFiles.base(), FeedbackFiles.time_tag()]
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	print("Self-test: started, %s" % BuildInfo.stamp())
 	_prepare()
