@@ -277,6 +277,7 @@ func begin_turn() -> void:
 		t["built_today"] = false
 		t["hired_today"] = false
 	update_explored(pi)
+	Campaign.sighted(self, pi, false)   # a place first seen in a campaign chapter: a card for the handover
 
 
 func daily_income(player_index: int) -> Dictionary:
@@ -546,6 +547,14 @@ func _is_ruin(obj: Dictionary) -> bool:
 ## Returns {"events": Array, "battle": Dictionary or null}. If "battle" is set, the
 ## caller must resolve it and then call finish_battle(battle, result).
 func move_hero(hero: Dictionary, path: Array) -> Dictionary:
+	var out := _march(hero, path)
+	# In a campaign chapter, a place first seen on the way may have a story (Campaign.sighted).
+	if out["battle"] == null:
+		out["events"].append_array(Campaign.sighted(self, int(hero["owner"])))
+	return out
+
+
+func _march(hero: Dictionary, path: Array) -> Dictionary:
 	var events: Array = []
 	for next in path:
 		var cost := move_cost(next)

@@ -5,7 +5,8 @@ warms the lights and deepens the shadows), crops each building to what it covers
 each faction's sky, and writes:
 
   assets/gen/town/<faction>_base.webp       the empty town (ground, yards, far hills)
-  assets/gen/town/<faction>_<building>.webp one picture per building, with its shadow
+  assets/gen/town/<faction>_<building>.webp one picture per building, with its shadow,
+                                            relit in the town's colours (decision 0026)
   assets/gen/town/<faction>_sky.webp        the sky behind it
   assets/gen/town/<faction>_clouds.webp     a cloud band that drifts across it
   scripts/ui/town_layout.gd                 where each picture goes, its fires and smoke
@@ -88,6 +89,41 @@ def paint(img: Image.Image, faction: str, strength=1.0) -> Image.Image:
     k = np.clip(k + n[..., None] * al, 0, 1)
     out_rgb = np.where(al > 1e-4, k / np.maximum(al, 1e-4), 0)
     out = np.concatenate([np.clip(out_rgb, 0, 1), al], -1)
+    return Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGBA")
+
+
+# --- Relight -------------------------------------------------------------------------
+
+# Each town's light on its buildings (decision 0026): shadows and lights pulled towards the
+# town's colours, and the colour of the rim along the tops of roofs and towers.
+RELIGHT = {
+    "sororitas": {"shadow": (0.42, 0.16, 0.14), "light": (1.0, 0.86, 0.6), "rim": (1.0, 0.78, 0.45)},
+    "space_marines": {"shadow": (0.12, 0.17, 0.3), "light": (0.86, 0.92, 1.0), "rim": (0.7, 0.85, 1.0)},
+    "orks": {"shadow": (0.3, 0.14, 0.06), "light": (1.0, 0.82, 0.45), "rim": (1.0, 0.7, 0.3)},
+    "chaos": {"shadow": (0.22, 0.04, 0.1), "light": (1.0, 0.55, 0.45), "rim": (0.85, 0.4, 1.0)},
+}
+
+
+def relight(img: Image.Image, faction: str, strength=1.0) -> Image.Image:
+    """Grades a painted building into its town's colours and lays a thin rim of light along
+    its top edges, so it sits in the painted ground and sky (straight alpha in and out)."""
+    rl = RELIGHT[faction]
+    a = np.asarray(img).astype(np.float32) / 255.0
+    rgb, al = a[..., :3], a[..., 3]
+    lum = (rgb @ np.array([0.299, 0.587, 0.114], dtype=np.float32))[..., None]
+    sh, li = np.array(rl["shadow"], np.float32), np.array(rl["light"], np.float32)
+    tint = sh + (li - sh) * np.clip(lum * 1.4, 0, 1)
+    rgb = rgb * (1 - 0.3 * strength) + rgb * tint * 1.25 * 0.3 * strength
+    # The rim: inside the picture, where the pixels just above (and a little to the side)
+    # are sky.
+    up = ndimage.shift(al, (3.0, 0.0), order=1, mode="constant", cval=0.0)
+    side = ndimage.shift(al, (1.5, -1.5), order=1, mode="constant", cval=0.0)
+    rim = np.clip(al - np.minimum(up, side), 0, 1)
+    # Not on the shadows the buildings cast (dark and see-through).
+    solid = np.clip((al - 0.88) / 0.1, 0, 1) * np.clip((lum[..., 0] - 0.02) / 0.05, 0, 1)
+    rim = ndimage.gaussian_filter(rim, 0.8) * solid
+    rgb = rgb + np.array(rl["rim"], np.float32) * (rim * 0.4 * strength)[..., None]
+    out = np.concatenate([np.clip(rgb, 0, 1), al[..., None]], -1)
     return Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGBA")
 
 
@@ -266,15 +302,17 @@ def finish(src: str, factions, horizon: float):
         sky, clouds = paint_sky(f, horizon)
         sky.save(os.path.join(OUT, f + "_sky.webp"), quality=86)
         clouds.save(os.path.join(OUT, f + "_clouds.webp"), quality=88)
-        base = paint(Image.open(os.path.join(d, "base.png")).convert("RGBA"), f)
-        base.save(os.path.join(OUT, f + "_base.webp"), quality=88)
+        # The empty town (the fallback under make_ground.py's painted ground), when rendered.
+        if os.path.exists(os.path.join(d, "base.png")):
+            base = paint(Image.open(os.path.join(d, "base.png")).convert("RGBA"), f)
+            base.save(os.path.join(OUT, f + "_base.webp"), quality=88)
         town = {"keep": {"anchor": meta["keep"]["anchor"], "width": meta["keep"]["width"]}, "buildings": {}}
         for bid, info in meta["buildings"].items():
             p = os.path.join(d, bid + ".png")
             if not os.path.exists(p):
                 print("missing render", p)
                 continue
-            im = paint(Image.open(p).convert("RGBA"), f)
+            im = relight(paint(Image.open(p).convert("RGBA"), f), f)
             im, tl = crop(im)
             im.save(os.path.join(OUT, "%s_%s.webp" % (f, bid)), quality=90)
             town["buildings"][bid] = {
@@ -294,6 +332,7 @@ def finish(src: str, factions, horizon: float):
     if os.path.exists(cache):
         for f, t in json.load(open(cache)).items():
             towns.setdefault(f, t)
+    towns = json.loads(json.dumps(towns, sort_keys=True))  # one key order for every town
     with open(cache, "w") as fh:
         json.dump(towns, fh, indent=1, sort_keys=True)
     plots = {}

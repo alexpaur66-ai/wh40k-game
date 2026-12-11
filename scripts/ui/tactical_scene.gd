@@ -66,6 +66,9 @@ const GROUND_TINT := {
 	"h": Color(0.68, 0.62, 0.56), "#": Color(0.94, 0.9, 0.86), "~": Color(0.62, 0.64, 0.54),
 }
 
+## Where the obstacle cut-outs stand and burn (tools/art/make_battlefields.py).
+const _DRESS := preload("res://scripts/ui/battle_dress_table.gd")
+
 ## Speed the player picked last, kept between battles.
 static var remembered_speed := 1.0
 static var _vignette: GradientTexture2D
@@ -111,6 +114,7 @@ var _book: Control = null         # the spellbook, while it is open (B)
 
 var _stage: Control
 var _backdrop: Control
+var _layered: BattleBackdrop     # the backdrop composed from the paintings, when there is one
 var _grid: Layer
 var _unit_layer: Layer
 var _tint: ColorRect
@@ -343,6 +347,20 @@ func _make_backdrop() -> Control:
 		art = Art.tex("screens", "battle_" + ctx)
 	if art == null:
 		art = Art.tex("screens", "battle_field")
+	# Until a backdrop is painted for it (assets/art/screens), the battle stands in front of a land
+	# composed from the paintings: the defender's sky and skyline, its stronghold or the lair on the
+	# horizon, the battle's ground under the hexes (decision 0027).
+	# A painted backdrop is laid whole, split at its horizon, with the same smoke and embers.
+	var land := _faction_of("defender")
+	if land == "" or int(battle["defender"].get("player", -1)) < 0:
+		land = _faction_of("attacker") if ctx != "siege" else land
+	if art != null and art.resource_path.begins_with("res://assets/art/"):
+		_layered = BattleBackdrop.make_painted(battle, art, land, _view)
+	else:
+		_layered = BattleBackdrop.make(battle, _ground_code(), land, _view)
+	if _layered != null:
+		_layered.modulate.a = 0.0
+		return _layered
 	var holder := Control.new()
 	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2503,6 +2521,7 @@ func _outcome() -> void:
 		_banner.add_theme_font_size_override("font_size", 56)
 	_banner.add_theme_color_override("font_color", UIKit.GOLD if won else UIKit.BAD)
 	_show_winner_art(winner)
+	_victory_moment(winner, won)
 	Audio.stop_music()
 	Audio.sting("win" if won else "lose")
 	_banner.pivot_offset = _banner.size / 2
@@ -2540,6 +2559,39 @@ func _show_winner_art(winner: String) -> void:
 	var tw := _tw()
 	tw.tween_property(_outro, "modulate:a", 0.66, _dt(0.9))
 	tw.parallel().tween_property(_outro, "scale", Vector2(1.06, 1.06), 9.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+## The end of a battle (decision 0027): the field slowly closes in on the winners while their
+## painting rises behind the banner, and embers climb over everything (ash falls on a defeat).
+func _victory_moment(winner: String, won: bool) -> void:
+	if _stage == null or _fast or _aborted:
+		return
+	var rise := BattleBackdrop.Rising.new()
+	rise.area = Rect2(Vector2.ZERO, _view)
+	rise.col = Color(1.0, 0.62, 0.22) if won else Color(0.72, 0.66, 0.6)
+	rise.falling = not won
+	add_child(rise)
+	move_child(rise, _banner.get_index())
+	var at := _field_rect().get_center()
+	var sum := Vector2.ZERO
+	var n := 0
+	for k in _toks:
+		var t: Tok = _toks[k]
+		if t.side == winner and t.alive:
+			sum += t.pos
+			n += 1
+	if n > 0:
+		at = at.lerp(sum / n, 0.6)
+	# Let the last blow's shake die away first: the camera puts the stage back when it is done.
+	var waited := 0.0
+	while _cam != null and _cam.busy() and waited < 0.8 and not _closed:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	if _closed or _stage == null:
+		return
+	_stage.pivot_offset = at
+	var tw := _tw()
+	tw.tween_property(_stage, "scale", Vector2.ONE * 1.07, 8.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func _losses_line() -> String:
@@ -2587,6 +2639,8 @@ func _process(delta: float) -> void:
 		_ground_fx.time_scale = _vfx.time_scale
 		_nums.time_scale = _vfx.time_scale
 		_cam.time_scale = _vfx.time_scale
+		if _layered != null:
+			_layered.time_scale = _vfx.time_scale
 		# Ash and sparks drift over the field, more of them from the fires.
 		_ember_t -= delta
 		if _ember_t <= 0.0 and _grid != null and _grid.modulate.a > 0.5:
@@ -2618,7 +2672,7 @@ func _hex_points(center: Vector2, scale := 1.0) -> PackedVector2Array:
 ## stacks fell. Redrawn only when it changes.
 func _paint_grid(ci: Control) -> void:
 	var soft := FxLayer.soft_tex()
-	var painted := Art.terrain(_ground_code(), 1) != null
+	var painted := Art.terrain(_ground_code(), 1) != null or _layered != null
 	if not painted:
 		var f := _field_rect()
 		for i in 4:
@@ -2630,12 +2684,15 @@ func _paint_grid(ci: Control) -> void:
 			var p := _cell_pos(c)
 			var h := float(absi(hash(c)) % 100) / 100.0
 			var pts := _hex_points(p, 0.97)
-			if painted:
+			if _layered != null:
+				# Hexes barely show on the painted land: a breath of shade every other one.
+				ci.draw_colored_polygon(pts, Color(0.0, 0.0, 0.0, 0.015 + 0.035 * h))
+			elif painted:
 				ci.draw_colored_polygon(pts, Color(0.0, 0.0, 0.0, 0.02 + 0.05 * h))
 			else:
 				ci.draw_colored_polygon(pts, Color(0.21 + 0.07 * h, 0.165 + 0.05 * h, 0.12 + 0.035 * h, 0.4))
 			pts.append(pts[0])
-			ci.draw_polyline(pts, Color(0.95, 0.82, 0.55, 0.13 if painted else 0.26), 1.0, true)
+			ci.draw_polyline(pts, Color(0.95, 0.82, 0.55, (0.055 if _layered != null else 0.13) if painted else 0.26), 1.0, true)
 	# Where a stack fell the ground is burnt black and bloodied.
 	for c in _stains:
 		var p := _cell_pos(c) + Vector2(0, _hex * 0.2)
@@ -2673,11 +2730,80 @@ func _outline(ci: Control, pts: PackedVector2Array, col: Color, w := 1.5) -> voi
 	ci.draw_polyline(line, col, w, true)
 
 
-## Wreckage and walls on the field, painted with the stone of the battle's own ground.
-## Fires in them flicker on the effects layer (_light_obstacles).
+## How wide each kind of obstacle cut-out stands, in hexes.
+const DRESS_WIDTH := {"rubble": 1.5, "crater": 1.85, "wreck": 1.8, "ruin": 1.4, "bones": 1.85, "wall": 1.6}
+## Where Saša's obstacle paintings burn (shares of the picture): the wreck's open hatch, the
+## crater's floor.
+const PAINTED_FIRES := {"wreck": [[0.45, 0.43]], "crater": [[0.5, 0.66]]}
+
+
+## The cut-out an obstacle is drawn with (tools/art/make_battlefields.py, decision 0027), picked
+## for its hex: {"tex", "rect", "fires"}; empty when it has none and is drawn in code.
+func _dressed(c: Vector2i, kind: String) -> Dictionary:
+	var wide: float = DRESS_WIDTH.get(kind, 1.6)
+	var at := _cell_pos(c) + Vector2(0, _hex * 0.42)
+	# A painted obstacle (assets/art/battle/<kind>, siege_wall for a wall) wins over the cut-outs.
+	var painted := Art.tex("battle", "siege_wall" if kind == "wall" else kind)
+	if painted != null:
+		var used := _used_rect(painted)
+		var k := _hex * wide / maxf(1.0, used.size.x)
+		var pr := Rect2(at - Vector2((used.position.x + used.size.x * 0.5) * k, used.end.y * k * 0.97), Vector2(painted.get_width(), painted.get_height()) * k)
+		return {"tex": painted, "rect": pr, "fires": PAINTED_FIRES.get(kind, []), "flip": c.x * 2 >= _cols and kind != "wall", "at": at}
+	# The broken wall of a siege is a stretch of the defenders' own stronghold.
+	var key := kind if kind != "wall" else "wall_" + _faction_of("defender")
+	var rows: Array = _DRESS.OBSTACLES.get(key, [])
+	if rows.is_empty():
+		return {}
+	var row: Dictionary = rows[absi(hash([c.x * 7 + c.y, kind])) % rows.size()]
+	var tex := Art.tex("battle", String(row["id"]))
+	if tex == null:
+		return {}
+	var sz := Vector2(_hex * wide, _hex * wide * float(tex.get_height()) / float(tex.get_width()))
+	var foot: Array = row["foot"]
+	var r := Rect2(at - Vector2(sz.x * float(foot[0]), sz.y * float(foot[1])), sz)
+	# Mirrored copies on the far side of the field face the other way.
+	var flip := c.x * 2 >= _cols
+	return {"tex": tex, "rect": r, "fires": row["fires"], "flip": flip, "at": at}
+
+
+## The part of a picture that is not clear, in its own pixels (all of it when the picture cannot be
+## read back, as in a headless run). Asked once per picture.
+static var _used := {}
+static func _used_rect(tex: Texture2D) -> Rect2:
+	var key := tex.resource_path
+	if _used.has(key):
+		return _used[key]
+	var r := Rect2(Vector2.ZERO, tex.get_size())
+	var img := tex.get_image()
+	if img != null and not img.is_empty():
+		if img.is_compressed():
+			img.decompress()
+		var u := img.get_used_rect()
+		if u.size.x > 4 and u.size.y > 4:
+			r = Rect2(u)
+	_used[key] = r
+	return r
+
+
+## Wreckage and walls on the field: cut-outs of the paintings where there are some, else drawn
+## with the stone of the battle's own ground. Fires in them flicker on the effects layer
+## (_light_obstacles).
 func _paint_obstacle(ci: Control, c: Vector2i, kind: String) -> void:
 	var p := _cell_pos(c)
 	var s := _hex
+	var dressed := _dressed(c, kind)
+	if not dressed.is_empty():
+		var r: Rect2 = dressed["rect"]
+		var at: Vector2 = dressed["at"]
+		var blot := FxLayer.soft_tex()
+		# A contact shadow, darkest right under it.
+		ci.draw_texture_rect(blot, Rect2(at - Vector2(r.size.x * 0.56, s * 0.3), Vector2(r.size.x * 1.12, s * 0.62)), false, Color(0, 0, 0, 0.5))
+		ci.draw_texture_rect(blot, Rect2(at - Vector2(r.size.x * 0.36, s * 0.16), Vector2(r.size.x * 0.72, s * 0.3)), false, Color(0, 0, 0, 0.55))
+		var dr := r
+		if dressed["flip"]:
+			dr = Rect2(Vector2(r.end.x, r.position.y), Vector2(-r.size.x, r.size.y))
+		ci.draw_texture_rect(dressed["tex"], dr, false, Color(0.94, 0.9, 0.86))
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([c, kind])
 	var soft := FxLayer.soft_tex()
@@ -2771,6 +2897,15 @@ func _light_obstacles() -> void:
 	_vfx.clear_spots()
 	for c in _obstacles:
 		var p := _cell_pos(c)
+		var dressed := _dressed(c, String(_obstacles[c]))
+		if not dressed.is_empty():
+			var r: Rect2 = dressed["rect"]
+			for f in dressed["fires"]:
+				var fx: float = f[0]
+				if dressed["flip"]:
+					fx = 1.0 - fx
+				_vfx.spot(r.position + Vector2(fx, float(f[1])) * r.size, Color(1.0, 0.55, 0.2), _hex * 0.4)
+			continue
 		match String(_obstacles[c]):
 			"wall":
 				_vfx.spot(p + Vector2(0, -_hex * 0.2), Color(1.0, 0.55, 0.18), _hex * 0.55)
@@ -2795,6 +2930,12 @@ func _paint_units(ci: Control) -> void:
 	if _awaiting and _casting == "":
 		for c in _reach:
 			ci.draw_colored_polygon(_hex_points(_cell_pos(c), 0.93), Color(REACH_COLOR, 0.13))
+		if _layered != null:
+			# The grid is faint on the painted land, so the move range draws its own lines.
+			for c in _reach:
+				var rim := _hex_points(_cell_pos(c), 0.93)
+				rim.append(rim[0])
+				ci.draw_polyline(rim, Color(REACH_COLOR, 0.38 + 0.12 * pulse), 1.3, true)
 	# Enemies the acting unit can strike this turn.
 	if _awaiting and tb != null and not tb.over:
 		var u := tb.active()

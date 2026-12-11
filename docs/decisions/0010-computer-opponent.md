@@ -35,9 +35,9 @@ So Easy is clearly easier. Hard is only a little stronger than Normal so far.
 - **Requisition piles up.** From week 3 both sides often sit on 10,000 to 20,000 Requisition: recruits are capped by weekly growth and the top dwelling needs relics. There is little to spend on late in a game.
 
 ## Still open
-- Hard should be clearly stronger than Normal without more income.
+- Hard should be clearly stronger than Normal without more income. (Done in decision 0033: Hard earns what a person earns and wins 7 games of 10 against Normal; the income bonus moved to a fourth level.)
 - Heroes level slowly in computer games (level 3 to 6 by the end); it could hunt lairs and weak enemy heroes more.
-- It does not know spells, artifacts or any map action added after this record; `docs/ai-opponent.md` says where to teach it.
+- It does not know spells, artifacts or any map action added after this record; `docs/ai-opponent.md` says where to teach it. (Relics, the vault and map powers: decision 0033.)
 - A computer ally for a co-op campaign needs a notion of teams in GameState first; the brain itself only needs "who is my enemy".
 
 ## Added 2026-12-07: ruins end no march, and a search for the stronghold
