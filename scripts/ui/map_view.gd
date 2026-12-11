@@ -82,6 +82,7 @@ var _march := {}              # hero id -> {"t": stride phase, "on": 0..1 how mu
 var _trail := {}              # hero id -> the hexes' points it still has to walk, in order
 var _carrot := {}             # hero id -> the point walking that trail exactly; the token eases after it
 var _ambience: MapAmbience
+var _life: MapLife
 var _hide_until := {}         # hero id -> _time until its token is hidden (between a teleport's leaving and arriving)
 var _sky: MapSky
 var _crows: Array = []        # flocks crossing the map: {"p", "v", "t", "offs"}
@@ -117,6 +118,9 @@ func _ready() -> void:
 	add_child(_sky)
 	_ambience = MapAmbience.new()
 	_ambience.map = self
+	# The life of the places (decision 0024): guards at their lairs, lit windows, moving sludge.
+	_life = MapLife.new()
+	_life.setup(self)
 
 
 func _process(delta: float) -> void:
@@ -188,6 +192,7 @@ func _process(delta: float) -> void:
 	var inv := get_global_transform_with_canvas().affine_inverse()
 	_view = Rect2(inv * Vector2.ZERO, Vector2.ZERO).expand(inv * get_viewport_rect().size)
 	_ambience.update(delta, _view, _fx)
+	_life.update(delta, _view)
 	# Embers rise from the fires on sites and strongholds in sight.
 	_ember_t -= delta
 	if _ember_t <= 0.0:
