@@ -83,6 +83,23 @@ def lights(sun_dir: tuple, sun_color: tuple, sun_power: float, sky_color: tuple,
     return sun
 
 
+def rim_light(sun_dir: tuple, color: tuple, power: float):
+    """A second sun from behind the town that edges roofs and towers in the faction's
+    colour, so the rendered buildings stand out against the painted ground. Named "rim":
+    make_town.py hides it while the ground is rendered."""
+    sc = bpy.context.scene
+    rim = bpy.data.objects.new("rim", bpy.data.lights.new("rim", "SUN"))
+    sc.collection.objects.link(rim)
+    az, el = sun_dir
+    d = Vector((math.sin(math.radians(az)) * math.cos(math.radians(el)), -math.cos(math.radians(az)) * math.cos(math.radians(el)), math.sin(math.radians(el))))
+    rim.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
+    rim.data.energy = power
+    rim.data.color = color
+    rim.data.angle = math.radians(6)
+    rim.data.use_shadow = False  # it casts no second shadow on the ground
+    return rim
+
+
 def project(cam, p) -> tuple:
     """World point to game-screen pixels (1600 x 900 space)."""
     bpy.context.view_layer.update()
