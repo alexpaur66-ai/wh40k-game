@@ -1,7 +1,7 @@
 {
 	"_comment": "Each effect list gives the total bonus at rank 1..4 (Basic, Advanced, Expert, Master). Effects are summed across skills by HeroStats.",
 	"ranks": ["Basic", "Advanced", "Expert", "Master"],
-	"_offer_comment": "On a level-up a hero is offered one skill to raise and one new skill. The new one comes from the class's favoured skills (its 'skills' in data/heroes.json and its faction's special, a skill with 'faction'), but with offer_other_pct percent it is a 'shared' skill from outside that list (decision 0025).",
+	"_offer_comment": "On a level-up a hero is offered one skill to raise and one new skill. The new one comes from the class's favoured skills (its 'skills' in data/heroes.json and its faction's special, a skill with 'faction'), but with offer_other_pct percent it is a 'shared' skill from outside that list (decision 0031).",
 	"offer_other_pct": 30,
 	"skills": {
 		"close_combat": {"name": "Close Combat", "family": "Combat", "shared": true,

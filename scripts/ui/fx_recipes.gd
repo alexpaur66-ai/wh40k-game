@@ -99,7 +99,7 @@ const LANDING := "landing"
 ## The world map's effects (tools/fx/sets/map.json): what a hero's visit, level and map powers show.
 const MAP := {
 	"cache": "map_collect", "shrine": "map_bless", "site": "map_capture", "relic": "map_loot", "level": "map_level",
-	# Heroes 4's map places (decision 0025)
+	# Heroes 4's map places (decision 0031)
 	"blessing": "map_bless", "font": "map_bless", "watchtower": "map_capture", "school": "map_level",
 	"crow": "map_crow",
 	# map powers: a march glows in its family's colour; a teleport leaves and arrives in a warp flash

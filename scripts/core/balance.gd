@@ -92,7 +92,7 @@ static func tie_multiplier(a: String, b: String, budget: float, tiers: Array, n:
 ## power that build's rank opens.
 ## Reports set this to try a build that takes another skill third, in place of the class's
 ## third (a level 12 hero has it at Master): "special" for the faction's special skill
-## (decision 0025), or a skill id. "" keeps the class's order.
+## (decision 0031), or a skill id. "" keeps the class's order.
 static var typical_third := ""
 ## With a faction id, only that faction's classes take typical_third (the rest keep their order).
 static var typical_third_faction := ""

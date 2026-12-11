@@ -1339,7 +1339,7 @@ def obj_capillary_towers(cv, W, rng):
         cv.glow_dot(P(rng.uniform(-60, 60), rng.uniform(-60, -10)), W * 0.012)
 
 
-# --- Heroes 4's map places (decision 0025) ---------------------------------------
+# --- Heroes 4's map places (decision 0031) ---------------------------------------
 
 
 def obj_proving_ground(cv, W, rng):
@@ -1545,7 +1545,7 @@ OBJECTS = {
     "stair_head": (obj_stair_head, "sanctum", None, "#9fd8ff"),
     "garrison_redoubt": (obj_garrison_redoubt, "chaos", None, "#ff8a30"),
     "feral_stockade": (obj_feral_stockade, "orks", None, "#ff8a30"),
-    # Heroes 4's map places (decision 0025). No painting yet.
+    # Heroes 4's map places (decision 0031). No painting yet.
     "proving_ground": (obj_proving_ground, "neutral_imperial", None, "#ffd27a"),
     "scholam": (obj_scholam, "neutral_imperial", None, "#9fe0ff"),
     "wayside_shrine": (obj_wayside_shrine, "neutral_imperial", None, "#ffd27a"),

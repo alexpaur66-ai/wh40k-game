@@ -336,7 +336,7 @@ func _after_move(hero: Dictionary, obj, owner_before: int) -> void:
 	_level_up(hero)
 
 
-## At a place that offers a choice (decision 0025), does what a person would: buys the
+## At a place that offers a choice (decision 0031), does what a person would: buys the
 ## scholam's level, hires the camp's troops, and at a trade post buys the Promethium or
 ## Relic it lacks when Requisition is plentiful.
 func _use_place(hero: Dictionary, obj: Dictionary) -> void:

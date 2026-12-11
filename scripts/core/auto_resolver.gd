@@ -33,7 +33,7 @@ const HERO_CAUTION_PCT := 20  # a hero among its troops strikes only where the r
 var round_no := 0
 
 
-## The faction specials' share of a stack's damage in percent (decision 0025): Martyrdom
+## The faction specials' share of a stack's damage in percent (decision 0031): Martyrdom
 ## grows as the army falls (refresh_specials), Codex Tactics follow the round
 ## (shooting in rounds 1-2, close combat from round 3), Da Big Mob grows with the
 ## stack's size up to its limit, Veterans of the Long War strike the Imperium harder.

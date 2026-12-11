@@ -1945,7 +1945,7 @@ func test_campaign() -> void:
 		script.new().run(self)
 
 
-# --- Heroes 4's places, skills and buildings (decision 0025) ---------------------
+# --- Heroes 4's places, skills and buildings (decision 0031) ---------------------
 
 func test_new_skills() -> void:
 	var fav := GameData.favoured_skills("canoness")
