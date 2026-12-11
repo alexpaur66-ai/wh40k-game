@@ -146,6 +146,45 @@ static func shade_left(parent: Control, strength := 0.6) -> TextureRect:
 	return shade
 
 
+## The first of these screens (assets/art/screens or assets/gen/screens) that exists, or
+## null: a painted screen first, today's picture as the fallback.
+static func screen(ids: Array) -> Texture2D:
+	for id in ids:
+		var t := Art.tex("screens", String(id))
+		if t != null:
+			return t
+	return null
+
+
+## The painted chapter card of a campaign chapter (screens/ch-<n>-<chapter id>), or null.
+static func chapter_art(index: int, chapter_id: String) -> Texture2D:
+	return Art.tex("screens", "ch-%d-%s" % [index + 1, chapter_id])
+
+
+## The icon of a discipline's points (Faith, Warp Charge, Command, Waaagh! Energy, Favour):
+## icons/points_<name in lower case, spaces to underscores>, or null.
+static func points_icon(points_name: String) -> Texture2D:
+	var key := points_name.to_lower().replace("!", "").strip_edges().replace(" ", "_")
+	return UIKit.painted_icon("points_" + key)
+
+
+## A bar with the discipline's points icon before it, when there is one.
+static func with_icon(bar: Control, tex: Texture2D, size := 26.0) -> Control:
+	if tex == null:
+		return bar
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var r := Art.rect(tex, Vector2(size, size))
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.tooltip_text = bar.tooltip_text
+	row.add_child(r)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(bar)
+	row.tooltip_text = bar.tooltip_text
+	return row
+
+
 ## A soft round glow of `col`, added to what is under it (fire light, a shaft's pool).
 static func glow_texture(col: Color, soft := 0.0) -> GradientTexture2D:
 	var g := Gradient.new()
@@ -245,7 +284,7 @@ static func for_event(e: Dictionary, faction: String) -> Texture2D:
 	if e.has("hero_class"):
 		return Art.hero(String(e["hero_class"]))
 	if title.contains("week"):
-		return Art.tex("strongholds", faction)
+		return screen(["week"]) if screen(["week"]) != null else Art.tex("strongholds", faction)
 	return null
 
 
@@ -283,12 +322,48 @@ static func signature_unit(faction: String, sub_id: String) -> String:
 
 ## A sub-faction's look beside its words: its signature unit's painting in a unit frame,
 ## named underneath. Null when there is no painting.
+## A painting of the sub-faction itself (screens/subfaction_<id>) wins; its round emblem
+## (emblems/<id>), when painted, sits on the card's lower corner.
 static func subfaction_card(faction: String, sub_id: String, size := Vector2(76, 95)) -> Control:
-	var uid := signature_unit(faction, sub_id)
-	if uid == "" or Art.unit(uid) == null:
-		return null
 	var sd := GameData.subfaction(faction, sub_id)
-	return UIKit.portrait_card(Art.unit(uid), "", "%s: %s" % [sd.get("name", sub_id), GameData.unit(uid).get("name", uid)], size)
+	var own := Art.tex("screens", "subfaction_" + sub_id)
+	var card: Control
+	if own != null:
+		card = UIKit.portrait_card(own, "", String(sd.get("name", sub_id)), size)
+	else:
+		var uid := signature_unit(faction, sub_id)
+		if uid == "" or Art.unit(uid) == null:
+			return null
+		card = UIKit.portrait_card(Art.unit(uid), "", "%s: %s" % [sd.get("name", sub_id), GameData.unit(uid).get("name", uid)], size)
+	var em := Art.emblem(sub_id)
+	if em != null:
+		var e := Art.rect(em, Vector2.ZERO)
+		e.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		e.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var k := size.x * 0.44
+		e.anchor_left = 1.0
+		e.anchor_right = 1.0
+		e.anchor_top = 1.0
+		e.anchor_bottom = 1.0
+		e.offset_left = -k * 0.8
+		e.offset_right = k * 0.2
+		e.offset_top = -k * 0.8
+		e.offset_bottom = k * 0.2
+		card.add_child(e)
+	return card
+
+
+## Fills `holder` with a row wash of the chosen sub-faction's painting (screens/subfaction_<id>),
+## else the faction's. `sub_index` is the sub-faction picker's selection (-1: none yet).
+static func fill_wash(holder: Control, faction: String, sub_index: int, strength := 0.32) -> void:
+	UIKit.clear(holder)
+	var sids := GameData.subfaction_ids(faction)
+	var ids := ["faction_" + faction]
+	if sub_index >= 0 and sub_index < sids.size():
+		ids.push_front("subfaction_" + String(sids[sub_index]))
+	var w := row_wash(screen(ids), strength)
+	w.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.add_child(w)
 
 
 ## A faint painting behind a row of a form, cropped to the row and shaded to the right so

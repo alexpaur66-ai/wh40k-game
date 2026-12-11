@@ -38,6 +38,11 @@ func _ready() -> void:
 		half.anchor_bottom = 1.0
 		add_child(half)
 		_halves.append(half)
+	# A painted war council, when there is one, behind the whole window.
+	var council := WindowArt.screen(["setup"])
+	if council != null:
+		var cr := WindowArt.painting(self, council, "dim", 30.0, 1.08)
+		cr.modulate = Color(1, 1, 1, 0.85)
 	WindowArt.vignette(self, 0.85)
 	WindowArt.fire_glow(self, Color(1.0, 0.42, 0.12, 0.3), 0.4)
 	WindowArt.motes(self, 50, false)
@@ -100,10 +105,7 @@ func _ready() -> void:
 			if sc != null:
 				sc.size_flags_vertical = Control.SIZE_SHRINK_END
 				pics.add_child(sc)
-			UIKit.clear(wash)
-			var w := WindowArt.row_wash(Art.tex("screens", "faction_" + fid), 0.3)
-			w.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			wash.add_child(w)
+			WindowArt.fill_wash(wash, fid, sub.selected, 0.3)
 			_paint_half(i, fid)
 		var fill := func():
 			var fid: String = _factions[fac.selected]
@@ -145,6 +147,8 @@ func _ready() -> void:
 func _paint_half(i: int, fid: String) -> void:
 	if i >= _halves.size():
 		return
+	if WindowArt.screen(["setup"]) != null:
+		return   # the painted war council lies behind the whole window instead
 	var half: Control = _halves[i]
 	UIKit.clear(half)
 	var tex := Art.tex("screens", "faction_" + fid)
@@ -200,7 +204,7 @@ func _fight(stage: int) -> void:
 		# beaten by the computer.
 		var won_side: String = result["winner"]
 		var lost_to_ai: bool = ctl[won_side] == "ai" and ctl["attacker" if won_side == "defender" else "defender"] == "human"
-		var art := Art.tex("screens", "faction_" + String(s[0 if won_side == "attacker" else 1]["faction"]))
+		var art: Texture2D = main.victory_art(String(s[0 if won_side == "attacker" else 1]["faction"]), lost_to_ai)
 		var pick: int = await main.dialog("%s win!" % winner, _summary(battle, result), ["Fight again", "New match-up", "Back to menu"], 640, true, 0, null, art, "defeat" if lost_to_ai else "victory")
 		if pick == 0:
 			continue

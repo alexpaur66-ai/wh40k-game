@@ -253,6 +253,7 @@ func show_setup() -> void:
 			var sc := WindowArt.subfaction_card(fid, sid, Vector2(64, 80))
 			if sc != null:
 				sub_pic.add_child(sc)
+			WindowArt.fill_wash(wash, fid, sub.selected, 0.32)
 			if who.selected > 0:
 				sub_text.text += "\nComputer: %s" % String(AIPlayer.level(AIPlayer.level_ids()[who.selected - 1]).get("text", ""))
 		var show_pic := func():
@@ -263,10 +264,6 @@ func show_setup() -> void:
 			pic_holder.add_child(card)
 			em.texture = Art.emblem(fid)
 			seat.add_theme_color_override("font_color", UIKit.faction_text(fid))
-			UIKit.clear(wash)
-			var w := WindowArt.row_wash(Art.tex("screens", "faction_" + fid), 0.32)
-			w.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			wash.add_child(w)
 		var fill_choices := func():
 			var fid: String = factions[fac.selected]
 			cls.clear()
@@ -719,7 +716,7 @@ func _hero_details(h: Dictionary) -> void:
 	if not disc.is_empty():
 		var pool := UIKit.bar(float(Powers.points(h)) / maxf(1.0, Powers.max_points(h)), Color(String(disc["color"])).darkened(0.4), "%s %d / %d" % [disc["points"], Powers.points(h), Powers.max_points(h)])
 		pool.tooltip_text = "%s: spent on the powers of %s. +%d each morning in the field, all of it in your own stronghold." % [disc["points"], disc["name"], Powers.daily_regen(h)]
-		hero_body.add_child(pool)
+		hero_body.add_child(WindowArt.with_icon(pool, WindowArt.points_icon(String(disc["points"])), 24.0))
 	var grid := HFlowContainer.new()
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_child(UIKit.icon_label("attack", str(hs["attack"]), 17, UIKit.PARCHMENT, "Attack"))
@@ -846,7 +843,9 @@ func show_handover(new_week: bool) -> void:
 	Audio.sting("new_week" if new_week else "handover")
 	var line := "A new week: fresh recruits have mustered." if new_week else ("The crusade begins." if solo else "Other players, look away.")
 	# A new week shows the faction's stronghold, an ordinary handover its army's painting.
-	var art: Texture2D = Art.tex("strongholds", String(p["faction"])) if new_week else null
+	var art: Texture2D = WindowArt.screen(["week"]) if new_week else null
+	if art == null and new_week:
+		art = Art.tex("strongholds", String(p["faction"]))
 	if art == null:
 		art = Art.tex("screens", "faction_" + String(p["faction"]))
 	await _handover_card(p, line, art)
@@ -1687,7 +1686,8 @@ func _side_faction() -> String:
 ## turned into a Chaos Spawn is shown as the Spawn, in warp light.
 func _message_look(e: Dictionary) -> Array:
 	if String(e.get("title", "")) == "Spawndom!":
-		return [Art.hero("chaos_spawn"), "warp"]
+		var spawn := WindowArt.screen(["spawn"])
+		return [spawn if spawn != null else Art.hero("chaos_spawn"), "warp"]
 	return [null, ""]
 
 
@@ -1827,11 +1827,13 @@ func _level_up_ceremony(h: Dictionary, offers: Array) -> int:
 	var center := _modal_layer(Color(0.025, 0.02, 0.018, 0.93), null)
 	var root: Control = center.get_parent()
 	var fid := String(GameData.hero_classes[h["class_id"]].get("faction", ""))
-	var back := Art.tex("screens", "faction_" + fid)
+	# The painted level-up scene, else the faction's painting, faint.
+	var painted := WindowArt.screen(["level_up"])
+	var back: Texture2D = painted if painted != null else Art.tex("screens", "faction_" + fid)
 	var under: Array = []
 	if back != null:
 		var bp := WindowArt.painting(root, back, "dim", 30.0, 1.06)
-		bp.modulate.a = 0.28
+		bp.modulate.a = 0.6 if painted != null else 0.28
 		under.append(bp)
 	under.append(WindowArt.vignette(root, 0.85))
 	under.append(WindowArt.light_shaft(root, Color(1.0, 0.86, 0.55, 0.3), 0.27))
@@ -1978,7 +1980,7 @@ func _game_over(winner: int) -> void:
 	# The winner's painting: panned slowly in fire light, or drained of colour under ash for a
 	# player beaten by the computer.
 	var lost := AIPlayer.is_ai(gs, winner)
-	var art := Art.tex("screens", "faction_" + String(p["faction"]))
+	var art := victory_art(String(p["faction"]), lost)
 	await dialog("Defeat" if lost else "Victory", "[center][font_size=28]%s[/font_size]\nleading the %s, has conquered %s.\n\nDay %d.[/center]" % [p["name"], GameData.factions[p["faction"]]["name"], gs.data["map_name"], gs.data["day"]], ["Main menu"], 600, true, 0, null, art, "defeat" if lost else "victory")
 	gs = null
 	show_setup()
@@ -2037,7 +2039,7 @@ func _open_hero(id: int) -> void:
 		return
 	_stop_aiming()
 	Audio.sfx("ui_open")
-	var center := _modal_layer(Color(0, 0, 0, 0.6), Art.tex("screens", "faction_" + String(gs.current_player()["faction"])))
+	var center := _modal_layer(Color(0, 0, 0, 0.6), WindowArt.screen(["hero", "faction_" + String(gs.current_player()["faction"])]))
 	hero_window = HeroWindow.new()
 	center.add_child(hero_window)
 	hero_window.setup(gs, h)
@@ -2129,6 +2131,14 @@ func _modal_layer(dim_color: Color, bg: Texture2D, look := "") -> CenterContaine
 	return center
 
 
+## The picture for a victory: the faction's painted victory, else its army painting. A
+## person beaten by the computer gets the painted defeat when there is one.
+static func victory_art(faction: String, lost := false) -> Texture2D:
+	if lost and WindowArt.screen(["defeat"]) != null:
+		return WindowArt.screen(["defeat"])
+	return WindowArt.screen(["victory_" + faction, "faction_" + faction])
+
+
 ## The picture behind a modal window (decision 0028). `look`: "" the painting still, as it
 ## always was; "pan" a slow camera move over it; "victory" warm, with fire light and embers;
 ## "defeat" drained of colour under falling ash; "warp" violet, for the gifts of Chaos.
@@ -2141,7 +2151,8 @@ func _dress_modal(root: Control, bg: Texture2D, look: String) -> void:
 			WindowArt.light_shaft(root, Color(1.0, 0.85, 0.5, 0.14), 0.5)
 			WindowArt.motes(root, 80, false)
 		"defeat":
-			WindowArt.painting(root, bg, "defeat", 36.0, 1.05)
+			# A painted defeat scene is shown as painted, only dimmed; any other picture is drained.
+			WindowArt.painting(root, bg, "dim" if bg == WindowArt.screen(["defeat"]) else "defeat", 36.0, 1.05)
 			WindowArt.vignette(root, 0.95)
 			WindowArt.motes(root, 120, true)
 		"warp":
