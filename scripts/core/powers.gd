@@ -332,6 +332,8 @@ static func _wants(power_id: String, fx: Dictionary, c: Dictionary) -> bool:
 		if int(c.get("no_heal", 0)) > 0:
 			return false
 		if c["total_hp"] > 0:
+			if fx.has("revive_pct"):
+				return fx.get("cleanse", false) and _carries_curse(c)  # it raises the fallen and heals no one
 			return c["total_hp"] < c["start_hp"] or (fx.get("cleanse", false) and _carries_curse(c))
 		return (fx.get("raise", false) or fx.has("revive_pct")) and not c["is_hero"] and _fits(fx, c)
 	if type == "blast" or type == "curse":
@@ -818,7 +820,8 @@ static func auto_target(power_id: String, candidates: Array, rng: RandomNumberGe
 	var heroes: Array = candidates.filter(func(c): return c["is_hero"])
 	match habit:
 		"biggest":
-			return _most(troops if not troops.is_empty() else candidates, func(c): return float(c["total_hp"]))
+			# A destroyed stack (one to raise) counts by what it began with.
+			return _most(troops if not troops.is_empty() else candidates, func(c): return float(c["total_hp"]) if c["total_hp"] > 0 else float(c["start_hp"]))
 		"strongest":
 			return _most(troops if not troops.is_empty() else candidates, func(c): return float(c["hp_each"]))
 		"best":
@@ -849,8 +852,8 @@ static func _most(list: Array, score: Callable) -> Dictionary:
 ## adds and saves over the next few rounds, and casts the best one if that beats the
 ## hero's own blow. In a fight that is as good as won it saves its points.
 ## `own_blow` false means the hero has no blow to give this turn, so any power that is
-## worth its points is better than nothing. Powers aimed at an area or a line are tried
-## on every enemy they could be aimed at.
+## worth its points is better than nothing. Powers aimed at an area, a line or a chain
+## are tried on every enemy they could be aimed at.
 static func auto_pick(caster: Dictionary, own: Array, foes: Array, rng: RandomNumberGenerator, own_blow := true) -> Dictionary:
 	var known: Array = caster.get("powers", [])
 	if known.is_empty() or caster["total_hp"] <= 0:
@@ -877,7 +880,7 @@ static func auto_pick(caster: Dictionary, own: Array, foes: Array, rng: RandomNu
 		var aims: Array = [null]
 		if kind == "enemy" or kind == "ally":
 			aims = [auto_target(id, pool, rng)]
-		elif kind == "area" or kind == "line":
+		elif kind == "area" or kind == "line" or kind == "chain":
 			aims = pool
 		for aim in aims:
 			var hit := hits(id, caster, own, foes, aim)

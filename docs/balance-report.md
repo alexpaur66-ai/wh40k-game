@@ -106,12 +106,12 @@ Largest army of Genestealers (in Requisition value) a typical hero beats alone i
 |---|---|---|---|---|---|
 | Canoness | 1074 | 8032 | 21228 | 32519 | 54357 |
 | Hospitaller | 830 | 3479 | 8276 | 16674 | 21948 |
-| Captain | 830 | 7788 | 20996 | 28674 | 36352 |
+| Captain | 1074 | 7788 | 23632 | 32275 | 40917 |
 | Librarian | 830 | 5151 | 16674 | 24829 | 31311 |
 | Warboss | 598 | 4675 | 11877 | 23632 | 31799 |
 | Weirdboy | 598 | 3479 | 10192 | 21472 | 28430 |
 | Chaos Lord | 830 | 5871 | 17639 | 33239 | 42358 |
-| Sorcerer | 830 | 5395 | 16198 | 32519 | 42590 |
+| Sorcerer | 830 | 5151 | 16198 | 32995 | 43310 |
 
 ## 4. Lairs
 
@@ -122,7 +122,7 @@ Win rate of a faction's starting hero and army, then the same with a week-2 army
 | Adepta Sororitas | Promethium Refinery | 100% | 100% | 0% |
 | Adepta Sororitas | Infested Hab-Block | 100% | 100% | 0% |
 | Adepta Sororitas | Plague Pit | 100% | 100% | 0% |
-| Adepta Sororitas | Genestealer Lair | 30% | 100% | 0% |
+| Adepta Sororitas | Genestealer Lair | 34% | 100% | 0% |
 | Adepta Sororitas | Reliquary | 8% | 100% | 0% |
 | Adepta Sororitas | Manufactorum | 100% | 100% | 0% |
 | Adepta Sororitas | Necron Tomb | 0% | 0% | – |
@@ -136,7 +136,7 @@ Win rate of a faction's starting hero and army, then the same with a week-2 army
 | Space Marines | Promethium Refinery | 100% | 100% | 0% |
 | Space Marines | Infested Hab-Block | 100% | 100% | 0% |
 | Space Marines | Plague Pit | 100% | 100% | 0% |
-| Space Marines | Genestealer Lair | 24% | 100% | 2% |
+| Space Marines | Genestealer Lair | 22% | 100% | 2% |
 | Space Marines | Reliquary | 0% | 100% | 0% |
 | Space Marines | Manufactorum | 100% | 100% | 0% |
 | Space Marines | Necron Tomb | 0% | 0% | – |
@@ -164,9 +164,9 @@ Win rate of a faction's starting hero and army, then the same with a week-2 army
 | Chaos Space Marines | Promethium Refinery | 100% | 100% | 0% |
 | Chaos Space Marines | Infested Hab-Block | 100% | 100% | 0% |
 | Chaos Space Marines | Plague Pit | 100% | 100% | 0% |
-| Chaos Space Marines | Genestealer Lair | 54% | 100% | 4% |
-| Chaos Space Marines | Reliquary | 0% | 100% | 0% |
-| Chaos Space Marines | Manufactorum | 98% | 100% | 0% |
+| Chaos Space Marines | Genestealer Lair | 64% | 100% | 4% |
+| Chaos Space Marines | Reliquary | 2% | 100% | 0% |
+| Chaos Space Marines | Manufactorum | 94% | 100% | 0% |
 | Chaos Space Marines | Necron Tomb | 0% | 0% | – |
 | Chaos Space Marines | Spore Crater | 0% | 100% | 0% |
 | Chaos Space Marines | Supply Cache | 100% | 100% | 0% |

@@ -542,6 +542,7 @@ func act(a: Dictionary) -> String:
 		if int(u.get("again", 0)) > 0 and u["total_hp"] > 0:
 			u["again"] = int(u["again"]) - 1
 			u["acted"] = false
+			u["waited"] = false  # a unit that waited takes its extra action all the same
 			_queue.push_front(u["uid"])
 	if not _alive("attacker") or not _alive("defender"):
 		_finish(_survivor())
@@ -922,6 +923,8 @@ func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
 		if c != u and int(c.get("again", 0)) > 0 and c["acted"] and c["total_hp"] > 0 and c["side"] == u["side"]:
 			c["again"] = int(c["again"]) - 1
 			c["acted"] = false
+			c["waited"] = false
+			_waiting.erase(c["uid"])
 			_queue.push_front(c["uid"])
 	events.append(ev)
 

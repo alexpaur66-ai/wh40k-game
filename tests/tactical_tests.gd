@@ -41,6 +41,7 @@ func _initialize() -> void:
 		"test_neutral_bosses",
 		"test_retreat",
 		"test_new_power_kinds",
+		"test_power_aims_and_extra_turns",
 	]
 	for t in tests:
 		_current = t
@@ -1330,3 +1331,39 @@ func test_new_power_kinds() -> void:
 	check(tb.act({"type": "attack", "target": sisters["uid"]}) == "", "the Nobz strike at the Sisters")
 	check(int(sisters["total_hp"]) == sisters_hp and int(hosp["total_hp"]) < hosp_hp, "the Hospitaller takes the blow instead")
 	check(tb.log_lines.any(func(l): return String(l).contains("steps in front")), "and the log says so")
+
+
+## Raising powers pick the fallen, chains are cast by the computer, and a unit that
+## waited still takes the extra action a power gave it.
+func test_power_aims_and_extra_turns() -> void:
+	var tb := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 10}, {"unit": "terminators", "count": 3}, {"unit": "scouts", "count": 10}],
+		[{"unit": "boyz", "count": 60}, {"unit": "boyz", "count": 40}, {"unit": "nobz", "count": 8}], master("captain", 12), master("weirdboy", 12)))
+	var cap := hero(tb, "attacker")
+	var marines := stack(tb, "attacker", "tactical_marines")
+	var termies := stack(tb, "attacker", "terminators")
+	var scouts := stack(tb, "attacker", "scouts")
+	marines["total_hp"] = int(marines["start_hp"]) / 2  # wounded, alive
+	for u in [termies, scouts]:
+		u["total_hp"] = 0
+		u["count"] = 0
+	var raise: Array = Powers.targets("combat_revival", cap, tb.sides["attacker"], tb.sides["defender"])
+	check(not raise.has(marines) and raise.has(termies) and raise.has(scouts), "Combat Revival is offered only the destroyed units, not the wounded living")
+	var rng := RandomNumberGenerator.new()
+	var pick = Powers.auto_target("combat_revival", raise, rng)
+	var greater: Dictionary = termies if int(termies["start_hp"]) > int(scouts["start_hp"]) else scouts
+	check(pick == greater, "and the computer raises the greatest of them")
+	# A chain is weighed and cast by the computer like the other aimed powers.
+	var boss := hero(tb, "defender")
+	boss["powers"] = ["jabbin_fingerz"]
+	boss["pp"] = 99
+	var best: Dictionary = Powers.auto_pick(boss, tb.sides["defender"], tb.sides["attacker"], rng, false)
+	check(String(best.get("power", "")) == "jabbin_fingerz" and best.get("target") != null, "the computer casts Jabbin' Fingerz at an enemy")
+	# Waiting, then an extra action from a power: the unit acts again at once.
+	tb = TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 10}], [{"unit": "boyz", "count": 60}], master("captain", 12)))
+	marines = stack(tb, "attacker", "tactical_marines")
+	bring_up(tb, marines)
+	check(tb.act({"type": "wait"}) == "", "the Marines wait")
+	bring_up(tb, marines)
+	check(tb.active()["uid"] == marines["uid"] and marines["waited"], "and come up again at the end of the round")
+	marines["again"] = 1
+	check(tb.act({"type": "defend"}) == "" and not tb.over and tb.active()["uid"] == marines["uid"], "an extra action after waiting is taken at once, not lost")

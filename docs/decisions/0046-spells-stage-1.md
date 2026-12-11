@@ -46,22 +46,28 @@ Every class's average against all eight typical builds (`docs/skirmish-report.md
 
 | Class | Border clash | Warzone | Apocalypse |
 |---|---|---|---|
-| Canoness | 47 | 56 | 36 |
-| Hospitaller | 50 | 40 | 55 |
-| Captain | 47 | 39 | 57 |
-| Librarian | 49 | 44 | 55 |
-| Warboss | 58 | 46 | 47 |
-| Weirdboy | 48 | 61 | 51 |
-| Chaos Lord | 38 | 48 | 45 |
-| Sorcerer | 57 | 63 | 49 |
+| Canoness | 49 | 58 | 50 |
+| Hospitaller | 46 | 45 | 48 |
+| Captain | 48 | 37 | 54 |
+| Librarian | 47 | 44 | 55 |
+| Warboss | 56 | 44 | 42 |
+| Weirdboy | 53 | 61 | 49 |
+| Chaos Lord | 38 | 42 | 45 |
+| Sorcerer | 58 | 62 | 49 |
 
-Single match-ups stay as one-sided as they were on main where one class's powers answer another's (the Librarian beats the Hospitaller 99 to 1 in the later stages, the Weirdboy the Librarian about 95 to 5, as before this change).
+Single match-ups stay as one-sided as they were on main where one class's powers answer another's (the Librarian beats the Hospitaller about 97 to 3 in the later stages, the Weirdboy the Librarian 90 to 97 out of 100, as before this change).
 
 The skill bands of decision 0041 hold (`tests/skill_balance_tests.gd`): the Hospitaller with Fire Discipline or Martyrdom at Master stays at or under 65%, the Sorcerer at a table where everyone took Warding at or over 30%.
 
-Played battles (`docs/tactical-report.md`, the battle AI on both sides) still spread wider than quick battles, as decision 0012 found: at the Border the Chaos Lord wins 6% played (18% on main before this), the Warboss 87%; in the Warzone the Sorcerer 90% and the Weirdboy 14%. These are not banded; they are where a later tuning of the battle AI should look first. The faction pairs and lairs of `docs/balance-report.md` did not move outside their bands; alone against Genestealers a level 20 Canoness now beats armies worth about 54,000 (40,000 before), the others stay near where they were.
+Played battles (`docs/tactical-report.md`, the battle AI on both sides) still spread wider than quick battles, as decision 0012 found: at the Border the Chaos Lord wins 8% played (18% on main before this), the Warboss 77%; in the Warzone the Sorcerer 90% and the Weirdboy 21%. These are not banded; they are where a later tuning of the battle AI should look first. The faction pairs and lairs of `docs/balance-report.md` did not move outside their bands; alone against Genestealers a level 20 Canoness now beats armies worth about 54,000 (40,000 before) and a Captain 41,000 (36,000), the others stay near where they were.
 
-Where the numbers differ from the doc: Orbital Bombardment strikes an area of radius 2 and your own troops in it; Rites of Battle gives +1 attack and +1 defence to everyone within three hexes; Da Bigga Dey Iz gives 1% more damage for every two models, up to 25%; Combat Revival brings back the largest destroyed unit at half its numbers; Final Redemption the largest at three quarters (all units at a small share made too many small stacks that drew blows away, in the quick battle); Death to the False Emperor is +15% damage for the army (the extra return blows were worth less than they cost); Pure Faith turns aside one power in four, not nine in ten; Divine Guidance gives one unit 45% more damage and no longer long range as well (the Canoness won too many played battles at the Border with both); a line power reaches only as far as its length, so it is aimed at an enemy up to that many hexes away; the Hospitaller's hymns and the Weirdboy's Foot of Gork were lowered and her first hymns raised, so that she is not too weak in the Warzone stage and not too strong late. Possession gives +3 defence and a shield of a seventh of the Sorcerer's health (not +6 and a third): with more, a lone possessed Sorcerer and a Hospitaller who heals each round could not finish their duel in 40 rounds.
+Where the numbers differ from the doc: Orbital Bombardment strikes an area of radius 2 and your own troops in it; Rites of Battle gives +1 attack and +1 defence to everyone within three hexes; Da Bigga Dey Iz gives 1% more damage for every two models, up to 25%; Combat Revival brings back the largest destroyed unit at half its numbers; Final Redemption the largest at two fifths (all units at a small share made too many small stacks that drew blows away, in the quick battle); the Litany of Enduring Faith heals 1% a round; the Gift of Chaos strikes for 44 a level less 60, so it grows faster late than early; Armour of Contempt shields a quarter of the unit's health (the Captain fell to 35% in the Warzone once raising worked for his foes); Daemonforge gives 50% more damage (the Chaos Lord's 40% was not worth casting at the Border); Death to the False Emperor is +15% damage for the army (the extra return blows were worth less than they cost); Pure Faith turns aside one power in four, not nine in ten; Divine Guidance gives one unit 50% more damage and no longer long range as well (the Canoness won too many played battles at the Border with both); a line power reaches only as far as its length, so it is aimed at an enemy up to that many hexes away; the Hospitaller's hymns and the Weirdboy's Foot of Gork were lowered and her first hymns raised, so that she is not too weak in the Warzone stage and not too strong late. Possession gives +3 defence and a shield of a seventh of the Sorcerer's health (not +6 and a third): with more, a lone possessed Sorcerer and a Hospitaller who heals each round could not finish their duel in 40 rounds.
+
+## Review fixes
+The Codex review of the pull request found three faults, each now held by `test_power_aims_and_extra_turns` in `tests/tactical_tests.gd`:
+- Powers that only raise the fallen (Combat Revival, Final Redemption, Tide of Traitors) were offered living wounded units too, and "biggest" counted a destroyed stack as nothing, so the computer spent them on a living stack that got nothing. They now take only the destroyed, the greatest by what it began with. With raising working, Final Redemption was lowered from three quarters to two fifths and the Litany from 2% to 1%, so that the Hospitaller with Martyrdom stays inside decision 0041's band.
+- A chain (Jabbin' Fingerz) was never aimed when the computer weighed its powers, so no computer and no quick battle cast it. It is now tried on every enemy, like areas and lines.
+- On the battlefield a unit that had waited lost the extra action a power gave it (Holy Fusillade, Warptime, Quickening). It now takes it.
 
 ## Not in stage 1
 Summons, fear, smoke and walls, moving units on the battlefield, scrying, recall, veils, blights, looting, "last blow" powers, Endless Crusade, "I've Got a Plan", powers for the sub-factions that have none yet, the five psychic schools, new relics and Chaos boons. The icons are badges; painted icons per the doc's style plan are a later stage.

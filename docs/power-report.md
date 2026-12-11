@@ -5,6 +5,6 @@ What a hero class's powers are worth in each Skirmish stage: how much bigger an 
 
 | stage | canoness | hospitaller | captain | librarian | warboss | weirdboy | chaos_lord | sorcerer |
 |---|---|---|---|---|---|---|---|---|
-| Border clash | +10% | +10% | +4% | +26% | -2% | +5% | -1% | +19% |
-| Warzone | +0% | +16% | +16% | +51% | +6% | +14% | -1% | +22% |
-| Apocalypse | +1% | +15% | +14% | +30% | +31% | +23% | +22% | +27% |
+| Border clash | +10% | +10% | +26% | +26% | -2% | +5% | +4% | +19% |
+| Warzone | +11% | +21% | +27% | +51% | +6% | +14% | +3% | +22% |
+| Apocalypse | +16% | +11% | +13% | +30% | +31% | +23% | +26% | +32% |
