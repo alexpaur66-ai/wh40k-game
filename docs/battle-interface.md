@@ -11,7 +11,9 @@ The strategy map and battles meet in one place, so a tactical battle mode can be
 
 The quick resolver is `AutoResolver` (`scripts/core/auto_resolver.gd`), which emits `finished` immediately. It also feeds the forecasts and threat words. `TacticalResolver` fights the played rules with the battle AI on both sides and nothing on screen (tests, balance tools). Both give the same result shape, so `finish_battle` does not care how a battle was fought.
 
-`_run_battle(battle, show := true) -> Array` returns `finish_battle`'s events; with `show == false` the caller shows them. Who commands a played battle: the attacking player picks Attack! or Quick battle in `_confirm_battle`; a person who is attacked is asked to take command. A player is a person when `gs.player(i).get("ai", "")` is empty.
+`_run_battle(battle, show := true) -> Array` returns `finish_battle`'s events; with `show == false` the caller shows them. Who commands a played battle: the attacking player picks Attack! or Quick battle in `_confirm_battle`; a person who is attacked is asked to take command (or, after a Quick battle, to stand and fight) and may retreat instead when the side offers it. A computer who is attacked may retreat before battle is joined (`AIPlayer.pre_battle_retreat`). A player is a person when `gs.player(i).get("ai", "")` is empty.
+
+**Retreat** (decision 0029): a side may quit a battle when `GameState.can_retreat(battle, side_key)` is true: it has a hero and `"retreat"` names the stronghold it would run to. `GameState` sets it for both sides of a field battle and for the attacker of a siege or a lair; the defenders of a stronghold never retreat. Before battle is joined, `GameState.retreat_result(battle, side_key)` is the whole result; on the battlefield the order is `{"type": "retreat"}`. Either way the retreating side's stacks end at 0, its hero lives, and `finish_battle` puts the hero in the refuge (`GameState.retreat_refuge`) with no movement left.
 
 ## Battle (input)
 ```
@@ -30,7 +32,9 @@ Side = {
   "hero": Dictionary or null,          # a copy of the hero; use HeroStats.compute(hero) for its numbers
   "stacks": [{"unit": String, "count": int}, ...],   # a stack may add "hp_pct" and "dmg_pct" (a risen neutral boss, decision 0023)
   "defense_bonus": int,                # e.g. stronghold walls; add to every defender's defence
-  "subfaction": String                 # optional: the side's sub-faction id (favoured troops, decision 0011); without it the hero's own is used
+  "subfaction": String,                # optional: the side's sub-faction id (favoured troops, decision 0011); without it the hero's own is used
+  "retreat": String,                   # optional: the stronghold the hero would escape to; absent when the side may not retreat
+  "retreat_auto": bool                 # optional: a computer commands the side, so the battle AI may sound the retreat itself
 }
 ```
 Unit stats come from `GameData.unit(id)`. Hero numbers (attack, defence, hp, damage, speed, warp blast, healing, army bonuses) come from `HeroStats.compute(hero)`.
@@ -44,7 +48,8 @@ Unit stats come from `GameData.unit(id)`. Hero numbers (attack, defence, hp, dam
   "defender": SideResult,
   "log": [String, ...],                # shown in the battle report
   "events": [Event, ...],              # OPTIONAL: drives the animated battle scene
-  "tactical": true                     # played battles only: the events are battlefield events (below)
+  "tactical": true,                    # played battles only: the events are battlefield events (below)
+  "retreat": "attacker" | "defender"   # OPTIONAL: that side quit the field; its hero lives, its stacks are 0
 }
 Optional "last": true marks the final damaging event (hit, back or psy), for a slowed-down last blow.
 Event = one of (combatants are named by side and slot: slot -1 is the hero, 0.. are input stacks)
@@ -70,15 +75,16 @@ A played battle (`"tactical": true`) uses the same events plus these, and its re
   {"t": "move", "side", "slot", "from": Vector2i, "path": [Vector2i, ...], "jump": bool}
   {"t": "wait" | "defend", "side", "slot"}
   {"t": "rout", "side", "slots": [slot, ...]}   # round limit reached: these units of the beaten side quit the field (count 0)
+  {"t": "retreat", "side", "slots": [slot, ...], "to": String}   # the side's hero sounded the retreat: these stacks are lost (count 0), the hero escapes to "to"
   "hit" may carry "weak": true (long range, or a shooter hand to hand) or "charge": true
   {"t": "power", ...}                  # a hero power, as above; the entry of a stack raised from the dead also carries "cell": Vector2i, where it stands again
 ```
 `events` is optional. Without it the battle goes straight to the report. With it, replaying the events from the input counts must end at exactly the result counts (`tests/run_tests.gd` checks this). `left` is the target's count after the blow.
 
-The losing side must end with every stack at 0 and its hero dead. Keep stack order: siege defenders are the hero's stacks followed by the garrison, and `finish_battle` splits them by position.
+The losing side must end with every stack at 0 and its hero dead, unless it retreated: then its stacks are 0 and its hero lives. The victor of a retreat earns experience only for what it had slain before it. Keep stack order: siege defenders are the hero's stacks followed by the garrison, and `finish_battle` splits them by position.
 
 ## Played battles
-`TacticalBattle.new(battle)` deploys both sides; then `active()`, `reach(u)`, `melee_cells(u, target, reach)`, `forecast(...)`, `abilities(u)`, `act(action)`, `take_events()` and `result()` are all the screen, the battle AI (`BattleAI.choose(tb, unit)`) and the tests use. Actions: `move`, `attack` (from a hex next to the target), `shoot`, `cast`, `wait`, `defend`. Hero powers: `abilities(u)` lists the free warp blast and every battle power with its cost, its target kind and why it cannot be cast now, if it cannot; `power_targets`, `power_damage` and `power_healing` are the forecasts; `{"type": "cast", "power": id, "target": uid}` casts one ("target" only for a power aimed at one unit). Casting a power is the hero's turn; the warp blast is not: it is free once a round and the hero stays the active unit after it. The powers' rules are `Powers`' (see Hero powers below); the battlefield finds a hex for a raised stack and lets a change of speed count at once. Combat math is the quick battle's below; what the battlefield adds is listed in decision 0012, and its numbers are in `data/tactics.json`. `tests/tactical_tests.gd` checks the rules and the result contract, `tests/ui_tactical.gd` plays battles through the screen.
+`TacticalBattle.new(battle)` deploys both sides; then `active()`, `reach(u)`, `melee_cells(u, target, reach)`, `forecast(...)`, `abilities(u)`, `act(action)`, `take_events()` and `result()` are all the screen, the battle AI (`BattleAI.choose(tb, unit)`) and the tests use. Actions: `move`, `attack` (from a hex next to the target), `shoot`, `cast`, `wait`, `defend`, `retreat` (`retreat_problem(side)` says why a side may not). Hero powers: `abilities(u)` lists the free warp blast and every battle power with its cost, its target kind and why it cannot be cast now, if it cannot; `power_targets`, `power_damage` and `power_healing` are the forecasts; `{"type": "cast", "power": id, "target": uid}` casts one ("target" only for a power aimed at one unit). Casting a power is the hero's turn; the warp blast is not: it is free once a round and the hero stays the active unit after it. The powers' rules are `Powers`' (see Hero powers below); the battlefield finds a hex for a raised stack and lets a change of speed count at once. Combat math is the quick battle's below; what the battlefield adds is listed in decision 0012, and its numbers are in `data/tactics.json`. `tests/tactical_tests.gd` checks the rules and the result contract, `tests/ui_tactical.gd` plays battles through the screen.
 
 ## Rules the auto-resolver uses (match them unless the design changes)
 Based on the community-documented Heroes 4 rules in `/mnt/project-files/research/heroes4/towns-map-spells-combat.md` section 7.
