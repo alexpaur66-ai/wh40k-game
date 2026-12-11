@@ -1190,7 +1190,7 @@ static func chapter_card(gs: GameState) -> Dictionary:
 ## has a twin on the other side (tools/campaign/make_maps.py).
 static func relic_guards(map_id: String) -> int:
 	var objects: Array = GameData.load_map(map_id).get("objects", [])
-	return objects.filter(func(o): return o.has("artifact") and GameData.object_def(o["type"])["kind"] == "lair").size() >> 1
+	return objects.filter(func(o): return String(o.get("artifact", "")) != "" and GameData.object_def(o["type"])["kind"] == "lair").size() >> 1
 
 
 ## The ending cards, the loser's first: [{"cp", "title", "by", "text", "footer"}]. Against

@@ -88,6 +88,7 @@ Lexicanum could not be opened from the cloud session in which this chapter was w
 | The cults of the under-hive and the renegade Astartes at the sluice gates, "of no warband we can name" | [invented] | New in this chapter. They are not the Turned of chapters 1 to 4, who are the garrison's deserters |
 | "Brother Ancient Thaddeon asked for Sergeant Hael by name. Sergeant Hael died in 712.M41. The Captain did not answer. Recommend the Chaplain speak with the Ancient before he is deployed." | from the outline | Section 6, the voice sample of the Librarius, used word for word |
 | The Warden of the Seed, Da Tin Boss, the Unsleeping | [invented] | What the other three factions call the Legend |
+| Necrons sleeping under the hive's deep levels; an Overlord in a vault (added 2026-12-10) | [invented] | Established names (decision 0023, "Lore"); that they lie under Cindrael is ours |
 
 ## Map brief
 
@@ -114,6 +115,8 @@ A hero has 18 movement a day and a fight ends the day's march, so the stair is t
 **Few resources**, as the outline asks. Each hall has a Manufactorum, three supply caches, an easy Feral Ork camp and an easy Den of the Turned. Each cistern has a Promethium Refinery, an Ancient Waystone, a Battlefield Memorial, a cache and a larger Feral Ork camp. Each of the two long roads has one cache with a Relic. That is two refineries on the whole map, where chapter 4 had six.
 
 **A relic in each cistern (added 2026-12-09).** The larger Feral Ork camp in each cistern holds a rare relic for the hero who beats it. The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
+**Monsters (added 2026-12-10).** Something older than the vault sleeps under the deep levels (decision 0023, "In the campaign"). The easy Feral Ork camp in each hall is now a Necron Tomb (30 Canoptek Scarabs, 15 Necron Warriors, 1 Lychguard), which costs an escort 9 to 37% of its worth. A Warboss has one camp fewer to gain troops from; monsters join nobody. Each side also has an Overlord's Vault, 21 moves from its own stronghold and 31 from the other: a Necron Overlord at 160% of its full strength, 30 Necron Warriors and 10 Lychguard, with 5,000 Requisition, 5 Promethium, 2 Relics and a legendary relic for the hero who beats it. That is more than this poor map gives anywhere else, behind a fight most armies can win only in their third week. Measured (`guard-report.md`): nobody wins with the escort or one week of recruits; with two weeks a Canoness and a Chaos Lord win, a Captain three times in ten and a Warboss never; with three, a Warboss seven times in ten and the others always.
 
 **Named sites.** The Sergeant's Post and the Hall of Slabs stand in the vestibule on either side of the stair, the Post nearer the first player's door and the Hall nearer the second player's. Each gives its owner +1 Relic a day and a text of its own to each player who takes it. Both lie behind the gun galleries and in front of the stair, so a player who opens a gallery early can hold both until the other player comes in.
 
@@ -179,7 +182,7 @@ Before the assault the player is told how the fight looks for the hero and the a
 
 ```
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
- # + r . . . . . . # # # # # # # # # # # # c . . . . . . S #
+ # + r L . . . . . # # # # # # # # # # # # c . . . . . . S #
 # r . . . . S . = = = = = = = = = = = L = = L . . . r . . #
  # . L . . r . . . # # # # # = # # # # # # . . r = T r . . #
 # . . . . r . r . # # # # # . . # # # # # . . = = . . . . #
@@ -196,7 +199,7 @@ Before the assault the player is told how the fight looks for the hero and the a
  # . . . . = = . . # # # # # . . # # # # # . r . r . . . . #
 # . . r T = r . . # # # # # # = # # # # # . . . r . . L . #
  # . . r . . . L = = L = = = = = = = = = = = . S . . . . r #
-# S . . . . . . c # # # # # # # # # # # # . . . . . . r + #
+# S . . . . . . c # # # # # # # # # # # # . . . . . L r + #
  # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 ```
 
@@ -206,7 +209,7 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 |---|---|---|---|---|
 | Stronghold of player 1 | 4, 16 |  |  | 0 / 36 |
 | Supply Cache | 6, 13 |  | Loot: 3 Promethium. | 6 / 33 |
-| Feral Ork Camp | 7, 17 | 60 Gretchin, 22 Boyz | Loot: 1500 Requisition. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 7 / 35 |
+| Necron Tomb | 7, 17 | 30 Canoptek Scarabs, 15 Necron Warriors, 1 Lychguard | Loot: 1500 Requisition. Heavily guarded: a Necron tomb stirring awake. Defeat the guards for loot. | 7 / 35 |
 | Den of the Turned | 1, 13 | 60 Cultists, 11 Chaos Space Marines | Loot: 1500 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 8 / 43 |
 | Sluice Gate | 3, 9 | 80 Cultists, 18 Chaos Space Marines, 6 Havocs | Loot: 2500 Requisition, 3 Promethium. The gate on the stair between a hall and its cistern, held by cultists of the under-hive and the renegade Astartes who lead them. Defeat them to open it. Beaten by a Chaos Lord, a quarter of them follow him. | 9 / 36 |
 | Manufactorum | 1, 18 |  | Capture for +500 Requisition per day. | 9 / 44 |
@@ -215,10 +218,11 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Supply Cache | 10, 11 |  | Loot: 1500 Requisition. | 11 / 31 |
 | Gun Gallery | 12, 11 | 30 Sentry Guns, 6 Lascannon Turrets | Loot: 3000 Requisition, 1 Relic. A door of the Sanctum's vestibule, kept by sentry guns that fire on everything. Destroy them to enter. | 12 / 24 |
 | Sergeant's Post | 13, 10 |  | Relics of the lost company. Capture for +1 Relic per day. | 14 / 22 |
-| Feral Ork Camp | 2, 3 | 90 Gretchin, 40 Boyz, 12 Nobz | Loot: 4 Promethium, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 17 / 33 |
+| Feral Ork Camp | 2, 3 | 90 Gretchin, 40 Boyz, 12 Nobz | Loot: 4 Promethium, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. Holds a rare relic. | 17 / 33 |
 | Supply Cache | 5, 5 |  | Loot: 2500 Requisition. | 17 / 29 |
 | Sanctum Stair | 15, 10 | 24 Sentry Guns, 8 Lascannon Turrets, 1 Brother Ancient Thaddeon | Loot: 5000 Requisition, 5 Promethium, 2 Relics. The stair down to the vault of the lost company. Its guns and the Ancient hold it against everybody, and what an assault destroys is made good before the next: it must be taken in one fight. | 18 / 18 |
 | Supply Cache | 15, 14 |  | Loot: 1 Relic. | 19 / 35 |
+| Overlord's Vault | 3, 1 | 1 Necron Overlord at 160% strength, 30 Necron Warriors, 10 Lychguard | Loot: 5000 Requisition, 5 Promethium, 2 Relics. A Necron Overlord has woken in this vault with his guard. Defeat him for great spoils. Holds a legendary relic. | 21 / 31 |
 | Promethium Refinery | 6, 2 |  | Capture for +2 Promethium per day. | 21 / 25 |
 | Hall of Slabs | 16, 9 |  | Relics of the lost company. Capture for +1 Relic per day. | 22 / 14 |
 | Ancient Waystone | 1, 1 |  | Each hero gains +1 attack and defence, once. | 22 / 36 |
@@ -227,11 +231,12 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Promethium Refinery | 23, 17 |  | Capture for +2 Promethium per day. | 25 / 21 |
 | Battlefield Memorial | 21, 14 |  | Each hero gains 1000 experience, once. | 26 / 24 |
 | Supply Cache | 24, 14 |  | Loot: 2500 Requisition. | 29 / 17 |
+| Overlord's Vault | 26, 18 | 1 Necron Overlord at 160% strength, 30 Necron Warriors, 10 Lychguard | Loot: 5000 Requisition, 5 Promethium, 2 Relics. A Necron Overlord has woken in this vault with his guard. Defeat him for great spoils. Holds a legendary relic. | 31 / 21 |
 | Supply Cache | 19, 8 |  | Loot: 1500 Requisition. | 31 / 11 |
 | Supply Cache | 23, 6 |  | Loot: 3 Promethium. | 33 / 6 |
-| Feral Ork Camp | 27, 16 | 90 Gretchin, 40 Boyz, 12 Nobz | Loot: 4 Promethium, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 33 / 17 |
+| Feral Ork Camp | 27, 16 | 90 Gretchin, 40 Boyz, 12 Nobz | Loot: 4 Promethium, 2 Relics. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. Holds a rare relic. | 33 / 17 |
 | Sump Tribe | 19, 2 | 90 Gretchin, 40 Boyz, 10 Nobz | Loot: 2500 Requisition, 1 Relic. Feral Orks of the deep levels, camped across the low road. Defeat them to open it. Beaten by a Warboss, a quarter of them join him. | 35 / 10 |
-| Feral Ork Camp | 22, 2 | 60 Gretchin, 22 Boyz | Loot: 1500 Requisition. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 35 / 7 |
+| Necron Tomb | 22, 2 | 30 Canoptek Scarabs, 15 Necron Warriors, 1 Lychguard | Loot: 1500 Requisition. Heavily guarded: a Necron tomb stirring awake. Defeat the guards for loot. | 35 / 7 |
 | Supply Cache | 14, 5 |  | Loot: 1 Relic. | 35 / 19 |
 | Stronghold of player 2 | 25, 3 |  |  | 36 / 0 |
 | Sluice Gate | 26, 10 | 80 Cultists, 18 Chaos Space Marines, 6 Havocs | Loot: 2500 Requisition, 3 Promethium. The gate on the stair between a hall and its cistern, held by cultists of the under-hive and the renegade Astartes who lead them. Defeat them to open it. Beaten by a Chaos Lord, a quarter of them follow him. | 36 / 9 |

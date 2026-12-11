@@ -65,6 +65,7 @@ The rule of the chapter is his order. Whoever takes the Great Forge wakes him, a
 | "Forge-hive", "the Turned", the feral Orks of the old Waaagh! | from the outline | Sections 3.2, 3.3 and 4 |
 | The Great Forge and its doors, the works gates and scrap gates, the Muster Square, the Iron Graves and their count of 211, the slag conduit, the forge-master's seal and writ | [invented] | New in this chapter |
 | The Forge-Master's Seal, Da Big Tap, the Tithe of Cinders | [invented] | What the other three factions call the Legend |
+| The Genestealer Cult among the forge workers; its Patriarch's temple (added 2026-12-10) | [invented] | Established names (decision 0023, "Lore"); a cult on Cindrael is ours |
 
 ## Map brief
 
@@ -91,6 +92,8 @@ A hero has 18 movement a day and a fight ends the day's march, so the Great Forg
 **Each compound** has a Manufactorum, a Promethium Refinery, a Battlefield Memorial, three supply caches, an easy Feral Ork camp and an easy Den of the Turned. **Each yard** behind a scrap gate has a Reliquary, a Promethium Refinery, an Ancient Waystone, a cache and a larger Feral Ork camp. **Each side of the floor** has a Promethium Refinery, a Manufactorum, a larger Den of the Turned, three caches and a named site. The map has six refineries, three times as many as chapter 3, and the Great Forge pays Promethium as well: this is the outline's "Promethium-rich".
 
 **A relic on each side of the floor (added 2026-12-09).** The larger Den of the Turned on each side of the floor holds a rare relic for the hero who beats it. The floor is open ground, so a hero can also go for the other side's. The map marks such a guard with a gold glint beside the crossed blades, and the hover line says what the guards hold. Why it is this guard and this kind of relic, and what was measured: decision 0013, "Relics with the guards".
+
+**Monsters (added 2026-12-10).** The Genestealer Cult again, at home among the forge workers (decision 0023, "In the campaign"). The easy Den of the Turned in each compound is now a Genestealer Lair (30 Neophyte Hybrids, 12 Genestealers, 1 Aberrant), which costs an escort 9 to 35% of its worth. A Chaos Lord has one den fewer to gain troops from; monsters join nobody. Each side also has a Brood Temple, 24 moves from its own stronghold and 41 from the other: a Patriarch at 140% of its full strength, 36 Genestealers and 8 Aberrants, with 4,000 Requisition, 4 Promethium, 2 Relics and a rare or legendary relic for the hero who beats it. Measured (`guard-report.md`): a Canoness beats it with the escort and loses all of it, a Chaos Lord three times in four; a Captain and a Warboss need three weeks of recruits.
 
 **Named sites.** The Muster Square on the first player's side of the floor and the Iron Graves on the second player's are each other's mirror image: +300 Requisition a day, and a line of text for whoever takes them first. The Great Forge itself gives its owner +3 Promethium a day.
 
@@ -142,7 +145,7 @@ Before taking the Forge, and again after, the player is told how the fight looks
 `cindrael_4_cinder_forges`, 34 by 22 hexes. North is up; odd rows sit half a hex to the right.
 
 ```
-# # . . . . r # # . . . . r r . . . r . . c . # . r + . . . . . # #
+# # L . . . r # # . . . . r r . . . r . . c . # . r + . . . . . # #
  # r . h c . . . . . L . . . . . . . . . . . . # . . . . . . . . . c
 . + . . h r . r r . . r = = = = = . . S ~ . r # . . S r . . . . . h
  . . r . . . . h = = = = r . h . = = = . ~ ~ . # . r . . . . . . S r
@@ -163,7 +166,7 @@ r . r . . h . = = h . h . ~ . . . . . = = ~ . # . c . . . . . . r .
 r S . . . . . . r . # . ~ ~ . = = = . h . r = = = = h . . . . r . .
  h . . . . . r S . . # r . ~ S . . = = = = = r . . r r . r h . . + .
 c . . . . . . . . . # . . . . . . . . . . . . L . . . . . c h . r #
- # # . . . . . + r . # . c . . r . . . r r . . . . # # r . . . . # #
+ # # . . . . . + r . # . c . . r . . . r r . . . . # # r . . . L # #
 ```
 
 Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply cache, L guarded lair, `.` ash plain, `=` road, `r` hive ruins, `h` hills, `#` crags (impassable), `~` burning sludge (impassable).
@@ -178,13 +181,13 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Promethium Refinery | 7, 19 |  | Capture for +2 Promethium per day. | 8 / 38 |
 | Supply Cache | 8, 17 |  | Loot: 4 Promethium. | 8 / 33 |
 | Feral Ork Camp | 8, 12 | 50 Gretchin, 18 Boyz | Loot: 1500 Requisition. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 9 / 33 |
-| Den of the Turned | 1, 12 | 50 Cultists, 9 Chaos Space Marines | Loot: 1500 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 10 / 42 |
+| Genestealer Lair | 1, 12 | 30 Neophyte Hybrids, 12 Genestealers, 1 Aberrants | Loot: 1500 Requisition, 2 Promethium. A nest of a Genestealer Cult. Defeat it for loot. | 10 / 42 |
 | Supply Cache | 0, 20 |  | Loot: 2000 Requisition. | 12 / 47 |
 | Battlefield Memorial | 7, 21 |  | Each hero gains 1000 experience, once. | 13 / 42 |
 | Promethium Refinery | 13, 15 |  | Capture for +2 Promethium per day. | 13 / 28 |
 | Supply Cache | 12, 11 |  | Loot: 2000 Requisition. | 14 / 26 |
 | Forge Door | 15, 10 | 70 Cultists, 18 Chaos Space Marines, 6 Havocs, 4 Possessed | Loot: 3000 Requisition, 4 Promethium, 1 Relic. A door of the Great Forge, kept by the Turned who pray to what is chained inside. Defeat them to enter the hall. Beaten by a Chaos Lord, a quarter of them follow him. | 15 / 20 |
-| Den of the Turned | 15, 16 | 80 Cultists, 16 Chaos Space Marines, 6 Havocs | Loot: 3000 Requisition, 3 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 15 / 29 |
+| Den of the Turned | 15, 16 | 80 Cultists, 16 Chaos Space Marines, 6 Havocs | Loot: 3000 Requisition, 3 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. Holds a rare relic. | 15 / 29 |
 | Promethium Refinery | 8, 6 |  | Capture for +2 Promethium per day. | 16 / 31 |
 | Reliquary | 2, 5 |  | Capture for +1 Relic per day. | 17 / 36 |
 | Manufactorum | 14, 19 |  | Capture for +500 Requisition per day. | 17 / 29 |
@@ -195,6 +198,7 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Supply Cache | 4, 1 |  | Loot: 2500 Requisition. | 21 / 35 |
 | Supply Cache | 12, 21 |  | Loot: 4 Promethium. | 21 / 35 |
 | Supply Cache | 11, 6 |  | Loot: 1 Relic. | 22 / 28 |
+| Brood Temple | 2, 0 | 1 Patriarch at 140% strength, 36 Genestealers, 8 Aberrants | Loot: 4000 Requisition, 4 Promethium, 2 Relics. The hidden temple of a Genestealer Cult, where its Patriarch broods among its children. Defeat it for great spoils. Holds a rare or legendary relic. | 24 / 41 |
 | Ancient Waystone | 1, 2 |  | Each hero gains +1 attack and defence, once. | 24 / 41 |
 | Feral Ork Camp | 23, 20 | 80 Gretchin, 36 Boyz, 9 Nobz | Loot: 5 Promethium, 1 Relic. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 25 / 20 |
 | Supply Cache | 21, 10 |  | Loot: 2000 Requisition. | 26 / 14 |
@@ -203,7 +207,7 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Supply Cache | 22, 15 |  | Loot: 1 Relic. | 28 / 22 |
 | Promethium Refinery | 20, 6 |  | Capture for +2 Promethium per day. | 28 / 13 |
 | Manufactorum | 19, 2 |  | Capture for +500 Requisition per day. | 29 / 17 |
-| Den of the Turned | 18, 5 | 80 Cultists, 16 Chaos Space Marines, 6 Havocs | Loot: 3000 Requisition, 3 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 29 / 15 |
+| Den of the Turned | 18, 5 | 80 Cultists, 16 Chaos Space Marines, 6 Havocs | Loot: 3000 Requisition, 3 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. Holds a rare relic. | 29 / 15 |
 | Promethium Refinery | 25, 15 |  | Capture for +2 Promethium per day. | 31 / 16 |
 | Scrap Gate | 28, 12 | 70 Gretchin, 30 Boyz, 6 Nobz | Loot: 2000 Requisition, 1 Relic. The side gate of a compound, walled up with wrecks by Feral Orks. Defeat them to open it. Beaten by a Warboss, a quarter of them join him. | 33 / 8 |
 | Feral Ork Camp | 25, 9 | 50 Gretchin, 18 Boyz | Loot: 1500 Requisition. Spore-born Orks of the old Waaagh!. Beaten by a Warboss, the survivors join him. | 33 / 9 |
@@ -214,8 +218,9 @@ Legend: T stronghold, S site to capture, + shrine a hero visits once, c supply c
 | Reliquary | 31, 16 |  | Capture for +1 Relic per day. | 36 / 17 |
 | Promethium Refinery | 26, 2 |  | Capture for +2 Promethium per day. | 38 / 8 |
 | Supply Cache | 31, 7 |  | Loot: 1 Relic. | 40 / 6 |
+| Brood Temple | 31, 21 | 1 Patriarch at 140% strength, 36 Genestealers, 8 Aberrants | Loot: 4000 Requisition, 4 Promethium, 2 Relics. The hidden temple of a Genestealer Cult, where its Patriarch broods among its children. Defeat it for great spoils. Holds a rare or legendary relic. | 41 / 24 |
 | Ancient Waystone | 32, 19 |  | Each hero gains +1 attack and defence, once. | 41 / 24 |
-| Den of the Turned | 32, 9 | 50 Cultists, 9 Chaos Space Marines | Loot: 1500 Requisition, 2 Promethium. Deserters of the garrison and their new faith. Beaten by a Chaos Lord, the survivors join him. | 42 / 10 |
+| Genestealer Lair | 32, 9 | 30 Neophyte Hybrids, 12 Genestealers, 1 Aberrants | Loot: 1500 Requisition, 2 Promethium. A nest of a Genestealer Cult. Defeat it for loot. | 42 / 10 |
 | Battlefield Memorial | 26, 0 |  | Each hero gains 1000 experience, once. | 42 / 13 |
 | Manufactorum | 32, 3 |  | Capture for +500 Requisition per day. | 43 / 8 |
 | Supply Cache | 33, 1 |  | Loot: 2000 Requisition. | 47 / 12 |

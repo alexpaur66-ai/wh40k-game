@@ -887,17 +887,18 @@ class MapOverlay:
 		if map._reach_edges.size() >= 2:
 			draw_multiline(map._reach_edges, Color(UIKit.GOLD, 0.5), 1.6)
 
-		# Lair markers: crossed blades over uncleared lairs, with a threat word when known,
-		# and a gold glint beside them where the guards hold a relic (alone over a purged
-		# lair whose relic still lies there).
+		# Lair markers: crossed blades over uncleared lairs and guarded places, with a threat
+		# word when known, and a gold glint beside them where the guards hold a relic (alone
+		# over a purged lair whose relic still lies there).
 		var explored: Dictionary = gs.player(map.viewer)["explored"]
 		for o in gs.data["objects"]:
-			if GameData.object_def(o["type"])["kind"] != "lair" or not explored.has(o["pos"]):
+			var guarded := GameState.is_guarded(o)
+			if not (guarded or GameData.object_def(o["type"])["kind"] == "lair") or not explored.has(o["pos"]):
 				continue
 			var p: Vector2 = map.cell_center(o["pos"]) + Vector2(0, -MapView.OBJECT_SIZE * 0.62)
 			if o.has("artifact"):
-				_glint(p if o["cleared"] else p + Vector2(25, 0), pulse)
-			if o["cleared"]:
+				_glint(p + Vector2(25, 0) if guarded else p, pulse)
+			if not guarded:
 				continue
 			_blades(p, Color(0.85, 0.2, 0.15), 1.0 + 0.12 * pulse)
 			var th := map.threat_for(o["pos"])

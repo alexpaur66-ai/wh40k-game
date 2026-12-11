@@ -16,14 +16,23 @@
 	"traits": {
 		"jump": {"name": "Jump packs", "text": "Leaps over troops and wreckage when it moves."},
 		"long_range": {"name": "Long range", "text": "Full damage at any distance."},
-		"normal_melee": {"name": "Close quarters", "text": "A shooter that fights hand to hand at full strength."}
+		"normal_melee": {"name": "Close quarters", "text": "A shooter that fights hand to hand at full strength."},
+		"regenerate": {"name": "Disgustingly resilient", "text": "Heals a tenth of its health at the end of every round.", "pct": 10},
+		"reanimate": {"name": "Reanimation protocols", "text": "At the end of every round each Necron unit on its side, itself included, regains a tenth of its health: fallen warriors stand up again.", "pct": 10},
+		"brood_mind": {"name": "Brood mind", "text": "While it stands, the cult's units on its side deal a third more damage.", "pct": 33},
+		"shadow_warp": {"name": "Shadow in the Warp", "text": "The enemy hero's warp blasts and the powers that wound or heal are half as strong.", "pct": 50}
 	},
 	"units": {
 		"seraphim": ["jump"],
 		"stormboyz": ["jump"],
-		"raptors": ["jump"]
+		"raptors": ["jump"],
+		"tyranid_warriors": ["normal_melee"],
+		"great_unclean_one": ["regenerate"],
+		"patriarch": ["brood_mind"],
+		"necron_overlord": ["reanimate"],
+		"hive_tyrant": ["shadow_warp"]
 	},
-	"_units_comment": "Only jump packs are handed out for now. Long range and Close quarters are understood by the rules but no unit has them: in the comparison battles they were pure upsides that tilted played battles toward the Space Marines.",
+	"_units_comment": "Jump packs are handed out to the jump troops. Long range and Close quarters are understood by the rules but no faction unit has them: in the comparison battles they were pure upsides that tilted played battles toward the Space Marines. The four neutral bosses (data/neutrals.json) each have a rule of their own, which counts in quick battles too (scripts/core/monsters.gd); 'pct' is its strength.",
 	"obstacles": {
 		"field": {"pairs": [1, 3], "kinds": ["rubble", "crater", "wreck"]},
 		"lair": {"pairs": [2, 4], "kinds": ["ruin", "rubble", "bones"]},

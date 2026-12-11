@@ -240,19 +240,23 @@
    ]
   },
   {
-   "type": "feral_camp",
+   "type": "necron_tomb",
    "pos": [
     7,
     17
    ],
    "guards": [
     [
-     "gretchin",
-     60
+     "canoptek_scarabs",
+     30
     ],
     [
-     "boyz",
-     22
+     "necron_warriors",
+     15
+    ],
+    [
+     "lychguard",
+     1
     ]
    ],
    "loot": {
@@ -260,23 +264,83 @@
    }
   },
   {
-   "type": "feral_camp",
+   "type": "necron_tomb",
    "pos": [
     22,
     2
    ],
    "guards": [
     [
-     "gretchin",
-     60
+     "canoptek_scarabs",
+     30
     ],
     [
-     "boyz",
-     22
+     "necron_warriors",
+     15
+    ],
+    [
+     "lychguard",
+     1
     ]
    ],
    "loot": {
     "req": 1500
+   }
+  },
+  {
+   "type": "overlord_vault",
+   "pos": [
+    3,
+    1
+   ],
+   "guards": [
+    [
+     "necron_overlord",
+     1
+    ],
+    [
+     "necron_warriors",
+     30
+    ],
+    [
+     "lychguard",
+     10
+    ]
+   ],
+   "boss_pct": 60,
+   "artifact": "legendary",
+   "loot": {
+    "req": 5000,
+    "prom": 5,
+    "relics": 2
+   }
+  },
+  {
+   "type": "overlord_vault",
+   "pos": [
+    26,
+    18
+   ],
+   "guards": [
+    [
+     "necron_overlord",
+     1
+    ],
+    [
+     "necron_warriors",
+     30
+    ],
+    [
+     "lychguard",
+     10
+    ]
+   ],
+   "boss_pct": 60,
+   "artifact": "legendary",
+   "loot": {
+    "req": 5000,
+    "prom": 5,
+    "relics": 2
    }
   },
   {
