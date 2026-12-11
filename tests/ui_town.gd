@@ -69,6 +69,22 @@ func run(smoke, tw: Control) -> void:
 		main.get_viewport().push_input(esc, true)
 		await t._frames(2)
 		t._check(tw._zoom == null and tw.panel == "build", "Esc closes the close-up and leaves the Build window open")
+		# The blank room above a stretched card's price takes the right-click too, and a click
+		# on the blank part of the close-up's text closes it.
+		var tall: Control = tw._panel_box.find_child("Card_dwelling_3", true, false)
+		var gap: Control = tall.find_child("Fill", true, false) if tall != null else null
+		t._check(gap != null and gap.size.y > 8.0, "a single-troop dwelling's card has room above its price")
+		if gap != null:
+			_click(gap.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT, true)
+			await t._frames(2)
+			_click(gap.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT, false)
+			await t._frames(2)
+			t._check(tw._zoom != null, "a right-click on the blank part of a card opens the close-up")
+			var blank: Control = tw._zoom.find_child("Fill", true, false) if tw._zoom != null else null
+			if blank != null:
+				_click(blank.get_global_rect().get_center(), MOUSE_BUTTON_LEFT, true)
+				await t._frames(2)
+			t._check(tw._zoom == null, "a click on the blank part of the close-up closes it")
 		# Held down and let go: the look is over, as in Heroes.
 		tw.show_close_up("treasury")
 		tw._zoom_since -= 1000

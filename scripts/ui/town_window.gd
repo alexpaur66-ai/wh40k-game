@@ -494,7 +494,9 @@ func _building_card(bid: String, width: int) -> Control:
 	# What is left of the card's height goes above its price, so the prices and buttons of a
 	# row stand level.
 	var fill := Control.new()
+	fill.name = "Fill"
 	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE   # a right-click there still opens the close-up
 	v.add_child(fill)
 	card.tooltip_text = String(b["text"]) + ("\n" + err if err != "" and not built else "") + "\nRight-click to see it up close."
 	if built:
@@ -1103,7 +1105,9 @@ func show_close_up(bid: String) -> void:
 		col.add_child(stats)
 		col.add_child(UIKit.cost_line("%d a week  ·" % gs.weekly_growth(town, uid), u["cost"], "each", _payer, 14))
 	var fill := Control.new()
+	fill.name = "Fill"
 	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE   # a click there still closes the window
 	col.add_child(fill)
 	var err := gs.can_build(town, bid)
 	if town["buildings"].has(bid):
