@@ -89,20 +89,35 @@ static func home_of(state: GameState, player_index: int) -> Dictionary:
 	return best
 
 
-## The hero who leads the triumph: the winners' highest-level hero still standing (the winner's own
-## first among equals, then the most experienced). null when none stands.
-static func champion_of(state: GameState, winner: int) -> Variant:
+## The side whose triumph is shown: of the allies who won together (decision 0029), a person
+## before a computer, `winner` first among equals, and one that holds a stronghold. Its hero,
+## faction, stronghold and banners make one host (play-test T1: they were mixed between allies).
+static func lead_of(state: GameState, winner: int) -> int:
 	var winners: Array = state.data.get("winners", [winner])
+	if not winners.has(winner):
+		winners = [winner] + winners
+	var best := winner
+	var best_key := -1
+	for i in winners:
+		var key := (4 if not state.towns_of(int(i)).is_empty() else 0) + (2 if not AIPlayer.is_ai(state, int(i)) else 0) + (1 if int(i) == winner else 0)
+		if key > best_key:
+			best = int(i)
+			best_key = key
+	return best
+
+
+## The hero who leads the triumph: the side's highest-level hero still standing (the most
+## experienced among equals). null when none stands.
+static func champion_of(state: GameState, side: int) -> Variant:
 	var best = null
 	var best_key := -1.0
-	for i in winners:
-		for h: Dictionary in state.heroes_of(int(i)):
-			if not h["alive"]:
-				continue
-			var key := float(h["level"]) * 1.0e7 + float(h["xp"]) + (0.5 if int(i) == winner else 0.0)
-			if key > best_key:
-				best = h
-				best_key = key
+	for h: Dictionary in state.heroes_of(side):
+		if not h["alive"]:
+			continue
+		var key := float(h["level"]) * 1.0e7 + float(h["xp"])
+		if key > best_key:
+			best = h
+			best_key = key
 	return best
 
 
@@ -136,13 +151,15 @@ static func host_ranks(state: GameState, hero: Variant, town: Dictionary, factio
 
 
 ## The herald's words: [the title, then the lines read one after another]. Who leads the host and
-## where, what the war has seen (the side's war record), and the faction's cry (data/factions.json
-## "triumph").
-static func herald_lines(state: GameState, winner: int, hero: Variant, town: Dictionary) -> Array:
-	var p: Dictionary = state.player(winner)
+## where (`lead`'s hero, faction and stronghold), what the war has seen (the war record of every
+## side that won), and the faction's cry (data/factions.json "triumph").
+static func herald_lines(state: GameState, lead: int, hero: Variant, town: Dictionary) -> Array:
+	var p: Dictionary = state.player(lead)
 	var f := String(p["faction"])
 	var fname := String(GameData.factions[f]["name"])
-	var winners: Array = state.data.get("winners", [winner])
+	var winners: Array = state.data.get("winners", [lead])
+	if not winners.has(lead):
+		winners = [lead]
 	var names: Array = winners.map(func(i): return String(state.player(int(i))["name"]))
 	var out: Array = ["The Triumph of %s" % GameState._and_list(names)]
 	var place := String(town.get("name", "the stronghold"))
@@ -153,7 +170,12 @@ static func herald_lines(state: GameState, winner: int, hero: Variant, town: Dic
 	else:
 		out.append("The host of the %s marches through the %s." % [fname, place])
 	var deeds: Array = []
-	var side := WarRecord.side(state, winner)
+	var side := {}
+	for i in winners:
+		var own := WarRecord.side(state, int(i))
+		for k in own:
+			if typeof(own[k]) == TYPE_INT or typeof(own[k]) == TYPE_FLOAT:
+				side[k] = int(side.get(k, 0)) + int(own[k])
 	for key in [["battles_won", "won %d battle", "won %d battles"], ["foes_slain", "slew %d foe", "slew %d foes"],
 			["strongholds_taken", "took %d stronghold", "took %d strongholds"], ["bosses_slain", "slew %d monster lord", "slew %d monster lords"],
 			["lairs_purged", "purged %d lair", "purged %d lairs"], ["relics_found", "found %d relic", "found %d relics"]]:
@@ -174,20 +196,22 @@ static func herald_lines(state: GameState, winner: int, hero: Variant, town: Dic
 
 # --- Playing them on main's screen -----------------------------------------------------
 
-## The victor's triumph in its stronghold. Returns when it has ended; nothing when the victor holds
-## no stronghold.
-static func play_triumph(main, state: GameState, winner: int) -> void:
+## The victor's triumph in its stronghold. Returns when it has ended, with the black screen it
+## ended on still up (the caller frees it once the next window is up, so the map does not flash
+## between them: play-test T2); null when nothing was shown (the victors hold no stronghold).
+static func play_triumph(main, state: GameState, winner: int) -> Control:
 	if not plays():
-		return
-	var town := home_of(state, winner)
+		return null
+	var lead := lead_of(state, winner)
+	var town := home_of(state, lead)
 	if town.is_empty():
-		return
-	var hero = champion_of(state, winner)
+		return null
+	var hero = champion_of(state, lead)
 	var tr := Triumph.new()
 	tr.gs = state
-	tr._open(town, flag_of(state, winner))
-	var lines := herald_lines(state, winner, hero, town)
-	var march: float = tr.scene.life.parade(host_ranks(state, hero, town, String(state.player(winner)["faction"])), flag_of(state, winner), true, true)
+	tr._open(town, flag_of(state, lead))
+	var lines := herald_lines(state, lead, hero, town)
+	var march: float = tr.scene.life.parade(host_ranks(state, hero, town, String(state.player(lead)["faction"])), flag_of(state, lead), true, true)
 	tr._cue(0.0, tr._herald_title.bind(String(lines[0])))
 	var at := 1.6
 	var said := 0.0
@@ -207,7 +231,7 @@ static func play_triumph(main, state: GameState, winner: int) -> void:
 	tr._cue(0.0, tr._push.bind(march + 1.0))
 	# It ends by itself a while after the herald's last word, if nobody has ended it before.
 	tr._auto_end = maxf(march, said) + TRIUMPH_HOLD
-	await _show(main, tr)
+	return await _show(main, tr, true)
 
 
 ## A stronghold taken (a "Stronghold taken" message that says which, decision 0037): its banners
@@ -239,16 +263,22 @@ static func play_fall(main, state: GameState, e: Dictionary, loser_view := false
 	await _show(main, tr)
 
 
-## Puts the scene over everything on main's screen and waits for it to end.
-static func _show(main, tr: Triumph) -> void:
+## Puts the scene over everything on main's screen and waits for it to end. With `keep`, the
+## scene's black layer stays up and is returned for the caller to free; else null.
+static func _show(main, tr: Triumph, keep := false) -> Control:
 	main.modal_count += 1
 	var center: CenterContainer = main._modal_layer(Color(0, 0, 0, 1), null)
 	tr.set_meta("settled", true)   # no settling pop: it is a screen, not a window
 	center.add_child(tr)
 	await tr.finished
-	if is_instance_valid(center) and is_instance_valid(center.get_parent()):
-		center.get_parent().queue_free()
+	var layer: Control = center.get_parent() if is_instance_valid(center) else null
 	main.modal_count -= 1
+	if keep and layer != null and is_instance_valid(layer):
+		layer.remove_meta("modal")   # a black screen now, not a window
+		return layer
+	if layer != null and is_instance_valid(layer):
+		layer.queue_free()
+	return null
 
 
 # --- The scene itself ------------------------------------------------------------------

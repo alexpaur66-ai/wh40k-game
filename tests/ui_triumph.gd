@@ -136,6 +136,20 @@ func run(smoke) -> bool:
 	team_game.data["winners"] = [0, 1]
 	var won: String = load("res://scripts/ui/war_record_window.gd").won_line(team_game, 1)
 	t._check(won.begins_with("Red (Adepta Sororitas) and Blue (") and "won together on" in won, "the war record names both allies who won (%s)" % won)
+	# A triumph of allies is one side's host: its hero, faction and stronghold (play-test T1), and
+	# the deeds of both.
+	team_game.heroes_of(0)[0]["level"] = 5
+	WarRecord.side(team_game, 0)["battles_won"] = 2
+	WarRecord.side(team_game, 1)["battles_won"] = 3
+	for w in [0, 1]:
+		var lead: int = triumph.lead_of(team_game, w)
+		var champ = triumph.champion_of(team_game, lead)
+		var stronghold: Dictionary = triumph.home_of(team_game, lead)
+		var said: Array = triumph.herald_lines(team_game, lead, champ, stronghold)
+		var fname := String(GameData.factions[team_game.player(lead)["faction"]]["name"])
+		t._check(lead == w and champ != null and int(champ["owner"]) == lead and String(said[1]).begins_with(String(champ["name"]))
+			and ("host of the %s through the %s" % [fname, stronghold["name"]]) in String(said[1]) and String(said[0]) == "The Triumph of Red and Blue"
+			and "won 5 battles" in String(said[2]), "the triumph of allies won by seat %d is that side's own host: %s" % [w, str(said.slice(0, 3))])
 	t._check(_errors.count == 0, "no script errors in the triumph part (%d)" % _errors.count)
 	triumph.wanted = false
 	OS.remove_logger(_errors)

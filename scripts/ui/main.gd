@@ -1925,13 +1925,21 @@ func _game_over(winner: int) -> void:
 	# The winner's painting: panned slowly in fire light, or drained of colour under ash for a
 	# player beaten by the computer.
 	var lost := people.is_empty()
+	var cover: Control = null
 	if not lost:
-		# First the triumph: the victor's host marches through its stronghold (decision 0037).
-		await Triumph.play_triumph(self, gs, winner)
+		# First the triumph: the victor's host marches through its stronghold (decision 0037). It
+		# ends on black, which stays under the victory until that has faded in.
+		cover = await Triumph.play_triumph(self, gs, winner)
 		if gs == null:
+			if cover != null:
+				cover.queue_free()
 			return
+		if cover != null:
+			get_tree().create_timer(0.8).timeout.connect(cover.queue_free)
 	var art := victory_art(String(p["faction"]), lost)
 	var pick := await dialog("Defeat" if lost else "Victory", text, ["The war record", "Main menu"], 600, true, 0, null, art, "defeat" if lost else "victory")
+	if is_instance_valid(cover):
+		cover.queue_free()
 	if pick == 0:
 		await show_war_record(winner)
 	gs = null
