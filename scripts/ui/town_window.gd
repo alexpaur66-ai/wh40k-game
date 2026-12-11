@@ -19,6 +19,16 @@ const ROW_LABEL_W := 150.0
 const MUSTER_CARD := Vector2(64, 80)
 const TOP_H := 64.0
 const BOTTOM_H := 168.0
+## The build list (every building in one window): a dwelling card's width, the height of a
+## card's picture and the width the row of other buildings may take.
+const DWELLING_W := 190
+const CARD_PIC_H := 84
+const BUILD_ROW_W := 1440.0
+## The close-up of a building: its picture's size, the width of its words, and how long the
+## right button must be held before letting it go closes the window.
+const ZOOM_VIEW := Vector2(800, 520)
+const ZOOM_TEXT_W := 380.0
+const HOLD_MS := 350
 
 var gs: GameState
 var town: Dictionary
@@ -42,6 +52,11 @@ var _asking := false
 ## Optional modal question from the host screen:
 ## ask.call(title, bbcode, options, extra_control) -> index of the option picked.
 var ask := Callable()
+## The garrison and the visiting army standing in the town (decision 0043).
+var _standing: TownMuster
+## The close-up window of a building (show_close_up), or null.
+var _zoom: Control
+var _zoom_since := 0
 
 
 func setup(state: GameState, t: Dictionary) -> void:
@@ -56,6 +71,7 @@ func setup(state: GameState, t: Dictionary) -> void:
 	scene.set_day(int(gs.data.get("day", 1)))
 	scene.building_clicked.connect(_on_building_clicked)
 	add_child(scene)
+	_standing = TownMuster.new(scene)
 
 	# Top bar: the faction and its creed on the left, the stronghold's name on a plaque,
 	# the treasury on the right.
@@ -119,7 +135,10 @@ func setup(state: GameState, t: Dictionary) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _asking:
 		return
-	if event.is_action_pressed("ui_cancel"):
+	if _zoom != null and event.is_action_pressed("ui_cancel"):
+		close_close_up()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel"):
 		if panel != "":
 			close_panel()
 		else:
@@ -140,6 +159,7 @@ func refresh() -> void:
 	_payer = String(gs.player(town["owner"])["faction"])
 	scene.town_name = String(town["name"])
 	scene.set_built(town["buildings"])
+	_standing.set_troops(town["garrison"], gs.hero_at(town["pos"]), town["buildings"])
 	_fill_top(faction, cur)
 	_fill_bottom()
 	if panel != "":
@@ -236,6 +256,7 @@ func show_panel(which: String) -> void:
 
 
 func close_panel() -> void:
+	close_close_up()
 	panel = ""
 	_panel_layer.visible = false
 	if _panel_box != null:
@@ -259,13 +280,19 @@ func _fill_panel() -> void:
 	_panel_layer.add_child(_panel_box)
 	var v := UIKit.vbox(8)
 	_panel_box.add_child(v)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(1300, 0 if panel.begins_with("info:") else 560)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	v.add_child(scroll)
 	_body = UIKit.vbox(12)
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_body)
+	var scroll: ScrollContainer = null
+	if panel == "build":
+		# Every building in one window, without scrolling (Saša's play-test, 11 December).
+		_body.add_theme_constant_override("separation", 6)
+		v.add_child(_body)
+	else:
+		scroll = ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(1300, 0 if panel.begins_with("info:") else 560)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		v.add_child(scroll)
+		scroll.add_child(_body)
 	match panel:
 		"build":
 			_build_section()
@@ -284,10 +311,18 @@ func _fill_panel() -> void:
 				_info_section(panel.substr(5))
 	var foot := UIKit.hbox()
 	foot.alignment = BoxContainer.ALIGNMENT_END
+	if panel == "build":
+		var tip := UIKit.label("Right-click a building to see it up close.", 14, UIKit.DIM)
+		tip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		foot.add_child(tip)
 	foot.add_child(UIKit.icon_button("Back to the stronghold  [Esc]", "close", close_panel))
 	v.add_child(foot)
 	_panel_box.reset_size()
-	_panel_box.position = Vector2((TownScene.SIZE.x - _panel_box.size.x) / 2.0, maxf(TOP_H + 26.0, (TownScene.SIZE.y - BOTTOM_H - _panel_box.size.y) / 2.0 + 10.0))
+	var y := maxf(TOP_H + 26.0, (TownScene.SIZE.y - BOTTOM_H - _panel_box.size.y) / 2.0 + 10.0)
+	# A tall window (the build list) may reach over the bottom bar, never off the screen.
+	y = maxf(TOP_H - 14.0, minf(y, TownScene.SIZE.y - 6.0 - _panel_box.size.y))
+	_panel_box.position = Vector2((TownScene.SIZE.x - _panel_box.size.x) / 2.0, y)
 
 
 ## What a building that recruits nothing does, with its picture.
@@ -339,54 +374,64 @@ func _on_building_clicked(bid: String) -> void:
 # --- Buildings -----------------------------------------------------------------
 
 func _build_section() -> void:
-	_section("Dwellings", "One building per day." + ("  Already built today." if town["built_today"] else "") + "  From tier 2 on, each tier offers two dwellings and the stronghold may raise only one.", true)
-	var flow := HFlowContainer.new()
-	flow.add_theme_constant_override("h_separation", 10)
-	flow.add_theme_constant_override("v_separation", 10)
-	flow.add_child(_choice_group(1, ["dwelling_1"]))
+	var head := UIKit.hbox(14)
+	head.add_child(UIKit.heading("Dwellings", 17))
+	head.get_child(0).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var hint := UIKit.label("One building a day." + ("  Already built today." if town["built_today"] else "") + "  From tier 2 on the stronghold may raise only one of each pair.", 14, UIKit.DIM)
+	head.add_child(hint)
+	_body.add_child(head)
+	# All seven dwellings in one row, the tier's pair side by side.
+	var row := UIKit.hbox(12)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(_choice_group(1, ["dwelling_1"]))
 	for tier in range(2, 5):
-		flow.add_child(_choice_group(tier, ["dwelling_%d" % tier, "dwelling_%db" % tier]))
-	_body.add_child(flow)
-	_section("Other buildings")
-	var grid := GridContainer.new()
-	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
+		row.add_child(_choice_group(tier, ["dwelling_%d" % tier, "dwelling_%db" % tier]))
+	_body.add_child(row)
+	_body.add_child(UIKit.spacer(2))
+	_body.add_child(UIKit.heading("Other buildings", 17))
+	var others: Array = []
 	for bid in GameData.world["buildings"]:
 		if not GameData.building(bid).has("tier") and GameData.building_allowed(bid, town["faction"]):
-			grid.add_child(_building_card(bid, 234))
-	_body.add_child(grid)
+			others.append(bid)
+	var orow := UIKit.hbox(10)
+	orow.alignment = BoxContainer.ALIGNMENT_CENTER
+	var w := clampi(int((BUILD_ROW_W - 10.0 * (others.size() - 1)) / maxf(1.0, others.size())), 180, 250)
+	for bid in others:
+		orow.add_child(_building_card(bid, w))
+	_body.add_child(orow)
 
 
-## One tier's dwellings in a frame. Two of them are a choice: side by side with "or"
-## between, and a heading that says which was chosen once one stands.
+## One tier's dwellings. Two of them are a choice: side by side with "or" between, and a
+## heading that says which was chosen once one stands.
 func _choice_group(tier: int, bids: Array) -> Control:
 	var chosen := ""
 	for bid in bids:
 		if town["buildings"].has(bid):
 			chosen = bid
 	var is_choice := bids.size() > 1
-	var v := UIKit.vbox(6)
+	var v := UIKit.vbox(3)
 	var head := "Tier %d" % tier
 	var head_col := UIKit.PARCHMENT
 	if is_choice and chosen == "":
 		head += "  ·  choose one"
 		head_col = UIKit.GOLD
 	elif is_choice:
-		head += "  ·  %s chosen" % GameData.building_name(chosen, town["faction"])
-	var hl := UIKit.label(head, 16, head_col)
+		head += "  ·  chosen"
+	var hl := UIKit.label(head, 15, head_col)
 	hl.add_theme_font_override("font", UIKit.caps_font(0))
+	hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(hl)
-	var row := UIKit.hbox(10)
+	var row := UIKit.hbox(4)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(row)
 	for i in bids.size():
 		if i > 0:
-			var word := UIKit.label("OR", 15, UIKit.GOLD.darkened(0.3))
-			word.add_theme_font_override("font", UIKit.display_spaced(1))
+			var word := UIKit.label("or", 15, UIKit.GOLD.darkened(0.3))
+			word.add_theme_font_override("font", UIKit.display_spaced(0))
 			word.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			word.modulate.a = 1.0 if chosen == "" else 0.3
 			row.add_child(word)
-		row.add_child(_building_card(bids[i], 262))
+		row.add_child(_building_card(bids[i], DWELLING_W))
 	return v
 
 
@@ -396,73 +441,109 @@ func _building_card(bid: String, width: int) -> Control:
 	var err := gs.can_build(town, bid)
 	var built: bool = town["buildings"].has(bid)
 	var ruled_out := not built and err.begins_with("Ruled out")
-	var card := _card(Vector2(width, 0))
-	var v := UIKit.vbox(4)
+	var card := UIKit.card([9, 8, 9, 8])
+	card.custom_minimum_size = Vector2(width, 0)
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	card.name = "Card_" + bid
+	var v := UIKit.vbox(3)
 	card.add_child(v)
-	var inner := width - 24
+	var inner := width - 18
 	var grows: Array = GameData.dwelling_units(town["faction"], bid)
 	# The building where it stands in the town, and the troops it raises in the corner.
 	var pic_box := Control.new()
-	pic_box.custom_minimum_size = Vector2(inner, 116)
+	pic_box.custom_minimum_size = Vector2(inner, CARD_PIC_H)
 	pic_box.clip_contents = true
+	pic_box.mouse_filter = Control.MOUSE_FILTER_PASS
 	var bpic := building_picture(bid)
 	if bpic != null:
-		_town_view(pic_box, bid, bpic, Vector2(inner, 116))
+		_town_view(pic_box, bid, bpic, Vector2(inner, CARD_PIC_H))
 	elif grows.is_empty():
-		var ic := Art.rect(Art.icon(_building_icon(b)), Vector2(inner, 96))
-		ic.size = Vector2(inner, 96)
+		var ic := Art.rect(Art.icon(_building_icon(b)), Vector2(inner, CARD_PIC_H - 16))
+		ic.size = Vector2(inner, CARD_PIC_H - 16)
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pic_box.add_child(ic)
 	for i in grows.size():
-		var pc := UIKit.portrait_card(Art.unit(grows[i]), "", GameData.unit(grows[i])["name"], Vector2(42, 52))
-		pc.position = Vector2(inner - 46.0 * (i + 1), 116 - 56)
+		var pc := UIKit.portrait_card(Art.unit(grows[i]), "", GameData.unit(grows[i])["name"], Vector2(32, 40))
+		pc.position = Vector2(inner - 35.0 * (i + 1), CARD_PIC_H - 43)
+		pc.mouse_filter = Control.MOUSE_FILTER_PASS
 		pic_box.add_child(pc)
 	if ruled_out:
 		pic_box.modulate = Color(0.4, 0.4, 0.4)
 	var banner := Control.new()
 	banner.custom_minimum_size = pic_box.custom_minimum_size
+	banner.mouse_filter = Control.MOUSE_FILTER_PASS
 	banner.add_child(pic_box)
 	banner.add_child(UIKit.overlay_frame("frame_unit"))
 	v.add_child(banner)
-	var bl := UIKit.label(bname, 18, UIKit.DIM if ruled_out else UIKit.PARCHMENT)
+	var bl := UIKit.label(bname, 16, UIKit.DIM if ruled_out else UIKit.PARCHMENT)
 	bl.add_theme_font_override("font", UIKit.caps_font(0))
+	bl.clip_text = true
+	bl.custom_minimum_size = Vector2(inner, 0)
 	v.add_child(bl)
 	if grows.is_empty():
 		var sub := UIKit.label(String(b["text"]), 13, UIKit.DIM)
 		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sub.custom_minimum_size = Vector2(inner, 52)
+		# Three lines at most, the rest in the tooltip and the close-up: a fixed height, so
+		# the label trims what does not fit instead of growing the card.
+		sub.custom_minimum_size = Vector2(inner, 54)
+		sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+		sub.clip_text = true
 		v.add_child(sub)
 	for uid in grows:
 		v.add_child(_troop_lines(uid, ruled_out))
-	card.tooltip_text = String(b["text"]) + ("\n" + err if err != "" and not built else "")
+	# What is left of the card's height goes above its price, so the prices and buttons of a
+	# row stand level.
+	var fill := Control.new()
+	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(fill)
+	card.tooltip_text = String(b["text"]) + ("\n" + err if err != "" and not built else "") + "\nRight-click to see it up close."
 	if built:
 		v.add_child(UIKit.label("Built", 15, UIKit.GOOD))
 	elif ruled_out:
 		v.add_child(UIKit.label("Ruled out", 15, UIKit.DIM))
 	else:
-		v.add_child(UIKit.cost_row(b["cost"], _payer, 15))
+		v.add_child(UIKit.cost_row(b["cost"], _payer, 13))
 		var btn := UIKit.button("Build " + bname, _on_build.bind(bid), card.tooltip_text)
 		btn.disabled = err != ""
 		btn.clip_text = true
 		btn.custom_minimum_size = Vector2(inner, 0)
+		_fit_text(btn, inner - 22.0)
 		v.add_child(btn)
+	card.gui_input.connect(_on_card_input.bind(bid))
 	return card
+
+
+## Shrinks a button's words until they fit `w` pixels (a long building's name on a card).
+func _fit_text(btn: Button, w: float) -> void:
+	var font := btn.get_theme_font("font")
+	var fs := btn.get_theme_font_size("font_size")
+	while fs > 12 and font != null and font.get_string_size(btn.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
+		fs -= 1
+	btn.add_theme_font_size_override("font_size", fs)
 
 
 ## What a dwelling raises: the troop's name, its numbers and how many muster a week.
 func _troop_lines(uid: String, dim: bool) -> Control:
 	var u := GameData.unit(uid)
 	var v := UIKit.vbox(0)
+	v.mouse_filter = Control.MOUSE_FILTER_PASS
 	var col := UIKit.DIM if dim else UIKit.PARCHMENT
-	v.add_child(UIKit.label("%s%s" % [u["name"], "  (ranged)" if u["ranged"] else ""], 14, UIKit.DIM if dim else UIKit.GOLD.lightened(0.1)))
-	var stats := UIKit.hbox(7)
-	stats.add_child(UIKit.icon_label("attack", "%d" % u["attack"], 13, col, "Attack"))
-	stats.add_child(UIKit.icon_label("defense", "%d" % u["defense"], 13, col, "Defence"))
-	stats.add_child(UIKit.icon_label("health", "%d" % u["hp"], 13, col, "Health"))
-	stats.add_child(UIKit.icon_label("damage", "%d-%d" % [u["damage"][0], u["damage"][1]], 13, col, "Damage"))
-	stats.add_child(UIKit.icon_label("speed", "%d" % u["speed"], 13, col, "Speed"))
-	v.add_child(stats)
-	v.add_child(UIKit.cost_line("%d a week  ·" % gs.weekly_growth(town, uid), u["cost"], "each", _payer))
+	var nl := UIKit.label("%s%s" % [u["name"], "  (ranged)" if u["ranged"] else ""], 13, UIKit.DIM if dim else UIKit.GOLD.lightened(0.1))
+	nl.clip_text = true
+	nl.custom_minimum_size = Vector2(DWELLING_W - 18, 0)
+	v.add_child(nl)
+	# Two short rows, so a narrow card holds them: attack, defence, health; damage, speed.
+	var rows := [[["attack", "%d" % u["attack"], "Attack"], ["defense", "%d" % u["defense"], "Defence"], ["health", "%d" % u["hp"], "Health"]],
+		[["damage", "%d-%d" % [u["damage"][0], u["damage"][1]], "Damage"], ["speed", "%d" % u["speed"], "Speed"]]]
+	for r: Array in rows:
+		var stats := UIKit.hbox(8)
+		stats.mouse_filter = Control.MOUSE_FILTER_PASS
+		for st: Array in r:
+			var il := UIKit.icon_label(st[0], st[1], 12, col, st[2])
+			il.add_theme_constant_override("separation", 2)
+			stats.add_child(il)
+		v.add_child(stats)
+	v.add_child(UIKit.cost_line("%d a week ·" % gs.weekly_growth(town, uid), u["cost"], "each", _payer, 12))
 	if dim:
 		v.modulate = Color(0.7, 0.7, 0.7)
 	return v
@@ -477,8 +558,10 @@ func building_picture(bid: String) -> Texture2D:
 
 
 ## Fills `box` with the spot of the town where `bid` stands: its sky and ground, and the
-## building on them as the town screen draws it. A painting of the walls fills the box.
-func _town_view(box: Control, bid: String, pic: Texture2D, sz: Vector2) -> void:
+## building on them as the town screen draws it, its windows and fires lit. `margin` is how
+## much of the town shows round the building (1 = the building fills the box); `live` keeps
+## the clouds drifting and the lights flickering. A painting of the walls fills the box.
+func _town_view(box: Control, bid: String, pic: Texture2D, sz: Vector2, margin := 1.12, live := false) -> void:
 	var f := String(town["faction"])
 	var at := TownScene.place(f, bid)
 	if at.size.x <= 0.0 or (bid == "walls" and Art.tex("buildings", "%s_walls" % f) != null):
@@ -489,35 +572,62 @@ func _town_view(box: Control, bid: String, pic: Texture2D, sz: Vector2) -> void:
 		return
 	# The view: the building's picture with a margin, widened to the box's shape and
 	# kept inside the screen.
-	var w := minf(maxf(at.size.x * 1.12, at.size.y * 1.12 * sz.x / sz.y), 520.0 if bid == "walls" else 1600.0)
+	var w := minf(maxf(at.size.x * margin, at.size.y * margin * sz.x / sz.y), 520.0 if bid == "walls" else 1600.0)
 	var h := w * sz.y / sz.x
+	if h > TownScene.SIZE.y:
+		h = TownScene.SIZE.y
+		w = h * sz.x / sz.y
 	var c := at.get_center() + Vector2(0, at.size.y * 0.04)
 	var view := Rect2(c - Vector2(w, h) / 2.0, Vector2(w, h))
 	view.position = view.position.clamp(Vector2.ZERO, TownScene.SIZE - view.size)
 	var k := sz.x / view.size.x
-	for layer in ["_sky", "_base"]:
-		var full := Art.tex("town", f + layer)
-		if full == null:
-			continue
-		var s := float(full.get_width()) / TownScene.SIZE.x
-		var at_tex := AtlasTexture.new()
-		at_tex.atlas = full
-		at_tex.region = Rect2(view.position * s, view.size * s)
-		var bg := TextureRect.new()
-		bg.texture = at_tex
-		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		bg.stretch_mode = TextureRect.STRETCH_SCALE
-		bg.size = sz
-		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(bg)
-	var r := TextureRect.new()
-	r.texture = pic
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_SCALE
-	r.position = (at.position - view.position) * k
-	r.size = at.size * k
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(r)
+	var spot := TownSpot.new()
+	spot.name = "TownSpot"
+	spot.faction = f
+	spot.pic = pic
+	spot.at = at
+	spot.live = live
+	spot.position = -view.position * k
+	spot.scale = Vector2(k, k)
+	box.add_child(spot)
+	var lit := TownSpot.new()
+	lit.name = "TownSpotLights"
+	lit.faction = f
+	lit.pic = pic
+	lit.at = at
+	lit.live = live
+	lit.lights_only = true
+	lit.material = TownLife.glow_material(f)
+	lit.position = spot.position
+	lit.scale = spot.scale
+	box.add_child(lit)
+
+
+## A spot of the town drawn as TownScene draws it (sky, ground and one building), in the
+## town screen's own pixels; its parent moves and scales it to show the part wanted. With
+## `lights_only` it draws only the building again, for the glow pass.
+class TownSpot:
+	extends Node2D
+	var faction := ""
+	var pic: Texture2D
+	var at := Rect2()
+	var live := false
+	var lights_only := false
+	var _t := 0.0
+
+	func _process(delta: float) -> void:
+		if live:
+			_t += delta
+			queue_redraw()
+
+	func _draw() -> void:
+		if not lights_only:
+			TownGround.draw_sky(self, faction, _t + 40.0, Vector2.ZERO)
+			var base := TownGround.picture(faction, "base")
+			if base != null:
+				draw_texture_rect(base, Rect2(Vector2.ZERO, TownScene.SIZE), false)
+		if pic != null:
+			draw_texture_rect(pic, at, false)
 
 
 func _building_icon(b: Dictionary) -> String:
@@ -889,3 +999,185 @@ func _on_hire(cid: String) -> void:
 
 func _on_revive(hero_id: int) -> void:
 	_done(gs.revive_hero(town, gs.hero_by_id(hero_id)), "revive")
+
+
+# --- A building up close (right-click in the build list) ----------------------------------
+
+func _on_card_input(event: InputEvent, bid: String) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		show_close_up(bid)
+		accept_event()
+
+
+## Shows `bid` up close in a window over the build list: the building large where it stands
+## in the town, its windows lit and the clouds passing, the troops it musters standing before
+## it, and what it does and costs. Any click or Esc closes it; held down, the right button
+## closes it when let go, as in Heroes.
+func show_close_up(bid: String) -> void:
+	close_close_up()
+	_zoom_since = Time.get_ticks_msec()
+	var f := String(town["faction"])
+	var b := GameData.building(bid)
+	var bname := GameData.building_name(bid, f)
+	_zoom = Control.new()
+	_zoom.name = "CloseUp"
+	_zoom.size = TownScene.SIZE
+	add_child(_zoom)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.5)
+	dim.size = TownScene.SIZE
+	dim.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed:
+			close_close_up())
+	_zoom.add_child(dim)
+	var win := UIKit.window(bname)
+	win.name = "CloseUpWindow"
+	win.mouse_filter = Control.MOUSE_FILTER_STOP
+	win.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed:
+			close_close_up())
+	_zoom.add_child(win)
+	var row := UIKit.hbox(20)
+	win.add_child(row)
+	# The building where it stands, large.
+	var sz := ZOOM_VIEW
+	var box := Control.new()
+	box.custom_minimum_size = sz
+	box.clip_contents = true
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pic := building_picture(bid)
+	if pic != null and TownScene.place(f, bid).size.x > 0.0:
+		_town_view(box, bid, pic, sz, 1.45, true)
+	else:
+		# No picture of it in the town yet: the town's sky and ground, and its sign.
+		var spot := TownSpot.new()
+		spot.faction = f
+		spot.live = true
+		var k := sz.x / 820.0
+		spot.scale = Vector2(k, k)
+		spot.position = -Vector2(390, 240) * k
+		box.add_child(spot)
+		var ic := Art.rect(pic if pic != null else Art.icon(_building_icon(b)), sz * 0.6)
+		ic.size = sz * 0.6
+		ic.position = sz * 0.2
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(ic)
+	var grows: Array = GameData.dwelling_units(f, bid)
+	# Its troops before it, one at each side, turned towards each other.
+	for i in grows.size():
+		var fig := TroopFigure.make(String(grows[i]), sz.y * 0.44)
+		if fig == null:
+			continue
+		fig.name = "Troop_" + String(grows[i])
+		var left := i == 0
+		fig.size = Vector2(sz.x * 0.3, sz.y * 0.5)
+		fig.position = Vector2(sz.x * (0.02 if left else 0.68), sz.y * 0.5)
+		fig.face = 1.0 if left else -1.0
+		box.add_child(fig)
+	var framed := Control.new()
+	framed.custom_minimum_size = sz
+	framed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	framed.add_child(box)
+	framed.add_child(UIKit.overlay_frame("frame_unit"))
+	row.add_child(framed)
+	# What it does, what it musters and what it costs.
+	var col := UIKit.vbox(8)
+	col.custom_minimum_size = Vector2(ZOOM_TEXT_W, 0)
+	var t := UIKit.label(String(b["text"]), 17, UIKit.PARCHMENT)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size = Vector2(ZOOM_TEXT_W, 0)
+	col.add_child(t)
+	for uid in grows:
+		var u := GameData.unit(uid)
+		col.add_child(UIKit.spacer(2))
+		var nl := UIKit.label("%s%s" % [u["name"], "  (ranged)" if u["ranged"] else ""], 17, UIKit.GOLD)
+		nl.add_theme_font_override("font", UIKit.caps_font(0))
+		col.add_child(nl)
+		var stats := UIKit.hbox(12)
+		stats.add_child(UIKit.icon_label("attack", "%d" % u["attack"], 15, UIKit.PARCHMENT, "Attack"))
+		stats.add_child(UIKit.icon_label("defense", "%d" % u["defense"], 15, UIKit.PARCHMENT, "Defence"))
+		stats.add_child(UIKit.icon_label("health", "%d" % u["hp"], 15, UIKit.PARCHMENT, "Health"))
+		stats.add_child(UIKit.icon_label("damage", "%d-%d" % [u["damage"][0], u["damage"][1]], 15, UIKit.PARCHMENT, "Damage"))
+		stats.add_child(UIKit.icon_label("speed", "%d" % u["speed"], 15, UIKit.PARCHMENT, "Speed"))
+		col.add_child(stats)
+		col.add_child(UIKit.cost_line("%d a week  ·" % gs.weekly_growth(town, uid), u["cost"], "each", _payer, 14))
+	var fill := Control.new()
+	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(fill)
+	var err := gs.can_build(town, bid)
+	if town["buildings"].has(bid):
+		col.add_child(UIKit.label("Built", 17, UIKit.GOOD))
+	elif err.begins_with("Ruled out"):
+		col.add_child(UIKit.label("Ruled out", 17, UIKit.DIM))
+	else:
+		col.add_child(UIKit.cost_row(b["cost"], _payer, 16))
+		if err != "":
+			var el := UIKit.label(err, 14, UIKit.BAD)
+			el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			el.custom_minimum_size = Vector2(ZOOM_TEXT_W, 0)
+			col.add_child(el)
+	col.add_child(UIKit.label("Click anywhere or press Esc to close.", 13, UIKit.DIM))
+	row.add_child(col)
+	win.reset_size()
+	win.position = ((TownScene.SIZE - win.size) / 2.0).round()
+	ScreenFade.pop(win)
+	Audio.sfx("ui_open")
+
+
+## Closes the close-up window, if one is open.
+func close_close_up() -> void:
+	if _zoom == null:
+		return
+	remove_child(_zoom)
+	_zoom.queue_free()
+	_zoom = null
+
+
+func _input(event: InputEvent) -> void:
+	# The right button held down on a building and let go: the look is over.
+	if _zoom != null and event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_RIGHT \
+			and Time.get_ticks_msec() - _zoom_since > HOLD_MS:
+		close_close_up()
+		get_viewport().set_input_as_handled()
+
+
+## A unit's battle model standing still and breathing (FigureRig), for the close-up.
+class TroopFigure:
+	extends Control
+	var rig: FigureRig
+	var tok: TownLife.LifeToken
+	var h := 200.0
+	var face := 1.0
+	var _t := 0.0
+
+	## A figure of `uid` `height` pixels tall, or null when the unit has no model or cut-out.
+	static func make(uid: String, height: float) -> TroopFigure:
+		var fig := Art.figure(uid)
+		var r: FigureRig = null
+		if not fig.is_empty():
+			r = FigureRig.from_sheet(fig, 1, Art.figure_masks(uid))
+		elif Art.cutout(uid) != null:
+			var row := Art.cutout_row(uid)
+			r = FigureRig.from_cutout(Art.cutout(uid), Art.cutout_mask(uid), float(row.get("face", 1)), 1)
+		if r == null:
+			return null
+		var f := TroopFigure.new()
+		f.rig = r
+		f.tok = TownLife.LifeToken.new()
+		f.h = height
+		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return f
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		tok.face = face
+		var feet := Vector2(size.x / 2.0, size.y - 6.0)
+		draw_set_transform(feet + Vector2(h * 0.06, 0), 0.0, Vector2(1.0, 0.28))
+		draw_circle(Vector2.ZERO, h * 0.3, Color(0, 0, 0, 0.4))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		tok.pos = feet
+		rig.draw(self, tok, feet, h, size.x, 40.0, _t, 1.0, Color(0.05, 0.03, 0.02, 0.6))

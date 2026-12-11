@@ -1,0 +1,22 @@
+# 0043: Troops stand in the town; every building in one Build window; a building up close
+
+Date: 2026-12-11
+
+## What Saša asked
+From the play-test of the town screen on 11 December: the soldiers' models should be visible in the town; when building, all the buildings should be in one window, without scrolling; and a right-click on a building in the build list should show that building up close, in a window.
+
+## What was wrong
+- The town's walkers (decision 0024) were the figures cut out of the unit paintings. Most of those paintings show a whole squad, so at 40 to 70 pixels tall a walker read as a brown blot, not a soldier. The garrison itself was not in the town at all: recruiting changed only the numbers in the bottom bar.
+- The Build window listed its cards in a 1300 x 560 scroll area: about 1150 pixels of cards (tiers 1 and 2 in one row, tiers 3 and 4 in the next, then two rows of other buildings), so the lower half and the faction's own building were out of sight.
+
+## Decision
+**The troops stand in the town** (`scripts/ui/town_muster.gd`, TownMuster). Every stack of the garrison stands as its battle model (the BM pose sheets, `Art.figure`, drawn and breathing through `FigureRig`) on the open ground before the dwellings, left of the main road; a visiting hero stands right of it as its own model, with its army beside it. Eight places a side, four in front and four behind (`TownMuster.PLACES`), clear of the gate's standards and the crowd that lines the road in a triumph. A stack stands about 5 metres tall in the town's world (100 pixels at the front), a machine and a hero a little taller. Troops just recruited come out of the door of the dwelling that mustered them and march to their place; a stack moved between the garrison and the hero crosses the road to its new place; a stack that leaves fades. Now and then a stack raises its weapons. They are drawn on TownScene's stage among the buildings, far to near, with TownLife's camera, so a building in front hides them. `TownWindow.refresh` tells the muster who stands there; nothing in `scripts/core` changed and nothing is saved.
+
+**The walkers are battle models.** `TownLife._walker` draws a unit's battle model where one is painted (all 69 are) and the cut-out only as a fall-back; a model's picture shows a group of three, so it walks as one band, 1.6 times taller than a cut-out figure (`TownLife.MODEL_H`).
+
+**Every building in one window.** The Build window has no scroll area any more: the seven dwellings stand in one row (tier 1, then each tier's pair side by side with "or" between, 190 pixels a card), the other buildings in a second row. Cards are tighter (an 84-pixel picture, a troop's numbers on two short rows, a building's description cut to three lines with the rest in its tooltip and its close-up, a long name's button in smaller letters), and the prices and buttons of a row stand level. The window may reach over the bottom bar but never off the screen. It is 765 to 801 pixels tall for every faction, built or not (it starts 90 pixels down).
+
+**A building up close.** A right-click on a card opens a window with the building large (800 x 520) where it stands in the town: the town's painted sky and ground (TownGround), the building with its windows and fires lit by the glow pass, the clouds drifting; a dwelling's troops stand before it as their battle models. Beside it: what the building does, what each troop is worth and how many muster a week, and whether it is built, ruled out or what it costs. Esc or any click closes it; a right button held down closes it when let go, as in Heroes. A building with no picture in the town yet (the four faction buildings of decision 0034) shows its sign over the town's ground. The cards' small pictures now use the painted ground and sky too (they had used the older ground).
+
+## Checks
+`tests/ui_town.gd` (run by `tests/ui_smoke.gd` while the stronghold is open): for each faction, empty and grown, the Build window fits on the 1600 x 900 screen, has no scroll area and a card for every building the faction may raise; a right-click through the viewport opens the close-up with the building and its troops, a quick right-click leaves it open, Esc, a click and a held right button let go each close it; the garrison and the visiting army stand where they can be seen; a stack moved across marches; the walkers are battle models. `tools/dev/build_shots.gd` takes stills of the Build window, the close-ups and the troops in each town.
