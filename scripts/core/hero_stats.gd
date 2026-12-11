@@ -20,10 +20,10 @@ const EFFECT_KEYS := {
 	"xp_pct": "% experience gained", "loot_pct": "% spoils from caches and lairs",
 	"raise_pct": "% of own losses that return after a won battle",
 	"growth_pct": "% more troops mustered each week in its side's strongholds (best hero counts)",
-	"martyr_pct": "% more damage of every stack for all of the army fallen (in proportion to its losses)",
+	"martyr_pct": "% damage of every stack as the army falls: all of it when the whole army has fallen, half when half has",
 	"doctrine_pct": "% damage of shooting stacks in rounds 1-2 and close-combat stacks from round 3",
 	"mob_pct": "% more damage of a stack, 1 for every two models, up to this",
-	"long_war_pct": "% more damage of every stack against the Imperium (factions with \"imperium\")",
+	"long_war_pct": "% more damage of every stack against the Imperium (Space Marines and Adepta Sororitas)",
 }
 
 

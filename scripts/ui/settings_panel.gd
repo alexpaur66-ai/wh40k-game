@@ -9,8 +9,10 @@ const KEYS := [
 	["The map", [
 		["Left click", "Choose a hero, or plan a march; click the end of the path again to go"],
 		["Space", "March along the planned path"],
-		["Right click", "Clear the planned path"],
+		["Right click", "What stands on a place: hero, stronghold, guards, site; any click or key puts it away"],
+		["Double click your stronghold", "Enter it, even with no moves left; the hero stays"],
 		["Right or middle drag", "Move the map"],
+		["Mouse at the screen's edge", "Move the map"],
 		["W A S D or arrows", "Move the map"],
 		["Mouse wheel", "Zoom in and out"],
 		["Tab", "Next hero"],
