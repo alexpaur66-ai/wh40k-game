@@ -42,12 +42,11 @@ static func bbcode() -> String:
 		var src: String = r.get("source", "")
 		var key: String = "%s|%s" % [title, author]
 		t += "\"%s\" by %s" % [_link(title, src), author]
-		if src.contains("wesnoth"):
-			t += " (from Battle for Wesnoth)"
+		t += _origin(src)
 		t += ", licensed under %s." % _link(lic, lic_url)
 		t += " [color=#9a917f](%s) %s[/color]\n" % [", ".join(seen[key]), r.get("changes", "")]
 	if not order.is_empty():
-		t += "Music marked (from Battle for Wesnoth) comes from that free, open-source game (wesnoth.org); our thanks to its composers. "
+		t += "Music marked (from Warzone 2100) or (from Battle for Wesnoth) comes from those free, open-source games (wz2100.net, wesnoth.org); music marked (from OpenGameArt) was given to the public domain on OpenGameArt.org. Our thanks to their composers. "
 		t += "The GNU GPL v2 text ships with this game in assets/audio/licenses/GPL-2.0.txt. "
 		t += "Other music was synthesised for this game.\n"
 	t += "\n[color=%s]Sound[/color]\n" % gold
@@ -58,6 +57,17 @@ static func bbcode() -> String:
 	t += "\n[color=#9a917f]Warhammer 40,000 and its names are trademarks of Games Workshop Limited. "
 	t += "This fan game is not affiliated with or endorsed by Games Workshop.[/color]"
 	return t
+
+
+## Where a credited track was published, as " (from ...)", or "" when unknown.
+static func _origin(src: String) -> String:
+	if src.contains("wesnoth"):
+		return " (from Battle for Wesnoth)"
+	if src.contains("Warzone2100"):
+		return " (from Warzone 2100)"
+	if src.contains("opengameart.org"):
+		return " (from OpenGameArt)"
+	return ""
 
 
 static func _link(text: String, url: String) -> String:

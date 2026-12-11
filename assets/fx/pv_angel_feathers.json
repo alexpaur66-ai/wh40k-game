@@ -1,0 +1,25 @@
+{
+ "name": "pv_angel_feathers",
+ "set": "pvfx",
+ "id": "holy/angel-feathers",
+ "fps": 14.286,
+ "loop": false,
+ "frames": 21,
+ "columns": 8,
+ "size": [
+  56,
+  72
+ ],
+ "pivot": [
+  28,
+  17
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 2.4,
+ "duration": 1.47,
+ "peak": 0,
+ "act": null,
+ "source": "PVFX Foundry 1.2 holy/angel-feathers, CC0 1.0 (Pixel VFX Studio; drawn with pixelfx, MIT)"
+}

@@ -119,6 +119,11 @@ func _run() -> void:
 		if tw.scene._pieces.has(bid):
 			_check(tw.scene._pieces[bid].glow.material is ShaderMaterial, "%s's windows glow" % bid)
 	_check(tw.scene.life != null and tw.scene.life.walkers.size() >= 2, "the garrison stands at the gate and walks the town")
+	# The painted ground and sky (decision 0026), for every faction's town.
+	for f in ["sororitas", "space_marines", "orks", "chaos"]:
+		for part in ["base", "sky", "skyline", "clouds"]:
+			_check(Art.tex("town", "ground_%s_%s" % [f, part]) != null, "the %s town has its painted %s" % [f, part])
+	_check(tw.scene._tint != Color.WHITE, "the town takes the day's light")
 	tw.scene._on_click_for_test("keep")
 	await _frames(3)
 	_check(tw.panel == "build", "clicking the keep opens the build list")

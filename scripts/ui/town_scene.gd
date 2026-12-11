@@ -11,6 +11,9 @@ extends Control
 ##
 ## Built in the 1600 x 900 game screen; the window scales it with everything else.
 ##
+## The sky and the ground are TownGround's (decision 0026): painted from the terrain and
+## battle paintings, the sky in layers that drift at their own pace, tinted by the day.
+##
 ## Each picture (the ground, the walls, the keep, every building) is its own Piece on the
 ## stage, drawn far to near, with the light of its windows and fires added over it by a
 ## glow pass (glow_pass.gdshader, decision 0024) so a nearer building hides a farther
@@ -53,7 +56,9 @@ var _stage: Node2D  # the pieces and the walkers, far to near
 var _pieces := {}  # "base", "keep" or building id -> Piece
 var _front: Node2D  # smoke and dust in front of everything
 var _glow_mat: ShaderMaterial
+var _shadow_mat: ShaderMaterial  # clouds' shadows over the ground and all on it (TownGround)
 var life: TownLife
+var _tint := Color.WHITE  # the day's light (TownGround.day_tint)
 
 
 func _init() -> void:
@@ -79,6 +84,7 @@ func setup(faction_id: String, built: Array) -> void:
 	_town = LAYOUT.TOWNS.get(faction, {})
 	life = TownLife.new()
 	_glow_mat = TownLife.glow_material(faction)
+	_shadow_mat = TownGround.shadow_material(faction)
 	life.make_sky(self)
 	_stage = Node2D.new()
 	_stage.name = "Stage"
@@ -129,6 +135,15 @@ func set_built(built: Array, animate := true) -> void:
 	queue_redraw()
 
 
+## The light of the game's day: warm early in the week, colder towards its end.
+func set_day(day: int) -> void:
+	_tint = TownGround.day_tint(day)
+	if _stage != null:
+		_stage.modulate = _tint
+		_front.modulate = _tint
+	queue_redraw()
+
+
 ## Whether this faction's town has a picture for the building.
 func has_picture(bid: String) -> bool:
 	return _town.get("buildings", {}).has(bid) and _tex(bid) != null
@@ -153,6 +168,7 @@ func _process(delta: float) -> void:
 	var off := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 4.0 if _shake > 0.0 else Vector2.ZERO
 	_stage.position = off
 	_front.position = off
+	_shadow_mat.set_shader_parameter("origin", get_global_transform().origin)
 	_update_smoke(delta)
 	if life != null:
 		life.update(delta)
@@ -168,20 +184,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var off := _stage.position if _stage != null else Vector2.ZERO
-	draw_set_transform(off, 0.0, Vector2.ONE)
-	var sky := _gen(faction + "_sky")
-	if sky != null:
-		draw_texture_rect(sky, Rect2(Vector2(-8, -8), SIZE + Vector2(16, 16)), false)
-	else:
-		draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.08, 0.07, 0.07))
-	var clouds := _gen(faction + "_clouds")
-	if clouds != null:
-		var w := SIZE.x
-		var h := float(clouds.get_height()) / 1.2
-		var x := fmod(_t * 5.0, w)
-		draw_texture_rect(clouds, Rect2(Vector2(x - w, 0), Vector2(w, h)), false, Color(1, 1, 1, 0.9))
-		draw_texture_rect(clouds, Rect2(Vector2(x, 0), Vector2(w, h)), false, Color(1, 1, 1, 0.9))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	TownGround.draw_sky(self, faction, _t, off, _tint)
 
 
 # --- The stage: one piece per picture, far to near ----------------------------------------
@@ -226,11 +229,14 @@ func _add_piece(bid: String, depth: float) -> void:
 	p.bid = bid
 	p.depth = depth
 	p.name = "Piece_" + bid
+	p.material = _shadow_mat
 	var g := PieceGlow.new()
 	g.scene = self
 	g.bid = bid
 	g.material = _glow_mat
 	g.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	# The painted ground (TownGround) has no windows; its bright earth must not glow.
+	g.visible = bid != "base" or TownGround.picture(faction, "base") == _gen(faction + "_base")
 	p.add_child(g)
 	p.glow = g
 	_stage.add_child(p)
@@ -267,7 +273,7 @@ func piece_node(bid: String) -> Node2D:
 
 func _draw_piece(ci: CanvasItem, bid: String, glow := false) -> void:
 	if bid == "base":
-		var base := _gen(faction + "_base")
+		var base := TownGround.picture(faction, "base")
 		if base != null:
 			ci.draw_texture_rect(base, Rect2(Vector2.ZERO, SIZE), false)
 	elif bid == "keep":

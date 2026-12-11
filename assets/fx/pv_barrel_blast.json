@@ -1,0 +1,25 @@
+{
+ "name": "pv_barrel_blast",
+ "set": "pvfx",
+ "id": "explosions/barrel-explosion",
+ "fps": 14.286,
+ "loop": false,
+ "frames": 23,
+ "columns": 8,
+ "size": [
+  128,
+  128
+ ],
+ "pivot": [
+  64,
+  116
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.8,
+ "duration": 1.61,
+ "peak": 0,
+ "act": null,
+ "source": "PVFX Foundry 1.2 explosions/barrel-explosion, CC0 1.0 (Pixel VFX Studio; drawn with pixelfx, MIT)"
+}

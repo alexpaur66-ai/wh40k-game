@@ -1,0 +1,237 @@
+{
+ "_comment": "Briefs for tools/art/make_art_todo.py that docs/art/all-art-assets.json does not have. bm: subjects of the battle-model pose sheets still to paint, from Saša's art orchestrator V5 queue (remaining-art-queue-after-batch-02.md, 9 Dec 2026), with the scenery words taken out because a pose sheet has a plain background. sf: one painting per playable sub-faction, palette and scene from the same orchestrator V5. sites: map sites the campaign has but the art list lacks, written from the campaign docs (chapter 6 and 7 'Stand-in art' paragraphs). lair_backdrops: optional battle backdrops per lair type, which the game already looks for (screens/battle_lair_<type>). units: cards of the neutral monster families (decision 0023), and the same families' lines in bm and the four boss lairs in sites, from the proposal 'Neutral monsters and bosses: audit and proposal' (10 Dec 2026); the Spore Crater's site line and the new lairs' backdrop lines are written from decision 0023 in the same words.",
+ "bm": {
+  "intercessors": "pose sheet (idle, move, attack, hit, destroyed) of a squad of newer, taller super-soldiers in sleek power armour firing long rifles (Space Marine colours)",
+  "assault_intercessors": "pose sheet (idle, move, attack, hit, destroyed) of super-soldiers charging with pistols and roaring chainswords (Space Marine colours)",
+  "terminators": "pose sheet (idle, move, attack, hit, destroyed) of three huge veteran warriors in bulky ornate terminator-style armour, one with a twin-barrelled gun and a crackling power fist, one with a thunder hammer and a tall storm shield, one with long lightning claws, blue-white teleport energy crackling around them as they appear (Space Marine colours)",
+  "hellblasters": "pose sheet (idle, move, attack, hit, destroyed) of super-soldiers firing glowing plasma rifles, coils venting steam (Space Marine colours)",
+  "dreadnought": "pose sheet (idle, move, attack, hit, destroyed) of an ancient walking war machine, a carved sarcophagus of a fallen hero set into its armoured front, one arm a rotary heavy gun, the other a huge crackling fist, battle honours and parchment seals hanging from it (Space Marine colours)",
+  "land_raider": "pose sheet (idle, move, attack, hit, destroyed) of a massive slab-sided armoured battle tank with tracks running around its whole hull, twin laser cannons in armoured side mounts, a heavy twin gun on top, a front assault ramp, battle honours and parchment seals on the hull (Space Marine colours)",
+  "gretchin": "pose sheet (idle, move, attack, hit, destroyed) of a mob of small scrawny green goblin-like creatures with big noses and pointed ears, ragged clothes, crude oversized pistols and blunderbusses, cunning nervous grins (Ork colours)",
+  "stormboyz": "pose sheet (idle, move, attack, hit, destroyed) of green-skinned brutes flying on crude rocket packs in disciplined formation (Ork colours)",
+  "burna_boyz": "pose sheet (idle, move, attack, hit, destroyed) of pyromaniac green-skinned brutes with flamethrowers that double as cutting torches (Ork colours)",
+  "nobz": "pose sheet (idle, move, attack, hit, destroyed) of three even bigger, meaner green-skinned brute bodyguards in heavy riveted scrap armour, gold teeth, trophy poles with skulls and glyph banners, huge crude axes and a mechanical crushing claw (Ork colours)",
+  "killa_kans": "pose sheet (idle, move, attack, hit, destroyed) of two small clanking walkers each piloted by a goblin wired inside, claws and guns (Ork colours)",
+  "deff_dread": "pose sheet (idle, move, attack, hit, destroyed) of a clanking walker made from scrap metal, a barrel-shaped riveted body with a green-skinned brute pilot visible through a slit, four mechanical arms with giant claws and buzz saws, exhaust stacks belching smoke, dents everywhere (Ork colours)",
+  "meganobz": "pose sheet (idle, move, attack, hit, destroyed) of huge brutes in piston-driven mega armour with giant crushing claws and arm-mounted guns (Ork colours)",
+  "cultists": "pose sheet (idle, move, attack, hit, destroyed) of a mob of ragged mortal cultists in hooded robes and scraps of stolen armour, rifles and long knives, an eight-pointed star smeared in blood on their rags, chanting by torchlight (Chaos colours)",
+  "raptors": "pose sheet (idle, move, attack, hit, destroyed) of fallen super-soldiers diving on jump packs, screaming vox grilles, lightning claws (Chaos colours)",
+  "havocs": "pose sheet (idle, move, attack, hit, destroyed) of fallen super-soldiers firing heavy weapons (Chaos colours)",
+  "possessed": "pose sheet (idle, move, attack, hit, destroyed) of armoured warriors whose bodies are possessed by daemons, armour split open by mutated flesh, extra clawed limbs, tentacles, horns and fanged maws, lunging forward fast, warp-light glowing from the cracks (Chaos colours)",
+  "chosen": "pose sheet (idle, move, attack, hit, destroyed) of the elite veterans of a fallen warband, ornate spiked armour, trophy-laden (Chaos colours)",
+  "helbrute": "pose sheet (idle, move, attack, hit, destroyed) of a mad walking war machine entombing a broken traitor, trailing broken heavy chains, a huge fist and a heavy gun arm, a screaming metal face on its hull, sparks and smoke (Chaos colours)",
+  "defiler": "pose sheet (idle, move, attack, hit, destroyed) of a six-legged crab-like daemonic war machine with a big chest cannon and claws (Chaos colours)",
+  "plague_zombies": "pose sheet (idle, move, attack, hit, destroyed) of a shambling horde of diseased infected humans in rags, grey rotting skin, blank eyes, reaching hands, green-brown toxic mist around their feet",
+  "genestealers": "pose sheet (idle, move, attack, hit, destroyed) of a pack of four-armed purple and blue chitinous alien predators with long scything claws, ridged elongated skulls and fanged jaws, crouched to pounce",
+  "necron_warriors": "pose sheet (idle, move, attack, hit, destroyed) of a phalanx of skeletal silver metal androids marching in step, carrying long rifles that glow green, green light shining from their eye sockets",
+  "choir_pilgrims": "pose sheet (idle, move, attack, hit, destroyed) of a band of ragged pilgrims in ash-grey robes with hoods, carrying staves, candles and improvised blades, singing hymns as they march, faces smeared with ash",
+  "choir_wardens": "pose sheet (idle, move, attack, hit, destroyed) of ash-grey robed pilgrim guards with old military rifles and scraps of stolen armour, holding a line and singing, candles fixed to their shoulders",
+  "choir_cantors": "pose sheet (idle, move, attack, hit, destroyed) of tall robed pilgrim hymn-leaders in ash-grey vestments carrying flamers, mouths open in song, fire roaring from their weapons",
+  "repentia": "pose sheet (idle, move, attack, hit, destroyed) of penitent warrior nuns in ragged red robes with almost no armour, swinging huge two-handed chainswords, hooded, driven on in frenzy, black and crimson",
+  "penitent_engine": "pose sheet (idle, move, attack, hit, destroyed) of tall gaunt walking machines, each with a condemned penitent wired into its frame, huge buzz-saw arms and flamers, ragged red cloth and purity seals, black and crimson",
+  "chained_one": "pose sheet (idle, move, attack, hit, destroyed) of a kneeling walking war machine of an old pattern, irregular and patched in build, bound by four huge chains anchored in the ground, awake and straining, lit by a forge glow, sparks and smoke",
+  "sentry_guns": "pose sheet (idle, move, attack, hit, destroyed) of automated gun turrets on squat tripods, heavy twin guns tracking, no crew, red sensor lights",
+  "lascannon_turrets": "pose sheet (idle, move, attack, hit, destroyed) of heavier automated turrets with long laser cannons on fixed mounts, glowing red lenses, no crew",
+  "ancient": "pose sheet (idle, move, attack, hit, destroyed) of an ancient walking war machine woken from three centuries of sleep, dust and ash falling off its faded armour, a carved sarcophagus front, one arm a heavy gun, the other a great fist, parchment seals and old battle honours, candles around its feet",
+  "ancient_at_stair": "pose sheet (idle, move, attack, hit, destroyed) of the same ancient walking war machine as BM-ancient.png, standing guard half in shadow, its gun arm raised",
+  "ancient_ork": "pose sheet (idle, move, attack, hit, destroyed) of an ancient walking war machine rebuilt by green-skinned brute mechanics: a big hole in its front armour, crude scrap plates bolted on, a painted tusked glyph, yellow and black hazard stripes, exhaust stacks belching smoke",
+  "ancient_chaos": "pose sheet (idle, move, attack, hit, destroyed) of an ancient walking war machine rebuilt by fallen warriors: plates of black iron and tarnished brass bolted over its old armour, spikes and chains, an eight-pointed star on its front, glowing red sensor eyes",
+  "hero_hospitaller": "pose sheet (idle, move, attack, hit, destroyed) of the Hospitaller: a female battlefield surgeon of a militant church order in power armour with white surgical robes, surgeon's tools on her harness, a pistol (Sororitas colours)",
+  "hero_librarian": "pose sheet (idle, move, attack, hit, destroyed) of the Librarian: a battle-psyker super-soldier with a crystal psychic hood, a carved staff, blue lightning in his hand (Space Marine colours)",
+  "hero_weirdboy": "pose sheet (idle, move, attack, hit, destroyed) of the Weirdboy: a wild-eyed green-skinned brute shaman with a copper staff, crackling with green lightning (Ork colours)",
+  "hero_sorcerer": "pose sheet (idle, move, attack, hit, destroyed) of the Sorcerer: a fallen super-soldier sorcerer in baroque armour and robes with a tall horned crest, a staff topped with an eight-pointed star, warp fire in his hand (Chaos colours)",
+  "hero_chaos_spawn": "pose sheet (idle, move, attack, hit, destroyed) of the Chaos Spawn: a heaving mass of mutated flesh with tentacles, fanged mouths and fragments of armour",
+  "neophyte_hybrids": "pose sheet (idle, move, attack, hit, destroyed) of part-alien hive miners with pale purplish skin and ridged skulls, in worn overalls, firing autoguns",
+  "aberrants": "pose sheet (idle, move, attack, hit, destroyed) of hulking deformed hybrid brutes with ridged skulls, swinging heavy power picks and hammers",
+  "patriarch": "pose sheet (idle, move, attack, hit, destroyed) of an enormous ancient four-armed alien predator, purple and blue chitin, a huge ridged skull, long scything claws",
+  "plaguebearers": "pose sheet (idle, move, attack, hit, destroyed) of one-eyed single-horned plague daemons with rotting green skin and rusted blades, flies around them",
+  "beasts_of_nurgle": "pose sheet (idle, move, attack, hit, destroyed) of a huge slug-like plague daemon with a grinning maw, tentacles and stubby claws, slimy boil-covered hide",
+  "great_unclean_one": "pose sheet (idle, move, attack, hit, destroyed) of a towering bloated horned greater daemon of plague with a rusted cleaver and a cracked bell, flies and green mist",
+  "canoptek_scarabs": "pose sheet (idle, move, attack, hit, destroyed) of a swarm of small beetle-like silver metal constructs with glowing green eyes",
+  "lychguard": "pose sheet (idle, move, attack, hit, destroyed) of tall elite skeletal silver metal androids in ornate armour with scythe-bladed staves, green light in their eyes",
+  "necron_overlord": "pose sheet (idle, move, attack, hit, destroyed) of a regal skeletal silver metal android lord with a high crest, a tattered dark cloak and a staff of green light",
+  "termagants": "pose sheet (idle, move, attack, hit, destroyed) of small six-limbed alien hunters with pale bone carapace and dark purple flesh, firing living guns",
+  "tyranid_warriors": "pose sheet (idle, move, attack, hit, destroyed) of tall six-limbed alien warrior-beasts with bone blades and living guns, pale bone carapace and dark purple flesh",
+  "carnifex": "pose sheet (idle, move, attack, hit, destroyed) of a huge armoured alien beast with scything talons and crushing claws, pale bone carapace and dark purple flesh",
+  "hive_tyrant": "pose sheet (idle, move, attack, hit, destroyed) of a towering winged alien monster lord with bone swords and a lash whip, pale bone carapace and dark purple flesh"
+ },
+ "units": {
+  "neophyte_hybrids": "hive-world miners who are part alien: pale purplish skin, ridged bald skulls, some with a third arm, in worn industrial overalls with autoguns and mining tools, a ragged cult banner behind them in the dark",
+  "aberrants": "hulking, deformed hybrid brutes with ridged skulls and hunched shoulders, swinging heavy power picks and hammers, tattered mining gear, purple-grey skin",
+  "patriarch": "an enormous ancient four-armed alien predator, bloated, purple and blue chitin, a huge ridged skull, long scything claws, crouched on a mound of bones in a dark cavern under a hive, its hybrid brood kneeling in the shadows",
+  "plaguebearers": "a mob of one-eyed plague daemons with a single horn, rotting green skin split open, swollen bellies, rusted blades, swarms of flies and a sickly green mist, in a ruined hive street",
+  "beasts_of_nurgle": "huge slug-like plague daemons with wide grinning maws, waving tentacles and stubby claws, slimy green-grey hide covered in boils, a trail of slime, flies around them",
+  "great_unclean_one": "a towering bloated greater daemon of plague, a horned head, a split belly spilling tiny daemons, a rusted cleaver and a cracked bell, rotting green flesh, a cloud of flies and green mist, ruins dwarfed at its feet",
+  "canoptek_scarabs": "a swarm of small beetle-like silver metal constructs with glowing green eyes, scuttling over black stone, sparks of green energy",
+  "lychguard": "tall elite skeletal silver metal androids in ornate armour, carrying great scythe-bladed staves or glowing green blades with shields, green light in their eye sockets, a black stone tomb behind them",
+  "necron_overlord": "a regal skeletal silver metal android lord with a high ornate crest and a tattered dark cloak, holding a staff crackling with green light, green eyes burning, standing in a vast black tomb",
+  "termagants": "a pack of small six-limbed alien hunters with pale bone carapace and dark purple flesh, living guns in their claws, swarming over rubble",
+  "tyranid_warriors": "tall six-limbed alien warrior-beasts with pale bone carapace and dark purple flesh, bone blades and living guns, a spore-filled sky behind them",
+  "carnifex": "a huge armoured alien living battering ram with pale bone carapace and dark purple flesh, two pairs of scything talons and crushing claws, charging through ruins",
+  "hive_tyrant": "a towering winged alien monster lord with pale bone carapace and dark purple flesh, bone swords and a lash whip, a swarm of smaller creatures at its feet, a dark spore-filled sky"
+ },
+ "sf": {
+  "ultramarines": {
+   "name": "Ultramarines",
+   "faction": "space_marines",
+   "palette": "Deep blue armour, gold trim, cream seals and restrained white heraldry.",
+   "scene": "A Captain at a shattered command parapet directs Tactical Marines and Intercessors in a coordinated advance. Build the image around a steady, upright command silhouette and disciplined ranks; the white inverted-omega badge sits clearly on one shoulder. Show bolters and the current infantry silhouettes. Warm fire from the upper left catches the blue armour; ember-dark smoke leaves a quiet left panel.",
+   "emphasis": "By the Codex; command and balanced infantry."
+  },
+  "martyred_lady": {
+   "name": "Order of Our Martyred Lady",
+   "faction": "sororitas",
+   "palette": "Black armour, deep crimson cloth, white devotional details and weathered gold.",
+   "scene": "A battle-scarred Sister raises a recovered devotional standard beside a damaged shrine while Battle Sisters hold the steps behind her. The foreground figure is resolute, the supporting formation close and protective. A fallen helmet and candle-lit memorial suggest sacrifice without becoming the focal subject. Use the Order's skull-and-ankh badge as a small heraldic detail and keep parchment blank.",
+   "emphasis": "Blood of Martyrs; sacrifice and renewed resolve."
+  },
+  "goffs": {
+   "name": "Goffs",
+   "faction": "orks",
+   "palette": "Black armour plates, bold white checks, green skin and battered iron.",
+   "scene": "A massive Warboss with a brutal close-combat weapon pushes through a broken barricade, with compact ranks of Boyz behind him. Give him a broad, heavy, forward-driving silhouette; use black plates and white checks to make the clan readable. Add a bull-head emblem to one armour panel. Keep the scene weighty and aggressive rather than vehicle-led.",
+   "emphasis": "Brutal Close Combat; heavy melee assault."
+  },
+  "undivided": {
+   "name": "Chaos Undivided",
+   "faction": "chaos",
+   "palette": "Black and gunmetal armour, tarnished gold, crimson cloth and warm ember light.",
+   "scene": "A Chaos Lord stands on a broken command dais, directing Chaos Marines and Chosen through a ruined gate. A single eight-pointed star anchors the heraldry. Use varied battle-worn armour and a coherent dark host, with a stern, controlled command posture. This is the game's Chaos Undivided allegiance; the picture should not identify it as a specific additional playable Legion.",
+   "emphasis": "Favour of All; balanced Chaos command."
+  },
+  "blood_angels": {
+   "name": "Blood Angels",
+   "faction": "space_marines",
+   "palette": "Deep red armour, gold ornament and black accents.",
+   "scene": "An assault leader drives forward with Assault Intercessors through an ember-filled breach. Use a descending blade and sharply advancing bodies to create a powerful diagonal composition. Place a winged blood-drop motif on a shoulder or small banner, with the cloth streaming behind the leader. Preserve current Captain and infantry silhouettes while making the red armour and aggressive tempo unmistakable.",
+   "emphasis": "The Red Thirst; fast melee pressure."
+  },
+  "space_wolves": {
+   "name": "Space Wolves",
+   "faction": "space_marines",
+   "palette": "Pale blue-grey armour, fur, bone trophies and weathered gold.",
+   "scene": "A weathered Captain-like warrior surveys a broken ash ridge with Scouts moving through cover below. Fur, wolf trophies and a wolf-head shoulder badge establish the Chapter. Arrange the group as hunters rather than a parade formation. A restrained cold rim from the ruined landscape contrasts with the project's warm upper-left firelight. Keep the hero's face and main weapon clear of the crop edges.",
+   "emphasis": "Sagas of the Hunt; heroic leader and Scouts."
+  },
+  "white_scars": {
+   "name": "White Scars",
+   "faction": "space_marines",
+   "palette": "White armour, red markings and restrained bronze-gold ornament.",
+   "scene": "A Captain and current-roster infantry sweep rapidly across a windswept ash causeway. Use streaming cloth, low drifting dust and a long diagonal movement line to convey speed. A red lightning-bolt badge provides a strong local accent on the white armour. Stage a flanking advance using infantry already in the game; background silhouettes continue the same troop vocabulary.",
+   "emphasis": "Born in the Saddle; rapid movement and initiative."
+  },
+  "valorous_heart": {
+   "name": "Order of the Valorous Heart",
+   "faction": "sororitas",
+   "palette": "Black armour and black outer cloth; white lining and gloves, with restrained red accents.",
+   "scene": "A scarred Sororitas leader stands immovable at a ruined gate, backed by Celestian Sacresants with shields and a Retributor firing position. The main composition is vertical and defensive, with sparks and incoming impacts around the group. Make black-on-black shapes readable through brushwork, edge light and white cloth details. Add the cross-and-heart badge once, clearly.",
+   "emphasis": "Penitent Endurance; disciplined defence."
+  },
+  "bloody_rose": {
+   "name": "Order of the Bloody Rose",
+   "faction": "sororitas",
+   "palette": "Blood-red armour, black outer cloth and pale lining.",
+   "scene": "A fierce Sister leads a close-combat rush down broken chapel steps with her blade extended, while Seraphim cross the smoke behind her. Build a sharp forward diagonal and keep the red armour distinct from surrounding orange fire. A blood-red rose on a dark armour field identifies the Order. The face is determined and the anatomy and weapon grip remain precise.",
+   "emphasis": "Swift and Violent; aggressive melee and Seraphim."
+  },
+  "argent_shroud": {
+   "name": "Order of the Argent Shroud",
+   "faction": "sororitas",
+   "palette": "Silver armour, pale cloth with red inner lining or accents.",
+   "scene": "A silver-armoured heroine strides through a shell-torn arch to shield another Sister and rally the advancing line. The foreground action is a decisive protective movement, with a bright silver silhouette against dark smoke. Use modest red cloth accents and a black skull within an iron halo as heraldry. The silver reads as battered painted metal, with no glossy render finish.",
+   "emphasis": "Deeds, Not Words; decisive heroic action."
+  },
+  "sacred_rose": {
+   "name": "Order of the Sacred Rose",
+   "faction": "sororitas",
+   "palette": "White armour, black cloth, restrained red lining and weapon accents.",
+   "scene": "A calm Sister directs a measured bolter firing line across a ruined nave. A Retributor and the existing Exorcist silhouette support the ranged theme at lower contrast. Build a composed horizontal rhythm with controlled faces and stable stances. A white rose on a dark field is visible on the leader. Keep white armour distinct from the pale smoke by using warm edges and deep shadow.",
+   "emphasis": "Devout Serenity; controlled ranged fire."
+  },
+  "ebon_chalice": {
+   "name": "Order of the Ebon Chalice",
+   "faction": "sororitas",
+   "palette": "Black armour, white outer cloth, red lining and worn gold fittings.",
+   "scene": "A solemn Canoness holds a ceremonial flame before an ancient shrine while disciplined Sisters stand behind her. White outer cloth and a flaming chalice motif distinguish the Order from the Valorous Heart. Emphasise ritual, inherited faith and the strength of the leader's presence. The brazier light joins the upper-left warm key without washing out the white cloth or producing readable writing.",
+   "emphasis": "Daughters of the Emperor; faith and ceremonial flame."
+  },
+  "evil_sunz": {
+   "name": "Evil Sunz",
+   "faction": "orks",
+   "palette": "Red-painted plates and equipment, scorched metal, yellow flame accents and green skin.",
+   "scene": "Stormboyz launch through a torn industrial gantry while a red-armoured Ork leader urges the mob onward. Use a strong rising-forward diagonal, trailing smoke and clearly separated rocket silhouettes. A grinning red-and-yellow sun badge sits on a visible panel. Let motion and red paint carry the clan identity while preserving recognisable current-roster Orks.",
+   "emphasis": "Red Wunz Go Fasta; speed and Stormboyz."
+  },
+  "bad_moons": {
+   "name": "Bad Moons",
+   "faction": "orks",
+   "palette": "Yellow and black plates, polished gunmetal, brass details and green skin.",
+   "scene": "A richly equipped Warboss or Nob fires a conspicuously oversized gun from a fortified rubble mound, with heavily armed Boyz and ammunition piles behind him. The composition is broad and ostentatious, with bright yellow plates and expensive-looking scavenged weapon fittings. Place a snarling crescent-moon motif on a large armour panel. Keep the guns mechanically readable and the silhouette distinct from the Goff melee leader.",
+   "emphasis": "Teef Grow Fastest; wealth and heavy shooting."
+  },
+  "blood_axes": {
+   "name": "Blood Axes",
+   "faction": "orks",
+   "palette": "Muted olive-brown camouflage, military cloth, worn metal and green skin.",
+   "scene": "A cunning Ork leader studies a flank from behind broken masonry while Boyz move low through adjacent cover. Use interrupted silhouettes, irregular camouflage patches and a restrained, watchful posture. A crossed-axes badge marks one shoulder or satchel. The scene communicates scouting and practical tactics through staging and existing Ork equipment, with the left panel remaining quiet for interface text.",
+   "emphasis": "Kunnin' Kommandos; scouting and guarded movement."
+  },
+  "deathskulls": {
+   "name": "Deathskulls",
+   "faction": "orks",
+   "palette": "Blue warpaint and armour plates, white skull marks and mismatched salvaged metal.",
+   "scene": "A blue-painted Ork looter brandishes a captured mechanical component beside a patched Killa Kan, with a Deff Dread silhouette in the haze. Show mismatched riveted panels, repurposed weapons and a horned white skull emblem on blue. Build a cluttered but legible salvage-yard story around one clear foreground figure; keep loose scrap away from the interface text area.",
+   "emphasis": "Lootas; salvage and improvised walkers."
+  },
+  "khorne": {
+   "name": "Khorne",
+   "faction": "chaos",
+   "palette": "Crimson armour, brass trim and deep black shadow.",
+   "scene": "A heavily armoured Chaos champion strides over a shattered threshold with a brutal axe or chain weapon raised for close combat. Chaos Marines press behind him in a compact assault. Use hard angular forms, hot sparks and a brass skull-shaped emblem to establish allegiance. The focal action is physical attack, with no spellcasting. Retain the game's Chaos Lord and marine anatomy.",
+   "emphasis": "Blood for the Blood God; melee and resistance to powers."
+  },
+  "nurgle": {
+   "name": "Nurgle",
+   "faction": "chaos",
+   "palette": "Corroded green armour, bone, rusted bronze and low sickly-green mist.",
+   "scene": "An implacable armoured Chaos leader advances through a collapsed industrial nave with Chaos Marines in close formation. Pitted metal, corroded seams and heavy hanging cloth convey endurance. A restrained three-lobed emblem appears on a shoulder. Use low mist and unhealthy reflected light around the ground while retaining warm upper-left firelight and a clear, solid foreground silhouette.",
+   "emphasis": "Disgustingly Resilient; endurance and decay."
+  },
+  "tzeentch": {
+   "name": "Tzeentch",
+   "faction": "chaos",
+   "palette": "Deep blue armour, gold trim and restrained violet-cyan magical light.",
+   "scene": "A Sorcerer turns beside a fractured arch, weaving a controlled loop of warpflame while Chaos Marines hold the space behind him. Build the composition around curved gestures and layered depth, with the face and staff readable. An eye-in-flames badge identifies the allegiance. Keep the magical accent local and painterly, with warm firelight still unifying the scene; any floating forms are abstract symbols, never writing.",
+   "emphasis": "Warpflame; sorcery and foresight."
+  },
+  "slaanesh": {
+   "name": "Slaanesh",
+   "faction": "chaos",
+   "palette": "Deep purple and black, pale highlights and polished but weathered metal.",
+   "scene": "An elegant, fully armoured Chaos champion moves with unsettling precision through a broken colonnade, with Raptors descending behind. Use elongated movement lines, trailing cloth and sharp controlled weapon gestures to convey exceptional speed. A small approved Slaanesh heraldic sign is integrated into the armour. The image remains grim and martial, with restrained colour and a strong readable central figure.",
+   "emphasis": "Excess in All Things; speed and Raptors."
+  }
+ },
+ "sites": {
+  "long_trace": "the survey station of a dead forge-hive: a squat blockhouse with a tall mast of weather vanes on its roof, and under a raised shutter a drum of parchment where a quill draws one long line broken by gaps, ash drifting around it",
+  "stair_head": "the head of a deep shaft: a low blockhouse of forge-steel plate with one firing slit, its blast door standing open, steps going down into a cold light, a round seal over the lintel, one lamp alight on a mast",
+  "garrison_redoubt": "a redoubt dug across a mountain pass: a rampart of gabions and sandbags behind a row of sharpened stakes, two heavy guns, a watch fire, a ragged regimental colour with its central emblem cut out, leaving a hole",
+  "feral_stockade": "a stockade of wrecks across a mountain pass: a palisade of girders and hull plates with a crude gate, two skulls on poles, a fire burning behind it (Ork colours)",
+  "plague_rift": "a torn rift in the air over a ruined hive square, green light and flies pouring out, rotting ground and bubbling pools, a vast bloated shape in the glow",
+  "brood_temple": "a hidden cult shrine under a ruined hab-block, a dark pit entrance lit purple from below, ragged banners and bones, hybrid sentries in the shadows",
+  "overlord_vault": "the great sealed door of a black stone tomb half buried in ash, glowing green lines across it, metal skeletons standing guard",
+  "capillary_towers": "tall ribbed organic towers of alien flesh rising from a stripped, dead landscape, feeding tubes reaching into the sky, purple mist",
+  "spore_crater": "a fresh blast crater in an ash waste where alien spore pods have fallen, pale bone-like growths and dark purple flesh spreading over the rim, purple spore mist, small six-limbed creatures moving in the haze"
+ },
+ "lair_backdrops": {
+  "hab_outbreak": "the rubble-strewn ground floor of an infested hab-block, boarded windows and broken stairwells around the edges, a sickly mist creeping from the doorways",
+  "zombie_pit": "the rim of a plague pit in a ruined hive street, bones and rags around the edges, green-brown toxic mist rising from the pit at the far back",
+  "genestealer_lair": "the floor of a dark tunnel cavern under the hive, broken pipes and bones around the edges, a cold purple-blue gloom in the shadows",
+  "necron_tomb": "the floor of a black stone tomb, carved walls and sealed sarcophagi around the edges, green light glowing from the carvings",
+  "spore_crater": "the floor of a blast crater in an ash waste, burst spore pods and pale bone-like alien growths around the edges, purple spore mist drifting at the far back",
+  "plague_rift": "a rotting hive square under a torn rift in the air, broken walls and bubbling green pools around the edges, green light and flies pouring from the rift at the far back",
+  "brood_temple": "the floor of a hidden cult shrine under a hab-block, ragged banners and bones around the edges, a dark pit lit purple from below at the far back",
+  "overlord_vault": "the floor before the great sealed door of a black stone tomb, carved pillars around the edges, green lines glowing across the door at the far back",
+  "capillary_towers": "stripped, dead ground among tall ribbed towers of alien flesh, feeding tubes rising around the edges, a purple mist at the far back"
+ }
+}

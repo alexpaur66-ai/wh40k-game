@@ -1,0 +1,25 @@
+{
+ "name": "pv_ground_slam",
+ "set": "pvfx",
+ "id": "impacts/ground-slam",
+ "fps": 14.286,
+ "loop": false,
+ "frames": 19,
+ "columns": 8,
+ "size": [
+  128,
+  64
+ ],
+ "pivot": [
+  64,
+  44
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 2.4,
+ "duration": 1.33,
+ "peak": 0,
+ "act": null,
+ "source": "PVFX Foundry 1.2 impacts/ground-slam, CC0 1.0 (Pixel VFX Studio; drawn with pixelfx, MIT)"
+}
