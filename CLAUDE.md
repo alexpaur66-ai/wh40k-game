@@ -6,6 +6,7 @@ Private hotseat turn-based strategy game in the Warhammer 40,000 setting, inspir
 - `docs/game-design.md`: what the game is and what is in or out of the alpha.
 - `docs/battle-interface.md`: the contract between the map game and battles. Read this before touching battles.
 - `docs/decisions/`: short records of decisions and why (one file per decision).
+- `ART_TODO.md`: every picture the game still needs, most important first, with prompts for an image model. Written by `tools/art/make_art_todo.py`; run it again after art is uploaded or imported.
 
 ## Layout
 - `data/*.json`: all game content (factions, units, hero classes, skills, powers, artifacts, sub-factions, buildings, map objects). Balance changes go here, not in code.
@@ -64,6 +65,7 @@ python3 tools/art/import_sheets.py      # sheets of icons, emblems and map decor
 python3 tools/art/import_settings.py    # lossy WebP and mipmaps for assets/art, then --import again (keeps the build small)
 python3 tools/fx/import_pixelfx.py      # bakes the pixelfx effects listed in tools/fx/sets/*.json into assets/fx (needs git and node); then --import
 python3 tools/art/import_figures.py     # pose sheets BM-<id>.png (in /mnt/project-files or --src) to assets/art/figures; then --import
+python3 tools/art/make_art_todo.py      # rewrites ART_TODO.md (every picture still missing, with prompts) after art is uploaded or imported
 python3 tools/art/cut_figures.py --sheet /tmp/cuts.jpg   # battle figures cut from the unit and hero paintings (BiRefNet, 8 GB, ~20 s a painting); then --import, import_settings.py, --import
 xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 --fixed-fps 30 -s res://tools/dev/film_figures.gd -- out=/tmp/figs ids=boyz,seraphim,hero_captain   # figures up close through every animation
 xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 --fixed-fps 30 -s res://tools/dev/film_battle.gd -- out=/tmp/film a=librarian b=weirdboy   # films a battle frame by frame (tools/dev/film_map.gd films the map's events, tools/dev/film_map_life.gd its life and camera); join with ffmpeg
