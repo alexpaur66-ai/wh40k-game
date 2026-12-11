@@ -1,0 +1,386 @@
+{
+ "id": "ash_crossing",
+ "name": "The Ash Crossing",
+ "description": "A small, quick war. Two strongholds across an ash flat, a reliquary on each side of the middle, a great monster on each far edge.",
+ "width": 22,
+ "height": 16,
+ "seats": 2,
+ "size": "small",
+ "guards_grow": true,
+ "rows": [
+  "r.......#.r........h..",
+  ".....h.r#.h..hr.......",
+  "r.......r#r...........",
+  "..h........h..r....r..",
+  "...===...rh..##.h.h...",
+  "r..=h==....r...#...#..",
+  "...=.h.===..........##",
+  "..==.....==....~..r=h.",
+  ".h=r..~....==.....==..",
+  "##..........===.h.=...",
+  "..#...#...r....==h=..r",
+  "...h.h.##..hr...===...",
+  "..r....r..h........h..",
+  "...........r#r.......r",
+  ".......rh..h.#r.h.....",
+  "..h........r.#.......r"
+ ],
+ "objects": [
+  {
+   "type": "town",
+   "pos": [
+    3,
+    3
+   ],
+   "player": 0
+  },
+  {
+   "type": "town",
+   "pos": [
+    18,
+    12
+   ],
+   "player": 1
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    7,
+    5
+   ]
+  },
+  {
+   "type": "manufactorum",
+   "pos": [
+    14,
+    10
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    9,
+    3
+   ],
+   "guards": [
+    [
+     "neophyte_hybrids",
+     10
+    ]
+   ]
+  },
+  {
+   "type": "refinery",
+   "pos": [
+    12,
+    12
+   ],
+   "guards": [
+    [
+     "neophyte_hybrids",
+     10
+    ]
+   ]
+  },
+  {
+   "type": "cache",
+   "pos": [
+    1,
+    6
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    20,
+    9
+   ],
+   "loot": {
+    "req": 1500
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    12,
+    6
+   ],
+   "loot": {
+    "prom": 4
+   }
+  },
+  {
+   "type": "cache",
+   "pos": [
+    9,
+    9
+   ],
+   "loot": {
+    "prom": 4
+   }
+  },
+  {
+   "type": "waystone",
+   "pos": [
+    11,
+    1
+   ]
+  },
+  {
+   "type": "waystone",
+   "pos": [
+    10,
+    14
+   ]
+  },
+  {
+   "type": "memorial",
+   "pos": [
+    4,
+    11
+   ]
+  },
+  {
+   "type": "memorial",
+   "pos": [
+    17,
+    4
+   ]
+  },
+  {
+   "type": "hab_outbreak",
+   "pos": [
+    6,
+    2
+   ],
+   "guards": [
+    [
+     "plague_zombies",
+     8
+    ],
+    [
+     "plague_zombies",
+     8
+    ],
+    [
+     "plague_zombies",
+     8
+    ]
+   ],
+   "loot": {
+    "req": 1000
+   }
+  },
+  {
+   "type": "hab_outbreak",
+   "pos": [
+    15,
+    13
+   ],
+   "guards": [
+    [
+     "plague_zombies",
+     8
+    ],
+    [
+     "plague_zombies",
+     8
+    ],
+    [
+     "plague_zombies",
+     8
+    ]
+   ],
+   "loot": {
+    "req": 1000
+   }
+  },
+  {
+   "type": "genestealer_lair",
+   "pos": [
+    3,
+    12
+   ],
+   "guards": [
+    [
+     "neophyte_hybrids",
+     12
+    ],
+    [
+     "genestealers",
+     8
+    ]
+   ],
+   "loot": {
+    "prom": 5,
+    "relics": 1
+   },
+   "artifact": "uncommon"
+  },
+  {
+   "type": "genestealer_lair",
+   "pos": [
+    18,
+    3
+   ],
+   "guards": [
+    [
+     "neophyte_hybrids",
+     12
+    ],
+    [
+     "genestealers",
+     8
+    ]
+   ],
+   "loot": {
+    "prom": 5,
+    "relics": 1
+   },
+   "artifact": "uncommon"
+  },
+  {
+   "type": "lost_wargear",
+   "pos": [
+    2,
+    8
+   ],
+   "artifact": "common"
+  },
+  {
+   "type": "lost_wargear",
+   "pos": [
+    19,
+    7
+   ],
+   "artifact": "common"
+  },
+  {
+   "type": "reliquary",
+   "pos": [
+    14,
+    7
+   ],
+   "guards": [
+    [
+     "canoptek_scarabs",
+     14
+    ],
+    [
+     "necron_warriors",
+     6
+    ]
+   ]
+  },
+  {
+   "type": "reliquary",
+   "pos": [
+    7,
+    8
+   ],
+   "guards": [
+    [
+     "canoptek_scarabs",
+     14
+    ],
+    [
+     "necron_warriors",
+     6
+    ]
+   ]
+  },
+  {
+   "type": "lost_wargear",
+   "pos": [
+    16,
+    2
+   ],
+   "artifact": "rare",
+   "guards": [
+    [
+     "neophyte_hybrids",
+     10
+    ],
+    [
+     "genestealers",
+     6
+    ]
+   ]
+  },
+  {
+   "type": "lost_wargear",
+   "pos": [
+    5,
+    13
+   ],
+   "artifact": "rare",
+   "guards": [
+    [
+     "neophyte_hybrids",
+     10
+    ],
+    [
+     "genestealers",
+     6
+    ]
+   ]
+  },
+  {
+   "type": "plague_rift",
+   "pos": [
+    8,
+    14
+   ],
+   "guards": [
+    [
+     "great_unclean_one",
+     1
+    ],
+    [
+     "plaguebearers",
+     14
+    ],
+    [
+     "beasts_of_nurgle",
+     3
+    ]
+   ],
+   "loot": {
+    "req": 5000,
+    "prom": 5,
+    "relics": 2
+   },
+   "artifact": "legendary"
+  },
+  {
+   "type": "brood_temple",
+   "pos": [
+    13,
+    1
+   ],
+   "guards": [
+    [
+     "patriarch",
+     1
+    ],
+    [
+     "genestealers",
+     18
+    ],
+    [
+     "aberrants",
+     5
+    ]
+   ],
+   "loot": {
+    "req": 5000,
+    "prom": 5,
+    "relics": 2
+   },
+   "artifact": "legendary"
+  }
+ ]
+}

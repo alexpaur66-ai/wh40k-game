@@ -4,6 +4,8 @@
  "description": "A shattered hive world split by crags. Two strongholds, a Necron tomb at its heart, and great monsters in its far corners.",
  "width": 28,
  "height": 20,
+ "seats": 2,
+ "size": "medium",
  "guards_grow": true,
  "rows": [
   "..hr.r...#h......r..h.......",
