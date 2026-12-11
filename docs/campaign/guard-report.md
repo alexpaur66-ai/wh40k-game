@@ -55,10 +55,10 @@ The heroes wear no relics here. A guarded place that holds a relic for the hero 
 |  | + week 1 | 100 / 68 / 0 | 100 / 29 / 0 | 100 / 51 / 0 | 100 / 68 / 0 |
 |  | + week 2 | 100 / 27 / 0 | 100 / 11 / 0 | 100 / 14 / 0 | 100 / 38 / 0 |
 |  | + week 3 | 100 / 12 / 0 | 100 / 4 / 0 | 100 / 7 / 0 | 100 / 17 / 0 |
-| Great Congregation (100 Ash Choir Pilgrims, 60 Ash Choir Wardens, 22 Ash Choir Cantors) | escort | 73 / 100 / 27 | 0 / 100 / 100 | 2 / 100 / 98 | 0 / 100 / 100 |
+| Great Congregation (100 Ash Choir Pilgrims, 60 Ash Choir Wardens, 22 Ash Choir Cantors) | escort | 58 / 100 / 42 | 0 / 100 / 100 | 2 / 100 / 98 | 0 / 100 / 100 |
 |  | + week 1 | 100 / 92 / 0 | 100 / 48 / 0 | 97 / 83 / 7 | 85 / 93 / 15 |
 |  | + week 2 | 100 / 48 / 0 | 100 / 21 / 0 | 100 / 22 / 0 | 100 / 55 / 0 |
-|  | + week 3 | 100 / 20 / 0 | 100 / 8 / 0 | 100 / 11 / 0 | 100 / 25 / 0 |
+|  | + week 3 | 100 / 20 / 0 | 100 / 8 / 0 | 100 / 12 / 0 | 100 / 25 / 0 |
 | Feral Ork Camp (30 Gretchin, 10 Boyz) | escort | 100 / 8 / 0 | 100 / 1 / 0 | 100 / 5 / 0 | 100 / 15 / 0 |
 |  | + week 1 | 100 / 4 / 0 | 100 / 1 / 0 | 100 / 7 / 0 | 100 / 12 / 0 |
 |  | + week 2 | 100 / 1 / 0 | 100 / 0 / 0 | 100 / 1 / 0 | 100 / 4 / 0 |
@@ -67,7 +67,7 @@ The heroes wear no relics here. A guarded place that holds a relic for the hero 
 |  | + week 1 | 100 / 14 / 0 | 100 / 5 / 0 | 100 / 15 / 0 | 100 / 16 / 0 |
 |  | + week 2 | 100 / 7 / 0 | 100 / 2 / 0 | 100 / 3 / 0 | 100 / 9 / 0 |
 |  | + week 3 | 100 / 4 / 0 | 100 / 1 / 0 | 100 / 2 / 0 | 100 / 5 / 0 |
-| Brood Temple (1 Patriarch at 55% strength, 14 Genestealers, 2 Aberrants); holds a rare relic | escort | 73 / 98 / 40 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
+| Brood Temple (1 Patriarch at 55% strength, 14 Genestealers, 2 Aberrants); holds a rare relic | escort | 62 / 98 / 65 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
 |  | + week 1 | 100 / 89 / 0 | 77 / 83 / 30 | 53 / 95 / 58 | 72 / 88 / 35 |
 |  | + week 2 | 100 / 49 / 0 | 100 / 25 / 0 | 100 / 30 / 0 | 100 / 55 / 0 |
 |  | + week 3 | 100 / 22 / 0 | 100 / 11 / 0 | 100 / 14 / 0 | 100 / 28 / 0 |
@@ -88,32 +88,32 @@ The heroes wear no relics here. A guarded place that holds a relic for the hero 
 
 | Guarded place | Army | Adepta Sororitas | Space Marines | Orks | Chaos Space Marines |
 |---|---|---|---|---|---|
-| Penitent Gate (28 Sisters Repentia, 7 Penitent Engines, 2 Exorcist) | escort | 100 / 100 / 0 | 0 / 100 / 100 | 55 / 95 / 57 | 20 / 100 / 83 |
-|  | + week 1 | 100 / 96 / 0 | 32 / 97 / 72 | 100 / 68 / 0 | 93 / 89 / 13 |
-|  | + week 2 | 100 / 73 / 0 | 100 / 40 / 0 | 100 / 40 / 0 | 100 / 60 / 0 |
-|  | + week 3 | 100 / 36 / 0 | 100 / 16 / 0 | 100 / 23 / 0 | 100 / 34 / 0 |
-| Penitent Postern (22 Sisters Repentia, 5 Penitent Engines, 1 Exorcist) | escort | 100 / 93 / 0 | 38 / 97 / 63 | 100 / 64 / 2 | 100 / 86 / 0 |
-|  | + week 1 | 100 / 79 / 0 | 100 / 50 / 0 | 100 / 41 / 0 | 100 / 64 / 0 |
+| Penitent Gate (28 Sisters Repentia, 7 Penitent Engines, 2 Exorcist) | escort | 100 / 100 / 0 | 0 / 100 / 100 | 53 / 94 / 53 | 18 / 100 / 85 |
+|  | + week 1 | 100 / 96 / 0 | 32 / 97 / 72 | 100 / 68 / 0 | 83 / 91 / 22 |
+|  | + week 2 | 100 / 73 / 0 | 100 / 40 / 0 | 100 / 40 / 0 | 100 / 63 / 0 |
+|  | + week 3 | 100 / 36 / 0 | 100 / 16 / 0 | 100 / 23 / 0 | 100 / 35 / 0 |
+| Penitent Postern (22 Sisters Repentia, 5 Penitent Engines, 1 Exorcist) | escort | 100 / 93 / 0 | 38 / 97 / 63 | 100 / 64 / 2 | 100 / 88 / 2 |
+|  | + week 1 | 100 / 79 / 0 | 100 / 50 / 0 | 100 / 41 / 0 | 100 / 69 / 0 |
 |  | + week 2 | 100 / 42 / 0 | 100 / 19 / 0 | 100 / 24 / 0 | 100 / 38 / 0 |
-|  | + week 3 | 100 / 21 / 0 | 100 / 10 / 0 | 100 / 13 / 0 | 100 / 25 / 0 |
+|  | + week 3 | 100 / 21 / 0 | 100 / 10 / 0 | 100 / 14 / 0 | 100 / 24 / 0 |
 | Plague Pit (24 Plague Zombies, 8 Plaguebearers) | escort | 100 / 3 / 0 | 100 / 1 / 0 | 100 / 1 / 0 | 100 / 3 / 0 |
 |  | + week 1 | 100 / 4 / 0 | 100 / 0 / 0 | 100 / 3 / 0 | 100 / 6 / 0 |
 |  | + week 2 | 100 / 1 / 0 | 100 / 0 / 0 | 100 / 1 / 0 | 100 / 3 / 0 |
 |  | + week 3 | 100 / 0 / 0 | 100 / 0 / 0 | 100 / 1 / 0 | 100 / 2 / 0 |
 | Plague Rift (1 Great Unclean One at 90% strength, 20 Plaguebearers, 4 Beasts of Nurgle); holds a rare or legendary relic | escort | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
-|  | + week 1 | 0 / 100 / 100 | 0 / 100 / 100 | 12 / 99 / 90 | 2 / 100 / 100 |
-|  | + week 2 | 100 / 83 / 0 | 0 / 100 / 100 | 100 / 50 / 0 | 98 / 75 / 3 |
-|  | + week 3 | 100 / 34 / 0 | 100 / 21 / 0 | 100 / 21 / 0 | 100 / 39 / 0 |
+|  | + week 1 | 0 / 100 / 100 | 0 / 100 / 100 | 12 / 99 / 90 | 0 / 100 / 100 |
+|  | + week 2 | 100 / 83 / 0 | 0 / 100 / 100 | 100 / 50 / 0 | 85 / 87 / 22 |
+|  | + week 3 | 100 / 34 / 0 | 100 / 21 / 0 | 100 / 21 / 0 | 100 / 43 / 0 |
 | Den of the Turned (44 Cultists, 7 Chaos Space Marines) | escort | 100 / 27 / 0 | 100 / 6 / 0 | 100 / 4 / 0 | 100 / 13 / 0 |
 |  | + week 1 | 100 / 12 / 0 | 100 / 3 / 0 | 100 / 4 / 0 | 100 / 11 / 0 |
 |  | + week 2 | 100 / 3 / 0 | 100 / 1 / 0 | 100 / 2 / 0 | 100 / 4 / 0 |
 |  | + week 3 | 100 / 2 / 0 | 100 / 1 / 0 | 100 / 1 / 0 | 100 / 3 / 0 |
-| Feral Ork Camp (60 Gretchin, 26 Boyz, 6 Nobz); holds a common or rare relic | escort | 100 / 73 / 0 | 100 / 54 / 0 | 100 / 33 / 0 | 100 / 68 / 0 |
-|  | + week 1 | 100 / 45 / 0 | 100 / 20 / 0 | 100 / 21 / 0 | 100 / 40 / 0 |
+| Feral Ork Camp (60 Gretchin, 26 Boyz, 6 Nobz); holds a common or rare relic | escort | 100 / 73 / 0 | 100 / 54 / 0 | 100 / 33 / 0 | 100 / 69 / 0 |
+|  | + week 1 | 100 / 45 / 0 | 100 / 20 / 0 | 100 / 21 / 0 | 100 / 43 / 0 |
 |  | + week 2 | 100 / 19 / 0 | 100 / 7 / 0 | 100 / 13 / 0 | 100 / 21 / 0 |
 |  | + week 3 | 100 / 11 / 0 | 100 / 3 / 0 | 100 / 6 / 0 | 100 / 15 / 0 |
-| Den of the Turned (60 Cultists, 12 Chaos Space Marines, 4 Havocs) | escort | 100 / 84 / 0 | 100 / 38 / 0 | 100 / 23 / 0 | 100 / 76 / 0 |
-|  | + week 1 | 100 / 41 / 0 | 100 / 13 / 0 | 100 / 13 / 0 | 100 / 36 / 0 |
+| Den of the Turned (60 Cultists, 12 Chaos Space Marines, 4 Havocs) | escort | 100 / 84 / 0 | 100 / 38 / 0 | 100 / 23 / 0 | 100 / 78 / 0 |
+|  | + week 1 | 100 / 41 / 0 | 100 / 13 / 0 | 100 / 14 / 0 | 100 / 39 / 0 |
 |  | + week 2 | 100 / 18 / 0 | 100 / 6 / 0 | 100 / 5 / 0 | 100 / 15 / 0 |
 |  | + week 3 | 100 / 7 / 0 | 100 / 3 / 0 | 100 / 3 / 0 | 100 / 8 / 0 |
 
@@ -122,16 +122,16 @@ The heroes wear no relics here. A guarded place that holds a relic for the hero 
 | Guarded place | Army | Adepta Sororitas | Space Marines | Orks | Chaos Space Marines |
 |---|---|---|---|---|---|
 | Forge Door (70 Cultists, 18 Chaos Space Marines, 6 Havocs, 4 Possessed) | escort | 100 / 98 / 0 | 95 / 88 / 5 | 100 / 52 / 0 | 100 / 83 / 0 |
-|  | + week 1 | 100 / 84 / 0 | 100 / 38 / 0 | 100 / 32 / 0 | 100 / 61 / 0 |
-|  | + week 2 | 100 / 34 / 0 | 100 / 17 / 0 | 100 / 14 / 0 | 100 / 33 / 0 |
+|  | + week 1 | 100 / 83 / 0 | 100 / 38 / 0 | 100 / 32 / 0 | 100 / 61 / 0 |
+|  | + week 2 | 100 / 36 / 0 | 100 / 17 / 0 | 100 / 14 / 0 | 100 / 33 / 0 |
 |  | + week 3 | 100 / 17 / 0 | 100 / 6 / 0 | 100 / 7 / 0 | 100 / 18 / 0 |
-| Works Gate (70 Cultists, 16 Chaos Space Marines, 5 Havocs) | escort | 100 / 84 / 0 | 100 / 42 / 0 | 100 / 27 / 0 | 100 / 57 / 0 |
+| Works Gate (70 Cultists, 16 Chaos Space Marines, 5 Havocs) | escort | 100 / 86 / 0 | 100 / 42 / 0 | 100 / 27 / 0 | 100 / 57 / 0 |
 |  | + week 1 | 100 / 51 / 0 | 100 / 19 / 0 | 100 / 16 / 0 | 100 / 35 / 0 |
-|  | + week 2 | 100 / 19 / 0 | 100 / 8 / 0 | 100 / 6 / 0 | 100 / 17 / 0 |
-|  | + week 3 | 100 / 8 / 0 | 100 / 4 / 0 | 100 / 4 / 0 | 100 / 11 / 0 |
-| Scrap Gate (70 Gretchin, 30 Boyz, 6 Nobz) | escort | 100 / 61 / 0 | 100 / 49 / 0 | 100 / 30 / 0 | 100 / 55 / 0 |
+|  | + week 2 | 100 / 20 / 0 | 100 / 8 / 0 | 100 / 6 / 0 | 100 / 17 / 0 |
+|  | + week 3 | 100 / 9 / 0 | 100 / 4 / 0 | 100 / 4 / 0 | 100 / 11 / 0 |
+| Scrap Gate (70 Gretchin, 30 Boyz, 6 Nobz) | escort | 100 / 61 / 0 | 100 / 49 / 0 | 100 / 31 / 0 | 100 / 55 / 0 |
 |  | + week 1 | 100 / 39 / 0 | 100 / 16 / 0 | 100 / 17 / 0 | 100 / 46 / 0 |
-|  | + week 2 | 100 / 19 / 0 | 100 / 6 / 0 | 100 / 12 / 0 | 100 / 20 / 0 |
+|  | + week 2 | 100 / 20 / 0 | 100 / 6 / 0 | 100 / 12 / 0 | 100 / 20 / 0 |
 |  | + week 3 | 100 / 10 / 0 | 100 / 3 / 0 | 100 / 6 / 0 | 100 / 14 / 0 |
 | Feral Ork Camp (50 Gretchin, 18 Boyz) | escort | 100 / 13 / 0 | 100 / 5 / 0 | 100 / 3 / 0 | 100 / 19 / 0 |
 |  | + week 1 | 100 / 7 / 0 | 100 / 2 / 0 | 100 / 5 / 0 | 100 / 14 / 0 |
@@ -140,24 +140,24 @@ The heroes wear no relics here. A guarded place that holds a relic for the hero 
 | Genestealer Lair (30 Neophyte Hybrids, 12 Genestealers, 1 Aberrants) | escort | 100 / 34 / 0 | 100 / 9 / 0 | 100 / 12 / 0 | 100 / 26 / 0 |
 |  | + week 1 | 100 / 22 / 0 | 100 / 6 / 0 | 100 / 10 / 0 | 100 / 19 / 0 |
 |  | + week 2 | 100 / 11 / 0 | 100 / 3 / 0 | 100 / 6 / 0 | 100 / 11 / 0 |
-|  | + week 3 | 100 / 6 / 0 | 100 / 2 / 0 | 100 / 3 / 0 | 100 / 7 / 0 |
-| Brood Temple (1 Patriarch at 140% strength, 36 Genestealers, 8 Aberrants); holds a rare or legendary relic | escort | 58 / 100 / 60 | 0 / 100 / 100 | 0 / 100 / 100 | 47 / 99 / 88 |
-|  | + week 1 | 82 / 99 / 35 | 0 / 100 / 100 | 0 / 100 / 100 | 88 / 99 / 27 |
-|  | + week 2 | 100 / 97 / 0 | 7 / 100 / 95 | 67 / 95 / 45 | 100 / 88 / 0 |
-|  | + week 3 | 100 / 70 / 0 | 100 / 53 / 0 | 100 / 54 / 0 | 100 / 73 / 0 |
-| Feral Ork Camp (80 Gretchin, 36 Boyz, 9 Nobz) | escort | 100 / 82 / 0 | 100 / 77 / 0 | 100 / 43 / 0 | 100 / 69 / 0 |
-|  | + week 1 | 100 / 60 / 0 | 100 / 32 / 0 | 100 / 30 / 0 | 100 / 55 / 0 |
-|  | + week 2 | 100 / 29 / 0 | 100 / 13 / 0 | 100 / 17 / 0 | 100 / 32 / 0 |
-|  | + week 3 | 100 / 13 / 0 | 100 / 5 / 0 | 100 / 9 / 0 | 100 / 17 / 0 |
+|  | + week 3 | 100 / 7 / 0 | 100 / 2 / 0 | 100 / 3 / 0 | 100 / 7 / 0 |
+| Brood Temple (1 Patriarch at 140% strength, 36 Genestealers, 8 Aberrants); holds a rare or legendary relic | escort | 7 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 47 / 99 / 88 |
+|  | + week 1 | 33 / 100 / 78 | 0 / 100 / 100 | 0 / 100 / 100 | 88 / 99 / 27 |
+|  | + week 2 | 100 / 98 / 0 | 7 / 100 / 95 | 67 / 96 / 48 | 100 / 88 / 0 |
+|  | + week 3 | 100 / 74 / 0 | 100 / 53 / 0 | 100 / 54 / 0 | 100 / 73 / 0 |
+| Feral Ork Camp (80 Gretchin, 36 Boyz, 9 Nobz) | escort | 100 / 82 / 0 | 100 / 77 / 0 | 100 / 44 / 0 | 100 / 69 / 0 |
+|  | + week 1 | 100 / 59 / 0 | 100 / 32 / 0 | 100 / 30 / 0 | 100 / 55 / 0 |
+|  | + week 2 | 100 / 31 / 0 | 100 / 13 / 0 | 100 / 17 / 0 | 100 / 32 / 0 |
+|  | + week 3 | 100 / 14 / 0 | 100 / 5 / 0 | 100 / 11 / 0 | 100 / 17 / 0 |
 | Den of the Turned (80 Cultists, 16 Chaos Space Marines, 6 Havocs); holds a rare relic | escort | 100 / 92 / 0 | 100 / 50 / 0 | 100 / 29 / 0 | 100 / 66 / 0 |
 |  | + week 1 | 100 / 59 / 0 | 100 / 21 / 0 | 100 / 20 / 0 | 100 / 39 / 0 |
-|  | + week 2 | 100 / 22 / 0 | 100 / 9 / 0 | 100 / 7 / 0 | 100 / 19 / 0 |
-|  | + week 3 | 100 / 10 / 0 | 100 / 5 / 0 | 100 / 4 / 0 | 100 / 12 / 0 |
+|  | + week 2 | 100 / 23 / 0 | 100 / 9 / 0 | 100 / 7 / 0 | 100 / 19 / 0 |
+|  | + week 3 | 100 / 11 / 0 | 100 / 5 / 0 | 100 / 4 / 0 | 100 / 12 / 0 |
 | The Chained One (1 Chained One), who attacks the hero at the Great Forge | escort | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
-|  | + week 1 | 0 / 100 / 100 | 0 / 100 / 100 | 10 / 100 / 95 | 0 / 100 / 100 |
-|  | + week 2 | 100 / 65 / 0 | 7 / 100 / 97 | 100 / 61 / 0 | 98 / 76 / 2 |
-|  | + week 3 | 100 / 28 / 0 | 100 / 46 / 0 | 100 / 26 / 0 | 100 / 51 / 0 |
-|  | + week 4 | 100 / 19 / 0 | 100 / 23 / 0 | 100 / 16 / 0 | 100 / 31 / 0 |
+|  | + week 1 | 0 / 100 / 100 | 0 / 100 / 100 | 3 / 100 / 100 | 0 / 100 / 100 |
+|  | + week 2 | 98 / 69 / 7 | 7 / 100 / 97 | 100 / 61 / 0 | 98 / 76 / 2 |
+|  | + week 3 | 100 / 32 / 0 | 100 / 46 / 0 | 100 / 26 / 0 | 100 / 51 / 0 |
+|  | + week 4 | 100 / 20 / 0 | 100 / 23 / 0 | 100 / 16 / 0 | 100 / 31 / 0 |
 |  | hero alone | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
 
 ## Chapter 5: The Sleeping Ancient (heroes start at level 15)
@@ -166,112 +166,112 @@ The heroes wear no relics here. A guarded place that holds a relic for the hero 
 |---|---|---|---|---|---|
 | Sanctum Stair (24 Sentry Guns, 8 Lascannon Turrets, 1 Brother Ancient Thaddeon) | escort | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
 |  | + week 1 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
-|  | + week 2 | 63 / 92 / 42 | 0 / 100 / 100 | 83 / 77 / 18 | 98 / 87 / 10 |
-|  | + week 3 | 100 / 48 / 0 | 75 / 88 / 35 | 100 / 38 / 0 | 100 / 58 / 0 |
-| Gun Gallery (30 Sentry Guns, 6 Lascannon Turrets) | escort | 100 / 92 / 0 | 100 / 94 / 0 | 100 / 61 / 0 | 100 / 82 / 0 |
-|  | + week 1 | 100 / 81 / 0 | 100 / 55 / 0 | 100 / 40 / 0 | 100 / 53 / 0 |
-|  | + week 2 | 100 / 37 / 0 | 100 / 26 / 0 | 100 / 24 / 0 | 100 / 33 / 0 |
-|  | + week 3 | 100 / 18 / 0 | 100 / 17 / 0 | 100 / 13 / 0 | 100 / 18 / 0 |
-| Sluice Gate (80 Cultists, 18 Chaos Space Marines, 6 Havocs) | escort | 100 / 75 / 0 | 100 / 40 / 0 | 100 / 25 / 0 | 100 / 60 / 0 |
-|  | + week 1 | 100 / 41 / 0 | 100 / 21 / 0 | 100 / 15 / 0 | 100 / 37 / 0 |
-|  | + week 2 | 100 / 15 / 0 | 100 / 9 / 0 | 100 / 8 / 0 | 100 / 16 / 0 |
+|  | + week 2 | 15 / 99 / 87 | 0 / 100 / 100 | 82 / 77 / 22 | 87 / 89 / 23 |
+|  | + week 3 | 100 / 54 / 0 | 75 / 88 / 35 | 100 / 38 / 0 | 100 / 58 / 0 |
+| Gun Gallery (30 Sentry Guns, 6 Lascannon Turrets) | escort | 100 / 98 / 0 | 100 / 94 / 0 | 100 / 62 / 0 | 100 / 82 / 0 |
+|  | + week 1 | 100 / 84 / 0 | 100 / 55 / 0 | 100 / 40 / 0 | 100 / 53 / 0 |
+|  | + week 2 | 100 / 43 / 0 | 100 / 26 / 0 | 100 / 24 / 0 | 100 / 33 / 0 |
+|  | + week 3 | 100 / 19 / 0 | 100 / 17 / 0 | 100 / 15 / 0 | 100 / 18 / 0 |
+| Sluice Gate (80 Cultists, 18 Chaos Space Marines, 6 Havocs) | escort | 100 / 78 / 0 | 100 / 40 / 0 | 100 / 25 / 0 | 100 / 60 / 0 |
+|  | + week 1 | 100 / 46 / 0 | 100 / 21 / 0 | 100 / 15 / 0 | 100 / 37 / 0 |
+|  | + week 2 | 100 / 19 / 0 | 100 / 9 / 0 | 100 / 8 / 0 | 100 / 16 / 0 |
 |  | + week 3 | 100 / 7 / 0 | 100 / 5 / 0 | 100 / 4 / 0 | 100 / 8 / 0 |
-| Sump Tribe (90 Gretchin, 40 Boyz, 10 Nobz) | escort | 100 / 75 / 0 | 100 / 67 / 0 | 100 / 38 / 0 | 100 / 69 / 0 |
-|  | + week 1 | 100 / 50 / 0 | 100 / 32 / 0 | 100 / 28 / 0 | 100 / 55 / 0 |
-|  | + week 2 | 100 / 28 / 0 | 100 / 14 / 0 | 100 / 18 / 0 | 100 / 29 / 0 |
+| Sump Tribe (90 Gretchin, 40 Boyz, 10 Nobz) | escort | 100 / 74 / 0 | 100 / 67 / 0 | 100 / 38 / 0 | 100 / 69 / 0 |
+|  | + week 1 | 100 / 55 / 0 | 100 / 32 / 0 | 100 / 28 / 0 | 100 / 55 / 0 |
+|  | + week 2 | 100 / 26 / 0 | 100 / 14 / 0 | 100 / 18 / 0 | 100 / 29 / 0 |
 |  | + week 3 | 100 / 11 / 0 | 100 / 6 / 0 | 100 / 9 / 0 | 100 / 14 / 0 |
-| Necron Tomb (30 Canoptek Scarabs, 15 Necron Warriors, 1 Lychguard) | escort | 100 / 32 / 0 | 100 / 16 / 0 | 100 / 6 / 0 | 100 / 28 / 0 |
-|  | + week 1 | 100 / 17 / 0 | 100 / 5 / 0 | 100 / 5 / 0 | 100 / 15 / 0 |
+| Necron Tomb (30 Canoptek Scarabs, 15 Necron Warriors, 1 Lychguard) | escort | 100 / 34 / 0 | 100 / 16 / 0 | 100 / 6 / 0 | 100 / 28 / 0 |
+|  | + week 1 | 100 / 18 / 0 | 100 / 5 / 0 | 100 / 5 / 0 | 100 / 15 / 0 |
 |  | + week 2 | 100 / 4 / 0 | 100 / 3 / 0 | 100 / 3 / 0 | 100 / 6 / 0 |
 |  | + week 3 | 100 / 2 / 0 | 100 / 2 / 0 | 100 / 2 / 0 | 100 / 3 / 0 |
 | Overlord's Vault (1 Necron Overlord at 160% strength, 30 Necron Warriors, 10 Lychguard); holds a legendary relic | escort | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
 |  | + week 1 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
-|  | + week 2 | 62 / 100 / 38 | 0 / 100 / 100 | 7 / 99 / 93 | 100 / 93 / 0 |
-|  | + week 3 | 100 / 62 / 0 | 13 / 95 / 87 | 100 / 44 / 0 | 100 / 66 / 0 |
-| Den of the Turned (60 Cultists, 11 Chaos Space Marines) | escort | 100 / 24 / 0 | 100 / 9 / 0 | 100 / 5 / 0 | 100 / 23 / 0 |
-|  | + week 1 | 100 / 12 / 0 | 100 / 5 / 0 | 100 / 5 / 0 | 100 / 14 / 0 |
+|  | + week 2 | 15 / 100 / 85 | 0 / 100 / 100 | 7 / 99 / 93 | 98 / 93 / 2 |
+|  | + week 3 | 100 / 70 / 0 | 13 / 95 / 87 | 100 / 44 / 0 | 100 / 66 / 0 |
+| Den of the Turned (60 Cultists, 11 Chaos Space Marines) | escort | 100 / 27 / 0 | 100 / 9 / 0 | 100 / 5 / 0 | 100 / 23 / 0 |
+|  | + week 1 | 100 / 13 / 0 | 100 / 5 / 0 | 100 / 5 / 0 | 100 / 14 / 0 |
 |  | + week 2 | 100 / 5 / 0 | 100 / 3 / 0 | 100 / 3 / 0 | 100 / 6 / 0 |
 |  | + week 3 | 100 / 2 / 0 | 100 / 2 / 0 | 100 / 2 / 0 | 100 / 3 / 0 |
-| Feral Ork Camp (90 Gretchin, 40 Boyz, 12 Nobz); holds a rare relic | escort | 100 / 76 / 0 | 100 / 76 / 0 | 100 / 42 / 0 | 100 / 73 / 0 |
+| Feral Ork Camp (90 Gretchin, 40 Boyz, 12 Nobz); holds a rare relic | escort | 100 / 78 / 0 | 100 / 76 / 0 | 100 / 42 / 0 | 100 / 73 / 0 |
 |  | + week 1 | 100 / 55 / 0 | 100 / 38 / 0 | 100 / 31 / 0 | 100 / 57 / 0 |
-|  | + week 2 | 100 / 31 / 0 | 100 / 17 / 0 | 100 / 19 / 0 | 100 / 30 / 0 |
-|  | + week 3 | 100 / 12 / 0 | 100 / 7 / 0 | 100 / 11 / 0 | 100 / 16 / 0 |
+|  | + week 2 | 100 / 28 / 0 | 100 / 17 / 0 | 100 / 19 / 0 | 100 / 30 / 0 |
+|  | + week 3 | 100 / 12 / 0 | 100 / 7 / 0 | 100 / 12 / 0 | 100 / 16 / 0 |
 
 ## Chapter 6: The Black Hour (heroes start at level 18)
 
 | Guarded place | Army | Adepta Sororitas | Space Marines | Orks | Chaos Space Marines |
 |---|---|---|---|---|---|
-| Ring Wardens (150 Ash Choir Pilgrims, 110 Ash Choir Wardens, 40 Ash Choir Cantors) | escort | 100 / 95 / 0 | 73 / 100 / 28 | 100 / 53 / 0 | 100 / 99 / 0 |
-|  | + week 1 | 100 / 66 / 0 | 100 / 73 / 0 | 100 / 40 / 0 | 100 / 90 / 0 |
-|  | + week 2 | 100 / 27 / 0 | 100 / 35 / 0 | 100 / 29 / 0 | 100 / 65 / 0 |
-|  | + week 3 | 100 / 15 / 0 | 100 / 16 / 0 | 100 / 18 / 0 | 100 / 44 / 0 |
-| Feral Ork Camp (70 Gretchin, 26 Boyz) | escort | 100 / 11 / 0 | 100 / 8 / 0 | 100 / 5 / 0 | 100 / 30 / 0 |
+| Ring Wardens (150 Ash Choir Pilgrims, 110 Ash Choir Wardens, 40 Ash Choir Cantors) | escort | 100 / 95 / 0 | 73 / 100 / 28 | 100 / 53 / 0 | 100 / 98 / 0 |
+|  | + week 1 | 100 / 70 / 0 | 100 / 73 / 0 | 100 / 40 / 0 | 100 / 90 / 0 |
+|  | + week 2 | 100 / 27 / 0 | 100 / 35 / 0 | 100 / 29 / 0 | 100 / 67 / 0 |
+|  | + week 3 | 100 / 15 / 0 | 100 / 16 / 0 | 100 / 18 / 0 | 100 / 43 / 0 |
+| Feral Ork Camp (70 Gretchin, 26 Boyz) | escort | 100 / 10 / 0 | 100 / 8 / 0 | 100 / 5 / 0 | 100 / 30 / 0 |
 |  | + week 1 | 100 / 10 / 0 | 100 / 5 / 0 | 100 / 7 / 0 | 100 / 18 / 0 |
 |  | + week 2 | 100 / 1 / 0 | 100 / 2 / 0 | 100 / 4 / 0 | 100 / 11 / 0 |
 |  | + week 3 | 100 / 1 / 0 | 100 / 1 / 0 | 100 / 2 / 0 | 100 / 7 / 0 |
-| Plague Pit (40 Plague Zombies, 13 Plaguebearers, 1 Beasts of Nurgle) | escort | 100 / 3 / 0 | 100 / 3 / 0 | 100 / 3 / 0 | 100 / 9 / 0 |
+| Plague Pit (40 Plague Zombies, 13 Plaguebearers, 1 Beasts of Nurgle) | escort | 100 / 4 / 0 | 100 / 3 / 0 | 100 / 3 / 0 | 100 / 9 / 0 |
 |  | + week 1 | 100 / 3 / 0 | 100 / 1 / 0 | 100 / 4 / 0 | 100 / 9 / 0 |
 |  | + week 2 | 100 / 1 / 0 | 100 / 0 / 0 | 100 / 2 / 0 | 100 / 6 / 0 |
 |  | + week 3 | 100 / 1 / 0 | 100 / 0 / 0 | 100 / 1 / 0 | 100 / 4 / 0 |
-| Plague Rift (1 Great Unclean One at 220% strength, 60 Plaguebearers, 15 Beasts of Nurgle); holds a legendary relic | escort | 3 / 100 / 98 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
-|  | + week 1 | 30 / 100 / 88 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
-|  | + week 2 | 100 / 90 / 0 | 0 / 100 / 100 | 0 / 100 / 100 | 35 / 99 / 77 |
-|  | + week 3 | 100 / 53 / 0 | 0 / 100 / 100 | 12 / 99 / 88 | 100 / 94 / 0 |
-| Feral Ork Camp (110 Gretchin, 50 Boyz, 14 Nobz); holds a rare or legendary relic | escort | 100 / 66 / 0 | 100 / 85 / 0 | 100 / 45 / 0 | 100 / 82 / 0 |
-|  | + week 1 | 100 / 46 / 0 | 100 / 53 / 0 | 100 / 35 / 0 | 100 / 67 / 0 |
-|  | + week 2 | 100 / 21 / 0 | 100 / 25 / 0 | 100 / 23 / 0 | 100 / 47 / 0 |
-|  | + week 3 | 100 / 9 / 0 | 100 / 8 / 0 | 100 / 14 / 0 | 100 / 25 / 0 |
-| Den of the Turned (100 Cultists, 22 Chaos Space Marines, 8 Havocs, 5 Possessed); holds a rare relic | escort | 100 / 82 / 0 | 100 / 85 / 0 | 100 / 46 / 0 | 100 / 92 / 0 |
-|  | + week 1 | 100 / 52 / 0 | 100 / 47 / 0 | 100 / 30 / 0 | 100 / 71 / 0 |
-|  | + week 2 | 100 / 16 / 0 | 100 / 22 / 0 | 100 / 17 / 0 | 100 / 38 / 0 |
-|  | + week 3 | 100 / 8 / 0 | 100 / 9 / 0 | 100 / 9 / 0 | 100 / 23 / 0 |
+| Plague Rift (1 Great Unclean One at 220% strength, 60 Plaguebearers, 15 Beasts of Nurgle); holds a legendary relic | escort | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
+|  | + week 1 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
+|  | + week 2 | 100 / 95 / 0 | 0 / 100 / 100 | 0 / 100 / 100 | 22 / 100 / 83 |
+|  | + week 3 | 100 / 65 / 0 | 0 / 100 / 100 | 10 / 99 / 90 | 100 / 97 / 0 |
+| Feral Ork Camp (110 Gretchin, 50 Boyz, 14 Nobz); holds a rare or legendary relic | escort | 100 / 70 / 0 | 100 / 85 / 0 | 100 / 47 / 0 | 100 / 84 / 0 |
+|  | + week 1 | 100 / 49 / 0 | 100 / 53 / 0 | 100 / 35 / 0 | 100 / 70 / 0 |
+|  | + week 2 | 100 / 23 / 0 | 100 / 25 / 0 | 100 / 23 / 0 | 100 / 48 / 0 |
+|  | + week 3 | 100 / 10 / 0 | 100 / 8 / 0 | 100 / 14 / 0 | 100 / 26 / 0 |
+| Den of the Turned (100 Cultists, 22 Chaos Space Marines, 8 Havocs, 5 Possessed); holds a rare relic | escort | 100 / 86 / 0 | 100 / 85 / 0 | 100 / 46 / 0 | 100 / 91 / 0 |
+|  | + week 1 | 100 / 57 / 0 | 100 / 47 / 0 | 100 / 30 / 0 | 100 / 72 / 0 |
+|  | + week 2 | 100 / 17 / 0 | 100 / 22 / 0 | 100 / 17 / 0 | 100 / 40 / 0 |
+|  | + week 3 | 100 / 9 / 0 | 100 / 9 / 0 | 100 / 9 / 0 | 100 / 24 / 0 |
 | Feral Ork Camp (90 Gretchin, 40 Boyz, 10 Nobz) | escort | 100 / 56 / 0 | 100 / 57 / 0 | 100 / 33 / 0 | 100 / 73 / 0 |
-|  | + week 1 | 100 / 32 / 0 | 100 / 27 / 0 | 100 / 26 / 0 | 100 / 53 / 0 |
-|  | + week 2 | 100 / 11 / 0 | 100 / 13 / 0 | 100 / 16 / 0 | 100 / 30 / 0 |
-|  | + week 3 | 100 / 5 / 0 | 100 / 5 / 0 | 100 / 9 / 0 | 100 / 18 / 0 |
+|  | + week 1 | 100 / 37 / 0 | 100 / 27 / 0 | 100 / 26 / 0 | 100 / 54 / 0 |
+|  | + week 2 | 100 / 12 / 0 | 100 / 13 / 0 | 100 / 16 / 0 | 100 / 31 / 0 |
+|  | + week 3 | 100 / 6 / 0 | 100 / 5 / 0 | 100 / 9 / 0 | 100 / 18 / 0 |
 
 ## Chapter 7: Crusade of Embers (heroes start at level 21)
 
 | Guarded place | Army | Adepta Sororitas | Space Marines | Orks | Chaos Space Marines |
 |---|---|---|---|---|---|
-| Ash Choir Band (200 Ash Choir Pilgrims, 150 Ash Choir Wardens, 60 Ash Choir Cantors) | escort | 100 / 96 / 0 | 2 / 100 / 98 | 100 / 76 / 0 | 100 / 97 / 0 |
+| Ash Choir Band (200 Ash Choir Pilgrims, 150 Ash Choir Wardens, 60 Ash Choir Cantors) | escort | 100 / 95 / 0 | 2 / 100 / 98 | 100 / 76 / 0 | 100 / 97 / 0 |
 |  | + week 1 | 100 / 74 / 0 | 78 / 93 / 22 | 100 / 57 / 0 | 100 / 75 / 0 |
-|  | + week 2 | 100 / 41 / 0 | 100 / 54 / 0 | 100 / 37 / 0 | 100 / 53 / 0 |
-|  | + week 3 | 100 / 23 / 0 | 100 / 27 / 0 | 100 / 28 / 0 | 100 / 34 / 0 |
-| Garrison Redoubt (160 Cultists, 40 Chaos Space Marines, 14 Havocs, 10 Possessed) | escort | 100 / 98 / 0 | 23 / 100 / 77 | 98 / 81 / 2 | 100 / 90 / 0 |
-|  | + week 1 | 100 / 72 / 0 | 100 / 96 / 0 | 100 / 61 / 0 | 100 / 72 / 0 |
-|  | + week 2 | 100 / 38 / 0 | 100 / 58 / 0 | 100 / 40 / 0 | 100 / 48 / 0 |
-|  | + week 3 | 100 / 23 / 0 | 100 / 26 / 0 | 100 / 24 / 0 | 100 / 25 / 0 |
-| Feral Stockade (200 Gretchin, 90 Boyz, 26 Nobz) | escort | 100 / 90 / 0 | 18 / 100 / 83 | 95 / 77 / 5 | 100 / 90 / 0 |
-|  | + week 1 | 100 / 71 / 0 | 88 / 96 / 13 | 100 / 59 / 0 | 100 / 71 / 0 |
-|  | + week 2 | 100 / 47 / 0 | 100 / 60 / 0 | 100 / 42 / 0 | 100 / 52 / 0 |
-|  | + week 3 | 100 / 29 / 0 | 100 / 31 / 0 | 100 / 31 / 0 | 100 / 41 / 0 |
-| Spore Crater (50 Termagants, 20 Tyranid Warriors, 1 Carnifex) | escort | 100 / 21 / 0 | 100 / 21 / 0 | 100 / 12 / 0 | 100 / 17 / 0 |
+|  | + week 2 | 100 / 43 / 0 | 100 / 54 / 0 | 100 / 37 / 0 | 100 / 53 / 0 |
+|  | + week 3 | 100 / 24 / 0 | 100 / 27 / 0 | 100 / 28 / 0 | 100 / 34 / 0 |
+| Garrison Redoubt (160 Cultists, 40 Chaos Space Marines, 14 Havocs, 10 Possessed) | escort | 100 / 99 / 0 | 23 / 100 / 77 | 98 / 81 / 2 | 100 / 90 / 0 |
+|  | + week 1 | 100 / 79 / 0 | 100 / 96 / 0 | 100 / 61 / 0 | 100 / 72 / 0 |
+|  | + week 2 | 100 / 41 / 0 | 100 / 58 / 0 | 100 / 40 / 0 | 100 / 48 / 0 |
+|  | + week 3 | 100 / 21 / 0 | 100 / 26 / 0 | 100 / 24 / 0 | 100 / 25 / 0 |
+| Feral Stockade (200 Gretchin, 90 Boyz, 26 Nobz) | escort | 100 / 91 / 0 | 18 / 100 / 83 | 93 / 77 / 7 | 100 / 90 / 0 |
+|  | + week 1 | 100 / 71 / 0 | 88 / 96 / 13 | 100 / 60 / 0 | 100 / 71 / 0 |
+|  | + week 2 | 100 / 52 / 0 | 100 / 60 / 0 | 100 / 42 / 0 | 100 / 52 / 0 |
+|  | + week 3 | 100 / 31 / 0 | 100 / 31 / 0 | 100 / 31 / 0 | 100 / 41 / 0 |
+| Spore Crater (50 Termagants, 20 Tyranid Warriors, 1 Carnifex) | escort | 100 / 22 / 0 | 100 / 21 / 0 | 100 / 12 / 0 | 100 / 17 / 0 |
 |  | + week 1 | 100 / 12 / 0 | 100 / 10 / 0 | 100 / 13 / 0 | 100 / 12 / 0 |
 |  | + week 2 | 100 / 6 / 0 | 100 / 6 / 0 | 100 / 7 / 0 | 100 / 7 / 0 |
-|  | + week 3 | 100 / 3 / 0 | 100 / 4 / 0 | 100 / 4 / 0 | 100 / 4 / 0 |
+|  | + week 3 | 100 / 4 / 0 | 100 / 4 / 0 | 100 / 4 / 0 | 100 / 4 / 0 |
 | Capillary Towers (1 Hive Tyrant at 350% strength, 70 Tyranid Warriors, 20 Carnifex); holds a legendary relic | escort | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
-|  | + week 1 | 30 / 100 / 77 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
+|  | + week 1 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 | 0 / 100 / 100 |
 |  | + week 2 | 100 / 100 / 0 | 0 / 100 / 100 | 0 / 100 / 100 | 97 / 100 / 7 |
-|  | + week 3 | 100 / 95 / 0 | 0 / 100 / 100 | 0 / 100 / 100 | 100 / 96 / 0 |
-| Den of the Turned (80 Cultists, 15 Chaos Space Marines) | escort | 100 / 12 / 0 | 100 / 11 / 0 | 100 / 6 / 0 | 100 / 8 / 0 |
+|  | + week 3 | 100 / 97 / 0 | 0 / 100 / 100 | 0 / 100 / 100 | 100 / 96 / 0 |
+| Den of the Turned (80 Cultists, 15 Chaos Space Marines) | escort | 100 / 13 / 0 | 100 / 11 / 0 | 100 / 6 / 0 | 100 / 8 / 0 |
 |  | + week 1 | 100 / 6 / 0 | 100 / 6 / 0 | 100 / 6 / 0 | 100 / 7 / 0 |
-|  | + week 2 | 100 / 3 / 0 | 100 / 4 / 0 | 100 / 4 / 0 | 100 / 4 / 0 |
+|  | + week 2 | 100 / 4 / 0 | 100 / 4 / 0 | 100 / 4 / 0 | 100 / 4 / 0 |
 |  | + week 3 | 100 / 2 / 0 | 100 / 2 / 0 | 100 / 3 / 0 | 100 / 2 / 0 |
-| Den of the Turned (120 Cultists, 26 Chaos Space Marines, 10 Havocs, 6 Possessed); holds a rare or legendary relic | escort | 100 / 69 / 0 | 100 / 85 / 0 | 100 / 46 / 0 | 100 / 60 / 0 |
-|  | + week 1 | 100 / 38 / 0 | 100 / 52 / 0 | 100 / 34 / 0 | 100 / 40 / 0 |
-|  | + week 2 | 100 / 18 / 0 | 100 / 26 / 0 | 100 / 20 / 0 | 100 / 21 / 0 |
+| Den of the Turned (120 Cultists, 26 Chaos Space Marines, 10 Havocs, 6 Possessed); holds a rare or legendary relic | escort | 100 / 71 / 0 | 100 / 85 / 0 | 100 / 46 / 0 | 100 / 60 / 0 |
+|  | + week 1 | 100 / 41 / 0 | 100 / 52 / 0 | 100 / 34 / 0 | 100 / 40 / 0 |
+|  | + week 2 | 100 / 19 / 0 | 100 / 26 / 0 | 100 / 20 / 0 | 100 / 21 / 0 |
 |  | + week 3 | 100 / 11 / 0 | 100 / 10 / 0 | 100 / 12 / 0 | 100 / 12 / 0 |
-| Feral Ork Camp (130 Gretchin, 60 Boyz, 18 Nobz); holds a legendary relic | escort | 100 / 63 / 0 | 100 / 90 / 0 | 100 / 51 / 0 | 100 / 66 / 0 |
-|  | + week 1 | 100 / 39 / 0 | 100 / 60 / 0 | 100 / 40 / 0 | 100 / 47 / 0 |
-|  | + week 2 | 100 / 25 / 0 | 100 / 28 / 0 | 100 / 29 / 0 | 100 / 36 / 0 |
-|  | + week 3 | 100 / 14 / 0 | 100 / 11 / 0 | 100 / 19 / 0 | 100 / 18 / 0 |
-| Den of the Turned (130 Cultists, 30 Chaos Space Marines, 12 Havocs, 8 Possessed) | escort | 100 / 82 / 0 | 100 / 98 / 0 | 100 / 60 / 0 | 100 / 70 / 0 |
-|  | + week 1 | 100 / 49 / 0 | 100 / 73 / 0 | 100 / 44 / 0 | 100 / 54 / 0 |
+| Feral Ork Camp (130 Gretchin, 60 Boyz, 18 Nobz); holds a legendary relic | escort | 100 / 71 / 0 | 100 / 90 / 0 | 100 / 51 / 0 | 100 / 66 / 0 |
+|  | + week 1 | 100 / 40 / 0 | 100 / 60 / 0 | 100 / 40 / 0 | 100 / 47 / 0 |
+|  | + week 2 | 100 / 27 / 0 | 100 / 28 / 0 | 100 / 29 / 0 | 100 / 36 / 0 |
+|  | + week 3 | 100 / 15 / 0 | 100 / 11 / 0 | 100 / 19 / 0 | 100 / 18 / 0 |
+| Den of the Turned (130 Cultists, 30 Chaos Space Marines, 12 Havocs, 8 Possessed) | escort | 100 / 86 / 0 | 100 / 98 / 0 | 100 / 60 / 0 | 100 / 70 / 0 |
+|  | + week 1 | 100 / 54 / 0 | 100 / 73 / 0 | 100 / 44 / 0 | 100 / 54 / 0 |
 |  | + week 2 | 100 / 26 / 0 | 100 / 34 / 0 | 100 / 27 / 0 | 100 / 30 / 0 |
-|  | + week 3 | 100 / 14 / 0 | 100 / 16 / 0 | 100 / 16 / 0 | 100 / 16 / 0 |
-| Feral Ork Camp (150 Gretchin, 70 Boyz, 22 Nobz) | escort | 100 / 78 / 0 | 100 / 97 / 0 | 100 / 60 / 0 | 100 / 74 / 0 |
-|  | + week 1 | 100 / 48 / 0 | 100 / 78 / 0 | 100 / 49 / 0 | 100 / 58 / 0 |
-|  | + week 2 | 100 / 34 / 0 | 100 / 40 / 0 | 100 / 35 / 0 | 100 / 41 / 0 |
-|  | + week 3 | 100 / 21 / 0 | 100 / 17 / 0 | 100 / 25 / 0 | 100 / 26 / 0 |
+|  | + week 3 | 100 / 15 / 0 | 100 / 16 / 0 | 100 / 16 / 0 | 100 / 16 / 0 |
+| Feral Ork Camp (150 Gretchin, 70 Boyz, 22 Nobz) | escort | 100 / 78 / 0 | 100 / 97 / 0 | 100 / 61 / 0 | 100 / 74 / 0 |
+|  | + week 1 | 100 / 52 / 0 | 100 / 78 / 0 | 100 / 49 / 0 | 100 / 58 / 0 |
+|  | + week 2 | 100 / 35 / 0 | 100 / 40 / 0 | 100 / 35 / 0 | 100 / 41 / 0 |
+|  | + week 3 | 100 / 22 / 0 | 100 / 17 / 0 | 100 / 25 / 0 | 100 / 26 / 0 |
 
