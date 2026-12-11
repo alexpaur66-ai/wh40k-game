@@ -191,6 +191,9 @@ func write_note(text := "") -> String:
 	_save_text = ""
 	last_note = folder
 	Audio.toast("Feedback kept" if folder != "" else "Could not keep the note")
+	var main := _main()
+	if main != null and main.has_method("refresh_feedback_entry"):
+		main.refresh_feedback_entry()   # the title's Send feedback counts the new note
 	return folder
 
 

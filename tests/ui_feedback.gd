@@ -74,6 +74,17 @@ func _scrubbing() -> void:
 	t._check(FeedbackFiles.scrub("res://scripts/ui/main.gd:12 and user://saves") == "res://scripts/ui/main.gd:12 and user://saves", "the game's own paths are kept")
 	var aliases := FeedbackFiles.name_aliases({"players": [{"name": PERSON, "ai": ""}, {"name": "Player 2", "ai": ""}, {"name": "Goff Klan", "ai": "hard"}]})
 	t._check(aliases.size() == 1 and aliases[0] == [PERSON, "Player 1"], "a person's own name is replaced by the seat, a computer's colours are not")
+	# A person may be called by a word the save uses for its keys or ids: the copy keeps its shape.
+	var odd := GameState.new_game("ember_reach", [{"name": "version", "faction": "sororitas"}, {"name": "orks", "faction": "orks"}])
+	var copy = str_to_var(FeedbackFiles.game_copy(odd))
+	t._check(copy is Dictionary and int(copy.get("version", -1)) == GameState.SAVE_VERSION, "a person called \"version\" leaves the save's version key alone")
+	t._check(copy is Dictionary and String(copy["players"][1]["faction"]) == "orks" and String(copy["players"][1]["name"]) == "Player 2" and String(copy["players"][0]["name"]) == "Player 1", "a person called \"orks\" is the seat, the faction stays the Orks")
+	var odd_path := "user://test_feedback_odd.tres"
+	var f := FileAccess.open(odd_path, FileAccess.WRITE)
+	f.store_string(FeedbackFiles.game_copy(odd))
+	f.close()
+	t._check(GameState.save_problem(odd_path) == "", "that copy loads (%s)" % GameState.save_problem(odd_path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(odd_path))
 
 
 func _f8_on_title() -> void:
@@ -89,6 +100,8 @@ func _f8_on_title() -> void:
 	t._check(note.begins_with(BuildInfo.stamp()), "the note begins with the build")
 	t._check(note.contains("Note: the title glows") and note.contains("screen: title") and note.contains("Kind: Bug"), "the note says what was typed, its kind and the screen")
 	t._check(not FileAccess.file_exists(fb.last_note + "/game.tres") and FileAccess.file_exists(fb.last_note + "/log.txt"), "on the title there is no game to copy, the log is kept")
+	var send: Button = main.setup_root.find_child("SendFeedback", true, false)
+	t._check(send != null and not send.disabled and send.text == "Send feedback (1)", "the title's Send feedback counts the note at once (%s)" % (send.text if send != null else "none"))
 
 
 func _f8_in_a_game() -> void:

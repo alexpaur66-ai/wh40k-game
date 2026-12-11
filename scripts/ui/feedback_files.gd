@@ -309,11 +309,46 @@ static func game_copy(gs) -> String:
 	if gs == null or not (gs is GameState):
 		return ""
 	var data: Dictionary = (gs as GameState).data.duplicate(true)
+	data = anonymize(data, name_aliases(data))
 	data["feedback_build"] = BuildInfo.short()
-	var text := var_to_str(data)
-	for pair in name_aliases(data):
-		text = _replace_word(text, String(pair[0]), String(pair[1]))
-	return scrub(text)
+	return scrub(var_to_str(data))
+
+
+static var _ident: RegEx = null
+
+
+## Replaces the names in `v`'s values, never in its keys or its identifiers: a value under
+## the key "name" that is a person's name becomes the seat; in any other text the name is
+## replaced as a whole word; a value that is an id (lower case, digits, _) is left alone, so
+## a person called "orks" or "version" leaves the faction and the save's shape as they are.
+static func anonymize(v: Variant, aliases: Array, key := "") -> Variant:
+	if aliases.is_empty():
+		return v
+	if _ident == null:
+		_ident = RegEx.create_from_string("^[a-z0-9_]*$")
+	match typeof(v):
+		TYPE_DICTIONARY:
+			var d: Dictionary = v
+			for k in d.keys():
+				d[k] = anonymize(d[k], aliases, str(k))
+			return d
+		TYPE_ARRAY:
+			var a: Array = v
+			for i in a.size():
+				a[i] = anonymize(a[i], aliases)
+			return a
+		TYPE_STRING:
+			var s: String = v
+			if key == "name":
+				for pair in aliases:
+					if s == String(pair[0]):
+						return String(pair[1])
+			if _ident.search(s) != null:
+				return s
+			for pair in aliases:
+				s = _replace_word(s, String(pair[0]), String(pair[1]))
+			return s
+	return v
 
 
 ## [[a person's own name, "Player N"], ...] for the players and a campaign's commanders whose

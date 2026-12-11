@@ -191,28 +191,36 @@ func _title_corner(root: Control) -> void:
 	build.mouse_filter = Control.MOUSE_FILTER_PASS
 	build.tooltip_text = BuildInfo.stamp()
 	row.add_child(build)
-	var waiting := FeedbackFiles.unsent().size()
 	var send := UIKit.button("Send feedback", _send_feedback, "F8 on any screen keeps a note with a screenshot. This packs every note not yet sent into one file and opens its folder: drag that file into the project chat. Nothing is sent by the game itself.")
 	send.name = "SendFeedback"
-	send.text = "Send feedback (%d)" % waiting if waiting > 0 else "Send feedback"
-	send.disabled = waiting == 0
 	var test := UIKit.button("Self-test", _ask_self_test, "A tour of about two minutes that plays by itself and measures how smoothly the game runs on this PC. It writes a report with pictures and opens its folder.")
 	for b: Button in [send, test]:
 		b.add_theme_font_size_override("font_size", 15)
 		b.custom_minimum_size = Vector2(0, 36)
 		row.add_child(b)
+	refresh_feedback_entry()
+
+
+## "Send feedback (N)" counts the notes waiting; with none it waits. The Feedback autoload
+## calls it when a note is written on the title screen.
+func refresh_feedback_entry() -> void:
+	if setup_root == null or not is_instance_valid(setup_root):
+		return
+	var send: Button = setup_root.find_child("SendFeedback", true, false)
+	if send == null:
+		return
+	var waiting := FeedbackFiles.unsent().size()
+	send.text = "Send feedback (%d)" % waiting if waiting > 0 else "Send feedback"
+	send.disabled = waiting == 0
 
 
 func _send_feedback() -> void:
-	var button: Button = setup_root.find_child("SendFeedback", true, false) if setup_root != null and is_instance_valid(setup_root) else null
 	var count := FeedbackFiles.unsent().size()
 	var zip := FeedbackFiles.pack()
+	refresh_feedback_entry()
 	if zip == "":
 		await dialog("Send feedback", "[center]There is nothing to pack. Press F8 on any screen to keep a note.[/center]", ["OK"])
 		return
-	if button != null and is_instance_valid(button):
-		button.text = "Send feedback"
-		button.disabled = true
 	await dialog("Feedback packed", "[center]%d note%s and report%s packed in one file:\n[b]%s[/b]\n\n[color=#9a917f]Its folder has opened. Drag the file into the project chat.[/color][/center]" % [
 		count, "" if count == 1 else "s", "" if count == 1 else "s", zip.get_file()], ["OK"], 600)
 
