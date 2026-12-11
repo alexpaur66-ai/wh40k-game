@@ -419,7 +419,7 @@ func weekly_growth(town: Dictionary, unit_id: String) -> int:
 
 
 ## The Waaagh! Banner's share of next week's muster in this stronghold, in percent: so
-## much for every battle its owner has won this week, up to its limit (decision 0031).
+## much for every battle its owner has won this week, up to its limit (decision 0034).
 func banner_pct(town: Dictionary) -> int:
 	if int(town["owner"]) < 0:
 		return 0
@@ -687,7 +687,7 @@ func _visit(hero: Dictionary, obj: Dictionary) -> Array:
 	return events
 
 
-# --- Heroes 4's map places (decision 0031) -------------------------------------
+# --- Heroes 4's map places (decision 0034) -------------------------------------
 
 ## A shrine's blessing (or, for the factions that smash it, its desecration) on the hero
 ## until the week ends: effects summed by HeroStats like a skill's, gone at the first turn
@@ -1366,7 +1366,7 @@ func _roll_chaos_gift(hero: Dictionary) -> Dictionary:
 ## Two skills to choose from: one the hero knows, to raise, and one new. The new one is
 ## a favoured skill of the class (its six and its faction's special), or now and then
 ## (data/skills.json "offer_other_pct") a shared skill from outside them, so that two
-## heroes of one class grow apart (decision 0031).
+## heroes of one class grow apart (decision 0034).
 func _make_offer(hero: Dictionary) -> void:
 	var favoured := GameData.favoured_skills(hero["class_id"])
 	if favoured.is_empty():
@@ -1801,7 +1801,7 @@ static func _and_list(names: Array) -> String:
 	return ", ".join(names.slice(0, names.size() - 1)) + " and " + names[-1]
 
 
-# --- Faction buildings (decision 0031) ----------------------------------------
+# --- Faction buildings (decision 0034) ----------------------------------------
 
 ## The first stronghold of this player with a building that has the rule `key` in
 ## data/world.json, as {"town": town, "def": building}, or {} if it has none.
@@ -2144,7 +2144,7 @@ static func _upgrade(d: Dictionary) -> Dictionary:
 			d["guards_grow"] = false
 	if int(d["version"]) < 6:
 		# Version 6 added blessings from map places, the Altar's blood and the faction
-		# buildings' counts (decision 0031); all start empty.
+		# buildings' counts (decision 0034); all start empty.
 		for h in d["heroes"]:
 			if not h.has("blessings"):
 				h["blessings"] = []

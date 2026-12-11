@@ -328,7 +328,7 @@ func _move(gs: GameState, h: Dictionary) -> void:
 		_try_choices(gs, res["events"])
 
 
-## A map place's choice (decision 0031): takes some of its options, now and then one
+## A map place's choice (decision 0034): takes some of its options, now and then one
 ## that does not exist, as a click on a stale window would.
 func _try_choices(gs: GameState, events: Array) -> void:
 	for e in events:

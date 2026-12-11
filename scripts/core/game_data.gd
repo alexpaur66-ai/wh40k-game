@@ -10,7 +10,7 @@ static var xp_growth: float = 1.2
 static var skills: Dictionary = {}
 static var skill_ranks: Array = []
 ## Chance in percent that a level-up's new skill comes from outside the class's
-## favoured ones (data/skills.json "offer_other_pct", decision 0031).
+## favoured ones (data/skills.json "offer_other_pct", decision 0034).
 static var skill_offer_other_pct := 0
 static var world: Dictionary = {}
 static var subfactions: Dictionary = {}
@@ -98,7 +98,7 @@ static func artifact(artifact_id: String) -> Dictionary:
 	return artifacts[artifact_id]
 
 
-## The skills a class is offered as often as any (decision 0031): its own six from
+## The skills a class is offered as often as any (decision 0034): its own six from
 ## data/heroes.json and its faction's special skill. Empty for a class that learns
 ## nothing (the Chaos Spawn).
 static func favoured_skills(class_id: String) -> Array:
@@ -172,7 +172,7 @@ static func building(building_id: String) -> Dictionary:
 
 
 ## True if a stronghold of this faction may raise the building: a building with
-## "faction" (one with a rule of its own, decision 0031) stands only in that faction's.
+## "faction" (one with a rule of its own, decision 0034) stands only in that faction's.
 static func building_allowed(building_id: String, faction_id: String) -> bool:
 	var only := String(building(building_id).get("faction", ""))
 	return only == "" or only == faction_id

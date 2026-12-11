@@ -49,7 +49,7 @@ static func skill_effects(hero: Dictionary) -> Dictionary:
 		_add(total, GameData.artifacts.get(worn[slot], {}).get("effects", {}))
 	_add(total, hero.get("campaign_fx", {}))  # Legends and chapter rules, written by Campaign
 	for b in hero.get("blessings", []):
-		_add(total, b["effects"])   # a map place's blessing until the week ends (decision 0031)
+		_add(total, b["effects"])   # a map place's blessing until the week ends (decision 0034)
 	return total
 
 

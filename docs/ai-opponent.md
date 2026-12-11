@@ -43,7 +43,7 @@ What goes on the list:
 | Enemy stronghold | see below |
 | Own stronghold | the troops waiting there (`reinforce_weight`), when they are worth the trip (`reinforce_min`, `reinforce_min_share`) |
 | Edge of the known land | `explore_cell` per hex a step would uncover, `explore_road_bonus` on a road; `find_town` more while the hero searches for a stronghold (see below) |
-| Scholam (Heroes 4's map places, decision 0031) | `xp` per point of experience to the next level, minus the price; once per hero, when it can pay. On arrival it buys the level |
+| Scholam (Heroes 4's map places, decision 0034) | `xp` per point of experience to the next level, minus the price; once per hero, when it can pay. On arrival it buys the level |
 | Shrine or motor pool with a blessing | `blessing_day` per day left in the week, unless the hero carries that blessing already |
 | Muster camp | `camp_share` of the troops of its faction it could hire there and pay for. On arrival it hires them |
 | Auspex relay | `reveal_cell` per unexplored hex the relay would show |

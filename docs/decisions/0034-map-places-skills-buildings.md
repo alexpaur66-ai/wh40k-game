@@ -1,4 +1,4 @@
-# 0031: Heroes 4 map places, more skills, a building for each faction
+# 0034: Heroes 4 map places, more skills, a building for each faction
 
 Date: 2026-12-11
 

@@ -1,5 +1,5 @@
 extends SceneTree
-## Stills of Heroes 4's map places, skills and faction buildings (decision 0031): the map
+## Stills of Heroes 4's map places, skills and faction buildings (decision 0034): the map
 ## around the new places, the choice windows of a scholam, a muster camp and a trader, a
 ## blessing, the level-up offer with a new skill, and each faction's Build panel with its
 ## own building. Needs a display:

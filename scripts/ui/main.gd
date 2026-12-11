@@ -1660,7 +1660,7 @@ func show_events(events: Array) -> void:
 
 
 ## A map place's choice (a scholam's level, a camp's troops, a trader's deals, decision
-## 0031): one button per option and Leave. What the pick does is shown in turn; a trade
+## 0034): one button per option and Leave. What the pick does is shown in turn; a trade
 ## post asks again while there is more to trade.
 func _place_choice(e: Dictionary) -> void:
 	var h = gs.hero_by_id(int(e["hero_id"]))
