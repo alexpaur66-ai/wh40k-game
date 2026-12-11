@@ -1667,7 +1667,10 @@ func show_events(events: Array) -> void:
 		match e["type"]:
 			"message":
 				Audio.message_cue(String(e["title"]))
-				if e.get("story", false):
+				if e.has("town_id") and Triumph.plays() and gs.town_by_id(int(e["town_id"])) != null:
+					# A stronghold taken: its banners come down and ours go up (decision 0037).
+					await Triumph.play_fall(self, gs, e)
+				elif e.get("story", false):
 					await CampaignUI.show_news(self, e)
 				else:
 					if e.has("artifact") or e.has("powers"):
@@ -2026,6 +2029,8 @@ func _game_over(winner: int) -> void:
 		await CampaignUI.chapter_over(self, winner)  # leaves this game; may start the next chapter
 		return
 	var p := gs.player(winner)
+	# The war is over: no hint stays over the triumph, the victory or the war record.
+	Hints.clear()
 	Audio.stop_music()
 	Audio.sting("victory")
 	# Allies win together (decision 0029); the game is lost only when every winner is a computer.
@@ -2038,8 +2043,21 @@ func _game_over(winner: int) -> void:
 	# The winner's painting: panned slowly in fire light, or drained of colour under ash for a
 	# player beaten by the computer.
 	var lost := people.is_empty()
+	var cover: Control = null
+	if not lost:
+		# First the triumph: the victor's host marches through its stronghold (decision 0037). It
+		# ends on black, which stays under the victory until that has faded in.
+		cover = await Triumph.play_triumph(self, gs, winner)
+		if gs == null:
+			if cover != null:
+				cover.queue_free()
+			return
+		if cover != null:
+			get_tree().create_timer(0.8).timeout.connect(cover.queue_free)
 	var art := victory_art(String(p["faction"]), lost)
 	var pick := await dialog("Defeat" if lost else "Victory", text, ["The war record", "Main menu"], 600, true, 0, null, art, "defeat" if lost else "victory")
+	if is_instance_valid(cover):
+		cover.queue_free()
 	if pick == 0:
 		await show_war_record(winner)
 	gs = null

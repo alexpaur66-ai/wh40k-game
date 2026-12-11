@@ -68,6 +68,7 @@ func setup(state: GameState, t: Dictionary) -> void:
 	clip_contents = true
 	scene = TownScene.new()
 	scene.setup(String(town["faction"]), town["buildings"])
+	scene.set_flag(Triumph.flag_of(gs, int(town["owner"])))
 	scene.set_day(int(gs.data.get("day", 1)))
 	scene.building_clicked.connect(_on_building_clicked)
 	add_child(scene)
