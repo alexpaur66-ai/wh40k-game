@@ -128,6 +128,14 @@ func run(smoke) -> bool:
 	await t._until(func(): return main.gs == null and main.modal_count == 0, 120)
 	await t._frames(5)   # the closed windows leave the tree before the campaign part counts them
 	t._check(main.gs == null and main.modal_count == 0, "the game is over and nothing is left open")
+	# The war record names every ally who won (play-test finding F11).
+	var team_setups: Array = []
+	for i in 4:
+		team_setups.append({"name": ["Red", "Blue", "Green", "Black"][i], "faction": ["sororitas", "space_marines", "orks", "chaos"][i], "seat": i, "team": [0, 0, 1, 1][i]})
+	var team_game := GameState.new_game("four_spires", team_setups, 5)
+	team_game.data["winners"] = [0, 1]
+	var won: String = load("res://scripts/ui/war_record_window.gd").won_line(team_game, 1)
+	t._check(won.begins_with("Red (Adepta Sororitas) and Blue (") and "won together on" in won, "the war record names both allies who won (%s)" % won)
 	t._check(_errors.count == 0, "no script errors in the triumph part (%d)" % _errors.count)
 	triumph.wanted = false
 	OS.remove_logger(_errors)

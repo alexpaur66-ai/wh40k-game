@@ -76,11 +76,14 @@ func _run() -> void:
 		foe["faction"] = factions[(fi + 1) % factions.size()]
 		var home: Dictionary = gs.towns_of(0)[0]
 		home["faction"] = f
+		home["name"] = String(GameData.factions[f]["town_name"])
 		home["buildings"] = all.duplicate()
 		var units: Array = GameData.factions[f]["units"]
 		home["garrison"] = [{"unit": units[0], "count": 20}]
 		var hero: Dictionary = gs.heroes_of(0)[0]
 		hero["class_id"] = String(GameData.factions[f]["hero_classes"][0])
+		var cls: Dictionary = GameData.hero_classes[hero["class_id"]]
+		hero["name"] = "%s %s" % [cls["name"], cls["names"][0]]
 		hero["level"] = 9
 		hero["army"] = []
 		for i in units.size():
@@ -101,6 +104,7 @@ func _run() -> void:
 			# The other side's stronghold, taken by our hero: its banners come down, ours go up.
 			var theirs: Dictionary = gs.towns_of(1)[0]
 			theirs["faction"] = String(foe["faction"])
+			theirs["name"] = String(GameData.factions[foe["faction"]]["town_name"])
 			theirs["buildings"] = all.duplicate() if fi < factions.size() - 1 or factions.size() == 1 else ["dwelling_1", "dwelling_2"]
 			theirs["owner"] = 0
 			hero["pos"] = theirs["pos"]

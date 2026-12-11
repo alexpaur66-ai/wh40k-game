@@ -8,6 +8,11 @@ extends PanelContainer
 signal closed
 
 const CHART := Vector2(1040, 190)
+## With three or four sides the columns hold two rows more each: the chart, the counts and the
+## heroes' cards are smaller, so the window and its title plaque fit a 1600x900 screen.
+const CHART_MANY := Vector2(1040, 170)
+const HERO_CARD := Vector2(68, 85)
+const HERO_CARD_MANY := Vector2(54, 68)
 
 var gs: GameState
 var winner := -1
@@ -18,13 +23,13 @@ func setup(state: GameState, winner_seat: int) -> void:
 	winner = winner_seat
 	theme = UIKit.theme()
 	UIKit.dress_window(self, "The war record")
-	var v := UIKit.vbox(10)
+	var many: bool = gs.data["players"].size() > 2
+	var v := UIKit.vbox(6 if many else 10)
 	add_child(v)
 	var p := gs.player(winner)
 	var lines: Array = CodexWindow.lore().get("victory", {}).get(String(p["faction"]), [])
 	var voice := String(lines[absi(hash([gs.data.get("seed", 0), gs.data["day"]])) % lines.size()]) if not lines.is_empty() else ""
-	var head := UIKit.rich("[center][font_size=22][i]%s[/i][/font_size]\n[color=#9a917f]%s, leading the %s, won on %s on day %d.[/color][/center]" % [
-		voice, p["name"], GameData.factions[p["faction"]]["name"], gs.data["map_name"], int(gs.data["day"])])
+	var head := UIKit.rich("[center][font_size=22][i]%s[/i][/font_size]\n[color=#9a917f]%s[/color][/center]" % [voice, won_line(gs, winner)])
 	head.custom_minimum_size = Vector2(CHART.x, 0)
 	v.add_child(head)
 	var cols := UIKit.hbox(14)
@@ -34,7 +39,7 @@ func setup(state: GameState, winner_seat: int) -> void:
 		cols.add_child(_side(i))
 	v.add_child(UIKit.heading("Army worth, day by day"))
 	var chart := WorthChart.new()
-	chart.custom_minimum_size = CHART
+	chart.custom_minimum_size = CHART_MANY if many else CHART
 	chart.series = WarRecord.series(gs)
 	chart.colors = gs.data["players"].map(func(pl): return UIKit.faction_text(String(pl["faction"])))
 	chart.names = gs.data["players"].map(func(pl): return String(pl["name"]))
@@ -47,12 +52,25 @@ func setup(state: GameState, winner_seat: int) -> void:
 	v.add_child(foot)
 
 
+## Who won, where and when. Allies who won together (decision 0029) are all named.
+static func won_line(state: GameState, winner_seat: int) -> String:
+	var winners: Array = state.data.get("winners", [])
+	if not winners.has(winner_seat):
+		winners = [winner_seat]
+	if winners.size() > 1:
+		var names: Array = winners.map(func(i): return "%s (%s)" % [state.player(int(i))["name"], GameData.factions[state.player(int(i))["faction"]]["name"]])
+		return "%s won together on %s on day %d." % [GameState._and_list(names), state.data["map_name"], int(state.data["day"])]
+	var p := state.player(winner_seat)
+	return "%s, leading the %s, won on %s on day %d." % [p["name"], GameData.factions[p["faction"]]["name"], state.data["map_name"], int(state.data["day"])]
+
+
 func _side(i: int) -> Control:
+	var many: bool = gs.data["players"].size() > 2
 	var p := gs.player(i)
 	var rep := WarRecord.report(gs, i)
-	var card := UIKit.card([16, 12, 16, 12])
+	var card := UIKit.card([16, 10, 16, 10] if many else [16, 12, 16, 12])
 	card.custom_minimum_size = Vector2(maxf(320.0, (CHART.x - 14 * (gs.data["players"].size() - 1)) / gs.data["players"].size()), 0)
-	var v := UIKit.vbox(6)
+	var v := UIKit.vbox(4 if many else 6)
 	card.add_child(v)
 	var head := UIKit.hbox(10)
 	head.add_child(Art.rect(Art.emblem(String(p["faction"])), Vector2(44, 44)))
@@ -66,15 +84,15 @@ func _side(i: int) -> Control:
 	var grid := GridContainer.new()
 	grid.columns = 4 if gs.data["players"].size() <= 2 else 2
 	grid.add_theme_constant_override("h_separation", 18)
-	grid.add_theme_constant_override("v_separation", 2)
+	grid.add_theme_constant_override("v_separation", 0 if many else 2)
 	var counts: Dictionary = rep["counts"]
 	var rows: Array = []
 	for key in WarRecord.COUNTS:
 		rows.append([String(WarRecord.COUNTS[key]), int(counts.get(key, 0))])
 	rows.append(["Strongholds at the end", int(rep["strongholds"])])
 	for r in rows:
-		grid.add_child(UIKit.label(String(r[0]), 15, UIKit.DIM))
-		var n := UIKit.label(str(int(r[1])), 15)
+		grid.add_child(UIKit.label(String(r[0]), 14 if many else 15, UIKit.DIM))
+		var n := UIKit.label(str(int(r[1])), 14 if many else 15)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		n.custom_minimum_size = Vector2(36, 0)
 		grid.add_child(n)
@@ -86,7 +104,7 @@ func _side(i: int) -> Control:
 		var hd = gs.hero_by_id(int(h["id"]))
 		var pic := Art.hero_of(hd) if hd != null else Art.hero(String(h["class_id"]))
 		var tip := "%s, level %d%s%s" % [h["name"], h["level"], (", " + String(h["title"])) if String(h["title"]) != "" else "", "" if h["alive"] else " (fallen)"]
-		var c := UIKit.portrait_card(pic, "L%d" % int(h["level"]), tip, Vector2(68, 85), true)
+		var c := UIKit.portrait_card(pic, "L%d" % int(h["level"]), tip, HERO_CARD_MANY if many else HERO_CARD, true)
 		if not h["alive"]:
 			c.modulate = Color(0.55, 0.45, 0.45)
 		heroes.add_child(c)
@@ -120,7 +138,9 @@ class WorthChart:
 		var sides: Array = series.get("sides", [])
 		var font := UIKit.body_font()
 		var pad := Vector2(56, 22)
-		var area := Rect2(Vector2(pad.x, 8), size - Vector2(pad.x + 14, pad.y + 14))
+		# The key has a band of its own above the plot, so no line runs through a name.
+		var key_h := 22.0
+		var area := Rect2(Vector2(pad.x, 8 + key_h), size - Vector2(pad.x + 14, pad.y + 14 + key_h))
 		draw_line(area.position + Vector2(0, area.size.y), area.end, Color(UIKit.GOLD, 0.5), 1.0)
 		draw_line(area.position, area.position + Vector2(0, area.size.y), Color(UIKit.GOLD, 0.5), 1.0)
 		if days.size() < 1:
@@ -160,9 +180,9 @@ class WorthChart:
 			var col: Color = colors[i] if i < colors.size() else UIKit.PARCHMENT
 			var w := font.get_string_size(String(names[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 			kx -= w
-			draw_string(font, Vector2(kx, area.position.y + 16), String(names[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
+			draw_string(font, Vector2(kx, area.position.y - 8), String(names[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
 			kx -= 26
-			draw_line(Vector2(kx, area.position.y + 11), Vector2(kx + 18, area.position.y + 11), col, 3.0)
+			draw_line(Vector2(kx, area.position.y - 13), Vector2(kx + 18, area.position.y - 13), col, 3.0)
 			kx -= 18
 
 	func _short(v: int) -> String:
