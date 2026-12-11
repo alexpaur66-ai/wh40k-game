@@ -183,7 +183,21 @@ func _make_backdrop() -> Control:
 	var holder := Control.new()
 	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if art != null:
+	# Until a backdrop is painted for it, the land composed from the paintings, as on the
+	# battlefield (decision 0025), darkened so the cards stand out.
+	var layered: BattleBackdrop = null
+	if art == null or not art.resource_path.begins_with("res://assets/art/"):
+		var land := _faction_of("defender")
+		if land == "" or int(battle["defender"].get("player", -1)) < 0:
+			land = _faction_of("attacker") if ctx != "siege" else land
+		var code: String = {"siege": "=", "lair": "r"}.get(ctx, ".")
+		layered = BattleBackdrop.make(battle, code, land, _view)
+	if layered != null:
+		layered.self_modulate = Color(0.8, 0.76, 0.72)
+		layered.far.modulate = Color(0.8, 0.76, 0.72)
+		layered.ground.modulate = Color(0.72, 0.68, 0.64)
+		holder.add_child(layered)
+	elif art != null:
 		var tr := Art.rect(art, Vector2.ZERO)
 		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
