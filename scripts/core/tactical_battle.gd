@@ -299,7 +299,7 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 func _span(u: Dictionary, target: Dictionary, mult: float) -> Dictionary:
 	# The same factors as AutoResolver._roll_damage, without the dice.
 	var ratio := AutoResolver.damage_multiplier(int(u["attack"]), _defense_of(target))
-	ratio *= maxf(0.1, (100 + int(u.get("dmg_pct", 0)) + AutoResolver.special_pct(u, round_no)) / 100.0) * Powers.taken_multiplier(target)
+	ratio *= maxf(0.1, (100 + int(u.get("dmg_pct", 0)) + AutoResolver.special_pct(u, round_no, target)) / 100.0) * Powers.taken_multiplier(target)
 	var lo := maxi(1, int(round(float(u["damage"][0]) * int(u["count"]) * ratio * mult)))
 	var hi := maxi(1, int(round(float(u["damage"][1]) * int(u["count"]) * ratio * mult)))
 	return {"min": lo, "max": hi, "slain_min": _slain_by(target, lo), "slain_max": _slain_by(target, hi)}
@@ -639,7 +639,7 @@ func _begin_round() -> void:
 		return
 	log_lines.append("— Round %d —" % round_no)
 	events.append({"t": "round", "n": round_no})
-	_auto.round_no = round_no   # damage is rolled there, and Combat Doctrines follow the round
+	_auto.round_no = round_no   # damage is rolled there, and Codex Tactics follow the round
 	for u in units:
 		u["acted"] = false
 		u["waited"] = false

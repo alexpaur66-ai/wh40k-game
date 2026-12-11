@@ -28,17 +28,20 @@ const HEAL_CAP_PER_LEVEL := 1 # HEAL_CAP_BASE + HEAL_CAP_PER_LEVEL x the hero's 
 const HERO_CAUTION_PCT := 20  # a hero among its troops strikes only where the return blow costs it at most this share of its health
 
 
-## The round being fought, for the rules that change with it (Combat Doctrines). The
+## The round being fought, for the rules that change with it (Codex Tactics). The
 ## played battle sets it when it starts a round, since it rolls damage through here.
 var round_no := 0
 
 
 ## The faction specials' share of a stack's damage in percent (decision 0025): Martyrdom
-## grows as the army falls (refresh_specials), Combat Doctrines follow the round
+## grows as the army falls (refresh_specials), Codex Tactics follow the round
 ## (shooting in rounds 1-2, close combat from round 3), Da Big Mob grows with the
-## stack's size up to its limit.
-static func special_pct(c: Dictionary, rnd: int) -> int:
+## stack's size up to its limit, Veterans of the Long War strike the Imperium harder.
+static func special_pct(c: Dictionary, rnd: int, target: Dictionary = {}) -> int:
 	var pct := int(c.get("martyr_now", 0))
+	var hate := int(c.get("long_war_pct", 0))
+	if hate > 0 and bool(GameData.factions.get(String(target.get("faction", "")), {}).get("imperium", false)):
+		pct += hate
 	var doctrine := int(c.get("doctrine_pct", 0))
 	if doctrine > 0:
 		if bool(c["ranged"]) and rnd <= 2:
@@ -254,7 +257,7 @@ func _roll_damage(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator)
 	if c["count"] > 50:
 		raw *= c["count"] / 50.0
 	raw *= damage_multiplier(c["attack"], target["defense"])
-	var bonus: int = int(c.get("dmg_pct", 0)) + special_pct(c, round_no)
+	var bonus: int = int(c.get("dmg_pct", 0)) + special_pct(c, round_no, target)
 	if bonus != 0:
 		raw *= maxf(0.1, (100 + bonus) / 100.0)
 	raw *= Powers.taken_multiplier(target)
@@ -313,7 +316,7 @@ func _build_side(side: Dictionary, side_key: String) -> Array:
 		ranged_atk = hs["ranged_attack"]
 		melee_atk = hs["melee_attack"]
 		resist = hs["psy_resist_pct"]
-		for k in ["martyr_pct", "doctrine_pct", "mob_pct"]:
+		for k in ["martyr_pct", "doctrine_pct", "mob_pct", "long_war_pct"]:
 			if int(hs[k]) != 0:
 				specials[k] = int(hs[k])
 		if sub_id == "":
@@ -325,6 +328,7 @@ func _build_side(side: Dictionary, side_key: String) -> Array:
 			"name": hero["name"], "attack": hs["attack"], "defense": hs["defense"] + side.get("defense_bonus", 0),
 			"hp_each": hs["hp"], "count": 1, "start_count": 1, "total_hp": hs["hp"], "start_hp": hs["hp"],
 			"damage": hs["damage"], "speed": hs["speed"], "psy": hs["psy_damage"], "ranged": false, "level": int(hero["level"]), "tiebreak": out.size(),
+			"faction": String(GameData.hero_classes[hero["class_id"]].get("faction", "")),
 			"dmg_pct": 0, "ward_pct": hs["ward_pct"], "vulnerable_pct": 0, "resist_pct": resist, "effects": [],
 		}
 		Powers.arm(h, hero)
@@ -347,7 +351,7 @@ func _build_side(side: Dictionary, side_key: String) -> Array:
 			"defense": int(u["defense"]) + army_def + int(fav.get("defense", 0)),
 			"hp_each": hp_each, "count": count, "start_count": count, "total_hp": count * hp_each,
 			"start_hp": count * hp_each, "damage": u["damage"], "speed": int(u["speed"]) + army_spd + int(fav.get("speed", 0)), "ranged": is_ranged,
-			"psy": 0, "xp": int(u["xp"]), "tiebreak": out.size(),
+			"psy": 0, "xp": int(u["xp"]), "tiebreak": out.size(), "faction": String(u.get("faction", "")),
 			"dmg_pct": army_dmg + int(fav.get("damage_pct", 0)) + int(s.get("dmg_pct", 0)), "ward_pct": army_ward, "vulnerable_pct": 0, "resist_pct": resist, "effects": [],
 		}
 		c.merge(specials)

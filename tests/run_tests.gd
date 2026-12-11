@@ -2005,16 +2005,18 @@ func test_new_skills() -> void:
 	check(AutoResolver.special_pct(martyrs["attacker"][2], 1) == 0, "Martyrdom: nobody fallen, nothing")
 	var gun := {"doctrine_pct": 28, "count": 5, "start_count": 5, "ranged": true}
 	var blade := {"doctrine_pct": 28, "count": 5, "start_count": 5, "ranged": false}
-	check(AutoResolver.special_pct(gun, 1) == 28 and AutoResolver.special_pct(gun, 3) == 0 and AutoResolver.special_pct(blade, 2) == 0 and AutoResolver.special_pct(blade, 3) == 28, "Combat Doctrines: shooting first, close combat from round 3")
+	check(AutoResolver.special_pct(gun, 1) == 28 and AutoResolver.special_pct(gun, 3) == 0 and AutoResolver.special_pct(blade, 2) == 0 and AutoResolver.special_pct(blade, 3) == 28, "Codex Tactics: shooting first, close combat from round 3")
 	check(AutoResolver.special_pct({"mob_pct": 35, "count": 40, "start_count": 40, "ranged": false}, 1) == 20 and AutoResolver.special_pct({"mob_pct": 35, "count": 200, "start_count": 200, "ranged": false}, 1) == 35, "Da Big Mob: 1% for two models, up to its limit")
 	var can := make_hero(gs, "canoness", 6, {"martyrdom": 4}, [])
 	var side := AutoResolver.new()._build_side({"hero": can, "stacks": [{"unit": "battle_sisters", "count": 10}], "defense_bonus": 0}, "attacker")
-	check(int(side[1].get("martyr_pct", 0)) == 100 and not side[0].has("martyr_pct"), "the stacks carry the hero's Martyrdom")
-	var lord := make_hero(gs, "chaos_lord", 6, {"dark_pact": 4}, [])
-	var hs := HeroStats.compute(lord)
-	check(hs["army_damage_pct"] == 30 and hs["army_hp_pct"] == -9, "Dark Pact: more damage, less health")
+	check(int(side[1].get("martyr_pct", 0)) == int(GameData.skills["martyrdom"]["effects"]["martyr_pct"][3]) and not side[0].has("martyr_pct"), "the stacks carry the hero's Martyrdom")
+	var hater := {"long_war_pct": 35, "count": 5, "start_count": 5, "ranged": false}
+	check(AutoResolver.special_pct(hater, 1, {"faction": "space_marines"}) == 35 and AutoResolver.special_pct(hater, 1, {"faction": "sororitas"}) == 35 and AutoResolver.special_pct(hater, 1, {"faction": "orks"}) == 0 and AutoResolver.special_pct(hater, 1, {"faction": "neutral"}) == 0, "Veterans of the Long War: only against the Imperium")
+	var lord := make_hero(gs, "chaos_lord", 6, {"long_war": 4}, [])
+	var lside := AutoResolver.new()._build_side({"hero": lord, "stacks": [{"unit": "cultists", "count": 10}], "defense_bonus": 0}, "attacker")
+	check(int(lside[1].get("long_war_pct", 0)) == int(GameData.skills["long_war"]["effects"]["long_war_pct"][3]) and lside[0]["faction"] == "chaos" and lside[1]["faction"] == "chaos", "combatants carry their faction and the hatred")
 	# The played battle tells the quick battle's dice which round it is.
-	var marine := make_hero(gs, "captain", 6, {"combat_doctrines": 4}, [])
+	var marine := make_hero(gs, "captain", 6, {"codex_tactics": 4}, [])
 	var tb := TacticalBattle.new({"context": "field", "seed": 3,
 		"attacker": {"player": 0, "hero": marine, "stacks": [{"unit": "intercessors", "count": 10}], "defense_bonus": 0},
 		"defender": {"player": 1, "hero": null, "stacks": [{"unit": "boyz", "count": 20}], "defense_bonus": 0}})

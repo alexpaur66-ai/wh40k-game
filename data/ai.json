@@ -165,7 +165,8 @@
 			"growth_pct": 0.5,
 			"martyr_pct": 0.45,
 			"doctrine_pct": 0.6,
-			"mob_pct": 0.75
+			"mob_pct": 0.75,
+			"long_war_pct": 1.0
 		},
 		"warrior": {
 			"hero_attack": 3.0,

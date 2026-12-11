@@ -23,6 +23,7 @@ const EFFECT_KEYS := {
 	"martyr_pct": "% more damage of every stack for all of the army fallen (in proportion to its losses)",
 	"doctrine_pct": "% damage of shooting stacks in rounds 1-2 and close-combat stacks from round 3",
 	"mob_pct": "% more damage of a stack, 1 for every two models, up to this",
+	"long_war_pct": "% more damage of every stack against the Imperium (factions with \"imperium\")",
 }
 
 
@@ -123,6 +124,7 @@ static func compute(hero: Dictionary) -> Dictionary:
 		"martyr_pct": int(fx.get("martyr_pct", 0)),
 		"doctrine_pct": int(fx.get("doctrine_pct", 0)),
 		"mob_pct": int(fx.get("mob_pct", 0)),
+		"long_war_pct": int(fx.get("long_war_pct", 0)),
 	}
 
 
