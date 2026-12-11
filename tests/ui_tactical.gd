@@ -9,24 +9,20 @@ extends SceneTree
 ## when a -s script is compiled.
 const SCENE := "res://scripts/ui/tactical_scene.gd"
 
+const TestEnv := preload("res://tests/test_env.gd")
+
 var main: Node
+var env
 var shots_dir := ""
 var _shot := 0
 var _ok := true
-var _errors := ErrorCounter.new()
-
-
-class ErrorCounter:
-	extends Logger
-	var count := 0
-
-	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
-		if error_type == ERROR_TYPE_SCRIPT:
-			count += 1
 
 
 func _initialize() -> void:
-	OS.add_logger(_errors)
+	# Saves and settings of the test go to an empty folder of its own, and a script error
+	# fails the run (tests/test_env.gd).
+	env = TestEnv.new("ui_tactical")
+	env.watchdog(self, 600)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("shots="):
 			shots_dir = a.substr(6)
@@ -382,11 +378,15 @@ func _run() -> void:
 			await _frames(5)
 			_check(main.modal_count == 0, "no dialog left after the replay")
 
-	await load("res://tests/ui_muster.gd").new().run(self)    # the muster shot cut short (decision 0035)
+	# The muster shot cut short, orders and names while a battle opens (decision 0035).
+	var muster_part = TestEnv.part("res://tests/ui_muster.gd")
+	_check(muster_part != null, "tests/ui_muster.gd compiles")
+	var muster = false
+	if muster_part != null:
+		muster = await muster_part.run(self)
+	_check(muster == true, "the muster's part (tests/ui_muster.gd) ran to its end")
 
-	if _errors.count > 0:
-		_ok = false
-		printerr("UI TACTICAL: %d script errors" % _errors.count)
+	_ok = env.finish() and _ok
 	print("UI TACTICAL %s" % ("PASSED" if _ok else "FAILED"))
 	quit(0 if _ok else 1)
 

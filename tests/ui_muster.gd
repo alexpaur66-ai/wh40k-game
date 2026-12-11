@@ -6,7 +6,7 @@ extends RefCounted
 ## helpers.
 
 
-func run(t) -> void:
+func run(t) -> bool:
 	var sides := [
 		{"name": "Adepta Sororitas", "faction": "sororitas", "hero_class": "canoness", "subfaction": "martyred_lady"},
 		{"name": "Orks", "faction": "orks", "hero_class": "warboss", "subfaction": "goffs"},
@@ -56,3 +56,4 @@ func run(t) -> void:
 	await t._until(func(): return playing[0], 600)
 	scene.queue_free()
 	await t._frames(3)
+	return true
