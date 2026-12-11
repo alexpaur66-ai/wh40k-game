@@ -164,7 +164,7 @@ func _run() -> void:
 		await _until(func(): return scene._awaiting or scene.tb.over, 4000)
 		_check(_press("Automate"), "automate button")
 		await _frames(1)
-		_check(_has_button("Take command"), "automate can be taken back")
+		_check(_has_button("Take over"), "automate can be taken back")
 		_check(_has_button("Finish now"), "finish now is offered once nobody gives orders")
 		if shots_dir != "":
 			await _frames(30)
