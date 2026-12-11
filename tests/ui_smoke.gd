@@ -422,6 +422,9 @@ func _run() -> void:
 	# The campaign has its own part: tests/ui_campaign.gd.
 	await load("res://tests/ui_campaign.gd").new().run(self)
 
+	# Build number, F8 feedback and the self-test (decision 0040): tests/ui_feedback.gd.
+	_check(await load("res://tests/ui_feedback.gd").new().run(self) == true, "the part of feedback and the self-test ran to its end")
+
 	print("UI SMOKE %s" % ("PASSED" if _ok else "FAILED"))
 	quit(0 if _ok else 1)
 

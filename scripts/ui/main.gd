@@ -165,6 +165,64 @@ func show_setup() -> void:
 
 	# Right: the new-game window: map, seats, teams and handicaps (NewGameSetup).
 	NewGameSetup.build(self, setup_root)
+	_title_corner(setup_root)
+
+
+## Under the new-game window (decision 0040): the build that is running, "Send feedback",
+## which packs the F8 notes into one file, and the self-test.
+func _title_corner(root: Control) -> void:
+	var row := UIKit.hbox(10)
+	row.name = "TitleCorner"
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.anchor_left = 1.0
+	row.anchor_right = 1.0
+	row.anchor_top = 1.0
+	row.anchor_bottom = 1.0
+	row.offset_right = -46
+	row.offset_bottom = -22
+	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	root.add_child(row)
+	var build := UIKit.label(BuildInfo.label(), 15, UIKit.DIM)
+	build.name = "BuildLabel"
+	build.add_theme_constant_override("outline_size", 5)
+	build.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	build.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	build.mouse_filter = Control.MOUSE_FILTER_PASS
+	build.tooltip_text = BuildInfo.stamp()
+	row.add_child(build)
+	var waiting := FeedbackFiles.unsent().size()
+	var send := UIKit.button("Send feedback", _send_feedback, "F8 on any screen keeps a note with a screenshot. This packs every note not yet sent into one file and opens its folder: drag that file into the project chat. Nothing is sent by the game itself.")
+	send.name = "SendFeedback"
+	send.text = "Send feedback (%d)" % waiting if waiting > 0 else "Send feedback"
+	send.disabled = waiting == 0
+	var test := UIKit.button("Self-test", _ask_self_test, "A tour of about two minutes that plays by itself and measures how smoothly the game runs on this PC. It writes a report with pictures and opens its folder.")
+	for b: Button in [send, test]:
+		b.add_theme_font_size_override("font_size", 15)
+		b.custom_minimum_size = Vector2(0, 36)
+		row.add_child(b)
+
+
+func _send_feedback() -> void:
+	var button: Button = setup_root.find_child("SendFeedback", true, false) if setup_root != null and is_instance_valid(setup_root) else null
+	var count := FeedbackFiles.unsent().size()
+	var zip := FeedbackFiles.pack()
+	if zip == "":
+		await dialog("Send feedback", "[center]There is nothing to pack. Press F8 on any screen to keep a note.[/center]", ["OK"])
+		return
+	if button != null and is_instance_valid(button):
+		button.text = "Send feedback"
+		button.disabled = true
+	await dialog("Feedback packed", "[center]%d note%s and report%s packed in one file:\n[b]%s[/b]\n\n[color=#9a917f]Its folder has opened. Drag the file into the project chat.[/color][/center]" % [
+		count, "" if count == 1 else "s", "" if count == 1 else "s", zip.get_file()], ["OK"], 600)
+
+
+func _ask_self_test() -> void:
+	if modal_count > 0:
+		return
+	var pick := await dialog("Self-test", "[center]The game plays by itself for about two minutes: a skirmish of four, each stronghold, two battles, a victory and a campaign card. It switches to full screen and back once.\n\n[color=#9a917f]Leave the mouse and keyboard alone until it is done. Your saves and settings stay as they are.[/color][/center]", ["Start", "Not now"], 620)
+	if pick == 0:
+		SelfTest.start(self)
 
 
 ## The title's picture, alive (decision 0028): the painting under a slow camera move, fire
