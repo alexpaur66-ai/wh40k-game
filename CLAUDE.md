@@ -55,6 +55,7 @@ godot --headless --path . -s res://tools/neutral_report.gd -- late | grep -v "^G
 godot --headless --path . -s res://tools/power_report.gd | grep -v "^Godot Engine" > docs/power-report.md   # what each class's powers are worth; add "-- base" for the class table with powers held back
 python3 tools/art/make_art.py relics    # relic and power icons after adding an "icon" in data/artifacts.json (then --import)
 python3 tools/art/import_painted.py     # Saša's paintings (named by asset id, in /mnt/project-files) to assets/art, per tools/art/painted.json; then --import
+python3 tools/art/import_sheets.py      # sheets of icons, emblems and map decorations (SHEET-*.png) cut into assets/art, per tools/art/sheet_cells.json; then --import
 python3 tools/art/import_settings.py    # lossy WebP and mipmaps for assets/art, then --import again (keeps the build small)
 python3 tools/fx/import_pixelfx.py      # bakes the pixelfx effects listed in tools/fx/sets/*.json into assets/fx (needs git and node); then --import
 python3 tools/art/import_figures.py     # pose sheets BM-<id>.png (in /mnt/project-files or --src) to assets/art/figures; then --import

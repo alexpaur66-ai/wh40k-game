@@ -26,8 +26,11 @@ What it makes:
   strongholds/<f>.webp        768 x 768 cut-out for the stronghold screen
   buildings/<f>_<id>.webp     up to 512 px cut-out, trimmed, standing on its plot in the town
                               screen (decision 0019); the walls ("card": true) stay a 3:2 picture
-  terrain/<name>_0N.webp      512 x 512 tiles, three turns of one painting
-  screens/<id>.webp           the painting at its own size (about 1672 x 941)
+  terrain/<name>_0N.webp      512 x 512 tiles, three turns of one painting ("single": true makes
+                              one terrain/<name>.webp, for the map's shroud)
+  screens/<id>.webp           the painting at its own size (about 1672 x 941): title, battle
+                              backdrops, windows, chapter cards, sub-faction paintings
+  battle/<id>.webp            512 x 512 cut-out of a battlefield obstacle, standing on the bottom
 and where flames burn on the cut-outs, for the map's flicker and embers: kept in
 tools/art/anchors.json and written for the game as scripts/ui/art_anchors.gd.
 
@@ -244,6 +247,9 @@ def make_building(img, bid, spec):
 
 def make_terrain(img, tid, spec):
     base = lanczos(fit_aspect(img, 1.0), (512, 512))
+    if spec.get("single"):
+        # One tile that repeats as it is (the map's shroud): no turned copies.
+        return [save(base, "terrain", tid)]
     turns = [base, base.transpose(Image.ROTATE_180), base.transpose(Image.FLIP_LEFT_RIGHT)]
     return [save(t, "terrain", "%s_%02d" % (tid, i + 1)) for i, t in enumerate(turns)]
 
@@ -252,12 +258,19 @@ def make_screen(img, sid, spec):
     return [save(img.convert("RGB"), "screens", sid, 88)]
 
 
+def make_battle(img, bid, spec):
+    """An obstacle for the battlefield: cut out, standing on the bottom middle of a 512 px square."""
+    cut, _ = cutout(img)
+    return [save(standing(cut, 512), "battle", bid)]
+
+
 MAKERS = {
     "heroes": make_hero,
     "units": make_unit,
     "terrain": make_terrain,
     "screens": make_screen,
     "buildings": make_building,
+    "battle": make_battle,
 }
 
 

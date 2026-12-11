@@ -1,0 +1,194 @@
+{
+ "_comment": "How tools/art/import_sheets.py cuts each sheet of pictures into game files. cell = [left, top, right, bottom) in sheet pixels (one grid cell); art = roughly where the picture sits in it. kind: icons (painted on black, cut onto transparency), emblems (round badges on black, cut to their circle), props (painted on light grey, cut out like the map sites). out is the file under assets/art without its extension. Cells and ids come from the art batches' sheet-cell tables (batches 15-34).",
+ "SHEET-I-POWERS-1": {"kind": "icons", "cells": [
+  {"id": "I-POWER-divine_guidance", "out": "icons/power_divine_guidance", "cell": [0, 0, 418, 418], "art": [100, 68, 345, 362], "motif": "a beam of golden light falling on a raised sword"},
+  {"id": "I-POWER-hand_of_the_emperor", "out": "icons/power_hand_of_the_emperor", "cell": [418, 0, 836, 418], "art": [472, 69, 753, 369], "motif": "a giant golden hand pushing forward behind a marching boot"},
+  {"id": "I-POWER-light_of_the_emperor", "out": "icons/power_light_of_the_emperor", "cell": [836, 0, 1254, 418], "art": [906, 75, 1159, 363], "motif": "a radiant sunburst over a sealed crimson fissure mending with gold stitches"},
+  {"id": "I-POWER-aegis_of_the_emperor", "out": "icons/power_aegis_of_the_emperor", "cell": [0, 418, 418, 836], "art": [73, 476, 356, 754], "motif": "a golden shield with an eye on it deflecting a lightning bolt"},
+  {"id": "I-POWER-the_passion", "out": "icons/power_the_passion", "cell": [418, 418, 836, 836], "art": [484, 446, 747, 770], "motif": "a heart wreathed in holy fire"},
+  {"id": "I-POWER-spirit_of_the_martyr", "out": "icons/power_spirit_of_the_martyr", "cell": [836, 418, 1254, 836], "art": [885, 461, 1164, 754], "motif": "a fallen helmet with golden light rising from it in the shape of wings"},
+  {"id": "I-POWER-smite", "out": "icons/power_smite", "cell": [0, 836, 418, 1254], "art": [63, 849, 367, 1156], "motif": "blue lightning bursting from an armoured fingertip"},
+  {"id": "I-POWER-might_of_heroes", "out": "icons/power_might_of_heroes", "cell": [418, 836, 836, 1254], "art": [503, 857, 745, 1158], "motif": "a gauntleted fist glowing with blue power"},
+  {"id": "I-POWER-veil_of_time", "out": "icons/power_veil_of_time", "cell": [836, 836, 1254, 1254], "art": [892, 852, 1162, 1157], "motif": "an hourglass wrapped in a blue veil of light"}
+ ]},
+ "SHEET-I-POWERS-2": {"kind": "icons", "cells": [
+  {"id": "I-POWER-null_zone", "out": "icons/power_null_zone", "cell": [0, 0, 418, 418], "art": [77, 72, 358, 352], "motif": "a shattered circle of runes, the pieces falling apart"},
+  {"id": "I-POWER-fury_of_the_ancients", "out": "icons/power_fury_of_the_ancients", "cell": [418, 0, 836, 418], "art": [473, 83, 764, 347], "motif": "a beast made of blue flame charging"},
+  {"id": "I-POWER-gate_of_infinity", "out": "icons/power_gate_of_infinity", "cell": [836, 0, 1254, 418], "art": [895, 62, 1164, 368], "motif": "a glowing blue gateway opening in the air"},
+  {"id": "I-POWER-vortex_of_doom", "out": "icons/power_vortex_of_doom", "cell": [0, 418, 418, 836], "art": [80, 469, 364, 748], "motif": "a black and blue whirlpool tearing open"},
+  {"id": "I-POWER-unleash_rage", "out": "icons/power_unleash_rage", "cell": [418, 418, 836, 836], "art": [463, 468, 790, 751], "motif": "a blood drop with wings, burning red"},
+  {"id": "I-POWER-living_lightning", "out": "icons/power_living_lightning", "cell": [836, 418, 1254, 836], "art": [879, 457, 1189, 751], "motif": "forked lightning striking down from a storm cloud"},
+  {"id": "I-POWER-oath_of_moment", "out": "icons/power_oath_of_moment", "cell": [0, 836, 418, 1254], "art": [85, 853, 360, 1170], "motif": "a sword laid over a sealed scroll of oath"},
+  {"id": "I-POWER-rites_of_battle", "out": "icons/power_rites_of_battle", "cell": [418, 836, 836, 1254], "art": [481, 844, 771, 1176], "motif": "a commander's raised sword with laurel"},
+  {"id": "I-POWER-combat_doctrines", "out": "icons/power_combat_doctrines", "cell": [836, 836, 1254, 1254], "art": [891, 849, 1173, 1149], "motif": "three crossed weapons"}
+ ]},
+ "SHEET-I-POWERS-3": {"kind": "icons", "cells": [
+  {"id": "I-POWER-orbital_bombardment", "out": "icons/power_orbital_bombardment", "cell": [0, 0, 418, 418], "art": [83, 74, 353, 352], "motif": "streaks of fire falling from the sky onto the ground"},
+  {"id": "I-POWER-frazzle", "out": "icons/power_frazzle", "cell": [418, 0, 836, 418], "art": [510, 66, 735, 357], "motif": "a crooked bolt of green lightning"},
+  {"id": "I-POWER-warpath", "out": "icons/power_warpath", "cell": [836, 0, 1254, 418], "art": [866, 110, 1190, 336], "motif": "a green fist punching forward with motion lines"},
+  {"id": "I-POWER-da_jump", "out": "icons/power_da_jump", "cell": [0, 418, 418, 836], "art": [59, 470, 366, 772], "motif": "a green puff of smoke with a pair of boots vanishing in it"},
+  {"id": "I-POWER-eadbanger", "out": "icons/power_eadbanger", "cell": [418, 418, 836, 836], "art": [471, 466, 776, 768], "motif": "a cracked brute skull with green energy bursting out of its eyes"},
+  {"id": "I-POWER-zzap", "out": "icons/power_zzap", "cell": [836, 418, 1254, 836], "art": [868, 488, 1192, 763], "motif": "a green energy beam shooting out of two glowing eyes"},
+  {"id": "I-POWER-power_vomit", "out": "icons/power_power_vomit", "cell": [0, 836, 418, 1254], "art": [60, 875, 375, 1173], "motif": "a gush of green psychic fire from a wide-open tusked mouth"},
+  {"id": "I-POWER-foot_of_gork", "out": "icons/power_foot_of_gork", "cell": [418, 836, 836, 1254], "art": [453, 874, 777, 1179], "motif": "a giant green foot stamping down"},
+  {"id": "I-POWER-get_stuck_in", "out": "icons/power_get_stuck_in", "cell": [836, 836, 1254, 1254], "art": [874, 906, 1188, 1157], "motif": "a brute's pointing finger"}
+ ]},
+ "SHEET-I-POWERS-4": {"kind": "icons", "cells": [
+  {"id": "I-POWER-waaagh_call", "out": "icons/power_waaagh_call", "cell": [0, 0, 314, 314], "art": [51, 56, 281, 274], "motif": "a huge roaring tusked head with a war cry"},
+  {"id": "I-POWER-mob_rule", "out": "icons/power_mob_rule", "cell": [314, 0, 627, 314], "art": [356, 58, 586, 273], "motif": "a crowd of raised green fists"},
+  {"id": "I-POWER-green_tide", "out": "icons/power_green_tide", "cell": [627, 0, 940, 314], "art": [660, 60, 895, 268], "motif": "a green wave of brute heads crashing forward"},
+  {"id": "I-POWER-infernal_gaze", "out": "icons/power_infernal_gaze", "cell": [940, 0, 1254, 314], "art": [965, 57, 1209, 266], "motif": "a burning eye shooting red fire"},
+  {"id": "I-POWER-prescience", "out": "icons/power_prescience", "cell": [0, 314, 314, 627], "art": [50, 355, 282, 574], "motif": "a third eye open on a horned brow"},
+  {"id": "I-POWER-warptime", "out": "icons/power_warptime", "cell": [314, 314, 627, 627], "art": [377, 345, 557, 585], "motif": "a melting clock face in purple light"},
+  {"id": "I-POWER-death_hex", "out": "icons/power_death_hex", "cell": [627, 314, 940, 627], "art": [667, 352, 888, 572], "motif": "a withered black skull in a ring of purple runes"},
+  {"id": "I-POWER-diabolic_strength", "out": "icons/power_diabolic_strength", "cell": [940, 314, 1254, 627], "art": [966, 349, 1207, 570], "motif": "a mutated muscular arm with claws"},
+  {"id": "I-POWER-gift_of_chaos", "out": "icons/power_gift_of_chaos", "cell": [0, 627, 314, 940], "art": [56, 656, 275, 880], "motif": "a waxen organic mask melting with tentacles sprouting"},
+  {"id": "I-POWER-weaver_of_fates", "out": "icons/power_weaver_of_fates", "cell": [314, 627, 627, 940], "art": [367, 652, 563, 875], "motif": "threads of blue and pink light woven around a feather"},
+  {"id": "I-POWER-miasma_of_pestilence", "out": "icons/power_miasma_of_pestilence", "cell": [627, 627, 940, 940], "art": [668, 655, 885, 876], "motif": "a cloud of fat flies over a green fog"},
+  {"id": "I-POWER-delightful_agonies", "out": "icons/power_delightful_agonies", "cell": [940, 627, 1254, 940], "art": [974, 649, 1208, 879], "motif": "a thorned whip curled around a purple flame"},
+  {"id": "I-POWER-dark_pact", "out": "icons/power_dark_pact", "cell": [0, 940, 314, 1254], "art": [52, 963, 265, 1192], "motif": "a dripping crimson enamel handprint on a scroll"},
+  {"id": "I-POWER-death_to_the_false_emperor", "out": "icons/power_death_to_the_false_emperor", "cell": [314, 940, 627, 1254], "art": [365, 945, 570, 1188], "motif": "a cracked golden crown pierced by a blade"},
+  {"id": "I-POWER-the_long_war", "out": "icons/power_the_long_war", "cell": [627, 940, 940, 1254], "art": [665, 953, 883, 1189], "motif": "a broken shield and a notched sword crossed over an eight-pointed star"},
+  {"id": "I-POWER-dark_apotheosis", "out": "icons/power_dark_apotheosis", "cell": [940, 940, 1254, 1254], "art": [956, 956, 1209, 1190], "motif": "a horned armoured silhouette sprouting daemonic wings"}
+ ]},
+ "SHEET-I-RELICS-1": {"kind": "icons", "cells": [
+  {"id": "I-RELIC-power_fist", "out": "icons/relic_power_fist", "cell": [0, 0, 362, 362], "art": [68, 57, 320, 301], "motif": "a massive armoured gauntlet crackling with blue energy"},
+  {"id": "I-RELIC-blessed_blade", "out": "icons/relic_blessed_blade", "cell": [362, 0, 724, 362], "art": [416, 32, 677, 323], "motif": "a long sword with a holy wax seal on its crossguard"},
+  {"id": "I-RELIC-eviscerator", "out": "icons/relic_eviscerator", "cell": [724, 0, 1086, 362], "art": [771, 35, 1052, 318], "motif": "a huge two-handed chainsword"},
+  {"id": "I-RELIC-thunder_hammer", "out": "icons/relic_thunder_hammer", "cell": [1086, 0, 1448, 362], "art": [1166, 34, 1401, 316], "motif": "a heavy warhammer with lightning around its head"},
+  {"id": "I-RELIC-crozius_arcanum", "out": "icons/relic_crozius_arcanum", "cell": [0, 362, 362, 724], "art": [87, 388, 294, 680], "motif": "a winged golden mace of office"},
+  {"id": "I-RELIC-mace_of_the_righteous", "out": "icons/relic_mace_of_the_righteous", "cell": [362, 362, 724, 724], "art": [443, 387, 653, 678], "motif": "an ornate flanged mace wrapped in prayer ribbons"},
+  {"id": "I-RELIC-force_staff", "out": "icons/relic_force_staff", "cell": [724, 362, 1086, 724], "art": [843, 378, 970, 690], "motif": "a tall staff with a glowing crystal head"},
+  {"id": "I-RELIC-power_klaw", "out": "icons/relic_power_klaw", "cell": [1086, 362, 1448, 724], "art": [1135, 386, 1398, 670], "motif": "a crude piston-driven crushing claw"},
+  {"id": "I-RELIC-shokk_attack_gun", "out": "icons/relic_shokk_attack_gun", "cell": [0, 724, 362, 1086], "art": [41, 783, 331, 996], "motif": "a crude oversized energy cannon with crackling coils and a wide barrel"},
+  {"id": "I-RELIC-axe_of_khorne", "out": "icons/relic_axe_of_khorne", "cell": [362, 724, 724, 1086], "art": [430, 755, 663, 1031], "motif": "a brass axe with a skull rune and a red edge"},
+  {"id": "I-RELIC-accursed_crozius", "out": "icons/relic_accursed_crozius", "cell": [724, 724, 1086, 1086], "art": [814, 749, 1015, 1031], "motif": "a black spiked mace with a horned skull head"},
+  {"id": "I-RELIC-daemon_weapon", "out": "icons/relic_daemon_weapon", "cell": [1086, 724, 1448, 1086], "art": [1150, 741, 1387, 1037], "motif": "a sword with a living eye in its hilt and dark flame on the blade"}
+ ]},
+ "SHEET-I-RELICS-2": {"kind": "icons", "cells": [
+  {"id": "I-RELIC-artificer_armour", "out": "icons/relic_artificer_armour", "cell": [0, 0, 362, 362], "art": [88, 66, 296, 305], "motif": "an ornate master-crafted breastplate with gold filigree"},
+  {"id": "I-RELIC-terminator_armour", "out": "icons/relic_terminator_armour", "cell": [362, 0, 724, 362], "art": [424, 46, 662, 310], "motif": "a massive bulky armour suit shown from the front"},
+  {"id": "I-RELIC-armour_indomitus", "out": "icons/relic_armour_indomitus", "cell": [724, 0, 1086, 362], "art": [796, 65, 1013, 308], "motif": "a radiant golden breastplate with a skull and laurels"},
+  {"id": "I-RELIC-eavy_armour", "out": "icons/relic_eavy_armour", "cell": [1086, 0, 1448, 362], "art": [1139, 63, 1396, 311], "motif": "crude riveted scrap armour plates"},
+  {"id": "I-RELIC-mega_armour", "out": "icons/relic_mega_armour", "cell": [0, 362, 362, 724], "art": [59, 395, 325, 673], "motif": "a hulking piston-driven scrap armour suit"},
+  {"id": "I-RELIC-sacred_standard", "out": "icons/relic_sacred_standard", "cell": [362, 362, 724, 724], "art": [446, 380, 640, 681], "motif": "a crimson church banner with a fleur-de-lis and candles"},
+  {"id": "I-RELIC-simulacrum_imperialis", "out": "icons/relic_simulacrum_imperialis", "cell": [724, 362, 1086, 724], "art": [802, 381, 1005, 686], "motif": "a tall holy icon pole topped with a skull and wings"},
+  {"id": "I-RELIC-chapter_banner", "out": "icons/relic_chapter_banner", "cell": [1086, 362, 1448, 724], "art": [1146, 381, 1388, 683], "motif": "a blue and gold war banner on a crossbar"},
+  {"id": "I-RELIC-standard_of_the_emperor_ascendant", "out": "icons/relic_standard_of_the_emperor_ascendant", "cell": [0, 724, 362, 1086], "art": [65, 743, 311, 1043], "motif": "a great golden banner blazing with light"},
+  {"id": "I-RELIC-boss_pole", "out": "icons/relic_boss_pole", "cell": [362, 724, 724, 1086], "art": [473, 742, 608, 1046], "motif": "a pole with skulls and helmets stacked on it"},
+  {"id": "I-RELIC-waaagh_banner", "out": "icons/relic_waaagh_banner", "cell": [724, 724, 1086, 1086], "art": [782, 745, 1019, 1046], "motif": "a ragged scrap banner with a crude painted tusked face"},
+  {"id": "I-RELIC-banner_of_blood", "out": "icons/relic_banner_of_blood", "cell": [1086, 724, 1448, 1086], "art": [1153, 742, 1383, 1046], "motif": "a brass-framed banner dripping crimson enamel"}
+ ]},
+ "SHEET-I-RELICS-3": {"kind": "icons", "cells": [
+  {"id": "I-RELIC-blasted_standard", "out": "icons/relic_blasted_standard", "cell": [0, 0, 362, 362], "art": [160, 108, 275, 277], "motif": "a banner of shimmering blue and pink warp-fire"},
+  {"id": "I-RELIC-plague_banner", "out": "icons/relic_plague_banner", "cell": [362, 0, 724, 362], "art": [499, 108, 617, 270], "motif": "a rotten green banner with flies around it"},
+  {"id": "I-RELIC-rapturous_standard", "out": "icons/relic_rapturous_standard", "cell": [724, 0, 1086, 362], "art": [831, 112, 956, 279], "motif": "a purple silk banner with tassels and a curved horn"},
+  {"id": "I-RELIC-purity_seals", "out": "icons/relic_purity_seals", "cell": [1086, 0, 1448, 362], "art": [1176, 122, 1295, 271], "motif": "red wax seals with long parchment strips"},
+  {"id": "I-RELIC-auspex", "out": "icons/relic_auspex", "cell": [0, 362, 362, 724], "art": [169, 459, 271, 601], "motif": "a hand-held scanner with a glowing green screen"},
+  {"id": "I-RELIC-jump_pack", "out": "icons/relic_jump_pack", "cell": [362, 362, 724, 724], "art": [488, 466, 632, 589], "motif": "an armoured jump pack with twin thrusters"},
+  {"id": "I-RELIC-rosarius", "out": "icons/relic_rosarius", "cell": [724, 362, 1086, 724], "art": [832, 454, 954, 602], "motif": "an amulet on a rosary chain glowing with a faint shield"},
+  {"id": "I-RELIC-narthecium", "out": "icons/relic_narthecium", "cell": [1086, 362, 1448, 724], "art": [1179, 457, 1292, 603], "motif": "a surgeon's gauntlet with saws and needles"},
+  {"id": "I-RELIC-psychic_hood", "out": "icons/relic_psychic_hood", "cell": [0, 724, 362, 1086], "art": [165, 787, 271, 940], "motif": "a crystal-lined hood that rises behind a head"},
+  {"id": "I-RELIC-storm_shield", "out": "icons/relic_storm_shield", "cell": [362, 724, 724, 1086], "art": [504, 791, 613, 937], "motif": "a tall shield crackling with energy at its edges"},
+  {"id": "I-RELIC-praesidium_protectiva", "out": "icons/relic_praesidium_protectiva", "cell": [724, 724, 1086, 1086], "art": [835, 787, 948, 938], "motif": "an ornate golden shield with a fleur-de-lis"},
+  {"id": "I-RELIC-iron_halo", "out": "icons/relic_iron_halo", "cell": [1086, 724, 1448, 1086], "art": [1165, 790, 1305, 933], "motif": "a gold-and-iron halo ring with a skull"}
+ ]},
+ "SHEET-I-RELICS-4": {"kind": "icons", "cells": [
+  {"id": "I-RELIC-adamantine_mantle", "out": "icons/relic_adamantine_mantle", "cell": [0, 0, 362, 362], "art": [57, 59, 301, 314], "motif": "a heavy dark cloak with armoured plates sewn in"},
+  {"id": "I-RELIC-shield_eternal", "out": "icons/relic_shield_eternal", "cell": [362, 0, 724, 362], "art": [421, 60, 667, 313], "motif": "an ancient golden shield with angel wings"},
+  {"id": "I-RELIC-brazier_of_holy_fire", "out": "icons/relic_brazier_of_holy_fire", "cell": [724, 0, 1086, 362], "art": [837, 40, 973, 325], "motif": "a brazier on a pole burning with white-gold fire"},
+  {"id": "I-RELIC-attack_squig", "out": "icons/relic_attack_squig", "cell": [1086, 0, 1448, 362], "art": [1144, 67, 1389, 299], "motif": "a round toothy red critter with a huge mouth"},
+  {"id": "I-RELIC-cybork_body", "out": "icons/relic_cybork_body", "cell": [0, 362, 362, 724], "art": [49, 401, 310, 678], "motif": "a brute's torso half replaced by riveted metal"},
+  {"id": "I-RELIC-kustom_force_field", "out": "icons/relic_kustom_force_field", "cell": [362, 362, 724, 724], "art": [408, 410, 681, 652], "motif": "a crude machine projecting a green energy bubble"},
+  {"id": "I-RELIC-eyez_of_mork", "out": "icons/relic_eyez_of_mork", "cell": [724, 362, 1086, 724], "art": [766, 417, 1034, 660], "motif": "a glowing red bionic eye"},
+  {"id": "I-RELIC-butchers_nails", "out": "icons/relic_butchers_nails", "cell": [1086, 362, 1448, 724], "art": [1132, 399, 1403, 681], "motif": "a brain pierced by iron spikes and wires"},
+  {"id": "I-RELIC-collar_of_khorne", "out": "icons/relic_collar_of_khorne", "cell": [0, 724, 362, 1086], "art": [56, 806, 303, 1000], "motif": "a brass collar with a skull rune"},
+  {"id": "I-RELIC-eye_of_tzeentch", "out": "icons/relic_eye_of_tzeentch", "cell": [362, 724, 724, 1086], "art": [414, 757, 669, 1029], "motif": "an open eye in blue and pink flame"},
+  {"id": "I-RELIC-noctilith_shard", "out": "icons/relic_noctilith_shard", "cell": [724, 724, 1086, 1086], "art": [817, 751, 984, 1027], "motif": "a jagged shard of black stone with a faint dark glow"},
+  {"id": "I-RELIC-resurrection_orb", "out": "icons/relic_resurrection_orb", "cell": [1086, 724, 1448, 1086], "art": [1147, 781, 1380, 1022], "motif": "a glowing green orb in a dark metal cradle"}
+ ]},
+ "SHEET-E-ORDERS": {"kind": "emblems", "cells": [
+  {"id": "E-martyred_lady", "out": "emblems/martyred_lady", "cell": [0, 0, 512, 512], "art": [102, 89, 436, 430], "motif": "an ankh with a white skull, on black and red"},
+  {"id": "E-valorous_heart", "out": "emblems/valorous_heart", "cell": [512, 0, 1024, 512], "art": [596, 89, 936, 430], "motif": "a white cross with a red heart at its centre, on black"},
+  {"id": "E-bloody_rose", "out": "emblems/bloody_rose", "cell": [1024, 0, 1536, 512], "art": [1091, 89, 1431, 430], "motif": "a single rose dripping crimson enamel, red on black"},
+  {"id": "E-argent_shroud", "out": "emblems/argent_shroud", "cell": [0, 512, 512, 1024], "art": [100, 572, 436, 916], "motif": "a black skull inside an iron halo, on silver"},
+  {"id": "E-sacred_rose", "out": "emblems/sacred_rose", "cell": [512, 512, 1024, 1024], "art": [596, 572, 936, 916], "motif": "a white rose, on black"},
+  {"id": "E-ebon_chalice", "out": "emblems/ebon_chalice", "cell": [1024, 512, 1536, 1024], "art": [1089, 572, 1432, 916], "motif": "a flaming chalice filled with skulls, on white and black"}
+ ]},
+ "SHEET-E-CHAPTERS": {"kind": "emblems", "cells": [
+  {"id": "E-ultramarines", "out": "emblems/ultramarines", "cell": [0, 0, 627, 627], "art": [116, 115, 509, 510], "motif": "a stylised inverted omega symbol, white on blue"},
+  {"id": "E-blood_angels", "out": "emblems/blood_angels", "cell": [627, 0, 1254, 627], "art": [742, 115, 1135, 510], "motif": "a blood drop with wings, red on gold"},
+  {"id": "E-space_wolves", "out": "emblems/space_wolves", "cell": [0, 627, 627, 1254], "art": [116, 741, 509, 1136], "motif": "a howling wolf's head, grey on blue-grey"},
+  {"id": "E-white_scars", "out": "emblems/white_scars", "cell": [627, 627, 1254, 1254], "art": [742, 741, 1134, 1136], "motif": "a lightning bolt, red on white"}
+ ]},
+ "SHEET-E-CLANS": {"kind": "emblems", "cells": [
+  {"id": "E-goffs", "out": "emblems/goffs", "cell": [0, 0, 307, 1024], "art": [70, 385, 275, 590], "motif": "a bull's head on black and white checks"},
+  {"id": "E-evil_sunz", "out": "emblems/evil_sunz", "cell": [307, 0, 614, 1024], "art": [367, 385, 571, 590], "motif": "a fierce grinning sun, red and yellow"},
+  {"id": "E-bad_moons", "out": "emblems/bad_moons", "cell": [614, 0, 922, 1024], "art": [664, 385, 869, 590], "motif": "a snarling moon on flames, yellow and black"},
+  {"id": "E-blood_axes", "out": "emblems/blood_axes", "cell": [922, 0, 1229, 1024], "art": [960, 385, 1165, 590], "motif": "two crossed axes on a camouflage pattern"},
+  {"id": "E-deathskulls", "out": "emblems/deathskulls", "cell": [1229, 0, 1536, 1024], "art": [1257, 385, 1464, 590], "motif": "a horned skull, white on blue"}
+ ]},
+ "SHEET-E-GODS": {"kind": "emblems", "cells": [
+  {"id": "E-undivided", "out": "emblems/undivided", "cell": [0, 0, 307, 1024], "art": [39, 378, 300, 641], "motif": "an eight-pointed star, gold on black"},
+  {"id": "E-khorne", "out": "emblems/khorne", "cell": [307, 0, 614, 1024], "art": [342, 378, 599, 640], "motif": "a stylised skull shaped like an 8, brass on blood red"},
+  {"id": "E-nurgle", "out": "emblems/nurgle", "cell": [614, 0, 922, 1024], "art": [638, 379, 892, 640], "motif": "a three-lobed sickly green sign like three joined circles"},
+  {"id": "E-tzeentch", "out": "emblems/tzeentch", "cell": [922, 0, 1229, 1024], "art": [932, 379, 1189, 640], "motif": "an open eye in flames, blue and gold"},
+  {"id": "E-slaanesh", "out": "emblems/slaanesh", "cell": [1229, 0, 1536, 1024], "art": [1232, 378, 1493, 641], "motif": "a symbol merging the male and female signs, purple and pink on black"}
+ ]},
+ "SHEET-I-SKILLS": {"kind": "icons", "cells": [
+  {"id": "I-SKILL-close_combat", "out": "icons/skill_close_combat", "cell": [0, 0, 307, 512], "art": [39, 122, 290, 408], "motif": "a chainsword"},
+  {"id": "I-SKILL-fortitude", "out": "icons/skill_fortitude", "cell": [307, 0, 614, 512], "art": [346, 136, 599, 394], "motif": "a scarred armoured shoulder plate"},
+  {"id": "I-SKILL-command", "out": "icons/skill_command", "cell": [614, 0, 922, 512], "art": [675, 86, 866, 427], "motif": "a war banner on a pole"},
+  {"id": "I-SKILL-logistics", "out": "icons/skill_logistics", "cell": [922, 0, 1229, 512], "art": [937, 124, 1190, 390], "motif": "a road with a marching arrow over a compass rose"},
+  {"id": "I-SKILL-scouting", "out": "icons/skill_scouting", "cell": [1229, 0, 1536, 512], "art": [1238, 130, 1508, 392], "motif": "a spyglass over an open eye"},
+  {"id": "I-SKILL-requisition", "out": "icons/skill_requisition", "cell": [0, 512, 307, 1024], "art": [25, 627, 294, 860], "motif": "a wax-sealed scroll over coins"},
+  {"id": "I-SKILL-acts_of_faith", "out": "icons/skill_acts_of_faith", "cell": [307, 512, 614, 1024], "art": [360, 593, 565, 881], "motif": "a candle flame inside a halo"},
+  {"id": "I-SKILL-psychic_mastery", "out": "icons/skill_psychic_mastery", "cell": [614, 512, 922, 1024], "art": [643, 596, 887, 875], "motif": "an eye radiating lightning"},
+  {"id": "I-SKILL-waaagh", "out": "icons/skill_waaagh", "cell": [922, 512, 1229, 1024], "art": [941, 627, 1187, 857], "motif": "a roaring tusked mouth"},
+  {"id": "I-SKILL-marks_of_chaos", "out": "icons/skill_marks_of_chaos", "cell": [1229, 512, 1536, 1024], "art": [1246, 607, 1504, 868], "motif": "an eight-pointed star"}
+ ]},
+ "SHEET-I-BATTLE-STATUS": {"kind": "icons", "cells": [
+  {"id": "I-ST-defending", "out": "icons/battle_defending", "cell": [0, 0, 384, 512], "art": [75, 101, 315, 410], "motif": "a raised shield"},
+  {"id": "I-ST-waiting", "out": "icons/battle_waiting", "cell": [384, 0, 768, 512], "art": [480, 102, 675, 401], "motif": "an hourglass"},
+  {"id": "I-ST-blessed", "out": "icons/battle_blessed", "cell": [768, 0, 1152, 512], "art": [818, 171, 1100, 322], "motif": "a small golden halo"},
+  {"id": "I-ST-cursed", "out": "icons/battle_cursed", "cell": [1152, 0, 1536, 512], "art": [1195, 138, 1489, 383], "motif": "a cracked eye dripping"},
+  {"id": "I-TRAIT-jump", "out": "icons/battle_jump", "cell": [0, 512, 384, 1024], "art": [50, 614, 338, 883], "motif": "a jump pack with twin flames"},
+  {"id": "I-TRAIT-long_range", "out": "icons/battle_long_range", "cell": [384, 512, 768, 1024], "art": [418, 606, 737, 868], "motif": "a crosshair with a long arrow"},
+  {"id": "I-TRAIT-normal_melee", "out": "icons/battle_normal_melee", "cell": [768, 512, 1152, 1024], "art": [808, 616, 1094, 869], "motif": "a pistol crossed with a knife"},
+  {"id": "I-ST-destroyed", "out": "icons/battle_destroyed", "cell": [1152, 512, 1536, 1024], "art": [1225, 601, 1462, 875], "motif": "a skull"}
+ ]},
+ "SHEET-I-POWER-POINTS": {"kind": "icons", "cells": [
+  {"id": "I-PTS-faith", "out": "icons/points_faith", "cell": [0, 0, 307, 1024], "art": [76, 379, 254, 635], "motif": "a burning candle"},
+  {"id": "I-PTS-warp_charge", "out": "icons/points_warp_charge", "cell": [307, 0, 614, 1024], "art": [374, 413, 578, 627], "motif": "a crackling blue orb"},
+  {"id": "I-PTS-command", "out": "icons/points_command", "cell": [614, 0, 922, 1024], "art": [676, 352, 872, 654], "motif": "a field officer's sword raised"},
+  {"id": "I-PTS-waaagh_energy", "out": "icons/points_waaagh_energy", "cell": [922, 0, 1229, 1024], "art": [963, 404, 1165, 638], "motif": "a fist crackling with green lightning"},
+  {"id": "I-PTS-favour", "out": "icons/points_favour", "cell": [1229, 0, 1536, 1024], "art": [1254, 385, 1472, 649], "motif": "an eight-pointed star dripping crimson enamel"}
+ ]},
+ "SHEET-I-BOONS": {"kind": "icons", "cells": [
+  {"id": "I-BOON-daemonic_strength", "out": "icons/boon_daemonic_strength", "cell": [0, 0, 512, 512], "art": [128, 93, 394, 431], "motif": "a clawed fist"},
+  {"id": "I-BOON-iron_hide", "out": "icons/boon_iron_hide", "cell": [512, 0, 1024, 512], "art": [595, 90, 936, 432], "motif": "a scaled armour plate"},
+  {"id": "I-BOON-unholy_vigour", "out": "icons/boon_unholy_vigour", "cell": [1024, 0, 1536, 512], "art": [1108, 87, 1435, 429], "motif": "a beating heart wrapped in thorns"},
+  {"id": "I-BOON-daemon_weapon", "out": "icons/boon_daemon_weapon", "cell": [0, 512, 512, 1024], "art": [147, 560, 366, 936], "motif": "a sword with an eye in its hilt"},
+  {"id": "I-BOON-unnatural_swiftness", "out": "icons/boon_unnatural_swiftness", "cell": [512, 512, 1024, 1024], "art": [613, 576, 902, 916], "motif": "a hoofed leg in motion"},
+  {"id": "I-BOON-dark_charisma", "out": "icons/boon_dark_charisma", "cell": [1024, 512, 1536, 1024], "art": [1093, 589, 1451, 892], "motif": "a crown of horns"}
+ ]},
+ "SHEET-I-LEGENDS": {"kind": "icons", "cells": [
+  {"id": "L-boots", "out": "icons/legend_boots", "cell": [0, 0, 512, 512], "art": [93, 91, 431, 426], "motif": "a pair of worn boots grey with ash"},
+  {"id": "L-hymn", "out": "icons/legend_hymn", "cell": [512, 0, 1024, 512], "art": [557, 77, 970, 431], "motif": "an open hymn book with a candle on it"},
+  {"id": "L-hand", "out": "icons/legend_hand", "cell": [1024, 0, 1536, 512], "art": [1094, 75, 1457, 419], "motif": "a mummified hand untouched by flames in a reliquary"},
+  {"id": "L-writ", "out": "icons/legend_writ", "cell": [0, 512, 512, 1024], "art": [65, 612, 450, 894], "motif": "a forge writ depicted as a sealed scroll with a cogwheel seal"},
+  {"id": "L-ancient", "out": "icons/legend_ancient", "cell": [512, 512, 1024, 1024], "art": [552, 556, 977, 938], "motif": "an ancient carved sarcophagus front of a walking war machine"},
+  {"id": "L-shard", "out": "icons/legend_shard", "cell": [1024, 512, 1536, 1024], "art": [1131, 586, 1413, 927], "motif": "a splinter of the black needle of stone"}
+ ]},
+ "SHEET-M-DECOR": {"kind": "props", "cells": [
+  {"id": "M-dead_tree", "out": "objects/decor_dead_tree", "cell": [0, 0, 418, 418], "art": [64, 48, 379, 377], "motif": "a dead blackened tree"},
+  {"id": "M-tank_wreck", "out": "objects/decor_tank_wreck", "cell": [418, 0, 836, 418], "art": [450, 119, 794, 339], "motif": "a burned-out tank wreck"},
+  {"id": "M-fallen_statue", "out": "objects/decor_fallen_statue", "cell": [836, 0, 1254, 418], "art": [868, 93, 1206, 359], "motif": "a fallen statue of an armoured saint"},
+  {"id": "M-skull_pile", "out": "objects/decor_skull_pile", "cell": [0, 418, 418, 836], "art": [44, 510, 392, 746], "motif": "a pile of skulls and helmets"},
+  {"id": "M-bonfire", "out": "objects/decor_bonfire", "cell": [418, 418, 836, 836], "art": [477, 444, 755, 773], "motif": "a burning promethium bonfire"},
+  {"id": "M-broken_pipes", "out": "objects/decor_broken_pipes", "cell": [836, 418, 1254, 836], "art": [869, 482, 1178, 765], "motif": "broken industrial pipes sticking out of the ground"},
+  {"id": "M-burning_crater", "out": "objects/decor_burning_crater", "cell": [0, 836, 418, 1254], "art": [31, 870, 388, 1180], "motif": "a crater with burning fuel in it"},
+  {"id": "M-roadside_shrine", "out": "objects/decor_roadside_shrine", "cell": [418, 836, 836, 1254], "art": [479, 840, 741, 1193], "motif": "a small roadside shrine with candles"},
+  {"id": "M-gun_emplacement", "out": "objects/decor_gun_emplacement", "cell": [836, 836, 1254, 1254], "art": [853, 909, 1220, 1181], "motif": "an abandoned gun emplacement behind sandbags"}
+ ]}
+}
