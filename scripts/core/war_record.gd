@@ -1,6 +1,6 @@
 class_name WarRecord
 extends RefCounted
-## The war record (decision 0025): what each side did over a game, shown when the game
+## The war record (decision 0031): what each side did over a game, shown when the game
 ## ends. GameState calls the note_ functions as things happen; the record lives in
 ## gs.data["record"], so it is saved with the game:
 ##   {"sides": [one Dictionary of COUNTS per player], "strength": [[day, worth of side 0,

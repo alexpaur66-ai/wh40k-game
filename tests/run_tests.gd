@@ -1946,7 +1946,7 @@ func test_campaign() -> void:
 		script.new().run(self)
 
 
-## Save slots (decision 0025): named saves, autosaves that keep the newest three, the
+## Save slots (decision 0031): named saves, autosaves that keep the newest three, the
 ## save made before slots, and a campaign game in a slot.
 func test_save_slots() -> void:
 	var old_dir := SaveSlots.dir
@@ -2005,7 +2005,7 @@ func test_save_slots() -> void:
 	SaveSlots.legacy_path = old_legacy
 
 
-## The war record (decision 0025) counts battles, losses, lairs, relics and recruits,
+## The war record (decision 0031) counts battles, losses, lairs, relics and recruits,
 ## and samples each side's worth every day; an old save gets an empty record.
 func test_war_record() -> void:
 	var gs := new_game("chaos", "orks")
@@ -2062,7 +2062,7 @@ func test_war_record() -> void:
 
 
 ## A person who commanded the defence saw the battle: no news and no replay of it at
-## their next turn (decision 0025).
+## their next turn (decision 0031).
 func test_watched_defence_brings_no_news() -> void:
 	var gs := new_game("chaos", "orks")
 	var a: Dictionary = gs.heroes_of(0)[0]
@@ -2080,7 +2080,7 @@ func test_watched_defence_brings_no_news() -> void:
 
 
 ## A defending hero who falls in a held siege: the troops the garrison has no place for
-## wait with the hero and march again when the hero is revived (decision 0025).
+## wait with the hero and march again when the hero is revived (decision 0031).
 func test_fallen_defenders_troops_wait() -> void:
 	var gs := new_game()
 	var a: Dictionary = gs.heroes_of(0)[0]

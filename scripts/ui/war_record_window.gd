@@ -1,13 +1,13 @@
 class_name WarRecordWindow
 extends PanelContainer
-## The war record (decision 0025): shown when a game ends. A line in the winner's voice,
+## The war record (decision 0031): shown when a game ends. A line in the winner's voice,
 ## then a column for each side (its battles, losses, lairs, monster lords, relics,
 ## strongholds and heroes) and a chart of every side's army worth, day by day. The
 ## numbers are WarRecord's.
 
 signal closed
 
-const CHART := Vector2(1040, 220)
+const CHART := Vector2(1040, 190)
 
 var gs: GameState
 var winner := -1
@@ -62,20 +62,22 @@ func _side(i: int) -> Control:
 	who.add_child(UIKit.label("Victorious" if won else "Defeated", 15, UIKit.GOOD if won else UIKit.BAD))
 	head.add_child(who)
 	v.add_child(head)
+	# Two pairs of columns side by side when there are two sides, one pair for three or four.
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 4 if gs.data["players"].size() <= 2 else 2
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 2)
 	var counts: Dictionary = rep["counts"]
+	var rows: Array = []
 	for key in WarRecord.COUNTS:
-		grid.add_child(UIKit.label(String(WarRecord.COUNTS[key]), 15, UIKit.DIM))
-		var n := UIKit.label(str(int(counts.get(key, 0))), 15)
+		rows.append([String(WarRecord.COUNTS[key]), int(counts.get(key, 0))])
+	rows.append(["Strongholds at the end", int(rep["strongholds"])])
+	for r in rows:
+		grid.add_child(UIKit.label(String(r[0]), 15, UIKit.DIM))
+		var n := UIKit.label(str(int(r[1])), 15)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		n.custom_minimum_size = Vector2(36, 0)
 		grid.add_child(n)
-	grid.add_child(UIKit.label("Strongholds at the end", 15, UIKit.DIM))
-	var sn := UIKit.label(str(int(rep["strongholds"])), 15)
-	sn.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	grid.add_child(sn)
 	v.add_child(grid)
 	var heroes := HFlowContainer.new()
 	heroes.add_theme_constant_override("h_separation", 6)
@@ -152,8 +154,16 @@ class WorthChart:
 			else:
 				draw_polyline(pts, Color(0, 0, 0, 0.6), 5.0, true)
 				draw_polyline(pts, col, 2.5, true)
-			if i < names.size() and pts.size() > 0:
-				draw_string(font, pts[pts.size() - 1] + Vector2(-120, -8), String(names[i]), HORIZONTAL_ALIGNMENT_RIGHT, 116, 13, col)
+		# The key, top right: a stroke of each side's colour and its name.
+		var kx := area.end.x - 8
+		for i in range(names.size() - 1, -1, -1):
+			var col: Color = colors[i] if i < colors.size() else UIKit.PARCHMENT
+			var w := font.get_string_size(String(names[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			kx -= w
+			draw_string(font, Vector2(kx, area.position.y + 16), String(names[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
+			kx -= 26
+			draw_line(Vector2(kx, area.position.y + 11), Vector2(kx + 18, area.position.y + 11), col, 3.0)
+			kx -= 18
 
 	func _short(v: int) -> String:
 		return "%.1fk" % (v / 1000.0) if v >= 1000 else str(v)

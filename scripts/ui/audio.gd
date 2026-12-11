@@ -556,6 +556,7 @@ func open_settings() -> void:
 		_modal_owner = null
 	var panel: Control = load("res://scripts/ui/settings_panel.gd").new()
 	_settings_layer.add_child(panel)
+	Hints.cover(panel)   # the hint card hides while the panel is open
 	sfx("ui_open")
 
 

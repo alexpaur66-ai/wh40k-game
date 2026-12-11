@@ -1,5 +1,5 @@
 extends RefCounted
-## Part of the UI smoke test for decision 0025: the autosave made when a turn begins, the
+## Part of the UI smoke test for decision 0031: the autosave made when a turn begins, the
 ## quick save, the save and load windows, loading a slot, the settings panel and its keys,
 ## the codex with every section, the spellbook from the hero screen and the map, a hint,
 ## and the war record. Run by tests/ui_smoke.gd before the campaign part; `t` is that
@@ -148,6 +148,12 @@ func run(smoke) -> bool:
 	await t._frames(3)
 	t._check(t._has_button("Got it"), "a hint shows")
 	await t._shot_as("hint")
+	main.open_codex()
+	await t._frames(3)
+	t._check(not Hints.showing(), "a window opened over the game hides the hint")
+	main._codex.closed.emit()
+	await t._frames(3)
+	t._check(Hints.showing(), "and the hint comes back when it closes")
 	t._check(t._press("Got it"), "and is put away")
 	await t._frames(3)
 	Hints.show(main, "stronghold")

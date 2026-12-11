@@ -1114,7 +1114,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## B: the spellbook of the hero of the side giving orders (decision 0025). It only shows;
+## B: the spellbook of the hero of the side giving orders (decision 0031). It only shows;
 ## the battle waits for orders meanwhile, as before.
 func _open_spellbook() -> void:
 	if _book != null and is_instance_valid(_book):

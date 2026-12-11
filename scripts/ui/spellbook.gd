@@ -1,6 +1,6 @@
 class_name Spellbook
 extends PanelContainer
-## A hero's spellbook (decision 0025, Saša's ask): every power and ability the hero can ever
+## A hero's spellbook (decision 0031, Saša's ask): every power and ability the hero can ever
 ## have, divided into sub-classes like the schools of a Heroes spellbook. The first tab is
 ## the hero's discipline, its powers on four pages by level; then one tab per family of the
 ## class's skills, each skill with its four ranks; then the titles its skill pairs earn, and
@@ -158,7 +158,7 @@ func _power_entry(id: String) -> Control:
 		if why != "":
 			var w := UIKit.label(why, 14, Color("#8a3a1a"))
 			w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			w.custom_minimum_size = Vector2(PAGE.x - 120, 0)
+			w.custom_minimum_size = Vector2(PAGE.x - 130, 0)
 			mid.add_child(w)
 	if not known:
 		row.modulate = Color(1, 1, 1, 0.8)
@@ -227,7 +227,7 @@ func _skill_entry(sid: String) -> Control:
 		line.add_child(badge)
 		var fx := UIKit.label(effects_line(sk["effects"], r), 14, INK if have else FADED)
 		fx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		fx.custom_minimum_size = Vector2(PAGE.x - 140, 0)
+		fx.custom_minimum_size = Vector2(PAGE.x - 175, 0)
 		line.add_child(fx)
 		v.add_child(line)
 	v.add_child(UIKit.spacer(8))
@@ -348,7 +348,7 @@ func _page_title(page: Control, text: String) -> void:
 func _text(parent: Control, text: String, faded: bool) -> void:
 	var l := UIKit.label(text, 15, FADED if faded else INK.lightened(0.15))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(PAGE.x - 120, 0)
+	l.custom_minimum_size = Vector2(PAGE.x - 130, 0)
 	parent.add_child(l)
 
 

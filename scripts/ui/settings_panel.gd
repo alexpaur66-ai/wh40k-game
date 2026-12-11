@@ -1,5 +1,5 @@
 extends Control
-## The settings panel (decision 0025): sound, the screen and the game's pace, hints and
+## The settings panel (decision 0031): sound, the screen and the game's pace, hints and
 ## autosaves, and every key of the game. Opened by Audio.open_settings() (F10, the cog in
 ## the top bar, Settings on the main menu); Esc, Close or a click outside shuts it.
 ## Sound is kept by the Audio autoload, everything else by Prefs; both apply at once.

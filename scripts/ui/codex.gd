@@ -1,6 +1,6 @@
 class_name CodexWindow
 extends PanelContainer
-## The codex (decision 0025): every army, hero class, skill, title, power, relic, monster,
+## The codex (decision 0031): every army, hero class, skill, title, power, relic, monster,
 ## place and sub-faction of the game, each with its picture, its numbers and a line of
 ## lore. Everything but the lore lines (data/codex.json) is read from the game's own data,
 ## so it never goes stale. Opened from the main menu, the top bar and F1.
@@ -344,13 +344,22 @@ func _discipline_page(d: String) -> void:
 	var classes: Array = disc["classes"].map(func(c): return String(GameData.hero_classes[c]["name"]))
 	_page.add_child(_para("Cast by: %s. Driven by %s. Points: %s." % [", ".join(classes), GameData.skills[disc["skill"]]["name"], disc["points"]], UIKit.DIM))
 	_page.add_child(_para("Level I powers need no rank in the skill; Advanced opens level II, Expert level III and Master level IV. Powers are learned in the faction's shrines of powers, and a few belong to one sub-faction alone.", UIKit.DIM))
-	var flow := HFlowContainer.new()
-	flow.add_theme_constant_override("h_separation", 8)
-	flow.add_theme_constant_override("v_separation", 8)
-	for pid in GameData.powers:
-		if String(GameData.powers[pid]["discipline"]) == d:
-			flow.add_child(UIKit.power_tile(pid, 56))
-	_page.add_child(flow)
+	for lvl in range(1, 5):
+		var ids: Array = []
+		for pid in GameData.powers:
+			if String(GameData.powers[pid]["discipline"]) == d and int(GameData.powers[pid]["level"]) == lvl:
+				ids.append(pid)
+		if ids.is_empty():
+			continue
+		_page.add_child(UIKit.heading("Level %s" % ["I", "II", "III", "IV"][lvl - 1], 15))
+		for pid in ids:
+			var p: Dictionary = GameData.powers[pid]
+			var row := UIKit.hbox(10)
+			row.add_child(UIKit.power_tile(pid, 48))
+			var kind := String(Spellbook.KINDS.get(String(p["effect"]["type"]), "Power"))
+			row.add_child(_para("[b]%s[/b]  [color=#%s]%s %s, %d %s[/color]\n%s" % [p["name"], UIKit.DIM.to_html(false), kind,
+				"on the map" if String(p["use"]) == "map" else "in battle", Powers.cost(pid), disc["points"], p["text"]], UIKit.PARCHMENT, false, true))
+			_page.add_child(row)
 
 
 func _power_page(pid: String) -> void:
@@ -449,7 +458,9 @@ func _place_page(oid: String) -> void:
 	t.add_child(UIKit.label(String(KINDS.get(String(od.get("kind", "")), od.get("kind", ""))), 16, UIKit.GOLD))
 	t.add_child(_para(String(od.get("text", ""))))
 	if od.has("income"):
-		t.add_child(UIKit.loot_row(od["income"], "", 44.0, " a day"))
+		var loot := UIKit.loot_row(od["income"], "", 44.0, " a day")
+		loot.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		t.add_child(loot)
 	if bool(od.get("boss", false)):
 		t.add_child(_para("A monster lord holds it, and a relic waits inside.", UIKit.DIM))
 	_page.add_child(head)

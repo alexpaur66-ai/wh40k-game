@@ -299,7 +299,8 @@ func _run() -> void:
 
 	# 5. Through the game itself: Attack! opens the battlefield, the attacked player is
 	# asked to take command, the result lands on the map, and the battle can be watched
-	# again at the start of the defender's turn.
+	# again at the start of the defender's turn. Here the defender lets the officers
+	# fight; one who takes command saw the battle and is not offered it again.
 	main.battle_time_scale = speed
 	_check(_press("Begin the Crusade"), "start a game")
 	await _frames(5)
@@ -323,10 +324,14 @@ func _run() -> void:
 	_check(_press("Attack!"), "attack")
 	await _until(func(): return _has_button("Take command"), 300)
 	await _shot_as("tactical_defender_asked")
-	_check(_press("Take command"), "the attacked player is asked to take command")
+	_check(_has_button("Take command"), "the attacked player is asked to take command")
+	var asked: Dictionary = {"defender": {"player": 1}, "attacker": {"player": 0}}
+	_check(main.defender_saw(asked, {"attacker": "human", "defender": "human"}), "a defender who takes command saw the battle")
+	_check(not main.defender_saw(asked, {"attacker": "human", "defender": "ai"}), "one who lets the officers fight did not")
+	_check(_press("Let the officers fight"), "the attacked player lets the officers fight")
 	await _until(func(): return _field() != null and _field()._awaiting, 2000)
 	scene = _field()
-	_check(scene != null and scene._two_humans(), "both players command on the battlefield")
+	_check(scene != null and not scene._two_humans(), "the attacker commands, the defender's officers fight")
 	if scene != null:
 		for i in 6:
 			await _until(func(): return scene._awaiting or scene.tb.over, 4000)
