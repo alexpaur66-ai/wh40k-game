@@ -190,6 +190,7 @@ func run(smoke) -> bool:
 	await t._frames(3)
 	t._check(main._codex == null and main.modal_count == 0, "the codex closes")
 	Hints.clear()
+	await load("res://tests/ui_hint_cards.gd").new().run(t)
 	return true
 
 

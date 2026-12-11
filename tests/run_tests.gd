@@ -71,6 +71,7 @@ func _initialize() -> void:
 		"test_war_record",
 		"test_watched_defence_brings_no_news",
 		"test_fallen_defenders_troops_wait",
+		"test_seams",   # tests/seam_tests.gd: old saves, and the checks "test the tests" found missing
 	]
 	for t in tests:
 		_current = t
@@ -1944,6 +1945,15 @@ func test_bosses_rise() -> void:
 	gs.finish_battle(res["battle"], _result("attacker", [{"unit": "terminators", "count": 25}], true, [], false))
 	check(rift["cleared"] and rift.get("host", []).any(func(s): return s["unit"] == "great_unclean_one" and int(s["count"]) == 1), "and it will rise with the rest: %s" % str(rift.get("host", [])))
 
+## Old saves and the seams between features have their own file: tests/seam_tests.gd.
+func test_seams() -> void:
+	var script = load("res://tests/seam_tests.gd")
+	var usable: bool = script != null and script.can_instantiate()
+	check(usable, "tests/seam_tests.gd compiles")
+	if usable:
+		script.new().run(self)
+
+
 ## The campaign has its own file of tests: tests/campaign_tests.gd.
 func test_campaign() -> void:
 	var script = load("res://tests/campaign_tests.gd")
@@ -2038,6 +2048,7 @@ func test_new_skills() -> void:
 			for st in r["attacker"]["stacks"]:
 				left[k] += int(st["count"])
 	check(left[1] > left[0], "with Martyrdom more Sisters live through the same fights (%d against %d)" % [left[1], left[0]])
+	load("res://tests/skill_balance_tests.gd").new().run(self)  # the skills' bands (decision 0041)
 
 
 func test_faction_buildings() -> void:
