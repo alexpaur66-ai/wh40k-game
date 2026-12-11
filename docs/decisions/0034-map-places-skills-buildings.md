@@ -59,7 +59,20 @@ One building only its own faction can raise (`"faction"` in `data/world.json` "b
 ## The computer
 `ai_player.gd` knows the new kinds (`KNOWN_KINDS`) and weighs them in `_object_worth` (values in `data/ai.json`: a blessing day, a camp's share, a power point, a revealed hex); at a scholam, camp or trader it does what a person would (`_use_place`: buys the level, hires what it can afford, buys a Relic or Promethium when rich and short). It raises its faction's building like any other. `docs/ai-opponent.md` has the table.
 
-Measured with `tools/ai_report.gd` (normal against normal): with seed 11 and 4 games per pairing, the first player won 37 of 64 games here and 39 of 64 on main before this change, so the new places do not add to the first move's edge; a decided game ends on day 22 on average (20 before), and the slowest computer turn took 0.6 s (0.4 s). The regenerated `docs/ai-report.md` (seed 1, 2 per pairing) shows 24 of 32 for the first player, which the larger run puts down to chance. The campaign's computer report still finishes all 84 chapters; the campaign maps have none of the new places, so its changes come from the new skills.
+Measured with `tools/ai_report.gd` and `tools/campaign/computer_report.gd` (normal against normal) against main before this change, same seeds:
+
+| Run | Sisters | Marines | Orks | Chaos | First player |
+|---|---|---|---|---|---|
+| skirmish, seed 11, 64 games: main | 25 | 17 | 8 | 14 | 39 |
+| skirmish, seed 11: this change | 16 | 23 | 10 | 15 | 37 |
+| skirmish, seed 21, 64 games: main | 20 | 16 | 10 | 18 | 32 |
+| skirmish, seed 21: this change | 17 | 20 | 13 | 14 | 30 |
+| campaign chapters (of 42 each), seeds 1/2/3: main | 30/34/21 | 25/18/19 | 17/16/9 | 12/16/35 | |
+| campaign, seeds 1/2/3: this change | 22/26/34 | 35/25/26 | 12/12/10 | 15/21/14 | |
+
+- The new places do not add to the first move's edge, and every campaign chapter still ends. A decided skirmish game ends on day 22 or 23 on average (20 before), and the slowest computer turn takes about 0.6 s (0.4 s).
+- Main alone swings a lot from seed to seed (Chaos won 12, 16 and 35 campaign chapters). Still, the Marines came out ahead in five of the six pairs. Switching off the Apothecarion changed nothing (seed 11: Marines 22; campaign seed 2: 26). Removing the faction specials or the shared offers one at a time changed nothing either (skirmish seed 11: Marines 21 and 23). With both removed, level-ups offer what they do on main, and the campaign went back to main's shape (seed 1: Sisters 34, Marines 20); the skirmish gave the Marines 18 and 22 (seeds 11 and 21), between main and this change. So in the campaign the computer's Marines gain from the wider skill offers. Which skill does it is not pinned down; the computer's skill weights (`data/ai.json` "skill_weights") are the place to look after a play evening.
+- The regenerated `docs/ai-report.md` (seed 1, 2 games per pairing) shows the first player winning 24 of 32 games. The larger runs above put that down to chance.
 
 ## Not done
 - Paintings for the eight places and the four buildings, and town plots for the buildings.
