@@ -42,8 +42,18 @@ const FADE_SHADER := """
 shader_type canvas_item;
 uniform float cut = 0.18;
 uniform float feather = 0.1;
+uniform float mul = 1.0;
+uniform vec3 base = vec3(0.0);
+uniform vec3 pool = vec3(0.0);
+uniform vec2 pool_at = vec2(0.5, 0.62);
+uniform vec2 pool_r = vec2(0.42, 0.36);
 void fragment() {
 	vec4 c = texture(TEXTURE, UV) * COLOR;
+	vec3 rgb = c.rgb * mul;
+	rgb += base * (vec3(1.0) - rgb);
+	vec2 d = (UV - pool_at) / pool_r;
+	rgb += pool * exp(-dot(d, d));
+	c.rgb = rgb;
 	c.a *= smoothstep(cut - feather * 0.5, cut + feather * 0.5, UV.y);
 	COLOR = c;
 }
@@ -61,6 +71,7 @@ var _embers: FxLayer
 var _ember_t := 0.0
 var _ember_col := Color(1.0, 0.5, 0.2)
 var _horizon := -1.0             # window y of a painted backdrop's horizon (-1: the composed one's)
+var _flashes: Flashes
 
 
 ## A smoke band that scrolls sideways forever, tiling its texture.
@@ -105,6 +116,68 @@ class Rising:
 				"dur": randf_range(2.5, 5.0), "ph": randf() * TAU, "light": true, "slow": true})
 
 
+## The war beyond the field: guns flashing behind the skyline in salvos, lighting the smoke from
+## below, and now and then lightning (warp-coloured over Chaos land). Light only, added; drawn
+## only while a flash lives.
+class Flashes:
+	extends Control
+	var horizon := 0.0
+	var k := 1.0
+	var col := Color(1.0, 0.62, 0.3)
+	var bolt := Color(0.8, 0.86, 1.0)
+	var bolt_chance := 0.12
+	var lights: FxLayer           # draws the lightning
+	var _items: Array = []        # {p, w, h, a, dur, t}
+	var _next := 1.5
+
+	func _init() -> void:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var add := CanvasItemMaterial.new()
+		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = add
+
+	func step(dt: float) -> void:
+		_next -= dt
+		if _next <= 0.0:
+			_next = randf_range(1.4, 4.6)
+			var w := size.x if size.x > 0.0 else 1600.0
+			var at := Vector2(randf_range(0.06, 0.94) * w, horizon - randf_range(24.0, 70.0) * k)
+			if randf() < bolt_chance and lights != null:
+				var top := Vector2(at.x + randf_range(-40.0, 40.0) * k, maxf(60.0, horizon - 150.0 * k))
+				lights.lightning(top, at + Vector2(randf_range(-30.0, 30.0), 20.0) * k, bolt, 0.3, 1.8 * k)
+				_flash(Vector2(at.x, horizon - 80.0 * k), 420.0, 0.42, Color(bolt, 0.3), 0.5, 0.0)
+			else:
+				var n := 1 if randf() < 0.55 else randi_range(2, 4)
+				var dir := 1.0 if randf() < 0.5 else -1.0
+				for i in n:
+					var p := at + Vector2(dir * i * randf_range(30.0, 80.0) * k, randf_range(-8.0, 8.0) * k)
+					var d := i * randf_range(0.14, 0.32)
+					_flash(p, randf_range(30.0, 46.0), 0.5, Color(col.lightened(0.35), 0.85), 0.16, d)
+					_flash(p, randf_range(170.0, 290.0), 0.34, Color(col, 0.3), 0.6, d)
+		if _items.is_empty():
+			return
+		for it: Dictionary in _items:
+			it["t"] = float(it["t"]) + dt
+		_items = _items.filter(func(it: Dictionary) -> bool: return float(it["t"]) < float(it["dur"]))
+		queue_redraw()
+
+	func _flash(p: Vector2, w: float, squash: float, c: Color, dur: float, delay: float) -> void:
+		_items.append({"p": p, "w": w * k, "h": w * k * squash, "c": c, "dur": dur, "t": -delay})
+
+	func _draw() -> void:
+		var soft := FxLayer.soft_tex()
+		for it: Dictionary in _items:
+			var t: float = it["t"]
+			if t < 0.0:
+				continue
+			var f: float = t / float(it["dur"])
+			var c: Color = it["c"]
+			var a := c.a * minf(1.0, f * 12.0) * pow(1.0 - f, 1.6)
+			var sz := Vector2(float(it["w"]), float(it["h"])) * (0.8 + 0.3 * f)
+			draw_texture_rect(soft, Rect2(it["p"] - sz / 2.0, sz), false, Color(c, a))
+
+
 ## The backdrop for a battle, or null when its pictures are not there (the caller keeps today's look).
 ## `code` is the terrain code of the ground, `faction` the faction whose land it is (the defender's).
 static func make(battle: Dictionary, code: String, faction: String, view: Vector2) -> BattleBackdrop:
@@ -143,6 +216,7 @@ func _build_painted(ctx: String, art: Texture2D, view: Vector2) -> void:
 	var lift: float = float(PAINTED_LIFT.get(ctx, 0.0)) * _k
 	cut += lift / drawn_h
 	_horizon = (view.y - drawn_h) / 2.0 + cut * drawn_h
+	var lit := _lift(art)
 	var shade := Color(1.04, 1.0, 0.97)
 	far = Control.new()
 	far.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -152,27 +226,75 @@ func _build_painted(ctx: String, art: Texture2D, view: Vector2) -> void:
 	back.modulate = shade
 	back.offset_top = lift
 	back.offset_bottom = lift
+	back.material = _painted_look(lit, -1.0, PAINTED_FEATHER)
 	far.add_child(back)
 	var smoke := Art.tex("battle", "smoke")
 	var haze := Color(0.3, 0.26, 0.24)
 	if smoke != null:
 		_drift(far, smoke, Rect2(0, _horizon - 110.0 * _k, view.x, 120.0 * _k), 7.0, Color(haze, 0.4))
 	_embers = FxLayer.new()
+	# Guns flash beyond an open field's skyline; a lair is walled in.
+	if ctx != "lair":
+		_add_flashes(_horizon + 20.0 * _k)
 	far.add_child(_embers)
 	# The field: the same painting, clear above the horizon so the far part shows through.
 	var front := _cover(art)
 	front.modulate = shade
-	var mat := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = FADE_SHADER
-	mat.shader = sh
-	mat.set_shader_parameter("cut", cut + PAINTED_FEATHER * 0.5)
-	mat.set_shader_parameter("feather", PAINTED_FEATHER)
-	front.material = mat
+	front.material = _painted_look(lit, cut + PAINTED_FEATHER * 0.5, PAINTED_FEATHER)
 	add_child(front)
 	ground = front
 	if smoke != null:
 		_drift(self, smoke, Rect2(0, _horizon - 40.0 * _k, view.x, 110.0 * _k), 5.0, Color(haze.lightened(0.25), 0.26))
+
+
+## How a painted backdrop is lit so the field reads as well on a dark one as on a light one:
+## dark paintings (a Necron tomb) get their blacks lifted and a pool of light in their own colour
+## in the middle of the field, light ones only a faint pool. Measured once per painting from a
+## small copy of it; {} when it cannot be read back (a headless run), and then it is drawn as it is.
+const PAINTED_BRIGHT := 0.30
+static var _lifts := {}
+static func _lift(tex: Texture2D) -> Dictionary:
+	var key := tex.resource_path
+	if _lifts.has(key):
+		return _lifts[key]
+	var look := {}
+	var img := tex.get_image()
+	if img != null and not img.is_empty():
+		if img.is_compressed():
+			img.decompress()
+		img.clear_mipmaps()
+		img.resize(32, 18, Image.INTERPOLATE_BILINEAR)
+		var sum := Color(0, 0, 0, 0)
+		for y in range(4, 18):
+			for x in 32:
+				sum += img.get_pixel(x, y)
+		var avg := Color(sum.r, sum.g, sum.b) / (14.0 * 32.0)
+		var mean := avg.get_luminance()
+		var dark := clampf((PAINTED_BRIGHT - mean) / 0.15, 0.0, 1.0)
+		var hue := Color(avg.r, avg.g, avg.b) / maxf(0.05, maxf(avg.r, maxf(avg.g, avg.b)))
+		var tint := hue.lerp(Color(1.0, 0.86, 0.68), 0.5)
+		look = {"mul": clampf(PAINTED_BRIGHT / maxf(mean, 0.05), 1.0, 1.3), "base": tint * (0.1 * dark),
+			"pool": tint * (0.05 + 0.1 * dark)}
+	_lifts[key] = look
+	return look
+
+
+static var _fade: Shader
+func _painted_look(look: Dictionary, cut: float, feather: float) -> ShaderMaterial:
+	if _fade == null:
+		_fade = Shader.new()
+		_fade.code = FADE_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = _fade
+	mat.set_shader_parameter("cut", cut)
+	mat.set_shader_parameter("feather", feather)
+	if not look.is_empty():
+		var base: Color = look["base"]
+		var pool: Color = look["pool"]
+		mat.set_shader_parameter("mul", float(look["mul"]))
+		mat.set_shader_parameter("base", Vector3(base.r, base.g, base.b))
+		mat.set_shader_parameter("pool", Vector3(pool.r, pool.g, pool.b))
+	return mat
 
 
 func _cover(tex: Texture2D) -> TextureRect:
@@ -219,20 +341,21 @@ func _build(battle: Dictionary, sky: Texture2D, gr: Texture2D, faction: String, 
 		if mark == null and LAIR_ART.has(lair):
 			mark = Art.tex("objects", String(LAIR_ART[lair]))
 		mark_h = 210.0
+	_embers = FxLayer.new()
+	# Guns flash and lightning strikes behind the skyline, in front of it the landmark.
+	_add_flashes(horizon)
 	if mark != null:
-		var tr := TextureRect.new()
-		tr.texture = mark
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_SCALE
-		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var sz := Vector2(mark_h * float(mark.get_width()) / float(mark.get_height()), mark_h) * _k
-		tr.size = sz
-		tr.position = Vector2(view.x / 2.0 - sz.x / 2.0, horizon + (44.0 if ctx == "siege" else 34.0) * _k - sz.y)
+		var at := Vector2(view.x / 2.0 - sz.x / 2.0, horizon + (44.0 if ctx == "siege" else 34.0) * _k - sz.y)
+		var tr := _picture(mark, at, sz)
 		tr.modulate = Color(0.8, 0.76, 0.74)
 		far.add_child(tr)
+		# Its windows, forges and warp lights glow and flicker (glow_pass.gdshader, decision 0024).
+		var lit := _picture(mark, at, sz)
+		lit.material = TownLife.glow_material(faction) if ctx == "siege" else _lair_glow(lair)
+		far.add_child(lit)
 	if smoke != null:
 		_drift(far, smoke, Rect2(0, horizon - 70.0 * _k, view.x, 100.0 * _k), -11.0, Color(haze.lightened(0.15), 0.5))
-	_embers = FxLayer.new()
 	far.add_child(_embers)
 
 	ground = _layer(gr, DESIGN + 2.0 * MARGIN)
@@ -240,6 +363,47 @@ func _build(battle: Dictionary, sky: Texture2D, gr: Texture2D, faction: String, 
 	if smoke != null:
 		# A low bank of fog where the field meets the land behind it.
 		_drift(self, smoke, Rect2(0, horizon - 70.0 * _k, view.x, 120.0 * _k), 5.0, Color(haze.lightened(0.25), 0.3))
+
+
+## A picture stretched over `at`, `sz` (window pixels).
+func _picture(tex: Texture2D, at: Vector2, sz: Vector2) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.texture = tex
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.position = at
+	tr.size = sz
+	return tr
+
+
+## The glow pass for a lair on the horizon, lit in its own sky's colour.
+func _lair_glow(lair: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scripts/ui/glow_pass.gdshader")
+	m.set_shader_parameter("strength", 1.1)
+	m.set_shader_parameter("halo", 1.0)
+	m.set_shader_parameter("radius_px", 6.0)
+	m.set_shader_parameter("tint", LAIR_TINT.get(lair, Color.WHITE))
+	return m
+
+
+## The war beyond the field on the far layer, over the sky and under the landmark and embers.
+func _add_flashes(horizon: float) -> void:
+	_flashes = Flashes.new()
+	_flashes.horizon = horizon
+	_flashes.k = _k
+	_flashes.lights = _embers
+	if sky_key == "chaos":
+		_flashes.bolt = Color(1.0, 0.42, 0.78)
+		_flashes.bolt_chance = 0.3
+		_flashes.col = Color(1.0, 0.45, 0.3)
+	elif sky_key == "space_marines":
+		_flashes.col = Color(1.0, 0.78, 0.55)
+	elif sky_key == "wild":
+		_flashes.bolt = Color(0.7, 1.0, 0.7)
+		_flashes.bolt_chance = 0.2
+	far.add_child(_flashes)
 
 
 ## A layer picture at its place: `size` in design pixels from the layers' top-left corner.
@@ -282,6 +446,8 @@ func _process(delta: float) -> void:
 	for d: Drift in _drifts:
 		d.u += d.speed * dt
 		d.queue_redraw()
+	if _flashes != null and modulate.a > 0.3:
+		_flashes.step(dt)
 	if _embers != null:
 		_embers.time_scale = time_scale
 		_ember_t -= delta

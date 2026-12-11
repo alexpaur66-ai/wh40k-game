@@ -2694,6 +2694,9 @@ func _outline(ci: Control, pts: PackedVector2Array, col: Color, w := 1.5) -> voi
 
 ## How wide each kind of obstacle cut-out stands, in hexes.
 const DRESS_WIDTH := {"rubble": 1.5, "crater": 1.85, "wreck": 1.8, "ruin": 1.4, "bones": 1.85, "wall": 1.6}
+## Where Saša's obstacle paintings burn (shares of the picture): the wreck's open hatch, the
+## crater's floor.
+const PAINTED_FIRES := {"wreck": [[0.45, 0.43]], "crater": [[0.5, 0.66]]}
 
 
 ## The cut-out an obstacle is drawn with (tools/art/make_battlefields.py, decision 0027), picked
@@ -2707,7 +2710,7 @@ func _dressed(c: Vector2i, kind: String) -> Dictionary:
 		var used := _used_rect(painted)
 		var k := _hex * wide / maxf(1.0, used.size.x)
 		var pr := Rect2(at - Vector2((used.position.x + used.size.x * 0.5) * k, used.end.y * k * 0.97), Vector2(painted.get_width(), painted.get_height()) * k)
-		return {"tex": painted, "rect": pr, "fires": [], "flip": c.x * 2 >= _cols and kind != "wall", "at": at}
+		return {"tex": painted, "rect": pr, "fires": PAINTED_FIRES.get(kind, []), "flip": c.x * 2 >= _cols and kind != "wall", "at": at}
 	# The broken wall of a siege is a stretch of the defenders' own stronghold.
 	var key := kind if kind != "wall" else "wall_" + _faction_of("defender")
 	var rows: Array = _DRESS.OBSTACLES.get(key, [])
