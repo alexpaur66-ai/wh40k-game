@@ -10,12 +10,15 @@ var main: Node
 var shots_dir := ""
 var _shot := 0
 var _ok := true
+var _only := ""   # "only=retreat" runs just the hidden-map retreat, to check it many times quickly
 
 
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("shots="):
 			shots_dir = a.substr(6)
+		elif a.begins_with("only="):
+			_only = a.substr(5)
 	if DisplayServer.get_name() == "headless":
 		shots_dir = ""
 	main = load("res://scenes/main.tscn").instantiate()
@@ -26,6 +29,9 @@ func _initialize() -> void:
 func _run() -> void:
 	await _frames(5)
 	main.battle_time_scale = 3.0 if shots_dir != "" else 40.0
+	if _only == "retreat":
+		await _hidden_map_retreat()
+		return _finish()
 
 	# Setup: both sides to the computer blocks the start; one side is fine.
 	var pickers: Array = []
@@ -136,11 +142,12 @@ func _run() -> void:
 ## Two people of different teams and a computer (decision 0029): the map stays hidden
 ## while the computer moves, yet a person it attacks is asked whether to retreat.
 func _hidden_map_retreat() -> void:
-	main._on_main_menu()
-	await _frames(5)
-	_press("Leave")
-	_press("Yes")
-	await _until(func(): return main.gs == null and not main.busy, 120)
+	if main.gs != null:
+		main._on_main_menu()
+		await _frames(5)
+		_press("Leave")
+		_press("Yes")
+		await _until(func(): return main.gs == null and not main.busy, 120)
 	main._start_new("four_spires", [
 		{"name": "Ana", "faction": "sororitas", "seat": 0, "team": 0},
 		{"name": "Iron", "faction": "orks", "seat": 2, "team": 2, "ai": "normal"},
@@ -160,10 +167,15 @@ func _hidden_map_retreat() -> void:
 	_check(spot != null and beside != null, "room to stage the attack")
 	if spot == null or beside == null:
 		return
+	# The computer's one clear aim must be this hero (with 120 Gretchin it went for a mine
+	# and then a lair's guards about one game in four): an army that wins the fight beyond
+	# doubt, no mines or lairs to tempt it, and strongholds held by more than it could storm.
 	mine["pos"] = spot
-	home["garrison"] = [{"unit": GameData.factions["sororitas"]["units"][3], "count": 40}]   # no walking into it
 	foe["pos"] = beside
-	foe["army"] = [{"unit": foe["army"][0]["unit"], "count": 120}]
+	foe["army"] = [{"unit": GameData.factions["orks"]["units"][2], "count": 40}]
+	for t in [home, gs.towns_of(2)[0]]:
+		t["garrison"] = [{"unit": GameData.factions[gs.player(t["owner"])["faction"]]["units"][3], "count": 200}]
+	gs.data["objects"] = []
 	gs.data["day"] = 40
 	gs.update_explored(0)
 	gs.update_explored(1)

@@ -43,7 +43,7 @@ godot --headless --path . -s res://tests/tactical_tests.gd  # rules tests for pl
 godot --headless --path . -s res://tests/ui_smoke.gd        # UI smoke test
 godot --headless --path . -s res://tests/ui_tactical.gd     # plays battles through the battlefield screen (add -- shots=DIR under xvfb for screenshots)
 godot --headless --path . -s res://tests/ai_tests.gd        # computer player: rules tests and whole games
-godot --headless --path . -s res://tests/ai_smoke.gd        # computer player through the UI (takes shots=/dir like ui_smoke)
+godot --headless --path . -s res://tests/ai_smoke.gd        # computer player through the UI (takes shots=/dir like ui_smoke; "-- only=retreat" runs just the hidden-map retreat)
 godot --headless --path . -s res://tests/ui_fuzz.gd -- games=2   # random full games through the UI with save/load; slow (minutes per game), not in CI
 godot --headless --path . -s res://tests/rules_fuzz.gd -- games=20   # random whole games through the rules alone, checking after every order that the game still makes sense; "ai=1" plays against the computer, "map=campaign games=2" whole campaigns; seconds per game, not in CI
 xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_smoke.gd -- shots=/tmp/shots   # screenshots
