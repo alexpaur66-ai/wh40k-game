@@ -141,6 +141,8 @@ func _entries(id: String) -> Array:
 			var titles: Array = []
 			for f in GameData.faction_ids():
 				titles.append(["Titles of the %s" % GameData.factions[f]["name"], _titles_page.bind(f)])
+			if not GameData.chaos_boons.get("boons", {}).is_empty():
+				titles.append(["Gifts of the Dark Gods", _gifts_page])
 			out.append(["Titles", titles])
 		"powers":
 			for d in GameData.disciplines:
@@ -306,9 +308,15 @@ func _class_page(c: String) -> void:
 
 func _skill_page(sid: String) -> void:
 	var sk: Dictionary = GameData.skills[sid]
-	_page.add_child(_title(String(sk["name"])))
-	_page.add_child(UIKit.label("%s family" % sk["family"], 16, UIKit.GOLD))
-	_page.add_child(_para(String(sk["text"])))
+	var head := UIKit.hbox(16)
+	head.add_child(UIKit.skill_tile(sid, 0, 96.0))
+	var t := UIKit.vbox(4)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	t.add_child(_title(String(sk["name"])))
+	t.add_child(UIKit.label("%s family" % sk["family"], 16, UIKit.GOLD))
+	t.add_child(_para(String(sk["text"])))
+	_page.add_child(head)
 	for r in range(1, 5):
 		var row := UIKit.hbox(10)
 		var b := UIKit.label(String(GameData.skill_ranks[r - 1]), 16, UIKit.GOLD)
@@ -335,6 +343,26 @@ func _titles_page(f: String) -> void:
 		v.add_child(UIKit.label(String(t["name"]), 18, UIKit.GOLD_HI))
 		v.add_child(_para("%s and %s at %s or better. %s." % [GameData.skills[t["skills"][0]]["name"], GameData.skills[t["skills"][1]]["name"], GameData.skill_ranks[need - 1], t["bonus"]]))
 		_page.add_child(card)
+
+
+func _gifts_page() -> void:
+	_page.add_child(_title("Gifts of the Dark Gods", UIKit.faction_text("chaos")))
+	var who: Array = []
+	for c in GameData.hero_classes:
+		if bool(GameData.hero_classes[c].get("chaos_boons", false)):
+			who.append(String(GameData.hero_classes[c]["name"]))
+	_page.add_child(_para("At every level-up a %s is granted one gift at random, and gifts add up. There is also a %d%% chance at each level-up that the Dark Gods twist the hero into a Chaos Spawn instead." % [
+		" or ".join(who), int(GameData.chaos_boons.get("spawn_chance_pct", 0))]))
+	var boons: Dictionary = GameData.chaos_boons.get("boons", {})
+	for bid in boons:
+		var bd: Dictionary = boons[bid]
+		var row := UIKit.hbox(10)
+		row.add_child(UIKit.boon_tile(String(bid), 48.0))
+		var words: Array = []
+		for k in bd.get("effects", {}):
+			words.append(Spellbook.effect_words(String(k), int(bd["effects"][k])))
+		row.add_child(_para("[b]%s.[/b] %s" % [bd["name"], bd.get("text", ", ".join(words))], UIKit.PARCHMENT, false, true))
+		_page.add_child(row)
 
 
 func _discipline_page(d: String) -> void:

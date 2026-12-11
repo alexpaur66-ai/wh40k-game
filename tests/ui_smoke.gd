@@ -206,6 +206,8 @@ func _run() -> void:
 	await _frames(5)
 	_check(main.hero_window != null and _find_label(main, "Rites of Battle"), "hero screen shows the discipline")
 	await _shot_as("hero_screen")
+	_check(_missing_badges().is_empty(), "every power, relic, skill and boon has its badge: missing %s" % str(_missing_badges()))
+	_check(main.hero_window.find_children("Skill_*", "", true, false).size() == h["skills"].size(), "the hero screen shows a badge for each skill")
 	var worn: int = h["artifacts"].size()
 	_check(_press("Take off"), "take a relic off")
 	await _frames(3)
@@ -413,6 +415,18 @@ func _run() -> void:
 
 	print("UI SMOKE %s" % ("PASSED" if _ok else "FAILED"))
 	quit(0 if _ok else 1)
+
+
+## Badges (decision 0028) that tools/art/badges.py has not drawn: "kind/id".
+func _missing_badges() -> Array:
+	var want := {"power": GameData.powers.keys(), "relic": GameData.artifacts.keys(), "skill": GameData.skills.keys(),
+		"boon": GameData.chaos_boons["boons"].keys()}
+	var out: Array = []
+	for kind: String in want:
+		for id in want[kind]:
+			if not ResourceLoader.exists("res://assets/gen/icons/badges/%s_%s.png" % [kind, id]):
+				out.append("%s/%s" % [kind, id])
+	return out
 
 
 func _check(cond: bool, what: String) -> void:

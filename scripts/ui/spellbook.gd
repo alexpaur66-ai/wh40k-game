@@ -211,13 +211,27 @@ func _skill_entry(sid: String) -> Control:
 	var sk: Dictionary = GameData.skills[sid]
 	var rank := int(hero["skills"].get(sid, 0))
 	var v := UIKit.vbox(2)
+	# The skill's badge (decision 0028) beside its name and words, grey while not learned.
+	var top := UIKit.hbox(10)
+	v.add_child(top)
+	var tile := UIKit.skill_tile(sid, rank, 52.0)
+	tile.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	if rank == 0:
+		tile.modulate = Color(0.55, 0.52, 0.5)
+	top.add_child(tile)
+	var words := UIKit.vbox(1)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(words)
 	var head := UIKit.label("%s   %s" % [sk["name"], "●".repeat(rank) + "○".repeat(4 - rank)], 18, INK if rank > 0 else FADED)
 	head.add_theme_font_override("font", UIKit.caps_font(0))
-	v.add_child(head)
-	_text(v, String(sk["text"]), rank == 0)
+	words.add_child(head)
+	var t := UIKit.label(String(sk["text"]), 15, FADED if rank == 0 else INK.lightened(0.15))
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size = Vector2(PAGE.x - 200, 0)
+	words.add_child(t)
 	if rank == 0:
 		var n := UIKit.label("Not learned yet: a level-up may offer it.", 14, Color("#8a3a1a"))
-		v.add_child(n)
+		words.add_child(n)
 	for r in range(1, 5):
 		var have := rank >= r
 		var line := UIKit.hbox(8)
@@ -306,15 +320,26 @@ func _fill_gifts() -> void:
 		var page := _left if i < ids.size() / 2 - 1 else _right
 		var bd: Dictionary = boons[ids[i]]
 		var n := int(have.get(ids[i], 0))
+		var line := UIKit.hbox(10)
+		var tile := UIKit.boon_tile(String(ids[i]), 40.0)
+		tile.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		if n == 0:
+			tile.modulate = Color(0.55, 0.52, 0.5)
+		line.add_child(tile)
 		var row := UIKit.vbox(0)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(row)
 		var head := UIKit.label(String(bd["name"]) + (" ×%d" % n if n > 1 else ""), 16, INK if n > 0 else FADED)
 		head.add_theme_font_override("font", UIKit.caps_font(0))
 		row.add_child(head)
 		var words: Array = []
 		for k in bd.get("effects", {}):
 			words.append(effect_words(String(k), int(bd["effects"][k])))
-		_text(row, String(bd.get("text", ", ".join(words))), n == 0)
-		page.add_child(row)
+		var t := UIKit.label(String(bd.get("text", ", ".join(words))), 15, FADED if n == 0 else INK.lightened(0.15))
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.custom_minimum_size = Vector2(PAGE.x - 180, 0)
+		row.add_child(t)
+		page.add_child(line)
 
 
 func _fill_spawn() -> void:
