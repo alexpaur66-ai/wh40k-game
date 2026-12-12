@@ -908,8 +908,12 @@ func _play_alone() -> bool:
 	var foe: Dictionary = gs.hero_by_id(int(c["hero_ids"][its]))
 	fort["garrison"] = []
 	hero["pos"] = fort["pos"]
-	hero["army"] = [{"unit": hero["army"][0]["unit"], "count": 1}]
-	foe["army"] = [{"unit": foe["army"][0]["unit"], "count": 400}]
+	# Either hero may have lost all its troops by now (the computer's first move can be a battle
+	# that costs its whole army; it failed once in CI that way): stage it with its faction's first troops then.
+	var hero_unit: String = hero["army"][0]["unit"] if not hero["army"].is_empty() else GameState.starting_army(String(gs.player(mine)["faction"]))[0]["unit"]
+	var foe_unit: String = foe["army"][0]["unit"] if not foe["army"].is_empty() else GameState.starting_army(String(gs.player(its)["faction"]))[0]["unit"]
+	hero["army"] = [{"unit": hero_unit, "count": 1}]
+	foe["army"] = [{"unit": foe_unit, "count": 400}]
 	gs.data["day"] = 40
 	for y in gs.height():
 		for x in gs.width():
