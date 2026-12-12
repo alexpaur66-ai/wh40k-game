@@ -643,6 +643,230 @@
    "artifact": "uncommon"
   },
   {
+   "type": "motor_pool",
+   "pos": [
+    1,
+    4
+   ]
+  },
+  {
+   "type": "motor_pool",
+   "pos": [
+    34,
+    4
+   ]
+  },
+  {
+   "type": "motor_pool",
+   "pos": [
+    34,
+    27
+   ]
+  },
+  {
+   "type": "motor_pool",
+   "pos": [
+    1,
+    27
+   ]
+  },
+  {
+   "type": "proving_ground",
+   "pos": [
+    8,
+    6
+   ]
+  },
+  {
+   "type": "proving_ground",
+   "pos": [
+    27,
+    6
+   ]
+  },
+  {
+   "type": "proving_ground",
+   "pos": [
+    27,
+    25
+   ]
+  },
+  {
+   "type": "proving_ground",
+   "pos": [
+    8,
+    25
+   ]
+  },
+  {
+   "type": "wayside_shrine",
+   "pos": [
+    6,
+    9
+   ]
+  },
+  {
+   "type": "wayside_shrine",
+   "pos": [
+    29,
+    9
+   ]
+  },
+  {
+   "type": "wayside_shrine",
+   "pos": [
+    29,
+    22
+   ]
+  },
+  {
+   "type": "wayside_shrine",
+   "pos": [
+    6,
+    22
+   ]
+  },
+  {
+   "type": "warp_nexus",
+   "pos": [
+    4,
+    12
+   ]
+  },
+  {
+   "type": "warp_nexus",
+   "pos": [
+    31,
+    12
+   ]
+  },
+  {
+   "type": "warp_nexus",
+   "pos": [
+    31,
+    19
+   ]
+  },
+  {
+   "type": "warp_nexus",
+   "pos": [
+    4,
+    19
+   ]
+  },
+  {
+   "type": "muster_camp",
+   "pos": [
+    10,
+    8
+   ]
+  },
+  {
+   "type": "muster_camp",
+   "pos": [
+    25,
+    8
+   ]
+  },
+  {
+   "type": "muster_camp",
+   "pos": [
+    25,
+    23
+   ]
+  },
+  {
+   "type": "muster_camp",
+   "pos": [
+    10,
+    23
+   ]
+  },
+  {
+   "type": "auspex_relay",
+   "pos": [
+    12,
+    9
+   ]
+  },
+  {
+   "type": "auspex_relay",
+   "pos": [
+    23,
+    9
+   ]
+  },
+  {
+   "type": "auspex_relay",
+   "pos": [
+    23,
+    22
+   ]
+  },
+  {
+   "type": "auspex_relay",
+   "pos": [
+    12,
+    22
+   ]
+  },
+  {
+   "type": "scholam",
+   "pos": [
+    15,
+    4
+   ]
+  },
+  {
+   "type": "scholam",
+   "pos": [
+    20,
+    4
+   ]
+  },
+  {
+   "type": "scholam",
+   "pos": [
+    20,
+    27
+   ]
+  },
+  {
+   "type": "scholam",
+   "pos": [
+    15,
+    27
+   ]
+  },
+  {
+   "type": "trade_post",
+   "pos": [
+    8,
+    13
+   ]
+  },
+  {
+   "type": "trade_post",
+   "pos": [
+    27,
+    13
+   ]
+  },
+  {
+   "type": "trade_post",
+   "pos": [
+    27,
+    18
+   ]
+  },
+  {
+   "type": "trade_post",
+   "pos": [
+    8,
+    18
+   ]
+  },
+  {
    "type": "plague_rift",
    "pos": [
     2,
