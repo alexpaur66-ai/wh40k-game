@@ -1249,6 +1249,22 @@ static func size_word(count: int) -> String:
 	return "A legion of"
 
 
+## The same numbers as size_word, as a word that stands alone on a card: "Lots", "Horde"
+## (play-test F21).
+static func size_tag(count: int) -> String:
+	if count < 5:
+		return "Few"
+	if count < 10:
+		return "Several"
+	if count < 20:
+		return "Pack"
+	if count < 50:
+		return "Lots"
+	if count < 100:
+		return "Horde"
+	return "Legion"
+
+
 # --- Badges: one engraved icon per power, relic, skill, Chaos boon and Legend (decision 0028) ---
 
 ## The icon of one power, relic, skill, boon or Legend, or null. `kind` is "power", "relic",
