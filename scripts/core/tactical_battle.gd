@@ -275,7 +275,7 @@ func melee_mult(u: Dictionary, moved := 0) -> float:
 ## Would `target` strike back at `u` for this attack? Melee draws a blow from anyone;
 ## a shot only draws return fire from a shooter free to shoot. Once per round.
 func will_retaliate(_u: Dictionary, target: Dictionary, ranged: bool) -> bool:
-	if target["retaliated"] or target["total_hp"] <= 0:
+	if target["retaliated"] or target["total_hp"] <= 0 or not Powers.may_strike_back(target):
 		return false
 	return can_shoot(target) if ranged else true
 
@@ -533,7 +533,7 @@ func act(a: Dictionary) -> String:
 			return ""
 	Monsters.refresh(sides)  # a fallen Patriarch's Brood mind ends at once
 	AutoResolver.refresh_specials(sides)
-	log_lines.append_array(Powers.refresh(sides))
+	log_lines.append_array(Powers.refresh(sides, events))
 	# The warp blast leaves the hero its turn; so does waiting, until later in the round.
 	var keeps_turn: bool = String(a["type"]) == "cast" and String(a["power"]) == WARP_BLAST
 	if String(a["type"]) != "wait" and not keeps_turn:
@@ -786,7 +786,7 @@ func _end_round() -> void:
 			events.append({"t": "heal", "side": side_key, "amount": healed, "left": left, "hp": hp, "hp_max": hp_max})
 	# Burns, regeneration and effects that run out, as in a quick battle.
 	events.append_array(Powers.round_end(sides, log_lines))
-	log_lines.append_array(Powers.refresh(sides))
+	log_lines.append_array(Powers.refresh(sides, events))
 	# Regeneration and reanimation of the neutral bosses, as in a quick battle.
 	events.append_array(Monsters.round_end(sides, log_lines))
 	for u in units:
@@ -860,12 +860,18 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0) -> void
 		events.append(ev0)
 		_bury(u)
 		if u["total_hp"] <= 0:
+			_carnage_back(t, u)
 			return
 	var dmg := _roll(u, t, mult, ranged)
 	var back := 0
 	if back_ok:
 		Powers.used_strike_back(t)
 		back = _roll(t, u, range_mult(t, t["cell"], u) if ranged else melee_mult(t), ranged)
+	# A unit that strikes as it falls ("last_blow") answers a blow in close combat that
+	# destroys it, even when it has struck back already; rolled before the blow lands.
+	var last := 0
+	if not ranged and back == 0 and int(t.get("last_blow", 0)) > 0 and t["total_hp"] > 0:
+		last = _roll(t, u, melee_mult(t), false)
 	var label := _label(u)
 	var slain := _auto._apply_damage(t, dmg)
 	log_lines.append("%s %s %s for %d%s" % [label, "shoot" if ranged else "hit", t["name"], dmg, _slain_text(slain, t)])
@@ -884,8 +890,30 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0) -> void
 		var ev := _event("back", t, u, back, lost)
 		ev["ranged"] = ranged
 		events.append(ev)
+	if last > 0 and t["total_hp"] <= 0:
+		var lost2 := _auto._apply_damage(u, last)
+		log_lines.append("  %s strike as they fall, for %d%s" % [t["name"], last, _slain_text(lost2, u)])
+		var ev2 := _event("back", t, u, last, lost2)
+		ev2["ranged"] = false
+		ev2["last_blow"] = true
+		events.append(ev2)
+	Powers.after_kill(u, t, not ranged)
+	if back > 0 and t["total_hp"] > 0 and not ranged:
+		_carnage_back(t, u)
 	_bury(t)
 	_bury(u)
+
+
+## A return blow in close combat that destroyed the attacker ("carnage", decision 0047):
+## a unit that has had its turn goes next; one still to act takes it after its own.
+func _carnage_back(t: Dictionary, u: Dictionary) -> void:
+	Powers.after_kill(t, u, true)
+	if int(t.get("again", 0)) > 0 and t["acted"] and t["total_hp"] > 0:
+		t["again"] = int(t["again"]) - 1
+		t["acted"] = false
+		t["waited"] = false
+		_waiting.erase(t["uid"])
+		_queue.push_front(t["uid"])
 
 
 func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
