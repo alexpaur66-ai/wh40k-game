@@ -701,13 +701,17 @@ item("CMP-WORLD.png", "Wide", "the world Cindrael seen from orbit: a dim planet 
 # ---------------------------------------------------------------- write prompt
 HEADER = """ART FOR "CRUSADE OF EMBERS", A GRIMDARK GOTHIC SCI-FI STRATEGY GAME
 
-STYLE FOR EVERY PAINTED PICTURE: match the attached Canoness portrait. Hand-painted oil, acrylic and ink wash. The main subject sharp and finely detailed, the edges and background dissolving into loose brushwork, splatter and smoke. Fire-lit black, red and gold: burning orange, red and amber light from the upper left against deep black shadow, embers, ash and smoke haze. Ornate, battle-worn gothic armour and architecture with gold and brass trim, skulls, chains, wax seals, parchment strips and tattered crimson cloth, dirt, scratches and blood. Grim, epic, solemn.
+STYLE FOR EVERY PAINTED PICTURE: match the attached Canoness portrait for TECHNIQUE only. Hand-painted oil, acrylic and ink wash with visible brushwork, dry-brush on the edges of metal, glazed highlights, scratches, chips, stains, wax seals and parchment strips. The main subject sharp and finely detailed, the edges loose. Ornate, battle-worn gothic armour and architecture with gold and brass trim, skulls, chains, rivets and rosaries. Grim, epic, solemn. Do NOT take the portrait's colours, crowd, smoke, embers or background: each faction has its own colours (below). Red, orange and amber together are at most 10% of a picture and only small accents (wax seals, linings, ribbons, flames, lenses, eyes) unless the subject is red by lore. No red or orange sky, no rain of embers, no smoke haze, no firelight washed over everything: the key light is neutral to cool from the upper left, and warm light comes only from a visible flame or lamp. Shadows are cool dark neutrals.
 
-FACTION COLOURS (used where an item names them):
-- Sororitas colours: glossy black power armour with gold trim, deep crimson robes and cloaks, white parchment seals and rosary chains, pale white bobbed hair, candlelight.
-- Space Marine colours: battle-worn deep blue power armour with gold trim, cream parchment seals, red cloth, firelight glinting on the blue.
-- Ork colours: green skin, rusted scrap metal, yellow and black hazard stripes, crude red paint.
-- Chaos colours: dull black and gunmetal armour with tarnished bronze and gold trim, spikes, horns and chains, glowing red eyes, ragged crimson cloth, red-orange firelight.
+FACTION COLOURS (used where an item names them; main / second / accent):
+- Sororitas: mainly BLACK power armour; ivory and bone cloth, tabards and parchment; dull gold trim; red only as small accents (wax seals, linings, one ribbon). Orders where an item names one: Martyred Lady black and red, Valorous Heart black and white, Ebon Chalice black and white lined red, Bloody Rose red armour, Sacred Rose white armour, Argent Shroud silver.
+- Space Marines: deep ultramarine blue; bone-white seals and steel; dull gold trim; red tiny.
+- Orks: green skin; rust brown, soot iron and dirty bone; ONE clan accent per picture (muddy yellow, black-and-white checks, blue war paint; red only for Evil Sunz).
+- Chaos: black and gunmetal; tarnished brass and bone; ONE mark per picture; red only as glowing eyes, lenses and runes.
+- Tyranids and the Genestealer Cult: purple carapace, bone-white claws, small flesh pink. Necrons: black metal, worn silver, gauss green glow. Nurgle and plague: sickly grey-green, ivory-grey, rust. Ash Choir: ash-grey robes, candle gold.
+Some items below were written when this block still painted everything fire-lit red: where one names red or crimson for a faction that is not red by lore, paint the faction's own colours above instead.
+
+SMALL PICTURES (unit cards, hero portraits, icons): the game shows them 40 to 90 px wide. Paint for that size first: ONE subject, a bold silhouette, three clear values, a plain calm background, a bright edge light, and a shape and accent colour that differ from the picture's neighbours. Cards and icons of the small-size set (decision 0053) have a prompt of their own, chatgpt-art-prompt-v12-small-and-clear.txt: it wins for them.
 
 EVERY IMAGE: no text, letters, numbers, runes that look like writing, signatures, watermarks or logos. No cartoon, anime, cute, flat cel shading, glossy 3D render, neon, pastel or photo look. No extra limbs or fingers, no cropped heads.
 
