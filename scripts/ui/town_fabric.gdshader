@@ -1,6 +1,6 @@
 shader_type canvas_item;
 
-// The fabric of a stronghold town on its ground (decision 0052): the paved court at the
+// The fabric of a stronghold town on its ground (decision 0054): the paved court at the
 // foot of every building that stands, the streets that run from each court to the main
 // road, the lanes between neighbouring courts, the soft shadow round each building's foot
 // and the pools of light under the town's lamps. Drawn once over the painted ground

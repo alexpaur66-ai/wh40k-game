@@ -1,6 +1,6 @@
 class_name TownFabric
 extends RefCounted
-## What joins a stronghold's buildings into one town (decision 0052; Saša, 12 December: "the
+## What joins a stronghold's buildings into one town (decision 0054; Saša, 12 December: "the
 ## strongholds should join their built buildings better"):
 ##   - every building that stands has a paved court at its foot, and a street runs from that
 ##     court to the main road; neighbouring courts are joined by lanes once both stand. The
@@ -46,8 +46,8 @@ const YARD := Vector4(0.0, 99.0, 24.0, 14.5)
 const STREET_HALF := 1.7
 const LANE_HALF := 1.25
 ## Neighbouring plots joined by a lane once both stand.
-const LANES := [["dwelling_1", "dwelling_2"], ["dwelling_3", "dwelling_4"], ["dwelling_1", "power_hall"],
-	["dwelling_4", "treasury"], ["relic_vault", "treasury"], ["dwelling_3", "relic_vault"]]
+const LANES := [["dwelling_1", "dwelling_2"], ["dwelling_3", "dwelling_4"], ["dwelling_4", "relic_vault"],
+	["dwelling_3", "relic_vault"]]
 ## Lamps along the main road (both sides at each y); the gate's braziers stand at y 53 and 60.
 const ROAD_LAMPS := [68.0, 79.0, 90.0]
 const ROAD_LAMP_X := 4.1
@@ -389,8 +389,11 @@ func _place_props() -> void:
 			continue
 		var empty := not plots.has(pid)
 		if empty and not props.has(pid):
-			var ids: Array = LAYOUT.PLOTS[pid]["buildings"]
-			var inf: Dictionary = LAYOUT.TOWNS.get(faction, {}).get("buildings", {}).get(String(ids[0]), {})
+			var inf := {}
+			for bid: String in LAYOUT.PLOTS[pid]["buildings"]:
+				inf = LAYOUT.TOWNS.get(faction, {}).get("buildings", {}).get(bid, {})
+				if not inf.is_empty():
+					break
 			var tex := Art.tex("objects", String(picks[i % picks.size()]))
 			if inf.is_empty() or tex == null:
 				continue

@@ -5,9 +5,12 @@ extends RefCounted
 ##   - every lit window, stained glass, forge and fire in the keep painting and the buildings
 ##     glows and flickers (glow_pass.gdshader on each piece, glow_material());
 ##   - the garrison is about: sentries stand by the braziers at the gate, and squads of the units
-##     the stronghold musters walk its roads between the gate and the dwellings, going in at the
-##     doors (their figures cut from Saša's paintings,
-##     animated by FigureRig, drawn among the buildings far to near);
+##     the stronghold musters walk its streets between the gate, the keep and every building that
+##     stands, along the lanes between neighbours, going in at the doors (their figures cut from
+##     Saša's paintings, animated by FigureRig, drawn among the buildings far to near);
+##   - (decision 0054) troops ready to muster wait in drilling bands before their dwelling, a
+##     patrol marches round the yard, the machines the town raises roll down the main road and
+##     jump troops leap over the roofs; the paving, lamps and camps are TownFabric's;
 ##   - banners in the faction's colour stream from the wall towers; the braziers at the gate burn;
 ##     the keep's fires glow and throw embers, its chimneys and pyres smoke;
 ##   - servo-skulls drift round the keep of an Imperial town;
@@ -79,22 +82,22 @@ const SPINE_X := 0.0
 const GATE := Vector2(0, 50)
 const KEEP_FOOT := Vector2(0, 106)   # the foot of the keep's rock, where walkers go up into it
 const DOORS := {
-	"dwelling_1": [Vector2(-29.5, 69.0), Vector2(-6, 72)],
+	"dwelling_1": [Vector2(-32.5, 68.0), Vector2(-6, 72)],
 	"dwelling_2": [Vector2(-12.0, 57.0), Vector2(-1, 56)],
 	"dwelling_3": [Vector2(12.0, 56.5), Vector2(1, 56)],
-	"dwelling_4": [Vector2(29.5, 66.0), Vector2(6, 72)],
-	"power_hall": [Vector2(-35.5, 100.5), Vector2(-20, 98)],
-	"treasury": [Vector2(35.5, 98.0), Vector2(20, 96)],
-	"relic_vault": [Vector2(18.0, 80.0), Vector2(3, 82)],
+	"dwelling_4": [Vector2(36.0, 75.0), Vector2(6, 74)],
+	"power_hall": [Vector2(-32.5, 102.5), Vector2(-18, 99)],
+	"treasury": [Vector2(31.0, 121.0), Vector2(17, 111)],
+	"relic_vault": [Vector2(28.0, 79.0), Vector2(3, 82)],
 }
-## Troops ready to muster (decision 0052) wait before their dwelling's door, a band more for every
+## Troops ready to muster (decision 0054) wait before their dwelling's door, a band more for every
 ## CROWD_PER of them, up to four bands, on these spots (metres), clear of the garrison's and the
 ## visiting army's places and of the gate's standards.
 const CROWD_SPOTS := {
-	"dwelling_1": [Vector2(-26.6, 67.4), Vector2(-29.2, 66.0), Vector2(-24.0, 68.8), Vector2(-31.8, 66.9)],
+	"dwelling_1": [Vector2(-29.6, 66.4), Vector2(-32.2, 65.0), Vector2(-27.0, 67.8), Vector2(-34.8, 65.9)],
 	"dwelling_2": [Vector2(-9.7, 59.4), Vector2(-12.3, 59.9), Vector2(-14.7, 59.1), Vector2(-11.0, 57.6)],
 	"dwelling_3": [Vector2(9.7, 59.2), Vector2(12.2, 59.7), Vector2(14.6, 58.9), Vector2(11.0, 57.4)],
-	"dwelling_4": [Vector2(25.8, 66.6), Vector2(23.4, 67.8), Vector2(27.9, 64.9), Vector2(21.4, 66.3)],
+	"dwelling_4": [Vector2(32.3, 72.6), Vector2(29.9, 73.8), Vector2(34.4, 70.9), Vector2(27.9, 72.3)],
 }
 const CROWD_PER := 8
 ## Now and then a patrol of the first troops marches in step from the gate round the yard and back
@@ -193,7 +196,7 @@ var _falling_at := {}       # banner index -> where its torn cloth was last draw
 var pageant := false
 var marchers: Array = []    # Marcher nodes on the stage
 var standards: Array = []   # the gate's Standard nodes
-## The paving, streets, lamps and garlands that join the buildings (decision 0052).
+## The paving, streets, lamps and garlands that join the buildings (decision 0054).
 var fabric: TownFabric
 ## Troops ready to muster: unit id -> how many (TownMuster.set_troops passes it on), and the bands
 ## waiting before each dwelling's door.

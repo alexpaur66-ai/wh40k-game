@@ -1,5 +1,5 @@
 extends SceneTree
-## Review tool: stills of the town's fabric and life (decision 0052): each faction's town
+## Review tool: stills of the town's fabric and life (decision 0054): each faction's town
 ## with a few buildings, with all of them, and a dwelling rising with its court and street
 ## being laid. Not part of the game or the tests.
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tools/dev/fabric_shots.gd -- out=/some/dir [factions=orks,chaos] [only=full]
@@ -60,6 +60,7 @@ func _run() -> void:
 	gs.player(0)["res"] = {"req": 90000, "prom": 90, "relics": 90}
 	var some := ["dwelling_1", "dwelling_2", "walls"]
 	var all_b := ["dwelling_1", "dwelling_2b", "dwelling_3b", "dwelling_4", "treasury", "walls", "power_hall_1", "power_hall_2", "relic_vault"]
+	var own := {"sororitas": "martyrs_ossuary", "space_marines": "apothecarion", "orks": "waaagh_banner", "chaos": "altar_of_sacrifice"}
 	for f in factions:
 		town["faction"] = f
 		if only == "" or only == "some":
@@ -69,6 +70,7 @@ func _run() -> void:
 			main._close_town()
 			await _frames(2)
 		town["buildings"] = all_b.duplicate()
+		town["buildings"].append(own[f])
 		# Troops ready in every dwelling, a large garrison, so the crowds and hosts show.
 		var fac: Dictionary = GameData.factions[f]
 		town["available"] = {}
@@ -86,6 +88,9 @@ func _run() -> void:
 			await _shot(f + "_e_life1", 50)
 			await _shot(f + "_e_life2", 120)
 			await _shot(f + "_e_life3", 200)
+			life._leap()
+			await _shot(f + "_f_leap1", 25)
+			await _shot(f + "_f_leap2", 25)
 		if only == "" or only == "rise":
 			town["garrison"] = []
 			town["buildings"].erase("dwelling_3b")

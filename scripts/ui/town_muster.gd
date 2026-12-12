@@ -141,7 +141,7 @@ func _stand(key: String, fig_id: String, is_hero: bool, big: bool, models := 1) 
 	return s
 
 
-## How many pictures a stack of `models` stands as in the town (decision 0052): a host in ranks
+## How many pictures a stack of `models` stands as in the town (decision 0054): a host in ranks
 ## as on the battlefield (FigureRig.host_pictures), up to TOWN_HOST, so a garrison of sixty Boyz
 ## is a crowd and a lone Dreadnought stands alone.
 static func pictures_for(uid: String, models: int, big: bool) -> int:
