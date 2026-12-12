@@ -5,7 +5,7 @@ extends Node
 ## any subset, and the dummy audio driver in CI is fine):
 ##   res://assets/audio/music/<id>.ogg      looping tracks and one-off stings
 ##   res://assets/audio/ambience/<id>.ogg   beds that loop under the music
-##   res://assets/audio/sfx/<id>_<nn>.wav   effect variants 01, 02, ... picked at random
+##   res://assets/audio/sfx/<id>_<nn>.wav   effect variants 01, 02, ... picked at random (or .ogg)
 ##   res://assets/audio/sfx/hit_ms.json     ms from file start to the audible hit
 ## tools/audio/make_audio.py makes all of them.
 ##
@@ -355,6 +355,8 @@ func _variants(id: String) -> Array:
 	var out: Array = []
 	for n in range(1, 10):
 		var p := SFX_DIR + "%s_%02d.wav" % [id, n]
+		if not ResourceLoader.exists(p):
+			p = SFX_DIR + "%s_%02d.ogg" % [id, n]   # small effects (the power sounds, decision 0048)
 		if ResourceLoader.exists(p):
 			out.append(load(p))
 		else:
