@@ -285,11 +285,16 @@ static func _build(main: Node, id: String, beside := false) -> void:
 		# A hint about a window goes when the window closes (unless put away before), and
 		# so do the hints waiting about that window: while it leaves it still counts as in
 		# the tree, so `_still_open` is told which window is going.
+		# The card is held weakly: put away first ("Got it"), it is gone when the window
+		# goes, and a lambda holding it would make Godot log an error into every
+		# feedback note's log (play-test of 12 December, F26).
 		var going: Node = _owner
+		var card_layer: WeakRef = weakref(layer)
 		going.tree_exiting.connect(func():
-			if is_instance_valid(layer) and not layer.is_queued_for_deletion():
+			var l = card_layer.get_ref()
+			if l != null and not (l as Node).is_queued_for_deletion():
 				_exiting = going
-				_close(layer, false)
+				_close(l, false)
 				_exiting = null, CONNECT_ONE_SHOT)
 	ScreenFade.fade_in(card)
 	Audio.sfx("ui_open")
