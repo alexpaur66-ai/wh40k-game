@@ -789,6 +789,10 @@ func test_both_sides_falling_together() -> void:
 	bring_up(tb0, a0)
 	var fc0 := tb0.forecast(a0, d0, false, a0["cell"])
 	check(not fc0["back"] and int(fc0["back_max"]) == 0, "the forecast knows a stack the blow destroys strikes nothing back")
+	d0["first_strike"] = 1
+	var fc1 := tb0.forecast(a0, d0, false, a0["cell"])
+	check(fc1["back"] and int(fc1["back_min"]) > 0, "but a first strike lands before the blow, and the forecast warns of it")
+	d0.erase("first_strike")
 	check(tb0.act({"type": "attack", "target": d0["uid"], "from": a0["cell"]}) == "", "the blow is struck")
 	check(tb0.over and int(a0["total_hp"]) > 0 and int(d0["total_hp"]) <= 0, "the gretchin destroyed by the blow strike nothing back")
 	check(tb0.take_events().filter(func(e): return e["t"] == "back").is_empty(), "and no blow back is shown")

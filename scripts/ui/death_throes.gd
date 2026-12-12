@@ -42,6 +42,7 @@ static func martyr_falls(s: TacticalScene, t) -> void:
 	if not s._fast:
 		s._sheet(FxRecipes.HERO_DEATH, t, {"size": 0.9})
 		s._vfx.aura(s._chest(t), MARTYR_GOLD.lightened(0.3), 0.7, s._dt(0.6))
+	t.count = 0
 	if t.alive:
 		s._fall(t, s._fast)
 

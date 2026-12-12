@@ -57,7 +57,9 @@ func run(t) -> bool:
 	var nov_tok = scene._tok_of(novs)
 	if hit.size() == 1 and back.size() == 1:
 		await scene._anim_blow(hit[0])
-		t._check(nov_tok.alive and nov_tok.count == 0, "destroyed, the Novitiates still stand for their last blow")
+		await t._frames(2)   # the host draws (and would lay down its fallen) every frame
+		var standing: int = nov_tok.rig.shown() if nov_tok.rig != null else 1
+		t._check(nov_tok.alive and nov_tok.count > 0 and standing > 0, "destroyed, the Novitiates still stand for their last blow (%d figures)" % standing)
 		var done := [false]
 		var strike := func():
 			await scene._anim_blow(back[0])
@@ -68,7 +70,7 @@ func run(t) -> bool:
 		await _secs(t, 0.25)
 		await t._shot_as("martyrs_last_blow")
 		await t._until(func(): return done[0], 900)
-		t._check(not nov_tok.alive, "and fall once it is struck")
+		t._check(not nov_tok.alive and nov_tok.count == 0, "and fall once it is struck")
 	await _secs(t, 1.6)
 	await t._shot_as("the_fallen_lie")
 	t._check(nov_tok.rig != null and nov_tok.rig.fallen_count() > 0, "the fallen Novitiates lie on the field")

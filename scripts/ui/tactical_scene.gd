@@ -2548,8 +2548,14 @@ func _hit_stop(sec: float) -> void:
 func _apply_blow(t: Tok, e: Dictionary, after: float, by := "") -> void:
 	t.hp_frac = after
 	t.hp_now = maxi(0, int(e.get("hp", 0)))
+	# A stack destroyed by a blow it answers as it falls (a martyr's last blow, a power's
+	# "last_blow") keeps its figures standing until it has struck: DeathThroes.martyr_falls
+	# takes the count to nothing and lays them down.
+	var holds := String(e["t"]) == "hit" and (bool(e.get("martyr", false)) or bool(e.get("last_blow", false)))
+	if holds and int(e["left"]) <= 0:
+		return
 	t.count = int(e["left"])
-	if t.count <= 0 and t.alive and not (String(e["t"]) == "hit" and (bool(e.get("martyr", false)) or bool(e.get("last_blow", false)))):
+	if t.count <= 0 and t.alive:
 		_fall(t, _fast, by)
 
 

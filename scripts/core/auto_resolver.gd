@@ -290,7 +290,7 @@ func _blow(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, log: A
 	if can_back:
 		if target["total_hp"] > 0:
 			back = back_roll
-		elif martyr_ready(target, _martyred):
+		elif martyr_ready(target, _martyred) and back_roll > 0:
 			back = back_roll
 			martyr = true
 			_martyred[String(target["side"])] = true

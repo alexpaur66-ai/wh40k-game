@@ -310,10 +310,12 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 		var last := martyr_ready(target)
 		var stands_min := int(target["total_hp"]) > int(out["max"])
 		var stands_max := int(target["total_hp"]) > int(out["min"])
-		out["back_max"] = int(b["max"]) if stands_max or last else 0
-		out["back_min"] = int(b["min"]) if stands_min or last else 0
+		# A first strike in close combat lands before the blow, whatever the blow does.
+		var first := not ranged and int(target.get("first_strike", 0)) > 0
+		out["back_max"] = int(b["max"]) if stands_max or last or first else 0
+		out["back_min"] = int(b["min"]) if stands_min or last or first else 0
 		out["back"] = int(out["back_max"]) > 0
-		out["martyr"] = last and not stands_min
+		out["martyr"] = last and not stands_min and not first
 	return out
 
 
@@ -901,7 +903,7 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0) -> void
 	if back_ok:
 		if t["total_hp"] > 0:
 			back = back_roll
-		elif martyr_ready(t):
+		elif martyr_ready(t) and back_roll > 0:
 			back = back_roll
 			martyr = true
 			_martyred[String(t["side"])] = true
