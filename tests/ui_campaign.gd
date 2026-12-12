@@ -1143,6 +1143,7 @@ func _openings() -> bool:
 	t._press("Watch the opening")
 	await t._frames(1)
 	t._check(not main.find_children("*", "ChapterCinematic", true, false).is_empty() and main.modal_count == modals + 1, "asked, the opening plays over the page")
+	t._check(main.get_viewport().gui_get_focus_owner() is ChapterCinematic, "and takes the keys from the button that started it")
 	await t._until(func(): return main.find_children("*", "ChapterCinematic", true, false).is_empty(), 60)
 	await t._until(func(): return main.overlay.get_child_count() == title_layers + 1, 240)
 	t._check(main.modal_count == modals and main.overlay.get_child_count() == title_layers + 1 and _screen() != null, "it ends, and the page comes back out of the black")

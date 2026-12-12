@@ -282,6 +282,10 @@ static func play(main, i: int) -> Control:
 	layer.add_child(c)
 	main.modal_count += 1
 	main.overlay.add_child(layer)
+	# The film takes the keys: a button under it (Watch the opening) would otherwise keep the
+	# focus and eat Space and Enter, and Tab would walk the page behind the black.
+	c.focus_mode = Control.FOCUS_ALL
+	c.grab_focus()
 	await c.finished
 	main.modal_count -= 1
 	if is_instance_valid(layer):
@@ -661,6 +665,15 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and _t > 0.5:
 		accept_event()
 		_end(true)
+	elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("ui_accept"):
+		accept_event()
+		_end(true)
+	elif event is InputEventKey:
+		# Holding the focus, the film hears the keys first: no key moves the focus to the page
+		# behind it. Others (M, F10, F11) go on to whoever listens for them.
+		for nav in ["ui_focus_next", "ui_focus_prev", "ui_up", "ui_down", "ui_left", "ui_right"]:
+			if event.is_action(nav):
+				accept_event()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -771,7 +784,7 @@ void fragment() {
 	c.rgb *= 1.0 - vignette * smoothstep(0.32, 0.78, length(v));
 	float g = fract(sin(dot(floor(UV * 900.0) + floor(t * 24.0) * 7.31, vec2(12.9898, 78.233))) * 43758.5453);
 	c.rgb += (g - 0.5) * grain;
-	COLOR = vec4(c.rgb, 1.0);
+	COLOR = vec4(c.rgb, COLOR.a);   // COLOR.a carries the plate's fade (its modulate)
 }
 """
 
