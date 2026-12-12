@@ -176,9 +176,10 @@ func run(smoke) -> bool:
 	codex._tabs.select(_section("rules"))
 	await t._frames(2)
 	var rules: Dictionary = CodexWindow.lore().get("rules", {})
-	t._check(rules.size() == 3, "three pages of rules")
+	t._check(rules.size() == 4, "four pages of rules")
 	var lv := AIPlayer.level(String(AIPlayer.config()["default"]))
-	var expect := {"retreat": "level %d" % int(lv["retreat_min_level"]), "teams": "75, 100, 125 or 150 percent", "computer": "(the default)"}
+	var expect := {"retreat": "level %d" % int(lv["retreat_min_level"]), "teams": "75, 100, 125 or 150 percent", "computer": "(the default)",
+		"bands": "more than %d hexes from its lair" % int(GameData.neutrals["bands"]["leash"])}
 	for rid in rules:
 		t._check(_open(codex, String(rules[rid]["name"])), "the rules page %s opens" % rid)
 		t._check(_page_says(codex, String(expect.get(rid, ""))), "and says %s" % expect.get(rid, ""))

@@ -2146,6 +2146,10 @@ func _take_trophy(victor: Dictionary, fallen: Dictionary) -> String:
 			from_slot = slot
 	if from_slot != "":
 		worn.erase(from_slot)
+		# A relic that widened the pool takes its points with it (else a save, which
+		# clamps the pool on load, would not read back the game that was saved).
+		if fallen.has("pp"):
+			fallen["pp"] = Powers.points(fallen)
 	else:
 		fallen["pack"].erase(best)
 	give_artifact(victor, best)

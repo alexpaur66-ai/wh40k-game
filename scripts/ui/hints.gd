@@ -107,6 +107,9 @@ static func battle_question(main: Node, battle: Dictionary, about: Node = null) 
 			id = "siege"
 		"lair":
 			id = "lair"
+			if battle.get("band", false):
+				show(main, "band", about)   # a roaming band (decision 0049)
+				return
 			var obj = main.gs.object_by_id(int(battle.get("object_id", -1)))
 			if obj != null and String(GameData.object_def(obj["type"]).get("kind", "")) != "lair":
 				id = "guards"

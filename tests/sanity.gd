@@ -112,6 +112,8 @@ func check(gs: GameState, after: String) -> void:
 				fail("dead hero has a position", after)
 			if not h["army"].is_empty():
 				fail("dead hero has an army", after)
+			if h.has("pp") and (int(h["pp"]) < 0 or int(h["pp"]) > Powers.max_points(h)):
+				fail("a fallen hero's power points out of range", "%d of %d (%s) after %s" % [h["pp"], Powers.max_points(h), h["class_id"], after])
 	for t in d["towns"]:
 		if t["garrison"].size() > max_stacks:
 			fail("garrison over max stacks", "%d after %s" % [t["garrison"].size(), after])
