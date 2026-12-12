@@ -76,6 +76,8 @@ def palette(faction: str):
         p.paint("cloth", (0.02, 0.06, 0.32), rough=0.8, metallic=0.0)
         p.paint("cloth2", (0.6, 0.5, 0.25), rough=0.8, metallic=0.0)
         p.paint("armour", (0.03, 0.08, 0.36), rough=0.35, metallic=0.4)
+        p.paint("white", (0.66, 0.66, 0.63), rough=0.4, worn=0.3, metallic=0.2)  # the Apothecaries' ceramite
+        p.paint("red", (0.5, 0.02, 0.02), rough=0.5, metallic=0.0)
         p.glow("glow", (1.0, 0.48, 0.14), 1.2)
         p.glow("glass", (0.18, 0.48, 1.0), 1.5)
         p.glow("holy", (0.45, 0.75, 1.0), 2.4)
@@ -113,6 +115,7 @@ def palette(faction: str):
         p.paint("cloth", (0.3, 0.01, 0.012), rough=0.8, metallic=0.0)
         p.paint("cloth2", (0.12, 0.03, 0.08), rough=0.8, metallic=0.0)
         p.paint("armour", (0.06, 0.012, 0.012), rough=0.35, metallic=0.5)
+        p.paint("blood", (0.22, 0.0, 0.006), rough=0.12, worn=0.0, metallic=0.0)  # the altar's channels
         p.glow("glow", (1.0, 0.12, 0.02), 1.6)
         p.glow("glass", (0.5, 0.08, 1.0), 1.6)  # warp violet
         p.glow("holy", (1.0, 0.25, 0.05), 2.6)
