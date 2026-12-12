@@ -1,0 +1,25 @@
+{
+ "name": "land_regen",
+ "set": "battle",
+ "id": "holy/heal-aoe",
+ "fps": 20,
+ "loop": false,
+ "frames": 41,
+ "columns": 5,
+ "size": [
+  236,
+  118
+ ],
+ "pivot": [
+  118,
+  86
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 0.8,
+ "duration": 2.05,
+ "peak": 0.3,
+ "act": null,
+ "source": "pixelfx 5294518 holy/heal-aoe, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

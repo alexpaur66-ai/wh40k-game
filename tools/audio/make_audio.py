@@ -14,7 +14,7 @@ game looks up (see scripts/ui/audio.gd):
                    stings: win, lose, level_up, handover, new_week, spawn, victory,
                    victory_<faction>
   ambience/<id>.ogg  loops under the music: amb_map, amb_town, amb_battle
-  sfx/<id>_NN.wav  variants for sounds that repeat
+  sfx/<id>_NN.wav  variants for sounds that repeat (the power sounds of power_sfx.py: .ogg)
 
 Needs: numpy, scipy (tools/requirements.txt) and ffmpeg on PATH.
 Run from the repo root:  python3 tools/audio/make_audio.py [only-these-ids...]
@@ -43,6 +43,16 @@ STING_LUFS = -15.0
 AMB_LUFS = -24.0
 
 
+def write_sfx_ogg(path, x, quality=3):
+    """An effect as OGG Vorbis at its own peak level (no loudness change), mono."""
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        tmp = os.path.join(d, "in.wav")
+        write_wav(tmp, x)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp, "-c:a", "libvorbis", "-q:a", str(quality), path], check=True)
+
+
 def want(name):
     if ONLY:
         return name in ONLY
@@ -69,7 +79,11 @@ def main():
             if wet > 0:
                 x = reverb(x, small_ir, wet).mean(axis=1)
             x = fade(trim(normalize_peak(x, peak), -60))
-            write_wav(f"{OUT}/sfx/{name}_{v + 1:02d}.wav", x)
+            if name in sfx.OGG:
+                # Small files: the power sounds of decision 0048 (the audio folder is over its budget).
+                write_sfx_ogg(f"{OUT}/sfx/{name}_{v + 1:02d}.ogg", x)
+            else:
+                write_wav(f"{OUT}/sfx/{name}_{v + 1:02d}.wav", x)
             hits[name] = max(hits.get(name, 0) if v else 0, hit_ms(x))
         print("sfx", name, variants, flush=True)
     with open(hits_path, "w") as fh:
