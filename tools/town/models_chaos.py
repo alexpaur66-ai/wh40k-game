@@ -171,6 +171,45 @@ def trophy_vault(k):  # relic_vault: a brass-doored vault heaped with skulls
         k.fire((x, -3.2, 1.4))
 
 
+def altar_of_sacrifice(k):  # faction_building: the Altar of Sacrifice, black stone under a spiked arch
+    # The dais: three broad steps of black stone, blood running down channels in them.
+    for i, (w, d) in enumerate(((8.0, 6.6), (6.4, 5.2), (4.8, 3.8))):
+        k.box((0, 0.6, i * 0.55), (w, d, 0.55), "stone_dark" if i % 2 == 0 else "stone")
+    for x in (-0.9, 0.9):
+        for y, z in ((-2.35, 0.55), (-1.65, 1.1)):  # along the treads
+            k.box((x, y - 0.35, z + 0.005), (0.3, 0.7, 0.03), "blood")
+        for y, z in ((-2.7, 0.0), (-2.0, 0.55), (-1.3, 1.1)):  # down the risers
+            k.box((x, y - 0.02, z), (0.3, 0.04, 0.56), "blood")
+        k.box((x, -3.1, 0.005), (0.8, 0.9, 0.03), "blood")  # pooling at the foot
+    # The altar on top, a slab laid with a red glow, chains to its corners.
+    k.box((0, 0.6, 1.65), (2.6, 1.4, 1.0), "stone")
+    k.box((0, 0.6, 2.65), (2.9, 1.6, 0.25), "stone_dark")
+    k.box((0, 0.6, 2.9), (2.3, 1.1, 0.04), "glow")
+    k.glow_at((0, 0.6, 3.2))
+    for x in (-1.3, 1.3):
+        _chain(k, x, 2.6, x * 2.2, 1.7, -0.1, links=4)
+    # The spiked arch over it: two leaning pillars of black stone, a brass star where they meet.
+    for sgn in (-1, 1):
+        k.box((sgn * 2.75, 1.6, 1.1), (0.9, 0.9, 6.75), "stone", tilt=(0.0, -sgn * 8.0))
+        k.spike_ring((sgn * 2.3, 1.6, 4.4), 0.55, 5, 1.1, "gold", rad=0.15, tilt_out=35)
+        k.spike_ring((sgn * 2.1, 1.6, 6.6), 0.5, 5, 1.0, "gold", rad=0.14, tilt_out=35)
+    k.prism((0, 1.6, 7.3), [(-2.9, 0), (2.9, 0), (2.0, 1.0), (0, 1.9), (-2.0, 1.0)], 0.9, "stone_dark")
+    for i in range(7):
+        a = math.radians(-60 + i * 20)
+        k.cone((math.sin(a) * 2.3, 1.6, 7.6 + math.cos(a) * 1.1), 0.18, 1.6, "gold", n=5, tilt=(0.0, math.degrees(a)))
+    _star(k, 0, 1.1, 8.2, 1.1)
+    k.glow_at((0, 1.1, 8.2))
+    # Braziers of red fire at the dais' corners, and chained skulls on posts.
+    for x in (-3.6, 3.6):
+        brazier(k, x, -2.2, 0.55, s=1.0, bowl="gold")
+        k.box((x * 0.78, 4.3, 0), (0.2, 0.2, 3.6), "iron")
+        k.skull((x * 0.78, 4.3, 3.6), 0.5, "cloth2")
+        _chain(k, x * 0.78, 3.4, x * 0.3, 2.4, 4.3, links=5)
+    for i, x in enumerate((-2.6, -2.1, 2.2, 2.7)):
+        k.skull((x, -2.9 + (i % 2) * 0.3, 0), 0.4, "cloth2")
+    banner_on(k, 0, 2.1, 5.6, 1.6, 3.0, cloth="cloth", pole="gold")
+
+
 MODELS = {
     "dwelling_1": cult_shrine,
     "dwelling_2": legion_barracks,
@@ -184,4 +223,5 @@ MODELS = {
     "power_hall_1": dark_fane,
     "power_hall_2": sorcerers_spire,
     "relic_vault": trophy_vault,
+    "altar_of_sacrifice": altar_of_sacrifice,
 }

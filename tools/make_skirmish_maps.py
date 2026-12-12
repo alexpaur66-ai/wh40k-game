@@ -23,6 +23,12 @@ face each other across the centre. A stronghold with "player": -1 is neutral: a 
 of its faction holds it until a hero storms it. A seat nobody takes at setup leaves its
 strongholds neutral the same way (GameState.new_game).
 
+Heroes 4's map places (decision 0034) stand on every map (decision 0050), placed like on
+The Ember Reach: transports and a proving ground near home, a shrine, a camp and a warp
+nexus a little further, a scholam and an auspex relay out on the flanks, a trade post
+toward the enemy. The small Ash Crossing takes one place of each kind of rule (shrine
+blessing, scholam, camp, trade post, relay, nexus); the larger maps take all eight.
+
 Run from the repo root:  python3 tools/make_skirmish_maps.py [map id ...]
 It prints each map, the travel cost from every seat's first stronghold to each kind of
 place, and fails loudly if anything is unreachable or unfair.
@@ -263,9 +269,18 @@ def ash_crossing():
     m.add("lost_wargear", (2, 8), artifact="common")
     m.add("reliquary", (14, 7), guards=[["canoptek_scarabs", 14], ["necron_warriors", 6]])
     m.add("lost_wargear", (16, 2), artifact="rare", guards=[["neophyte_hybrids", 10], ["genestealers", 6]])
+    # Heroes 4's places (decision 0050), one of each kind of rule: a shrine and a camp on
+    # the way out, a nexus on the lower flank, a scholam in the far corner, a relay beyond
+    # the crags watching the north edge, and a trade post on each side of the middle.
+    m.add("wayside_shrine", (5, 6))
+    m.add("muster_camp", (10, 5))
+    m.add("warp_nexus", (3, 9))
+    m.add("scholam", (1, 11))
+    m.add("auspex_relay", (11, 3))
+    m.add("trade_post", (12, 5))
     # The bosses where the walk from both strongholds is the same.
     boss_pair(m, (8, 14), "plague_rift", "brood_temple")
-    return m.finish(report=list(BOSSES))
+    return m.finish(report=list(BOSSES) + ["trade_post"])
 
 
 def sundered_bastions():
@@ -315,10 +330,29 @@ def sundered_bastions():
     m.add("spore_crater", (13, 20), guards=[["termagants", 30], ["tyranid_warriors", 10]], loot={"prom": 4, "req": 1500}, artifact="uncommon")
     m.add("lost_wargear", (5, 8), artifact="common")
     m.add("lost_wargear", (10, 25), artifact="rare", guards=[["neophyte_hybrids", 10], ["genestealers", 6]])
+    # Heroes 4's places (decision 0050): transports and a proving ground by the home, a
+    # shrine on the road to the second keep, a nexus and a scholam beyond it, a camp and a
+    # relay toward the spine, and a trade post on the north road to the middle.
+    m.add("motor_pool", (1, 5))
+    m.add("proving_ground", (9, 4))
+    m.add("wayside_shrine", (2, 13))
+    m.add("warp_nexus", (8, 16))
+    m.add("scholam", (6, 25))
+    m.add("muster_camp", (14, 11))
+    m.add("auspex_relay", (14, 14))
+    m.add("trade_post", (16, 4))
     return m.finish(report=list(BOSSES) + ["town", "necron_tomb"])
 
 
-def four_spires():
+# Heroes 4's places on The Four Spires (decision 0050), drawn in the top-left quarter. Each
+# cell was picked so that all four seats walk the same to their nearest place of each kind
+# (the left-right flip is not exact on offset hexes, so many cells are not).
+FOUR_SPIRES_PLACES = [("motor_pool", (1, 4)), ("proving_ground", (8, 6)), ("wayside_shrine", (6, 9)),
+                      ("warp_nexus", (4, 12)), ("muster_camp", (10, 8)), ("auspex_relay", (12, 9)),
+                      ("scholam", (15, 4)), ("trade_post", (8, 13))]
+
+
+def four_spires(places=None):
     """Four seats, one in each corner. The top two against the bottom two is the fair
     split for teams; four alone works as well. Each corner has its own sites and a first
     lair; the four great monsters stand on the left and right edges between a top seat
@@ -345,6 +379,12 @@ def four_spires():
     m.add("zombie_pit", (11, 9), guards=[["plague_zombies", 35]], loot={"req": 2000}, artifact="common")
     m.add("lost_wargear", (6, 6), artifact="common")
     m.add("spore_crater", (15, 13), guards=[["termagants", 30], ["tyranid_warriors", 10]], loot={"prom": 4, "req": 1500}, artifact="uncommon")
+    # Heroes 4's places (decision 0050): transports behind the stronghold, a proving ground
+    # and a shrine near it, a nexus on the outer flank by the great monster, a camp on the
+    # way to the middle, a relay over the spore craters, a scholam on the road toward the
+    # seat beside, and a trade post toward the seat across the middle line.
+    for kind, pos in (places or FOUR_SPIRES_PLACES):
+        m.add(kind, pos)
     # The bosses on the edges between the top and bottom seats, one of each kind.
     hosts = [BOSS_HOSTS[b] for b in BOSSES]
     m.add("plague_rift", (2, 13), types=list(BOSSES), guards=hosts, loot=BOSS_LOOT, artifact="legendary")
