@@ -139,6 +139,27 @@ func check(gs: GameState, after: String) -> void:
 		for s in o.get("guards", []):
 			if int(s["count"]) <= 0:
 				fail("guard stack with count <= 0", after)
+	# Roaming bands (decision 0049): each on open ground of its own, within its leash.
+	var band_cells := {}
+	var leash := int(GameData.neutrals.get("bands", {}).get("leash", 4))
+	for b in d.get("bands", []):
+		var bp: Vector2i = b["pos"]
+		if gs.move_cost(bp) < 0:
+			fail("band on impassable ground", after)
+		if band_cells.has(bp):
+			fail("two bands on one hex", after)
+		band_cells[bp] = true
+		if gs.object_at(bp) != null or gs.town_at(bp) != null or gs.hero_at(bp) != null:
+			fail("band shares a hex with a place, stronghold or hero", "%s after %s" % [bp, after])
+		if Hex.distance(bp, b["home_pos"]) > leash:
+			fail("band strayed past its leash", "%s from %s after %s" % [bp, b["home_pos"], after])
+		if b["guards"].is_empty() or b["guards"].size() > max_stacks:
+			fail("band with no stacks or too many", after)
+		for s in b["guards"]:
+			if int(s["count"]) <= 0:
+				fail("band stack with count <= 0", after)
+	if not d.get("monsters_roam", false) and not d.get("bands", []).is_empty():
+		fail("bands in a game whose monsters do not roam", after)
 	_check_winner(gs, after)
 	_check_sight(gs, after)
 

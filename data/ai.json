@@ -224,7 +224,9 @@
 		"blessing_day": 300,
 		"camp_share": 0.35,
 		"pp_point": 60,
-		"reveal_cell": 25
+		"reveal_cell": 25,
+		"band_join_share": 0.8,
+		"band_nuisance": 600
 	},
 	"skill_weights": {
 		"default": {

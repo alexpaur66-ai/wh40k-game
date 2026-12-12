@@ -1,0 +1,1237 @@
+{
+"battles": 4,
+"campaign": {
+"cards": [[], []],
+"chapter": 4,
+"counters": {
+"join:feral_camp": 5,
+"join:penitent_gate": 1
+},
+"hero_ids": [38, 39],
+"objective": {
+"by": -1,
+"done": false,
+"hold": [0, 0]
+},
+"owed": [],
+"players": [{
+"ai": "",
+"deaths": 0,
+"faction": "sororitas",
+"hero": {
+"artifacts": {
+"standard": "simulacrum_imperialis",
+"wargear_1": "rosarius",
+"wargear_2": "praesidium_protectiva",
+"weapon": "mace_of_the_righteous"
+},
+"boons": [],
+"class_id": "canoness",
+"deeds": {
+"boss": 2,
+"heroes": 10,
+"lairs": 21,
+"outnumbered": 3,
+"strongholds": 4,
+"victories": 35
+},
+"epithets": ["heroes", "boss", "victories", "lairs", "outnumbered", "strongholds"],
+"level": 15,
+"name": "Canoness Aurelia",
+"offer": ["requisition", "command"],
+"pending_levels": 1,
+"powers": ["divine_guidance", "holy_fusillade", "hand_of_the_emperor", "aegis_of_the_emperor", "the_passion", "purge_the_unclean"],
+"powers_off": [],
+"skills": {
+"acts_of_faith": 2,
+"close_combat": 4,
+"fortitude": 4,
+"logistics": 1,
+"martyrdom": 2,
+"requisition": 1
+},
+"studied": 4,
+"xp": 38665
+},
+"hero_name": "Aurelia",
+"hero_short": "Aurelia",
+"journal": [],
+"legends": ["boots", "hymn", "hand", "writ"],
+"name": "Ana",
+"spawn": false,
+"subfaction": "martyred_lady",
+"wins": 4
+}, {
+"ai": "",
+"deaths": 7,
+"faction": "orks",
+"hero": {
+"artifacts": {},
+"boons": [],
+"class_id": "warboss",
+"deeds": {
+"lairs": 14,
+"outnumbered": 1,
+"victories": 20
+},
+"epithets": ["outnumbered", "lairs", "victories"],
+"level": 11,
+"name": "Warboss Grukk Skullsmasha",
+"offer": [],
+"pending_levels": 0,
+"powers": ["get_stuck_in", "hit_em_harder", "da_big_race", "waaagh_call", "more_dakka", "breakin_eads"],
+"powers_off": [],
+"skills": {
+"close_combat": 1,
+"command": 4,
+"requisition": 4,
+"waaagh": 2
+},
+"studied": 4,
+"xp": 17660
+},
+"hero_name": "Grukk Skullsmasha",
+"hero_short": "Grukk",
+"journal": [],
+"legends": [],
+"name": "Ben",
+"spawn": false,
+"subfaction": "goffs",
+"wins": 0
+}],
+"results": [{
+"by_default": false,
+"chapter": "landfall",
+"days": 19,
+"legend_by": 0,
+"winner": 0
+}, {
+"by_default": true,
+"chapter": "ash_choirs",
+"days": 16,
+"legend_by": 0,
+"winner": 0
+}, {
+"by_default": true,
+"chapter": "sanctorum",
+"days": 15,
+"legend_by": 0,
+"winner": 0
+}, {
+"by_default": true,
+"chapter": "cinder_forges",
+"days": 16,
+"legend_by": 0,
+"winner": 0
+}],
+"seats": [0, 1],
+"seen": {
+"event:the_challenge:0": true,
+"event:the_challenge:1": true
+},
+"version": 1
+},
+"current": 0,
+"day": 7,
+"guards_grow": false,
+"height": 20,
+"heroes": [{
+"alive": true,
+"army": [{
+"count": 3,
+"unit": "seraphim"
+}, {
+"count": 3,
+"unit": "retributors"
+}, {
+"count": 6,
+"unit": "dominions"
+}],
+"artifacts": {
+"standard": "simulacrum_imperialis",
+"wargear_1": "rosarius",
+"wargear_2": "praesidium_protectiva",
+"weapon": "mace_of_the_righteous"
+},
+"blessings": [],
+"bonus": {
+"attack": 0,
+"defense": 0
+},
+"boons": [],
+"campaign_fx": {
+"army_attack": 1.0,
+"army_defense": 1.0,
+"heal_pct": 4.0,
+"move": 2.0,
+"psy_resist_pct": 15.0
+},
+"cast_today": [],
+"class_id": "canoness",
+"deeds": {
+"boss": 2,
+"heroes": 10,
+"lairs": 23,
+"outnumbered": 3,
+"strongholds": 4,
+"victories": 37
+},
+"epithets": ["heroes", "boss", "victories", "lairs", "outnumbered", "strongholds"],
+"id": 38,
+"level": 15,
+"move_left": 23,
+"name": "Canoness Aurelia",
+"offer": [],
+"owner": 0,
+"pack": [],
+"pending_levels": 0,
+"pos": Vector2i(4, 16),
+"powers": ["divine_guidance", "holy_fusillade", "hand_of_the_emperor", "aegis_of_the_emperor", "the_passion", "purge_the_unclean"],
+"powers_off": [],
+"pp": 35,
+"skills": {
+"acts_of_faith": 2,
+"close_combat": 4,
+"command": 1,
+"fortitude": 4,
+"logistics": 1,
+"martyrdom": 2,
+"requisition": 1
+},
+"studied": 4,
+"subfaction": "martyred_lady",
+"visited": [],
+"xp": 40468
+}, {
+"alive": true,
+"army": [{
+"count": 7,
+"unit": "boyz"
+}, {
+"count": 2,
+"unit": "nobz"
+}, {
+"count": 1,
+"unit": "burna_boyz"
+}],
+"artifacts": {},
+"blessings": [],
+"bonus": {
+"attack": 0,
+"defense": 0
+},
+"boons": [],
+"campaign_fx": {},
+"cast_today": [],
+"class_id": "warboss",
+"deeds": {
+"lairs": 16,
+"outnumbered": 1,
+"victories": 22
+},
+"epithets": ["outnumbered", "lairs", "victories"],
+"id": 39,
+"level": 11,
+"move_left": 18,
+"name": "Warboss Grukk Skullsmasha",
+"offer": [],
+"owner": 1,
+"pack": [],
+"pending_levels": 0,
+"pos": Vector2i(25, 3),
+"powers": ["get_stuck_in", "hit_em_harder", "da_big_race", "waaagh_call", "more_dakka", "breakin_eads"],
+"powers_off": [],
+"pp": 23,
+"skills": {
+"close_combat": 1,
+"command": 4,
+"requisition": 4,
+"waaagh": 2
+},
+"studied": 4,
+"subfaction": "goffs",
+"visited": [],
+"xp": 19463
+}, {
+"alive": true,
+"army": [],
+"artifacts": {},
+"blessings": [],
+"bonus": {
+"attack": 0,
+"defense": 0
+},
+"boons": [],
+"campaign_fx": {},
+"cast_today": [],
+"class_id": "hospitaller",
+"id": 40,
+"level": 1,
+"move_left": 18,
+"name": "Hospitaller Amalthea",
+"offer": [],
+"owner": 0,
+"pack": [],
+"pending_levels": 0,
+"pos": Vector2i(10, 11),
+"powers": ["divine_ministration"],
+"powers_off": [],
+"pp": 9,
+"skills": {
+"acts_of_faith": 1
+},
+"studied": 0,
+"subfaction": "martyred_lady",
+"visited": [],
+"xp": 0
+}, {
+"alive": true,
+"army": [],
+"artifacts": {},
+"blessings": [],
+"bonus": {
+"attack": 0,
+"defense": 0
+},
+"boons": [],
+"campaign_fx": {},
+"cast_today": [],
+"class_id": "weirdboy",
+"id": 41,
+"level": 1,
+"move_left": 18,
+"name": "Weirdboy Wazzdakka",
+"offer": [],
+"owner": 1,
+"pack": [],
+"pending_levels": 0,
+"pos": Vector2i(19, 8),
+"powers": ["frazzle"],
+"powers_off": [],
+"pp": 9,
+"skills": {
+"psychic_mastery": 1
+},
+"studied": 0,
+"subfaction": "goffs",
+"visited": [],
+"xp": 0
+}],
+"level_cap": 18,
+"map_id": "cindrael_5_sleeping_ancient",
+"map_name": "The Sleeping Ancient",
+"next_id": 42,
+"objects": [{
+"cleared": false,
+"guards": [{
+"count": 24,
+"unit": "sentry_guns"
+}, {
+"count": 8,
+"unit": "lascannon_turrets"
+}, {
+"count": 1,
+"unit": "ancient_at_stair"
+}],
+"guards_full": [{
+"count": 24,
+"unit": "sentry_guns"
+}, {
+"count": 8,
+"unit": "lascannon_turrets"
+}, {
+"count": 1,
+"unit": "ancient_at_stair"
+}],
+"id": 3,
+"loot": {
+"prom": 5,
+"relics": 2,
+"req": 5000
+},
+"owner": -1,
+"pos": Vector2i(15, 10),
+"type": "sanctum_stair",
+"visited": []
+}, {
+"cleared": false,
+"guards": [{
+"count": 30,
+"unit": "sentry_guns"
+}, {
+"count": 6,
+"unit": "lascannon_turrets"
+}],
+"id": 4,
+"loot": {
+"relics": 1,
+"req": 3000
+},
+"owner": -1,
+"pos": Vector2i(12, 11),
+"type": "gun_gallery",
+"visited": []
+}, {
+"cleared": false,
+"guards": [{
+"count": 30,
+"unit": "sentry_guns"
+}, {
+"count": 6,
+"unit": "lascannon_turrets"
+}],
+"id": 5,
+"loot": {
+"relics": 1,
+"req": 3000
+},
+"owner": -1,
+"pos": Vector2i(17, 8),
+"type": "gun_gallery",
+"visited": []
+}, {
+"cleared": false,
+"id": 6,
+"owner": -1,
+"pos": Vector2i(13, 10),
+"type": "sergeants_post",
+"visited": []
+}, {
+"cleared": false,
+"id": 7,
+"owner": -1,
+"pos": Vector2i(16, 9),
+"type": "hall_of_slabs",
+"visited": []
+}, {
+"cleared": false,
+"guards": [{
+"count": 80,
+"unit": "cultists"
+}, {
+"count": 18,
+"unit": "chaos_marines"
+}, {
+"count": 6,
+"unit": "havocs"
+}],
+"id": 8,
+"loot": {
+"prom": 3,
+"req": 2500
+},
+"owner": -1,
+"pos": Vector2i(3, 9),
+"type": "sluice_gate",
+"visited": []
+}, {
+"cleared": false,
+"guards": [{
+"count": 80,
+"unit": "cultists"
+}, {
+"count": 18,
+"unit": "chaos_marines"
+}, {
+"count": 6,
+"unit": "havocs"
+}],
+"id": 9,
+"loot": {
+"prom": 3,
+"req": 2500
+},
+"owner": -1,
+"pos": Vector2i(26, 10),
+"type": "sluice_gate",
+"visited": []
+}, {
+"cleared": false,
+"guards": [{
+"count": 90,
+"unit": "gretchin"
+}, {
+"count": 40,
+"unit": "boyz"
+}, {
+"count": 10,
+"unit": "nobz"
+}],
+"id": 10,
+"loot": {
+"relics": 1,
+"req": 2500
+},
+"owner": -1,
+"pos": Vector2i(10, 17),
+"type": "sump_tribe",
+"visited": []
+}, {
+"cleared": false,
+"guards": [{
+"count": 90,
+"unit": "gretchin"
+}, {
+"count": 40,
+"unit": "boyz"
+}, {
+"count": 10,
+"unit": "nobz"
+}],
+"id": 11,
+"loot": {
+"relics": 1,
+"req": 2500
+},
+"owner": -1,
+"pos": Vector2i(19, 2),
+"type": "sump_tribe",
+"visited": []
+}, {
+"cleared": false,
+"id": 12,
+"owner": 0,
+"pos": Vector2i(1, 18),
+"type": "manufactorum",
+"visited": []
+}, {
+"cleared": false,
+"id": 13,
+"owner": 1,
+"pos": Vector2i(28, 1),
+"type": "manufactorum",
+"visited": []
+}, {
+"cleared": true,
+"guards": [],
+"id": 14,
+"loot": {
+"req": 1500
+},
+"owner": -1,
+"pos": Vector2i(7, 17),
+"type": "necron_tomb",
+"visited": []
+}, {
+"cleared": true,
+"guards": [],
+"id": 15,
+"loot": {
+"req": 1500
+},
+"owner": -1,
+"pos": Vector2i(22, 2),
+"type": "necron_tomb",
+"visited": []
+}, {
+"artifact": "legendary",
+"boss_pct": 60,
+"boss_relic": "legendary",
+"cleared": false,
+"guards": [{
+"count": 1,
+"unit": "necron_overlord"
+}, {
+"count": 30,
+"unit": "necron_warriors"
+}, {
+"count": 10,
+"unit": "lychguard"
+}],
+"id": 16,
+"loot": {
+"prom": 5,
+"relics": 2,
+"req": 5000
+},
+"owner": -1,
+"pos": Vector2i(3, 1),
+"type": "overlord_vault",
+"visited": []
+}, {
+"artifact": "legendary",
+"boss_pct": 60,
+"boss_relic": "legendary",
+"cleared": false,
+"guards": [{
+"count": 1,
+"unit": "necron_overlord"
+}, {
+"count": 30,
+"unit": "necron_warriors"
+}, {
+"count": 10,
+"unit": "lychguard"
+}],
+"id": 17,
+"loot": {
+"prom": 5,
+"relics": 2,
+"req": 5000
+},
+"owner": -1,
+"pos": Vector2i(26, 18),
+"type": "overlord_vault",
+"visited": []
+}, {
+"cleared": true,
+"guards": [],
+"id": 18,
+"loot": {
+"prom": 2,
+"req": 1500
+},
+"owner": -1,
+"pos": Vector2i(1, 13),
+"type": "turned_den",
+"visited": []
+}, {
+"cleared": true,
+"guards": [],
+"id": 19,
+"loot": {
+"prom": 2,
+"req": 1500
+},
+"owner": -1,
+"pos": Vector2i(28, 6),
+"type": "turned_den",
+"visited": []
+}, {
+"cleared": true,
+"id": 20,
+"loot": {
+"req": 2000
+},
+"owner": -1,
+"pos": Vector2i(8, 18),
+"type": "cache",
+"visited": []
+}, {
+"cleared": true,
+"id": 21,
+"loot": {
+"req": 2000
+},
+"owner": -1,
+"pos": Vector2i(21, 1),
+"type": "cache",
+"visited": []
+}, {
+"cleared": true,
+"id": 22,
+"loot": {
+"prom": 3
+},
+"owner": -1,
+"pos": Vector2i(6, 13),
+"type": "cache",
+"visited": []
+}, {
+"cleared": true,
+"id": 23,
+"loot": {
+"prom": 3
+},
+"owner": -1,
+"pos": Vector2i(23, 6),
+"type": "cache",
+"visited": []
+}, {
+"cleared": true,
+"id": 24,
+"loot": {
+"req": 1500
+},
+"owner": -1,
+"pos": Vector2i(10, 11),
+"type": "cache",
+"visited": []
+}, {
+"cleared": true,
+"id": 25,
+"loot": {
+"req": 1500
+},
+"owner": -1,
+"pos": Vector2i(19, 8),
+"type": "cache",
+"visited": []
+}, {
+"cleared": false,
+"id": 26,
+"owner": -1,
+"pos": Vector2i(6, 2),
+"type": "refinery",
+"visited": []
+}, {
+"cleared": false,
+"id": 27,
+"owner": -1,
+"pos": Vector2i(23, 17),
+"type": "refinery",
+"visited": []
+}, {
+"cleared": false,
+"id": 28,
+"owner": -1,
+"pos": Vector2i(1, 1),
+"type": "waystone",
+"visited": []
+}, {
+"cleared": false,
+"id": 29,
+"owner": -1,
+"pos": Vector2i(28, 18),
+"type": "waystone",
+"visited": []
+}, {
+"cleared": false,
+"id": 30,
+"owner": -1,
+"pos": Vector2i(8, 5),
+"type": "memorial",
+"visited": []
+}, {
+"cleared": false,
+"id": 31,
+"owner": -1,
+"pos": Vector2i(21, 14),
+"type": "memorial",
+"visited": []
+}, {
+"artifact": "rare",
+"cleared": false,
+"guards": [{
+"count": 90,
+"unit": "gretchin"
+}, {
+"count": 40,
+"unit": "boyz"
+}, {
+"count": 12,
+"unit": "nobz"
+}],
+"id": 32,
+"loot": {
+"prom": 4,
+"relics": 2
+},
+"owner": -1,
+"pos": Vector2i(2, 3),
+"type": "feral_camp",
+"visited": []
+}, {
+"artifact": "rare",
+"cleared": false,
+"guards": [{
+"count": 90,
+"unit": "gretchin"
+}, {
+"count": 40,
+"unit": "boyz"
+}, {
+"count": 12,
+"unit": "nobz"
+}],
+"id": 33,
+"loot": {
+"prom": 4,
+"relics": 2
+},
+"owner": -1,
+"pos": Vector2i(27, 16),
+"type": "feral_camp",
+"visited": []
+}, {
+"cleared": false,
+"id": 34,
+"loot": {
+"req": 2500
+},
+"owner": -1,
+"pos": Vector2i(5, 5),
+"type": "cache",
+"visited": []
+}, {
+"cleared": false,
+"id": 35,
+"loot": {
+"req": 2500
+},
+"owner": -1,
+"pos": Vector2i(24, 14),
+"type": "cache",
+"visited": []
+}, {
+"cleared": false,
+"id": 36,
+"loot": {
+"relics": 1
+},
+"owner": -1,
+"pos": Vector2i(14, 5),
+"type": "cache",
+"visited": []
+}, {
+"cleared": false,
+"id": 37,
+"loot": {
+"relics": 1
+},
+"owner": -1,
+"pos": Vector2i(15, 14),
+"type": "cache",
+"visited": []
+}],
+"players": [{
+"ai": "",
+"alive": true,
+"explored": {
+Vector2i(0, 9): true,
+Vector2i(0, 10): true,
+Vector2i(0, 11): true,
+Vector2i(0, 12): true,
+Vector2i(0, 13): true,
+Vector2i(0, 14): true,
+Vector2i(0, 15): true,
+Vector2i(0, 16): true,
+Vector2i(0, 17): true,
+Vector2i(0, 18): true,
+Vector2i(0, 19): true,
+Vector2i(1, 9): true,
+Vector2i(1, 10): true,
+Vector2i(1, 11): true,
+Vector2i(1, 12): true,
+Vector2i(1, 13): true,
+Vector2i(1, 14): true,
+Vector2i(1, 15): true,
+Vector2i(1, 16): true,
+Vector2i(1, 17): true,
+Vector2i(1, 18): true,
+Vector2i(1, 19): true,
+Vector2i(2, 9): true,
+Vector2i(2, 10): true,
+Vector2i(2, 11): true,
+Vector2i(2, 12): true,
+Vector2i(2, 13): true,
+Vector2i(2, 14): true,
+Vector2i(2, 15): true,
+Vector2i(2, 16): true,
+Vector2i(2, 17): true,
+Vector2i(2, 18): true,
+Vector2i(2, 19): true,
+Vector2i(3, 9): true,
+Vector2i(3, 10): true,
+Vector2i(3, 11): true,
+Vector2i(3, 12): true,
+Vector2i(3, 13): true,
+Vector2i(3, 14): true,
+Vector2i(3, 15): true,
+Vector2i(3, 16): true,
+Vector2i(3, 17): true,
+Vector2i(3, 18): true,
+Vector2i(3, 19): true,
+Vector2i(4, 9): true,
+Vector2i(4, 10): true,
+Vector2i(4, 11): true,
+Vector2i(4, 12): true,
+Vector2i(4, 13): true,
+Vector2i(4, 14): true,
+Vector2i(4, 15): true,
+Vector2i(4, 16): true,
+Vector2i(4, 17): true,
+Vector2i(4, 18): true,
+Vector2i(4, 19): true,
+Vector2i(5, 9): true,
+Vector2i(5, 10): true,
+Vector2i(5, 11): true,
+Vector2i(5, 12): true,
+Vector2i(5, 13): true,
+Vector2i(5, 14): true,
+Vector2i(5, 15): true,
+Vector2i(5, 16): true,
+Vector2i(5, 17): true,
+Vector2i(5, 18): true,
+Vector2i(5, 19): true,
+Vector2i(6, 9): true,
+Vector2i(6, 10): true,
+Vector2i(6, 11): true,
+Vector2i(6, 12): true,
+Vector2i(6, 13): true,
+Vector2i(6, 14): true,
+Vector2i(6, 15): true,
+Vector2i(6, 16): true,
+Vector2i(6, 17): true,
+Vector2i(6, 18): true,
+Vector2i(6, 19): true,
+Vector2i(7, 9): true,
+Vector2i(7, 10): true,
+Vector2i(7, 11): true,
+Vector2i(7, 12): true,
+Vector2i(7, 13): true,
+Vector2i(7, 14): true,
+Vector2i(7, 15): true,
+Vector2i(7, 16): true,
+Vector2i(7, 17): true,
+Vector2i(7, 18): true,
+Vector2i(7, 19): true,
+Vector2i(8, 7): true,
+Vector2i(8, 8): true,
+Vector2i(8, 9): true,
+Vector2i(8, 10): true,
+Vector2i(8, 11): true,
+Vector2i(8, 12): true,
+Vector2i(8, 13): true,
+Vector2i(8, 14): true,
+Vector2i(8, 15): true,
+Vector2i(8, 16): true,
+Vector2i(8, 17): true,
+Vector2i(8, 18): true,
+Vector2i(8, 19): true,
+Vector2i(9, 7): true,
+Vector2i(9, 8): true,
+Vector2i(9, 9): true,
+Vector2i(9, 10): true,
+Vector2i(9, 11): true,
+Vector2i(9, 12): true,
+Vector2i(9, 13): true,
+Vector2i(9, 14): true,
+Vector2i(9, 15): true,
+Vector2i(9, 16): true,
+Vector2i(9, 17): true,
+Vector2i(9, 18): true,
+Vector2i(9, 19): true,
+Vector2i(10, 7): true,
+Vector2i(10, 8): true,
+Vector2i(10, 9): true,
+Vector2i(10, 10): true,
+Vector2i(10, 11): true,
+Vector2i(10, 12): true,
+Vector2i(10, 13): true,
+Vector2i(10, 14): true,
+Vector2i(10, 15): true,
+Vector2i(10, 16): true,
+Vector2i(10, 17): true,
+Vector2i(10, 18): true,
+Vector2i(10, 19): true,
+Vector2i(11, 7): true,
+Vector2i(11, 8): true,
+Vector2i(11, 9): true,
+Vector2i(11, 10): true,
+Vector2i(11, 11): true,
+Vector2i(11, 12): true,
+Vector2i(11, 13): true,
+Vector2i(11, 14): true,
+Vector2i(11, 15): true,
+Vector2i(11, 16): true,
+Vector2i(11, 17): true,
+Vector2i(11, 18): true,
+Vector2i(11, 19): true,
+Vector2i(12, 7): true,
+Vector2i(12, 8): true,
+Vector2i(12, 9): true,
+Vector2i(12, 10): true,
+Vector2i(12, 11): true,
+Vector2i(12, 12): true,
+Vector2i(12, 13): true,
+Vector2i(12, 14): true,
+Vector2i(12, 15): true,
+Vector2i(12, 16): true,
+Vector2i(12, 17): true,
+Vector2i(12, 18): true,
+Vector2i(13, 8): true,
+Vector2i(13, 9): true,
+Vector2i(13, 10): true,
+Vector2i(13, 11): true,
+Vector2i(13, 12): true,
+Vector2i(13, 13): true,
+Vector2i(13, 14): true,
+Vector2i(14, 9): true,
+Vector2i(14, 10): true,
+Vector2i(14, 11): true,
+Vector2i(14, 12): true,
+Vector2i(15, 9): true,
+Vector2i(15, 10): true,
+Vector2i(15, 11): true,
+Vector2i(16, 10): true
+},
+"faction": "sororitas",
+"income_pct": 100,
+"name": "Ana",
+"news": [],
+"replays": [],
+"res": {
+"prom": 10,
+"relics": 1,
+"req": 2580
+},
+"seat": 0,
+"subfaction": "martyred_lady",
+"team": 0,
+"wins_week": 2
+}, {
+"ai": "",
+"alive": true,
+"explored": {
+Vector2i(14, 9): true,
+Vector2i(14, 10): true,
+Vector2i(14, 11): true,
+Vector2i(15, 7): true,
+Vector2i(15, 8): true,
+Vector2i(15, 9): true,
+Vector2i(15, 10): true,
+Vector2i(15, 11): true,
+Vector2i(16, 5): true,
+Vector2i(16, 6): true,
+Vector2i(16, 7): true,
+Vector2i(16, 8): true,
+Vector2i(16, 9): true,
+Vector2i(16, 10): true,
+Vector2i(16, 11): true,
+Vector2i(17, 1): true,
+Vector2i(17, 2): true,
+Vector2i(17, 3): true,
+Vector2i(17, 4): true,
+Vector2i(17, 5): true,
+Vector2i(17, 6): true,
+Vector2i(17, 7): true,
+Vector2i(17, 8): true,
+Vector2i(17, 9): true,
+Vector2i(17, 10): true,
+Vector2i(17, 11): true,
+Vector2i(17, 12): true,
+Vector2i(18, 0): true,
+Vector2i(18, 1): true,
+Vector2i(18, 2): true,
+Vector2i(18, 3): true,
+Vector2i(18, 4): true,
+Vector2i(18, 5): true,
+Vector2i(18, 6): true,
+Vector2i(18, 7): true,
+Vector2i(18, 8): true,
+Vector2i(18, 9): true,
+Vector2i(18, 10): true,
+Vector2i(18, 11): true,
+Vector2i(18, 12): true,
+Vector2i(19, 0): true,
+Vector2i(19, 1): true,
+Vector2i(19, 2): true,
+Vector2i(19, 3): true,
+Vector2i(19, 4): true,
+Vector2i(19, 5): true,
+Vector2i(19, 6): true,
+Vector2i(19, 7): true,
+Vector2i(19, 8): true,
+Vector2i(19, 9): true,
+Vector2i(19, 10): true,
+Vector2i(19, 11): true,
+Vector2i(19, 12): true,
+Vector2i(20, 0): true,
+Vector2i(20, 1): true,
+Vector2i(20, 2): true,
+Vector2i(20, 3): true,
+Vector2i(20, 4): true,
+Vector2i(20, 5): true,
+Vector2i(20, 6): true,
+Vector2i(20, 7): true,
+Vector2i(20, 8): true,
+Vector2i(20, 9): true,
+Vector2i(20, 10): true,
+Vector2i(20, 11): true,
+Vector2i(20, 12): true,
+Vector2i(21, 0): true,
+Vector2i(21, 1): true,
+Vector2i(21, 2): true,
+Vector2i(21, 3): true,
+Vector2i(21, 4): true,
+Vector2i(21, 5): true,
+Vector2i(21, 6): true,
+Vector2i(21, 7): true,
+Vector2i(21, 8): true,
+Vector2i(21, 9): true,
+Vector2i(21, 10): true,
+Vector2i(21, 11): true,
+Vector2i(21, 12): true,
+Vector2i(22, 0): true,
+Vector2i(22, 1): true,
+Vector2i(22, 2): true,
+Vector2i(22, 3): true,
+Vector2i(22, 4): true,
+Vector2i(22, 5): true,
+Vector2i(22, 6): true,
+Vector2i(22, 7): true,
+Vector2i(22, 8): true,
+Vector2i(22, 9): true,
+Vector2i(22, 10): true,
+Vector2i(23, 0): true,
+Vector2i(23, 1): true,
+Vector2i(23, 2): true,
+Vector2i(23, 3): true,
+Vector2i(23, 4): true,
+Vector2i(23, 5): true,
+Vector2i(23, 6): true,
+Vector2i(23, 7): true,
+Vector2i(23, 8): true,
+Vector2i(23, 9): true,
+Vector2i(23, 10): true,
+Vector2i(24, 0): true,
+Vector2i(24, 1): true,
+Vector2i(24, 2): true,
+Vector2i(24, 3): true,
+Vector2i(24, 4): true,
+Vector2i(24, 5): true,
+Vector2i(24, 6): true,
+Vector2i(24, 7): true,
+Vector2i(24, 8): true,
+Vector2i(24, 9): true,
+Vector2i(24, 10): true,
+Vector2i(25, 0): true,
+Vector2i(25, 1): true,
+Vector2i(25, 2): true,
+Vector2i(25, 3): true,
+Vector2i(25, 4): true,
+Vector2i(25, 5): true,
+Vector2i(25, 6): true,
+Vector2i(25, 7): true,
+Vector2i(25, 8): true,
+Vector2i(25, 9): true,
+Vector2i(25, 10): true,
+Vector2i(26, 0): true,
+Vector2i(26, 1): true,
+Vector2i(26, 2): true,
+Vector2i(26, 3): true,
+Vector2i(26, 4): true,
+Vector2i(26, 5): true,
+Vector2i(26, 6): true,
+Vector2i(26, 7): true,
+Vector2i(26, 8): true,
+Vector2i(26, 9): true,
+Vector2i(26, 10): true,
+Vector2i(27, 0): true,
+Vector2i(27, 1): true,
+Vector2i(27, 2): true,
+Vector2i(27, 3): true,
+Vector2i(27, 4): true,
+Vector2i(27, 5): true,
+Vector2i(27, 6): true,
+Vector2i(27, 7): true,
+Vector2i(27, 8): true,
+Vector2i(27, 9): true,
+Vector2i(27, 10): true,
+Vector2i(28, 0): true,
+Vector2i(28, 1): true,
+Vector2i(28, 2): true,
+Vector2i(28, 3): true,
+Vector2i(28, 4): true,
+Vector2i(28, 5): true,
+Vector2i(28, 6): true,
+Vector2i(28, 7): true,
+Vector2i(28, 8): true,
+Vector2i(28, 9): true,
+Vector2i(28, 10): true,
+Vector2i(29, 0): true,
+Vector2i(29, 1): true,
+Vector2i(29, 2): true,
+Vector2i(29, 3): true,
+Vector2i(29, 4): true,
+Vector2i(29, 5): true,
+Vector2i(29, 6): true,
+Vector2i(29, 7): true,
+Vector2i(29, 8): true,
+Vector2i(29, 9): true,
+Vector2i(29, 10): true
+},
+"faction": "orks",
+"income_pct": 100,
+"name": "Ben",
+"news": [],
+"replays": [],
+"res": {
+"prom": 0,
+"relics": 1,
+"req": 10435
+},
+"seat": 1,
+"subfaction": "goffs",
+"team": 1,
+"wins_week": 2
+}],
+"record": {
+"sides": [{
+"battles_lost": 0,
+"battles_won": 2,
+"bosses_slain": 0,
+"foes_slain": 117,
+"heroes_fallen": 0,
+"lairs_purged": 2,
+"recruited": 38,
+"relics_found": 0,
+"strongholds_taken": 0,
+"troops_lost": 3
+}, {
+"battles_lost": 0,
+"battles_won": 2,
+"bosses_slain": 0,
+"foes_slain": 117,
+"heroes_fallen": 0,
+"lairs_purged": 2,
+"recruited": 37,
+"relics_found": 0,
+"strongholds_taken": 0,
+"troops_lost": 9
+}],
+"strength": [[1, 2190, 2165], [2, 8740, 8160], [3, 8240, 7420], [4, 8240, 6525], [5, 10560, 6525], [6, 10560, 6525], [7, 10560, 6525]]
+},
+"rng_calls": 4,
+"rows": ["##############################", "#rr......############........#", "#r......==============....r..#", "#....r...#####=######..r=.r..#", "#....r.r.#####..#####..==....#", "#..=..r..#####.#####===......#", "###=##############===r....=r.#", "###=##~~#########=#..#####=###", "###=##~~#####.....#.######=###", "###=###~####.....#########=###", "###=#########.....####~###=###", "###=######.#.....#####~~##=###", "###=#####..#=#########~~##=###", "#.r=....r===##############=###", "#......===#####.#####..r..=..#", "#....==..#####..#####.r.r....#", "#..r.=r..######=#####...r....#", "#..r....==============......r#", "#........############......rr#", "##############################"],
+"seed": 903,
+"towns": [{
+"available": {
+"battle_sisters": 0,
+"dominions": 0,
+"novitiates": 0,
+"retributors": 1
+},
+"buildings": ["dwelling_1", "dwelling_2b", "treasury", "walls", "dwelling_3", "power_hall_1", "martyrs_ossuary"],
+"built_today": false,
+"faction": "sororitas",
+"garrison": [{
+"count": 16,
+"unit": "novitiates"
+}, {
+"count": 50,
+"unit": "battle_sisters"
+}],
+"hired_today": false,
+"id": 1,
+"name": "Convent Fortress",
+"owner": 0,
+"pos": Vector2i(4, 16)
+}, {
+"available": {
+"burna_boyz": 0,
+"gretchin": 0,
+"nobz": 4,
+"stormboyz": 0
+},
+"buildings": ["dwelling_1", "dwelling_2b", "treasury", "walls", "power_hall_1", "dwelling_3"],
+"built_today": false,
+"faction": "orks",
+"garrison": [{
+"count": 10,
+"unit": "stormboyz"
+}, {
+"count": 195,
+"unit": "gretchin"
+}],
+"hired_today": false,
+"id": 2,
+"name": "Ork Fort",
+"owner": 1,
+"pos": Vector2i(25, 3)
+}],
+"version": 8,
+"width": 30,
+"winner": -1
+}

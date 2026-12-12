@@ -63,6 +63,7 @@
 		"plague_rift": {"kind": "lair", "boss": true, "name": "Plague Rift", "text": "A wound in the world where a Great Unclean One has come through, with its plague host. Defeat it for great spoils."},
 		"brood_temple": {"kind": "lair", "boss": true, "name": "Brood Temple", "text": "The hidden temple of a Genestealer Cult, where its Patriarch broods among its children. Defeat it for great spoils."},
 		"overlord_vault": {"kind": "lair", "boss": true, "name": "Overlord's Vault", "text": "A Necron Overlord has woken in this vault with his guard. Defeat him for great spoils."},
-		"capillary_towers": {"kind": "lair", "boss": true, "name": "Capillary Towers", "text": "Living towers that feed the swarm, watched over by a Hive Tyrant. Defeat it for great spoils."}
+		"capillary_towers": {"kind": "lair", "boss": true, "name": "Capillary Towers", "text": "Living towers that feed the swarm, watched over by a Hive Tyrant. Defeat it for great spoils."},
+		"band": {"kind": "band", "name": "Roaming band", "text": "Monsters that have left their lair to roam the land around it. They fall on heroes they can beat and tear down the banners of unguarded sites; from an army far stronger they flee."}
 	}
 }
