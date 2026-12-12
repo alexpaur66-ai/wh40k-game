@@ -208,6 +208,21 @@ POWER_GLYPH = {
     "possession": "chaos_crown", "daemonforge": ("relic", "sword"), "litany_of_despair": "scroll",
     "hatred_eternal": ("relic", "axe"), "tide_of_traitors": "crowd", "winds_of_the_warp": "spiral",
     "soultearer_portent": "horned_skull",
+    # Stage 2: sub-faction powers and the rest of the lists (decision 0047)
+    "honour_the_martyrs": "candle", "martyred": "wings", "inviolate_shieldwall": ("relic", "shield"),
+    "stoic_endurance": ("relic", "armour"), "holy_rage": "flame_heart", "quick_to_anger": "burst",
+    "deeds_not_words": ("relic", "sword"), "selfless_heroism": ("relic", "halo"), "holy_trinity": ("relic", "gun"),
+    "devout_serenity": "seal", "terrible_knowledge": "book", "suffer_not_the_witch": ("relic", "brazier"),
+    "scions_of_guilliman": "space_marines", "tactical_flexibility": "chevrons_up", "wings_of_sanguinius": "wings",
+    "jaws_of_the_world_wolf": "burst", "born_in_the_saddle": "boot", "the_howling_wind": "wave",
+    "unbridled_carnage": ("relic", "axe"), "eadbutt_wave": "burst", "speedwaaagh": "chevrons_up",
+    "zoomin_jump": ("power", "teleport"), "showin_off": ("relic", "gun"), "shiny_zzap": "chain_bolt",
+    "ded_sneaky": ("relic", "cloak"), "kunnin_fog": ("relic", "hood"), "tough_as_squig_hide": ("relic", "squig"),
+    "lucky_glow": ("relic", "orb"), "excessive_cruelty": ("relic", "nails"), "infernal_power": ("relic", "staff"),
+    "fury_of_khorne": ("relic", "axe"), "wrathful_entreaty": "horned_skull", "cloud_of_flies": "fly",
+    "warp_borne_foresight": "eye", "blissful_devotion": "heart", "only_in_death_does_duty_end": "skull",
+    "careen": "cog", "orks_is_never_beaten": ("relic", "klaw"), "fear_of_the_darkness": "null",
+    "roar_of_mork": "orks", "terrifying_phenomena": "horned_skull",
 }
 
 SKILL_GLYPH = {

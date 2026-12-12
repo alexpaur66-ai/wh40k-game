@@ -203,6 +203,8 @@ func _run() -> void:
 	await load("res://tests/ui_town.gd").new().run(self, tw)   # decision 0043: all in one Build window, close-ups, troops in town
 	var own_part = TestEnv.part("res://tests/ui_own_building.gd")   # decision 0050: the faction building on its plot
 	_check(own_part != null and await own_part.run(self, tw) == true, "the faction building part (tests/ui_own_building.gd) ran to its end")
+	var fabric_part = TestEnv.part("res://tests/ui_town_fabric.gd")   # decision 0054: a town that holds together and lives
+	_check(fabric_part != null and await fabric_part.run(self, tw) == true, "the town fabric part (tests/ui_town_fabric.gd) ran to its end")
 	main._close_town()
 	await _frames(3)
 
@@ -448,6 +450,11 @@ func _run() -> void:
 	if breath_part != null:
 		breath = await breath_part.run(self)
 	_check(breath == true, "the map's breath (tests/ui_map_breath.gd) ran to its end")
+	# Roaming bands, flee or join (decision 0049): tests/ui_bands.gd.
+	var bands_part = TestEnv.part("res://tests/ui_bands.gd")
+	_check(bands_part != null, "tests/ui_bands.gd compiles")
+	if bands_part != null:
+		_check(await bands_part.run(self) == true, "the part of roaming bands ran to its end")
 	var livery_part = TestEnv.part("res://tests/ui_liveries.gd")   # decision 0053: liveries and flavour lines
 	_check(livery_part != null and await livery_part.run(self) == true, "the liveries and flavour part (tests/ui_liveries.gd) ran to its end")
 	# The triumph part ends the game: it comes last before the campaign.

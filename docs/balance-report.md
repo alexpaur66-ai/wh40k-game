@@ -164,7 +164,7 @@ Win rate of a faction's starting hero and army, then the same with a week-2 army
 | Chaos Space Marines | Promethium Refinery | 100% | 100% | 0% |
 | Chaos Space Marines | Infested Hab-Block | 100% | 100% | 0% |
 | Chaos Space Marines | Plague Pit | 100% | 100% | 0% |
-| Chaos Space Marines | Genestealer Lair | 64% | 100% | 4% |
+| Chaos Space Marines | Genestealer Lair | 62% | 100% | 4% |
 | Chaos Space Marines | Reliquary | 2% | 100% | 0% |
 | Chaos Space Marines | Manufactorum | 94% | 100% | 0% |
 | Chaos Space Marines | Necron Tomb | 0% | 0% | – |

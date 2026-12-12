@@ -477,6 +477,8 @@ func _state_signature() -> int:
 		parts.append([o.get("owner", -1), o.get("cleared", false), visited.size(), gs.object_at(o["pos"]) != null])
 	for t in gs.data["towns"]:
 		parts.append(t["owner"])
+	for b in gs.data.get("bands", []):
+		parts.append([b["id"], b["pos"], b["guards"].size()])
 	return hash(parts)
 
 
@@ -960,7 +962,7 @@ func path_ends_in_fight() -> bool:
 			# be given away by the marker (the same rule as GameState.threat_at).
 			var end: Vector2i = path_preview[-1]
 			var pv: Dictionary = gs.battle_preview(h, end)
-			_path_fight = not pv.is_empty() and (pv["context"] == "lair" or visible_now().has(end))
+			_path_fight = not pv.is_empty() and ((pv["context"] == "lair" and not pv.get("band", false)) or visible_now().has(end))
 	return _path_fight
 
 
@@ -1008,6 +1010,23 @@ class MapOverlay:
 			var th := map.threat_for(o["pos"])
 			if not th.is_empty():
 				_threat_badge(p + Vector2(0, -16), String(th.get("word", "")))
+
+		# Roaming bands in sight (decision 0049): the blades over their heads, the threat word,
+		# or what they would do before the selected hero's army: flee, or offer to join.
+		var seen_now := map.visible_now()
+		var sel = gs.hero_by_id(map.selected_hero_id)
+		for b in gs.data.get("bands", []):
+			if not seen_now.has(b["pos"]):
+				continue
+			var bp: Vector2 = map.cell_center(b["pos"]) + Vector2(0, -MapView.HEX_SIZE * 1.25)
+			_blades(bp, Color(0.85, 0.2, 0.15), 0.85 + 0.1 * pulse)
+			var bt := map.threat_for(b["pos"])
+			if not bt.is_empty():
+				_threat_badge(bp + Vector2(0, -14), String(bt.get("word", "")))
+			elif sel != null and sel["alive"] and int(sel["owner"]) == map.viewer:
+				var kind := Bands.offer_kind(gs, sel, b)
+				if kind != "":
+					_threat_badge(bp + Vector2(0, -14), "Would join" if kind == "join" else "Would flee")
 
 		_draw_path()
 

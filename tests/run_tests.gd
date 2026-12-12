@@ -51,6 +51,7 @@ func _initialize() -> void:
 		"test_powers_in_battle",
 		"test_map_powers",
 		"test_power_effects",
+		"test_spells_stage2",
 		"test_hospitaller_list_and_map_kinds",
 		"test_artifacts",
 		"test_subfaction_packages",
@@ -76,6 +77,7 @@ func _initialize() -> void:
 		"test_honours",
 		"test_seams",   # tests/seam_tests.gd: old saves, and the checks "test the tests" found missing
 		"test_triumph",
+		"test_bands",   # tests/band_tests.gd: roaming bands, flee or join, new guards each month
 		"test_places_everywhere",   # tests/place_tests.gd: places on every map, the faction building plot (decision 0050)
 		"test_power_looks",   # tests/power_looks_tests.gd (decision 0048)
 		"test_small_art",   # tests/small_art_tests.gd: tokens for small cards, bold twins for small icons (decision 0055)
@@ -1165,7 +1167,7 @@ func test_power_and_artifact_data() -> void:
 			var found := false
 			for fid in GameData.subfactions:
 				if GameData.subfactions[fid].has(p["subfaction"]):
-					found = GameData.subfactions[fid][p["subfaction"]].get("power", "") == pid
+					found = GameData.subfactions[fid][p["subfaction"]].get("powers", []).has(pid)
 			check(found, "signature power %s is named by its sub-faction" % pid)
 		else:
 			levels["%s/%d" % [p["discipline"], int(p["level"])]] = true
@@ -1219,7 +1221,7 @@ func test_powers_learned_and_points() -> void:
 	var pool: Dictionary = GameData.power_rules["pool"]
 	check(Powers.discipline_id(lib) == "librarius" and lib["powers"] == ["smite"], "a new Librarian knows Smite")
 	check(Powers.max_points(lib) == int(pool["by_rank"][0]) + 1 and lib["pp"] == Powers.max_points(lib), "pool comes from rank and level, and starts full")
-	check(Powers.rank(can) == 0 and Powers.max_level(can) == 1 and can["powers"] == ["divine_guidance"], "a Canoness without the skill still has her level 1 Act of Faith")
+	check(Powers.rank(can) == 0 and Powers.max_level(can) == 1 and can["powers"].has("divine_guidance") and can["powers"].all(func(id): return id == "divine_guidance" or GameData.powers[id].has("subfaction")), "a Canoness without the skill still has her level 1 Act of Faith (and her Order's)")
 	check(Powers.max_points(can) == int(pool["base"]) + 1, "untrained pool is small")
 	check(Powers.cost("smite") == int(GameData.power_rules["costs"][0]) and Powers.cost("vortex_of_doom") == int(GameData.power_rules["costs"][3]), "cost follows the power's level")
 	# Studying: the hall teaches levels 1-2, but only what the rank allows.
@@ -1805,7 +1807,7 @@ func test_save_upgrade_adds_powers() -> void:
 	check(loaded != null and loaded.data["version"] == GameState.SAVE_VERSION, "a version 3 save loads")
 	if loaded != null:
 		var h: Dictionary = loaded.heroes_of(0)[0]
-		check(h["powers"].size() == 1 and h["pp"] == Powers.max_points(h) and h["artifacts"].is_empty() and h["pack"].is_empty(), "its heroes get their first power and a full pool")
+		check(h["powers"].filter(func(id): return not GameData.powers[id].has("subfaction")).size() == 1 and h["pp"] == Powers.max_points(h) and h["artifacts"].is_empty() and h["pack"].is_empty(), "its heroes get their first power and a full pool")
 		loaded.end_turn()
 		check(loaded.data["day"] >= 1, "and the game plays on")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
@@ -2001,6 +2003,7 @@ func test_guarded_places() -> void:
 func test_guards_grow() -> void:
 	var gs := new_game()
 	check(gs.data["guards_grow"], "the skirmish map's guards grow")
+	gs.data["monsters_roam"] = false   # no band takes guards out of a lair here (tests/band_tests.gd)
 	var pit := _guarded_of(gs, "zombie_pit")
 	var rift := _guarded_of(gs, "plague_rift")
 	var zombies: int = pit["guards"][0]["count"]
@@ -2154,11 +2157,29 @@ func test_bosses_rise() -> void:
 	gs.finish_battle(res["battle"], _result("attacker", [{"unit": "terminators", "count": 25}], true, [], false))
 	check(rift["cleared"] and rift.get("host", []).any(func(s): return s["unit"] == "great_unclean_one" and int(s["count"]) == 1), "and it will rise with the rest: %s" % str(rift.get("host", [])))
 
+## Roaming bands, flee or join and the new guards of each month (decision 0049).
+func test_bands() -> void:
+	var script = load("res://tests/band_tests.gd")
+	var usable: bool = script != null and script.can_instantiate()
+	check(usable, "tests/band_tests.gd compiles")
+	if usable:
+		script.new().run(self)
+
+
 ## Old saves and the seams between features have their own file: tests/seam_tests.gd.
 func test_seams() -> void:
 	var script = load("res://tests/seam_tests.gd")
 	var usable: bool = script != null and script.can_instantiate()
 	check(usable, "tests/seam_tests.gd compiles")
+	if usable:
+		script.new().run(self)
+
+
+## Spells stage 2 (decision 0047) has its own file of tests: tests/spells_stage2_tests.gd.
+func test_spells_stage2() -> void:
+	var script = load("res://tests/spells_stage2_tests.gd")
+	var usable: bool = script != null and script.can_instantiate()
+	check(usable, "tests/spells_stage2_tests.gd compiles")
 	if usable:
 		script.new().run(self)
 

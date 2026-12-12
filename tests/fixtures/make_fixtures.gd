@@ -7,14 +7,19 @@ extends SceneTree
 ##   godot --headless --path /tmp/old -s res://tests/make_fixtures.gd -- out=/abs/path/tests/fixtures
 ## Every side is played by the computer and the people's sides are handed back to people
 ## before saving, as their turns would leave them. It uses only calls that both builds have.
+## "tag=v8" writes the same saves with "v8_" before each name, for a later build's saves kept
+## beside these (the version 8 ones were written on main ba33bc2, decision 0049).
 
 var out := ""
+var tag := ""
 
 
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			out = a.substr(4)
+		elif a.begins_with("tag="):
+			tag = a.substr(4) + "_"
 	GameData.ensure_loaded()
 	print("save version of this build: %d" % GameState.SAVE_VERSION)
 	# The old "Save game" button wrote the one hotseat save: two people, early in a game.
@@ -74,6 +79,6 @@ func _play_until(gs: GameState, day: int) -> void:
 
 
 func _save(gs: GameState, file: String) -> void:
-	var path := "%s/%s" % [out, file]
+	var path := "%s/%s%s" % [out, tag, file]
 	var err := gs.save_to(path)
 	print("%s: version %d, day %d, winner %d, %s" % [file, gs.data["version"], gs.data["day"], gs.data["winner"], "saved" if err == OK else "error %d" % err])

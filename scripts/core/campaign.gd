@@ -289,6 +289,8 @@ static func _restore_hero(c: Dictionary, cp: int, hero: Dictionary) -> void:
 	if Powers.discipline_id(hero) == "":
 		hero["powers"] = []
 		hero["powers_off"] = []
+	else:
+		Powers.sync(hero)  # the sub-faction's own powers its rank now allows (decision 0047)
 	# The pool the game gave the new hero was its class's at level 1: start full instead,
 	# by the class and level it has now (a Spawn has none).
 	hero["pp"] = Powers.max_points(hero)
