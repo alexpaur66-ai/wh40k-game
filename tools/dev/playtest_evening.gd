@@ -19,7 +19,7 @@ extends "res://tools/dev/playtest_pairs.gd"
 ##             map, the stronghold, a window and the battlefield
 ##   XDG_DATA_HOME=/tmp/pt_ev xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 \
 ##     --resolution 1600x900 --position 0,0 -s res://tools/dev/playtest_evening.gd -- out=/tmp/pte only=maps
-## Other switches: maps=ash_crossing,four_spires  days=4  classes=hospitaller,warboss
+## Other switches: maps=ash_crossing,four_spires  days=4  classes=hospitaller,warboss  own_only=1 (fall)
 
 var san: Object = null
 var _cast_log: Array = []
@@ -453,8 +453,16 @@ func _class_powers(cls: String) -> void:
 	var h: Dictionary = g.heroes_of(0)[0]
 	if String(h["class_id"]) != cls:
 		find("powers: asked for %s, got %s" % [cls, h["class_id"]])
+	var born_name := String(h["name"])
 	g.grant_xp(h, 60000)
+	if String(h["class_id"]) == "chaos_spawn":
+		# Each level a Chaos hero may be twisted into a Spawn (chaos_boons.spawn_chance_pct):
+		# by design. Made the class again so that its powers can be tried.
+		note("powers: %s became a Chaos Spawn on the way to level %d (by design); made a %s again" % [born_name, int(h["level"]), cls])
+		h["class_id"] = cls
+		h["name"] = born_name
 	h["offer"] = []
+	h["pending_levels"] = 0   # no 17 skill picks waiting: the skills are set by hand below
 	var disc := Powers.discipline(h)
 	h["skills"][String(disc["skill"])] = 4
 	Powers.learn_all(h)
@@ -601,7 +609,7 @@ func _pick_level_up() -> bool:
 ## Takes the first skill offered at each level gained (a hero of level 18 gains several
 ## after a long battle), with a still of the first.
 func _level_ups(tag: String) -> void:
-	for i in 8:
+	for i in 30:
 		await wait(0.8)
 		if not shows("has reached level"):
 			return
@@ -742,7 +750,9 @@ func _fall() -> void:
 			if d < best:
 				best = d
 				neutral = t
-	if neutral.is_empty():
+	if args.get("own_only", "") != "":
+		pass
+	elif neutral.is_empty():
 		find("fall: no neutral stronghold on Sundered Bastions")
 	else:
 		h["army"] = [{"unit": "boyz", "count": 150}, {"unit": "nobz", "count": 30}, {"unit": "meganobz", "count": 12}, {"unit": "deff_dread", "count": 3}]
@@ -779,6 +789,9 @@ func _fall() -> void:
 	var red_town: Dictionary = g.towns_of(0)[0]
 	var ork_town: Dictionary = g.towns_of(1)[0]
 	red_town["garrison"] = [{"unit": "battle_sisters", "count": 2}]
+	# The computer moves against a player's stronghold only from day `no_assault_before_day`
+	# of data/ai.json on (8 at Hard).
+	g.data["day"] = 9
 	ork["army"] = [{"unit": "boyz", "count": 200}, {"unit": "nobz", "count": 40}, {"unit": "meganobz", "count": 15}]
 	ork["pos"] = Vector2i(-99, -99)
 	stage_beside(ork, red_town["pos"])
@@ -789,9 +802,10 @@ func _fall() -> void:
 	if not away.is_empty():
 		stage_beside(red, away["pos"])
 	main.map_view.invalidate()
+	note("Ork host at %s (Red's stronghold at %s, distance %d), move %d; Red's hero at %s" % [ork["pos"], red_town["pos"], Hex.distance(ork["pos"], red_town["pos"]), int(ork.get("move_left", -1)), red["pos"]])
 	await shot("fall_own_before", "Red's stronghold with an Ork host at its gate")
 	await key(KEY_E)
-	await _film_until(func(): return main.gs != null and not main.busy and main.gs.current_index() == 0 and int(red_town["owner"]) != 0, "fall_own", 60, 120.0, ["Stand and fight", "Continue", "OK", "Got it", "Begin turn"])
+	await _film_until(func(): return main.gs != null and not main.busy and main.gs.current_index() == 0 and int(red_town["owner"]) != 0, "fall_own", 60, 120.0, ["Quick battle", "Stand and fight", "Continue", "OK", "Got it", "Begin turn"])
 	await _begin()
 	note("Red's stronghold owner now %d (day %d)" % [int(red_town["owner"]), int(g.data["day"])])
 	await shot("fall_own_after", "Red's turn with the stronghold lost")
