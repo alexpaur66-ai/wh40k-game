@@ -42,6 +42,47 @@ static func unit(id: String) -> Texture2D:
 	return tex("units", id)
 
 
+# --- Small cards and icons (decision 0055) ---
+# A unit's or hero's painting is a scene made to be looked at large: in a slot 56 px wide it is the same
+# fire, smoke and crowd as its neighbours. A "token" is the same unit painted again to be read small
+# (tools/art/import_sheets.py, kind "cards": one subject, a bold shape, its faction's own colours on a
+# calm field): assets/art/units/<id>_token and assets/art/heroes/<id>_token, 256 x 320 like the card.
+# An icon's "bold" twin is assets/art/icons/<kind>_<id>_bold, 128 x 128. Until one exists every call here
+# hands back today's picture, so the game looks the same as before; the codex's pages, the battle's opening
+# and the large windows keep the painting whatever exists.
+
+## Cards narrower than this many pixels show the token when there is one.
+const SMALL_CARD := 120.0
+## Icons in a slot smaller than this many pixels show their bold twin when there is one.
+const SMALL_ICON := 64.0
+
+
+## The token of a unit or hero painting (what unit(), hero() or hero_of() gave), or null when there is
+## none or `painting` is not one of those paintings (or is already a token, a full view, a medallion).
+static func token_of(painting: Texture2D) -> Texture2D:
+	if painting == null:
+		return null
+	var path: String = painting.resource_path
+	for kind: String in ["units", "heroes"]:
+		if not path.begins_with("res://assets/art/%s/" % kind):
+			continue
+		var id: String = path.get_file().get_basename()
+		for tail: String in ["_token", "_full", "_medallion", "_mask"]:
+			if id.ends_with(tail):
+				return null
+		return tex(kind, id + "_token")
+	return null
+
+
+## The picture to put in a card `size` pixels large: the token of `painting` when the card is small and it
+## has one, else `painting` itself. A card of no size yet (width 0) keeps the painting.
+static func small(painting: Texture2D, size: Vector2) -> Texture2D:
+	if painting == null or size.x <= 0.0 or size.x >= SMALL_CARD:
+		return painting
+	var token: Texture2D = token_of(painting)
+	return token if token != null else painting
+
+
 static func hero(class_id: String) -> Texture2D:
 	return tex("heroes", class_id)
 
