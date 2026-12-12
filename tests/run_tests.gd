@@ -77,6 +77,8 @@ func _initialize() -> void:
 		"test_honours",
 		"test_seams",   # tests/seam_tests.gd: old saves, and the checks "test the tests" found missing
 		"test_triumph",
+		"test_places_everywhere",   # tests/place_tests.gd: places on every map, the faction building plot (decision 0050)
+		"test_power_looks",   # tests/power_looks_tests.gd (decision 0048)
 	]
 	for t in tests:
 		_current = t
@@ -517,6 +519,7 @@ func test_battle_preview_and_events() -> void:
 	a["army"] = [{"unit": "scouts", "count": 2}]
 	var hard := GameState.battle_forecast(gs.battle_preview(a, gs_lair["pos"]))
 	check(hard["safe"] < 0.1 and GameState.threat_word(hard["safe"]) == "Deadly", "a tiny army against genestealers is rated deadly")
+	check(load("res://tests/playtest_fixes.gd").can_instantiate() and load("res://tests/playtest_fixes.gd").new().rules(self), "the threat word weighs losses (tests/playtest_fixes.gd, play-test F05)")
 	# Structured events replay to exactly the result counts.
 	var r := AutoResolver.new().resolve_now(pv)
 	var counts := {"attacker": {}, "defender": {}}
@@ -2864,4 +2867,21 @@ func test_honours() -> void:
 	var script = load("res://tests/honour_tests.gd")
 	check(script != null and script.can_instantiate(), "tests/honour_tests.gd loads")
 	if script != null and script.can_instantiate():
+		script.new().run(self)
+
+
+## Places on every map and the faction buildings' plot (decision 0050): tests/place_tests.gd.
+func test_places_everywhere() -> void:
+	var script = load("res://tests/place_tests.gd")
+	check(script != null and script.can_instantiate(), "tests/place_tests.gd compiles")
+	if script != null and script.can_instantiate():
+		script.new().run(self)
+
+
+## How powers are seen and heard (decision 0048): tests/power_looks_tests.gd.
+func test_power_looks() -> void:
+	var script = load("res://tests/power_looks_tests.gd")
+	var usable: bool = script != null and script.can_instantiate()
+	check(usable, "tests/power_looks_tests.gd compiles")
+	if usable:
 		script.new().run(self)

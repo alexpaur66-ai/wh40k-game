@@ -771,6 +771,118 @@
      6
     ]
    ]
+  },
+  {
+   "type": "motor_pool",
+   "pos": [
+    1,
+    5
+   ]
+  },
+  {
+   "type": "motor_pool",
+   "pos": [
+    38,
+    22
+   ]
+  },
+  {
+   "type": "proving_ground",
+   "pos": [
+    9,
+    4
+   ]
+  },
+  {
+   "type": "proving_ground",
+   "pos": [
+    30,
+    23
+   ]
+  },
+  {
+   "type": "wayside_shrine",
+   "pos": [
+    2,
+    13
+   ]
+  },
+  {
+   "type": "wayside_shrine",
+   "pos": [
+    37,
+    14
+   ]
+  },
+  {
+   "type": "warp_nexus",
+   "pos": [
+    8,
+    16
+   ]
+  },
+  {
+   "type": "warp_nexus",
+   "pos": [
+    31,
+    11
+   ]
+  },
+  {
+   "type": "scholam",
+   "pos": [
+    6,
+    25
+   ]
+  },
+  {
+   "type": "scholam",
+   "pos": [
+    33,
+    2
+   ]
+  },
+  {
+   "type": "muster_camp",
+   "pos": [
+    14,
+    11
+   ]
+  },
+  {
+   "type": "muster_camp",
+   "pos": [
+    25,
+    16
+   ]
+  },
+  {
+   "type": "auspex_relay",
+   "pos": [
+    14,
+    14
+   ]
+  },
+  {
+   "type": "auspex_relay",
+   "pos": [
+    25,
+    13
+   ]
+  },
+  {
+   "type": "trade_post",
+   "pos": [
+    16,
+    4
+   ]
+  },
+  {
+   "type": "trade_post",
+   "pos": [
+    23,
+    23
+   ]
   }
  ]
 }

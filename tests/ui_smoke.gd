@@ -201,6 +201,8 @@ func _run() -> void:
 	await _frames(3)
 	await _shot_as("town_buildings")
 	await load("res://tests/ui_town.gd").new().run(self, tw)   # decision 0043: all in one Build window, close-ups, troops in town
+	var own_part = TestEnv.part("res://tests/ui_own_building.gd")   # decision 0050: the faction building on its plot
+	_check(own_part != null and await own_part.run(self, tw) == true, "the faction building part (tests/ui_own_building.gd) ran to its end")
 	main._close_town()
 	await _frames(3)
 
@@ -415,6 +417,12 @@ func _run() -> void:
 	await _frames(5)
 	_check(main.modal_count == 0, "no dialog left after the replay")
 	await _shot_as("player2")
+
+	# The play-test of 2026-12-11, F02 F03 F04 F05 F06 F07 F08 F21: tests/playtest_fixes.gd.
+	var fixes_part = TestEnv.part("res://tests/playtest_fixes.gd")
+	_check(fixes_part != null, "tests/playtest_fixes.gd compiles")
+	if fixes_part != null:
+		_check(await fixes_part.run(self) == true, "the play-test fixes ran to their end")
 
 	# Save slots, settings, codex, spellbook, hints and the war record: tests/ui_extras.gd.
 	var extras_part = TestEnv.part("res://tests/ui_extras.gd")

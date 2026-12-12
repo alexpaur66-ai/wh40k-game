@@ -168,6 +168,9 @@ func _hidden_map_retreat() -> void:
 	var mine: Dictionary = gs.heroes_of(0)[0]
 	var foe: Dictionary = gs.heroes_of(1)[0]
 	var home: Dictionary = gs.towns_of(0)[0]
+	# No mines, lairs or places (the map's places crowd a stronghold's surroundings since
+	# decision 0050): the attack is staged on open ground, and nothing else tempts the computer.
+	gs.data["objects"] = []
 	var spot = _spot_near(gs, home["pos"], 5)
 	var beside = _spot_near(gs, spot, 1) if spot != null else null
 	_check(spot != null and beside != null, "room to stage the attack")
@@ -181,7 +184,6 @@ func _hidden_map_retreat() -> void:
 	foe["army"] = [{"unit": GameData.factions["orks"]["units"][2], "count": 40}]
 	for t in [home, gs.towns_of(2)[0]]:
 		t["garrison"] = [{"unit": GameData.factions[gs.player(t["owner"])["faction"]]["units"][3], "count": 200}]
-	gs.data["objects"] = []
 	gs.data["day"] = 40
 	gs.update_explored(0)
 	gs.update_explored(1)

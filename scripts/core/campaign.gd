@@ -1292,7 +1292,8 @@ static func warden_forecast(gs: GameState, hero: Dictionary, sims := 9) -> Dicti
 	var odds := float(safe) / float(maxi(sims, 1))
 	if _forecasts.size() > 256:
 		_forecasts.clear()
-	_forecasts[key] = {"odds": odds, "word": GameState.threat_word(odds), "losses": lost / float(maxi(sims, 1))}
+	var losses := lost / float(maxi(sims, 1))
+	_forecasts[key] = {"odds": odds, "word": GameState.threat_word(odds, losses), "losses": losses}
 	return _forecasts[key]
 
 

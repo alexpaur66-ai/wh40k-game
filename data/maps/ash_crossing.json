@@ -329,6 +329,90 @@
    ]
   },
   {
+   "type": "wayside_shrine",
+   "pos": [
+    5,
+    6
+   ]
+  },
+  {
+   "type": "wayside_shrine",
+   "pos": [
+    16,
+    9
+   ]
+  },
+  {
+   "type": "muster_camp",
+   "pos": [
+    10,
+    5
+   ]
+  },
+  {
+   "type": "muster_camp",
+   "pos": [
+    11,
+    10
+   ]
+  },
+  {
+   "type": "warp_nexus",
+   "pos": [
+    3,
+    9
+   ]
+  },
+  {
+   "type": "warp_nexus",
+   "pos": [
+    18,
+    6
+   ]
+  },
+  {
+   "type": "scholam",
+   "pos": [
+    1,
+    11
+   ]
+  },
+  {
+   "type": "scholam",
+   "pos": [
+    20,
+    4
+   ]
+  },
+  {
+   "type": "auspex_relay",
+   "pos": [
+    11,
+    3
+   ]
+  },
+  {
+   "type": "auspex_relay",
+   "pos": [
+    10,
+    12
+   ]
+  },
+  {
+   "type": "trade_post",
+   "pos": [
+    12,
+    5
+   ]
+  },
+  {
+   "type": "trade_post",
+   "pos": [
+    9,
+    10
+   ]
+  },
+  {
    "type": "plague_rift",
    "pos": [
     8,
