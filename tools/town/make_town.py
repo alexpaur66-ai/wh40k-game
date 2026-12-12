@@ -75,8 +75,8 @@ def build_town(faction):
     blds = {}
     for pid, (x, y, rot, ids) in PLOTS.items():
         for bid in ids:
-            if bid == "keep":
-                continue
+            if bid == "keep" or bid not in models:
+                continue  # the faction building plot: each town models its own only
             k = Kit(pal)
             models[bid](k)
             blds[bid] = k.build(bid, (x, y, 0), rot, scale=BUILDING_SCALE)
@@ -160,7 +160,7 @@ def main():
             bpy.context.scene.render.resolution_percentage = 50
             show = []
             for pid, (_, _, _, ids) in PLOTS.items():
-                ids = [i for i in ids if i != "keep"]
+                ids = [i for i in ids if i in blds]
                 if not ids:
                     continue
                 pick = ids[-1] if args.variant == "b" else ids[0]
