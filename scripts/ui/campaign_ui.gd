@@ -32,15 +32,18 @@ static func open_setup(main: Node) -> void:
 	CampaignScreen.open(main)
 
 
-## Starts playing `gs`, a chapter that has just been created: the chapter card for both
-## players, then the first handover.
+## Starts playing `gs`, a chapter that has just been created: the chapter's opening film
+## (ChapterCinematic, decision 0051), the chapter card for both players, then the first handover.
 static func begin_chapter(main: Node, gs: GameState) -> void:
 	main.gs = gs
 	main._enter_game()
 	main.map_view.visible = false
 	main.hud.visible = false
 	Audio.stop_music()
+	var film: Control = await ChapterCinematic.play(main, int(gs.data["campaign"]["chapter"]))
 	Audio.sting("new_week")
+	# The card fades in over the black the film ended on, which then goes.
+	ChapterCinematic.lift(film)
 	await main.dialog(Campaign.chapter_heading(gs.data["campaign"]), chapter_bbcode(gs), ["Begin the chapter"], CARD_WIDTH, true, 0, null, chapter_backdrop(gs.data["campaign"]), "pan")
 	if main.gs == gs:
 		main.show_handover(false)
