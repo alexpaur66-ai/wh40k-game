@@ -1026,7 +1026,7 @@ func _band_offer(h: Dictionary, e: Dictionary) -> void:
 		labels.append(String(e["options"][i]["label"]))
 		if String(e["options"][i]["id"]) == "go":
 			cancel = i
-	var row := _army_column(Bands.title_of(band), {"player": -1, "hero": null, "stacks": band["guards"], "name": Bands.title_of(band)}, false)
+	var row := _army_column(Bands.family_name(band), {"player": -1, "hero": null, "stacks": band["guards"], "name": Bands.family_name(band)}, false)
 	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	Hints.show(self, "band_offer", row)
 	var pick := await dialog(String(e["title"]), UIKit.res_rich(String(e["text"]), _side_faction()), labels, 640, false, 0, row, null, "", null, cancel)

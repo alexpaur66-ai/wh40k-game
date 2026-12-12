@@ -10,6 +10,7 @@ extends SceneTree
 ## prints every turn (each hero's goals and fights) for looking at one game closely, e.g.
 ## -- maps=sundered_bastions games=1 log.
 ## Four-seat maps are played two against two and everyone alone.
+## Under each map, what the roaming bands did in its games (decision 0049).
 
 func _initialize() -> void:
 	GameData.ensure_loaded()
@@ -66,6 +67,7 @@ func _initialize() -> void:
 			var days: Array = []
 			var unfinished := 0
 			var played := 0
+			var bands := {"out": 0, "strikes": 0, "raids": 0, "gone": 0, "retaken": 0}
 			for g in games:
 				if g % parts != part:
 					continue
@@ -78,15 +80,32 @@ func _initialize() -> void:
 				var gs := GameState.new_game(map_id, setups, seed)
 				var neutral_ids: Array = gs.towns_of(-1).map(func(t): return int(t["id"]))
 				var worst := 0
+				var band_ids := {}
 				while not gs.is_game_over() and int(gs.data["day"]) <= max_days:
 					var t1 := Time.get_ticks_msec()
 					var who := gs.current_index()
+					var before_ids: Array = gs.data.get("bands", []).map(func(b): return int(b["id"]))
 					var ai := AIPlayer.play_turn(gs)
 					worst = maxi(worst, Time.get_ticks_msec() - t1)
+					var after_ids: Array = gs.data.get("bands", []).map(func(b): return int(b["id"]))
+					bands["gone"] += before_ids.filter(func(id): return not after_ids.has(id)).size()
 					if chatty:
 						print("D%d P%d: %s" % [int(gs.data["day"]), who + 1, " ".join(ai.log)])
 					if not gs.is_game_over():
+						var day_before := int(gs.data["day"])
 						gs.end_turn()
+						if int(gs.data["day"]) != day_before:
+							# Roaming bands (decision 0049): what the morning's marches did.
+							for b in gs.data.get("bands", []):
+								if not band_ids.has(int(b["id"])):
+									band_ids[int(b["id"])] = true
+									bands["out"] += 1
+								if int(b.get("strike", -1)) >= 0:
+									bands["strikes"] += 1
+								if int(b.get("raided", -1)) == int(gs.data["day"]):
+									bands["raids"] += 1
+				for o in gs.data["objects"]:
+					bands["retaken"] += int(o.get("retaken", 0))
 				var winner := "none"
 				if gs.is_game_over():
 					days.append(int(gs.data["day"]))
@@ -120,6 +139,10 @@ func _initialize() -> void:
 				line += ", %d still going at day %d" % [unfinished, max_days]
 			print("")
 			print(line + ".")
+			if int(bands["out"]) > 0:
+				print("")
+				print("Roaming bands (decision 0049), all %d games together: %d went out, %d fell upon a hero, %d tore down a site's banner, %d were beaten, joined an army or scattered; purged lairs were held again by a new month's guards %d times." % [
+					played, bands["out"], bands["strikes"], bands["raids"], bands["gone"], bands["retaken"]])
 			print("")
 			summary.append(line + ".")
 	print("## Summary")

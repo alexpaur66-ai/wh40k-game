@@ -276,6 +276,8 @@ static func _hunt(gs: GameState, band: Dictionary, dist: Dictionary) -> bool:
 	for h in gs.data["heroes"]:
 		if not h["alive"] or gs.town_at(h["pos"]) != null or Hex.distance(h["pos"], band["home_pos"]) > leash + 1:
 			continue
+		if all(gs).any(func(o): return o != band and int(o.get("strike", -1)) == int(h["id"])):
+			continue   # another band strikes this hero already
 		var spot := _beside(dist, h["pos"])
 		if spot.is_empty():
 			continue
@@ -291,8 +293,10 @@ static func _hunt(gs: GameState, band: Dictionary, dist: Dictionary) -> bool:
 
 
 ## A site held by a player, with no hero near enough to stop it: the band marches beside it
-## and tears down the banner. The owner is told.
+## and tears down the banner, at most once in `raid_days`. The owner is told.
 static func _raid(gs: GameState, band: Dictionary, dist: Dictionary) -> bool:
+	if band.has("raided") and int(gs.data["day"]) - int(band["raided"]) < int(cfg().get("raid_days", 7)):
+		return false   # one raid a week
 	var guard_r := int(cfg().get("raid_guard", 2))
 	for o in gs.data["objects"]:
 		if String(GameData.object_def(o["type"]).get("kind", "")) != "site" or int(o.get("owner", -1)) < 0:

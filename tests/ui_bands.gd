@@ -140,6 +140,8 @@ func _flee(gs: GameState, h: Dictionary) -> void:
 	if main.map_view._life != null:
 		var items: Array = main.map_view._life.guard_items(Rect2(main.map_view.cell_center(at) - Vector2(400, 400), Vector2(800, 800)))
 		t._check(items.any(func(i): return i.get("band", false)), "the band stands on the map as its figure")
+	await t._frames(20)
+	await t._shot_as("band_on_map")
 	t._check(main.map_cursor(at) == "attack", "the cursor over the band is the sword (%s)" % main.map_cursor(at))
 	var pos: Vector2i = h["pos"]
 	main._move_selected([at])

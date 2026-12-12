@@ -1,0 +1,47 @@
+# 0049: Roaming bands that strike, flee or join, and new guards each month
+
+Date: 2026-12-12
+
+## Why
+Saša picked option C of the monster proposal, "Full Heroes 4" (2026-12-10, decision 0023): four families with bosses, guards everywhere, and then monsters that roam, flee or join and new guards every month. Decision 0023 built the first part and left the second for after the map-screen work ("Not yet"). This is the second part, the third brief of the night of 12 to 13 December, on Saša's earlier yes.
+
+In the Heroes games a wandering stack holds a road, a weak one runs or offers to join, and the map fills again each month, so the land is never simply cleared. Here the guards stood still and, once purged, a lair stayed empty for the rest of the game.
+
+## Decision
+All numbers are in `data/neutrals.json` `"bands"`; the rules are `scripts/core/bands.gd` (Bands), called from `GameState`.
+
+**Where.** Bands roam on maps whose monsters roam: a map may say `"monsters_roam"`, otherwise it follows `"guards_grow"`, so every skirmish map and never the campaign, whose guards stay where the story put them. A game saved before this (version 8 or older) keeps its monsters in their lairs. Bands are spawned by rule, not placed in map files; they live in `data["bands"]`, not among the map's objects.
+
+**Going out.** From week 2, at the start of each week, every lair of a family that is not a monster lord's (Plague Pit, Genestealer Lair, Necron Tomb, Spore Crater: `Bands.breeds`) and has no band of its own out sends one: a third (`share_pct` 34) of each guard stack leaves, if at least `min_models` 3 go, and the lair keeps the rest. A boss lair sends none. A guarded site, cache or relic find sends none.
+
+**Roaming.** A band never strays more than `leash` 4 hexes from its lair. Each morning, before the first player's turn, it marches up to its family's move points (`"roam"`: plague and Necrons 10, cult and Tyranids 14; a hero has 18). It does one of three things, in this order:
+- **Hunts.** A hero in its reach that it would beat (the hero's forecast wins at most `strike_win` half of `strike_sims` 5 battles; the weakest prey first) and that stands within the leash and one hex: the band marches up beside the hero and falls upon them when their side's turn begins. The player is asked as for any battle (take command, quick battle, or retreat when the hero may). The hero fights where it stands and keeps the day's march. A hero inside a stronghold is safe.
+- **Raids.** Otherwise, a site held by a player with no hero within `raid_guard` 2 hexes of it: the band marches beside it and tears down the banner (the site is nobody's again). The owner is told in the news.
+- **Wanders**, `wander_pct` 60 mornings in 100, to another cell in its reach that is not next to a stronghold's gate.
+
+**Flee or join.** A band does not fight an army worth `flee_ratio` 3 times its own or more, the hero counted (the army's worth as the computer counts it, `AIPlayer.army_value`, plus 1,200 a hero level). Walked into, it flees: the player lets it go (it runs as far as twice its march takes it; with nowhere to run it scatters and is gone) or hunts it down, which is a battle and costs the rest of the day's march. A plague band offers to join a Chaos army that has room for its stacks (`"join"`: Nurgle's servants fight for the Dark Gods); the player may take it in, send it away or attack it. No other band takes service with anyone. A band beaten is gone; its lair sends another the next week.
+
+**New guards each month.** At the start of weeks 5, 9, 13 and on, every purged lair that is not a lord's is held again by the guards it began the game with, grown as if it had never been purged (the weekly growth of decision 0023, at most eight weeks), with `month.loot_pct` 50 percent of its first spoils and no relic. A hero standing in the ruins keeps the monsters out. Players who know the lair hear of it. Monster lords already rise on their own clock (decision 0023).
+
+**Battles.** A battle with a band is a lair battle (`context` "lair", `"band": true`, the band's id as `object_id`, `"ambush": true` when it fell upon the hero), with no relic and no spoils but the experience. The band fights under its family's name. A hero that beats a band it marched into stands where the band stood.
+
+**The computer** (`scripts/core/ai_player.gd`, `docs/ai-opponent.md`, `data/ai.json` `band_join_share` 0.8 and `band_nuisance` 600): fights an ambush first, running home when a level-2 hero would surely lose; weighs a band in sight like a lair with no spoils, with 600 more for each of its own sites the band can reach; takes a joining band in; lets a fleeing band go; keeps weak heroes out of a stronger band's reach.
+
+**On the screens.** A band stands on the map as its family's figures with its own threat badge, or "Would join"/"Would flee" over it, and blades when a march ends in it; in the fog it is not shown and a march into the fog does not give it away. The hover line names it and where it roams. The turn opens with the ambush's question; walking into a band that flees or joins asks the offer (Escape lets it go). Three first-time hints ("band", "band_ambush", "band_offer"), a codex page under the rules of war ("Roaming bands", its numbers read from the data) and a codex entry under Lairs. A battle report names a band or a family's guards by name, no longer "Neutral guards".
+
+**Saves.** `SAVE_VERSION` is 9 (`monsters_roam`, `bands`, a lair's `origin`, `grown`, `retaken`, `origin_loot`). `tests/fixtures/` gains three version-8 saves written by main before this change.
+
+## Measured
+MEASURED
+
+## Tests
+`tests/band_tests.gd` (run by `run_tests.gd` as `test_bands`): no bands in the campaign or an old save; bands going out from week 2, a third of each stack, one per lair; roaming within the leash; a strike on a weak hero and none on a strong or walled one; a raid; flee and join and their answers; a hero beating a band; the new guards of a month; a v8 save loading with its monsters still; the computer fighting an ambush, taking in a joining band, and going out past a band at its gate. `tests/sanity.gd` checks every band after every order in `rules_fuzz` (passable, one to a hex, never on a place, a stronghold or a hero, within the leash). `tests/ui_bands.gd` (run by `ui_smoke.gd`): the ambush's question and retreat, the flee offer, the hover line, the figure, the cursor and the codex page.
+
+## Left out
+- Bands do not attack strongholds or garrisons, and do not hunt heroes far from their lair; a hero in a stronghold is always safe.
+- The campaign has no bands and no new monthly guards; its briefs and reports stay as they were.
+- Bands of a boss's family do not come out of a boss lair, and a monster lord never roams.
+- The band's map picture is code-drawn (`tools/art/make_art.py` `obj_band`, a standard of skulls and bones) and is used only where a place picture is needed (the codex); the map shows the family's own figures.
+
+## Lore
+The family names and units are those of decision 0023. "Tyranid brood" is established usage; "plague band", "cult band" and "Necron war band" are our own plain words. That a plague band offers to serve a Chaos army is our own rule, in the spirit of the setting (Nurgle's servants serve the Dark Gods), not a canon event. The codex line "What crawls out of the pits does not stay in them." is our own.

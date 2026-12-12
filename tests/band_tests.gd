@@ -18,6 +18,7 @@ func run(runner) -> void:
 	_band_strikes_weak_hero()
 	_band_spares_strong_and_walled()
 	_band_raids_unguarded_site()
+	_two_bands_one_prey()
 	_weak_band_flees()
 	_plague_band_joins_chaos()
 	_hero_attacks_band()
@@ -25,6 +26,7 @@ func run(runner) -> void:
 	_save_and_old_save()
 	_computer_and_bands()
 	_computer_at_gate()
+	_computer_keeps_out()
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
 
@@ -222,7 +224,13 @@ func _band_raids_unguarded_site() -> void:
 	t.check(int(site["owner"]) == -1, "the band tears down the banner of the unguarded %s" % GameData.object_def(site["type"])["name"])
 	t.check(Hex.distance(band["pos"], site["pos"]) == 1, "it stands beside the site it overran")
 	t.check(gs.data["players"][1]["news"].any(func(n): return String(n).contains("overran your")), "the owner is told")
+	# One raid a week: the next morning the band leaves the banner raised again alone.
+	site["owner"] = 1
+	band["pos"] = home
+	_next_day(gs)
+	t.check(int(site["owner"]) == 1, "a band tears down a banner at most once a week")
 	# A hero near the site keeps it.
+	band.erase("raided")
 	site["owner"] = 1
 	band["pos"] = home
 	var h: Dictionary = gs.heroes_of(1)[0]
@@ -230,6 +238,23 @@ func _band_raids_unguarded_site() -> void:
 	h["army"] = [{"unit": "nobz", "count": 30}]
 	_next_day(gs)
 	t.check(int(site["owner"]) == 1, "a site with a hero beside it keeps its banner")
+
+
+## Two bands that could each beat a lone hero: only one falls upon it.
+func _two_bands_one_prey() -> void:
+	var gs := _game()
+	var lair := _lair(gs, "zombie_pit")
+	var h: Dictionary = gs.heroes_of(0)[0]
+	var bpos := _cell_near(gs, lair["pos"], 2)
+	h["pos"] = _cell_near(gs, bpos, 3)
+	h["army"] = [{"unit": "scouts", "count": 1}]
+	var b1 := _band(gs, lair, bpos, [{"unit": "plague_zombies", "count": 60}])
+	var b2 := _band(gs, lair, _cell_near(gs, h["pos"], 3), [{"unit": "plague_zombies", "count": 60}])
+	b2["home_pos"] = b2["pos"]
+	_next_day(gs)
+	var strikers := [b1, b2].filter(func(b): return int(b["strike"]) == int(h["id"])).size()
+	t.check(strikers == 1, "two bands do not gang up on one hero (%d strike)" % strikers)
+	san.check(gs, "two bands near one hero")
 
 
 func _weak_band_flees() -> void:
@@ -393,14 +418,22 @@ func _save_and_old_save() -> void:
 	t.check(copy.data["bands"].size() == gs.data["bands"].size() and copy.data["bands"].all(func(b): return b["pos"] is Vector2i and b["home_pos"] is Vector2i), "bands are saved and loaded with their places")
 	t.check(int(copy.data["version"]) == GameState.SAVE_VERSION and GameState.SAVE_VERSION == 9, "saves are version 9")
 	# A game saved before bands (main ba33bc2, version 8) keeps its monsters in their lairs.
+	for f in ["v8_hotseat_save", "v8_campaign_chapter4", "v8_skirmish_day20"]:
+		var p := "res://tests/fixtures/%s.save" % f
+		t.check(FileAccess.file_exists(p), "the version 8 save %s is kept in tests/fixtures" % f)
+		if not FileAccess.file_exists(p):
+			continue
+		var raw = str_to_var(FileAccess.get_file_as_string(p))
+		t.check(raw is Dictionary and int(raw.get("version", 0)) == 8 and not raw.has("bands"), "%s was written by version 8" % f)
+		var loaded := GameState.load_from(p)
+		t.check(loaded != null and int(loaded.data["version"]) == 9 and loaded.data["bands"].is_empty() and not bool(loaded.data["monsters_roam"]),
+			"%s loads with no bands and its monsters at home" % f)
+		if loaded != null:
+			san.check(loaded, "loading " + f)
 	var path := "res://tests/fixtures/v8_skirmish_day20.save"
-	t.check(FileAccess.file_exists(path), "the version 8 save is kept in tests/fixtures")
 	if not FileAccess.file_exists(path):
 		return
-	var raw = str_to_var(FileAccess.get_file_as_string(path))
-	t.check(raw is Dictionary and int(raw.get("version", 0)) == 8 and not raw.has("bands"), "it was written by version 8")
 	var old := GameState.load_from(path)
-	t.check(old != null and int(old.data["version"]) == 9 and old.data["bands"].is_empty() and not bool(old.data["monsters_roam"]), "an older game loads with no bands and its monsters at home")
 	if old == null:
 		return
 	for _d in 10:
@@ -491,3 +524,53 @@ func _computer_at_gate() -> void:
 		t.check(steps < AIPlayer.MAX_STEPS, "%s army: the computer's turns end with a band at its gate (%d steps at most)" % ["a strong" if strong else "a weak", steps])
 		if strong:
 			t.check(went_out, "a strong computer army is not shut in by the band at its gate")
+
+
+## A weak computer hero keeps out of the hunting ground of a band it has seen, even when the
+## band is out of sight; a band it has never seen it cannot know. The bait: an open site in
+## the band's ground, the only thing on the map worth a march.
+func _computer_keeps_out() -> void:
+	var hunts := int(GameData.neutrals["bands"]["leash"]) + 1
+	for remembers in [false, true]:
+		var gs := _game("space_marines", "orks", 77)
+		gs.data["players"][0]["ai"] = "normal"
+		var town: Dictionary = gs.towns_of(0)[0]
+		var site: Dictionary = gs.data["objects"].filter(func(o): return String(GameData.object_def(o["type"])["kind"]) == "site")[0]
+		var lair := _lair(gs, "zombie_pit")
+		var home := _cell_near(gs, town["pos"], 9)
+		site["pos"] = _cell_near(gs, home, 2)
+		site["owner"] = -1
+		site.erase("guards")
+		gs.data["objects"] = [site]
+		var band := _band(gs, lair, _cell_near(gs, home, 1), [{"unit": "plaguebearers", "count": 30}, {"unit": "plague_zombies", "count": 60}], "plague")
+		band["home_pos"] = home
+		var h: Dictionary = gs.heroes_of(0)[0]
+		h["army"] = [{"unit": "scouts", "count": 1}]
+		h["pos"] = town["pos"]
+		gs.update_explored(0)
+		for c: Vector2i in Hex.within(site["pos"], 1):
+			gs.player(0)["explored"][c] = true
+		if remembers:
+			gs.data["players"][0]["bands_seen"] = {int(band["id"]): true}
+		t.check(not gs.visible_cells(0).has(band["pos"]), "the band is out of the computer's sight")
+		t.check(float(GameState.battle_forecast(Bands.battle(gs, h, band, true), 9)["win"]) <= float(GameData.neutrals["bands"]["strike_win"]), "the band would beat the lone hero")
+		var ai := AIPlayer.new(gs, 0)
+		ai._look()
+		var zone := ai._band_zone(h)
+		if remembers:
+			t.check(zone.has(site["pos"]) and not zone.has(town["pos"]) and zone.keys().all(func(c): return Hex.distance(c, home) <= hunts),
+				"a band seen before: its hunting ground is feared, a stronghold and the land beyond are not")
+		else:
+			t.check(zone.is_empty(), "a band never seen is not feared")
+		if not remembers:
+			continue
+		var entered := false
+		for _turn in 3:
+			if gs.is_game_over() or not h["alive"]:
+				break
+			AIPlayer.play_turn(gs)
+			entered = entered or (h["alive"] and Hex.distance(h["pos"], home) <= hunts and Bands.by_id(gs, int(band["id"])) != null)
+			gs.end_turn()
+			gs.end_turn()   # the other side does nothing
+		t.check(not entered, "the weak hero that has seen the band does not end its day where the band hunts")
+		san.check(gs, "the computer and a band's hunting ground")
