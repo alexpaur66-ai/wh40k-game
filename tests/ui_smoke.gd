@@ -455,6 +455,9 @@ func _run() -> void:
 	_check(bands_part != null, "tests/ui_bands.gd compiles")
 	if bands_part != null:
 		_check(await bands_part.run(self) == true, "the part of roaming bands ran to its end")
+	# The play-test of the evening build, fixed the night after (F28 F29 F30): tests/playtest_night_fixes.gd.
+	var night_part = TestEnv.part("res://tests/playtest_night_fixes.gd")
+	_check(night_part != null and await night_part.run(self) == true, "the night's play-test fixes (tests/playtest_night_fixes.gd) ran to their end")
 	var livery_part = TestEnv.part("res://tests/ui_liveries.gd")   # decision 0053: liveries and flavour lines
 	_check(livery_part != null and await livery_part.run(self) == true, "the liveries and flavour part (tests/ui_liveries.gd) ran to its end")
 	# The triumph part ends the game: it comes last before the campaign.
