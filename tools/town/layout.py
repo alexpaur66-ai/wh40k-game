@@ -6,7 +6,8 @@ scripts/ui/town_layout.gd). World units (metres), camera at (0, 0, 24) looking a
 A plot holds the buildings that can stand there. Two dwellings of the same tier share a
 plot because a stronghold raises only one of them, and the Great Shrine of Powers
 grows out of the Shrine, so it replaces it on the same plot (as Heroes 4's mage guild
-grows a storey).
+grows a storey). The faction building plot holds the one building only that faction can
+raise (decision 0034); each town has a model for its own only (decision 0050).
 """
 
 # plot id: (x, y, facing degrees about Z, buildings in the order they replace each other)
@@ -19,6 +20,9 @@ PLOTS = {
     "dwelling_2": (-13.0, 62.0, 8.0, ["dwelling_2", "dwelling_2b"]),
     "dwelling_3": (13.0, 61.5, -8.0, ["dwelling_3", "dwelling_3b"]),
     "dwelling_4": (33.0, 71.0, -20.0, ["dwelling_4", "dwelling_4b"]),
+    # Before the keep, right of the main road: the one spot the dwellings in front do not
+    # hide once they stand (decision 0050).
+    "faction_building": (9.0, 103.0, -20.0, ["martyrs_ossuary", "apothecarion", "waaagh_banner", "altar_of_sacrifice"]),
 }
 
 # The walls run behind and beside the town; their own picture, drawn before the plots.
@@ -39,6 +43,7 @@ FOOT = {
     "dwelling_2": 9.5,
     "dwelling_3": 9.5,
     "dwelling_4": 11.0,
+    "faction_building": 8.0,
 }
 
 
