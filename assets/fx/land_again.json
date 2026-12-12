@@ -1,0 +1,25 @@
+{
+ "name": "land_again",
+ "set": "battle",
+ "id": "arcane/time-stop",
+ "fps": 24,
+ "loop": false,
+ "frames": 56,
+ "columns": 8,
+ "size": [
+  116,
+  118
+ ],
+ "pivot": [
+  58,
+  100
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 0.85,
+ "duration": 2.333,
+ "peak": 1.792,
+ "act": null,
+ "source": "pixelfx 5294518 arcane/time-stop, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}
