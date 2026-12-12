@@ -948,10 +948,101 @@ func _begin_turn() -> void:
 			for rp in replays:
 				var side := "attacker" if int(rp["battle"]["attacker"]["player"]) == gs.current_index() else "defender"
 				await _present_battle(rp["battle"], rp["result"], side)  # ends on its own casualty summary
+	await _ambushes()
+	if gs == null:
+		return
+	_band_hint()
 	if int(gs.data["day"]) == 1:
 		Hints.show(self, "first_turn")
 	Hints.turn_begins(self)
 	await _resolve_pending_level_ups()
+
+
+## Roaming bands that marched up to this player's heroes in the night fall upon them as the
+## turn begins (decision 0049): each is fought before the turn goes on. The hero takes
+## command, lets its officers fight a quick battle, or retreats when it can.
+func _ambushes() -> void:
+	var game := gs
+	for _i in 8:
+		if gs == null or gs != game or gs.is_game_over():
+			return
+		var battle := gs.next_ambush(gs.current_index())
+		if battle.is_empty():
+			return
+		var h = gs.hero_by_id(int(battle["attacker_hero_id"]))
+		_select_hero(int(h["id"]), true)
+		var fc := GameState.battle_forecast(battle)
+		var word := GameState.threat_word(fc["safe"], fc["losses"])
+		var col: Color = {"Easy": UIKit.GOOD, "Favourable": UIKit.GOOD, "Even": UIKit.GOLD}.get(word, UIKit.BAD)
+		var row := UIKit.hbox(24)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_child(_army_column("Your army", battle["attacker"], true))
+		var vs := UIKit.title("VS", 40)
+		vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(vs)
+		row.add_child(_army_column("Enemy", battle["defender"], false))
+		var opts: Array = ["Take command", "Quick battle"]
+		var can_run := GameState.can_retreat(battle, "attacker")
+		var how := "Take command of the fight, or let the officers fight a quick battle."
+		if can_run:
+			opts.append("Retreat")
+			how += " Or retreat: %s escapes to the %s, and the army is lost." % [h["name"], battle["attacker"]["retreat"]]
+		var text := "[center]A band that roams out of its lair has marched up in the night and falls upon %s.\n[font_size=24]Threat: [b][color=%s]%s[/color][/b][/font_size]\n[color=#9a917f]%s[/color][/center]" % [
+			h["name"], UIKit.hex_color(col), word, how]
+		Audio.sfx("battle_horn")
+		Hints.show(self, "band_ambush", row)
+		var pick := await dialog(String(battle["title"]) + "!", text, opts, 760, false, 0, row)
+		if gs == null or gs != game:
+			return
+		if can_run and pick == 2:
+			var events := gs.finish_battle(battle, GameState.retreat_result(battle, "attacker"))
+			map_view.invalidate()
+			refresh_hud()
+			await show_events(events)
+			continue
+		_battle_choice = "play" if pick == 0 else "quick"
+		await _run_battle(battle)
+		map_view.invalidate()
+
+
+## The first roaming band a player sees brings its hint (decision 0049).
+func _band_hint() -> void:
+	if gs == null or map_view == null:
+		return
+	var seen := map_view.visible_now()
+	if gs.data.get("bands", []).any(func(b): return seen.has(b["pos"])):
+		Hints.show(self, "band")
+
+
+## A roaming band far weaker than the hero's army does not fight (decision 0049): it flees,
+## or offers to join. The player answers; hunting it down asks the battle's question first.
+func _band_offer(h: Dictionary, e: Dictionary) -> void:
+	var band = Bands.by_id(gs, int(e["band_id"]))
+	if band == null or h["owner"] != gs.current_index() or AIPlayer.is_ai(gs, int(h["owner"])):
+		return
+	var labels: Array = []
+	var cancel := 0
+	for i in e["options"].size():
+		labels.append(String(e["options"][i]["label"]))
+		if String(e["options"][i]["id"]) == "go":
+			cancel = i
+	var row := _army_column(Bands.family_name(band), {"player": -1, "hero": null, "stacks": band["guards"], "name": Bands.family_name(band)}, false)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	Hints.show(self, "band_offer", row)
+	var pick := await dialog(String(e["title"]), UIKit.res_rich(String(e["text"]), _side_faction()), labels, 640, false, 0, row, null, "", null, cancel)
+	if gs == null or pick < 0 or pick >= e["options"].size():
+		return
+	var id := String(e["options"][pick]["id"])
+	if id == "fight" and not await _confirm_battle(h, Bands.battle(gs, h, band, true)):
+		return
+	var out := gs.answer_band(h, int(e["band_id"]), id)
+	map_view.invalidate()
+	refresh_hud()
+	if out["battle"] != null:
+		await _run_battle(out["battle"])
+		return
+	Audio.sfx("pickup" if id == "join" else "march", -6.0 if id != "join" else 0.0)
+	await show_events(out["events"])
 
 
 ## Heroes with a level-up still to choose: those who gained it while defending on the
@@ -1321,8 +1412,10 @@ func map_cursor(c: Vector2i) -> String:
 	if gs.move_cost(c) < 0:
 		return "blocked"
 	var pv: Dictionary = gs.battle_preview(sel, c)
-	if not pv.is_empty() and (pv["context"] == "lair" or map_view.visible_now().has(c)):
+	if not pv.is_empty() and ((pv["context"] == "lair" and not pv.get("band", false)) or map_view.visible_now().has(c)):
 		return "attack"
+	if gs.band_at(c) != null and map_view.visible_now().has(c):
+		return "attack"   # a roaming band that would flee or join (decision 0049)
 	if (town != null and int(town["owner"]) != pi and gs.allied(int(town["owner"]), pi)) or (h != null and gs.allied(int(h["owner"]), pi)):
 		return "blocked"   # an ally's stronghold or hero
 	if town != null:
@@ -1355,6 +1448,22 @@ static func guard_words(stacks: Array) -> String:
 			w += " in %s bands" % (["two", "three", "four", "five", "six", "seven"][n - 2] if n <= 7 else str(n))
 		out.append(w)
 	return ", ".join(out)
+
+
+## A roaming band in words for the hover line and the place card (decision 0049): who it is,
+## where it roams, and what it would do if `hero` (may be null) walked into it.
+func band_words(band: Dictionary, hero) -> String:
+	var lair = gs.object_by_id(int(band.get("home", -1)))
+	var home := ("the " + String(GameData.object_def(lair["type"])["name"])) if lair != null else "its lair"
+	var s := "[color=#d4a64a]%s[/color] of the %s: %s. It roams within %d hexes of %s." % [Bands.title_of(band), Bands.family_name(band),
+		guard_words(band["guards"]), int(Bands.cfg().get("leash", 4)), home]
+	if hero != null and hero["alive"] and int(hero["owner"]) == gs.current_index():
+		match Bands.offer_kind(gs, hero, band):
+			"flee":
+				s += " It would flee from %s's army." % hero["name"]
+			"join":
+				s += " It would offer to join %s." % hero["name"]
+	return s
 
 
 func _describe(c: Vector2i) -> String:
@@ -1402,6 +1511,9 @@ func _describe(c: Vector2i) -> String:
 				if relic != "" and not def.has("artifact") and not def.has("pool"):
 					s += " [color=#d4a64a]They hold %s.[/color]" % relic
 		parts.append(s)
+	var band = gs.band_at(c)
+	if band != null and map_view.visible_now().has(c):
+		parts.append(band_words(band, gs.hero_by_id(map_view.selected_hero_id)))
 	var h = gs.hero_at(c)
 	if h != null and (h["owner"] == pi or gs.visible_cells(pi).has(c)):
 		var army_n := 0
@@ -1475,6 +1587,10 @@ func _move_selected(path: Array) -> void:
 		var res := gs.move_hero(h, [step])
 		map_view.invalidate()
 		refresh_hud()
+		var offer := AIPlayer._band_offer(res["events"])
+		if not offer.is_empty():
+			await _band_offer(h, offer)
+			break
 		if res["battle"] != null:
 			await _run_battle(res["battle"])
 			break
@@ -1497,6 +1613,7 @@ func _move_selected(path: Array) -> void:
 	busy = false
 	if gs == null or gs.is_game_over():
 		return  # the victory screen already returned to the main menu
+	_band_hint()
 	if h["alive"]:
 		map_view.reach = gs.reachable(h)
 		if h["pos"] != target:
@@ -1560,7 +1677,7 @@ func _after_map_power(h: Dictionary, power_id: String, err: String, from: Vector
 		Audio.sfx("ui_deny")
 		hover_label.text = "[color=#d65a4a]%s[/color]" % err
 	else:
-		Audio.sfx("warp_blast" if Powers.discipline(h).get("psychic", false) else "shrine", -4.0)
+		Audio.sfx(String(FxRecipes.map_power(power_id).get("sfx", "shrine")), -4.0)
 		map_view.power_fx(h, power_id, from)
 		hover_label.text = "[color=#d4a64a]%s[/color] casts %s." % [h["name"], GameData.powers[power_id]["name"]]
 	_clear_path()
@@ -1781,6 +1898,8 @@ func battle_question_title(battle: Dictionary) -> String:
 			return "Storm the stronghold?"
 		"field":
 			return "Battle in the field?"
+	if battle.get("band", false):
+		return "Attack the band?"
 	var obj = gs.object_by_id(int(battle.get("object_id", -1))) if gs != null else null
 	if obj != null and String(GameData.object_def(obj["type"]).get("kind", "")) != "lair":
 		return "Attack the guards?"
@@ -1794,7 +1913,7 @@ func _army_column(title: String, side: Dictionary, exact: bool) -> Control:
 	if int(side["player"]) >= 0 and not exact:
 		who = gs.player(int(side["player"]))["name"]
 	elif int(side["player"]) < 0:
-		who = "Neutral guards"
+		who = String(side.get("name", "Neutral guards"))   # a roaming band and lair guards fight under their family's name
 	var t := UIKit.title(who, 20)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
@@ -1857,6 +1976,11 @@ func show_events(events: Array) -> void:
 ## 0034): one button per option and Leave. What the pick does is shown in turn; a trade
 ## post asks again while there is more to trade.
 func _place_choice(e: Dictionary) -> void:
+	if e.has("band_id"):
+		var hb = gs.hero_by_id(int(e["hero_id"]))
+		if hb != null:
+			await _band_offer(hb, e)
+		return
 	var h = gs.hero_by_id(int(e["hero_id"]))
 	var o = gs.object_by_id(int(e["object_id"]))
 	if h == null or o == null or h["owner"] != gs.current_index() or AIPlayer.is_ai(gs, int(h["owner"])):
@@ -1953,7 +2077,7 @@ func _battle_report(e: Dictionary) -> void:
 ## and every stack with its count after the battle and its losses.
 func _report_side(b: Dictionary, r: Dictionary, won: bool, fled := false) -> Control:
 	var v := UIKit.vbox(6)
-	var who := "Neutral guards"
+	var who := String(b.get("name", "Neutral guards"))   # a band, a family's guards, a garrison
 	if b["player"] >= 0:
 		who = gs.player(b["player"])["name"]
 	var head := UIKit.hbox(8)

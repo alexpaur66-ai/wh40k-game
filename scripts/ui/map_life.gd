@@ -181,11 +181,83 @@ func guard_items(view: Rect2) -> Array:
 			var w := minf(rig.width_for(h), h * 1.5)
 			item["shadow"] = [tex, feet, Vector2(w, h), 0.8 * tok.alpha, tok.face * rig.painted_face]
 		out.append(item)
+	out.append_array(_band_items(view, seen, hero, keep, dt))
 	for k in _rigs.keys():
 		if not keep.has(k):
 			_rigs.erase(k)
 	_shown_guards = out
 	return out
+
+
+## The roaming bands in sight (decision 0049), standing on their own hex as their strongest
+## kind of figure. A band seen where it did not stand before walks there (the march it made
+## in the night, played when the map opens); bands out of sight are not drawn.
+func _band_items(view: Rect2, seen: Dictionary, hero, keep: Dictionary, dt: float) -> Array:
+	var out: Array = []
+	var gs := map.gs
+	for b in gs.data.get("bands", []):
+		if not seen.has(b["pos"]):
+			continue
+		var g := band_shown(b)
+		if g.is_empty():
+			continue
+		var c: Vector2 = map.cell_center(b["pos"])
+		if not view.grow(20.0).has_point(c):
+			continue
+		var key := "band:%d" % int(b["id"])
+		keep[key] = true
+		var r := _rig_for(key, String(g["unit"]))
+		var tok: TownLife.LifeToken = r["tok"]
+		var feet := c + Vector2(0, MapView.HEX_SIZE * 0.3)
+		var at: Vector2 = r.get("at", feet)
+		if at.distance_to(feet) > MapView.HEX_SIZE * 12.0:
+			at = feet
+		if at.distance_to(feet) > 1.0:
+			at = at.move_toward(feet, dt * MapView.HEX_SIZE * 2.2)
+			tok.pose = "move"
+			if absf(feet.x - at.x) > 1.0:
+				tok.face = signf(feet.x - at.x)
+		else:
+			at = feet
+			r["pose_t"] = maxf(0.0, float(r["pose_t"]) - dt)
+			tok.pose = "attack" if float(r["pose_t"]) > 0.0 else "idle"
+			if hero != null and hero["alive"]:
+				var hp: Vector2 = map.hero_shown(hero)
+				if hp.distance_to(c) < MapView.HEX_SIZE * 5.0 and absf(hp.x - c.x) > 4.0:
+					tok.face = signf(hp.x - c.x)
+			r["rear_t"] = float(r["rear_t"]) - dt
+			if float(r["rear_t"]) <= 0.0:
+				r["rear_t"] = randf_range(6.0, 14.0)
+				r["pose_t"] = 0.55
+		r["at"] = at
+		tok.lean = 0.0
+		tok.pos = at
+		tok.alpha = 1.0
+		var h := GUARD_H * (1.15 if tok.big else 1.0)
+		var item := {"y": at.y, "guard": true, "feet": at, "h": h, "key": key, "in_sight": true, "lair": false, "band": true,
+			"over": at + Vector2(0, -h), "seed": float(int(b["id"]) * 7)}
+		var rig: FigureRig = r["rig"]
+		var tex: Texture2D = rig.poses.get("idle")
+		if tex != null:
+			var w := minf(rig.width_for(h), h * 1.5)
+			item["shadow"] = [tex, at, Vector2(w, h), 0.8, tok.face * rig.painted_face]
+		out.append(item)
+	return out
+
+
+## The stack a band shows on the map: its strongest kind with a figure to draw.
+static func band_shown(band: Dictionary) -> Dictionary:
+	var best := {}
+	var best_tier := -1
+	for g: Dictionary in band.get("guards", []):
+		var u := String(g["unit"])
+		if Art.figure(u).is_empty() and Art.cutout(u) == null:
+			continue
+		var tier := int(GameData.units.get(u, {}).get("tier", 1))
+		if tier > best_tier:
+			best_tier = tier
+			best = g
+	return best
 
 
 ## One guard of guard_items(), on its pool of shadow, breathing.

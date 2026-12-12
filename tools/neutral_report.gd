@@ -7,7 +7,7 @@ extends SceneTree
 ## as they stand after that many weeks of growth, "risen=1" the boss lairs as their
 ## bosses come back after that many falls (data/neutrals.json "rise"), "late" adds a
 ## Week 10 column (level 12, 45,000 of tiers 1-4), when a boss beaten in week 5 or 6
-## has risen.
+## has risen. The last table is the roaming bands the lairs send out (decision 0049).
 
 const STAGES := [
 	{"name": "Day 1", "level": 1, "budget": 0.0, "tiers": []},
@@ -65,6 +65,9 @@ func _initialize() -> void:
 			out.append("A beaten boss rises again %d weeks later (data/neutrals.json \"rise\"): its host as it fell, here after %d weeks of growth, each escort stack %d%% larger, the boss %d%% stronger in health and damage. A boss beaten in week 5 rises in week 9." % [int(GameData.neutrals["rise"]["weeks"]), grown, int(GameData.neutrals["rise"]["host_pct"]), int(GameData.neutrals["rise"]["boss_pct"])])
 			out.append("")
 			out.append_array(_table(map, grown, 1))
+		if only == "":
+			out.append("")
+			out.append_array(_bands(map))
 	print("\n".join(out))
 	quit(0)
 
@@ -114,6 +117,63 @@ func _table(map: Dictionary, grown_weeks: int, times_risen: int) -> Array:
 			for st in stages:
 				row += " %s |" % _cell(f, st, guards)
 		out.append(row)
+	return out
+
+
+## Roaming bands (decision 0049): the band each lair that breeds them sends out, as it
+## leaves in week 2 (its lair grown one week) and in week 5 (grown four weeks, had the lair
+## kept all its guards till then), against the same heroes. A band does not fight an army
+## worth `flee_ratio` times its own: the cell says "flees" (or "joins": a plague band and a
+## Chaos army). A band hunts a hero whose share here is `strike_win` or less.
+func _bands(map: Dictionary) -> Array:
+	var cfg := Bands.cfg()
+	var out: Array = []
+	out.append("## Roaming bands")
+	out.append("")
+	out.append("On the skirmish maps every lair that is not a monster lord's sends out a band from week %d (data/neutrals.json \"bands\", decision 0049): %d%% of each guard stack. These are the bands of this map's lairs as they leave in week 2 (the lair grown one week) and in week 5 (grown four weeks, had the lair kept its guards till then), against the same heroes. \"flees\" means the army, its hero counted, is worth %s times the band or more, so the band will not fight (\"joins\": a plague band offers itself to Chaos). A band hunts a hero whose share here is %d%% or less, and falls upon them as their turn begins." % [
+		int(cfg["from_week"]), int(cfg["share_pct"]), str(cfg["flee_ratio"]), int(round(float(cfg["strike_win"]) * 100.0))])
+	out.append("")
+	var head := "| Band | Leaves | Guards | Worth |"
+	var line := "|---|---|---|---|"
+	for f in GameData.faction_ids():
+		for st in stages:
+			head += " %s %s |" % [_short(f), st["name"]]
+			line += "---|"
+	out.append(head)
+	out.append(line)
+	var seen := {}
+	for o in map["objects"]:
+		if not o.has("guards") or seen.has(o["type"]) or not Bands.breeds(o):
+			continue
+		seen[o["type"]] = true
+		var fam := ""
+		for g in o["guards"]:
+			fam = String(GameData.unit(g[0]).get("family", fam))
+		for leaves in [2, 5]:
+			var band: Array = []
+			for g in o["guards"]:
+				var count := int(g[1])
+				for _w in mini(leaves - 1, int(GameData.neutrals["growth"]["weeks"])):
+					count += maxi(1, int(round(count * int(GameData.neutrals["growth"]["pct"]) / 100.0)))
+				var go := int(floor(count * int(cfg["share_pct"]) / 100.0))
+				if go > 0:
+					Bands._add(band, String(g[0]), go)
+			var words: Array = []
+			for g in band:
+				words.append("%d %s" % [g["count"], GameData.unit(g["unit"])["name"]])
+			var worth := Bands.worth(band)
+			var bname := String(GameData.family(fam).get("band", "band"))
+			var row := "| %s of the %s | week %d | %s | %d |" % [bname.left(1).to_upper() + bname.substr(1),
+				GameData.object_def(o["type"])["name"], leaves, ", ".join(words), int(worth)]
+			for f in GameData.faction_ids():
+				for st in stages:
+					var b := _battle(f, st, band, 0)
+					var hero: Dictionary = b["attacker"]["hero"]
+					if Bands.force(hero) >= float(cfg["flee_ratio"]) * worth:
+						row += " %s |" % ("joins" if cfg.get("join", {}).get(fam, []).has(f) else "flees")
+					else:
+						row += " %s |" % _cell(f, st, band)
+			out.append(row)
 	return out
 
 

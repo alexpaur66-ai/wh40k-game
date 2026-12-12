@@ -6,10 +6,12 @@ extends SceneTree
 ## maps=ash_crossing,four_spires (default: GameData.SKIRMISH_MAPS), level=normal, seed=N,
 ## part=K/N to play only every N-th game from the K-th (for parallel processes; the rows
 ## are the same as in a whole run), and any setting of data/ai.json's "defaults" or
-## "values" to try a value, e.g. ai.retreat_min_level=5 or val.scout_town=9000. "log"
+## "values" to try a value, e.g. ai.retreat_min_level=5 or val.scout_town=9000, or of
+## data/neutrals.json "bands", e.g. bands.raid_days=14 (decision 0049). "log"
 ## prints every turn (each hero's goals and fights) for looking at one game closely, e.g.
 ## -- maps=sundered_bastions games=1 log.
 ## Four-seat maps are played two against two and everyone alone.
+## Under each map, what the roaming bands did in its games (decision 0049).
 
 func _initialize() -> void:
 	GameData.ensure_loaded()
@@ -46,6 +48,10 @@ func _initialize() -> void:
 			var kv := a.substr(3).split("=")
 			AIPlayer.config()["defaults"][kv[0]] = str_to_var(kv[1])
 			print("<!-- tried %s = %s -->" % [kv[0], kv[1]])
+		elif a.begins_with("bands.") and "=" in a:
+			var kv3 := a.substr(6).split("=")
+			GameData.neutrals["bands"][kv3[0]] = str_to_var(kv3[1])
+			print("<!-- tried bands %s = %s -->" % [kv3[0], kv3[1]])
 	var factions := GameData.faction_ids()
 	var t0 := Time.get_ticks_msec()
 	print("# Skirmish maps report")
@@ -66,6 +72,7 @@ func _initialize() -> void:
 			var days: Array = []
 			var unfinished := 0
 			var played := 0
+			var bands := {"out": 0, "strikes": 0, "raids": 0, "gone": 0, "retaken": 0}
 			for g in games:
 				if g % parts != part:
 					continue
@@ -78,15 +85,32 @@ func _initialize() -> void:
 				var gs := GameState.new_game(map_id, setups, seed)
 				var neutral_ids: Array = gs.towns_of(-1).map(func(t): return int(t["id"]))
 				var worst := 0
+				var band_ids := {}
 				while not gs.is_game_over() and int(gs.data["day"]) <= max_days:
 					var t1 := Time.get_ticks_msec()
 					var who := gs.current_index()
+					var before_ids: Array = gs.data.get("bands", []).map(func(b): return int(b["id"]))
 					var ai := AIPlayer.play_turn(gs)
 					worst = maxi(worst, Time.get_ticks_msec() - t1)
+					var after_ids: Array = gs.data.get("bands", []).map(func(b): return int(b["id"]))
+					bands["gone"] += before_ids.filter(func(id): return not after_ids.has(id)).size()
 					if chatty:
 						print("D%d P%d: %s" % [int(gs.data["day"]), who + 1, " ".join(ai.log)])
 					if not gs.is_game_over():
+						var day_before := int(gs.data["day"])
 						gs.end_turn()
+						if int(gs.data["day"]) != day_before:
+							# Roaming bands (decision 0049): what the morning's marches did.
+							for b in gs.data.get("bands", []):
+								if not band_ids.has(int(b["id"])):
+									band_ids[int(b["id"])] = true
+									bands["out"] += 1
+								if int(b.get("strike", -1)) >= 0:
+									bands["strikes"] += 1
+								if int(b.get("raided", -1)) == int(gs.data["day"]):
+									bands["raids"] += 1
+				for o in gs.data["objects"]:
+					bands["retaken"] += int(o.get("retaken", 0))
 				var winner := "none"
 				if gs.is_game_over():
 					days.append(int(gs.data["day"]))
@@ -120,6 +144,10 @@ func _initialize() -> void:
 				line += ", %d still going at day %d" % [unfinished, max_days]
 			print("")
 			print(line + ".")
+			if int(bands["out"]) > 0:
+				print("")
+				print("Roaming bands (decision 0049), all %d games together: bands out %d, falling upon a hero %d, banners torn down %d, bands beaten, joined or scattered %d, purged lairs held again by a new month's guards %d." % [
+					played, bands["out"], bands["strikes"], bands["raids"], bands["gone"], bands["retaken"]])
 			print("")
 			summary.append(line + ".")
 	print("## Summary")

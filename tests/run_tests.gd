@@ -77,6 +77,7 @@ func _initialize() -> void:
 		"test_honours",
 		"test_seams",   # tests/seam_tests.gd: old saves, and the checks "test the tests" found missing
 		"test_triumph",
+		"test_bands",   # tests/band_tests.gd: roaming bands, flee or join, new guards each month
 		"test_places_everywhere",   # tests/place_tests.gd: places on every map, the faction building plot (decision 0050)
 		"test_power_looks",   # tests/power_looks_tests.gd (decision 0048)
 		"test_small_art",   # tests/small_art_tests.gd: tokens for small cards, bold twins for small icons (decision 0055)
@@ -2002,6 +2003,7 @@ func test_guarded_places() -> void:
 func test_guards_grow() -> void:
 	var gs := new_game()
 	check(gs.data["guards_grow"], "the skirmish map's guards grow")
+	gs.data["monsters_roam"] = false   # no band takes guards out of a lair here (tests/band_tests.gd)
 	var pit := _guarded_of(gs, "zombie_pit")
 	var rift := _guarded_of(gs, "plague_rift")
 	var zombies: int = pit["guards"][0]["count"]
@@ -2154,6 +2156,15 @@ func test_bosses_rise() -> void:
 	res = gs.move_hero(h, [rift["pos"]])
 	gs.finish_battle(res["battle"], _result("attacker", [{"unit": "terminators", "count": 25}], true, [], false))
 	check(rift["cleared"] and rift.get("host", []).any(func(s): return s["unit"] == "great_unclean_one" and int(s["count"]) == 1), "and it will rise with the rest: %s" % str(rift.get("host", [])))
+
+## Roaming bands, flee or join and the new guards of each month (decision 0049).
+func test_bands() -> void:
+	var script = load("res://tests/band_tests.gd")
+	var usable: bool = script != null and script.can_instantiate()
+	check(usable, "tests/band_tests.gd compiles")
+	if usable:
+		script.new().run(self)
+
 
 ## Old saves and the seams between features have their own file: tests/seam_tests.gd.
 func test_seams() -> void:

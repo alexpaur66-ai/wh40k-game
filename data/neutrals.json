@@ -1,11 +1,26 @@
 {
 	"_comment": "Neutral monster families (decision 0023). Each unit of a family names it in data/units.json ('family'); 'units' lists the ordinary ones by tier and 'boss' the family's boss, a single great monster with a rule of its own (data/tactics.json 'traits'). 'growth' is how lair guards grow on maps that say \"guards_grow\": every week each stack of an unpurged guard grows by pct percent (at least one model), for at most 'weeks' weeks; bosses do not grow. 'rise' is how a beaten boss comes back (Saša's pick, 2026-12-10): at the start of the week 'weeks' weeks after its fall it rises again in its lair with the host that fell beside it, each escort stack host_pct percent larger, the boss itself boss_pct percent stronger in health and damage for every time it has risen, and a new relic of the lair's rarity. A family's 'rise_text' is told when its boss falls. Unit and lair names are established Warhammer 40,000 names; the boss lairs' names are our own.",
 	"families": {
-		"plague": {"name": "Plague of Nurgle", "units": ["plague_zombies", "plaguebearers", "beasts_of_nurgle"], "boss": "great_unclean_one", "rise_text": "Its body bursts, and the daemon is cast back into the warp, but the rift stays open."},
-		"cult": {"name": "Genestealer Cult", "units": ["neophyte_hybrids", "genestealers", "aberrants"], "boss": "patriarch", "rise_text": "The Patriarch is dead, but the brood beneath the temple lives on."},
-		"necrons": {"name": "Necrons", "units": ["canoptek_scarabs", "necron_warriors", "lychguard"], "boss": "necron_overlord", "rise_text": "The Overlord's body phases out before it can be destroyed, back into the vault's repair crypts."},
-		"tyranids": {"name": "Tyranids", "units": ["termagants", "tyranid_warriors", "carnifex"], "boss": "hive_tyrant", "rise_text": "The Tyrant falls, but the capillary towers still feed the swarm."}
+		"plague": {"name": "Plague of Nurgle", "band": "plague band", "roam": 10, "units": ["plague_zombies", "plaguebearers", "beasts_of_nurgle"], "boss": "great_unclean_one", "rise_text": "Its body bursts, and the daemon is cast back into the warp, but the rift stays open."},
+		"cult": {"name": "Genestealer Cult", "band": "cult band", "roam": 14, "units": ["neophyte_hybrids", "genestealers", "aberrants"], "boss": "patriarch", "rise_text": "The Patriarch is dead, but the brood beneath the temple lives on."},
+		"necrons": {"name": "Necrons", "band": "Necron war band", "roam": 10, "units": ["canoptek_scarabs", "necron_warriors", "lychguard"], "boss": "necron_overlord", "rise_text": "The Overlord's body phases out before it can be destroyed, back into the vault's repair crypts."},
+		"tyranids": {"name": "Tyranids", "band": "Tyranid brood", "roam": 14, "units": ["termagants", "tyranid_warriors", "carnifex"], "boss": "hive_tyrant", "rise_text": "The Tyrant falls, but the capillary towers still feed the swarm."}
 	},
 	"growth": {"pct": 10, "weeks": 8},
-	"rise": {"weeks": 4, "host_pct": 25, "boss_pct": 25}
+	"rise": {"weeks": 4, "host_pct": 25, "boss_pct": 25},
+	"bands": {
+		"_comment": "Roaming bands (decision 0049), on maps whose monsters roam (every skirmish map; a map may say \"monsters_roam\", otherwise it follows \"guards_grow\"). From week 'from_week' on, at the start of each week every unpurged lair of a family that is not a boss lair, with no band of its own out, sends one: 'share_pct' percent of each of its guard stacks leave it (the lair keeps the rest), if at least 'min_models' go. A band never strays more than 'leash' hexes from its lair. Every morning it marches up to its family's 'roam' move points (a hero has 18): towards a hero it would beat (the hero's forecast wins at most 'strike_win' of the battles) to strike at the start of that hero's next turn; else, at most once in 'raid_days', to a site held by a player with no hero within 'raid_guard' hexes, whose banner it tears down; else, now and then ('wander_pct'), to another spot. A hero in a stronghold is safe. A band that meets an army 'flee_ratio' times its worth or more (the army's worth with its hero, as the computer counts it) does not fight: it flees, or offers to join a faction listed for its family in 'join'. 'month' is the new guards of each month: every 'weeks' weeks (4: at the start of weeks 5, 9, 13 and so on; 0: never) every purged lair of a family that is not a boss lair is held again by the guards it began with, grown as if it had never been purged, with 'loot_pct' percent of its spoils and no relic.",
+		"from_week": 2,
+		"share_pct": 34,
+		"min_models": 3,
+		"leash": 4,
+		"strike_win": 0.5,
+		"strike_sims": 5,
+		"raid_guard": 2,
+		"raid_days": 7,
+		"wander_pct": 60,
+		"flee_ratio": 3.0,
+		"join": {"plague": ["chaos"]},
+		"month": {"weeks": 4, "loot_pct": 50}
+	}
 }

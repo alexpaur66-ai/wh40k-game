@@ -270,6 +270,17 @@ func _play(gs: GameState, days: int) -> GameState:
 			if not gs.is_game_over():
 				_end_turn(gs)
 			continue
+		# A roaming band that fell upon one of this player's heroes is fought first (decision 0049).
+		for _a in 8:
+			var amb := gs.next_ambush(pi)
+			if amb.is_empty():
+				break
+			san.trail.append("ambush h%d" % int(amb["attacker_hero_id"]))
+			_count("ambushes")
+			_battle(gs, gs.hero_by_id(int(amb["attacker_hero_id"])), amb)
+			if gs.is_game_over():
+				break
+		_count("bands out (sum over turns)", gs.data.get("bands", []).size())
 		var n := rng.randi_range(3, 25)
 		for _i in n:
 			actions += 1
@@ -302,9 +313,15 @@ func _end_turn(gs: GameState) -> void:
 				fail("income does not follow the handicap", "%s at %d%%: %s, full %s" % [k, pct, due, full])
 				break
 		_count("turns with a handicap")
+	var held: int = gs.data["objects"].filter(func(o): return int(o.get("owner", -1)) == next).size()
 	gs.end_turn()
 	check(gs, "end_turn")
-	if not campaign and gs.current_index() == next:
+	# A roaming band may have torn down one of its banners in the night (decision 0049): the
+	# site pays nothing that morning.
+	var raided: bool = gs.data["objects"].filter(func(o): return int(o.get("owner", -1)) == next).size() < held
+	if raided:
+		_count("mornings after a raid")
+	if not campaign and gs.current_index() == next and not raided:
 		for k in due:
 			if int(gs.player(next)["res"][k]) - int(before.get(k, 0)) != int(due[k]):
 				fail("the income paid is not the daily income", "%s: %s -> %s, due %s" % [k, before, gs.player(next)["res"], due])
@@ -473,6 +490,9 @@ func _move(gs: GameState, h: Dictionary) -> void:
 		for e in gs.data["heroes"]:
 			if e["alive"] and e["id"] != h["id"]:
 				targets.append(e["pos"])
+		for b in gs.data.get("bands", []):
+			targets.append(b["pos"])
+			targets.append(b["pos"])
 		for t in gs.towns_of(pi):
 			targets.append(t["pos"])
 		target = _pick(targets)
@@ -595,6 +615,9 @@ func _try_choices(gs: GameState, events: Array) -> void:
 	for e in events:
 		if String(e.get("type", "")) != "choice":
 			continue
+		if e.has("band_id"):
+			_try_band(gs, e)
+			continue
 		var h = gs.hero_by_id(int(e["hero_id"]))
 		var o = gs.object_by_id(int(e["object_id"]))
 		if h == null or o == null or e["options"].is_empty():
@@ -626,6 +649,49 @@ func _try_choices(gs: GameState, events: Array) -> void:
 							if int(gs.player(int(h["owner"]))["res"][k]) != want:
 								fail("a trade does not pay what it says", "%s %s" % [id, k])
 			_check_events(gs, ev)
+
+
+## A roaming band's offer (decision 0049): one of its options, now and then one it did not
+## offer. Letting it go or taking it in leaves the hero where it stood with its march; taking
+## it in adds its troops and removes it; hunting it down is a battle.
+func _try_band(gs: GameState, e: Dictionary) -> void:
+	var h = gs.hero_by_id(int(e["hero_id"]))
+	var band = null
+	for b in gs.data["bands"]:
+		if int(b["id"]) == int(e["band_id"]):
+			band = b
+	if h == null or band == null:
+		fail("a band's offer without its hero or band", str(e))
+		return
+	var ids: Array = e["options"].map(func(o): return String(o["id"]))
+	var id: String = _pick(ids) if rng.randf() > 0.1 else _pick(["join", "go", "fight", "nonsense"])
+	var pos: Vector2i = h["pos"]
+	var moves := int(h["move_left"])
+	var troops := 0
+	for st in h["army"]:
+		troops += int(st["count"])
+	var out := gs.answer_band(h, int(e["band_id"]), id)
+	_count("band offer %s, %s" % [String(e["offer"]), id])
+	san.trail.append("band offer %s -> %s" % [e["offer"], id])
+	if id == "fight" and out["battle"] == null:
+		fail("hunting a band down starts no battle")
+	if id != "fight" and (h["pos"] != pos or int(h["move_left"]) != moves):
+		fail("answering a band's offer moved the hero", id)
+	if id == "join" and String(e["offer"]) != "join" and gs.data["bands"].has(band) == false and out["events"].any(func(x): return String(x.get("text", "")).contains("joins")):
+		fail("a band joined that never offered to")
+	if id == "join" and String(e["offer"]) == "join":
+		var now := 0
+		for st in h["army"]:
+			now += int(st["count"])
+		var extra := 0
+		for st in band["guards"]:
+			extra += int(st["count"])
+		if now != troops + extra or gs.data["bands"].has(band):
+			fail("a band that joined is not in the army", "%d + %d -> %d" % [troops, extra, now])
+	if out["battle"] != null:
+		_battle(gs, h, out["battle"])
+	else:
+		_check_events(gs, out["events"])
 
 
 func _check_events(_gs: GameState, events: Array) -> void:

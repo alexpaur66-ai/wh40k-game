@@ -12,12 +12,13 @@ const SECTIONS := [["armies", "Armies"], ["heroes", "Heroes"], ["powers", "Power
 const LIST_W := 300
 const PAGE := Vector2(940, 600)
 const KINDS := {"site": "Site to capture", "shrine": "Shrine", "cache": "Cache", "artifact": "Relic find", "lair": "Lair",
-	"school": "School", "blessing": "Blessing", "camp": "Muster camp", "trade": "Trading post", "watchtower": "Watchtower", "font": "Font of power"}
+	"school": "School", "blessing": "Blessing", "camp": "Muster camp", "trade": "Trading post", "watchtower": "Watchtower", "font": "Font of power",
+	"band": "Monsters that roam"}
 ## The places section's groups, in order: [heading, kinds]. A kind not named here is listed
 ## under the places to visit, so no place of the data is ever left out.
 const PLACE_GROUPS := [["Sites to capture", ["site"]], ["Shrines", ["shrine"]],
 	["Places to visit", ["school", "blessing", "camp", "trade", "watchtower", "font"]],
-	["Caches", ["cache"]], ["Relic finds", ["artifact"]], ["Lairs", ["lair"]]]
+	["Caches", ["cache"]], ["Relic finds", ["artifact"]], ["Lairs", ["lair", "band"]]]
 
 static var _lore: Dictionary = {}
 
@@ -524,6 +525,12 @@ func _family_page(fid: String) -> void:
 		if weeks > 0:
 			text += " Beaten, it rises again %d weeks later, stronger, with a new relic." % weeks
 		_page.add_child(_para(text))
+	if String(fam.get("band", "")) != "":
+		var joins: Array = []
+		for f in Bands.cfg().get("join", {}).get(fid, []):
+			joins.append(String(GameData.factions[f]["name"]))
+		_page.add_child(_para("On the skirmish maps its lairs send out a %s that roams up to %d hexes around them%s." % [fam["band"], int(Bands.cfg().get("leash", 4)),
+			(" and offers to join an army of the %s far stronger than itself" % " or ".join(joins)) if not joins.is_empty() else ""], UIKit.DIM))
 		for tr in TacticalBattle.unit_traits(String(fam["boss"])):
 			var info := TacticalBattle.trait_info(String(tr))
 			_page.add_child(_para("[b]%s.[/b] %s" % [info.get("name", tr), info.get("text", "")], UIKit.PARCHMENT, false, true))
@@ -647,6 +654,14 @@ static func rules_text(text: String) -> String:
 		"below_pct": int(round(float(d.get("retreat_below", 0.25)) * 100.0)),
 		"income": _or_list(NewGameSetup.INCOME_PCTS),
 		"army": _or_list(NewGameSetup.ARMY_PCTS),
+		# Roaming bands (decision 0049), from data/neutrals.json.
+		"band_week": int(Bands.cfg().get("from_week", 2)),
+		"band_share": int(Bands.cfg().get("share_pct", 34)),
+		"band_leash": int(Bands.cfg().get("leash", 4)),
+		"band_guard": int(Bands.cfg().get("raid_guard", 2)),
+		"raid_days": int(Bands.cfg().get("raid_days", 7)),
+		"flee_ratio": ("%.1f" % float(Bands.cfg().get("flee_ratio", 3.0))).trim_suffix(".0"),
+		"month_loot": int(Bands.cfg().get("month", {}).get("loot_pct", 50)),
 	})
 
 
