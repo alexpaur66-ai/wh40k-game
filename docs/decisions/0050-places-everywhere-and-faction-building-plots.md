@@ -1,0 +1,35 @@
+# 0050: Heroes 4's places on every skirmish map; a plot and a picture for each faction's own building
+
+Date: 2026-12-12
+
+## What was asked
+Part of the night's work Saša said yes to (thread 4 of the plan for 12-13 December): put the map places of decision 0034 (school, blessing, camp, trade, watchtower, font) on The Ash Crossing, The Sundered Bastions and The Four Spires, equally for every seat; give each of the four faction buildings of decision 0034 a plot in the town, a rendered stand-in and its place in the Build window.
+
+## What was wrong
+- Only The Ember Reach had the eight places (a proving ground, a scholam, a wayside shrine, a motor pool, a muster camp, a trade post, an auspex relay, a warp nexus). The other three skirmish maps had none, so a skirmish there had no levels to buy, no troops to hire away from home, no trade and no power refills.
+- The Martyrs' Ossuary, the Apothecarion, the Waaagh! Banner and the Altar of Sacrifice could be built, but no plot in `tools/town/layout.py` held them, so nothing rose in the town when one was built, and the Build card and the close-up (decision 0043) showed only the building's sign.
+
+## Decision
+**The places on every map** (`tools/make_skirmish_maps.py`, then `data/maps/*.json`). They stand as on The Ember Reach: transports and a proving ground near home, a shrine, a camp and a nexus a little further out, a scholam and a relay on the flanks, a trade post toward the enemy. Each map keeps its symmetry (the two-seat maps turn about the middle, The Four Spires is drawn in one quarter and mirrored), and every cell was picked so that each seat walks exactly as far to its nearest place of each kind; the tool prints a spread of 0 for every new kind on every map. Places sit off the roads, because a place ends a march and one on a road would lengthen the way between the strongholds.
+- The Ash Crossing (22 x 16, the small map) takes one place of each kind of rule: a wayside shrine (a travel cost of 6 from each seat's stronghold, as the tool counts), a warp nexus (8), a muster camp (11), a trade post on each side of the middle (13), a scholam (15) and an auspex relay (17). A motor pool and a proving ground would crowd a map this size. The way between the strongholds stays 20; the nearest genestealer lair moved from 14 to 15 for both seats.
+- The Sundered Bastions (40 x 28) takes all eight: motor pool 7, proving ground 8, wayside shrine 12, warp nexus and muster camp 18, auspex relay 24, trade post 25, scholam 28. The way between the strongholds stays 50.
+- The Four Spires (36 x 32) takes all eight in each corner (the list `FOUR_SPIRES_PLACES`): proving ground 7, motor pool and wayside shrine 8, warp nexus 9, muster camp 11, scholam 13, auspex relay and trade post 16. The ways between the seats stay 44/51, 29/29 and 26/26. The largest spread the tool prints for the map stays 2, from the refinery and the spore crater that were there before.
+- The Ember Reach and the campaign maps are unchanged.
+
+**A plot before the keep for the faction building** (`tools/town/layout.py`, plot `faction_building` at x 9, y 103 metres, facing -20 degrees, foot 8 metres). Each town models only its own: `make_town.py` skips a building of the plot that the faction has no model for. The spot was measured against a fully grown town with Saša's dwelling paintings, the power hall, the treasury and the relic vault: right of the main road, before the keep, the faction building is 19 to 35% hidden at worst; the free ground beside the relic vault (x 21, y 84) would have been 82 to 91% hidden, its mirror on the left 66 to 84%.
+
+**Four rendered stand-ins** (`tools/town/models_<faction>.py`, painted into `assets/gen/town/` by `finish.py`): the Martyrs' Ossuary (a stone chapel with a rose window, a skull frieze and a bone-framed door, a bell tower, a walled graveyard with headstones and a haloed statue), the Apothecarion (a granite hall with a white ceramite front, a gold roundel with the red helix, a domed drum tower and the gene-seed vault with its round door), the Waaagh! Banner (a huge glyph banner on a lashed scrap pole over a plank stage, trophy skulls, a war drum, a gong and fires) and the Altar of Sacrifice (a stepped dais with blood running down its channels, a glowing altar slab between two leaning spiked pillars under the eight-pointed star, braziers and skull posts). `styles.py` gains white and red for the Space Marines and a wet blood for Chaos. When the painting `assets/art/buildings/<faction>_<building>` arrives, `TownScene` stands it on the same plot instead, as for every other building.
+
+**`finish.py` keeps what it did not render.** A town finished with `make_town.py --only` used to lose every building it had not rendered this time from `town_layout.gd`; now each town starts from `tools/town/towns.json` and only the rendered buildings change. The other 48 pictures were not rendered again and are byte for byte the same.
+
+**The art list.** `tools/art/painted.json` lists the four paintings (`B-<faction>-<building>.png`), the prompts in `tools/art/art_todo_briefs.json` describe the models above, and `ART_TODO.md` counts 52 rendered town buildings.
+
+## Checks
+- `tests/place_tests.gd` (run by `run_tests.gd` as `test_places_everywhere`): every skirmish map has every kind of place; on each map every seat walks the same to its nearest place of each kind (with the game's own move costs; places and strongholds end a march); on the new maps an auspex relay reveals the land around it and a warp nexus refills a hero's power points; each faction's building has its plot in `town_layout.gd`, inside the screen, with its picture, and no other town holds it.
+- `tests/ui_own_building.gd` (run by `ui_smoke.gd` while the stronghold is open): for each faction, the building is not in the town before it is built and stands there after, on the screen, and can be pointed at (25 to 33 of 144 points over its picture pick it in a fully grown town); its Build card shows its picture and its close-up shows the building in the town.
+- `tests/ai_smoke.gd`: the hidden-map retreat clears the map's objects before it looks for room 5 hexes from the stronghold, because on The Four Spires, where it is staged, the new places filled that ring; it passed 10 runs of 10 alone.
+- `tools/map_report.gd`, one game per line-up on each map: every game ended (The Ash Crossing on days 15 to 18, The Sundered Bastions 21 to 104, The Four Spires 16 to 25 in teams and 28 to 44 alone), close to the report on main. `docs/map-report.md` is regenerated by whichever of this night's map and monster pull requests lands second.
+- `tools/dev/town_shots.gd` gains two stills per faction (the building rising, the grown town with it); `tools/dev/build_shots.gd` shows its card and close-up.
+
+## Left as it was
+In a fully grown town Saša's large dwelling paintings hide much of the power hall (32 to 70%), the treasury (54 to 67%) and the relic vault (81 to 92%). That is older than this decision; moving those plots would change every town's look, so it is a question for Saša, not part of this work.
