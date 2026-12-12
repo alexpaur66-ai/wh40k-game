@@ -1,0 +1,8 @@
+{
+  "_comment": "Which build this is (decision 0040). CI writes the date, the short commit and the run number here before the import; the copy in the repo says dev.",
+  "build": "dev",
+  "date": "",
+  "commit": "",
+  "run": 0,
+  "ref": ""
+}

@@ -228,6 +228,16 @@ func _build_painted(ctx: String, art: Texture2D, view: Vector2) -> void:
 	back.offset_bottom = lift
 	back.material = _painted_look(lit, -1.0, PAINTED_FEATHER)
 	far.add_child(back)
+	# Above the painting, the painting again upside down. This layer moves less than the field,
+	# so a camera closing in on the top of the field (the muster, decision 0035) would otherwise
+	# open a strip of black between the header and the sky.
+	var cap := _cover(art)
+	cap.flip_v = true
+	cap.modulate = shade
+	cap.offset_top = lift - view.y
+	cap.offset_bottom = lift - view.y
+	cap.material = back.material
+	far.add_child(cap)
 	var smoke := Art.tex("battle", "smoke")
 	var haze := Color(0.3, 0.26, 0.24)
 	if smoke != null:

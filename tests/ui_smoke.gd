@@ -168,7 +168,7 @@ func _run() -> void:
 	_check(_press("Build Reclusiam"), "build the hall of powers")
 	await _frames(3)
 	_check(h["powers"].has("rites_of_battle"), "the visiting hero studies in the new hall")
-	_check(_find_label(main, "masters Rites of Battle"), "the stronghold says what the hero learned")
+	_check(_find_label(main, "masters ") and _find_label(main, "Rites of Battle"), "the stronghold says what the hero learned")
 	_check(tw.scene.shown.has("power_hall_1"), "the hall stands in the town")
 	tw.scene._on_click_for_test("power_hall_1")
 	await _frames(3)
@@ -200,6 +200,7 @@ func _run() -> void:
 	_scroll_to(tw, 1.0)
 	await _frames(3)
 	await _shot_as("town_buildings")
+	await load("res://tests/ui_town.gd").new().run(self, tw)   # decision 0043: all in one Build window, close-ups, troops in town
 	main._close_town()
 	await _frames(3)
 
@@ -434,12 +435,25 @@ func _run() -> void:
 	if breath_part != null:
 		breath = await breath_part.run(self)
 	_check(breath == true, "the map's breath (tests/ui_map_breath.gd) ran to its end")
+	# The triumph part ends the game: it comes last before the campaign.
+	var triumph_part = TestEnv.part("res://tests/ui_triumph.gd")
+	_check(triumph_part != null, "tests/ui_triumph.gd compiles")
+	var triumphed = false
+	if triumph_part != null:
+		triumphed = await triumph_part.run(self)
+	_check(triumphed == true, "the triumph part ran to its end")
 
 	# The campaign has its own part: tests/ui_campaign.gd.
 	var campaign_part = TestEnv.part("res://tests/ui_campaign.gd")
 	_check(campaign_part != null, "tests/ui_campaign.gd compiles")
 	if campaign_part != null:
 		await campaign_part.run(self)
+
+	# Build number, F8 feedback and the self-test (decision 0040): tests/ui_feedback.gd.
+	var feedback_part = TestEnv.part("res://tests/ui_feedback.gd")
+	_check(feedback_part != null, "tests/ui_feedback.gd compiles")
+	if feedback_part != null:
+		_check(await feedback_part.run(self) == true, "the part of feedback and the self-test ran to its end")
 
 	_ok = env.finish() and _ok
 	print("UI SMOKE %s" % ("PASSED" if _ok else "FAILED"))

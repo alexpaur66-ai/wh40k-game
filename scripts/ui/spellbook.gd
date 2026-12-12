@@ -13,7 +13,16 @@ signal closed
 const PAGE := Vector2(520, 560)
 const INK := UIKit.PARCHMENT_INK
 const FADED := Color(0.42, 0.36, 0.3)
-const KINDS := {"blast": "Strike", "buff": "Blessing", "curse": "Curse", "heal": "Healing", "march": "March", "teleport": "Teleport"}
+const KINDS := {"blast": "Strike", "buff": "Blessing", "curse": "Curse", "heal": "Healing", "march": "March", "teleport": "Teleport",
+	"prepare": "Preparation", "bless": "Blessing"}
+## The colour of a power's or relic's flavour line.
+const FLAVOUR := Color("#6a5236")
+
+
+## Where a power works: "in battle", "on the map", or both.
+static func where_words(power_id: String) -> String:
+	var use := String(GameData.powers[power_id].get("use", "battle"))
+	return {"map": "on the map", "both": "in battle and on the map"}.get(use, "in battle")
 
 var hero: Dictionary
 var _tabs: TabStrip
@@ -145,7 +154,7 @@ func _power_entry(id: String) -> Control:
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(mid)
 	var kind := String(KINDS.get(String(p["effect"]["type"]), "Power"))
-	var where := "on the map" if String(p["use"]) == "map" else "in battle"
+	var where := where_words(id)
 	var name := UIKit.label("%s  ·  %s %s" % [p["name"], kind, where], 16, INK if known else FADED)
 	name.add_theme_font_override("font", UIKit.caps_font(0))
 	mid.add_child(name)
@@ -153,6 +162,7 @@ func _power_entry(id: String) -> Control:
 		var sub := GameData.subfaction(_faction(), String(p["subfaction"]))
 		mid.add_child(UIKit.label("Only for the %s" % String(sub.get("name", p["subfaction"])), 13, Color("#7a4a1a") if known else FADED))
 	_text(mid, String(p["text"]), not known)
+	_flavour(mid, String(p.get("flavour", "")), not known)
 	if not known:
 		var why := why_unknown(hero, id)
 		if why != "":
@@ -399,6 +409,16 @@ func _text(parent: Control, text: String, faded: bool) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(PAGE.x - 130, 0)
 	parent.add_child(l)
+
+
+## The power's or relic's line in the voice of the setting, in italics under its text.
+func _flavour(parent: Control, text: String, faded: bool) -> void:
+	if text == "":
+		return
+	var r := UIKit.rich("[i]%s[/i]" % text)
+	r.add_theme_color_override("default_color", FADED if faded else FLAVOUR)
+	r.custom_minimum_size = Vector2(PAGE.x - 130, 0)
+	parent.add_child(r)
 
 
 func _faction() -> String:

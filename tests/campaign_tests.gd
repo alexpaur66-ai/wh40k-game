@@ -583,7 +583,7 @@ func escorts_are_worth_the_same() -> bool:
 		var faction: String = gs.player(seat)["faction"]
 		t.check(str(campaign_hero(gs, seat)["army"]) == str(Campaign.escort_of(faction, Campaign.data["chapters"][0])), "the %s campaign hero starts with that escort" % faction)
 	var plain := GameState.new_game("ember_reach", players("orks", "space_marines"), 15)
-	t.check(_worth(plain.heroes_of(0)[0]["army"]) < _worth(campaign_hero(gs, 0)["army"]) - 500, "an ordinary game keeps its own escorts")
+	t.check(str(plain.heroes_of(0)[0]["army"]) == str(GameState.starting_army("orks")) and str(plain.heroes_of(0)[0]["army"]) != str(campaign_hero(gs, 0)["army"]), "an ordinary game keeps its own escorts (GameState.starting_army)")
 	t.check(Campaign.escort_of("orks", {"escort": {}}).is_empty(), "a chapter can leave the game's own escort alone")
 	return true
 

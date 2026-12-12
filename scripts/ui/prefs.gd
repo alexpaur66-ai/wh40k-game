@@ -69,7 +69,8 @@ static func autosave_on() -> bool:
 	return bool(value("autosave"))
 
 
-## The great powers, a monster lord's entrance and a hero's fall play as a short cut (SetPieces).
+## The great powers, a monster lord's entrance and a hero's fall play as a short cut (SetPieces),
+## and the muster shot at twice the pace (tactical_scene._muster, decision 0035).
 static func short_scenes() -> bool:
 	return bool(value("short_scenes"))
 

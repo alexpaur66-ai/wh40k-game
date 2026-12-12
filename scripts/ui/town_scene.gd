@@ -19,7 +19,9 @@ extends Control
 ## glow pass (glow_pass.gdshader, decision 0024) so a nearer building hides a farther
 ## one's glow. TownLife (decision 0024) fills the town with life: its garrison walks the
 ## roads among the pieces, banners stream from the wall towers, searchlights, gunships
-## and far gunfire move in the sky, ash drifts down and smoke climbs from the keep.
+## and far gunfire move in the sky, ash drifts down and smoke climbs from the keep. The
+## banners are its holder's (set_flag); a taken town's come down and the taker's go up, and
+## a victor's host marches through it (TownLife.fall and parade, Triumph, decision 0037).
 
 signal building_clicked(building_id: String)
 
@@ -133,6 +135,13 @@ func set_built(built: Array, animate := true) -> void:
 		life.set_built(built)
 	sort_stage()
 	queue_redraw()
+
+
+## Whose banners fly over the town (decision 0037): the faction of the side that holds it, or
+## "neutral" for a garrison nobody leads. The town's own faction until set.
+func set_flag(flag_faction: String) -> void:
+	if life != null:
+		life.flag = flag_faction if flag_faction != "" else "neutral"
 
 
 ## The light of the game's day: warm early in the week, colder towards its end.
