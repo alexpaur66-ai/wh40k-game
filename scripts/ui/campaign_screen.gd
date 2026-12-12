@@ -22,6 +22,8 @@ var _history_panel: Control   # the panel of the earlier chapters, over the page
 var _history_title: Label
 var _history_box: VBoxContainer
 var _history: Array = []   # per earlier chapter: {"winner": OptionButton, "objective": OptionButton, "legend": Label}
+var _watch: Button         # plays the picked chapter's opening film (decision 0051)
+var _watching := false
 
 
 static func open(main_node: Node) -> CampaignScreen:
@@ -216,6 +218,8 @@ func _chapter_row() -> Control:
 	row.add_child(_chapter)
 	_history_button = UIKit.button("The chapters before", _open_history, "Say who won each earlier chapter and who completed its story objective. The story goes on from there.")
 	row.add_child(_history_button)
+	_watch = UIKit.button("Watch the opening", _watch_opening, "Play the picked chapter's opening film, as it is shown when the chapter begins.")
+	row.add_child(_watch)
 	_ready_note = UIKit.label("", 15, UIKit.DIM)
 	_ready_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_ready_note.custom_minimum_size = Vector2(960, 0)
@@ -223,6 +227,17 @@ func _chapter_row() -> Control:
 	_chapter.item_selected.connect(func(_i): _fill_history())
 	_fill_history.call_deferred()
 	return col
+
+
+## Plays the picked chapter's opening over this page, then lets the page come back out of
+## the black it ended on.
+func _watch_opening() -> void:
+	if _watching or not ChapterCinematic.has_opening(chapter()):
+		return
+	_watching = true
+	var film: Control = await ChapterCinematic.play(main, chapter())
+	_watching = false
+	ChapterCinematic.lift_slowly(film)
 
 
 ## The chapter picked on the screen (0 is the first).
