@@ -429,6 +429,12 @@ func _run() -> void:
 	if clicks_part != null:
 		clicks = await clicks_part.run(self)
 	_check(clicks == true, "the map's clicks (tests/ui_map_clicks.gd) ran to their end")
+	var breath_part = TestEnv.part("res://tests/ui_map_breath.gd")
+	_check(breath_part != null, "tests/ui_map_breath.gd compiles")
+	var breath = false
+	if breath_part != null:
+		breath = await breath_part.run(self)
+	_check(breath == true, "the map's breath (tests/ui_map_breath.gd) ran to its end")
 	# The triumph part ends the game: it comes last before the campaign.
 	var triumph_part = TestEnv.part("res://tests/ui_triumph.gd")
 	_check(triumph_part != null, "tests/ui_triumph.gd compiles")
