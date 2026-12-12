@@ -177,15 +177,20 @@ func _glide(sec: float) -> void:
 		var t := (Time.get_ticks_msec() - t0) / 1000.0 / maxf(length, 0.01)
 		if t >= 1.0 or main.map_view == null:
 			break
-		if t > 0.3 and not shot_taken:
+		# The still is taken on the way back to the first stronghold: in the middle of the
+		# map everything is still under the fog, and the still showed only black (play-test
+		# of 12 December, F32).
+		if t > 0.96 and not shot_taken:
 			shot_taken = true
-			await _shot("map", "The Four Spires, the camera gliding over the map")
+			await _shot("map", "The Four Spires, the camera gliding back to the first stronghold")
 		var seg := t * (points.size() - 1)
 		var i := mini(int(seg), points.size() - 2)
 		var f := smoothstep(0.0, 1.0, seg - i)
 		main.look_at_world((points[i] as Vector2).lerp(points[i + 1], f))
 		main.set("_zoom_to", lerpf(1.5, 1.0, sin(t * PI)))
 		await get_tree().process_frame
+	if not shot_taken and main.map_view != null:
+		await _shot("map", "The Four Spires, the camera back at the first stronghold")   # a slow last frame jumped past 0.96
 	main.set("_zoom_to", 1.5)
 
 

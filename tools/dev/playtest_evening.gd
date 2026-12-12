@@ -579,6 +579,25 @@ func _class_powers(cls: String) -> void:
 				await _level_ups("pw_%s_quick" % cls)
 
 
+## Before going back to the title, a level-up still on screen takes its first skill: the
+## title would leave the ceremony standing over the next game.
+func _to_title() -> void:
+	await _level_ups("title")
+	await super._to_title()
+
+
+## Presses the first skill of a level-up on screen, if there is one.
+func _pick_level_up() -> bool:
+	if not shows("has reached level"):
+		return false
+	var all := buttons(main.overlay, []).filter(func(b): return not b.disabled and b.is_visible_in_tree() and String(b.get("text")) != "No more hints" and String(b.get("text")) != "Got it")
+	if all.is_empty():
+		return false
+	note("level-up: took '%s'" % String(all[0].get("text")).left(60))
+	all[0].pressed.emit()
+	return true
+
+
 ## Takes the first skill offered at each level gained (a hero of level 18 gains several
 ## after a long battle), with a still of the first.
 func _level_ups(tag: String) -> void:
@@ -764,7 +783,11 @@ func _fall() -> void:
 	ork["pos"] = Vector2i(-99, -99)
 	stage_beside(ork, red_town["pos"])
 	red["army"] = [{"unit": "seraphim", "count": 2}]
-	stage_beside(red, ork_town["pos"])
+	# Red's hero away from both strongholds: beside the Orks' gate the computer goes home to
+	# guard it instead of marching on Red's.
+	var away := nearest_object(red["pos"], ["mine", "site", "cache"], func(o): return Hex.distance(o["pos"], red_town["pos"]) >= 4 and Hex.distance(o["pos"], ork_town["pos"]) >= 6)
+	if not away.is_empty():
+		stage_beside(red, away["pos"])
 	main.map_view.invalidate()
 	await shot("fall_own_before", "Red's stronghold with an Ork host at its gate")
 	await key(KEY_E)
@@ -821,7 +844,9 @@ func _film_until(done: Callable, name: String, most: int, sec: float, push: Arra
 		if n < most:
 			n += 1
 			await shot("%s_film" % name, "%s, %.1f s" % [name, (Time.get_ticks_msec() - t0) / 1000.0])
-		if loops % 7 == 0:
+		if loops % 7 == 0 and _pick_level_up():
+			pass
+		elif loops % 7 == 0:
 			for p in push:
 				if press(p, null, true):
 					break
