@@ -424,3 +424,15 @@ func _continue() -> void:
 func close() -> void:
 	main.modal_count -= 1
 	queue_free()
+
+
+## Escape closes the panel of the earlier chapters if it is open, else goes back to the
+## title, as Back does.
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	get_viewport().set_input_as_handled()
+	if _history_panel != null and _history_panel.visible:
+		_history_panel.visible = false
+	else:
+		close()
