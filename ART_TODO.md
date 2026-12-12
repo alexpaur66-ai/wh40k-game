@@ -1,14 +1,14 @@
 # ART_TODO: every picture the game still needs
 
-Written by `tools/art/make_art_todo.py` on 2026-12-12 from the repository at 260aebb 2026-12-12 and the uploads in `/mnt/project-files`. Run it again after new art is uploaded or imported, and the list shrinks.
+Written by `tools/art/make_art_todo.py` on 2026-12-12 from the repository at ba4dabe 2026-12-12 and the uploads in `/mnt/project-files`. Run it again after new art is uploaded or imported, and the list shrinks.
 
 ## In short
 
 - **0 images to make**, in 0 sections below, most important first. A few are sheets of icons or badges; counted one by one that is 0 pictures.
 - **0 of them work as soon as they are uploaded** (the game already looks for them; Claude only runs the importer, sometimes after adding a line to a table). **0 need a little code first**, said in each section.
 - **Nothing is waiting to be imported:** every picture in the project folder is in the game.
-- **Already done:** 69 battle-model pose sheets, 46 figures cut from the paintings (they fight until their unit's sheet comes), 60 unit cards, 25 hero portraits, 67 map sites, 4 strongholds, 7 terrain paintings, 78 screens (title and the four factions); the whole interface (forged in code); 90 animated effects for weapons, powers, deaths and map and town events (pixelfx); 52 town buildings rendered in Blender, 52 of them standing in the town as Saša's paintings.
-- **The small-size set** (decision 0053; its own prompt, `chatgpt-art-prompt-v12-small-and-clear.txt` in `design/art-audio`): 0 of 60 unit tokens, 0 of 25 hero tokens and 0 bold icon twins are in the game. A card under 120 px wide or an icon under 64 px shows its token or twin when it has one and today's painting when not, so nothing waits for them.
+- **Already done:** 69 battle-model pose sheets, 46 figures cut from the paintings (they fight until their unit's sheet comes), 60 unit cards, 25 hero portraits, 67 map sites, 4 strongholds, 7 terrain paintings, 78 screens (title and the four factions); the whole interface (forged in code); 112 animated effects for weapons, powers, deaths and map and town events (pixelfx); 52 town buildings rendered in Blender, 52 of them standing in the town as Saša's paintings.
+- **The small-size set** (decision 0055; its own prompt, `chatgpt-art-prompt-v12-small-and-clear.txt` in `design/art-audio`): 0 of 60 unit tokens, 0 of 25 hero tokens and 0 bold icon twins are in the game. A card under 120 px wide or an icon under 64 px shows its token or twin when it has one and today's painting when not, so nothing waits for them.
 - **Animation** comes from the battle-model pose sheets: five poses per unit, moved, squashed and blended in code. Spells and effects are code (pixelfx).
 
 Nothing left to paint: every picture on the list is in the game.
@@ -36,7 +36,7 @@ FACTION COLOURS (used where an item names them; main / second / accent):
 - Tyranids and the Genestealer Cult: purple carapace, bone-white claws, small flesh pink. Necrons: black metal, worn silver, gauss green glow. Nurgle and plague: sickly grey-green, ivory-grey, rust. Ash Choir: ash-grey robes, candle gold.
 Some items below were written when this block still painted everything fire-lit red: where one names red or crimson for a faction that is not red by lore, paint the faction's own colours above instead.
 
-SMALL PICTURES (unit cards, hero portraits, icons): the game shows them 40 to 90 px wide. Paint for that size first: ONE subject, a bold silhouette, three clear values, a plain calm background, a bright edge light, and a shape and accent colour that differ from the picture's neighbours. Cards and icons of the small-size set (decision 0053) have a prompt of their own, chatgpt-art-prompt-v12-small-and-clear.txt: it wins for them.
+SMALL PICTURES (unit cards, hero portraits, icons): the game shows them 40 to 90 px wide. Paint for that size first: ONE subject, a bold silhouette, three clear values, a plain calm background, a bright edge light, and a shape and accent colour that differ from the picture's neighbours. Cards and icons of the small-size set (decision 0055) have a prompt of their own, chatgpt-art-prompt-v12-small-and-clear.txt: it wins for them.
 
 EVERY IMAGE: no text, letters, numbers, runes that look like writing, signatures, watermarks or logos. No cartoon, anime, cute, flat cel shading, glossy 3D render, neon, pastel or photo look. No extra limbs or fingers, no cropped heads.
 ```

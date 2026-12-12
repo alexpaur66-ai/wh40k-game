@@ -711,7 +711,7 @@ FACTION COLOURS (used where an item names them; main / second / accent):
 - Tyranids and the Genestealer Cult: purple carapace, bone-white claws, small flesh pink. Necrons: black metal, worn silver, gauss green glow. Nurgle and plague: sickly grey-green, ivory-grey, rust. Ash Choir: ash-grey robes, candle gold.
 Some items below were written when this block still painted everything fire-lit red: where one names red or crimson for a faction that is not red by lore, paint the faction's own colours above instead.
 
-SMALL PICTURES (unit cards, hero portraits, icons): the game shows them 40 to 90 px wide. Paint for that size first: ONE subject, a bold silhouette, three clear values, a plain calm background, a bright edge light, and a shape and accent colour that differ from the picture's neighbours. Cards and icons of the small-size set (decision 0053) have a prompt of their own, chatgpt-art-prompt-v12-small-and-clear.txt: it wins for them.
+SMALL PICTURES (unit cards, hero portraits, icons): the game shows them 40 to 90 px wide. Paint for that size first: ONE subject, a bold silhouette, three clear values, a plain calm background, a bright edge light, and a shape and accent colour that differ from the picture's neighbours. Cards and icons of the small-size set (decision 0055) have a prompt of their own, chatgpt-art-prompt-v12-small-and-clear.txt: it wins for them.
 
 EVERY IMAGE: no text, letters, numbers, runes that look like writing, signatures, watermarks or logos. No cartoon, anime, cute, flat cel shading, glossy 3D render, neon, pastel or photo look. No extra limbs or fingers, no cropped heads.
 

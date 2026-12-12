@@ -1,5 +1,5 @@
 extends RefCounted
-## Tests of decision 0053: a small card shows a unit's or hero's token (the same figure painted again
+## Tests of decision 0055: a small card shows a unit's or hero's token (the same figure painted again
 ## to be read small) and a small icon slot the icon's bold twin, and when there is none everything shows
 ## today's picture. Run by tests/run_tests.gd as test_small_art.
 

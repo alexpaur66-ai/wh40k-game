@@ -42,7 +42,7 @@ static func unit(id: String) -> Texture2D:
 	return tex("units", id)
 
 
-# --- Small cards and icons (decision 0053) ---
+# --- Small cards and icons (decision 0055) ---
 # A unit's or hero's painting is a scene made to be looked at large: in a slot 56 px wide it is the same
 # fire, smoke and crowd as its neighbours. A "token" is the same unit painted again to be read small
 # (tools/art/import_sheets.py, kind "cards": one subject, a bold shape, its faction's own colours on a

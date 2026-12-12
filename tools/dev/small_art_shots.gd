@@ -1,5 +1,5 @@
 extends SceneTree
-## Review tool for decision 0053: the small cards and icons at their real size, today's paintings and
+## Review tool for decision 0055: the small cards and icons at their real size, today's paintings and
 ## the tokens and bold twins (assets/art/units|heroes/<id>_token, icons/<id>_bold) in the same places,
 ## for each faction. Not part of the game or the tests. It writes, per faction,
 ##   <faction>_map_paintings.png / _map_tokens.png      the map with the hero's panel (68 x 84 cards, the 92 x 173 hero)

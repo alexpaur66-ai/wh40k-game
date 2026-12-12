@@ -613,7 +613,7 @@ def main():
          count_files("assets/art/objects") - len([1 for k, *_ in stand_ins if k == "objects"]),
          len(PAINTED["strongholds"]), len(PAINTED["terrain"]), count_files("assets/art/screens"), n_fx(),
          n_town_renders(), n_town_renders(painted=True)))
-    w("- **The small-size set** (decision 0053; its own prompt, `chatgpt-art-prompt-v12-small-and-clear.txt` in "
+    w("- **The small-size set** (decision 0055; its own prompt, `chatgpt-art-prompt-v12-small-and-clear.txt` in "
       "`design/art-audio`): %d of %d unit tokens, %d of %d hero tokens and %d bold icon twins are in the game. "
       "A card under 120 px wide or an icon under 64 px shows its token or twin when it has one and today's "
       "painting when not, so nothing waits for them."

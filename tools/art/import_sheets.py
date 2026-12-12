@@ -14,7 +14,7 @@ becomes. This tool writes, under assets/art/:
                                   with its fires added to tools/art/anchors.json (none where the
                                   cell says "fires": false)
 
-and the small-size set of decision 0053 (tools/art/sheet_cells_small.json, V12 art prompt):
+and the small-size set of decision 0055 (tools/art/sheet_cells_small.json, V12 art prompt):
 
   units/<id>_token.webp           256 x 320 card, kind "cards": a unit painted again to be read at 56 px,
   heroes/<id>_token.webp          full-bleed on a flat field; found by the card's own edges on the sheet
@@ -233,9 +233,9 @@ def contact_sheet(made, path):
     s.save(path, quality=88)
 
 
-# --- the small-size set (decision 0053): a batch's COE-sheet-cells-NN.csv becomes table entries --------
+# --- the small-size set (decision 0055): a batch's COE-sheet-cells-NN.csv becomes table entries --------
 
-SMALL_COMMENT = ("The sheets of the small-size set (decision 0053, the V12 art prompt). Kind cards: nine unit cards or hero "
+SMALL_COMMENT = ("The sheets of the small-size set (decision 0055, the V12 art prompt). Kind cards: nine unit cards or hero "
                  "portraits a sheet, painted full-bleed on a flat faction field, each becoming units/<id>_token or "
                  "heroes/<id>_token, 256 x 320. Kind icons: the bold twins of older icons, icons/<kind>_<id>_bold, 128 x 128. "
                  "Written by tools/art/import_sheets.py --csv from the batch's COE-sheet-cells-NN.csv. cell = [left, top, "
