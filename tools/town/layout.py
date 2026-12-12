@@ -8,18 +8,23 @@ plot because a stronghold raises only one of them, and the Great Shrine of Power
 grows out of the Shrine, so it replaces it on the same plot (as Heroes 4's mage guild
 grows a storey). The faction building plot holds the one building only that faction can
 raise (decision 0034); each town has a model for its own only (decision 0050).
+
+The plots stand where Saša's paintings of a fully built town leave every building at least
+four fifths in view: the tall dwellings in front used to hide most of the relic vault and
+the treasury (decision 0054). The treasury stands beside the keep, the relic vault behind
+the fourth dwelling, the shrine of powers to the left behind the first.
 """
 
 # plot id: (x, y, facing degrees about Z, buildings in the order they replace each other)
 PLOTS = {
     "keep": (0.0, 130.0, 0.0, ["keep"]),
-    "power_hall": (-40.0, 108.0, 25.0, ["power_hall_1", "power_hall_2"]),
-    "treasury": (40.0, 105.0, -25.0, ["treasury"]),
-    "relic_vault": (21.0, 84.0, -12.0, ["relic_vault"]),
-    "dwelling_1": (-33.0, 74.0, 22.0, ["dwelling_1"]),
+    "power_hall": (-37.0, 110.0, 25.0, ["power_hall_1", "power_hall_2"]),
+    "treasury": (35.5, 128.0, -28.0, ["treasury"]),
+    "relic_vault": (31.0, 83.0, -16.0, ["relic_vault"]),
+    "dwelling_1": (-36.0, 73.0, 22.0, ["dwelling_1"]),
     "dwelling_2": (-13.0, 62.0, 8.0, ["dwelling_2", "dwelling_2b"]),
     "dwelling_3": (13.0, 61.5, -8.0, ["dwelling_3", "dwelling_3b"]),
-    "dwelling_4": (33.0, 71.0, -20.0, ["dwelling_4", "dwelling_4b"]),
+    "dwelling_4": (39.5, 80.0, -20.0, ["dwelling_4", "dwelling_4b"]),
     # Before the keep, right of the main road: the one spot the dwellings in front do not
     # hide once they stand (decision 0050).
     "faction_building": (9.0, 103.0, -20.0, ["martyrs_ossuary", "apothecarion", "waaagh_banner", "altar_of_sacrifice"]),
@@ -56,10 +61,11 @@ ROADS = [
     ("road_main", [(0, 30), (0, 56), (0, 102)], 5.0),
     ("road_d2", [(-1, 56), (-13, 58)], 3.2),
     ("road_d3", [(1, 56), (13, 57.5)], 3.2),
-    ("road_d1", [(-6, 72), (-32, 70)], 3.2),
-    ("road_d4", [(6, 72), (32, 67)], 3.2),
-    ("road_ph", [(-20, 98), (-39, 104)], 3.2),
-    ("road_tr", [(20, 96), (39, 101)], 3.2),
+    ("road_d1", [(-6, 72), (-33, 68)], 3.2),
+    ("road_d4", [(6, 74), (36, 75)], 3.2),
+    ("road_rv", [(3, 82), (28, 79)], 3.0),
+    ("road_ph", [(-18, 99), (-33, 103)], 3.2),
+    ("road_tr", [(17, 111), (31, 121)], 3.2),
 ]
 
 

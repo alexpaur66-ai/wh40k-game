@@ -5,9 +5,12 @@ extends RefCounted
 ##   - every lit window, stained glass, forge and fire in the keep painting and the buildings
 ##     glows and flickers (glow_pass.gdshader on each piece, glow_material());
 ##   - the garrison is about: sentries stand by the braziers at the gate, and squads of the units
-##     the stronghold musters walk its roads between the gate and the dwellings, going in at the
-##     doors (their figures cut from Saša's paintings,
-##     animated by FigureRig, drawn among the buildings far to near);
+##     the stronghold musters walk its streets between the gate, the keep and every building that
+##     stands, along the lanes between neighbours, going in at the doors (their figures cut from
+##     Saša's paintings, animated by FigureRig, drawn among the buildings far to near);
+##   - (decision 0054) troops ready to muster wait in drilling bands before their dwelling, a
+##     patrol marches round the yard, the machines the town raises roll down the main road and
+##     jump troops leap over the roofs; the paving, lamps and camps are TownFabric's;
 ##   - banners in the faction's colour stream from the wall towers; the braziers at the gate burn;
 ##     the keep's fires glow and throw embers, its chimneys and pyres smoke;
 ##   - servo-skulls drift round the keep of an Imperial town;
@@ -79,19 +82,41 @@ const SPINE_X := 0.0
 const GATE := Vector2(0, 50)
 const KEEP_FOOT := Vector2(0, 106)   # the foot of the keep's rock, where walkers go up into it
 const DOORS := {
-	"dwelling_1": [Vector2(-29.5, 69.0), Vector2(-6, 72)],
+	"dwelling_1": [Vector2(-32.5, 68.0), Vector2(-6, 72)],
 	"dwelling_2": [Vector2(-12.0, 57.0), Vector2(-1, 56)],
 	"dwelling_3": [Vector2(12.0, 56.5), Vector2(1, 56)],
-	"dwelling_4": [Vector2(29.5, 66.0), Vector2(6, 72)],
-	"power_hall": [Vector2(-35.5, 100.5), Vector2(-20, 98)],
-	"treasury": [Vector2(35.5, 98.0), Vector2(20, 96)],
-	"relic_vault": [Vector2(18.0, 80.0), Vector2(3, 82)],
+	"dwelling_4": [Vector2(36.0, 75.0), Vector2(6, 74)],
+	"power_hall": [Vector2(-32.5, 102.5), Vector2(-18, 99)],
+	"treasury": [Vector2(31.0, 121.0), Vector2(17, 111)],
+	"relic_vault": [Vector2(28.0, 79.0), Vector2(3, 82)],
 }
+## Troops ready to muster (decision 0054) wait before their dwelling's door, a band more for every
+## CROWD_PER of them, up to four bands, on these spots (metres), clear of the garrison's and the
+## visiting army's places and of the gate's standards.
+const CROWD_SPOTS := {
+	"dwelling_1": [Vector2(-29.6, 66.4), Vector2(-32.2, 65.0), Vector2(-27.0, 67.8), Vector2(-34.8, 65.9)],
+	"dwelling_2": [Vector2(-9.7, 59.4), Vector2(-12.3, 59.9), Vector2(-14.7, 59.1), Vector2(-11.0, 57.6)],
+	"dwelling_3": [Vector2(9.7, 59.2), Vector2(12.2, 59.7), Vector2(14.6, 58.9), Vector2(11.0, 57.4)],
+	"dwelling_4": [Vector2(32.3, 72.6), Vector2(29.9, 73.8), Vector2(34.4, 70.9), Vector2(27.9, 72.3)],
+}
+const CROWD_PER := 8
+## Now and then a patrol of the first troops marches in step from the gate round the yard and back
+## (PATROL_N bands in file, PATROL_GAP metres apart), a machine of the stronghold's rolls down the
+## main road from its dwelling to the gate, and jump troops leap from one door to another over
+## the roofs (seconds between them; a machine or a leap only when their dwelling stands).
+const PATROL_EVERY := Vector2(32.0, 55.0)
+const PATROL_N := 4
+const PATROL_GAP := 2.7
+const PATROL_PATH := [Vector2(0.8, 47.0), Vector2(0.8, 88.0), Vector2(-9.0, 95.0), Vector2(0.0, 101.5), Vector2(9.0, 95.0), Vector2(-0.8, 88.0), Vector2(-0.8, 47.0)]
+const MACHINE_EVERY := Vector2(40.0, 70.0)
+const MACHINE_H := 6.2
+const LEAP_EVERY := Vector2(14.0, 26.0)
+const LEAP_PEAK := 11.0
+## Units with jump packs, and machines that roll the roads instead of walking them.
+const JUMPERS := ["seraphim", "assault_intercessors", "stormboyz", "raptors"]
+const MACHINES := ["exorcist", "paragon_warsuits", "dreadnought", "land_raider", "deff_dread", "killa_kans", "helbrute", "defiler"]
 ## How tall a walker stands, in metres, before SCALE.
 const HEIGHT := {"sororitas": 1.85, "space_marines": 2.2, "orks": 2.05, "chaos": 2.15}
-## The places walkers come from and go to: the near half of the town, where they stand tall
-## enough to read; on the far plots they would be specks.
-const NEAR := ["dwelling_1", "dwelling_2", "dwelling_3", "dwelling_4", "relic_vault"]
 ## Paintings that read as a block when small, and machines: they do not walk the town.
 const NO_WALK := ["celestian_sacresants", "paragon_warsuits", "exorcist", "killa_kans", "helbrute", "defiler", "deff_dread", "dreadnought", "land_raider"]
 const HEIGHT_OF := {"gretchin": 1.2, "cultists": 1.8, "nobz": 2.3, "meganobz": 2.5, "terminators": 2.5, "possessed": 2.5,
@@ -171,6 +196,16 @@ var _falling_at := {}       # banner index -> where its torn cloth was last draw
 var pageant := false
 var marchers: Array = []    # Marcher nodes on the stage
 var standards: Array = []   # the gate's Standard nodes
+## The paving, streets, lamps and garlands that join the buildings (decision 0054).
+var fabric: TownFabric
+## Troops ready to muster: unit id -> how many (TownMuster.set_troops passes it on), and the bands
+## waiting before each dwelling's door.
+var stock := {}
+var crowds := {}            # door -> Array of Walker
+var _here := {}             # door -> the building standing there
+var _patrol_t := 12.0
+var _machine_t := 20.0
+var _leap_t := 6.0
 
 
 ## The glow pass for a faction's town: how its windows and fires light up (decision 0024).
@@ -234,6 +269,7 @@ func setup(s: TownScene, built: Array) -> void:
 	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fx.wind = Vector2(16.0, 0.0)
 	s.add_child(fx)
+	fabric = TownFabric.new(s)
 	keep_light = KeepLight.new()
 	keep_light.life = self
 	keep_light.material = _additive()
@@ -276,6 +312,9 @@ func setup(s: TownScene, built: Array) -> void:
 
 ## The stronghold's buildings changed: who walks its roads, and the banners on its walls.
 func set_built(built: Array) -> void:
+	if fabric != null:
+		fabric.set_built(built)
+	_here.clear()
 	_doors.clear()
 	_door_units.clear()
 	units.clear()
@@ -286,6 +325,7 @@ func set_built(built: Array) -> void:
 				here = bid
 		if here == "":
 			continue
+		_here[door] = here
 		_doors.append(door)
 		var us := GameData.dwelling_units(faction, here) if GameData.building(here).get("tier", 0) > 0 else []
 		for u: String in us:
@@ -306,6 +346,7 @@ func set_built(built: Array) -> void:
 		banners = null
 	if walkers.is_empty():
 		_muster()
+	_crowd()
 
 
 ## Whether a unit's figure can walk the town: it has a battle model or a cut-out to draw and
@@ -335,12 +376,12 @@ func _muster() -> void:
 
 ## How many bands walk the town at once: more as it grows.
 func _bands() -> int:
-	return clampi(1 + _doors.filter(func(d): return d in NEAR).size() / 2, 1, 3)
+	return clampi(1 + _doors.size() / 2, 1, 5)
 
 
 ## A new walker: from one place to another, mid-way when `midway` (the town was just opened).
 func _send(midway := false) -> void:
-	var places: Array = ["gate", "gate", "keep"] + _doors.filter(func(d): return d in NEAR)
+	var places: Array = ["gate", "gate", "keep"] + _doors
 	var a := String(places[randi() % places.size()])
 	var b := a
 	for i in 6:
@@ -410,6 +451,10 @@ func _walker(u: String) -> Walker:
 ## The road from one place to another: up its own road to the main road, along it, and down
 ## the other's road.
 func _route(a: String, b: String) -> Array:
+	for pair: Array in TownFabric.LANES:
+		if (pair[0] == a and pair[1] == b) or (pair[0] == b and pair[1] == a):
+			# Neighbours: along the lane between their doors.
+			return [DOORS[a][0], DOORS[b][0]]
 	var pts: Array = []
 	var ya := _join_y(a)
 	var yb := _join_y(b)
@@ -440,6 +485,171 @@ func _join_y(place: String) -> float:
 	return (DOORS[place][1] as Vector2).y
 
 
+## The stronghold's troops ready to muster changed (unit id -> how many): the bands waiting before
+## their dwellings grow or thin.
+func set_stock(available: Dictionary) -> void:
+	stock = available.duplicate()
+	_crowd()
+
+
+## How many bands wait before a door: none when nothing is ready, then one, and one more for every
+## CROWD_PER more, up to the spots there are; and which troop they are.
+func crowd_at(door: String) -> Array:
+	var here := String(_here.get(door, ""))
+	if here == "" or not CROWD_SPOTS.has(door) or int(GameData.building(here).get("tier", 0)) <= 0:
+		return ["", 0]
+	for u: String in GameData.dwelling_units(faction, here):
+		var n := int(stock.get(u, 0))
+		if n > 0 and _walks(u):
+			return [u, clampi(1 + (n - 1) / CROWD_PER, 1, (CROWD_SPOTS[door] as Array).size())]
+	return ["", 0]
+
+
+func _crowd() -> void:
+	if scene == null or scene._stage == null:
+		return
+	for door: String in CROWD_SPOTS:
+		var want := crowd_at(door)
+		var have: Array = crowds.get(door, []).filter(func(w): return is_instance_valid(w) and not w.leaving)
+		# A different troop (the other dwelling of the tier) sends the old band away.
+		if not have.is_empty() and have[0].unit != want[0]:
+			for w: Walker in have:
+				w.leaving = true
+			have = []
+		while have.size() > int(want[1]):
+			var w: Walker = have.pop_back()
+			# Mustered: they march off down the road to the gate.
+			w.sentry = false
+			w.path = [Vector2(signf(w.at.x) * 3.2, w.at.y - 1.0), GATE]
+		var spots: Array = CROWD_SPOTS[door]
+		for i in range(have.size(), int(want[1])):
+			var w := _walker(String(want[0]))
+			if w == null:
+				break
+			w.unit = String(want[0])
+			w.at = spots[i]
+			w.sentry = true
+			w.drill = true
+			w.turn_t = randf_range(6.0, 16.0)
+			w.tok.face = -signf(w.at.x)
+			w.fade = 0.0 if crowds.has(door) else 1.0
+			have.append(w)
+		crowds[door] = have
+
+
+## A patrol, a machine and jump troops, each in its own time.
+func _happenings(delta: float) -> void:
+	_patrol_t -= delta
+	if _patrol_t <= 0.0:
+		_patrol_t = randf_range(PATROL_EVERY.x, PATROL_EVERY.y)
+		_patrol()
+	_machine_t -= delta
+	if _machine_t <= 0.0:
+		_machine_t = randf_range(MACHINE_EVERY.x, MACHINE_EVERY.y)
+		_machine()
+	_leap_t -= delta
+	if _leap_t <= 0.0:
+		_leap_t = randf_range(LEAP_EVERY.x, LEAP_EVERY.y)
+		_leap()
+
+
+## The first troops of the garrison march in step from the gate, round the yard and back out.
+func _patrol() -> void:
+	var first: Array = GameData.factions.get(faction, {}).get("units", [])
+	var u := ""
+	for c in first.slice(0, 2):
+		if _walks(String(c)) and not Art.figure(String(c)).is_empty():
+			u = String(c)
+			break
+	if u == "":
+		return
+	var lead: Walker = null
+	for i in PATROL_N:
+		var w := _walker(u)
+		if w == null:
+			return
+		w.unit = u
+		w.path = PATROL_PATH.duplicate()
+		w.at = PATROL_PATH[0] - Vector2(0.0, PATROL_GAP * i)
+		w.speed = 1.55
+		w.stride_ph = 0.0
+		w.fade = 0.0
+		w.patrol = true
+		if lead != null:
+			w.lead = lead
+			w.gap = PATROL_GAP
+		lead = w
+
+
+## The machines this stronghold musters (a Dreadnought, a Defiler, a Deff Dread...).
+func machines() -> Array:
+	var out: Array = []
+	for door: String in _here:
+		for u: String in GameData.dwelling_units(faction, String(_here[door])):
+			if u in MACHINES and not Art.figure(u).is_empty():
+				out.append([u, door])
+	return out
+
+
+## One of them comes out of its dwelling and rolls down the main road to the gate, raising dust.
+func _machine() -> void:
+	var ms := machines()
+	if ms.is_empty():
+		return
+	var pick: Array = ms[randi() % ms.size()]
+	var u := String(pick[0])
+	var door := String(pick[1])
+	var rig := FigureRig.from_sheet(Art.figure(u), 1, Art.figure_masks(u))
+	var w := Walker.new()
+	w.life = self
+	w.rig = rig
+	w.tok = LifeToken.new()
+	w.tok.big = true
+	w.unit = u
+	w.machine = true
+	w.height = MACHINE_H
+	w.speed = 1.05
+	w.modulate = look["tint"]
+	w.path = _route(door, "gate")
+	w.at = w.path[0]
+	w.path.remove_at(0)
+	w.fade = 0.0
+	scene._stage.add_child(w)
+	walkers.append(w)
+
+
+## Jump troops leap from one door to another (or from the keep's foot), jets burning, over the
+## roofs, and land in a puff of dust.
+func _leap() -> void:
+	var u := ""
+	var from := ""
+	for door: String in _here:
+		for c: String in GameData.dwelling_units(faction, String(_here[door])):
+			if c in JUMPERS and (not Art.figure(c).is_empty() or Art.cutout(c) != null):
+				u = c
+				from = door
+	if u == "":
+		return
+	var places: Array = _doors.filter(func(d): return d != from) + ["keep"]
+	var to := String(places[randi() % places.size()])
+	var a: Vector2 = DOORS[from][0]
+	var b: Vector2 = KEEP_FOOT if to == "keep" else DOORS[to][0]
+	if randf() < 0.5:
+		var swap := a
+		a = b
+		b = swap
+	var w := _walker(u)
+	if w == null:
+		return
+	w.unit = u
+	w.at = a
+	w.path = [b]
+	w.speed = 7.5
+	w.leap_from = a
+	w.leap_len = a.distance_to(b)
+	w.fade = 0.0
+
+
 static func _additive() -> CanvasItemMaterial:
 	var m := CanvasItemMaterial.new()
 	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -462,6 +672,10 @@ func update(delta: float) -> void:
 	if _spawn_t <= 0.0 and going < _bands() and not units.is_empty() and not pageant:
 		_spawn_t = randf_range(2.5, 6.0)
 		_send()
+	if not pageant:
+		_happenings(delta)
+	if fabric != null:
+		fabric.update(delta)
 	for m: Marcher in marchers:
 		m.step(delta)
 	if fall_t >= 0.0:
@@ -621,6 +835,19 @@ class Walker:
 	var stride_ph := 0.0
 	var walking := 0.0
 	var depth := 0.0
+	var unit := ""
+	## Waiting before its dwelling: now and then it raises its weapons, as troops at drill do.
+	var drill := false
+	## Marching in a patrol: in step, and it fades in and out at the gate.
+	var patrol := false
+	## A machine: it raises dust as it goes.
+	var machine := false
+	## A jump: where it took off and how far it goes; it flies an arc over the town.
+	var leap_from := Vector2.ZERO
+	var leap_len := 0.0
+	var hop := 0.0
+	var _pose_t := 0.0
+	var _dust_t := 0.0
 	var _clock := 0.0
 
 	func step(delta: float) -> void:
@@ -630,7 +857,9 @@ class Walker:
 			turn_t -= delta
 			if turn_t <= 0.0:
 				turn_t = randf_range(5.0, 14.0)
-				tok.face = -tok.face
+				tok.face = -tok.face if not drill else -signf(at.x)
+				if drill and randf() < 0.6:
+					_pose_t = 0.85
 		elif wait > 0.0:
 			wait -= delta
 		elif not path.is_empty():
@@ -660,13 +889,32 @@ class Walker:
 		elif fade < 1.0:
 			fade = minf(1.0, fade + delta * 1.6)
 		walking = move_toward(walking, 1.0 if moving else 0.0, delta * 4.0)
-		stride_ph += delta * speed * 4.2 * walking
+		stride_ph += delta * minf(speed, 1.6) * 4.2 * walking
+		_pose_t = maxf(0.0, _pose_t - delta)
+		if leap_len > 0.0:
+			# Up in an arc and down again, jets burning while it is aloft.
+			var u := clampf(at.distance_to(leap_from) / leap_len, 0.0, 1.0)
+			hop = sin(u * PI) * TownLife.LEAP_PEAK * clampf(leap_len / 30.0, 0.55, 1.0)
+			if hop > 0.4 and life.fx != null:
+				var jet := TownLife.to_screen(Vector3(at.x, at.y, hop))
+				life.fx.drift(jet + Vector2(randf_range(-3, 3), 2.0), Color(1.0, 0.6, 0.25))
+				if randf() < 0.5:
+					life.fx.plume(jet, 0.35, Color(0.3, 0.28, 0.26, 0.3))
+			if path.is_empty() and not leaving and life.fx != null:
+				life.fx.plume(TownLife.to_screen(Vector3(at.x, at.y, 0.0)), 0.9, Color(0.5, 0.42, 0.34, 0.45))
+				leap_len = 0.0
+				hop = 0.0
+		if machine and moving and life.fx != null:
+			_dust_t -= delta
+			if _dust_t <= 0.0:
+				_dust_t = 0.22
+				var g := TownLife.to_screen(Vector3(at.x + randf_range(-1.5, 1.5), at.y - 0.5, 0.0))
+				life.fx.plume(g, randf_range(0.7, 1.1), Color(0.45, 0.38, 0.3, 0.32))
 		var p3 := Vector3(at.x, at.y, 0.0)
 		depth = TownLife.depth_of(p3)
-		var sp := TownLife.to_screen(p3)
-		tok.pos = sp
-		tok.pose = "move" if walking > 0.5 else "idle"
-		tok.lean = sin(stride_ph) * 0.035 * walking
+		tok.pos = TownLife.to_screen(Vector3(at.x, at.y, hop))
+		tok.pose = "move" if walking > 0.5 or hop > 0.4 else ("attack" if _pose_t > 0.0 else "idle")
+		tok.lean = sin(stride_ph) * 0.035 * walking if hop <= 0.4 else 0.12 * tok.face
 		tok.alpha = fade
 		queue_redraw()
 
@@ -674,12 +922,15 @@ class Walker:
 		var p3 := Vector3(at.x, at.y, 0.0)
 		var k := TownLife.ppm(p3)
 		var h := height * k
-		var bob := absf(sin(stride_ph)) * h * 0.025 * walking
+		var bob := absf(sin(stride_ph)) * h * (0.012 if machine else 0.025) * walking
 		var feet := tok.pos
-		draw_set_transform(feet + Vector2(h * 0.08, 0), 0.0, Vector2(1.0, 0.32))
-		draw_circle(Vector2.ZERO, h * 0.24, Color(0, 0, 0, 0.32 * fade))
+		var ground := TownLife.to_screen(p3)
+		# Its shadow stays on the ground, smaller and fainter the higher it flies.
+		var sk := 1.0 / (1.0 + hop * 0.12)
+		draw_set_transform(ground + Vector2(h * 0.08, 0), 0.0, Vector2(1.0, 0.32))
+		draw_circle(Vector2.ZERO, h * 0.24 * sk, Color(0, 0, 0, 0.32 * fade * sk))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		rig.draw(self, tok, feet - Vector2(0, bob), h, h * 1.4, 40.0, _clock, 1.0, life.look["rim"])
+		rig.draw(self, tok, feet - Vector2(0, bob), h, h * (1.9 if machine else 1.4), 40.0, _clock, 1.0, life.look["rim"])
 
 
 # --- A host marching in (decision 0037) -------------------------------------------------
