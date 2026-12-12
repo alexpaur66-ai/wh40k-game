@@ -76,6 +76,7 @@ func _initialize() -> void:
 		"test_honours",
 		"test_seams",   # tests/seam_tests.gd: old saves, and the checks "test the tests" found missing
 		"test_triumph",
+		"test_only_the_living_strike_back",
 	]
 	for t in tests:
 		_current = t
@@ -2856,3 +2857,113 @@ func test_honours() -> void:
 	check(script != null and script.can_instantiate(), "tests/honour_tests.gd loads")
 	if script != null and script.can_instantiate():
 		script.new().run(self)
+
+
+## Decision 0052: the blow lands first and only the models it leaves standing strike back;
+## a destroyed stack strikes nothing, unless its lore says so (a Sister's martyr's last blow,
+## once a battle per side; a machine's wreck may blow up in its slayer's face).
+func test_only_the_living_strike_back() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var res := AutoResolver.new()
+	var gs := new_game()
+	# A blow that destroys its target draws nothing back.
+	var a: Dictionary = _side(gs, null, [{"unit": "gretchin", "count": 1}], "attacker")[0]
+	var d: Dictionary = _side(gs, null, [{"unit": "gretchin", "count": 1}], "defender")[0]
+	for c in [a, d]:
+		c["damage"] = [50, 50]
+		c["retaliated"] = false
+		c["ranged"] = false   # hand to hand: anyone strikes back
+	var log: Array = []
+	var events: Array = []
+	res._blow(a, d, rng, log, events)
+	check(int(d["total_hp"]) <= 0 and int(a["total_hp"]) > 0, "a stack destroyed by the blow strikes nothing back")
+	check(events.filter(func(e): return e["t"] == "back").is_empty(), "and no blow back is recorded")
+	# A stack the blow leaves standing still strikes back, rolled from its strength before it.
+	var big: Dictionary = _side(gs, null, [{"unit": "boyz", "count": 20}], "defender")[0]
+	big["retaliated"] = false
+	var mauler: Dictionary = a.duplicate(true)
+	mauler["retaliated"] = false
+	mauler["damage"] = [1, 1]
+	mauler["total_hp"] = 100000
+	events = []
+	res._blow(mauler, big, rng, log, events)
+	var backs: Array = events.filter(func(e): return e["t"] == "back")
+	check(int(big["total_hp"]) > 0 and backs.size() == 1 and int(backs[0]["dmg"]) > 0, "a stack left standing strikes back")
+	# The martyr's last blow: once a battle for each side.
+	res._martyred = {}
+	var sis: Array = _side(gs, null, [{"unit": "novitiates", "count": 1}, {"unit": "battle_sisters", "count": 1}], "defender")
+	var orks: Array = _side(gs, null, [{"unit": "gretchin", "count": 1}, {"unit": "gretchin", "count": 1}], "attacker")
+	for c in sis + orks:
+		c["damage"] = [100, 100]
+		c["attack"] = 10
+		c["defense"] = 10
+		c["retaliated"] = false
+		c["ranged"] = false
+		c["total_hp"] = 40
+		c["start_hp"] = 40
+		c["hp_each"] = 40
+	events = []
+	res._blow(orks[0], sis[0], rng, log, events)
+	check(int(sis[0]["total_hp"]) <= 0 and int(orks[0]["total_hp"]) <= 0, "a Sister's stack strikes a martyr's last blow as it falls")
+	check(events.filter(func(e): return e.get("martyr", false)).size() == 2, "both the blow and the last blow are marked")
+	events = []
+	res._blow(orks[1], sis[1], rng, log, events)
+	check(int(sis[1]["total_hp"]) <= 0 and int(orks[1]["total_hp"]) > 0, "but only once a battle for its side")
+	check(TacticalBattle.unit_traits("battle_sisters").has("martyr") and not TacticalBattle.unit_traits("exorcist").has("martyr"), "the Sisters' infantry carry it, their tank does not")
+	# A machine destroyed hand to hand may blow apart in its slayer's face.
+	var blew := 0
+	var tries := 40
+	for i in tries:
+		var dread: Dictionary = _side(gs, null, [{"unit": "dreadnought", "count": 1}], "defender")[0]
+		var nobz: Dictionary = _side(gs, null, [{"unit": "nobz", "count": 10}], "attacker")[0]
+		dread["total_hp"] = 1
+		dread["retaliated"] = false
+		var hp0 := int(nobz["total_hp"])
+		events = []
+		res._blow(nobz, dread, rng, log, events)
+		var boom: Array = events.filter(func(e): return e["t"] == "tick" and e.has("demise"))
+		if not boom.is_empty():
+			blew += 1
+			var want := int(round(GameData.unit("dreadnought")["hp"] * int(TacticalBattle.trait_info("deadly_demise")["pct"]) / 100.0))
+			check(hp0 - int(nobz["total_hp"]) == want and int(boom[0]["targets"][0]["dmg"]) == want, "the wreck deals a share of the machine's health (%d)" % want)
+		check(events.filter(func(e): return e["t"] == "back").is_empty(), "a destroyed Dreadnought strikes nothing back")
+	var chance := int(TacticalBattle.trait_info("deadly_demise")["chance"])
+	check(absf(float(blew) / tries - chance / 100.0) < 0.3, "the wreck blows up about %d times in 100 (%d of %d)" % [chance, blew, tries])
+	# On the battlefield a wreck strikes every hex around it, friend or foe.
+	var tb := TacticalBattle.new({"context": "field", "seed": 3,
+		"attacker": {"player": 0, "hero": null, "stacks": [{"unit": "nobz", "count": 5}, {"unit": "boyz", "count": 5}], "defense_bonus": 0},
+		"defender": {"player": 1, "hero": null, "stacks": [{"unit": "dreadnought", "count": 1}, {"unit": "scouts", "count": 5}], "defense_bonus": 0}})
+	tb.obstacles.clear()
+	var cells := {"attacker:0": Vector2i(5, 4), "attacker:1": Vector2i(3, 0), "defender:0": Vector2i(6, 4), "defender:1": Vector2i(7, 4)}
+	tb._occ.clear()
+	for u in tb.units:
+		u["cell"] = cells["%s:%d" % [u["side"], u["index"]]]
+		tb._occ[u["cell"]] = u["uid"]
+	var wreck: Dictionary = tb.sides["defender"][0]
+	var friend: Dictionary = tb.sides["defender"][1]
+	var slayer: Dictionary = tb.sides["attacker"][0]
+	var far: Dictionary = tb.sides["attacker"][1]
+	var seen := false
+	for i in 30:
+		wreck["total_hp"] = 0
+		wreck["count"] = 0
+		wreck.erase("demised")
+		for c in [friend, slayer, far]:
+			c["total_hp"] = int(c["start_hp"])
+			c["count"] = int(c["start_count"])
+			tb._occ[c["cell"]] = c["uid"]
+		tb._occ.erase(wreck["cell"])
+		tb.events.clear()
+		tb._demise()
+		var boom: Array = tb.events.filter(func(e): return e["t"] == "tick" and e.has("demise"))
+		if boom.is_empty():
+			continue
+		seen = true
+		var hit := {}
+		for t in boom[0]["targets"]:
+			hit["%s:%d" % [t["side"], int(t["slot"])]] = true
+		check(hit.has("attacker:0") and hit.has("defender:1") and not hit.has("attacker:1"), "the wreck hits its neighbours, friend and foe, and nobody farther (%s)" % str(hit.keys()))
+		check(int(far["total_hp"]) == int(far["start_hp"]), "the far stack is untouched")
+		break
+	check(seen, "a wreck blew up on the battlefield in 30 tries")

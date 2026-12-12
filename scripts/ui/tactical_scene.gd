@@ -751,12 +751,14 @@ func _make_rig(t: Tok, cut_id: String) -> void:
 		var per := 1 if t.unit_id in FigureRig.ONE_TO_A_PICTURE else 3
 		var n := FigureRig.host_pictures(t.start, per, t.big)
 		t.rig = FigureRig.host(t.fig, Art.figure_masks(t.fig_id), n)
+		t.rig.banner = HeroHonours.faction_banner(String(GameData.units.get(t.unit_id, {}).get("faction", "")))   # a great host carries its standard (decision 0052)
 		return
 	var tex := Art.cutout(cut_id)
 	if tex == null:
 		return
 	var row := Art.cutout_row(cut_id)
 	t.rig = FigureRig.host({}, {}, FigureRig.host_pictures(t.start, 1, t.big), tex, Art.cutout_mask(cut_id), float(row.get("face", 1)))
+	t.rig.banner = HeroHonours.faction_banner(String(GameData.units.get(t.unit_id, {}).get("faction", "")))
 	t.fig = t.rig.poses       # so the battle's animations treat it as a figure (a death pose, not a card's tip)
 
 
@@ -2259,9 +2261,14 @@ func _anim_blow(e: Dictionary) -> void:
 		a.defending = false
 	var ranged: bool = e.get("ranged", false)
 	var by := "psy" if kind == "psy" else (a.sfx if ranged else "")
+	var martyr := is_back and bool(e.get("martyr", false))   # a Sister's last blow as she falls (decision 0052)
 	if _fast:
 		_apply_blow(t, e, after, by)
+		if martyr:
+			await DeathThroes.martyr_falls(self, a)
 		return
+	if martyr:
+		await DeathThroes.martyr_rises(self, a)
 	var is_last: bool = e.get("last", false)
 	var scale := (BACK_SCALE if is_back else 1.0) * (LAST_BLOW_SCALE if is_last else 1.0)
 	var from_c := _chest(a)
@@ -2307,6 +2314,8 @@ func _anim_blow(e: Dictionary) -> void:
 		hit_fx = String(psy_look["hit"])
 	elif ranged:
 		Audio.sfx(a.sfx, -3.0 if is_back else 0.0)
+		if a.rig != null:
+			a.rig.fire(dir, col.lightened(0.2))   # every figure of the host fires (decision 0052)
 		var muzzle := from_c + dir * _card_size().x * 0.55
 		var shot := FxRecipes.shot(a.sfx)
 		var travel := DELIVERY_RANGED * scale
@@ -2407,6 +2416,8 @@ func _anim_blow(e: Dictionary) -> void:
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Charge!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
 	_apply_blow(t, e, after, by)
 	await _wait(RESULT * scale)
+	if martyr:
+		await DeathThroes.martyr_falls(self, a)
 	if dead and t.is_hero and not _fast:
 		_round_label.text = "%s has fallen!" % t.name
 		await _pieces.hero_fall(t)
@@ -2520,7 +2531,7 @@ func _apply_blow(t: Tok, e: Dictionary, after: float, by := "") -> void:
 	t.hp_frac = after
 	t.hp_now = maxi(0, int(e.get("hp", 0)))
 	t.count = int(e["left"])
-	if t.count <= 0 and t.alive:
+	if t.count <= 0 and t.alive and not (String(e["t"]) == "hit" and bool(e.get("martyr", false))):
 		_fall(t, _fast, by)
 
 
@@ -2805,6 +2816,8 @@ func _status_words(status: Array) -> String:
 
 ## The end of a round: burns bite, wounds close, the price of a pact is paid (Powers.round_end).
 func _anim_tick(e: Dictionary) -> void:
+	if e.has("demise"):
+		await DeathThroes.wreck_blows(self, e["demise"], e.get("targets", []))   # Deadly Demise (decision 0052)
 	var any := false
 	for tg in e.get("targets", []):
 		var t := _tok(tg["side"], tg["slot"])
@@ -3037,6 +3050,11 @@ func _victory_moment(winner: String, won: bool) -> void:
 			n += 1
 	if n > 0:
 		at = at.lerp(sum / n, 0.6)
+	# The victors raise their weapons and cheer (decision 0052).
+	for k in _toks:
+		var w: Tok = _toks[k]
+		if w.side == winner and w.alive and w.rig != null:
+			w.pose = "cheer"
 	# Let the last blow's shake die away first: the camera puts the stage back when it is done.
 	var waited := 0.0
 	while _cam != null and _cam.busy() and waited < 0.8 and not _closed:
@@ -3461,6 +3479,10 @@ func _paint_units(ci: Control) -> void:
 
 	var list: Array = _toks.values()
 	list.sort_custom(func(a, b): return a.pos.y + a.offset.y < b.pos.y + b.offset.y or (a.pos.y + a.offset.y == b.pos.y + b.offset.y and a.pos.x < b.pos.x))
+	# The fallen lie where they fell, under everyone standing (decision 0052).
+	for t in list:
+		if t.rig != null:
+			t.rig.draw_fallen(ci, _t, _speed * time_scale)
 	for t in list:
 		_paint_token(ci, t, t.key == _active_key and not _ended)
 	for t in list:
