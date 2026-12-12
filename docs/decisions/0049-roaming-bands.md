@@ -39,6 +39,8 @@ Computer against computer, normal level unless said (`tools/map_report.gd`, `too
 - **How often bands matter**, 8 games a map: The Ash Crossing 31 bands out, 2 strikes on a hero, 29 banners torn down; The Ember Reach 60, 9, 44; The Sundered Bastions 120, 23, 173; the Four Spires 85, 5, 91 (two against two) and 105, 16, 174 (everyone alone).
 - **How strong a band is** (neutral report): every band leaving in week 2 flees from any faction's week-2 army (a plague band offers itself to Chaos). The Necron war band beats any army of day 1; of week 5 it still fights a week-2 army, and loses. So a band threatens the small armies of a second or third hero, not the main army, which is what Heroes players know from the wandering stacks.
 
+The reports in `docs/` were made again once spells stage 2 (PR 75) and the strongholds' fabric (PR 78) were merged in: map report The Ash Crossing 17, The Ember Reach 19, The Sundered Bastions 63 (25 to 115), the Four Spires 31 (two against two) and 39 (everyone alone), every game decided; `ai_report` 32 games all decided, day 20 on average; the campaign's computer report 84 of 84 chapters ended by day 120 (the campaign has no bands).
+
 Tuning on the way, The Sundered Bastions, 16 games each:
 - Before a band struck only a hero that no other band strikes the same morning, and before the computer remembered bands, a lone support hero was struck about 20 times in one game. After: one or two.
 - When the main army also kept out of a band's ground, it waited out the bands along its road and games took 74 days on average; with the main army not held back, 61.6.
