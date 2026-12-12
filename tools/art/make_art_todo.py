@@ -519,10 +519,14 @@ def n_fx():
     return len([n for n in os.listdir(d) if n.endswith(".json")]) if os.path.isdir(d) else 0
 
 
-def n_town_renders():
-    """Town buildings rendered by tools/town/ (assets/gen/town/<faction>_<building>.webp)."""
+def n_town_renders(painted=False):
+    """Town buildings rendered by tools/town/ (assets/gen/town/<faction>_<building>.webp); with
+    painted, only those whose painting (assets/art/buildings/) stands in the town instead."""
+    def has(rel):
+        return os.path.exists(os.path.join(ROOT, *rel.split("/")))
     return sum(1 for f in FACTION_ORDER for b in WORLD["buildings"]
-               if os.path.exists(os.path.join(ROOT, "assets", "gen", "town", "%s_%s.webp" % (f, b))))
+               if has("assets/gen/town/%s_%s.webp" % (f, b))
+               and (not painted or has("assets/art/buildings/%s_%s.webp" % (f, b))))
 
 
 def count_files(rel, skip=("_medallion", "_full", "_mask")):
@@ -591,21 +595,24 @@ def main():
     w("- **Already done:** %d battle-model pose sheets, %d figures cut from the paintings (they fight until "
       "their unit's sheet comes), %d unit cards, %d hero portraits, %d map sites, %d strongholds, %d terrain "
       "paintings, %d screens (title and the four factions); the whole interface (forged in code); %d animated "
-      "effects for weapons, powers, deaths and map and town events (pixelfx); %d rendered town buildings that "
-      "work until their paintings come."
+      "effects for weapons, powers, deaths and map and town events (pixelfx); %d town buildings rendered in "
+      "Blender, %d of them standing in the town as Saša's paintings."
       % (count_files("assets/art/figures", skip=("_move", "_attack", "_hit", "_death", "_mask")),
          count_files("assets/art/cutouts"),
          count_files("assets/art/units") - len([1 for k, *_ in stand_ins if k == "units"]),
          count_files("assets/art/heroes"),
          count_files("assets/art/objects") - len([1 for k, *_ in stand_ins if k == "objects"]),
          len(PAINTED["strongholds"]), len(PAINTED["terrain"]), count_files("assets/art/screens"), n_fx(),
-         n_town_renders()))
+         n_town_renders(), n_town_renders(painted=True)))
     w("- **Animation** comes from the battle-model pose sheets: five poses per unit, moved, squashed and "
       "blended in code. Spells and effects are code (pixelfx)%s."
       % (", so the only spell pictures still missing are the power icons" if n_ready + n_code else ""))
     w("")
-    w("| # | Section | Images | Picked up |")
-    w("|---|---|---|---|")
+    if not any(t for _, _, t in sections):
+        w("Nothing left to paint: every picture on the list is in the game.")
+    else:
+        w("| # | Section | Images | Picked up |")
+        w("|---|---|---|---|")
     for i, s, t in sections:
         if not t:
             continue
