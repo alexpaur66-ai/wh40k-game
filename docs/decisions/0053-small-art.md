@@ -25,7 +25,8 @@ Saša, looking at the map's hero panel (a screenshot of a Chaos hero, two army c
 ## Checks
 - `tests/small_art_tests.gd` (run by `run_tests.gd` as `test_small_art`): the token is found for a unit and for a hero's own portrait, a small portrait card shows it and a large one the painting, the limits (119 / 120 px, 63 / 64 px), no token keeps the painting, a `_full` view, a medallion, a terrain tile and a picture made in code have no token, a small power tile shows the bold twin and a large one the icon; and whatever tokens and twins the game holds belong to a unit, a hero portrait or a painted icon and are 256 x 320 or 128 x 128 (none yet).
 - The importer was run on a made-up sheet of nine cards with their CSV (every card found, the Ancient written twice, the table written in the style of `sheet_cells.json`, the numbers and the closest pair printed) and on a made-up sheet of nine icon twins.
-- Not done: no real token exists, so nothing was judged in the game at real size; that waits for the Sororitas pilot (batch 144).
+- `tools/dev/small_art_shots.gd` (under xvfb) shows, per faction, the map's side panel, the hero window and the stronghold with today's paintings and with the tokens and twins the game holds, and the army panel side by side; run on made-up tokens it showed the 68 x 84 slots and the tall 92 x 173 hero slot taking them and the hero window's 168 x 210 card keeping the painting.
+- Not done: no real token exists, so nothing was judged with real art; that waits for the Sororitas pilot (batch 144), with the stills tool above.
 
 ## Left as it was
 No painting is changed or deleted. The battle models (`BM-` sheets and the figures cut from the paintings) were not checked for the same red wash.
