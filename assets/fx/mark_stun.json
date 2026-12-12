@@ -1,0 +1,31 @@
+{
+ "name": "mark_stun",
+ "set": "battle",
+ "id": "status/stunned",
+ "fps": 16,
+ "loop": true,
+ "frames": 32,
+ "columns": 5,
+ "size": [
+  53,
+  41
+ ],
+ "pivot": [
+  26,
+  56
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.5,
+ "duration": 2,
+ "peak": 0,
+ "act": {
+  "windup": 0,
+  "recovery": 0,
+  "onBody": true,
+  "targets": [],
+  "hits": []
+ },
+ "source": "pixelfx 5294518 status/stunned, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

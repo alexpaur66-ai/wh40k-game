@@ -529,12 +529,21 @@ def n_town_renders(painted=False):
                and (not painted or has("assets/art/buildings/%s_%s.webp" % (f, b))))
 
 
-def count_files(rel, skip=("_medallion", "_full", "_mask")):
+def count_files(rel, skip=("_medallion", "_full", "_mask", "_token", "_bold")):
     d = os.path.join(ROOT, rel)
     if not os.path.isdir(d):
         return 0
     return sum(1 for n in os.listdir(d)
                if os.path.splitext(n)[1].lower() in EXTS and not any(s in n for s in skip))
+
+
+def count_suffix(rel, suffix):
+    """How many pictures in assets/art/<rel> are named <something><suffix>, e.g. "_token"."""
+    d = os.path.join(ROOT, rel)
+    if not os.path.isdir(d):
+        return 0
+    return sum(1 for n in os.listdir(d)
+               if os.path.splitext(n)[1].lower() in EXTS and os.path.splitext(n)[0].endswith(suffix))
 
 
 def main():
@@ -604,6 +613,13 @@ def main():
          count_files("assets/art/objects") - len([1 for k, *_ in stand_ins if k == "objects"]),
          len(PAINTED["strongholds"]), len(PAINTED["terrain"]), count_files("assets/art/screens"), n_fx(),
          n_town_renders(), n_town_renders(painted=True)))
+    w("- **The small-size set** (decision 0055; its own prompt, `chatgpt-art-prompt-v12-small-and-clear.txt` in "
+      "`design/art-audio`): %d of %d unit tokens, %d of %d hero tokens and %d bold icon twins are in the game. "
+      "A card under 120 px wide or an icon under 64 px shows its token or twin when it has one and today's "
+      "painting when not, so nothing waits for them."
+      % (count_suffix("assets/art/units", "_token"), count_files("assets/art/units"),
+         count_suffix("assets/art/heroes", "_token"), count_files("assets/art/heroes"),
+         count_suffix("assets/art/icons", "_bold")))
     w("- **Animation** comes from the battle-model pose sheets: five poses per unit, moved, squashed and "
       "blended in code. Spells and effects are code (pixelfx)%s."
       % (", so the only spell pictures still missing are the power icons" if n_ready + n_code else ""))
@@ -625,8 +641,9 @@ def main():
     w("## How to use this with an image model")
     w("")
     w("1. Start a chat with the image model and attach the style anchor, "
-      "[`docs/art/H-canoness-01.png`](docs/art/H-canoness-01.png). For pose sheets also attach one "
-      "uploaded sheet (for example `BM-tactical_marines.png`) so the camera, scale and grey match.")
+      "[`docs/art/H-canoness-01.png`](docs/art/H-canoness-01.png), for its brushwork only, not its colours. "
+      "For pose sheets also attach one uploaded sheet (for example `BM-tactical_marines.png`) so the camera, "
+      "scale and grey match.")
     w("2. Paste the style block below once.")
     w("3. Work down the sections. For each, paste the section's rules, then one line at a time: one line is "
       "one image. Save it under the exact file name at the start of the line (`BM-terminators.png`).")

@@ -1,0 +1,25 @@
+{
+ "name": "land_deny",
+ "set": "battle",
+ "id": "explosions/implosion",
+ "fps": 20,
+ "loop": false,
+ "frames": 31,
+ "columns": 6,
+ "size": [
+  168,
+  170
+ ],
+ "pivot": [
+  87,
+  87
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 0.9,
+ "duration": 1.55,
+ "peak": 1.05,
+ "act": null,
+ "source": "pixelfx 5294518 explosions/implosion, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

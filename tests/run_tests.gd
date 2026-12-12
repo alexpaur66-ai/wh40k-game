@@ -78,6 +78,8 @@ func _initialize() -> void:
 		"test_triumph",
 		"test_bands",   # tests/band_tests.gd: roaming bands, flee or join, new guards each month
 		"test_places_everywhere",   # tests/place_tests.gd: places on every map, the faction building plot (decision 0050)
+		"test_power_looks",   # tests/power_looks_tests.gd (decision 0048)
+		"test_small_art",   # tests/small_art_tests.gd: tokens for small cards, bold twins for small icons (decision 0055)
 	]
 	for t in tests:
 		_current = t
@@ -2874,5 +2876,22 @@ func test_honours() -> void:
 func test_places_everywhere() -> void:
 	var script = load("res://tests/place_tests.gd")
 	check(script != null and script.can_instantiate(), "tests/place_tests.gd compiles")
+	if script != null and script.can_instantiate():
+		script.new().run(self)
+
+
+## How powers are seen and heard (decision 0048): tests/power_looks_tests.gd.
+func test_power_looks() -> void:
+	var script = load("res://tests/power_looks_tests.gd")
+	var usable: bool = script != null and script.can_instantiate()
+	check(usable, "tests/power_looks_tests.gd compiles")
+	if usable:
+		script.new().run(self)
+
+
+## Small cards take a token and small icon slots a bold twin (decision 0055): tests/small_art_tests.gd.
+func test_small_art() -> void:
+	var script = load("res://tests/small_art_tests.gd")
+	check(script != null and script.can_instantiate(), "tests/small_art_tests.gd compiles")
 	if script != null and script.can_instantiate():
 		script.new().run(self)
