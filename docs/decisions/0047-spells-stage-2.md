@@ -62,7 +62,15 @@ Sub-faction by sub-faction, each class against all eight with and without its ne
 - Excessive Cruelty: hurt enemies deal **20%** less (was 10%, almost never cast).
 - Infernal Power: the Sorcerer's powers **20%** stronger, no price. Its first price, losing health each round, let `bleed_pct` reach heroes, and that made Daemonforge (which the Chaos Lord often lays on himself) bleed him too: on the battlefield he fell from 69% to 11% at Apocalypse. Bleeding stays for troops only, as before.
 
-Class averages after (Skirmish stages, first sub-faction of each faction, `docs/skirmish-report.md`): see the report; all eight classes are within 35-65% in all three stages and the skill bands of decision 0041 pass.
+Class averages after (Skirmish stages, first sub-faction of each faction, 200 fights per pair, `docs/skirmish-report.md`), main before this stage in brackets. All within 35-65%; the skill bands of decision 0041 pass ("Outside the band: none").
+
+| Stage | Canoness | Hospitaller | Captain | Librarian | Warboss | Weirdboy | Chaos Lord | Sorcerer |
+|---|---|---|---|---|---|---|---|---|
+| Border clash | 49 (49) | 46 (46) | 50 (48) | 47 (47) | 51 (56) | 53 (53) | 38 (38) | 58 (58) |
+| Warzone | 58 (58) | 44 (45) | 36 (37) | 43 (44) | 43 (44) | 64 (61) | 40 (42) | 62 (62) |
+| Apocalypse | 51 (50) | 49 (48) | 50 (54) | 55 (55) | 41 (42) | 51 (49) | 48 (45) | 49 (49) |
+
+On the battlefield (`docs/tactical-report.md`) the played results stay as wide as before (they are decided by a few dice per seed); the Chaos Lord's played share at Apocalypse is 51% (69% on main), at Border clash 18% (8%).
 
 **Seen but not changed here:** the sub-factions' own packages (decision 0015's bonuses, not their powers) spread a class far more than the powers do: without any new power, the Warboss won 6% (Evil Sunz) to 43% (Goffs) at Border clash, the Weirdboy 11% (Deathskulls) to 48% (Goffs). The reports only measure each faction's first sub-faction. A pass over the packages is its own piece of work.
 
