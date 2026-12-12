@@ -81,7 +81,8 @@ func _strength_from_the_fallen_and_cowing() -> void:
 	var boyz: Dictionary = foes[0]
 	t.check(Powers.damage_bonus(boyz) == 0, "Excessive Cruelty leaves an unhurt mob as it was")
 	boyz["total_hp"] = int(boyz["total_hp"]) - int(boyz["hp_each"])
-	t.check(Powers.damage_bonus(boyz) == -10, "and takes 10% off a mob that has lost models")
+	var cowed: int = GameData.powers["excessive_cruelty"]["effect"]["cowed_pct"]
+	t.check(Powers.damage_bonus(boyz) == -cowed, "and takes %d%% off a mob that has lost models" % cowed)
 
 
 func _stoic_ward() -> void:

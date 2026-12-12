@@ -801,8 +801,8 @@ static func round_end(sides: Dictionary, log: Array) -> Array:
 					entries.append(e)
 					words.append("%s burn for %d%s" % [_label(c), dmg, " (%d slain)" % slain if slain > 0 and not c["is_hero"] else ""])
 			var bleed := int(c.get("bleed_pct", 0))
-			if bleed > 0 and c["total_hp"] > 1:
-				# The price never takes a unit's last model, nor a hero's last breath.
+			if bleed > 0 and c["total_hp"] > 1 and not c["is_hero"]:
+				# The price never takes a unit's last model.
 				var lose := mini(int(c["total_hp"]) - 1, int(ceil(float(c["start_hp"]) * bleed / 100.0)))
 				if lose > 0:
 					var slain2 := _damage(c, lose)
@@ -1063,13 +1063,18 @@ static func _lasting_value(power_id: String, caster: Dictionary, own: Array, foe
 			extra += its_out * float(fx["fallen_pct"]) / 100.0 * (float(dead) + 0.5 * horizon / 2.0) * horizon
 		if fx.has("low_ward_pct") and mine:
 			var low := int(c["total_hp"]) * 2 < int(c["start_hp"])
-			extra += at_it * float(fx["low_ward_pct"]) / 100.0 * horizon * (1.0 if low else 0.3)
+			# Below half already counts in the damage model; above it, the rounds to come.
+			if not low:
+				extra += at_it * float(fx["low_ward_pct"]) / 100.0 * horizon * 0.3
 		if fx.has("cowed_pct") and not mine:
 			var hurt := int(c["total_hp"]) < int(c["start_hp"])
 			extra += its_out * float(fx["cowed_pct"]) / 100.0 * horizon * (1.0 if hurt else 0.6)
 		if fx.has("no_counter") and not mine:
-			# Blows at it are not answered: what it would strike back with.
-			extra += its_out * 0.5 * (1.0 - _shooter_share(own)) * horizon
+			# Blows at it are not answered: what it would strike back with, as far as
+			# this side has units in close combat to strike the cursed (each attack
+			# draws one return blow at most).
+			var fighters := float(own.filter(func(o): return o["total_hp"] > 0 and not o["ranged"]).size())
+			extra += its_out * 0.5 * (1.0 - _shooter_share(own)) * minf(1.0, fighters / maxf(1.0, float(hit.size()))) * horizon
 		if fx.has("last_blow") and mine and not c["ranged"]:
 			extra += its_out * 0.3
 		if fx.has("carnage") and mine and not c["ranged"]:
@@ -1077,13 +1082,20 @@ static func _lasting_value(power_id: String, caster: Dictionary, own: Array, foe
 		if fx.has("power_pct") and mine and c.has("pp"):
 			extra += maxf(0.0, float(int(c["pp"]) - cost(power_id))) * MIN_VALUE_PER_POINT * float(fx["power_pct"]) / 100.0
 		if fx.has("fall_heal_pct") and mine and c["is_hero"]:
-			var army := 0.0
+			# Worth what the last rites would heal (no more than the wounds there will
+			# be), by how likely the hero is to fall: little while it stands unhurt.
+			var heal := 0.0
 			for o in own:
 				if not o["is_hero"] and o["total_hp"] > 0:
-					army += float(o["start_hp"])
+					var wounds := float(o["start_hp"] - o["total_hp"]) + in_now / n_own * horizon
+					heal += minf(wounds, float(o["start_hp"]) * float(fx["fall_heal_pct"]) / 100.0)
 			var hurt2 := 1.0 - float(c["total_hp"]) / maxf(1.0, float(c["start_hp"]))
-			extra += army * float(fx["fall_heal_pct"]) / 100.0 * (0.15 + 0.5 * hurt2)
-		if (fx.has("shot_ward_pct") or fx.has("melee_ward_pct")) and mine:
+			extra += heal * (0.05 + 0.6 * hurt2 * hurt2)
+		if (fx.has("shot_ward_pct") or fx.has("melee_ward_pct")) and mine and not fx.has("rounds"):
+			# The damage model below sees a ward for the horizon's rounds; one that lasts
+			# the battle keeps paying after it. A ward with an end is counted there only
+			# (it was counted twice before decision 0047, which made short wards look
+			# better than a blow).
 			var shooters := _shooter_share(foes)
 			var ward := float(fx.get("shot_ward_pct", 0)) * shooters + float(fx.get("melee_ward_pct", 0)) * (1.0 - shooters)
 			extra += at_it * ward / 100.0 * horizon
