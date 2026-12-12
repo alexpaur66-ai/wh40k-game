@@ -1109,7 +1109,8 @@ static func battle_forecast(battle: Dictionary, sims := 9) -> Dictionary:
 
 
 ## Threat rating for the battle `hero` would start by stepping onto `cell`:
-## {"word": threat word, "odds": share won with the hero alive, "context": "lair" |
+## {"word": threat word, "odds": share won with the hero alive, "losses": share of the
+## troops expected to fall, "context": "lair" |
 ## "field" | "siege"}, or {} when that step starts no battle. Enemy heroes and
 ## stronghold garrisons are rated only while the hero's owner can see the cell, so the
 ## rating never gives away a hidden hero. The forecast is cached until the armies or
@@ -1130,21 +1131,34 @@ func threat_at(hero: Dictionary, cell: Vector2i) -> Dictionary:
 	if not _threat_cache.has(key):
 		if _threat_cache.size() > 256:
 			_threat_cache.clear()
-		var odds: float = battle_forecast(pv)["safe"]
-		_threat_cache[key] = {"word": threat_word(odds), "odds": odds, "context": pv["context"]}
+		var fc := battle_forecast(pv)
+		var odds: float = fc["safe"]
+		_threat_cache[key] = {"word": threat_word(odds, fc["losses"]), "odds": odds, "losses": fc["losses"], "context": pv["context"]}
 	return _threat_cache[key]
 
 
-static func threat_word(odds: float) -> String:
+const THREAT_WORDS := ["Deadly", "Risky", "Even", "Favourable", "Easy"]
+
+
+## The threat word for a fight won with the hero alive in `odds` of the simulated battles,
+## costing on average `losses` of the troops (a share, 0..1). A strong hero wins almost any
+## fight, so the troops it costs count too: never "Easy" when more than a quarter of the army
+## is expected to fall, never better than "Even" when more than half is.
+static func threat_word(odds: float, losses := 0.0) -> String:
+	var rank := 0
 	if odds >= 0.95:
-		return "Easy"
-	if odds >= 0.7:
-		return "Favourable"
-	if odds >= 0.4:
-		return "Even"
-	if odds >= 0.1:
-		return "Risky"
-	return "Deadly"
+		rank = 4
+	elif odds >= 0.7:
+		rank = 3
+	elif odds >= 0.4:
+		rank = 2
+	elif odds >= 0.1:
+		rank = 1
+	if losses > 0.5:
+		rank = mini(rank, 2)
+	elif losses > 0.25:
+		rank = mini(rank, 3)
+	return THREAT_WORDS[rank]
 
 
 func _battle_base(context: String, attacker: Dictionary, preview := false) -> Dictionary:
