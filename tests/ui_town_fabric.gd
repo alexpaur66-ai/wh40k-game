@@ -142,8 +142,12 @@ func run(smoke, _tw) -> bool:
 		t._check(life.walkers.size() >= before, "%s: the town's walkers keep walking after its happenings (%d, %d leaping)" % [f, life.walkers.size(), leapers])
 		await t._shot_as("town_fabric_%s_life" % f)
 
+	# Closing the town lets its life and fabric go (neither holds the other alive).
+	var life_ref: WeakRef = weakref(main.town_window.scene.life)
+	var fabric_ref: WeakRef = weakref(main.town_window.scene.life.fabric)
 	main._close_town()
-	await t._frames(2)
+	await t._frames(4)
+	t._check(life_ref.get_ref() == null and fabric_ref.get_ref() == null, "a closed town's life and fabric are freed")
 	town["faction"] = keep_faction
 	town["buildings"] = keep_built
 	town["garrison"] = keep_garrison

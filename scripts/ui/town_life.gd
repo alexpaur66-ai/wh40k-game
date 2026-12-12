@@ -269,7 +269,7 @@ func setup(s: TownScene, built: Array) -> void:
 	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fx.wind = Vector2(16.0, 0.0)
 	s.add_child(fx)
-	fabric = TownFabric.new(s, self)
+	fabric = TownFabric.new(s)
 	keep_light = KeepLight.new()
 	keep_light.life = self
 	keep_light.material = _additive()

@@ -78,7 +78,6 @@ const MAX_LAMPS := 32
 static var _mats := {}
 
 var scene: TownScene
-var life: TownLife
 var faction := ""
 var look := {}
 var ground: FabricGround
@@ -97,9 +96,10 @@ var _t := 0.0
 var _dirty := true
 
 
-func _init(s: TownScene, l: TownLife) -> void:
+## Takes the town's scene only: TownLife owns this, and a reference back to it would keep both alive
+## after the town closes (both are RefCounted).
+func _init(s: TownScene) -> void:
 	scene = s
-	life = l
 	faction = s.faction
 	look = LOOKS.get(faction, LOOKS["sororitas"])
 	mat = material_for(faction)
