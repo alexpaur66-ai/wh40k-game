@@ -1677,7 +1677,7 @@ func _after_map_power(h: Dictionary, power_id: String, err: String, from: Vector
 		Audio.sfx("ui_deny")
 		hover_label.text = "[color=#d65a4a]%s[/color]" % err
 	else:
-		Audio.sfx("warp_blast" if Powers.discipline(h).get("psychic", false) else "shrine", -4.0)
+		Audio.sfx(String(FxRecipes.map_power(power_id).get("sfx", "shrine")), -4.0)
 		map_view.power_fx(h, power_id, from)
 		hover_label.text = "[color=#d4a64a]%s[/color] casts %s." % [h["name"], GameData.powers[power_id]["name"]]
 	_clear_path()
