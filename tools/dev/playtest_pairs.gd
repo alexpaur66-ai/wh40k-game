@@ -180,7 +180,7 @@ func _busysave() -> void:
 	var t1 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t1 < 60000:
 		if main.busy and not tried and main.gs.current_index() == 1:
-			await wait(0.3)
+			note("while the computer moves the game says: '%s'" % main.save_refusal())
 			await key(KEY_F5)
 			await wait(0.2)
 			await shot("busysave_f5_march", "F5 while the computer marches")
@@ -750,6 +750,12 @@ func _keys() -> void:
 	main._on_hex_clicked(lair["pos"])
 	await until(func(): return has_button("Attack!"), 8.0)
 	await _key_round("battle_confirm", [KEY_B, KEY_F1, KEY_F5, KEY_F10, KEY_ESCAPE])
+	if not has_button("Attack!"):
+		# Escape at the question withdraws (play-test F03): ask again.
+		note("Escape at the attack question withdrew")
+		main._on_hex_clicked(lair["pos"])
+		main._on_hex_clicked(lair["pos"])
+		await until(func(): return has_button("Attack!"), 8.0)
 	press("Attack!")
 	await until(func(): return has_button("Retreat") and not has_button("Finish now"), 30.0)
 	Hints.clear()

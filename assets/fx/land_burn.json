@@ -1,0 +1,57 @@
+{
+ "name": "land_burn",
+ "set": "battle",
+ "id": "fire/fire-ring",
+ "fps": 20,
+ "loop": false,
+ "frames": 41,
+ "columns": 5,
+ "size": [
+  214,
+  124
+ ],
+ "pivot": [
+  107,
+  88
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 0.75,
+ "duration": 2.05,
+ "peak": 0.35,
+ "act": {
+  "windup": 0.32,
+  "recovery": 0,
+  "onBody": false,
+  "targets": [
+   70
+  ],
+  "hits": [
+   {
+    "t": 0.32,
+    "freeze": 0.1,
+    "shake": 0.28,
+    "amp": 3,
+    "push": 0
+   },
+   {
+    "t": 0.6,
+    "freeze": 0,
+    "shake": 0,
+    "amp": 0,
+    "push": 1.2,
+    "skin": "char"
+   },
+   {
+    "t": 3.5,
+    "freeze": 0,
+    "shake": 0,
+    "amp": 0,
+    "push": 0,
+    "skin": null
+   }
+  ]
+ },
+ "source": "pixelfx 5294518 fire/fire-ring, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

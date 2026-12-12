@@ -730,7 +730,7 @@ static func relic_tile(artifact_id: String, size := 56, empty_hint := "") -> Con
 		_slot_picture(p, Art.icon("relics"), 0.52, Color(0.8, 0.75, 0.65, 0.2))
 		return p
 	p.tooltip_text = relic_tooltip(artifact_id)
-	var tex: Texture2D = badge("relic", artifact_id)
+	var tex: Texture2D = badge("relic", artifact_id, float(size))
 	if tex != null:
 		_slot_picture(p, tex, 0.84)
 		hover_glow(p)
@@ -782,7 +782,7 @@ static func power_tile(power_id: String, size := 40, known := true) -> Control:
 	var col := Color(String(disc.get("color", "#d4a64a")))
 	var p := slot(size)
 	p.tooltip_text = power_tooltip(power_id)
-	var own := badge("power", power_id)
+	var own := badge("power", power_id, float(size))
 	if own != null:
 		_slot_picture(p, own, 0.86, Color.WHITE if known else Color(0.42, 0.4, 0.38))
 		hover_glow(p)
@@ -834,8 +834,10 @@ class EmberLayer:
 
 ## A framed picture with a caption in the corner (a count or a level), for army lists:
 ## heroes in the gilt portrait frame, units in the slimmer unit frame. Falls back to a
-## dark plate with the first letters of the name when there is no art.
+## dark plate with the first letters of the name when there is no art. A card under Art.SMALL_CARD
+## pixels wide shows the unit's or hero's token (painted to be read small) when it has one.
 static func portrait_card(tex: Texture2D, caption: String, tooltip: String, size: Vector2, hero := false) -> Control:
+	tex = Art.small(tex, size)
 	var c := Control.new()
 	c.custom_minimum_size = size
 	c.tooltip_text = tooltip
@@ -1269,10 +1271,16 @@ static func size_tag(count: int) -> String:
 
 ## The icon of one power, relic, skill, boon or Legend, or null. `kind` is "power", "relic",
 ## "skill", "boon" or "legend". A painted icon (assets/art/icons/<kind>_<id>, cut from the
-## SHEET-I- sheets) wins; else the badge drawn by tools/art/badges.py.
-static func badge(kind: String, id: String) -> Texture2D:
-	var painted := painted_icon("%s_%s" % [kind, id])
-	return painted if painted != null else Art.icon("badges/%s_%s" % [kind, id])
+## SHEET-I- sheets) wins; else the badge drawn by tools/art/badges.py. In a slot of `px` pixels under
+## Art.SMALL_ICON the icon's bold twin (<kind>_<id>_bold, painted to be read small) comes first.
+static func badge(kind: String, id: String, px := 0.0) -> Texture2D:
+	var key := "%s_%s" % [kind, id]
+	if px > 0.0 and px < Art.SMALL_ICON:
+		var bold := painted_icon(key + "_bold")
+		if bold != null:
+			return bold
+	var painted := painted_icon(key)
+	return painted if painted != null else Art.icon("badges/%s" % key)
 
 
 static var _painted_icons := {}
@@ -1296,7 +1304,7 @@ static func painted_icon(name: String) -> Texture2D:
 static func badge_tile(kind: String, id: String, size: float, tooltip: String, caption := "", fallback := "") -> Control:
 	var p := slot(size)
 	p.tooltip_text = tooltip
-	var tex := badge(kind, id)
+	var tex := badge(kind, id, size)
 	if tex != null:
 		_slot_picture(p, tex, 0.86)
 	else:
