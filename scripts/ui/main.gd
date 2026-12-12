@@ -157,6 +157,7 @@ func _play_map_music() -> void:
 
 func show_setup() -> void:
 	_teardown_game()
+	UIKit.set_side("")   # the title wears the shared gilt and iron
 	Audio.music("title")
 	setup_root = Control.new()
 	setup_root.theme = UIKit.theme()
@@ -594,6 +595,7 @@ func refresh_hud() -> void:
 	if AIPlayer.is_ai(gs, pi):
 		return  # the computer moves among several people: the screen is hidden, the bars stay as they are
 	var p := gs.player(pi)
+	UIKit.set_side(String(p["faction"]), String(p.get("subfaction", "")))   # the side's livery (decision 0052)
 	var inc := gs.daily_income(pi)
 	top_name.text = String(p["name"])
 	top_name.add_theme_color_override("font_color", UIKit.faction_text(p["faction"]))
@@ -706,7 +708,7 @@ func _hero_details(h: Dictionary) -> void:
 	hero_body.add_child(army)
 	var next_xp := HeroStats.xp_for_level(h["level"] + 1)
 	var prev_xp := HeroStats.xp_for_level(h["level"])
-	hero_body.add_child(UIKit.bar(float(h["xp"] - prev_xp) / maxf(1.0, next_xp - prev_xp), UIKit.GOLD, "XP %d / %d" % [h["xp"], next_xp]))
+	hero_body.add_child(UIKit.bar(float(h["xp"] - prev_xp) / maxf(1.0, next_xp - prev_xp), UIKit.accent(), "XP %d / %d" % [h["xp"], next_xp]))
 	var mv := UIKit.bar(float(h["move_left"]) / maxf(1.0, hs["move"]), UIKit.GOLD.darkened(0.25), "Move %d / %d" % [h["move_left"], hs["move"]])
 	mv.tooltip_text = "Movement left today"
 	hero_body.add_child(mv)
@@ -839,6 +841,7 @@ func show_handover(new_week: bool) -> void:
 	map_view.visible = false
 	hud.visible = false
 	var p := gs.current_player()
+	UIKit.set_side(String(p["faction"]), String(p.get("subfaction", "")))
 	Audio.stop_music()
 	Audio.sting("new_week" if new_week else "handover")
 	var line := "A new week: fresh recruits have mustered." if new_week else ("The crusade begins." if solo else ("Your ally hands you the field." if shared else "Other players, look away."))
@@ -887,6 +890,16 @@ func _handover_card(p: Dictionary, line: String, bg: Texture2D) -> void:
 	say.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(say)
+	# The faction's thought for the day, in its own voice (decision 0052).
+	var thought := Flavour.thought(String(p["faction"]), int(gs.data["day"]))
+	if thought != "":
+		v.add_child(UIKit.spacer(12))
+		var tt := UIKit.caps(Flavour.thought_title(String(p["faction"])), 12, Color("#7a5a36"))
+		tt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(tt)
+		var tl := Flavour.label(thought, 380, 18, Color("#4a3018"), true)
+		tl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(tl)
 	v.add_child(UIKit.spacer(18))
 	var picker := Picker.new()
 	var begin := UIKit.make_primary(UIKit.button("Begin turn", func(): picker.picked.emit(0)))
@@ -1768,6 +1781,9 @@ func _confirm_battle(h: Dictionary, battle: Dictionary) -> bool:
 	Audio.sfx("battle_horn")
 	Hints.battle_question(self, battle, row)
 	var text := "[center][font_size=24]Threat: [b][color=%s]%s[/color][/b][/font_size]\n%s\n[color=#9a917f]Attack to command the battle yourself, or let your officers fight a quick battle. Withdraw to keep your movement.[/color][/center]" % [UIKit.hex_color(col), word, "  ".join(notes)]
+	var cry := Flavour.cry(String(gs.player(int(h["owner"]))["faction"]), int(gs.data["day"]) + int(h["id"]))
+	if cry != "":
+		text = "[center][i][font_size=20][color=%s]“%s”[/color][/font_size][/i][/center]\n" % [UIKit.hex_color(Flavour.COLOUR), cry] + text
 	var pick := await dialog(battle_question_title(battle), text, ["Attack!", "Quick battle", "Withdraw"], 760, false, 0, row, null, "", null, 2)
 	_battle_choice = ["play", "quick", ""][pick]
 	return pick <= 1
@@ -2011,6 +2027,8 @@ func _resolve_level_ups(h: Dictionary) -> void:
 			var next_rank: int = h["skills"].get(sid, 0) + 1
 			var rank_name: String = GameData.skill_ranks[next_rank - 1]
 			var text := "[color=#d4a64a][font_size=19]%s[/font_size] · %s[/color]  [i](%s)[/i]\n%s" % [sk["name"], rank_name, sk["family"], sk["text"]]
+			if Flavour.skill(String(sid)) != "":
+				text += "\n[i][color=%s]%s[/color][/i]" % [UIKit.hex_color(Flavour.COLOUR), Flavour.skill(String(sid))]
 			var trial := h.duplicate(true)
 			trial["skills"][sid] = next_rank
 			var tt := HeroStats.title(trial)

@@ -232,7 +232,7 @@ func _seat_row(i: int, seats: int, team: int) -> Dictionary:
 		var sid: String = GameData.subfaction_ids(fid)[maxi(sub.selected, 0)]
 		var sd := GameData.subfaction(fid, sid)
 		sub_text.text = "%s: %s" % [sd["bonus"], sd["text"]]
-		sub.tooltip_text = sub_text.text
+		sub.tooltip_text = sub_text.text + Flavour.tip(Flavour.subfaction(sid))
 		if not compact:
 			UIKit.clear(sub_pic)
 			var sc := WindowArt.subfaction_card(fid, sid, Vector2(64, 80))
