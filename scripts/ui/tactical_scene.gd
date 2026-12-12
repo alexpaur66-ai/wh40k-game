@@ -3092,6 +3092,10 @@ func _sync_from_result() -> void:
 ## Rising words over the field, kept below the header for the top row.
 func _float_text(at: Vector2, text: String, col: Color, dur := 1.0, size := 22, align := HORIZONTAL_ALIGNMENT_CENTER, rise := 10.0) -> void:
 	at.y = maxf(at.y, HEADER_H + size + rise + 6.0)
+	if align == HORIZONTAL_ALIGNMENT_CENTER:
+		# Kept clear of the side panels too (play-test F31: a caster in the outer column).
+		var half := minf(260.0, UIKit.caps_font(1).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x) / 2.0 + 6.0
+		at.x = clampf(at.x, SIDE_W + half, maxf(SIDE_W + half, _view.x - SIDE_W - half))
 	_fx.float_text(at, text, col, dur, size, align, rise)
 
 
@@ -3126,6 +3130,7 @@ func _screen_shake(amount: float, dir := Vector2.ZERO) -> void:
 # --- The end -----------------------------------------------------------------------
 
 func _outcome() -> void:
+	Hints.put_away(self)   # the battle's hints (retreat, the battlefield) are past (play-test F25)
 	_active_key = ""
 	_reach = {}
 	_plan = {}

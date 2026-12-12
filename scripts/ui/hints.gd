@@ -183,6 +183,14 @@ static func cover(window: Node) -> void:
 	_refresh()
 
 
+## Puts away the card about `window` and drops those waiting for it: the moment they were
+## about has passed (a battle's hints once its result shows, play-test F25).
+static func put_away(window: Node) -> void:
+	_queue = _queue.filter(func(q): return not (bool(q[5]) and is_instance_valid(q[2]) and q[2] == window))
+	if _card != null and is_instance_valid(_card) and _owner != null and is_instance_valid(_owner) and _owner == window:
+		_close(_card.get_parent(), false)
+
+
 ## Whether the hint card is on screen now (for the tests).
 static func showing() -> bool:
 	return _card != null and is_instance_valid(_card) and _card.visible

@@ -20,6 +20,8 @@ Three versions were weighed with `tools/skirmish_report.gd -- brief n=60 noskill
 
 Scaling the blow back by the models left is closer to the tabletop, but it moved the Weirdboy and the Warboss to 60 to 72% (a big blow then takes most of the answer away), so it was left. The version taken changes only the case Saša saw. Sixty battles a cell is noisy: the Weirdboy's 64 to 67 in the Warzone is within a few points of main.
 
+The full `skirmish_report.gd` on the merged tree (main 9dc4d09, 200 fights a cell): every class average in 35 to 65% except the Weirdboy in the Warzone, 66 (61 on main). The largest moves are Ork heroes against Chaos heroes at Apocalypse (Chaos Lord against Warboss 70 to 22, Sorcerer against Weirdboy 70 to 27; Weirdboy 49 to 64, Chaos Lord 45 to 36). Heroes still striking back as they die gave the same numbers, so it is the troops: a horde that wipes out a small elite stack no longer takes its answer. `balance_report.gd`'s faction duels moved at most 3 points; the Genestealer lair is harder for a day 1 army (Chaos 64 to 36% won, Space Marines 22 to 12%). The spells thread, retuning powers the same night, was told; the second of the two to merge reruns the reports.
+
 The computer's caution for its heroes (`AutoResolver.return_blow`, `HERO_CAUTION_PCT`) still counts the full blow back; it does not gamble on destroying the stack first.
 
 ## Where the lore gives it: two exceptions
@@ -37,6 +39,11 @@ The Hive Tyrant's Death Throes (8th edition) was left out: the monsters thread o
 - **Hits ripple.** A blow reaches the near figures first and runs back through the ranks.
 - **Small life.** Figures shift and raise their weapons now and then; a stack under 40% of its health stoops and sways; a marching host raises dust; the winners raise their weapons and cheer when a battle is won (`"cheer"` pose).
 - **The fallen stay.** A figure that falls lies where it fell, warmed toward the ash and over a dark stain (a scorched patch under a wreck), until the battle ends; a whole stack destroyed leaves its bodies too (at most `BODY_MAX` 96 a stack). A stack healed or raised stands its bodies up again. They are drawn under everyone standing (`draw_fallen`, called by `TacticalScene._paint_units`).
+
+## Play-test fixes in the same files
+
+- F25: the battle's hint cards (retreat, the battlefield) go when the result shows (`Hints.put_away`, called by `TacticalScene._outcome`).
+- F31: a floating name over a unit in the outer column is kept clear of the side panels (`TacticalScene._float_text`).
 
 ## In the codex
 

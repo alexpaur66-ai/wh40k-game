@@ -49,10 +49,10 @@ How much of the column faction's budget the row faction needs to win half the fi
 
 | | Adepta Sororitas | Space Marines | Orks | Chaos Space Marines |
 |---|---|---|---|---|
-| Adepta Sororitas | – | 98% | 95% | 98% |
-| Space Marines | 105% | – | 103% | 105% |
+| Adepta Sororitas | – | 95% | 95% | 98% |
+| Space Marines | 105% | – | 105% | 105% |
 | Orks | 105% | 96% | – | 96% |
-| Chaos Space Marines | 101% | 99% | 112% | – |
+| Chaos Space Marines | 102% | 99% | 112% | – |
 
 ## 2. Faction duels. Mid game: 15,000 budget, tiers 1-3
 
@@ -61,8 +61,8 @@ How much of the column faction's budget the row faction needs to win half the fi
 | | Adepta Sororitas | Space Marines | Orks | Chaos Space Marines |
 |---|---|---|---|---|
 | Adepta Sororitas | – | 100% | 104% | 102% |
-| Space Marines | 101% | – | 103% | 102% |
-| Orks | 99% | 97% | – | 97% |
+| Space Marines | 101% | – | 103% | 103% |
+| Orks | 98% | 98% | – | 95% |
 | Chaos Space Marines | 96% | 96% | 105% | – |
 
 ## 2. Faction duels. Late game: 40,000 budget, tiers 1-4
@@ -71,7 +71,7 @@ How much of the column faction's budget the row faction needs to win half the fi
 
 | | Adepta Sororitas | Space Marines | Orks | Chaos Space Marines |
 |---|---|---|---|---|
-| Adepta Sororitas | – | 97% | 104% | 91% |
+| Adepta Sororitas | – | 97% | 102% | 91% |
 | Space Marines | 103% | – | 109% | 99% |
 | Orks | 98% | 93% | – | 93% |
 | Chaos Space Marines | 105% | 100% | 105% | – |
@@ -86,17 +86,17 @@ Same measure, but the row faction built every alternate dwelling (tiers 2-4; tie
 |---|---|---|---|---|
 | Adepta Sororitas | 99% | 99% | 107% | 99% |
 | Space Marines | 95% | 95% | 109% | 95% |
-| Orks | 94% | 95% | 111% | 96% |
-| Chaos Space Marines | 87% | 87% | 113% | 96% |
+| Orks | 94% | 95% | 114% | 96% |
+| Chaos Space Marines | 87% | 88% | 113% | 96% |
 
 **Late game: 40,000 budget, tiers 1-4**
 
 | Alternates of \ vs | Adepta Sororitas | Space Marines | Orks | Chaos Space Marines |
 |---|---|---|---|---|
-| Adepta Sororitas | 101% | 97% | 104% | 91% |
+| Adepta Sororitas | 101% | 97% | 104% | 88% |
 | Space Marines | 97% | 99% | 115% | 95% |
-| Orks | 105% | 104% | 108% | 100% |
-| Chaos Space Marines | 100% | 102% | 113% | 99% |
+| Orks | 105% | 104% | 109% | 100% |
+| Chaos Space Marines | 102% | 102% | 113% | 101% |
 
 ## 3. Hero power curve
 
@@ -106,12 +106,12 @@ Largest army of Genestealers (in Requisition value) a typical hero beats alone i
 |---|---|---|---|---|---|
 | Canoness | 1074 | 8032 | 21228 | 32519 | 54357 |
 | Hospitaller | 830 | 3479 | 8276 | 16674 | 21948 |
-| Captain | 1074 | 7788 | 23632 | 32275 | 40917 |
+| Captain | 1074 | 7556 | 23632 | 32031 | 40917 |
 | Librarian | 830 | 5151 | 16674 | 24829 | 31311 |
-| Warboss | 598 | 4675 | 11877 | 23632 | 31799 |
+| Warboss | 598 | 4675 | 11633 | 23632 | 31799 |
 | Weirdboy | 598 | 3479 | 10192 | 21472 | 28430 |
-| Chaos Lord | 830 | 5871 | 17639 | 33239 | 42358 |
-| Sorcerer | 830 | 5151 | 16198 | 32995 | 43310 |
+| Chaos Lord | 830 | 5871 | 17395 | 33239 | 42358 |
+| Sorcerer | 830 | 5151 | 16198 | 32995 | 43078 |
 
 ## 4. Lairs
 
@@ -122,7 +122,7 @@ Win rate of a faction's starting hero and army, then the same with a week-2 army
 | Adepta Sororitas | Promethium Refinery | 100% | 100% | 0% |
 | Adepta Sororitas | Infested Hab-Block | 100% | 100% | 0% |
 | Adepta Sororitas | Plague Pit | 100% | 100% | 0% |
-| Adepta Sororitas | Genestealer Lair | 34% | 100% | 0% |
+| Adepta Sororitas | Genestealer Lair | 32% | 100% | 0% |
 | Adepta Sororitas | Reliquary | 8% | 100% | 0% |
 | Adepta Sororitas | Manufactorum | 100% | 100% | 0% |
 | Adepta Sororitas | Necron Tomb | 0% | 0% | – |
@@ -136,7 +136,7 @@ Win rate of a faction's starting hero and army, then the same with a week-2 army
 | Space Marines | Promethium Refinery | 100% | 100% | 0% |
 | Space Marines | Infested Hab-Block | 100% | 100% | 0% |
 | Space Marines | Plague Pit | 100% | 100% | 0% |
-| Space Marines | Genestealer Lair | 22% | 100% | 2% |
+| Space Marines | Genestealer Lair | 12% | 100% | 2% |
 | Space Marines | Reliquary | 0% | 100% | 0% |
 | Space Marines | Manufactorum | 100% | 100% | 0% |
 | Space Marines | Necron Tomb | 0% | 0% | – |
@@ -151,8 +151,8 @@ Win rate of a faction's starting hero and army, then the same with a week-2 army
 | Orks | Infested Hab-Block | 100% | 100% | 0% |
 | Orks | Plague Pit | 100% | 100% | 0% |
 | Orks | Genestealer Lair | 0% | 100% | 2% |
-| Orks | Reliquary | 16% | 100% | 0% |
-| Orks | Manufactorum | 64% | 100% | 0% |
+| Orks | Reliquary | 20% | 100% | 0% |
+| Orks | Manufactorum | 66% | 100% | 0% |
 | Orks | Necron Tomb | 0% | 0% | – |
 | Orks | Spore Crater | 0% | 100% | 4% |
 | Orks | Supply Cache | 100% | 100% | 0% |
@@ -164,9 +164,9 @@ Win rate of a faction's starting hero and army, then the same with a week-2 army
 | Chaos Space Marines | Promethium Refinery | 100% | 100% | 0% |
 | Chaos Space Marines | Infested Hab-Block | 100% | 100% | 0% |
 | Chaos Space Marines | Plague Pit | 100% | 100% | 0% |
-| Chaos Space Marines | Genestealer Lair | 64% | 100% | 4% |
+| Chaos Space Marines | Genestealer Lair | 36% | 100% | 4% |
 | Chaos Space Marines | Reliquary | 2% | 100% | 0% |
-| Chaos Space Marines | Manufactorum | 94% | 100% | 0% |
+| Chaos Space Marines | Manufactorum | 92% | 100% | 0% |
 | Chaos Space Marines | Necron Tomb | 0% | 0% | – |
 | Chaos Space Marines | Spore Crater | 0% | 100% | 0% |
 | Chaos Space Marines | Supply Cache | 100% | 100% | 0% |
