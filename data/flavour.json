@@ -134,7 +134,8 @@
 		"plague_rift": "A wound in the world that weeps disease, and laughter.",
 		"brood_temple": "The cult's cathedral, where the Patriarch holds court in the dark.",
 		"overlord_vault": "The Overlord sleeps on its treasures and dreams of conquest.",
-		"capillary_towers": "They grow from the earth like teeth, drawing the planet's life into the sky."
+		"capillary_towers": "They grow from the earth like teeth, drawing the planet's life into the sky.",
+		"band": "Something has left its lair. The tracks lead towards the roads."
 	},
 	"terrain": {
 		".": "Ash from a thousand burnings, ankle-deep and still warm.",
