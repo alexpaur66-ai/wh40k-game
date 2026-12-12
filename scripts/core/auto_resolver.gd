@@ -41,7 +41,7 @@ var _martyred := {}
 ## (shooting in rounds 1-2, close combat from round 3), Da Big Mob grows with the
 ## stack's size up to its limit, Veterans of the Long War strike the Imperium harder.
 static func special_pct(c: Dictionary, rnd: int, target: Dictionary = {}) -> int:
-	var pct := int(c.get("martyr_now", 0))
+	var pct := int(c.get("martyr_now", 0)) + Powers.damage_bonus(c)
 	var hate := int(c.get("long_war_pct", 0))
 	if hate > 0 and bool(GameData.factions.get(String(target.get("faction", "")), {}).get("imperium", false)):
 		pct += hate
@@ -133,7 +133,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 			turn += 1
 			Monsters.refresh(sides)  # a fallen Patriarch's Brood mind ends at once
 			refresh_specials(sides)
-			log.append_array(Powers.refresh(sides))
+			log.append_array(Powers.refresh(sides, events))
 			if c["total_hp"] <= 0:
 				continue
 			var own: Array = sides[c["side"]]
@@ -182,6 +182,11 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 			target = Powers.guard_for(target, foes)
 			_blow(c, target, rng, log, events)
 			_again(c, order)
+			# A unit that destroyed its attacker with a return blow ("carnage") and has had
+			# its turn this round goes again at its end.
+			if int(target.get("again", 0)) > 0 and int(target.get("acted_round", 0)) == rounds and target["total_hp"] > 0:
+				target["again"] = int(target["again"]) - 1
+				order.append(target)
 
 		for side_key in ["attacker", "defender"]:
 			var heal: int = battle[side_key].get("_heal_pct", 0)
@@ -219,7 +224,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 					hp_max[c["index"]] = c["start_hp"]
 				events.append({"t": "heal", "side": side_key, "amount": healed, "left": left, "hp": hp, "hp_max": hp_max})
 		events.append_array(Powers.round_end(sides, log))
-		log.append_array(Powers.refresh(sides))
+		log.append_array(Powers.refresh(sides, events))
 		events.append_array(Monsters.round_end(sides, log))
 
 	var attacker_alive := _alive(sides["attacker"])
@@ -259,7 +264,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 ## their target burning.
 func _blow(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, log: Array, events: Array) -> void:
 	var shot := 1 if c["ranged"] else 0
-	var can_back: bool = not target["retaliated"] and (not c["ranged"] or target["ranged"])
+	var can_back: bool = not target["retaliated"] and (not c["ranged"] or target["ranged"]) and Powers.may_strike_back(target)
 	var label := _label(c)
 	if can_back and shot == 0 and int(target.get("first_strike", 0)) > 0 and target["total_hp"] > 0:
 		Powers.used_strike_back(target)
@@ -272,6 +277,7 @@ func _blow(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, log: A
 		events.append(ev0)
 		can_back = false
 		if c["total_hp"] <= 0:
+			Powers.after_kill(target, c, true)
 			return
 		label = _label(c)
 	var dmg := _roll_damage(c, target, rng, shot)
@@ -279,6 +285,11 @@ func _blow(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, log: A
 		dmg = int(round(dmg * (100 + int(c["charge_pct"])) / 100.0))
 	# The blow back is rolled from the strength the target had before the attack.
 	var back_roll := _roll_damage(target, c, rng, shot) if can_back else 0
+	# A unit that strikes as it falls ("last_blow", decision 0047) answers a blow in close
+	# combat that destroys it, even with no return blow left; rolled before the blow lands.
+	var last_roll := 0
+	if shot == 0 and int(target.get("last_blow", 0)) > 0 and target["total_hp"] > 0:
+		last_roll = back_roll if can_back else _roll_damage(target, c, rng, 0)
 	var slain := _apply_damage(target, dmg)
 	log.append("%s hit %s for %d%s." % [label, target["name"], dmg, _slain_text(slain, target)])
 	var hit := _event("hit", c, target, dmg, slain)
@@ -295,6 +306,10 @@ func _blow(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, log: A
 			martyr = true
 			_martyred[String(target["side"])] = true
 			hit["martyr"] = true
+	var last := 0
+	if back == 0 and last_roll > 0 and target["total_hp"] <= 0:
+		last = last_roll
+		hit["last_blow"] = true
 	events.append(hit)
 	if shot == 0:
 		_demise_on(target, c, rng, log, events)
@@ -312,6 +327,18 @@ func _blow(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, log: A
 		events.append(ev)
 		if shot == 0:
 			_demise_on(c, target, rng, log, events)
+	if last > 0 and c["total_hp"] <= 0:
+		hit.erase("last_blow")   # the wreck's blast took the attacker first
+	elif last > 0:
+		var lost2 := _apply_damage(c, last)
+		log.append("  %s strike as they fall, for %d%s." % [target["name"], last, _slain_text(lost2, c)])
+		var ev2 := _event("back", target, c, last, lost2)
+		ev2["ranged"] = false
+		ev2["last_blow"] = true
+		events.append(ev2)
+	Powers.after_kill(c, target, shot == 0)
+	if back > 0 and target["total_hp"] > 0:
+		Powers.after_kill(target, c, shot == 0)  # a return blow in close combat that destroyed the attacker
 
 
 ## Does `c` carry `trait_id` (data/tactics.json "units")? Heroes carry none.

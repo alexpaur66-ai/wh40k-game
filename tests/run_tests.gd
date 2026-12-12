@@ -51,6 +51,7 @@ func _initialize() -> void:
 		"test_powers_in_battle",
 		"test_map_powers",
 		"test_power_effects",
+		"test_spells_stage2",
 		"test_hospitaller_list_and_map_kinds",
 		"test_artifacts",
 		"test_subfaction_packages",
@@ -1166,7 +1167,7 @@ func test_power_and_artifact_data() -> void:
 			var found := false
 			for fid in GameData.subfactions:
 				if GameData.subfactions[fid].has(p["subfaction"]):
-					found = GameData.subfactions[fid][p["subfaction"]].get("power", "") == pid
+					found = GameData.subfactions[fid][p["subfaction"]].get("powers", []).has(pid)
 			check(found, "signature power %s is named by its sub-faction" % pid)
 		else:
 			levels["%s/%d" % [p["discipline"], int(p["level"])]] = true
@@ -1220,7 +1221,7 @@ func test_powers_learned_and_points() -> void:
 	var pool: Dictionary = GameData.power_rules["pool"]
 	check(Powers.discipline_id(lib) == "librarius" and lib["powers"] == ["smite"], "a new Librarian knows Smite")
 	check(Powers.max_points(lib) == int(pool["by_rank"][0]) + 1 and lib["pp"] == Powers.max_points(lib), "pool comes from rank and level, and starts full")
-	check(Powers.rank(can) == 0 and Powers.max_level(can) == 1 and can["powers"] == ["divine_guidance"], "a Canoness without the skill still has her level 1 Act of Faith")
+	check(Powers.rank(can) == 0 and Powers.max_level(can) == 1 and can["powers"].has("divine_guidance") and can["powers"].all(func(id): return id == "divine_guidance" or GameData.powers[id].has("subfaction")), "a Canoness without the skill still has her level 1 Act of Faith (and her Order's)")
 	check(Powers.max_points(can) == int(pool["base"]) + 1, "untrained pool is small")
 	check(Powers.cost("smite") == int(GameData.power_rules["costs"][0]) and Powers.cost("vortex_of_doom") == int(GameData.power_rules["costs"][3]), "cost follows the power's level")
 	# Studying: the hall teaches levels 1-2, but only what the rank allows.
@@ -1806,7 +1807,7 @@ func test_save_upgrade_adds_powers() -> void:
 	check(loaded != null and loaded.data["version"] == GameState.SAVE_VERSION, "a version 3 save loads")
 	if loaded != null:
 		var h: Dictionary = loaded.heroes_of(0)[0]
-		check(h["powers"].size() == 1 and h["pp"] == Powers.max_points(h) and h["artifacts"].is_empty() and h["pack"].is_empty(), "its heroes get their first power and a full pool")
+		check(h["powers"].filter(func(id): return not GameData.powers[id].has("subfaction")).size() == 1 and h["pp"] == Powers.max_points(h) and h["artifacts"].is_empty() and h["pack"].is_empty(), "its heroes get their first power and a full pool")
 		loaded.end_turn()
 		check(loaded.data["day"] >= 1, "and the game plays on")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
@@ -2160,6 +2161,15 @@ func test_seams() -> void:
 	var script = load("res://tests/seam_tests.gd")
 	var usable: bool = script != null and script.can_instantiate()
 	check(usable, "tests/seam_tests.gd compiles")
+	if usable:
+		script.new().run(self)
+
+
+## Spells stage 2 (decision 0047) has its own file of tests: tests/spells_stage2_tests.gd.
+func test_spells_stage2() -> void:
+	var script = load("res://tests/spells_stage2_tests.gd")
+	var usable: bool = script != null and script.can_instantiate()
+	check(usable, "tests/spells_stage2_tests.gd compiles")
 	if usable:
 		script.new().run(self)
 
