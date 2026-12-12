@@ -666,7 +666,7 @@ static func _or_list(values: Array) -> String:
 
 # --- Helpers -------------------------------------------------------------------------------
 
-## A line in the voice of the setting (decision 0052), quoted, in italics.
+## A line in the voice of the setting (decision 0053), quoted, in italics.
 func _voice(parent: Control, line: String) -> void:
 	if line != "":
 		parent.add_child(_para("“%s”" % line, Flavour.COLOUR, true))

@@ -30,14 +30,14 @@ static var _theme: Theme
 static var _fonts := {}
 static var _ui := {}
 ## Whose livery the interface wears: the faction of the person at the keyboard ("" on the
-## title, the shared gilt and iron). Set by set_side (decision 0052).
+## title, the shared gilt and iron). Set by set_side (decision 0053).
 static var _side := ""
 ## The side's sub-faction, whose colours its livery wears (Saša's pick B).
 static var _sub := ""
 
 ## Each sub-faction's own colour, for what the interface fills with the side's colour (the
 ## XP gauge, the march gauge): the Orders', Chapters', clans' and gods' colours of decision
-## 0052. A white order fills with ivory, a black one with its second colour.
+## 0053. A white order fills with ivory, a black one with its second colour.
 const SUB_COLOUR := {
 	"martyred_lady": Color("#9b2420"), "valorous_heart": Color("#d8d2c4"), "bloody_rose": Color("#a8201c"),
 	"argent_shroud": Color("#b8c0cc"), "sacred_rose": Color("#e2dccf"), "ebon_chalice": Color("#d6ccb8"),
@@ -64,7 +64,7 @@ static func body_font() -> Font:
 
 
 ## EB Garamond's own italic (same family and licence), for the setting's voice: flavour lines
-## and quotes (decision 0052). RichTextLabel's [i] uses it.
+## and quotes (decision 0053). RichTextLabel's [i] uses it.
 static func italic_font() -> Font:
 	return _font("italic", "res://assets/fonts/EBGaramond-Italic-Variable.ttf", 500, 0)
 
@@ -91,7 +91,7 @@ static func _font(key: String, path: String, weight: int, spacing: int) -> Font:
 
 
 # --- Liveries ---------------------------------------------------------------------
-# Each faction's interface is forged from its own metals (decision 0052): Sororitas black
+# Each faction's interface is forged from its own metals (decision 0053): Sororitas black
 # lacquer and ivory under gold, Space Marines blue ceramite, Orks rusted scrap and hazard
 # paint, Chaos black iron and dark brass. The pieces are the same, so a screen needs no
 # change: the frames, bars and buttons follow the side whose turn it is.
@@ -423,7 +423,7 @@ static func outline(l: Label, size := 5) -> Label:
 	return l
 
 
-## A section heading: Cinzel in gold after the side's sign (decision 0052), with a gold line
+## A section heading: Cinzel in gold after the side's sign (decision 0053), with a gold line
 ## running on from the words.
 static func heading(text: String, size := 15) -> Control:
 	var h := HBoxContainer.new()
@@ -786,7 +786,7 @@ static func bar(frac: float, col: Color, caption := "") -> Control:
 
 
 ## A gauge: the forged channel between its capped ends, the tinted enamel fill with a bright
-## meniscus where it ends, and the glass's shine over both (decision 0052).
+## meniscus where it ends, and the glass's shine over both (decision 0053).
 class Bar:
 	extends Control
 	var frac := 0.0
@@ -998,7 +998,7 @@ static func portrait_card(tex: Texture2D, caption: String, tooltip: String, size
 	return c
 
 
-## The ground behind a unit's figure in an army place, by its faction (decision 0052): ivory
+## The ground behind a unit's figure in an army place, by its faction (decision 0053): ivory
 ## dusk for the Sororitas, blue for the Space Marines, green for the Orks, ember for Chaos,
 ## violet dusk for the monsters.
 const TOKEN_BACK := {"sororitas": Color("#4a4238"), "space_marines": Color("#183466"), "orks": Color("#2c4412"),
@@ -1006,7 +1006,7 @@ const TOKEN_BACK := {"sororitas": Color("#4a4238"), "space_marines": Color("#183
 static var _token_light: Texture2D
 
 
-## A unit in an army place as in Heroes (decision 0052): its battle figure standing on a
+## A unit in an army place as in Heroes (decision 0053): its battle figure standing on a
 ## glow of its faction's colour, with a warm rim, so a small place reads at a glance; the
 ## painting where the unit has no figure yet. `caption` is its count.
 static func unit_card(unit_id: String, caption: String, tooltip: String, size: Vector2) -> Control:

@@ -595,7 +595,7 @@ func refresh_hud() -> void:
 	if AIPlayer.is_ai(gs, pi):
 		return  # the computer moves among several people: the screen is hidden, the bars stay as they are
 	var p := gs.player(pi)
-	UIKit.set_side(String(p["faction"]), String(p.get("subfaction", "")))   # the side's livery (decision 0052)
+	UIKit.set_side(String(p["faction"]), String(p.get("subfaction", "")))   # the side's livery (decision 0053)
 	var inc := gs.daily_income(pi)
 	top_name.text = String(p["name"])
 	top_name.add_theme_color_override("font_color", UIKit.faction_text(p["faction"]))
@@ -890,7 +890,7 @@ func _handover_card(p: Dictionary, line: String, bg: Texture2D) -> void:
 	say.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(say)
-	# The faction's thought for the day, in its own voice (decision 0052).
+	# The faction's thought for the day, in its own voice (decision 0053).
 	var thought := Flavour.thought(String(p["faction"]), int(gs.data["day"]))
 	if thought != "":
 		v.add_child(UIKit.spacer(12))

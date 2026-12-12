@@ -231,7 +231,7 @@ def frame_panel():
 @group("frames")
 def frame_card():
     """A card inside a window: a dark plate raised a little off the cloth, one fine line of
-    the second metal round it and gilt brackets on its corners (decision 0052: calmer than
+    the second metal round it and gilt brackets on its corners (decision 0053: calmer than
     the old three-line frame, so a window of cards no longer reads as a form)."""
     T, M, PER, E = 112, 28, 56, 2
     p = Piece(T, T, seed=103, period=(PER, PER), origin=(M, M))
@@ -667,7 +667,7 @@ def bars():
 
 @group("controls")
 def gauges():
-    """The gauges for XP, march and power points (decision 0052): a glass channel between two
+    """The gauges for XP, march and power points (decision 0053): a glass channel between two
     capped ends, a glowing enamel fill tinted in the game, and the glass's shine laid over it."""
     W, H = 256, 44
     PER = 64
@@ -1531,7 +1531,7 @@ def main():
         for fn in fns:
             fn()
             print("made", fn.__name__)
-    # each faction's livery: the same pieces from its own metals (decision 0052)
+    # each faction's livery: the same pieces from its own metals (decision 0053)
     if a.out == F.DEFAULT_OUT and not a.no_liveries:
         made = list(F.MADE)
         for faction in F.LIVERIES:

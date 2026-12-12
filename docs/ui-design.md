@@ -9,7 +9,9 @@ The interface is gilt and blackened iron around Saša's paintings. Decision 0017
 
 To change the look, change the forge and run it again, then import and look:
 ```
-python3 tools/ui/make_ui.py            # every piece (about 15 s); "frames buttons" for only those groups
+python3 tools/ui/make_ui.py            # every piece and every livery (about 5 min); "frames buttons" for only those groups
+python3 tools/ui/make_ui.py --no-liveries          # only the shared pieces (about 15 s)
+python3 tools/ui/make_ui.py --liveries orks,chaos/nurgle   # only those factions' or sub-factions' liveries
 godot --headless --path . --import
 ```
 `python3 tools/ui/make_ui.py --sheet /tmp/ui.png` also writes a contact sheet of every piece. Never edit the PNGs in `assets/ui/` by hand.
@@ -33,6 +35,8 @@ godot --headless --path . --import
 | `divider_line`, `divider_knot` | `rule()`, `heading(text)` | dividers, and section headings with a gilt line |
 | `pip_on`, `pip_off` | `pips(today)` | the days of the week in the top bar |
 | `check_*`, `knob`, `bar_track`, `bar_fill`, `scroll_*`, `arrow_*` | the theme | check boxes, sliders, scroll bars, option buttons |
+| `gauge_track`, `gauge_fill`, `gauge_glass` | `bar(frac, colour, caption)` | a glass gauge with words on it: experience, march and power points |
+| `map_plate`, `map_tag`, `mark_lair` | `livery_piece("map_plate", faction, sub)`, MapView | a stronghold's name plate on the map in its holder's livery, a threat word over a lair, the mark of a lair |
 | `cursors/*` | `Cursors.install`, `Cursors.on_map(kind)`, `Cursors.shape(kind)` | the mouse cursor: `pointer` everywhere, and over the map or the battlefield what a click would do (`move`, `attack`, `shoot`, `enter`, `visit`, `cast`, `blocked`, `busy`) |
 
 ## Armies and the side panel (decision 0021)
@@ -49,6 +53,23 @@ Armies are laid out as in Heroes: the hero and one slot for each place in the ar
 
 The map's side panel, top to bottom: the minimap, "Your heroes and strongholds" as a row of portraits, then the chosen hero. A second click on the chosen hero's portrait, or a click on its portrait in the army row, opens the hero screen.
 
+## Liveries (decision 0053)
+Each faction wears its own metals, and each sub-faction its colours. The forge makes the frames, buttons, gauges, plaques, crest, medallion and bars again for each faction into `assets/ui/liveries/<faction>/` (`LIVERIES` in `forge.py`: which material stands in for iron, gold, bronze and velvet, the glow, gem, main button and trim), and for each sub-faction into `assets/ui/liveries/<faction>/<sub>/` (`SUBLIVERIES`; a piece that comes out the same as the faction's is not kept). Pieces with words on them stay dark in a white livery (`dark_mats`).
+
+| In UIKit | Does |
+|---|---|
+| `set_side(faction, sub)` | puts on a side's livery (`""` for the shared gilt and iron); open screens redraw |
+| `side()`, `sub_side()` | the livery being worn |
+| `accent()` | the sub-faction's colour (`SUB_COLOUR`), for gauge fills such as experience |
+| `ui_tex(id)` | a piece in the sub-faction's livery, else the faction's, else the shared one |
+| `livery_piece(id, faction, sub)` | a piece in a given side's livery, whoever's turn it is (the map's stronghold plates) |
+| `unit_card(unit_id, caption, tooltip, size)` | an army place: the battle figure on a glow in the faction's colour, the painting when there is no figure |
+
+`main.refresh_hud` and `show_handover` put on the livery of the person at the screen; the title and setup wear the shared one. `tools/dev/livery_shots.gd` takes stills of every screen in a livery.
+
+## Flavour (decision 0053)
+A line in the setting's voice goes in italics under what a thing does, never instead of it. `data/flavour.json` holds them (troops, hero classes, skills, sub-factions, buildings by faction, map places, lands, monster families, thoughts for the day, battle cries); `Flavour` (`scripts/ui/flavour.gd`) reads them, `Flavour.label(text, width)` shows one, `Flavour.tip(text)` adds one to a tooltip. Powers and relics keep theirs in their own data (`"flavour"`).
+
 ## Resources
 Every amount of Requisition, Promethium or Relics on screen carries its forged icon: `req` (a skull coin), `prom` (a drop of burning Promethium), `relics` (a skull reliquary). Orks pay in Teef, so an Ork side sees `teef` (two bound fangs) and the word Teef instead. `UIKit.res_icon(key, faction)` picks the icon; the resources are always listed in `UIKit.RES_KEYS` order.
 
@@ -63,7 +84,7 @@ A tooltip cannot show a picture, so a price's tooltip names the resources in wor
 
 ## Type
 - **Cinzel** (`display_font`, `display_spaced`): names and titles only, such as a hero, a faction, a window's title or VICTORY.
-- **EB Garamond** (`body_font`): running text.
+- **EB Garamond** (`body_font`): running text. Its own italic (`italic_font`, RichTextLabel's `[i]`) for lines in the setting's voice.
 - **Spaced capitals** of EB Garamond semibold with lining figures (`caps`, `caps_font`): headings, labels and every number.
 - Numbers never go in Cinzel (its 1 reads as I) nor in EB Garamond small caps (its 1 reads as a dotless i).
 

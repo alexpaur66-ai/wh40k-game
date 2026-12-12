@@ -1030,7 +1030,7 @@ class MapOverlay:
 			var c: Vector2 = map.cell_center(town["pos"])
 			var owner: Dictionary = gs.player(town["owner"]) if town["owner"] >= 0 else {}
 			var name: String = town["name"]
-			# The plate is forged in its holder's livery (decision 0052); a neutral one is plain gilt and iron.
+			# The plate is forged in its holder's livery (decision 0053); a neutral one is plain gilt and iron.
 			var sb := UIKit.livery_piece("map_plate", String(owner.get("faction", "")), String(owner.get("subfaction", "")))
 			var w := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 36
 			var plate := Rect2(c + Vector2(-w / 2, 34), Vector2(w, 21))

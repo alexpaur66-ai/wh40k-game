@@ -12,7 +12,7 @@ const SCALE := 2.0
 
 @export var texture: Texture2D
 ## The forged piece this box shows: when set, the picture is looked up through UIKit at each
-## draw, so the box follows the side's livery (decision 0052). Empty: `texture` as given.
+## draw, so the box follows the side's livery (decision 0053). Empty: `texture` as given.
 @export var piece_id := ""
 ## The 9-slice margins in layout pixels: left, top, right, bottom.
 @export var margin := Vector4.ZERO

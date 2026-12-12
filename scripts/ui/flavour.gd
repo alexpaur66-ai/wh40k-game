@@ -1,6 +1,6 @@
 class_name Flavour
 extends RefCounted
-## The setting's voice (decision 0052): one line per troop, hero class, skill, sub-faction,
+## The setting's voice (decision 0053): one line per troop, hero class, skill, sub-faction,
 ## building, map place, land and monster family, a thought for each day per faction and the
 ## battle cries, from data/flavour.json. A line goes in italics under what a thing does, never
 ## in its place; everything here returns "" when there is no line, so callers can skip it.

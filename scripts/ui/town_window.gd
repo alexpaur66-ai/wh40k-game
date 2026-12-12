@@ -499,7 +499,7 @@ func _building_card(bid: String, width: int) -> Control:
 	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE   # a right-click there still opens the close-up
 	v.add_child(fill)
-	card.tooltip_text = String(b["text"]) + ("\n" + err if err != "" and not built else "") + "\nRight-click to see it up close."
+	card.tooltip_text = String(b["text"]) + ("\n" + err if err != "" and not built else "") + "\nRight-click to see it up close." + Flavour.tip(Flavour.building(bid, String(town["faction"])))
 	if built:
 		v.add_child(UIKit.label("Built", 15, UIKit.GOOD))
 	elif ruled_out:
@@ -1091,6 +1091,9 @@ func show_close_up(bid: String) -> void:
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size = Vector2(ZOOM_TEXT_W, 0)
 	col.add_child(t)
+	var said := Flavour.building(bid, f)
+	if said != "":
+		col.add_child(Flavour.label(said, ZOOM_TEXT_W, 16))
 	for uid in grows:
 		var u := GameData.unit(uid)
 		col.add_child(UIKit.spacer(2))

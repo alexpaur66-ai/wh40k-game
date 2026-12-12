@@ -1,5 +1,5 @@
 {
-	"_comment": "Flavour lines in the setting's voice (decision 0052): one per troop, hero class, skill, sub-faction, building, map place, land and monster family, a thought for each day per faction and battle cries. Every line here is our own writing for this game (lore: invented), in the established names of Warhammer 40,000. Shown in italics under what a thing does, never instead of it. Read by scripts/ui/flavour.gd (Flavour).",
+	"_comment": "Flavour lines in the setting's voice (decision 0053): one per troop, hero class, skill, sub-faction, building, map place, land and monster family, a thought for each day per faction and battle cries. Every line here is our own writing for this game (lore: invented), in the established names of Warhammer 40,000. Shown in italics under what a thing does, never instead of it. Read by scripts/ui/flavour.gd (Flavour).",
 	"units": {
 		"battle_sisters": "Bolter, blade and the Litany of Faith: the Emperor asks nothing more of us, and nothing less.",
 		"seraphim": "They come down out of the smoke on wings of fire, and the heretic's last sight is a pair of pistols.",

@@ -210,7 +210,7 @@ MATERIALS = {
                        patina=("#6a4a28", 0.85, 0.5)),
 }
 
-# --- liveries (decision 0052) ------------------------------------------------------
+# --- liveries (decision 0053) ------------------------------------------------------
 # Each faction's interface is forged from its own metals: the same pieces, the same
 # 9-slices, other materials and ornaments. make_ui.py sets LIVERY, FACTION and GLOW
 # while it forges a faction's set into assets/ui/liveries/<faction>/.
@@ -232,7 +232,7 @@ LIVERIES = {
 # Each sub-faction's colours over its faction's livery (Saša's pick B, 2026-12-12): the
 # second metal, the stones, the band's material where the armour colour is the sub-faction's
 # own (Space Marine Chapters, the Chaos gods, the Bloody Rose, the Argent Shroud, the Sacred
-# Rose), and the Ork clans' paint. Colours as in docs/decisions/0052 (sources listed there).
+# Rose), and the Ork clans' paint. Colours as in docs/decisions/0053 (sources listed there).
 SUBLIVERIES = {
     "sororitas": {
         "martyred_lady": dict(trim="bone", gem="ruby"),                       # black armour, dark red cloaks
