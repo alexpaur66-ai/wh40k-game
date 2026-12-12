@@ -157,7 +157,7 @@ func _bands(map: Dictionary) -> Array:
 					count += maxi(1, int(round(count * int(GameData.neutrals["growth"]["pct"]) / 100.0)))
 				var go := int(floor(count * int(cfg["share_pct"]) / 100.0))
 				if go > 0:
-					band.append({"unit": g[0], "count": go})
+					Bands._add(band, String(g[0]), go)
 			var words: Array = []
 			for g in band:
 				words.append("%d %s" % [g["count"], GameData.unit(g["unit"])["name"]])
