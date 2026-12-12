@@ -232,6 +232,18 @@ def write_credits(man):
         e = man[tid]
         rows.append({k: e.get(k, "") for k in ["title", "author", "licence", "licence_url", "source", "via"]}
                     | {"id": tid, "changes": e.get("changes", default_changes(e))})
+    # The battle states and monster lord themes cut from these tracks by cut_battle_music.py
+    # (tools/audio/battle_cuts.json, decision 0036) are credited like the track they come from.
+    cuts_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "battle_cuts.json")
+    if os.path.exists(cuts_path):
+        cuts = json.load(open(cuts_path))
+        for cid in sorted(k for k in cuts if not k.startswith("_")):
+            src = man.get(cuts[cid]["from"])
+            if src is None:
+                continue
+            rows.append({k: src.get(k, "") for k in ["title", "author", "licence", "licence_url", "source", "via"]}
+                        | {"id": cid, "changes": f"Changes: a stretch of the game's {cuts[cid]['from']} track,"
+                                                 " cut to a seamless loop and loudness-levelled."})
     with open(f"{OUT}/music_credits.json", "w") as fh:
         json.dump(rows, fh, indent=1, ensure_ascii=False)
     lines = ["# Music credits", "",

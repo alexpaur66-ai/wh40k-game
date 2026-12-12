@@ -51,6 +51,9 @@ static func special_pct(c: Dictionary, rnd: int, target: Dictionary = {}) -> int
 	var mob := int(c.get("mob_pct", 0))
 	if mob > 0:
 		pct += mini(mob, int(c["count"]) / 2)
+	var bane := int(c.get("hero_bane_pct", 0))
+	if bane > 0 and bool(target.get("is_hero", false)):
+		pct += bane  # a power that hunts heroes (Bigkilla Boss)
 	return pct
 
 
@@ -113,9 +116,9 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 					events.append(_event("psy", c, target, psy, slain))
 
 		var order: Array = []
+		Powers.new_round(sides)
 		for side_key in ["attacker", "defender"]:
 			for c in sides[side_key]:
-				c["retaliated"] = false
 				c["waited"] = false
 				if c["total_hp"] > 0:
 					order.append(c)
@@ -126,12 +129,21 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 			turn += 1
 			Monsters.refresh(sides)  # a fallen Patriarch's Brood mind ends at once
 			refresh_specials(sides)
+			log.append_array(Powers.refresh(sides))
 			if c["total_hp"] <= 0:
 				continue
 			var own: Array = sides[c["side"]]
 			var foes: Array = sides[_other(c["side"])]
 			if not _alive(foes):
 				break
+			if int(c.get("stunned", 0)) > 0:
+				# Stunned: the unit loses this turn.
+				c["stunned"] = int(c["stunned"]) - 1
+				c["acted_round"] = rounds
+				log.append("%s %s stunned and lose%s the turn." % [_label(c), "is" if c["is_hero"] or int(c["count"]) == 1 else "are", "s" if c["is_hero"] or int(c["count"]) == 1 else ""])
+				events.append({"t": "stunned", "side": c["side"], "slot": c["index"]})
+				continue
+			c["acted_round"] = rounds
 			var target: Dictionary
 			if c["is_hero"]:
 				# A hero among its troops does not stake its life on one blow (decision 0014).
@@ -151,27 +163,21 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 					var cast := Powers.apply(pick["power"], c, own, foes, pick["target"], rng)
 					log.append(cast["text"])
 					events.append(cast)
+					# Units the power sends into action again that have had their turn
+					# this round go again at its end.
+					for u in own:
+						if u != c and int(u.get("again", 0)) > 0 and int(u.get("acted_round", 0)) == rounds and u["total_hp"] > 0:
+							u["again"] = int(u["again"]) - 1
+							order.append(u)
+					_again(c, order)
 					continue  # casting takes the hero's turn
 				target = pick_target(safe, rng)
 			else:
 				target = pick_target(foes, rng)
-			var dmg := _roll_damage(c, target, rng)
-			var back := 0
-			if not target["retaliated"] and (not c["ranged"] or target["ranged"]):
-				target["retaliated"] = true
-				back = _roll_damage(target, c, rng)
-			var label := _label(c)
-			var slain := _apply_damage(target, dmg)
-			log.append("%s hit %s for %d%s." % [label, target["name"], dmg, _slain_text(slain, target)])
-			var hit := _event("hit", c, target, dmg, slain)
-			hit["ranged"] = c["ranged"]
-			events.append(hit)
-			if back > 0:
-				var lost := _apply_damage(c, back)
-				log.append("  %s strike back for %d%s." % [target["name"], back, _slain_text(lost, c)])
-				var ev := _event("back", target, c, back, lost)
-				ev["ranged"] = target["ranged"]
-				events.append(ev)
+			# A hero who guards a stack takes the blows meant for it.
+			target = Powers.guard_for(target, foes)
+			_blow(c, target, rng, log, events)
+			_again(c, order)
 
 		for side_key in ["attacker", "defender"]:
 			var heal: int = battle[side_key].get("_heal_pct", 0)
@@ -208,6 +214,8 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 					hp[c["index"]] = maxi(0, c["total_hp"])
 					hp_max[c["index"]] = c["start_hp"]
 				events.append({"t": "heal", "side": side_key, "amount": healed, "left": left, "hp": hp, "hp_max": hp_max})
+		events.append_array(Powers.round_end(sides, log))
+		log.append_array(Powers.refresh(sides))
 		events.append_array(Monsters.round_end(sides, log))
 
 	var attacker_alive := _alive(sides["attacker"])
@@ -237,6 +245,56 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 	}
 
 
+## One attack in a quick battle and the blow struck back, both rolled from the
+## strengths before either lands; a defender who strikes first ("first_strike") lands its
+## blow in close combat before the attacker's is rolled. A unit charging in the first
+## round adds its "charge_pct"; blessed shots set their target burning.
+func _blow(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, log: Array, events: Array) -> void:
+	var shot := 1 if c["ranged"] else 0
+	var can_back: bool = not target["retaliated"] and (not c["ranged"] or target["ranged"])
+	var label := _label(c)
+	if can_back and shot == 0 and int(target.get("first_strike", 0)) > 0 and target["total_hp"] > 0:
+		Powers.used_strike_back(target)
+		var first := _roll_damage(target, c, rng, 0)
+		var lost0 := _apply_damage(c, first)
+		log.append("  %s strike first for %d%s." % [target["name"], first, _slain_text(lost0, c)])
+		var ev0 := _event("back", target, c, first, lost0)
+		ev0["ranged"] = false
+		ev0["first"] = true
+		events.append(ev0)
+		can_back = false
+		if c["total_hp"] <= 0:
+			return
+		label = _label(c)
+	var dmg := _roll_damage(c, target, rng, shot)
+	if shot == 0 and round_no == 1 and int(c.get("charge_pct", 0)) > 0:
+		dmg = int(round(dmg * (100 + int(c["charge_pct"])) / 100.0))
+	var back := 0
+	if can_back:
+		Powers.used_strike_back(target)
+		back = _roll_damage(target, c, rng, shot)
+	var slain := _apply_damage(target, dmg)
+	log.append("%s hit %s for %d%s." % [label, target["name"], dmg, _slain_text(slain, target)])
+	var hit := _event("hit", c, target, dmg, slain)
+	hit["ranged"] = c["ranged"]
+	if shot == 1 and Powers.ignite_from_shot(c, target):
+		hit["burn"] = true
+	events.append(hit)
+	if back > 0:
+		var lost := _apply_damage(c, back)
+		log.append("  %s strike back for %d%s." % [target["name"], back, _slain_text(lost, c)])
+		var ev := _event("back", target, c, back, lost)
+		ev["ranged"] = target["ranged"]
+		events.append(ev)
+
+
+## A unit with an action to spare ("again") takes it at the end of the round's order.
+func _again(c: Dictionary, order: Array) -> void:
+	if int(c.get("again", 0)) > 0 and c["total_hp"] > 0:
+		c["again"] = int(c["again"]) - 1
+		order.append(c)
+
+
 ## One structured battle event. Combatants are named by side and slot: slot -1 is the
 ## hero, 0.. are stacks in input order. "left" is the target's count after the blow.
 func _event(kind: String, from: Dictionary, to: Dictionary, dmg: int, slain: int) -> Dictionary:
@@ -250,18 +308,29 @@ func _event(kind: String, from: Dictionary, to: Dictionary, dmg: int, slain: int
 ## Rolled base damage x stack size x attack/defence ratio. Rolls up to 50 models,
 ## then scales, so huge stacks stay cheap to simulate. Powers and relics add the
 ## attacker's "dmg_pct" and the target's wards and curses on top.
-func _roll_damage(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator) -> int:
+## `shot` 1 for a shot, 0 for a blow in close combat (wards against one or the other
+## apply); -1 takes the attacker's weapon.
+func _roll_damage(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, shot := -1) -> int:
 	var raw := 0.0
 	for i in mini(c["count"], 50):
 		raw += rng.randf_range(c["damage"][0], c["damage"][1])
 	if c["count"] > 50:
 		raw *= c["count"] / 50.0
-	raw *= damage_multiplier(c["attack"], target["defense"])
+	raw *= damage_multiplier(c["attack"], defense_against(c, int(target["defense"])))
 	var bonus: int = int(c.get("dmg_pct", 0)) + special_pct(c, round_no, target)
 	if bonus != 0:
 		raw *= maxf(0.1, (100 + bonus) / 100.0)
-	raw *= Powers.taken_multiplier(target)
+	raw *= Powers.taken_multiplier(target, shot if shot >= 0 else (1 if c["ranged"] else 0))
 	return int(maxf(1.0, round(raw)))
+
+
+## The defence an attacker meets: less of it when its blows pierce armour
+## ("armour_pierce", a share in percent).
+static func defense_against(c: Dictionary, defense: int) -> int:
+	var pierce := clampi(int(c.get("armour_pierce", 0)), 0, 100)
+	if pierce <= 0:
+		return defense
+	return int(round(defense * (100 - pierce) / 100.0))
 
 
 static func heal_cap(level: int) -> int:
@@ -429,10 +498,7 @@ static func return_blow(target: Dictionary, c: Dictionary) -> float:
 
 
 func _apply_damage(target: Dictionary, dmg: int) -> int:
-	var before: int = target["count"]
-	target["total_hp"] = maxi(0, target["total_hp"] - dmg)
-	target["count"] = int(ceil(float(target["total_hp"]) / target["hp_each"]))
-	return before - target["count"]
+	return Powers.take(target, dmg)  # shields soak first; a reprieve keeps a hero standing
 
 
 func _alive(side: Array) -> bool:

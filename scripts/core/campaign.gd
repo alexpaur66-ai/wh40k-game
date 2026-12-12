@@ -31,8 +31,9 @@ class_name Campaign
 ## inscription stays for the person. The screen shows the person's side throughout
 ## (reader_seat()).
 
-## Carried from chapter to chapter (outline: level, skills, Chaos boons; not armies or map bonuses).
-const HERO_KEYS := ["level", "xp", "skills", "boons", "class_id", "name", "pending_levels", "offer"]
+## Carried from chapter to chapter (outline: level, skills, Chaos boons; not armies or map bonuses),
+## and the deeds and epithets a hero has earned (decision 0035).
+const HERO_KEYS := ["level", "xp", "skills", "boons", "class_id", "name", "pending_levels", "offer", "deeds", "epithets"]
 ## What "carry" in data/campaign.json adds to them (see carried_keys): the powers a hero
 ## has learned, with the best hall it studied in and the powers it holds back.
 const POWER_KEYS := ["powers", "powers_off", "studied"]
@@ -227,11 +228,10 @@ static func _start_chapter(c: Dictionary, seed: int = 0) -> GameState:
 	return gs
 
 
-## The campaign hero's escort at the start of a chapter. An ordinary game sizes the escort
-## by weekly growth, which is worth far more Requisition for some factions than others; a
-## campaign is a contest between two different factions, so here every faction gets the
-## same worth: "escort": {"value": Requisition, "shares": [tier 1, tier 2, ...]} in the
-## chapter or, failing that, for the whole campaign. The higher tiers get their shares to
+## The campaign hero's escort at the start of a chapter. Every faction gets the same worth,
+## as in an ordinary game (GameState.starting_army, decision 0045), but a chapter sets its
+## own worth and shares: "escort": {"value": Requisition, "shares": [tier 1, tier 2, ...]}
+## in the chapter or, failing that, for the whole campaign. The higher tiers get their shares to
 ## the nearest whole warrior and the first tier takes what is left, so the total is within
 ## one tier 1 warrior of the value. [] leaves the game's own escort.
 static func escort_of(faction: String, ch: Dictionary) -> Array:

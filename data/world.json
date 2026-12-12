@@ -1,5 +1,5 @@
 {
-	"_comment": "Terrain, buildings and map objects shared by every map. A building's 'faction_names' is what each faction calls it (GameData.building_name); these names are our own wording built from lore terms in the research notes. 'teaches' is the highest power level a building teaches visiting heroes; a building with 'faction' stands only in that faction's strongholds and has a rule of its own (decision 0034); an object's or lair's 'pool' / 'artifact' names a rarity pool in data/artifacts.json. A lair with 'boss' holds one of the neutral bosses (data/neutrals.json). The kinds school, blessing, camp, trade, watchtower and font are Heroes 4's map places (decision 0034); a school, camp or trade post offers the visiting hero a choice (GameState.place_options). Sites, caches and relic finds may have guards on a map as well; they must be beaten before the place can be taken.",
+	"_comment": "Terrain, buildings and map objects shared by every map. A building's 'faction_names' is what each faction calls it (GameData.building_name); these names are our own wording built from lore terms in the research notes. 'teaches' is the highest power level a building teaches visiting heroes; a building with 'faction' stands only in that faction's strongholds and has a rule of its own (decision 0034); an object's or lair's 'pool' / 'artifact' names a rarity pool in data/artifacts.json. A lair with 'boss' holds one of the neutral bosses (data/neutrals.json). The kinds school, blessing, camp, trade, watchtower and font are Heroes 4's map places (decision 0034); a school, camp or trade post offers the visiting hero a choice (GameState.place_options). Sites, caches and relic finds may have guards on a map as well; they must be beaten before the place can be taken. 'start_army_worth' is what a new game's starting army is worth in Requisition (GameState.starting_army, decision 0045).",
 	"terrain": {
 		".": {"name": "Ash Plains", "cost": 2, "color": "#5f5947"},
 		"=": {"name": "Imperial Road", "cost": 1, "color": "#8d7f63"},
@@ -14,6 +14,7 @@
 	"max_stacks": 6,
 	"town_income": 1000,
 	"start_resources": {"req": 5000, "prom": 5, "relics": 1},
+	"start_army_worth": 2200,
 	"hire_cost": 2500,
 	"buildings": {
 		"dwelling_1": {"name": "Muster Hall", "faction_names": {"sororitas": "Schola Progenium", "space_marines": "Scout Barracks", "orks": "Grot Pens", "chaos": "Cult Shrine"}, "text": "Recruits both tier 1 units.", "cost": {}, "tier": 1},

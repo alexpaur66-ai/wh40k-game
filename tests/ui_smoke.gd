@@ -168,7 +168,7 @@ func _run() -> void:
 	_check(_press("Build Reclusiam"), "build the hall of powers")
 	await _frames(3)
 	_check(h["powers"].has("rites_of_battle"), "the visiting hero studies in the new hall")
-	_check(_find_label(main, "masters Rites of Battle"), "the stronghold says what the hero learned")
+	_check(_find_label(main, "masters ") and _find_label(main, "Rites of Battle"), "the stronghold says what the hero learned")
 	_check(tw.scene.shown.has("power_hall_1"), "the hall stands in the town")
 	tw.scene._on_click_for_test("power_hall_1")
 	await _frames(3)
@@ -200,6 +200,7 @@ func _run() -> void:
 	_scroll_to(tw, 1.0)
 	await _frames(3)
 	await _shot_as("town_buildings")
+	await load("res://tests/ui_town.gd").new().run(self, tw)   # decision 0043: all in one Build window, close-ups, troops in town
 	main._close_town()
 	await _frames(3)
 

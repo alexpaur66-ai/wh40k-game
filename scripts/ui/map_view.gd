@@ -1156,7 +1156,7 @@ class MapOverlay:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		_pennant(c, r, col, h, on, face)
 		if not fig.is_empty():
-			_figure(fig, ground, c, r, col, on, face, ph)
+			_figure(fig, ground, c, r, col, on, face, ph, h)
 		else:
 			draw_set_transform(c, sin(ph) * 0.07 * on, Vector2.ONE)
 			draw_circle(Vector2(2, 4), r + 3, Color(0, 0, 0, 0.5))
@@ -1179,20 +1179,30 @@ class MapOverlay:
 			draw_rect(Rect2(ground + Vector2(-r, r + 6), Vector2(r * 2 * frac, 5)), UIKit.GOOD)
 
 	## The hero's battle model standing on a small base in its faction's colour: the march pose
-	## while it marches, facing the way it goes, breathing while it waits.
-	func _figure(fig: Dictionary, ground: Vector2, c: Vector2, r: float, col: Color, on: float, face: float, ph: float) -> void:
+	## while it marches, facing the way it goes, breathing while it waits. A hero of renown
+	## (HeroHonours, decision 0035) stands a little larger every five levels, on a gilded ring
+	## from level 5 and in its aura from level 10.
+	func _figure(fig: Dictionary, ground: Vector2, c: Vector2, r: float, col: Color, on: float, face: float, ph: float, h: Dictionary) -> void:
+		var tier := HeroHonours.tier(h)
 		draw_set_transform(ground + Vector2(0, r * 0.82), 0.0, Vector2(1.0, 0.38))
 		draw_circle(Vector2.ZERO, r * 0.95, Color(col.darkened(0.35), 0.9))
 		draw_arc(Vector2.ZERO, r * 0.95, 0, TAU, 32, UIKit.GOLD.darkened(0.15), 2.0, true)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if tier >= 1:
+			HeroHonours.draw_ring(self, ground + Vector2(0, r * 0.82), r * 0.8, col, tier, map._time, 1.0)
 		var tex: Texture2D = fig["move"] if on > 0.35 else fig["idle"]
 		var ts := tex.get_size()
-		var hgt := MapView.HERO_SIZE * 1.6
+		var hgt := MapView.HERO_SIZE * 1.6 * HeroHonours.size_k(h)
 		var w := hgt * ts.x / maxf(1.0, ts.y)
 		var breath := 1.0 + (0.015 * sin(map._time * 1.7) if on < 0.1 else 0.0)
 		var feet := c + Vector2(0, r * 0.82)
+		if tier >= 2:
+			HeroHonours.draw_aura(self, feet, hgt, HeroHonours.aura_color(h), map._time, 0.9, false)
 		draw_set_transform(feet, sin(ph) * 0.05 * on, Vector2(face, breath))
 		draw_texture_rect(tex, Rect2(Vector2(-w / 2.0, -hgt), Vector2(w, hgt)), false)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if tier >= 2:
+			HeroHonours.draw_aura(self, feet, hgt, HeroHonours.aura_color(h), map._time, 0.9, true)
 
 	## A swallow-tailed pennant in the faction's colour on a pole at the hero's back, its emblem on
 	## the cloth. It streams back and waves quickly on the march, and stirs slowly at rest.

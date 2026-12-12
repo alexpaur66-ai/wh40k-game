@@ -92,11 +92,27 @@ func _who_column() -> Control:
 	var hs := HeroStats.compute(hero)
 	var head := UIKit.hbox(12)
 	v.add_child(head)
-	head.add_child(UIKit.hover_glow(UIKit.portrait_card(Art.hero_of(hero), "L%d" % hero["level"], cls["name"], Vector2(168, 210), true)))
+	var face := UIKit.portrait_card(Art.hero_of(hero), "L%d" % hero["level"], cls["name"], Vector2(168, 210), true)
+	HeroHonours.dress_portrait(face, hero)
+	head.add_child(UIKit.hover_glow(face))
 	var info := UIKit.vbox(3)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(info)
 	info.add_child(UIKit.label("Level %d %s" % [hero["level"], cls["name"]], 19))
+	# Epithets earned by deeds and the honours of the hero's level (decision 0035): words only.
+	var named := Epithets.herald(hero)
+	if named != "":
+		var el := UIKit.label(named, 16, Color("#e8c872"))
+		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_child(el)
+	var hon := HeroHonours.words(hero)
+	var nxt := HeroHonours.next_words(hero)
+	if hon != "" or nxt != "":
+		var hl := UIKit.label(("Honours: %s. " % hon if hon != "" else "") + nxt, 13, UIKit.DIM)
+		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hl.tooltip_text = "Every five levels a hero stands larger on the battlefield and gains an honour: a gilded frame, an aura, a banner bearer, two honour guards. Looks only."
+		hl.mouse_filter = Control.MOUSE_FILTER_PASS
+		info.add_child(hl)
 	var ht := HeroStats.title(hero)
 	if not ht.is_empty():
 		var tl := UIKit.label("%s: %s" % [ht["name"], ht["bonus"]], 15, UIKit.GOLD)
@@ -260,7 +276,7 @@ func _power_row(id: String) -> Control:
 	var mid := UIKit.vbox(0)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(mid)
-	var kind: String = "Map power" if p["use"] == "map" else "Battle power"
+	var kind: String = {"map": "Map power", "both": "Battle and map power"}.get(String(p["use"]), "Battle power")
 	var nm := UIKit.label("%s  ·  %s" % [p["name"], kind], 17, UIKit.PARCHMENT if known else UIKit.DIM)
 	nm.add_theme_font_override("font", UIKit.caps_font(0))
 	mid.add_child(nm)
@@ -268,17 +284,23 @@ func _power_row(id: String) -> Control:
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size = Vector2(250, 0)
 	mid.add_child(t)
+	if String(p.get("flavour", "")) != "":
+		var f := UIKit.rich("[i]%s[/i]" % String(p["flavour"]))
+		f.add_theme_color_override("default_color", UIKit.DIM.darkened(0.2))
+		f.custom_minimum_size = Vector2(250, 0)
+		mid.add_child(f)
 	if not known:
 		var why := UIKit.label(_why_unknown(id), 15, UIKit.GOLD.darkened(0.3))
 		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		mid.add_child(why)
-	elif p["use"] == "map":
-		var err := gs.can_cast_map_power(hero, id) if _may_act() else "Not this hero's turn."
-		var b := UIKit.button("Cast %s" % p["name"], func(): cast_requested.emit(id), err)
-		b.disabled = err != ""
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(b)
 	else:
+		if Powers.works_in(id, "map"):
+			var err := gs.can_cast_map_power(hero, id) if _may_act() else "Not this hero's turn."
+			var b := UIKit.button("Cast %s" % p["name"], func(): cast_requested.emit(id), err)
+			b.disabled = err != ""
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(b)
+	if known and Powers.works_in(id, "battle"):
 		var on := CheckButton.new()
 		on.text = "Use"
 		on.button_pressed = Powers.is_on(hero, id)
