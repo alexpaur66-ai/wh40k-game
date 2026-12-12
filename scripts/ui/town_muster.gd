@@ -30,6 +30,8 @@ const MARCH := 4.5
 const FADE := 1.8
 ## The gate, where troops from elsewhere come in (they climb into view from below).
 const GATE := Vector2(0.0, 46.0)
+## The most pictures a stack stands as in the town, so hosts keep to their places.
+const TOWN_HOST := 12
 
 var scene: TownScene
 var faction := ""
@@ -48,24 +50,26 @@ func _init(s: TownScene) -> void:
 ## Who stands in the town: the garrison's stacks (an Array of {unit, count}) and the
 ## visiting hero (a hero Dictionary, or null) with its army. The town's buildings say from
 ## which door new troops come.
-func set_troops(garrison: Array, hero, built: Array) -> void:
-	var want: Array = []   # [key, unit or hero figure id, place, is_hero, big]
+func set_troops(garrison: Array, hero, built: Array, available := {}) -> void:
+	if scene.life != null:
+		scene.life.set_stock(available)
+	var want: Array = []   # [key, unit or hero figure id, place, is_hero, big, models]
 	var left := 0
 	for st: Dictionary in garrison:
 		var uid := String(st.get("unit", ""))
 		if left < PLACES.size() and _has_figure(uid):
-			want.append([uid, uid, Vector2(-PLACES[left].x, PLACES[left].y), false, _big(uid)])
+			want.append([uid, uid, Vector2(-PLACES[left].x, PLACES[left].y), false, _big(uid), int(st.get("count", 1))])
 			left += 1
 	if hero != null:
 		var right := 0
 		var hid := "hero_" + String(hero.get("class_id", ""))
 		if _has_figure(hid):
-			want.append(["hero:%d" % int(hero.get("id", 0)), hid, PLACES[0], true, false])
+			want.append(["hero:%d" % int(hero.get("id", 0)), hid, PLACES[0], true, false, 1])
 			right = 1
 		for st: Dictionary in hero.get("army", []):
 			var uid := String(st.get("unit", ""))
 			if right < PLACES.size() and _has_figure(uid):
-				want.append([uid, uid, PLACES[right], false, _big(uid)])
+				want.append([uid, uid, PLACES[right], false, _big(uid), int(st.get("count", 1))])
 				right += 1
 	# The stacks already standing keep standing, and walk to their new place if it moved;
 	# the nearest stand of the same troop answers, so a stack moved across walks across.
@@ -84,9 +88,11 @@ func set_troops(garrison: Array, hero, built: Array) -> void:
 		if best != null:
 			free.erase(best)
 			best.go_to(w[2])
+			if not w[3]:
+				_muster_host(best, String(w[1]), int(w[5]), w[4])
 			placed.append(best)
 			continue
-		var s := _stand(w[0], w[1], w[3], w[4])
+		var s := _stand(w[0], w[1], w[3], w[4], int(w[5]))
 		if s == null:
 			continue
 		var home: Vector2 = w[2]
@@ -115,14 +121,9 @@ func _big(uid: String) -> bool:
 	return int(GameData.units.get(uid, {}).get("tier", 1)) >= 4
 
 
-func _stand(key: String, fig_id: String, is_hero: bool, big: bool) -> Stand:
-	var rig: FigureRig = null
-	var fig := Art.figure(fig_id)
-	if not fig.is_empty():
-		rig = FigureRig.from_sheet(fig, 1, Art.figure_masks(fig_id))
-	elif Art.cutout(fig_id) != null:
-		var row := Art.cutout_row(fig_id)
-		rig = FigureRig.from_cutout(Art.cutout(fig_id), Art.cutout_mask(fig_id), float(row.get("face", 1)), 1)
+func _stand(key: String, fig_id: String, is_hero: bool, big: bool, models := 1) -> Stand:
+	var n := 1 if is_hero else pictures_for(fig_id, models, big)
+	var rig := _rig(fig_id, n, is_hero)
 	if rig == null:
 		return null
 	var s := Stand.new()
@@ -135,8 +136,40 @@ func _stand(key: String, fig_id: String, is_hero: bool, big: bool) -> Stand:
 	s.rim = look.get("rim", Color(0, 0, 0, 0.5))
 	s.modulate = look.get("tint", Color.WHITE)
 	s.flourish_t = randf_range(4.0, 14.0)
+	s.pictures = n
 	scene._stage.add_child(s)
 	return s
+
+
+## How many pictures a stack of `models` stands as in the town (decision 0054): a host in ranks
+## as on the battlefield (FigureRig.host_pictures), up to TOWN_HOST, so a garrison of sixty Boyz
+## is a crowd and a lone Dreadnought stands alone.
+static func pictures_for(uid: String, models: int, big: bool) -> int:
+	var per := 1 if uid in FigureRig.ONE_TO_A_PICTURE else 3
+	return mini(FigureRig.host_pictures(maxi(1, models), per, big), TOWN_HOST)
+
+
+func _rig(fig_id: String, n: int, is_hero: bool) -> FigureRig:
+	var fig := Art.figure(fig_id)
+	if not fig.is_empty():
+		return FigureRig.from_sheet(fig, 1, Art.figure_masks(fig_id)) if is_hero or n <= 1 else FigureRig.host(fig, Art.figure_masks(fig_id), n)
+	if Art.cutout(fig_id) != null:
+		var row := Art.cutout_row(fig_id)
+		if is_hero or n <= 1:
+			return FigureRig.from_cutout(Art.cutout(fig_id), Art.cutout_mask(fig_id), float(row.get("face", 1)), 1)
+		return FigureRig.host({}, {}, n, Art.cutout(fig_id), Art.cutout_mask(fig_id), float(row.get("face", 1)))
+	return null
+
+
+## A stack whose numbers changed stands as a host of its new size.
+func _muster_host(s: Stand, fig_id: String, models: int, big: bool) -> void:
+	var n := pictures_for(fig_id, models, big)
+	if n == s.pictures:
+		return
+	var rig := _rig(fig_id, n, false)
+	if rig != null:
+		s.rig = rig
+		s.pictures = n
 
 
 ## The door of the dwelling in this town that musters `uid`, or the gate.
@@ -175,6 +208,7 @@ class Stand:
 	var leaving := false
 	var depth := 0.0
 	var flourish_t := 8.0
+	var pictures := 1
 	var _pose_t := 0.0
 	var _clock := 0.0
 	var _stride := 0.0
@@ -239,4 +273,5 @@ class Stand:
 		draw_set_transform(feet + Vector2(h * 0.06, 0), 0.0, Vector2(1.0, 0.3))
 		draw_circle(Vector2.ZERO, h * 0.3, Color(0, 0, 0, 0.34 * fade))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		rig.draw(self, tok, feet - Vector2(0, bob), h, h * 1.3, 40.0, _clock, 1.0, rim)
+		# A host's ranks stand about two metres apart (the battlefield's hex).
+		rig.draw(self, tok, feet - Vector2(0, bob), h, h * 1.3, 2.2 * TownLife.ppm(p3), _clock, 1.0, rim)

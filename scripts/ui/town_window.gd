@@ -160,7 +160,7 @@ func refresh() -> void:
 	_payer = String(gs.player(town["owner"])["faction"])
 	scene.town_name = String(town["name"])
 	scene.set_built(town["buildings"])
-	_standing.set_troops(town["garrison"], gs.hero_at(town["pos"]), town["buildings"])
+	_standing.set_troops(town["garrison"], gs.hero_at(town["pos"]), town["buildings"], town.get("available", {}))
 	_fill_top(faction, cur)
 	_fill_bottom()
 	if panel != "":
