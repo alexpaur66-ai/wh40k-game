@@ -656,3 +656,7 @@ SFX = {
     "chaos_gift": (sfx_chaos_gift, 1, -8, 0.35),
     "revive": (sfx_revive, 1, -8, 0.4),
 }
+
+# The sounds of hero powers (decision 0048) live in power_sfx.py and are written as OGG.
+from power_sfx import POWER_SFX, OGG  # noqa: E402
+SFX.update(POWER_SFX)
