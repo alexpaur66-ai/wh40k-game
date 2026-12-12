@@ -252,6 +252,12 @@ func lightning(a: Vector2, b: Vector2, col := Color(0.75, 0.85, 1.0), dur := 0.3
 	_add({"k": "fork", "p": a, "pts": main, "forks": forks, "col": col, "w": w, "dur": dur, "light": true, "delay": delay})
 
 
+## A beam of light from `a` to `b` (decision 0048: a line power, or a thread of light to a friend): it
+## shoots out from `a` over its first fifth, burns, then thins away. `w` is its width at full strength.
+func beam(a: Vector2, b: Vector2, col: Color, w := 10.0, dur := 0.5, delay := 0.0) -> void:
+	_add({"k": "beam", "p": a, "b": b, "col": col, "w": w, "dur": dur, "light": true, "delay": delay, "ph": randf() * TAU})
+
+
 ## A jagged line from `a` to `b` in `n` steps, each knocked aside by up to `rough` of its length.
 static func _jag(a: Vector2, b: Vector2, n: int, rough: float) -> PackedVector2Array:
 	var pts := PackedVector2Array()
@@ -509,6 +515,16 @@ func _draw_kind(ci: Control, light: bool) -> void:
 				ci.draw_polyline(it["pts"], Color(col.lightened(0.6), a), w, true)
 				for fk in it["forks"]:
 					ci.draw_polyline(fk, Color(col, 0.6 * a), w * 0.6, true)
+			"beam":
+				var b: Vector2 = it["b"]
+				var reach := minf(1.0, f * 5.0)
+				var end := p.lerp(b, reach)
+				var a := minf(1.0, f * 8.0) * (1.0 - maxf(0.0, f - 0.55) / 0.45)
+				var w: float = it["w"] * (1.0 - 0.6 * maxf(0.0, f - 0.5)) * (0.85 + 0.15 * sin(it["t"] * 40.0 + it["ph"]))
+				ci.draw_line(p, end, Color(col, 0.22 * a), w * 2.6, true)
+				ci.draw_line(p, end, Color(col, 0.55 * a), w, true)
+				ci.draw_line(p, end, Color(col.lightened(0.7), 0.95 * a), maxf(1.5, w * 0.3), true)
+				ci.draw_texture_rect(soft, Rect2(end - Vector2(w, w) * 1.6, Vector2(w, w) * 3.2), false, Color(col.lightened(0.3), 0.8 * a))
 			"haze":
 				var r: float = it["r"] * (0.85 + 0.3 * f)
 				ci.draw_texture_rect(soft, Rect2(p - Vector2(r, r * 0.38), Vector2(r, r * 0.38) * 2.0), false, Color(col, col.a * sin(PI * f)))
