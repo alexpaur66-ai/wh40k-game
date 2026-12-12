@@ -382,16 +382,15 @@ SECTIONS = [
     },
     {
         "key": "buildings", "title": "Town buildings", "items": items_buildings,
-        "where": "The stronghold screen: each building stands on its plot once built, and its build card. Today "
-                 "48 Blender renders (decision 0019), which work; the four faction buildings of decision 0034 "
-                 "(one per faction, only its own) show an icon on their build card and stand nowhere in the town yet.",
+        "where": "The stronghold screen: each building stands on its plot once built, and its build card and "
+                 "close-up. Today 52 Blender renders (decisions 0019 and 0050), which work; the four faction "
+                 "buildings of decision 0034 (one per faction, only its own) stand on their own plot before the "
+                 "keep, right of the main road.",
         "make": "One Square PNG per line, the building alone on light grey (the walls: a Wide picture).",
         "ingame": "`assets/art/buildings/<faction>_<id>.webp`: a cut-out trimmed to at most 512 px, standing "
                   "on its plot; the walls are a 600 × 400 build card only.",
-        "pickup": "**Needs code first** (Claude, small) for the four faction buildings: a line each in "
-                  "`tools/art/painted.json` puts the painting on the build card, and a plot in `tools/town/layout.py` "
-                  "stands it in the town. The other 48 were ready: `painted.json` lists them and a painting replaces "
-                  "the render.",
+        "pickup": "**Ready**: `tools/art/painted.json` lists all 52, and a painting replaces the render on its "
+                  "plot, its build card and its close-up (decision 0050 gave the four faction buildings their plot).",
         "rules": split_rules(R["5"], "Buildings:"),
     },
     {
@@ -502,13 +501,8 @@ NOT_NEEDED = [
      "Done: the `-varianta` paintings are those classes' second faces."),
 ]
 
-PR_NOTES = [
-    ("#28 Battle and map feel", "Needs no new pictures (decision 0022): camera shake, numbers, volleys, "
-     "scorches, smoke, flags on sites and map ambience are drawn in code over the existing art."),
-    ("#29 Screens like Heroes 4", "Forges 9 mouse cursors (`assets/ui/cursors/`), so `SHEET-G-CURSORS.png` is "
-     "not needed. The minimap, army rows and order list are drawn in code with the forged pieces; no "
-     "painting needed."),
-]
+# Open pull requests that change what art is needed (none now: #28 and #29 are merged).
+PR_NOTES = []
 
 
 # --- writing ------------------------------------------------------------------------------------------
@@ -523,6 +517,16 @@ def git_head():
 def n_fx():
     d = os.path.join(ROOT, "assets", "fx")
     return len([n for n in os.listdir(d) if n.endswith(".json")]) if os.path.isdir(d) else 0
+
+
+def n_town_renders(painted=False):
+    """Town buildings rendered by tools/town/ (assets/gen/town/<faction>_<building>.webp); with
+    painted, only those whose painting (assets/art/buildings/) stands in the town instead."""
+    def has(rel):
+        return os.path.exists(os.path.join(ROOT, *rel.split("/")))
+    return sum(1 for f in FACTION_ORDER for b in WORLD["buildings"]
+               if has("assets/gen/town/%s_%s.webp" % (f, b))
+               and (not painted or has("assets/art/buildings/%s_%s.webp" % (f, b))))
 
 
 def count_files(rel, skip=("_medallion", "_full", "_mask")):
@@ -591,20 +595,24 @@ def main():
     w("- **Already done:** %d battle-model pose sheets, %d figures cut from the paintings (they fight until "
       "their unit's sheet comes), %d unit cards, %d hero portraits, %d map sites, %d strongholds, %d terrain "
       "paintings, %d screens (title and the four factions); the whole interface (forged in code); %d animated "
-      "effects for weapons, powers, deaths and map and town events (pixelfx); 48 rendered town buildings that "
-      "work until their paintings come."
+      "effects for weapons, powers, deaths and map and town events (pixelfx); %d town buildings rendered in "
+      "Blender, %d of them standing in the town as Saša's paintings."
       % (count_files("assets/art/figures", skip=("_move", "_attack", "_hit", "_death", "_mask")),
          count_files("assets/art/cutouts"),
          count_files("assets/art/units") - len([1 for k, *_ in stand_ins if k == "units"]),
          count_files("assets/art/heroes"),
          count_files("assets/art/objects") - len([1 for k, *_ in stand_ins if k == "objects"]),
-         len(PAINTED["strongholds"]), len(PAINTED["terrain"]), count_files("assets/art/screens"), n_fx()))
+         len(PAINTED["strongholds"]), len(PAINTED["terrain"]), count_files("assets/art/screens"), n_fx(),
+         n_town_renders(), n_town_renders(painted=True)))
     w("- **Animation** comes from the battle-model pose sheets: five poses per unit, moved, squashed and "
       "blended in code. Spells and effects are code (pixelfx)%s."
       % (", so the only spell pictures still missing are the power icons" if n_ready + n_code else ""))
     w("")
-    w("| # | Section | Images | Picked up |")
-    w("|---|---|---|---|")
+    if not any(t for _, _, t in sections):
+        w("Nothing left to paint: every picture on the list is in the game.")
+    else:
+        w("| # | Section | Images | Picked up |")
+        w("|---|---|---|---|")
     for i, s, t in sections:
         if not t:
             continue
@@ -681,11 +689,12 @@ def main():
         w("| %s | %s |" % (a, b))
     w("")
 
-    w("## Open pull requests")
-    w("")
-    for a, b in PR_NOTES:
-        w("- **PR %s.** %s" % (a, b))
-    w("")
+    if PR_NOTES:
+        w("## Open pull requests")
+        w("")
+        for a, b in PR_NOTES:
+            w("- **PR %s.** %s" % (a, b))
+        w("")
 
     w("## Every file, one line each")
     w("")
