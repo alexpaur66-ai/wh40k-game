@@ -47,6 +47,10 @@ const MOD_KEYS := {
 	"immune_stun": "immune_stun", "burn_shots": "burn_shots", "guard": "guarded", "armour_pierce": "armour_pierce",
 	"power_vuln_pct": "power_vuln_pct", "hero_bane_pct": "hero_bane_pct", "silenced": "silenced",
 	"bleed_pct": "bleed_pct", "no_heal": "no_heal",
+	# Stage 2 (decision 0047).
+	"fallen_pct": "fallen_pct", "low_ward_pct": "low_ward_pct", "cowed_pct": "cowed_pct",
+	"no_counter": "no_counter", "last_blow": "last_blow", "carnage": "carnage",
+	"power_pct": "power_pct", "fall_heal_pct": "fall_heal_pct",
 }
 ## Kinds of target that are aimed at one enemy (who may stand in an area, a line or the
 ## start of a chain).
@@ -256,7 +260,9 @@ static func can_cast(caster: Dictionary, power_id: String) -> String:
 	if not caster.get("powers", []).has(power_id):
 		return "The hero cannot use this power here."
 	if int(caster.get("silenced", 0)) > 0:
-		return "The daemon within will not let the hero work powers."
+		if caster.get("effects", []).has("possession"):
+			return "The daemon within will not let the hero work powers."
+		return "The hero is silenced and cannot work powers now."
 	var p: Dictionary = GameData.powers[power_id]
 	if p.get("once", false) and caster["cast"].has(power_id):
 		return "Already used in this battle."
@@ -482,6 +488,8 @@ static func taken_multiplier(target: Dictionary, shot := -1) -> float:
 		ward += int(target.get("shot_ward_pct", 0))
 	elif shot == 0:
 		ward += int(target.get("melee_ward_pct", 0))
+	if int(target.get("low_ward_pct", 0)) > 0 and int(target["total_hp"]) * 2 < int(target["start_hp"]):
+		ward += int(target["low_ward_pct"])  # below half strength (Stoic Endurance)
 	ward = clampi(ward, 0, MAX_WARD)
 	var vuln := maxi(0, int(target.get("vulnerable_pct", 0)))
 	if ward == 0 and vuln == 0:
@@ -512,7 +520,38 @@ static func blast_damage(power_id: String, caster: Dictionary, c: Dictionary) ->
 	var raw := strength(power_id, caster)
 	if fx.has("vehicle_pct") and is_vehicle(c):
 		raw = int(raw * (100 + int(fx["vehicle_pct"])) / 100)
+	if fx.has("slay_pct") and not c["is_hero"] and int(c["count"]) > 0:
+		# A share of the models, whatever their size (Jaws of the World Wolf).
+		raw += int(ceil(float(c["count"]) * float(fx["slay_pct"]) / 100.0)) * int(c["hp_each"])
+	if fx.has("witch_pct") and c["is_hero"] and not c.get("cast", []).is_empty():
+		raw = int(raw * (100 + int(fx["witch_pct"])) / 100)  # a witch who has worked the warp this battle
 	return power_damage(c, raw, int(fx.get("hero_pct", 50)))
+
+
+## The share of a unit's damage (in percent) that stage 2's lasting keys add or take:
+## "fallen_pct" for each own stack destroyed, less "cowed_pct" once the unit has lost
+## models. AutoResolver.special_pct adds it in both kinds of battle.
+static func damage_bonus(c: Dictionary) -> int:
+	var pct := int(c.get("fallen_now", 0))
+	if int(c.get("cowed_pct", 0)) > 0 and int(c["total_hp"]) < int(c["start_hp"]):
+		pct -= int(c["cowed_pct"])
+	return pct
+
+
+## After a blow: a close-combat unit with "carnage" that destroyed its target gets
+## another action (once a round; Unbridled Carnage).
+static func after_kill(c: Dictionary, target: Dictionary, melee: bool) -> void:
+	if not melee or int(c.get("carnage", 0)) <= 0 or int(target["total_hp"]) > 0 or c["total_hp"] <= 0:
+		return
+	if c.get("carnage_spent", false):
+		return
+	c["carnage_spent"] = true
+	c["again"] = int(c.get("again", 0)) + 1
+
+
+## False while a curse forbids the unit to strike back ("no_counter", fear).
+static func may_strike_back(c: Dictionary) -> bool:
+	return int(c.get("no_counter", 0)) <= 0
 
 
 ## Casts the power: spends the points, changes the combatants and returns the event
@@ -714,6 +753,7 @@ static func new_round(sides: Dictionary) -> void:
 		for c in sides[side_key]:
 			c["back_used"] = 0
 			c["retaliated"] = false
+			c["carnage_spent"] = false
 
 
 ## Sets a unit hit by a shot from `shooter` burning, when the shooter's ammunition is
@@ -795,9 +835,18 @@ static func round_end(sides: Dictionary, log: Array) -> Array:
 
 ## After every turn: a unit sworn to death by an oath ("refund") that has fallen gives
 ## its points back to the hero who swore it. Returns log lines.
-static func refresh(sides: Dictionary) -> Array:
+static func refresh(sides: Dictionary, events = null) -> Array:
 	var out: Array = []
 	for side_key in sides:
+		var fallen := 0
+		for c in sides[side_key]:
+			if not c["is_hero"] and int(c["total_hp"]) <= 0:
+				fallen += 1
+		for c in sides[side_key]:
+			if c.has("fallen_pct") or c.has("fallen_now"):
+				c["fallen_now"] = int(c.get("fallen_pct", 0)) * fallen
+			if c["is_hero"] and int(c["total_hp"]) <= 0 and int(c.get("fall_heal_pct", 0)) > 0:
+				out.append_array(_last_rites(c, sides[side_key], side_key, events))
 		for c in sides[side_key]:
 			if c["total_hp"] > 0 or int(c.get("refund_pp", 0)) <= 0:
 				continue
@@ -808,6 +857,34 @@ static func refresh(sides: Dictionary) -> Array:
 					out.append("%s's oath is fulfilled: %d %s return." % [h["name"], int(c["refund_pp"]), String(GameData.disciplines.get(String(h.get("discipline", "")), {}).get("points", "points"))])
 			c["refund_pp"] = 0
 	return out
+
+
+## A fallen hero with "fall_heal_pct" (Martyred): every own living stack heals that share
+## of the health it began with. Once. With `events`, adds a "heal" event as Acts of Faith
+## do ({"t": "heal", "side", "amount", "left", "hp", "hp_max"}), so the screens show it.
+static func _last_rites(hero: Dictionary, own: Array, side_key: String = "", events = null) -> Array:
+	var pct := int(hero["fall_heal_pct"])
+	hero["fall_heal_pct"] = 0
+	var healed := 0
+	for c in own:
+		if c["is_hero"] or int(c["total_hp"]) <= 0 or int(c.get("no_heal", 0)) > 0:
+			continue
+		var amount := mini(int(c["start_hp"]) - int(c["total_hp"]), int(ceil(float(c["start_hp"]) * pct / 100.0)))
+		if amount <= 0:
+			continue
+		c["total_hp"] = int(c["total_hp"]) + amount
+		c["count"] = int(ceil(float(c["total_hp"]) / c["hp_each"]))
+		healed += amount
+	if healed > 0 and events != null:
+		var left := {}
+		var hp := {}
+		var hp_max := {}
+		for c in own:
+			left[c["index"]] = c["count"] if c["total_hp"] > 0 else 0
+			hp[c["index"]] = maxi(0, c["total_hp"])
+			hp_max[c["index"]] = c["start_hp"]
+		events.append({"t": "heal", "side": side_key, "amount": healed, "left": left, "hp": hp, "hp_max": hp_max})
+	return ["%s falls, and her last breath is a blessing: %d health returns to her army." % [hero["name"], healed]] if healed > 0 else []
 
 
 ## The target a power picks by itself among `candidates` (see "auto" in powers.json).
@@ -991,7 +1068,44 @@ static func _lasting_value(power_id: String, caster: Dictionary, own: Array, foe
 			extra += float(c["start_hp"]) * 0.5 * (0.3 + hurt)
 		if fx.has("refund") and not mine:
 			extra += float(fx["refund"]) * MIN_VALUE_PER_POINT * 0.6
-		if (fx.has("shot_ward_pct") or fx.has("melee_ward_pct")) and mine:
+		if fx.has("fallen_pct") and mine:
+			var dead := own.filter(func(o): return not o["is_hero"] and o["total_hp"] <= 0).size()
+			extra += its_out * float(fx["fallen_pct"]) / 100.0 * (float(dead) + 0.5 * horizon / 2.0) * horizon
+		if fx.has("low_ward_pct") and mine:
+			var low := int(c["total_hp"]) * 2 < int(c["start_hp"])
+			# Below half already counts in the damage model; above it, the rounds to come.
+			if not low:
+				extra += at_it * float(fx["low_ward_pct"]) / 100.0 * horizon * 0.3
+		if fx.has("cowed_pct") and not mine:
+			var hurt := int(c["total_hp"]) < int(c["start_hp"])
+			extra += its_out * float(fx["cowed_pct"]) / 100.0 * horizon * (1.0 if hurt else 0.6)
+		if fx.has("no_counter") and not mine:
+			# Blows at it are not answered: what it would strike back with, as far as
+			# this side has units in close combat to strike the cursed (each attack
+			# draws one return blow at most).
+			var fighters := float(own.filter(func(o): return o["total_hp"] > 0 and not o["ranged"]).size())
+			extra += its_out * 0.5 * (1.0 - _shooter_share(own)) * minf(1.0, fighters / maxf(1.0, float(hit.size()))) * horizon
+		if fx.has("last_blow") and mine and not c["ranged"]:
+			extra += its_out * 0.3
+		if fx.has("carnage") and mine and not c["ranged"]:
+			extra += its_out * 0.2 * horizon
+		if fx.has("power_pct") and mine and c.has("pp"):
+			extra += maxf(0.0, float(int(c["pp"]) - cost(power_id))) * MIN_VALUE_PER_POINT * float(fx["power_pct"]) / 100.0
+		if fx.has("fall_heal_pct") and mine and c["is_hero"]:
+			# Worth what the last rites would heal (no more than the wounds there will
+			# be), by how likely the hero is to fall: little while it stands unhurt.
+			var heal := 0.0
+			for o in own:
+				if not o["is_hero"] and o["total_hp"] > 0:
+					var wounds := float(o["start_hp"] - o["total_hp"]) + in_now / n_own * horizon
+					heal += minf(wounds, float(o["start_hp"]) * float(fx["fall_heal_pct"]) / 100.0)
+			var hurt2 := 1.0 - float(c["total_hp"]) / maxf(1.0, float(c["start_hp"]))
+			extra += heal * (0.05 + 0.6 * hurt2 * hurt2)
+		if (fx.has("shot_ward_pct") or fx.has("melee_ward_pct")) and mine and not fx.has("rounds"):
+			# The damage model below sees a ward for the horizon's rounds; one that lasts
+			# the battle keeps paying after it. A ward with an end is counted there only
+			# (it was counted twice before decision 0047, which made short wards look
+			# better than a blow).
 			var shooters := _shooter_share(foes)
 			var ward := float(fx.get("shot_ward_pct", 0)) * shooters + float(fx.get("melee_ward_pct", 0)) * (1.0 - shooters)
 			extra += at_it * ward / 100.0 * horizon
@@ -999,9 +1113,18 @@ static func _lasting_value(power_id: String, caster: Dictionary, own: Array, foe
 		extra += _lift_value(hit, own, foes, out_now, in_now, true)
 	if fx.get("strip", false):
 		extra += _lift_value(hit, own, foes, out_now, in_now, false)
-	if fx.get("silenced", false) and caster.has("pp"):
+	if fx.get("silenced", false) and caster.has("pp") and hit.has(caster):
 		# No more powers in this battle: what the points left would have bought.
 		extra -= maxf(0.0, float(int(caster["pp"]) - cost(power_id))) * MIN_VALUE_PER_POINT * 1.5
+	if fx.get("silenced", false) and not hit.has(caster):
+		# An enemy hero silenced: the powers it would have cast against this side.
+		for c in hit:
+			if c["is_hero"] and c["total_hp"] > 0 and int(c.get("silenced", 0)) <= 0:
+				var known: Array = c.get("powers", [])
+				var pp := float(c.get("pp", 0))
+				if known.is_empty() or pp <= 0.0:
+					continue
+				extra += (20.0 + 6.0 * int(c.get("level", 1))) * clampf(pp / 10.0, 0.0, 1.0) * horizon * 0.6
 	var value := (_output(own2, foes2) - out_now) * horizon + (in_now - _output(foes2, own2)) * horizon - price + extra
 	# Acting sooner and shrugging off powers are worth something the damage model misses.
 	var speed := 0.0

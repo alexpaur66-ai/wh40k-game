@@ -52,14 +52,14 @@ const TOWNS := {
 	"sororitas": {
 		"buildings": {
 			"dwelling_1": {
-				"anchor": Vector2(231.8, 577.7),
-				"fires": [Vector2(176.2, 566.5), Vector2(337.4, 549.9)],
-				"foot_px": 232.4,
+				"anchor": Vector2(172.3, 583.1),
+				"fires": [Vector2(110.0, 572.3), Vector2(276.1, 555.2)],
+				"foot_px": 235.4,
 				"glows": [],
-				"rect": Rect2(50.0, 259.2, 479.2, 359.2),
+				"rect": Rect2(0.0, 260.0, 475.8, 364.2),
 				"smokes": [],
 				"sparks": [],
-				"z": -84.5
+				"z": -84.9
 			},
 			"dwelling_2": {
 				"anchor": Vector2(536.3, 653.1),
@@ -102,24 +102,24 @@ const TOWNS := {
 				"z": -67.3
 			},
 			"dwelling_4": {
-				"anchor": Vector2(1390.5, 594.3),
-				"fires": [Vector2(1274.4, 570.9), Vector2(1532.5, 596.3)],
-				"foot_px": 265.7,
+				"anchor": Vector2(1432.3, 547.9),
+				"fires": [Vector2(1330.1, 525.6), Vector2(1561.6, 545.7)],
+				"foot_px": 237.7,
 				"glows": [],
-				"rect": Rect2(1241.7, 209.2, 358.3, 460.0),
+				"rect": Rect2(1297.5, 202.5, 302.5, 380.8),
 				"smokes": [],
 				"sparks": [],
-				"z": -81.9
+				"z": -92.4
 			},
 			"dwelling_4b": {
-				"anchor": Vector2(1390.5, 594.3),
+				"anchor": Vector2(1432.3, 547.9),
 				"fires": [],
-				"foot_px": 265.7,
+				"foot_px": 237.7,
 				"glows": [],
-				"rect": Rect2(1277.5, 315.8, 322.5, 354.2),
-				"smokes": [Vector2(1340.0, 319.1), Vector2(1486.4, 357.0)],
-				"sparks": [Vector2(1397.2, 590.1)],
-				"z": -81.9
+				"rect": Rect2(1313.3, 285.8, 286.7, 294.2),
+				"smokes": [Vector2(1387.0, 301.8), Vector2(1518.8, 335.1)],
+				"sparks": [Vector2(1440.0, 542.1)],
+				"z": -92.4
 			},
 			"martyrs_ossuary": {
 				"anchor": Vector2(913.5, 464.3),
@@ -132,44 +132,44 @@ const TOWNS := {
 				"z": -106.1
 			},
 			"power_hall_1": {
-				"anchor": Vector2(317.9, 450.7),
-				"fires": [Vector2(292.8, 443.3)],
-				"foot_px": 146.4,
+				"anchor": Vector2(361.8, 445.5),
+				"fires": [Vector2(339.2, 438.0)],
+				"foot_px": 143.9,
 				"glows": [],
-				"rect": Rect2(239.2, 188.3, 224.2, 277.5),
+				"rect": Rect2(285.0, 187.5, 220.8, 272.5),
 				"smokes": [],
 				"sparks": [],
-				"z": -117.6
+				"z": -118.5
 			},
 			"power_hall_2": {
-				"anchor": Vector2(317.9, 450.7),
-				"fires": [Vector2(289.3, 441.7), Vector2(353.5, 436.4)],
-				"foot_px": 146.4,
+				"anchor": Vector2(361.8, 445.5),
+				"fires": [Vector2(335.8, 436.5), Vector2(398.0, 431.3)],
+				"foot_px": 143.9,
 				"glows": [],
-				"rect": Rect2(254.2, 47.5, 240.0, 419.2),
+				"rect": Rect2(268.3, 34.2, 267.5, 427.5),
 				"smokes": [],
 				"sparks": [],
-				"z": -117.6
+				"z": -118.5
 			},
 			"relic_vault": {
-				"anchor": Vector2(1121.1, 530.3),
-				"fires": [Vector2(1079.6, 521.0), Vector2(1169.3, 525.9)],
-				"foot_px": 165.1,
+				"anchor": Vector2(1279.4, 534.5),
+				"fires": [Vector2(1239.8, 524.2), Vector2(1333.4, 530.9)],
+				"foot_px": 167.0,
 				"glows": [],
-				"rect": Rect2(1030.0, 374.2, 286.7, 179.2),
+				"rect": Rect2(1202.5, 396.7, 273.3, 164.2),
 				"smokes": [],
 				"sparks": [],
-				"z": -89.8
+				"z": -91.8
 			},
 			"treasury": {
-				"anchor": Vector2(1295.2, 458.7),
+				"anchor": Vector2(1163.7, 406.2),
 				"fires": [],
-				"foot_px": 167.1,
+				"foot_px": 138.3,
 				"glows": [],
-				"rect": Rect2(1220.0, 337.5, 250.8, 144.2),
-				"smokes": [Vector2(1354.7, 340.0)],
+				"rect": Rect2(1099.2, 305.8, 207.5, 116.7),
+				"smokes": [Vector2(1213.7, 308.1)],
 				"sparks": [],
-				"z": -114.9
+				"z": -135.0
 			},
 			"walls": {
 				"anchor": Vector2(800.0, 6464.3),
@@ -200,14 +200,14 @@ const TOWNS := {
 				"z": -106.1
 			},
 			"dwelling_1": {
-				"anchor": Vector2(231.8, 577.7),
+				"anchor": Vector2(172.3, 583.1),
 				"fires": [],
-				"foot_px": 232.4,
+				"foot_px": 235.4,
 				"glows": [],
-				"rect": Rect2(74.2, 358.3, 422.5, 254.2),
+				"rect": Rect2(3.3, 360.8, 439.2, 257.5),
 				"smokes": [],
 				"sparks": [],
-				"z": -84.5
+				"z": -84.9
 			},
 			"dwelling_2": {
 				"anchor": Vector2(536.3, 653.1),
@@ -250,64 +250,64 @@ const TOWNS := {
 				"z": -67.3
 			},
 			"dwelling_4": {
-				"anchor": Vector2(1390.5, 594.3),
-				"fires": [Vector2(1314.4, 574.1), Vector2(1488.0, 591.2)],
-				"foot_px": 265.7,
+				"anchor": Vector2(1432.3, 547.9),
+				"fires": [Vector2(1366.1, 528.2), Vector2(1521.8, 541.7)],
+				"foot_px": 237.7,
 				"glows": [],
-				"rect": Rect2(1267.5, 366.7, 332.5, 274.2),
+				"rect": Rect2(1308.3, 325.8, 291.7, 259.2),
 				"smokes": [],
 				"sparks": [],
-				"z": -81.9
+				"z": -92.4
 			},
 			"dwelling_4b": {
-				"anchor": Vector2(1390.5, 594.3),
+				"anchor": Vector2(1432.3, 547.9),
 				"fires": [],
-				"foot_px": 265.7,
+				"foot_px": 237.7,
 				"glows": [],
-				"rect": Rect2(1265.0, 284.2, 335.0, 359.2),
-				"smokes": [Vector2(1336.1, 301.1), Vector2(1369.3, 336.0), Vector2(1500.0, 321.6)],
-				"sparks": [Vector2(1397.0, 596.5)],
-				"z": -81.9
+				"rect": Rect2(1320.0, 283.3, 280.0, 331.7),
+				"smokes": [Vector2(1383.2, 285.7), Vector2(1413.0, 316.9), Vector2(1531.0, 303.6)],
+				"sparks": [Vector2(1440.0, 547.7)],
+				"z": -92.4
 			},
 			"power_hall_1": {
-				"anchor": Vector2(317.9, 450.7),
-				"fires": [Vector2(277.9, 439.5)],
-				"foot_px": 146.4,
+				"anchor": Vector2(361.8, 445.5),
+				"fires": [Vector2(324.7, 434.3)],
+				"foot_px": 143.9,
 				"glows": [],
-				"rect": Rect2(223.3, 193.3, 264.2, 274.2),
+				"rect": Rect2(268.3, 192.5, 261.7, 269.2),
 				"smokes": [],
 				"sparks": [],
-				"z": -117.6
+				"z": -118.5
 			},
 			"power_hall_2": {
-				"anchor": Vector2(317.9, 450.7),
+				"anchor": Vector2(361.8, 445.5),
 				"fires": [],
-				"foot_px": 146.4,
-				"glows": [Vector2(295.3, 168.0)],
-				"rect": Rect2(211.7, 139.2, 268.3, 322.5),
+				"foot_px": 143.9,
+				"glows": [Vector2(341.6, 167.7)],
+				"rect": Rect2(287.5, 150.0, 234.2, 306.7),
 				"smokes": [],
 				"sparks": [],
-				"z": -117.6
+				"z": -118.5
 			},
 			"relic_vault": {
-				"anchor": Vector2(1121.1, 530.3),
+				"anchor": Vector2(1279.4, 534.5),
 				"fires": [],
-				"foot_px": 165.1,
+				"foot_px": 167.0,
 				"glows": [],
-				"rect": Rect2(1043.3, 390.0, 254.2, 167.5),
+				"rect": Rect2(1201.7, 392.5, 242.5, 171.7),
 				"smokes": [],
 				"sparks": [],
-				"z": -89.8
+				"z": -91.8
 			},
 			"treasury": {
-				"anchor": Vector2(1295.2, 458.7),
+				"anchor": Vector2(1163.7, 406.2),
 				"fires": [],
-				"foot_px": 167.1,
+				"foot_px": 138.3,
 				"glows": [],
-				"rect": Rect2(1196.7, 333.3, 245.8, 148.3),
+				"rect": Rect2(1074.2, 300.8, 231.7, 121.7),
 				"smokes": [],
 				"sparks": [],
-				"z": -114.9
+				"z": -135.0
 			},
 			"walls": {
 				"anchor": Vector2(800.0, 6464.3),
@@ -328,14 +328,14 @@ const TOWNS := {
 	"orks": {
 		"buildings": {
 			"dwelling_1": {
-				"anchor": Vector2(231.8, 577.7),
-				"fires": [Vector2(126.2, 558.7)],
-				"foot_px": 232.4,
+				"anchor": Vector2(172.3, 583.1),
+				"fires": [Vector2(63.7, 564.0)],
+				"foot_px": 235.4,
 				"glows": [],
-				"rect": Rect2(81.7, 458.3, 390.0, 165.8),
+				"rect": Rect2(34.2, 494.2, 381.7, 158.3),
 				"smokes": [],
 				"sparks": [],
-				"z": -84.5
+				"z": -84.9
 			},
 			"dwelling_2": {
 				"anchor": Vector2(536.3, 653.1),
@@ -378,64 +378,64 @@ const TOWNS := {
 				"z": -67.3
 			},
 			"dwelling_4": {
-				"anchor": Vector2(1390.5, 594.3),
-				"fires": [Vector2(1335.9, 300.6)],
-				"foot_px": 265.7,
+				"anchor": Vector2(1432.3, 547.9),
+				"fires": [Vector2(1382.9, 285.3)],
+				"foot_px": 237.7,
 				"glows": [],
-				"rect": Rect2(1254.2, 283.3, 345.8, 340.8),
-				"smokes": [Vector2(1335.9, 300.6), Vector2(1369.0, 335.4), Vector2(1488.3, 320.7)],
-				"sparks": [Vector2(1396.7, 594.9)],
-				"z": -81.9
+				"rect": Rect2(1325.0, 282.5, 275.0, 292.5),
+				"smokes": [Vector2(1382.9, 285.3), Vector2(1412.7, 316.4), Vector2(1520.4, 302.8)],
+				"sparks": [Vector2(1439.6, 546.4)],
+				"z": -92.4
 			},
 			"dwelling_4b": {
-				"anchor": Vector2(1390.5, 594.3),
-				"fires": [Vector2(1494.8, 578.4)],
-				"foot_px": 265.7,
+				"anchor": Vector2(1432.3, 547.9),
+				"fires": [Vector2(1527.5, 530.8)],
+				"foot_px": 237.7,
 				"glows": [],
-				"rect": Rect2(1274.2, 434.2, 325.8, 199.2),
+				"rect": Rect2(1330.0, 405.0, 270.0, 173.3),
 				"smokes": [],
 				"sparks": [],
-				"z": -81.9
+				"z": -92.4
 			},
 			"power_hall_1": {
-				"anchor": Vector2(317.9, 450.7),
+				"anchor": Vector2(361.8, 445.5),
 				"fires": [],
-				"foot_px": 146.4,
-				"glows": [Vector2(303.0, 264.0)],
-				"rect": Rect2(161.7, 232.5, 355.8, 229.2),
+				"foot_px": 143.9,
+				"glows": [Vector2(348.5, 262.0)],
+				"rect": Rect2(300.0, 230.0, 202.5, 250.8),
 				"smokes": [],
 				"sparks": [],
-				"z": -117.6
+				"z": -118.5
 			},
 			"power_hall_2": {
-				"anchor": Vector2(317.9, 450.7),
-				"fires": [Vector2(256.2, 448.4), Vector2(383.7, 437.6), Vector2(255.4, 440.0), Vector2(383.1, 429.5)],
-				"foot_px": 146.4,
-				"glows": [Vector2(301.6, 250.2)],
-				"rect": Rect2(191.7, 220.0, 344.2, 260.8),
+				"anchor": Vector2(361.8, 445.5),
+				"fires": [Vector2(303.4, 443.0), Vector2(426.9, 432.6), Vector2(302.7, 434.8), Vector2(426.4, 424.7)],
+				"foot_px": 143.9,
+				"glows": [Vector2(347.1, 248.5)],
+				"rect": Rect2(255.0, 217.5, 320.8, 255.0),
 				"smokes": [],
 				"sparks": [],
-				"z": -117.6
+				"z": -118.5
 			},
 			"relic_vault": {
-				"anchor": Vector2(1121.1, 530.3),
+				"anchor": Vector2(1279.4, 534.5),
 				"fires": [],
-				"foot_px": 165.1,
+				"foot_px": 167.0,
 				"glows": [],
-				"rect": Rect2(1038.3, 430.8, 252.5, 121.7),
+				"rect": Rect2(1194.2, 409.2, 270.0, 150.8),
 				"smokes": [],
 				"sparks": [],
-				"z": -89.8
+				"z": -91.8
 			},
 			"treasury": {
-				"anchor": Vector2(1295.2, 458.7),
-				"fires": [Vector2(1250.0, 391.0), Vector2(1345.8, 397.7)],
-				"foot_px": 167.1,
+				"anchor": Vector2(1163.7, 406.2),
+				"fires": [Vector2(1122.4, 349.0), Vector2(1197.1, 354.0)],
+				"foot_px": 138.3,
 				"glows": [],
-				"rect": Rect2(1229.2, 344.2, 235.8, 135.0),
+				"rect": Rect2(1085.0, 310.0, 226.7, 110.8),
 				"smokes": [],
 				"sparks": [],
-				"z": -114.9
+				"z": -135.0
 			},
 			"waaagh_banner": {
 				"anchor": Vector2(913.5, 464.3),
@@ -476,14 +476,14 @@ const TOWNS := {
 				"z": -106.1
 			},
 			"dwelling_1": {
-				"anchor": Vector2(231.8, 577.7),
-				"fires": [Vector2(178.1, 513.0), Vector2(264.8, 505.2)],
-				"foot_px": 232.4,
+				"anchor": Vector2(172.3, 583.1),
+				"fires": [Vector2(112.6, 518.0), Vector2(201.9, 510.0)],
+				"foot_px": 235.4,
 				"glows": [],
-				"rect": Rect2(74.2, 409.2, 404.2, 200.0),
+				"rect": Rect2(5.0, 412.5, 425.0, 203.3),
 				"smokes": [],
 				"sparks": [],
-				"z": -84.5
+				"z": -84.9
 			},
 			"dwelling_2": {
 				"anchor": Vector2(536.3, 653.1),
@@ -526,64 +526,64 @@ const TOWNS := {
 				"z": -67.3
 			},
 			"dwelling_4": {
-				"anchor": Vector2(1390.5, 594.3),
+				"anchor": Vector2(1432.3, 547.9),
 				"fires": [],
-				"foot_px": 265.7,
-				"glows": [Vector2(1392.4, 575.8)],
-				"rect": Rect2(1243.3, 378.3, 294.2, 255.0),
+				"foot_px": 237.7,
+				"glows": [Vector2(1434.0, 531.2)],
+				"rect": Rect2(1299.2, 355.0, 260.0, 225.0),
 				"smokes": [],
-				"sparks": [Vector2(1392.4, 575.8)],
-				"z": -81.9
+				"sparks": [Vector2(1434.0, 531.2)],
+				"z": -92.4
 			},
 			"dwelling_4b": {
-				"anchor": Vector2(1390.5, 594.3),
+				"anchor": Vector2(1432.3, 547.9),
 				"fires": [],
-				"foot_px": 265.7,
-				"glows": [Vector2(1398.7, 575.6)],
-				"rect": Rect2(1270.0, 271.7, 307.5, 363.3),
-				"smokes": [Vector2(1337.9, 282.3), Vector2(1496.3, 312.1)],
-				"sparks": [Vector2(1397.0, 596.5)],
-				"z": -81.9
+				"foot_px": 237.7,
+				"glows": [Vector2(1441.4, 529.1)],
+				"rect": Rect2(1325.0, 259.2, 275.0, 331.7),
+				"smokes": [Vector2(1385.1, 268.8), Vector2(1527.8, 295.0)],
+				"sparks": [Vector2(1440.0, 547.7)],
+				"z": -92.4
 			},
 			"power_hall_1": {
-				"anchor": Vector2(317.9, 450.7),
-				"fires": [Vector2(284.9, 438.2)],
-				"foot_px": 146.4,
+				"anchor": Vector2(361.8, 445.5),
+				"fires": [Vector2(331.4, 433.1)],
+				"foot_px": 143.9,
 				"glows": [],
-				"rect": Rect2(232.5, 181.7, 232.5, 284.2),
+				"rect": Rect2(277.5, 180.0, 230.0, 280.0),
 				"smokes": [],
 				"sparks": [],
-				"z": -117.6
+				"z": -118.5
 			},
 			"power_hall_2": {
-				"anchor": Vector2(317.9, 450.7),
+				"anchor": Vector2(361.8, 445.5),
 				"fires": [],
-				"foot_px": 146.4,
-				"glows": [Vector2(291.0, 115.3)],
-				"rect": Rect2(215.8, 90.0, 271.7, 371.7),
+				"foot_px": 143.9,
+				"glows": [Vector2(337.8, 116.0)],
+				"rect": Rect2(261.7, 90.8, 267.5, 365.0),
 				"smokes": [],
 				"sparks": [],
-				"z": -117.6
+				"z": -118.5
 			},
 			"relic_vault": {
-				"anchor": Vector2(1121.1, 530.3),
-				"fires": [Vector2(1070.9, 516.8), Vector2(1178.3, 522.6)],
-				"foot_px": 165.1,
+				"anchor": Vector2(1279.4, 534.5),
+				"fires": [Vector2(1230.7, 519.8), Vector2(1342.7, 527.7)],
+				"foot_px": 167.0,
 				"glows": [],
-				"rect": Rect2(1030.0, 367.5, 248.3, 186.7),
+				"rect": Rect2(1206.7, 367.5, 289.2, 195.0),
 				"smokes": [],
 				"sparks": [],
-				"z": -89.8
+				"z": -91.8
 			},
 			"treasury": {
-				"anchor": Vector2(1295.2, 458.7),
-				"fires": [Vector2(1227.9, 393.4), Vector2(1376.0, 403.9)],
-				"foot_px": 167.1,
+				"anchor": Vector2(1163.7, 406.2),
+				"fires": [Vector2(1104.8, 351.0), Vector2(1220.1, 358.9)],
+				"foot_px": 138.3,
 				"glows": [],
-				"rect": Rect2(1193.3, 330.0, 216.7, 147.5),
+				"rect": Rect2(1098.3, 310.0, 160.0, 110.0),
 				"smokes": [],
 				"sparks": [],
-				"z": -114.9
+				"z": -135.0
 			},
 			"walls": {
 				"anchor": Vector2(800.0, 6464.3),

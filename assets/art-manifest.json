@@ -362,7 +362,34 @@
    "note": "power badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/power_blissful_devotion.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_born_in_the_saddle.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/power_breakin_eads.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_careen.png",
    "prompt_id": null,
    "size": [
     128,
@@ -381,6 +408,15 @@
   },
   {
    "file": "icons/badges/power_chorus_of_spiritual_fortitude.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_cloud_of_flies.png",
    "prompt_id": null,
    "size": [
     128,
@@ -497,7 +533,34 @@
    "note": "power badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/power_ded_sneaky.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_deeds_not_words.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/power_delightful_agonies.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_devout_serenity.png",
    "prompt_id": null,
    "size": [
     128,
@@ -551,7 +614,34 @@
    "note": "power badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/power_eadbutt_wave.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_excessive_cruelty.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/power_faith_is_our_shield.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_fear_of_the_darkness.png",
    "prompt_id": null,
    "size": [
     128,
@@ -597,6 +687,15 @@
   },
   {
    "file": "icons/badges/power_frazzle.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_fury_of_khorne.png",
    "prompt_id": null,
    "size": [
     128,
@@ -695,7 +794,34 @@
    "note": "power badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/power_holy_rage.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_holy_trinity.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/power_honour_the_chapter.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_honour_the_martyrs.png",
    "prompt_id": null,
    "size": [
     128,
@@ -713,7 +839,43 @@
    "note": "power badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/power_infernal_power.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_inviolate_shieldwall.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/power_jabbin_fingerz.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_jaws_of_the_world_wolf.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_kunnin_fog.png",
    "prompt_id": null,
    "size": [
     128,
@@ -767,7 +929,25 @@
    "note": "power badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/power_lucky_glow.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/power_machine_curse.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_martyred.png",
    "prompt_id": null,
    "size": [
     128,
@@ -830,7 +1010,25 @@
    "note": "power badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/power_only_in_death_does_duty_end.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/power_orbital_bombardment.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_orks_is_never_beaten.png",
    "prompt_id": null,
    "size": [
     128,
@@ -920,6 +1118,15 @@
    "note": "power badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/power_quick_to_anger.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/power_quickening.png",
    "prompt_id": null,
    "size": [
@@ -956,6 +1163,51 @@
    "note": "power badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/power_roar_of_mork.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_scions_of_guilliman.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_selfless_heroism.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_shiny_zzap.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_showin_off.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/power_smite.png",
    "prompt_id": null,
    "size": [
@@ -966,6 +1218,15 @@
   },
   {
    "file": "icons/badges/power_soultearer_portent.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_speedwaaagh.png",
    "prompt_id": null,
    "size": [
     128,
@@ -992,7 +1253,25 @@
    "note": "power badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/power_stoic_endurance.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/power_storm_of_the_emperors_wrath.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_suffer_not_the_witch.png",
    "prompt_id": null,
    "size": [
     128,
@@ -1010,7 +1289,34 @@
    "note": "power badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/power_tactical_flexibility.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/power_temporal_corridor.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_terrible_knowledge.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_terrifying_phenomena.png",
    "prompt_id": null,
    "size": [
     128,
@@ -1029,6 +1335,15 @@
   },
   {
    "file": "icons/badges/power_the_emperors_wrath.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_the_howling_wind.png",
    "prompt_id": null,
    "size": [
     128,
@@ -1064,7 +1379,25 @@
    "note": "power badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/power_tough_as_squig_hide.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/power_transhuman_physiology.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_unbridled_carnage.png",
    "prompt_id": null,
    "size": [
     128,
@@ -1118,6 +1451,15 @@
    "note": "power badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/power_warp_borne_foresight.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/power_warp_marked.png",
    "prompt_id": null,
    "size": [
@@ -1163,7 +1505,34 @@
    "note": "power badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/power_wings_of_sanguinius.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/power_wrath_of_the_righteous.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_wrathful_entreaty.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_zoomin_jump.png",
    "prompt_id": null,
    "size": [
     128,

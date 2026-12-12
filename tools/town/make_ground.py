@@ -351,9 +351,6 @@ def make_ground(faction, src, g: Grid):
         dd = seg_dist(g.X, g.Y, pts) + edge * 0.9
         road_m = np.maximum(road_m, 1 - smooth(w / 2 - 0.35, w / 2 + 0.35, dd))
         worn = np.maximum(worn, 1 - smooth(w / 2, w / 2 + 3.2, dd + (n3 - 0.5) * 2.0))
-    # A beaten track to the relic vault, which has no road of its own.
-    dd = seg_dist(g.X, g.Y, [(1.5, 82.0), (10.0, 84.5), (17.0, 84.0)]) + edge * 0.8
-    worn = np.maximum(worn, 1 - smooth(0.9, 2.4, dd))
     (cx, cy), rad, squash = YARD
     e = np.sqrt((g.X - cx) ** 2 + ((g.Y - cy) / squash) ** 2) + edge * 2.2
     yard_m = 1 - smooth(rad - 0.6, rad + 0.6, e)

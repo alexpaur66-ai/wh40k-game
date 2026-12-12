@@ -7,7 +7,9 @@ extends SceneTree
 ## "take=<skill>" has the probed hero take a skill as decision 0041's tests do.
 ## "off=a,b" holds powers back in every run ("off=all" shows the class without powers).
 ## "set=<power>.<key>=<json>" tries another number first (e.g. set=foot_of_gork.stun_pct=30;
-## "null" removes the key), so variants can run side by side.
+## "null" removes the key; "level" sets the power's level), so variants can run side by side.
+## "sub=<id>" gives the probed hero that sub-faction (and its own powers, decision 0047);
+## "sub=all" probes the class once per sub-faction of its faction. Foes keep their first.
 
 var n := 20
 var stage := 1
@@ -15,6 +17,8 @@ var only := ""
 var worth := false
 var take := ""  # "take=fire_discipline": the probed hero takes this skill (Balance.take_skill, decision 0041)
 var held: Array = []  # "off=a,b" holds these powers back in every run ("off=all": every power)
+var sub := ""  # "sub=<id>" or "sub=all": the probed hero's sub-faction (default: its faction's first)
+var cur_sub := ""
 
 
 func _initialize() -> void:
@@ -32,6 +36,8 @@ func _initialize() -> void:
 			take = a.substr(5)
 		elif a.begins_with("off="):
 			held = Array(a.substr(4).split(","))
+		elif a.begins_with("sub="):
+			sub = a.substr(4)
 		elif a.begins_with("knob="):
 			var kv := a.substr(5).split("=")
 			if kv[0] == "lasting_weight":
@@ -42,7 +48,7 @@ func _initialize() -> void:
 			var eq := a.find("=", 4)
 			var path := a.substr(4, eq - 4).split(".")
 			var value = JSON.parse_string(a.substr(eq + 1))
-			var fx: Dictionary = GameData.powers[path[0]]["effect"]
+			var fx: Dictionary = GameData.powers[path[0]] if path[1] == "level" else GameData.powers[path[0]]["effect"]
 			if value == null:
 				fx.erase(path[1])
 			else:
@@ -54,19 +60,32 @@ func _initialize() -> void:
 	for c in classes:
 		if only != "" and only != "all" and c[1] != only:
 			continue
-		var r := _run(c, classes, [])
-		var line := "%s stage %d: wins %d%%  casts/battle:" % [c[1], stage, int(100.0 * r["wins"])]
-		var casts: Dictionary = r["casts"]
-		var ids: Array = casts.keys()
-		ids.sort_custom(func(x, y): return float(casts[x]) > float(casts[y]))
-		for id in ids:
-			line += " %s %.2f" % [id, float(casts[id])]
-		print(line)
-		if worth:
-			for id in ids:
-				var r2 := _run(c, classes, [id])
-				print("   without %-30s wins %d%% (%+d)" % [id, int(100.0 * r2["wins"]), int(round(100.0 * (r2["wins"] - r["wins"])))])
+		var subs: Array = [GameData.subfaction_ids(c[0])[0]]
+		if sub == "all":
+			subs = GameData.subfaction_ids(c[0])
+		elif sub != "":
+			if not GameData.subfaction_ids(c[0]).has(sub):
+				continue
+			subs = [sub]
+		for sf in subs:
+			cur_sub = sf
+			_probe(c, classes)
 	quit()
+
+
+func _probe(c: Array, classes: Array) -> void:
+	var r := _run(c, classes, [])
+	var line := "%s (%s) stage %d: wins %d%%  casts/battle:" % [c[1], cur_sub, stage, int(100.0 * r["wins"])]
+	var casts: Dictionary = r["casts"]
+	var ids: Array = casts.keys()
+	ids.sort_custom(func(x, y): return float(casts[x]) > float(casts[y]))
+	for id in ids:
+		line += " %s %.2f" % [id, float(casts[id])]
+	print(line)
+	if worth:
+		for id in ids:
+			var r2 := _run(c, classes, [id])
+			print("   without %-30s wins %d%% (%+d)" % [id, int(100.0 * r2["wins"]), int(round(100.0 * (r2["wins"] - r["wins"])))])
 
 
 func _run(c: Array, classes: Array, off: Array) -> Dictionary:
@@ -74,7 +93,7 @@ func _run(c: Array, classes: Array, off: Array) -> Dictionary:
 	var total := 0
 	var casts := {}
 	for b in classes:
-		var sa := {"faction": c[0], "hero_class": c[1], "subfaction": GameData.subfaction_ids(c[0])[0]}
+		var sa := {"faction": c[0], "hero_class": c[1], "subfaction": cur_sub}
 		var sb := {"faction": b[0], "hero_class": b[1], "subfaction": GameData.subfaction_ids(b[0])[0]}
 		for i in n:
 			var mine := "attacker" if i % 2 == 0 else "defender"

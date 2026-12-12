@@ -203,6 +203,8 @@ func _run() -> void:
 	await load("res://tests/ui_town.gd").new().run(self, tw)   # decision 0043: all in one Build window, close-ups, troops in town
 	var own_part = TestEnv.part("res://tests/ui_own_building.gd")   # decision 0050: the faction building on its plot
 	_check(own_part != null and await own_part.run(self, tw) == true, "the faction building part (tests/ui_own_building.gd) ran to its end")
+	var fabric_part = TestEnv.part("res://tests/ui_town_fabric.gd")   # decision 0054: a town that holds together and lives
+	_check(fabric_part != null and await fabric_part.run(self, tw) == true, "the town fabric part (tests/ui_town_fabric.gd) ran to its end")
 	main._close_town()
 	await _frames(3)
 
