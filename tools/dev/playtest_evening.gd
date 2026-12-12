@@ -805,7 +805,17 @@ func _fall() -> void:
 	note("Ork host at %s (Red's stronghold at %s, distance %d), move %d; Red's hero at %s" % [ork["pos"], red_town["pos"], Hex.distance(ork["pos"], red_town["pos"]), int(ork.get("move_left", -1)), red["pos"]])
 	await shot("fall_own_before", "Red's stronghold with an Ork host at its gate")
 	await key(KEY_E)
-	await _film_until(func(): return main.gs != null and not main.busy and main.gs.current_index() == 0 and int(red_town["owner"]) != 0, "fall_own", 60, 120.0, ["Quick battle", "Stand and fight", "Continue", "OK", "Got it", "Begin turn"])
+	await _film_until(func(): return main.gs != null and not main.busy and main.gs.current_index() == 0 and int(red_town["owner"]) != 0 or has_button("The war record"), "fall_own", 60, 120.0, ["Quick battle", "Stand and fight", "Continue", "OK", "Got it", "Begin turn"])
+	if has_button("The war record"):
+		# Red's last stronghold: the war is lost at once (a side with no stronghold is out).
+		note("Red's stronghold owner now %d (day %d): the war is lost" % [int(red_town["owner"]), int(g.data["day"])])
+		await shot("fall_own_defeat", "Red's last stronghold lost: the defeat")
+		press("The war record")
+		await wait(1.5)
+		await shot("fall_own_record", "The war record of the lost war")
+		await key(KEY_ESCAPE)
+		await wait(1.0)
+		return
 	await _begin()
 	note("Red's stronghold owner now %d (day %d)" % [int(red_town["owner"]), int(g.data["day"])])
 	await shot("fall_own_after", "Red's turn with the stronghold lost")
