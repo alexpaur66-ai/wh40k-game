@@ -2892,6 +2892,25 @@ func test_only_the_living_strike_back() -> void:
 	res._blow(a, d, rng, log, events)
 	check(int(d["total_hp"]) <= 0 and int(a["total_hp"]) > 0, "a stack destroyed by the blow strikes nothing back")
 	check(events.filter(func(e): return e["t"] == "back").is_empty(), "and no blow back is recorded")
+	# Unless a power lets it strike as it falls ("last_blow", decision 0047): then its blow,
+	# rolled before the blow that destroys it, lands, and the screen is told to hold it up.
+	var a2: Dictionary = _side(gs, null, [{"unit": "gretchin", "count": 1}], "attacker")[0]
+	var d2: Dictionary = _side(gs, null, [{"unit": "gretchin", "count": 1}], "defender")[0]
+	for c in [a2, d2]:
+		c["damage"] = [50, 50]
+		c["retaliated"] = false
+		c["ranged"] = false
+		c["total_hp"] = 40
+		c["start_hp"] = 40
+		c["hp_each"] = 40
+	a2["total_hp"] = 100000
+	d2["last_blow"] = 1
+	events = []
+	res._blow(a2, d2, rng, log, events)
+	var falls: Array = events.filter(func(e): return e["t"] == "back" and e.get("last_blow", false))
+	var struck: Array = events.filter(func(e): return e["t"] == "hit")
+	check(int(d2["total_hp"]) <= 0 and falls.size() == 1 and int(a2["total_hp"]) < 100000, "a destroyed stack with a last blow strikes as it falls")
+	check(struck.size() == 1 and struck[0].get("last_blow", false), "and the blow that destroys it says so")
 	# A stack the blow leaves standing still strikes back, rolled from its strength before it.
 	var big: Dictionary = _side(gs, null, [{"unit": "boyz", "count": 20}], "defender")[0]
 	big["retaliated"] = false
