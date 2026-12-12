@@ -275,7 +275,7 @@ func melee_mult(u: Dictionary, moved := 0) -> float:
 ## Would `target` strike back at `u` for this attack? Melee draws a blow from anyone;
 ## a shot only draws return fire from a shooter free to shoot. Once per round.
 func will_retaliate(_u: Dictionary, target: Dictionary, ranged: bool) -> bool:
-	if target["retaliated"] or target["total_hp"] <= 0:
+	if target["retaliated"] or target["total_hp"] <= 0 or not Powers.may_strike_back(target):
 		return false
 	return can_shoot(target) if ranged else true
 
@@ -866,6 +866,11 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0) -> void
 	if back_ok:
 		Powers.used_strike_back(t)
 		back = _roll(t, u, range_mult(t, t["cell"], u) if ranged else melee_mult(t), ranged)
+	# A unit that strikes as it falls ("last_blow") answers a blow in close combat that
+	# destroys it, even when it has struck back already; rolled before the blow lands.
+	var last := 0
+	if not ranged and back == 0 and int(t.get("last_blow", 0)) > 0 and t["total_hp"] > 0:
+		last = _roll(t, u, melee_mult(t), false)
 	var label := _label(u)
 	var slain := _auto._apply_damage(t, dmg)
 	log_lines.append("%s %s %s for %d%s" % [label, "shoot" if ranged else "hit", t["name"], dmg, _slain_text(slain, t)])
@@ -884,6 +889,14 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0) -> void
 		var ev := _event("back", t, u, back, lost)
 		ev["ranged"] = ranged
 		events.append(ev)
+	if last > 0 and t["total_hp"] <= 0:
+		var lost2 := _auto._apply_damage(u, last)
+		log_lines.append("  %s strike as they fall, for %d%s" % [t["name"], last, _slain_text(lost2, u)])
+		var ev2 := _event("back", t, u, last, lost2)
+		ev2["ranged"] = false
+		ev2["last_blow"] = true
+		events.append(ev2)
+	Powers.after_kill(u, t, not ranged)
 	_bury(t)
 	_bury(u)
 

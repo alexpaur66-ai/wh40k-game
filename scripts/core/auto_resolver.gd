@@ -38,7 +38,7 @@ var round_no := 0
 ## (shooting in rounds 1-2, close combat from round 3), Da Big Mob grows with the
 ## stack's size up to its limit, Veterans of the Long War strike the Imperium harder.
 static func special_pct(c: Dictionary, rnd: int, target: Dictionary = {}) -> int:
-	var pct := int(c.get("martyr_now", 0))
+	var pct := int(c.get("martyr_now", 0)) + Powers.damage_bonus(c)
 	var hate := int(c.get("long_war_pct", 0))
 	if hate > 0 and bool(GameData.factions.get(String(target.get("faction", "")), {}).get("imperium", false)):
 		pct += hate
@@ -251,7 +251,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 ## round adds its "charge_pct"; blessed shots set their target burning.
 func _blow(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, log: Array, events: Array) -> void:
 	var shot := 1 if c["ranged"] else 0
-	var can_back: bool = not target["retaliated"] and (not c["ranged"] or target["ranged"])
+	var can_back: bool = not target["retaliated"] and (not c["ranged"] or target["ranged"]) and Powers.may_strike_back(target)
 	var label := _label(c)
 	if can_back and shot == 0 and int(target.get("first_strike", 0)) > 0 and target["total_hp"] > 0:
 		Powers.used_strike_back(target)
@@ -273,6 +273,11 @@ func _blow(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, log: A
 	if can_back:
 		Powers.used_strike_back(target)
 		back = _roll_damage(target, c, rng, shot)
+	# A unit that strikes as it falls ("last_blow") answers a blow in close combat that
+	# destroys it, even when it has struck back already; rolled before the blow lands.
+	var last := 0
+	if shot == 0 and back == 0 and int(target.get("last_blow", 0)) > 0 and target["total_hp"] > 0:
+		last = _roll_damage(target, c, rng, 0)
 	var slain := _apply_damage(target, dmg)
 	log.append("%s hit %s for %d%s." % [label, target["name"], dmg, _slain_text(slain, target)])
 	var hit := _event("hit", c, target, dmg, slain)
@@ -286,6 +291,14 @@ func _blow(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, log: A
 		var ev := _event("back", target, c, back, lost)
 		ev["ranged"] = target["ranged"]
 		events.append(ev)
+	if last > 0 and target["total_hp"] <= 0:
+		var lost2 := _apply_damage(c, last)
+		log.append("  %s strike as they fall, for %d%s." % [target["name"], last, _slain_text(lost2, c)])
+		var ev2 := _event("back", target, c, last, lost2)
+		ev2["ranged"] = false
+		ev2["last_blow"] = true
+		events.append(ev2)
+	Powers.after_kill(c, target, shot == 0)
 
 
 ## A unit with an action to spare ("again") takes it at the end of the round's order.
