@@ -16,7 +16,7 @@ const WRECK_FIRE := Color(1.0, 0.55, 0.2)
 
 
 ## Before a martyr's last blow: the stack the blow destroyed holds on in a pale gold light.
-static func martyr_rises(s: TacticalScene, t) -> void:
+static func martyr_rises(s: TacticalScene, t, title := "Martyr's Last Blow") -> void:
 	if t == null or s._fast:
 		return
 	var c: Vector2 = s._chest(t)
@@ -29,7 +29,7 @@ static func martyr_rises(s: TacticalScene, t) -> void:
 	s._ground_fx.ground_ring(s._foot(t), MARTYR_GOLD, s._hex * 1.05, 0.6, 2.5)
 	s._sheet("pv_angel_feathers", t, {"size": 0.9})
 	if s._nums != null:
-		s._nums.stamp(c + Vector2(0, -s._hex * 0.55), "Martyr's Last Blow", MARTYR_GOLD, 24)
+		s._nums.stamp(c + Vector2(0, -s._hex * 0.55), title, MARTYR_GOLD, 24)
 	Audio.sfx("shrine", -6.0)
 	await s._wait(0.45)
 

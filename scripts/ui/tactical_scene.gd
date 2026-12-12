@@ -2277,14 +2277,16 @@ func _anim_blow(e: Dictionary) -> void:
 		a.defending = false
 	var ranged: bool = e.get("ranged", false)
 	var by := "psy" if kind == "psy" else (a.sfx if ranged else "")
-	var martyr := is_back and bool(e.get("martyr", false))   # a Sister's last blow as she falls (decision 0052)
+	# A blow struck as the stack falls: a Sister's last blow (decision 0052), or a power's
+	# "last_blow" (decision 0047). The stack stands for it, then falls.
+	var martyr := is_back and (bool(e.get("martyr", false)) or bool(e.get("last_blow", false)))
 	if _fast:
 		_apply_blow(t, e, after, by)
 		if martyr:
 			await DeathThroes.martyr_falls(self, a)
 		return
 	if martyr:
-		await DeathThroes.martyr_rises(self, a)
+		await DeathThroes.martyr_rises(self, a, "Martyr's Last Blow" if e.get("martyr", false) else "Strikes as it falls")
 	var is_last: bool = e.get("last", false)
 	var scale := (BACK_SCALE if is_back else 1.0) * (LAST_BLOW_SCALE if is_last else 1.0)
 	var from_c := _chest(a)
@@ -2547,7 +2549,7 @@ func _apply_blow(t: Tok, e: Dictionary, after: float, by := "") -> void:
 	t.hp_frac = after
 	t.hp_now = maxi(0, int(e.get("hp", 0)))
 	t.count = int(e["left"])
-	if t.count <= 0 and t.alive and not (String(e["t"]) == "hit" and bool(e.get("martyr", false))):
+	if t.count <= 0 and t.alive and not (String(e["t"]) == "hit" and (bool(e.get("martyr", false)) or bool(e.get("last_blow", false)))):
 		_fall(t, _fast, by)
 
 
