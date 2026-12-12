@@ -1280,6 +1280,30 @@ def obj_spore_crater(cv, W, rng):
         cv.glow_dot(P(rng.uniform(-40, 40), rng.uniform(-30, -12)), W * 0.014)
 
 
+def obj_band(cv, W, rng):
+    """A roaming band's halt (decision 0049): a ragged standard of skulls over trampled ground,
+    gnawed bones and the claw-marks of many feet."""
+    P = _P(W)
+    cv.ellipse([*P(-78, -26), *P(78, 4)], P_DARK)   # trampled earth
+    for k in range(7):
+        x = -64 + k * 21 + rng.uniform(-5, 5)
+        y = -10 - rng.uniform(0, 12)
+        cv.line([P(x - 9, y), P(x + 9, y - 5)], P_PARCH, W * 0.018)   # gnawed bones
+    for k in range(9):
+        x = rng.uniform(-70, 70)
+        y = rng.uniform(-20, -4)
+        cv.line([P(x, y), P(x + 4, y - 6)], P_CLOTH, W * 0.008)   # claw-marks
+    cv.line([P(-6, 0), P(-6, -176)], P_METAL, W * 0.016)       # the standard
+    cv.line([P(-30, -150), P(18, -150)], P_METAL, W * 0.012)
+    cv.poly([P(-30, -150), P(18, -150), P(24, -96), P(4, -108), P(-12, -92), P(-34, -104)], P_TRIM)   # torn banner
+    cv.poly([P(-22, -140), P(10, -140), P(12, -112), P(-8, -118), P(-24, -112)], P_FIRE, outline=False)
+    for x, y in ((-6, -176), (-30, -152), (18, -152)):
+        c = P(x, y)
+        cv.ellipse([c[0] - W * 0.034, c[1] - W * 0.04, c[0] + W * 0.034, c[1] + W * 0.026], P_PARCH)   # skulls
+        cv.glow_dot(P(x - 3, y - 2), W * 0.006)
+    cv.glow_dot(P(-6, -120), W * 0.02)
+
+
 def obj_plague_rift(cv, W, rng):
     """A torn rift in the air over rotting ground, green light and flies pouring out."""
     P = _P(W)
@@ -1510,6 +1534,9 @@ OBJECTS = {
     "brood_temple": (obj_brood_temple, "genestealer", None, "#c070ff"),
     "overlord_vault": (obj_overlord_vault, "necron", None, "#40ff70"),
     "capillary_towers": (obj_capillary_towers, "tyranid", None, "#d060ff"),
+    # A roaming band's halt (decision 0049): shown in the codex and place card; on the map a
+    # band stands as its own figures.
+    "band": (obj_band, "chaos", None, "#ffb040"),
     # Campaign sites and camps (data/campaign.json). No painted prompt yet.
     "pilgrims_gate": (obj_pilgrims_gate, "neutral_imperial", None, "#ffd27a"),
     "candle_mile": (obj_candle_mile, "neutral_imperial", None, "#ffd27a"),

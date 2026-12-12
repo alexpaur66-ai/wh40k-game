@@ -171,6 +171,7 @@ func _hidden_map_retreat() -> void:
 	# No mines, lairs or places (the map's places crowd a stronghold's surroundings since
 	# decision 0050): the attack is staged on open ground, and nothing else tempts the computer.
 	gs.data["objects"] = []
+	gs.data["bands"] = []   # nor a roaming band (decision 0049)
 	var spot = _spot_near(gs, home["pos"], 5)
 	var beside = _spot_near(gs, spot, 1) if spot != null else null
 	_check(spot != null and beside != null, "room to stage the attack")

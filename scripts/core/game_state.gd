@@ -6,7 +6,7 @@ extends RefCounted
 ## file is just var_to_str(data). Heroes, towns and map objects are Dictionaries and
 ## are referenced by their "id".
 
-const SAVE_VERSION := 8
+const SAVE_VERSION := 9
 const NOWHERE := Vector2i(-1, -1)
 ## Battles kept per player for the "watch the battle" replay at turn start.
 const MAX_REPLAYS := 3
@@ -50,6 +50,10 @@ static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 		"winner": -1,
 		# Lair guards grow every week on maps that say so (data/neutrals.json "growth").
 		"guards_grow": bool(map.get("guards_grow", false)),
+		# Bands roam out of the lairs and new guards come each month (decision 0049), on
+		# maps that say so; a map that does not say follows "guards_grow" (the skirmish maps).
+		"monsters_roam": bool(map.get("monsters_roam", map.get("guards_grow", false))),
+		"bands": [],
 	}
 	var seat_of := {}   # map seat -> player index
 	for i in setups.size():
@@ -98,6 +102,9 @@ static func new_game(map_id: String, setups: Array, seed: int = 0) -> GameState:
 				obj["loot"] = _int_dict(o["loot"])
 			if o.has("boss_pct"):
 				obj["boss_pct"] = int(o["boss_pct"])   # how strong this map's boss is (boss_strength_pct)
+			# The guards a lair began with come back each month once it is purged (Bands).
+			if gs.data["monsters_roam"] and obj.has("guards") and Bands.breeds(obj):
+				obj["origin"] = obj["guards"].duplicate(true)
 			# A relic waits here: a rarity pool (data/artifacts.json) or one artifact id.
 			var odef: Dictionary = GameData.object_def(o["type"])
 			var relic: String = o.get("artifact", odef.get("artifact", odef.get("pool", "")))
@@ -446,6 +453,9 @@ func end_turn() -> Dictionary:
 				_expire_blessings(h)
 			_guards_grow()
 			_bosses_rise()
+			Bands.week_begins(self)
+		# Every morning the roaming bands march (decision 0049).
+		Bands.day_begins(self)
 	data["current"] = next
 	begin_turn()
 	if new_day:
@@ -707,7 +717,7 @@ func reachable(hero: Dictionary) -> Dictionary:
 ## once the guards of a pass are beaten, armies walk straight through it. One that still
 ## holds a relic (its purger fell in the fight) is the end of a march until a hero takes it.
 func _is_stop(p: Vector2i) -> bool:
-	if hero_at(p) != null or town_at(p) != null:
+	if hero_at(p) != null or town_at(p) != null or Bands.at(self, p) != null:
 		return true
 	var obj = object_at(p)
 	return obj != null and not _is_ruin(obj)
@@ -732,6 +742,24 @@ func move_hero(hero: Dictionary, path: Array) -> Dictionary:
 	if out["battle"] == null:
 		out["events"].append_array(Campaign.sighted(self, int(hero["owner"])))
 	return out
+
+
+## The roaming band standing at `p` (decision 0049), or null.
+func band_at(p: Vector2i) -> Variant:
+	return Bands.at(self, p)
+
+
+## The next band to fall upon one of `player_index`'s heroes as their turn begins: a battle
+## to fight (the struck hero is its attacker) and hand to finish_battle, or {} when none
+## waits. Ask again until it returns {}.
+func next_ambush(player_index: int) -> Dictionary:
+	return Bands.next_ambush(self, player_index)
+
+
+## The answer to a band's offer (a "choice" event with "band_id" from move_hero): "join",
+## "go" or "fight". Returns {"events": Array, "battle": Dictionary or null} like move_hero.
+func answer_band(hero: Dictionary, band_id: int, choice: String) -> Dictionary:
+	return Bands.answer(self, hero, band_id, choice)
 
 
 func _march(hero: Dictionary, path: Array) -> Dictionary:
@@ -764,12 +792,24 @@ func _march(hero: Dictionary, path: Array) -> Dictionary:
 			events.append_array(_capture_town(town, hero["owner"]))
 			events.append_array(Epithets.note_capture(hero))
 			break
+		var band = Bands.at(self, next)
+		if band != null:
+			# A band far weaker than the army flees or offers to join instead (decision 0049).
+			var offer := Bands.offer_event(self, hero, band)
+			if not offer.is_empty():
+				events.append(offer)
+				return {"events": events, "battle": null}
+			hero["move_left"] = 0
+			return {"events": events, "battle": Bands.battle(self, hero, band)}
 		if is_guarded(obj):
 			hero["move_left"] = 0
 			return {"events": events, "battle": _lair_battle(hero, obj)}
 		_step(hero, next, cost)
 		if obj != null and not _is_ruin(obj):
 			events.append_array(_visit(hero, obj))
+			# What a visit gives can widen sight at once (a relic that sees further, a held
+			# place that spares its holder a chapter's gloom), so look again.
+			update_explored(int(hero["owner"]))
 			break
 		if town != null:
 			events.append_array(study(hero, town))
@@ -1069,6 +1109,9 @@ func battle_preview(hero: Dictionary, cell: Vector2i) -> Dictionary:
 		return {}
 	if town != null and town["owner"] != hero["owner"]:
 		return _siege_battle(hero, town, true) if _army_size(town["garrison"]) > 0 else {}
+	var band = Bands.at(self, cell)
+	if band != null:
+		return {} if Bands.offer_kind(self, hero, band) != "" else Bands.battle(self, hero, band, true)
 	if is_guarded(obj):
 		return _lair_battle(hero, obj, true)
 	return {}
@@ -1120,7 +1163,7 @@ func threat_at(hero: Dictionary, cell: Vector2i) -> Dictionary:
 	var pv := battle_preview(hero, cell)
 	if pv.is_empty():
 		return {}
-	if pv["context"] != "lair" and not visible_cells(int(hero["owner"])).has(cell):
+	if (pv["context"] != "lair" or pv.get("band", false)) and not visible_cells(int(hero["owner"])).has(cell):
 		return {}
 	# Key on what decides the fight, not on where the hero stands or how far it can still go.
 	var foe = pv["defender"]["hero"]
@@ -1330,7 +1373,9 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 	var d_res: Dictionary = result["defender"]
 	var context: String = battle["context"]
 	var town = town_by_id(battle["town_id"]) if context == "siege" else null
-	var obj = object_by_id(battle["object_id"]) if context == "lair" else null
+	var obj = null
+	if context == "lair":
+		obj = Bands.by_id(self, int(battle["object_id"])) if battle.get("band", false) else object_by_id(battle["object_id"])
 	var defender = null
 	if battle.get("defender_hero_id", -1) >= 0:
 		defender = hero_by_id(battle["defender_hero_id"])
@@ -1426,7 +1471,9 @@ func finish_battle(battle: Dictionary, result: Dictionary) -> Array:
 				else:
 					town["garrison"] = att_left
 			"lair":
-				if GameData.object_def(obj["type"])["kind"] == "lair":
+				if battle.get("band", false):
+					events.append_array(Bands.beaten(self, attacker, obj, battle))
+				elif GameData.object_def(obj["type"])["kind"] == "lair":
 					events.append_array(_purge_lair(attacker, obj, battle["defender"]["stacks"]))
 				else:
 					# The guards of a site, cache or relic find are beaten: the place is open,
@@ -2102,6 +2149,10 @@ func _take_trophy(victor: Dictionary, fallen: Dictionary) -> String:
 			from_slot = slot
 	if from_slot != "":
 		worn.erase(from_slot)
+		# A relic that widened the pool takes its points with it (else a save, which
+		# clamps the pool on load, would not read back the game that was saved).
+		if fallen.has("pp"):
+			fallen["pp"] = Powers.points(fallen)
 	else:
 		fallen["pack"].erase(best)
 	give_artifact(victor, best)
@@ -2513,6 +2564,12 @@ static func _upgrade(d: Dictionary) -> Dictionary:
 		for h in d["heroes"]:
 			if not h.has("blessings"):
 				h["blessings"] = []
+	if int(d["version"]) < 9:
+		# Version 9 added roaming bands and the new guards of each month (decision 0049); a
+		# game begun before keeps its monsters in their lairs.
+		d["monsters_roam"] = false
+		if not d.has("bands"):
+			d["bands"] = []
 	# Every load: powers follow the data of this build. A power that moved to another
 	# discipline (the Hospitaller's own list) or left the game is dropped, and powers a
 	# hero is due by rank and study are learned. Safe on any save.

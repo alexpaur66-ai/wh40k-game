@@ -54,6 +54,7 @@ var _heroes: Array = []        # hero ids still to act this turn, in order
 var _active_id := -1
 var _main_id := -1             # the hero the army gathers around
 var _path: Array = []          # cells the acting hero still walks
+var _zone: Dictionary = {}     # cells where a roaming band could fall upon the acting hero tomorrow
 var _goal: Dictionary = {}     # what the acting hero is after
 var _decisions := 0
 var _goal_dist: Dictionary = {}   # march cost from the acting hero to every cell, as of its last plan
@@ -204,6 +205,13 @@ func next_step() -> Dictionary:
 		if not _pending.is_empty():
 			push_error("AIPlayer: battle_done() was not called for the last battle step")
 			_pending = {}
+		# A roaming band that fell upon one of its heroes is fought first (decision 0049).
+		var ambush := gs.next_ambush(me)
+		if not ambush.is_empty():
+			var struck = gs.hero_by_id(int(ambush["attacker_hero_id"]))
+			_pending = ambush
+			_note("%s: %s." % [struck["name"], ambush["title"]])
+			return {"kind": "battle", "hero_id": struck["id"], "from": struck["pos"], "to": ambush["target_pos"], "battle": ambush, "say": take_said()}
 		var hero = _acting()
 		if hero == null:
 			_end_of_turn()
@@ -241,6 +249,8 @@ func after_battle() -> void:
 ## the field, it returns the result of that retreat, which the caller applies with
 ## GameState.finish_battle. {} means it stands and fights.
 static func pre_battle_retreat(state: GameState, battle: Dictionary) -> Dictionary:
+	if bool(battle.get("ambush", false)):
+		return _ambush_retreat(state, battle)
 	var side: Dictionary = battle.get("defender", {})
 	if not bool(side.get("retreat_auto", false)) or not GameState.can_retreat(battle, "defender"):
 		return {}
@@ -251,6 +261,22 @@ static func pre_battle_retreat(state: GameState, battle: Dictionary) -> Dictiona
 	if float(GameState.battle_forecast(battle, int(conf.get("forecast_sims", 9)))["win"]) < float(conf.get("retreat_odds", 0.9)):
 		return {}
 	return GameState.retreat_result(battle, "defender")
+
+
+## A computer hero that a roaming band falls upon (decision 0049) is that battle's attacker:
+## it runs for its stronghold on the same terms as a defender would, judged by the band's
+## odds of winning.
+static func _ambush_retreat(state: GameState, battle: Dictionary) -> Dictionary:
+	var side: Dictionary = battle.get("attacker", {})
+	if not bool(side.get("retreat_auto", false)) or not GameState.can_retreat(battle, "attacker"):
+		return {}
+	var p: Dictionary = state.player(int(side["player"]))
+	var conf := level(String(p.get("ai", "")), String(p["faction"]))
+	if int(side["hero"].get("level", 1)) < int(conf.get("retreat_min_level", 2)):
+		return {}
+	if 1.0 - float(GameState.battle_forecast(battle, int(conf.get("forecast_sims", 9)))["win"]) < float(conf.get("retreat_odds", 0.9)):
+		return {}
+	return GameState.retreat_result(battle, "attacker")
 
 
 ## Forgets every cached battle forecast, so a test or report starts from the same state.
@@ -321,6 +347,7 @@ func _advance(hero: Dictionary) -> Dictionary:
 			return cast   # the hero stands elsewhere or can march further: plan again from there
 		_goal = plan
 		_path = plan["path"]
+		_zone = plan.get("zone", {})
 		_sig = _knowledge_sig()
 		_announce(hero, plan)
 	var cell: Vector2i = _path[0]
@@ -329,6 +356,13 @@ func _advance(hero: Dictionary) -> Dictionary:
 		_done_with_hero()   # the rest of the march waits for tomorrow
 		return {}
 	var goal_cell: Vector2i = _goal["cell"]
+	if _zone.has(cell) and not _zone.has(hero["pos"]) and _path_cost() > int(hero["move_left"]):
+		# The march would end the day where a roaming band could fall upon the hero
+		# (decision 0049): it waits out of reach until it can cross in one day.
+		_note("%s: keeps out of a roaming band's reach today." % hero["name"])
+		_path = []
+		_done_with_hero()
+		return {}
 	var pv := gs.battle_preview(hero, cell)
 	if not pv.is_empty():
 		# The same question the player gets before a fight: attack or withdraw?
@@ -348,6 +382,13 @@ func _advance(hero: Dictionary) -> Dictionary:
 	var res := gs.move_hero(hero, [cell])
 	_seen_dirty = true
 	_path.pop_front()
+	var offer := _band_offer(res["events"])
+	if not offer.is_empty():
+		# A band far weaker than its army: take it in when it offers, else let it run.
+		var answer := gs.answer_band(hero, int(offer["band_id"]), "join" if String(offer["offer"]) == "join" else "go")
+		_note("%s: the %s %s." % [hero["name"], String(offer["title"]).to_lower(), "joins" if String(offer["offer"]) == "join" else "flees"])
+		_path = []
+		return {"kind": "move", "hero_id": hero["id"], "from": from, "to": hero["pos"], "events": answer["events"], "why": _goal.get("why", ""), "say": take_said()}
 	if res["battle"] != null:
 		_pending = res["battle"]
 		_note("%s: %s." % [hero["name"], res["battle"].get("title", "battle")])
@@ -367,6 +408,14 @@ func _advance(hero: Dictionary) -> Dictionary:
 		_look()
 		_plan_defence()
 	return {"kind": "move", "hero_id": hero["id"], "from": from, "to": hero["pos"], "events": res["events"], "why": _goal.get("why", ""), "say": take_said()}
+
+
+## The offer of a roaming band among a march's events, or {}.
+static func _band_offer(events: Array) -> Dictionary:
+	for e in events:
+		if e.get("band_id", -1) != -1 and String(e.get("type", "")) == "choice":
+			return e
+	return {}
 
 
 func _after_move(hero: Dictionary, obj, owner_before: int) -> void:
@@ -983,6 +1032,14 @@ func _look() -> void:
 			_stops[h["pos"]] = OWN_HERO   # its own and its allies' heroes: nobody walks into them
 		elif _known_foe(h):
 			_stops[h["pos"]] = STOP
+	# Roaming bands in sight end a march as a hero does (decision 0049). The computer
+	# remembers each band it has seen, as a person would, and where its lair is.
+	for b in gs.data.get("bands", []):
+		if _visible.has(b["pos"]):
+			_stops[b["pos"]] = STOP
+			var seen_bands: Dictionary = gs.player(me).get("bands_seen", {})
+			seen_bands[int(b["id"])] = true
+			gs.player(me)["bands_seen"] = seen_bands
 	# How far everything is from home and from the enemy, as far as the land is known.
 	var mine: Array = []
 	var theirs: Array = []
@@ -1174,15 +1231,18 @@ func _decide(hero: Dictionary) -> Dictionary:
 
 	_add_hero_targets(cands, hero, dist, move_max, my_value)
 	var predators: Array = []
+	var zone := {}
 	if not holding:
 		if guard_town != null:
 			cands.append({"cell": guard_town["pos"], "value": float(val["defend"]), "safe_spot": true, "why": "hurries to defend the %s" % guard_town["name"]})
 		_add_town_targets(cands, hero, dist, my_value)
 		_add_object_targets(cands, hero, dist, my_value)
+		_add_band_targets(cands, hero, dist, my_value)
 		_add_home_targets(cands, hero, dist, my_value)
 		_add_frontier_targets(cands, hero, dist, my_value)
 		if bool(cfg["caution"]):
 			predators = _predators(hero)
+			zone = _band_zone(hero)
 			if _in_danger(here, predators):
 				for t in gs.towns_of(me):
 					cands.append({"cell": t["pos"], "value": float(val["retreat"]), "safe_spot": true, "why": "falls back to the %s" % t["name"]})
@@ -1207,6 +1267,8 @@ func _decide(hero: Dictionary) -> Dictionary:
 			continue
 		var score := float(cand["value"]) / (1.0 + float(dist[cell]) / move_max)
 		var free: bool = bool(cand.get("safe_spot", false)) or bool(cand.get("far_ok", false))
+		if not bool(cand.get("safe_spot", false)) and zone.has(cell):
+			continue   # a roaming band that would beat the hero could fall upon it there (decision 0049)
 		if not bool(cand.get("safe_spot", false)) and _in_danger(cell, predators):
 			score *= float(val["danger_factor"])
 		if leash > 0.0 and not free and float(_home_dist.get(cell, 0)) > leash:
@@ -1221,6 +1283,7 @@ func _decide(hero: Dictionary) -> Dictionary:
 			return _step_outside(here, dist)
 		return {}
 	best["path"] = _path_to(field, here, best["cell"])
+	best["zone"] = zone
 	return best
 
 
@@ -1304,6 +1367,17 @@ func _add_town_targets(cands: Array, hero: Dictionary, dist: Dictionary, my_valu
 					cands.append({"cell": pos, "value": float(val["scout_town"]), "far_ok": true, "town_id": town["id"], "why": "marches on the %s" % town["name"]})
 
 
+## True once the computer knows a foe's stronghold and may storm it: from then on its main
+## army does not go after what the monsters' months bring back (decision 0049).
+func _at_war() -> bool:
+	if int(gs.data["day"]) < int(cfg["no_assault_before_day"]):
+		return false
+	for t in gs.data["towns"]:
+		if int(t["owner"]) >= 0 and gs.is_foe(me, int(t["owner"])) and _explored.has(t["pos"]):
+			return true
+	return false
+
+
 ## The share of forecast battles it must win before storming a stronghold. It grows
 ## bolder each week after the third, so two cautious sides do not wait forever.
 func assault_odds() -> float:
@@ -1352,6 +1426,8 @@ func _add_object_targets(cands: Array, hero: Dictionary, dist: Dictionary, my_va
 		var worth := _object_worth(hero, o)
 		if worth <= 0.0:
 			continue
+		if int(o.get("retaken", 0)) > 0 and hero["id"] == _main_id and _at_war():
+			continue   # a lair the month filled again does not keep the main army from the war (decision 0049)
 		var cand := {"cell": pos, "value": worth, "why": "takes the %s" % GameData.object_def(o["type"])["name"]}
 		var pv := gs.battle_preview(hero, pos)
 		if not pv.is_empty():
@@ -1371,6 +1447,44 @@ func _add_object_targets(cands: Array, hero: Dictionary, dist: Dictionary, my_va
 			cand["odds_min"] = float(cfg["min_safe_lair"])
 			cand["why"] = "purges the %s" % GameData.object_def(o["type"])["name"]
 		cands.append(cand)
+
+
+## Roaming bands in sight (decision 0049). One that would fight is weighed like a lair with
+## no spoils: its experience against the troops it costs, and more for each of this player's
+## sites in its reach (it tears their banners down). One that offers to join is free troops.
+## One that would flee is not worth the walk.
+func _add_band_targets(cands: Array, hero: Dictionary, dist: Dictionary, my_value: float) -> void:
+	var leash := int(Bands.cfg().get("leash", 4))
+	for b in gs.data.get("bands", []):
+		var pos: Vector2i = b["pos"]
+		if not _seen().has(pos) or not dist.has(pos):
+			continue
+		var kind := Bands.offer_kind(gs, hero, b)
+		if kind == "join":
+			cands.append({"cell": pos, "value": army_value(b["guards"]) * float(val["band_join_share"]), "why": "takes the %s into its army" % Bands.name_of(b)})
+			continue
+		if kind == "flee":
+			continue
+		var pv := gs.battle_preview(hero, pos)
+		if pv.is_empty():
+			continue
+		var f := _forecast(pv)
+		if float(f["safe"]) < float(cfg["min_safe_lair"]) or float(f["losses"]) > float(cfg["max_losses"]):
+			continue
+		var xp := 0.0
+		for g in pv["defender"]["stacks"]:
+			xp += float(g["count"]) * float(GameData.unit(g["unit"]).get("xp", 0))
+		var nuisance := 0.0
+		for o in gs.data["objects"]:
+			if int(o.get("owner", -1)) == me and Hex.distance(o["pos"], b["home_pos"]) <= leash + 1:
+				nuisance += float(val["band_nuisance"])
+		if nuisance <= 0.0 and hero["id"] == _main_id and _at_war():
+			continue   # the main army hunts a band only when it troubles its own land
+		var value := xp * float(val["xp"]) + nuisance - float(f["losses"]) * my_value * float(val["loss_weight"])
+		if value < float(val["min_fight_value"]):
+			continue
+		cands.append({"cell": pos, "value": value, "fight": true, "odds": "safe", "odds_min": float(cfg["min_safe_lair"]),
+			"why": "hunts down the %s" % Bands.name_of(b)})
 
 
 ## What visiting a map object is worth to this hero, fights aside. 0 = nothing to gain.
@@ -1564,7 +1678,57 @@ func _predators(hero: Dictionary) -> Array:
 		if pv.is_empty() or float(_forecast(pv)["safe"]) < float(val["predator_safe"]):
 			continue
 		out.append({"reach": _foe_field(e), "move": int(HeroStats.compute(e)["move"])})
+	# A roaming band in sight that would beat the hero (decision 0049).
+	for b in gs.data.get("bands", []):
+		var reach := _band_reach(hero, b)
+		if not reach.is_empty():
+			out.append({"reach": reach, "move": 0})
 	return out
+
+
+## The cells where roaming band `b` could fall upon `hero` tomorrow morning ({} when it would
+## not): in sight, next to any cell it can march to, as far as it hunts from its lair
+## (Bands._hunt); seen before but out of sight now, all its hunting ground around its lair.
+## Strongholds are safe.
+func _band_reach(hero: Dictionary, b: Dictionary) -> Dictionary:
+	var in_sight := _seen().has(b["pos"])
+	if not in_sight and not gs.player(me).get("bands_seen", {}).has(int(b["id"])):
+		return {}
+	if Bands.offer_kind(gs, hero, b) != "":
+		return {}
+	var pv := Bands.battle(gs, hero, b, true)
+	if float(_forecast(pv)["win"]) > float(Bands.cfg().get("strike_win", 0.5)):
+		return {}
+	var hunts := int(Bands.cfg().get("leash", 4)) + 1
+	var reach := {}
+	if not in_sight:
+		for c: Vector2i in Hex.within(b["home_pos"], hunts):
+			if gs.in_bounds(c) and gs.town_at(c) == null:
+				reach[c] = 0
+		return reach
+	for c: Vector2i in Bands.reach(gs, b, Bands.roam_points(b)):
+		for n: Vector2i in Hex.neighbors(c):
+			if gs.town_at(n) == null and Hex.distance(n, b["home_pos"]) <= hunts:
+				reach[n] = 0
+	return reach
+
+
+## Every cell where a roaming band in sight could fall upon `hero` tomorrow morning. The
+## main hero, who carries the war, is not held back by it (a band is weighed as any danger).
+func _band_zone(hero: Dictionary) -> Dictionary:
+	var zone := {}
+	if not bool(cfg["caution"]) or hero["id"] == _main_id:
+		return zone
+	for b in gs.data.get("bands", []):
+		zone.merge(_band_reach(hero, b))
+	return zone
+
+
+func _path_cost() -> int:
+	var total := 0
+	for c: Vector2i in _path:
+		total += maxi(0, gs.move_cost(c))
+	return total
 
 
 ## True if one of `predators` can strike `cell` on its next turn.
