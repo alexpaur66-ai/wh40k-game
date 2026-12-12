@@ -146,7 +146,7 @@ func _initialize() -> void:
 			print(line + ".")
 			if int(bands["out"]) > 0:
 				print("")
-				print("Roaming bands (decision 0049), all %d games together: %d went out, %d fell upon a hero, %d tore down a site's banner, %d were beaten, joined an army or scattered; purged lairs were held again by a new month's guards %d times." % [
+				print("Roaming bands (decision 0049), all %d games together: bands out %d, falling upon a hero %d, banners torn down %d, bands beaten, joined or scattered %d, purged lairs held again by a new month's guards %d." % [
 					played, bands["out"], bands["strikes"], bands["raids"], bands["gone"], bands["retaken"]])
 			print("")
 			summary.append(line + ".")

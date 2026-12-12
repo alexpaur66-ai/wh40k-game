@@ -807,6 +807,9 @@ func _march(hero: Dictionary, path: Array) -> Dictionary:
 		_step(hero, next, cost)
 		if obj != null and not _is_ruin(obj):
 			events.append_array(_visit(hero, obj))
+			# What a visit gives can widen sight at once (a relic that sees further, a held
+			# place that spares its holder a chapter's gloom), so look again.
+			update_explored(int(hero["owner"]))
 			break
 		if town != null:
 			events.append_array(study(hero, town))
