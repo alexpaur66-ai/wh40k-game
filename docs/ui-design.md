@@ -63,7 +63,7 @@ Each faction wears its own metals, and each sub-faction its colours. The forge m
 | `accent()` | the sub-faction's colour (`SUB_COLOUR`), for gauge fills such as experience |
 | `ui_tex(id)` | a piece in the sub-faction's livery, else the faction's, else the shared one |
 | `livery_piece(id, faction, sub)` | a piece in a given side's livery, whoever's turn it is (the map's stronghold plates) |
-| `unit_card(unit_id, caption, tooltip, size)` | an army place: the battle figure on a glow in the faction's colour, the painting when there is no figure |
+| `unit_card(unit_id, caption, tooltip, size)` | an army place: a painted token when there is one (decision 0055), else the battle figure on a glow in the faction's colour, else the painting |
 
 `main.refresh_hud` and `show_handover` put on the livery of the person at the screen; the title and setup wear the shared one. `tools/dev/livery_shots.gd` takes stills of every screen in a livery.
 
