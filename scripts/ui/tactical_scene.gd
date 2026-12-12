@@ -121,6 +121,7 @@ var _tint: ColorRect
 var _fx: BattleScene.BattleFx
 var _vfx: FxLayer                # dust, flashes, smoke and fire over the tokens
 var _ground_fx: FxLayer          # under the tokens: rings on the ground, rune circles, scorches
+var _marks: PowerMarks           # what powers leave on units while they last (decision 0048)
 var _nums: FxNumbers             # damage that pops, "Destroyed", the round's banner, the turn marker
 var _cam: StageCam               # shakes and zooms the stage (the field, not the panels)
 var _pieces: SetPieces           # great powers, monster lords' entrances, a hero's fall; the battle music (decision 0036)
@@ -267,6 +268,9 @@ func _build() -> void:
 	_unit_layer.mouse_filter = Control.MOUSE_FILTER_STOP
 	_unit_layer.mouse_exited.connect(func(): _set_hover(Vector2i(-1, -1)))
 	_stage.add_child(_unit_layer)
+	_marks = PowerMarks.new()
+	_marks.scene = self
+	_stage.add_child(_marks)
 	_vfx = FxLayer.new()
 	_vfx.sheet_scale = _hex / 50.0   # the pixelfx sheets' scales suit a hex of 50 pixels
 	_stage.add_child(_vfx)
@@ -779,6 +783,7 @@ func _sync_from_rules() -> void:
 		t.defending = bool(u["defending"])
 		if u["total_hp"] <= 0 and t.alive:
 			_fall(t, true)
+	_marks.from_rules(tb.units)
 
 
 # --- Who commands ------------------------------------------------------------------
@@ -870,6 +875,7 @@ func _pick(a: Dictionary) -> void:
 
 
 func _begin_turn(u: Dictionary) -> void:
+	_marks.from_rules(tb.units)
 	var t := _tok_of(u)
 	_active_key = t.key if t != null else ""
 	if t != null:
@@ -1836,11 +1842,18 @@ func _preload_fx() -> void:
 			var h: Variant = battle[t.side].get("hero")
 			if h is Dictionary:
 				for ab in (h as Dictionary).get("powers", []):
-					for kind in ["blast", "buff", "curse", "heal"]:
-						var look := FxRecipes.power(String(ab), kind)
-						for part in ["cast", "fly", "hit", "then", "raise"]:
-							if String(look[part]) != "":
-								names[look[part]] = true
+					if not GameData.powers.has(String(ab)):
+						continue
+					var look := FxRecipes.power(String(ab), String(GameData.powers[String(ab)]["effect"].get("type", "buff")))
+					for part in ["cast", "fly", "hit", "then", "raise"]:
+						if String(look[part]) != "":
+							names[look[part]] = true
+					for m in look["marks"]:
+						if FxRecipes.MARK_SHEETS.has(m):
+							names[FxRecipes.MARK_SHEETS[m]] = true
+					if FxRecipes.REACH_SHEET.has(look["reach"]):
+						names[FxRecipes.REACH_SHEET[look["reach"]]] = true
+					names[FxRecipes.KIND_FX["deny"]["sheet"]] = true   # a foe that turns the power aside
 	for n in ["hit_spark", "hit_blood", "hit_crit", "blast_small", FxRecipes.MACHINE_DEATH, FxRecipes.HERO_DEATH]:
 		names[n] = true
 	for n in names:
@@ -1934,6 +1947,8 @@ func _show(evs: Array) -> void:
 				await _pieces.lords_enter(lords)
 			"round":
 				_round_n = int(e["n"])
+				if _round_n > 1:
+					_marks.round_passed()
 				_round_label.text = "Round %d" % _round_n
 				if _round_n > 1:
 					if not _fast:
@@ -1954,6 +1969,7 @@ func _show(evs: Array) -> void:
 				await _anim_tick(e)
 			"stunned":
 				await _anim_note(e, "Stunned", BattleScene.CURSE_COLOR.lightened(0.3))
+				_marks.stunned(String(e["side"]), int(e["slot"]))
 			"rout":
 				await _anim_rout(e)
 			"retreat":
@@ -2542,6 +2558,8 @@ func _fall(t: Tok, at_once: bool, by := "") -> void:
 	t.hp_frac = 0.0
 	t.count = 0
 	t.defending = false
+	if _marks != null:
+		_marks.forget(t.key)
 	_stains.append(t.cell)
 	if _grid != null:
 		_grid.queue_redraw()
@@ -2632,16 +2650,19 @@ func _anim_heal(e: Dictionary) -> void:
 
 
 ## A hero's power from the spell rules (scripts/core/powers.gd). The hero rises and the power
-## gathers about them in its discipline's colour (FxRecipes, decision 0018); a bolt flies to each
-## target of a blast; it strikes, blesses, curses or heals each target; then each target's new numbers.
+## gathers about them in its discipline's colour (FxRecipes, decision 0018); it travels as its kind
+## does (decision 0048: a bolt, a beam, a leaping chain, a sigil on the ground, a ring from the hero,
+## a sweep over the ranks, a thread of light to a friend); what lands shows what it does; then each
+## target's new numbers, and the marks it leaves on them (PowerMarks).
 func _anim_power(e: Dictionary) -> void:
 	var a := _tok(e["side"], e.get("from", -1))
 	var kind := String(e.get("kind", "blast"))
-	# The same colours and sounds as the quick battle's summary (BattleScene._power).
-	var col: Color = {"blast": PSY_COLOR, "heal": HEAL_COLOR, "curse": BattleScene.CURSE_COLOR}.get(kind, BattleScene.BUFF_COLOR)
+	var look := FxRecipes.power(String(e.get("power", "")), kind)
+	# Each discipline has its colour (holy gold, Librarius blue, the warp's violet, the Waaagh!'s green).
+	var col: Color = look["color"]
 	var disc: Dictionary = GameData.disciplines.get(String(GameData.powers.get(e.get("power", ""), {}).get("discipline", "")), {})
 	var psychic: bool = disc.get("psychic", false)
-	var look := FxRecipes.power(String(e.get("power", "")), kind)
+	var hostile := kind in ["blast", "curse"]
 	var targets: Array = e.get("targets", [])
 	if a != null:
 		_active_key = a.key
@@ -2661,21 +2682,13 @@ func _anim_power(e: Dictionary) -> void:
 				_vfx.aura(_chest(a), col, 0.7, _dt(0.6))
 			else:
 				_vfx.aura(_chest(a), col, 1.2, _dt(0.8))
-			_cast_cue(a, col, psychic)
-		match kind:
-			"blast":
-				Audio.sfx("warp_blast" if psychic else "explosion")
-			"heal":
-				Audio.sfx("heal")
-			"curse":
-				Audio.sfx("chaos_gift", -6.0)
-			_:
-				Audio.sfx("shrine", -4.0)
+			_cast_cue(a, col, psychic, hostile)
+		Audio.sfx(String(look["cast_sfx"]), -5.0)
 		if psychic or kind == "blast":
 			var tint := _tw()
 			_tint.color = Color(col, 0.0)
-			tint.tween_property(_tint, "color:a", 0.14, _dt(0.12))
-			tint.tween_property(_tint, "color:a", 0.0, _dt(0.3))
+			tint.tween_property(_tint, "color:a", 0.16 if look["reach"] == "storm" else 0.12, _dt(0.12))
+			tint.tween_property(_tint, "color:a", 0.0, _dt(0.35))
 		if e.has("cells"):
 			# The ground the power covers flares in its colour.
 			for c in e["cells"]:
@@ -2686,40 +2699,49 @@ func _anim_power(e: Dictionary) -> void:
 			# Released: a ring of force runs out over the ground from the caster.
 			if not _fast:
 				_ground_fx.ground_ring(_foot(a), col.lightened(0.2), _hex * 1.7, 0.55, 3.5)
-				_screen_shake(SHAKE_MAX * 0.3)
-		# The bolts fly, one to each target, a little apart.
-		var flight := 0.0
-		if a != null and kind in ["blast", "curse"]:
-			var k := 0
-			for tg in targets:
-				var t := _tok(tg["side"], tg["slot"])
-				if t == null or t == a:
-					continue
-				var f := _fly(String(look["fly"]), _chest(a), _chest(t), 9.0, 0.06 * k, col)
-				if f <= 0.0 and look["fly"] == "" and FxSheet.has(String(look["hit"])):
-					pass  # the power falls from above: no bolt
-				elif f <= 0.0:
-					_fx.bolt(_chest(a), _chest(t), col, _dt(0.3))
-				flight = maxf(flight, f)
-				k += 1
-		await _wait(flight)
-		# It lands: each target gets its effect, and the numbers come at the effect's strike.
+				_screen_shake(SHAKE_MAX * (0.3 if hostile else 0.12))
+		# It travels as its kind does; each target's landing waits for it.
+		var when := _power_travel(a, look, e, targets)
+		# It lands: each target gets its effect, and the numbers come at the last effect's strike.
 		var strike := 0.0
-		var k2 := 0
+		var first := 99.0
 		for tg in targets:
 			var t := _tok(tg["side"], tg["slot"])
 			if t == null:
 				continue
+			if tg.has("status") and (tg["status"] as Array).has("denied"):
+				# Turned aside: the power breaks on a ring of runes.
+				var dd := float(when.get(t.key, 0.0))
+				_sheet(FxRecipes.KIND_FX["deny"]["sheet"], t, {"size": 0.7, "delay": dd, "tint": col.lightened(0.3)})
+				first = minf(first, dd)
+				continue
 			var name := String(look["hit"])
 			if int(tg.get("raised", 0)) > 0 and look["raise"] != "":
 				name = String(look["raise"])
-			var delay := 0.05 * k2
-			var played := _sheet(name, t, {"size": look["hit_size"], "delay": delay, "hold": look["hold"], "fade": 0.4})
+			var delay := float(when.get(t.key, 0.0))
+			first = minf(first, delay)
+			var played := _sheet(name, t, {"size": look["hit_size"], "delay": delay, "hold": look["hold"], "fade": 0.4, "tint": look["tint"]})
 			if played > 0.0:
 				strike = maxf(strike, delay + minf(float(FxSheet.info(name).get("peak", 0.2)), 0.8))
 				if look["then"] != "":
-					_sheet(String(look["then"]), t, {"size": 0.8, "delay": delay + 0.35})
-			k2 += 1
+					_sheet(String(look["then"]), t, {"size": 0.8, "delay": delay + 0.35, "tint": look["then_tint"]})
+			else:
+				strike = maxf(strike, delay + 0.2)
+			if look["land"] == "drain" and int(tg.get("dmg", 0)) > 0 and a != null and t != a:
+				# What it tore away flows back into the caster.
+				var back := String(FxRecipes.FAMILY_FX[look["family"]].get("fly", "orb_warp"))
+				var f2 := _fly(back, _chest(t), _chest(a), 6.0, delay + 0.25, col)
+				strike = maxf(strike, f2)
+		# Its sound at the first landing, the travel's own before it.
+		var land_sfx := String(look["sfx"])
+		if first >= 99.0:
+			first = 0.0
+		if first <= 0.02:
+			Audio.sfx(land_sfx, -3.0)
+		else:
+			var snd := _tw()
+			snd.tween_interval(_dt(first))
+			snd.tween_callback(func(): Audio.sfx(land_sfx, -3.0))
 		await _wait(strike)
 		if a != null:
 			var down := _tw()
@@ -2777,6 +2799,8 @@ func _anim_power(e: Dictionary) -> void:
 			t.count = left
 			if left <= 0 and t.alive:
 				_fall(t, _fast, "psy")
+	# What the power leaves on its targets while it lasts (decision 0048).
+	_marks.power(e)
 	if a != null and e.has("drained"):
 		# The caster drank of what the power tore away.
 		var top2 := float(e.get("caster_hp_max", float(a.hp_now) / maxf(a.hp_frac, 0.001)))
@@ -2846,14 +2870,147 @@ func _anim_tick(e: Dictionary) -> void:
 
 
 ## A hero working a power: runes burn open on the ground under them, light is drawn in from
-## all about, and a psyker crackles with the warp.
-func _cast_cue(a: Tok, col: Color, psychic: bool) -> void:
+## all about (or, for a blessing, rises about them), and a psyker crackles with the warp.
+func _cast_cue(a: Tok, col: Color, psychic: bool, hostile := true) -> void:
 	_ground_fx.rune_circle(_foot(a), col.lightened(0.15), _hex * 0.95, 1.3)
-	_vfx.gather(_chest(a), col.lightened(0.25), 26, _hex * 2.0, 0.42)
+	if hostile:
+		_vfx.gather(_chest(a), col.lightened(0.25), 26, _hex * 2.0, 0.42)
+	else:
+		# A blessing or a prayer: light rises from the ground about the hero instead of rushing in.
+		_vfx.aura(_foot(a) + Vector2(0, -_hex * 0.2), col.lightened(0.25), 1.1, _dt(0.7))
 	if psychic:
 		for i in 3:
 			var p0 := _chest(a) + Vector2.from_angle(randf() * TAU) * _hex * 0.45
 			_vfx.lightning(p0, p0 + Vector2.from_angle(randf() * TAU) * _hex * 0.6, col.lightened(0.5), 0.22, 1.4, 0.08 * i)
+
+
+## How a power travels from its caster, by its kind (decision 0048), and when it lands on each
+## target: token key -> seconds from now. Plays the travel's own sound.
+func _power_travel(a: Tok, look: Dictionary, e: Dictionary, targets: Array) -> Dictionary:
+	var when := {}
+	if _fast:
+		return when
+	var col: Color = look["color"]
+	var reach := String(look["reach"])
+	var fx: Dictionary = GameData.powers.get(String(e.get("power", "")), {}).get("effect", {})
+	var toks: Array = []
+	for tg in targets:
+		var t := _tok(tg["side"], tg["slot"])
+		if t != null:
+			toks.append(t)
+	var rs := String(look["reach_sfx"])
+	if rs != "":
+		Audio.sfx(rs, -6.0)
+	match reach:
+		"bolt":
+			# A bolt flies to each target, a little apart; a power with no bolt falls from above.
+			var k := 0
+			for t in toks:
+				if a == null or t == a:
+					continue
+				var f := _fly(String(look["fly"]), _chest(a), _chest(t), 9.0, 0.06 * k, col)
+				if f <= 0.0 and look["fly"] == "" and FxSheet.has(String(look["hit"])):
+					f = 0.06 * k
+				elif f <= 0.0:
+					_fx.bolt(_chest(a), _chest(t), col, _dt(0.3))
+					f = 0.3
+				when[t.key] = f
+				k += 1
+		"touch":
+			# A thread of light runs to the friend.
+			for t in toks:
+				if a != null and t != a:
+					_vfx.beam(_chest(a), _chest(t), col.lightened(0.15), _hex * 0.09, 0.6)
+				when[t.key] = 0.14
+		"self":
+			if a != null:
+				_sheet(FxRecipes.REACH_SHEET["self"], a, {"size": 0.9, "tint": col.lightened(0.1)})
+				_vfx.aura(_chest(a), col, 1.3, _dt(0.7))
+			for t in toks:
+				when[t.key] = 0.22
+		"line":
+			# A beam from the hero through its line; each target burns as it passes.
+			var end: Vector2 = _chest(toks[-1]) if not toks.is_empty() else Vector2.ZERO
+			var cells: Array = e.get("cells", [])
+			if not cells.is_empty():
+				end = _cell_pos(cells[-1]) + (_chest(a) - a.pos if a != null else Vector2(0, -_hex * 0.6))
+			if a != null and end != Vector2.ZERO:
+				var bc := FxRecipes.FIRE_COLOR if look["land"] == "burn" and look["family"] != "warp" else col
+				_vfx.beam(_chest(a), end, bc.lightened(0.1), _hex * 0.24, 0.75)
+				if look["land"] == "burn":
+					_vfx.flame(_chest(a), end, 0.55)
+				var span := maxf(1.0, _chest(a).distance_to(end))
+				for t in toks:
+					when[t.key] = 0.06 + 0.16 * _chest(a).distance_to(_chest(t)) / span
+		"chain":
+			# The power leaps from the hero to the first target, then on from each to the next.
+			var prev: Vector2 = _chest(a) if a != null else Vector2.ZERO
+			var i := 0
+			for t in toks:
+				var d := 0.04 + 0.15 * i
+				if prev != Vector2.ZERO:
+					_vfx.lightning(prev, _chest(t), col.lightened(0.35), 0.34, 2.6, d)
+					_vfx.lightning(prev, _chest(t), col.lightened(0.6), 0.22, 1.2, d + 0.05)
+				_sheet(FxRecipes.REACH_SHEET["chain"], t, {"size": 0.55, "delay": d + 0.02, "tint": col.lightened(0.4)})
+				prev = _chest(t)
+				when[t.key] = d + 0.04
+				i += 1
+		"area":
+			# A sigil burns on the ground, then the power falls on it, outward from the aimed hex.
+			var anchor := _tok(e.get("anchor", {}).get("side", ""), e.get("anchor", {}).get("slot", -99)) if e.has("anchor") else null
+			if anchor == null and not toks.is_empty():
+				anchor = toks[0]
+			if anchor != null:
+				var r := _hex * (float(fx.get("radius", 1)) + 0.6) * 1.6
+				_ground_fx.rune_circle(_foot(anchor), col.lightened(0.2), r, 1.6)
+				_ground_fx.ground_ring(_foot(anchor), col, r, 0.9, 4.0)
+				for t in toks:
+					var d := float(Hex.distance(t.cell, anchor.cell))
+					when[t.key] = 0.3 + 0.1 * d
+				var boom := _tw()
+				boom.tween_interval(_dt(0.42))
+				boom.tween_callback(func():
+					_ground_fx.ground_ring(_foot(anchor), col.lightened(0.3), r * 1.15, 0.6, 5.0)
+					if String(look["land"]) in ["blast", "burn", "stun"]:
+						_ground_fx.decal(_foot(anchor), 1.4, "scorch"))
+		"nova":
+			# A ring rings out from the hero over everyone it reaches.
+			if a != null:
+				var r := _hex * (float(fx.get("radius", 2)) + 0.5) * 1.75
+				_ground_fx.ground_ring(_foot(a), col.lightened(0.25), r, 0.6, 6.0)
+				_ground_fx.ground_ring(_foot(a), col, r * 0.7, 0.45, 3.0)
+				_vfx.aura(_chest(a), col, 1.6, _dt(0.5))
+				for t in toks:
+					when[t.key] = 0.08 * float(Hex.distance(t.cell, a.cell))
+		"storm":
+			# The power sweeps the enemy's ranks from the near side to the far; a storm of the mind
+			# strikes from above.
+			var sorted := toks.duplicate()
+			if a != null:
+				sorted.sort_custom(func(p, q): return absf(p.pos.x - a.pos.x) < absf(q.pos.x - a.pos.x))
+			var i := 0
+			for t in sorted:
+				var d := 0.05 + 0.09 * i
+				when[t.key] = d
+				if look["land"] in ["blast", "stun"]:
+					var top := Vector2(_chest(t).x + randf_range(-0.3, 0.3) * _hex, _field_rect().position.y)
+					_vfx.lightning(top, _chest(t), col.lightened(0.45), 0.3, 2.2, d)
+				else:
+					_ground_fx.ground_ring(_foot(t), col.darkened(0.1), _hex * 1.1, 0.7, 3.0)
+				i += 1
+		_:
+			# A wave runs out from the hero over its own ranks.
+			if a != null:
+				var far := 1.0
+				for t in toks:
+					far = maxf(far, float(Hex.distance(t.cell, a.cell)))
+				_ground_fx.ground_ring(_foot(a), col.lightened(0.2), _hex * (far + 0.8) * 1.75, 0.35 + 0.07 * far, 3.0)
+				for t in toks:
+					when[t.key] = 0.06 + 0.07 * float(Hex.distance(t.cell, a.cell))
+			else:
+				for t in toks:
+					when[t.key] = 0.1
+	return when
 
 
 ## The round limit is reached and the side with less left quits the field.
@@ -3110,6 +3267,7 @@ func _process(delta: float) -> void:
 	if _vfx != null:
 		_vfx.time_scale = _speed * time_scale
 		_ground_fx.time_scale = _vfx.time_scale
+		_marks.time_scale = _vfx.time_scale
 		_nums.time_scale = _vfx.time_scale
 		_cam.time_scale = _vfx.time_scale
 		if _layered != null:
@@ -3477,6 +3635,8 @@ func _paint_units(ci: Control) -> void:
 		if target != null:
 			ci.draw_arc(target.pos + Vector2(0, -_hex * 0.4), _hex * 0.46, 0.0, TAU, 24, Color(PSY_COLOR if target.side != act.side else HEAL_COLOR, 0.95), 2.5, true)
 
+	if _marks != null:
+		_marks.paint_ground(ci)
 	var list: Array = _toks.values()
 	list.sort_custom(func(a, b): return a.pos.y + a.offset.y < b.pos.y + b.offset.y or (a.pos.y + a.offset.y == b.pos.y + b.offset.y and a.pos.x < b.pos.x))
 	# The fallen lie where they fell, under everyone standing (decision 0052).
@@ -3485,6 +3645,8 @@ func _paint_units(ci: Control) -> void:
 			t.rig.draw_fallen(ci, _t, _speed * time_scale)
 	for t in list:
 		_paint_token(ci, t, t.key == _active_key and not _ended)
+	if _marks != null:
+		_marks.paint_marks(ci)
 	for t in list:
 		_paint_plate(ci, t)
 	if kind in ["shoot", "attack", "cast"] and _plan.has("text"):

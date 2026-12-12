@@ -196,6 +196,51 @@ def loot_pile(k):  # relic_vault: Da Loot Pile, a heap of plunder under a tin ro
     _glyph_banner(k, 0, -1.6, 4.0, 1.4, 1.6)
 
 
+def waaagh_banner(k):  # faction_building: the Waaagh! Banner, a great scrap pole on a drum stage
+    # The stage: a crooked platform of planks on scrap legs, steps up to it.
+    for x in (-2.6, 2.6):
+        for y in (-1.4, 1.6):
+            k.box((x, y, 0), (0.45, 0.45, 1.5), "stone_dark", tilt=(random.Random(int(x * 10 + y)).uniform(-6, 6), 0.0))
+    k.box((0, 0.1, 1.5), (6.2, 3.8, 0.35), "wood", tilt=(1.5, -1.0))
+    k.box((0, -1.75, 1.85), (6.0, 0.15, 0.5), "armour")
+    for i in range(3):
+        k.box((-1.6, -2.4 - i * 0.45, 0), (1.4, 0.5, 1.5 - i * 0.5), "wood")
+    # The pole: lashed girders, a crossbar, and the great banner of the clan with its glyph.
+    k.box((0.8, 1.0, 1.85), (0.75, 0.75, 13.0), "stone_dark", tilt=(0.0, -2.0))
+    k.box((0.8, 1.0, 1.85), (0.45, 1.0, 11.0), "stone", tilt=(0.0, -2.0))
+    for z in (3.2, 5.6, 8.4):  # lashings of wire and plate
+        k.box((0.8 - (z - 1.85) * 0.035, 1.0, z), (1.0, 1.05, 0.3), "iron", tilt=(0.0, -2.0))
+    k.box((0.65, 0.4, 13.6), (5.6, 0.35, 0.35), "stone_dark", rot=4)
+    k.banner((0.65, 0.2, 13.4), 4.6, 6.4, "cloth", rot=4)
+    k.prism((0.65, 0.12, 10.6), [(-1.0, -0.6), (1.0, -0.6), (1.4, 0.6), (0.4, 0.2), (0, 1.0), (-0.4, 0.2), (-1.4, 0.6)], 0.05, "stone_dark", rot=4)
+    k.skull((0.65, 0.05, 11.1), 0.9, "cloth2")
+    for x in (-1.3, 2.6):
+        k.cone((x, 0.4, 13.6), 0.3, 1.4, "cloth2", n=5, tilt=(0.0, 30.0 if x > 0 else -30.0))  # horns
+    k.skull((0.7, 0.9, 15.0), 0.75, "cloth2")
+    for i, x in enumerate((-1.6, -0.6, 1.9, 2.9)):  # trophy skulls on chains off the crossbar
+        k.cyl((x, 0.4, 12.4 - (i % 2) * 0.6), 0.04, 1.2 + (i % 2) * 0.6, "iron", n=4)
+        k.skull((x, 0.4, 11.9 - (i % 2) * 0.6), 0.45, "cloth2")
+    # A big war drum and a gong of beaten brass on its frame.
+    k.cyl((-1.6, 0.2, 1.85), 0.95, 1.2, "cloth", n=14)
+    k.cyl((-1.6, 0.2, 3.05), 1.0, 0.12, "cloth2", n=14)
+    for a in range(6):
+        r = math.radians(a * 60)
+        k.box((-1.6 + math.cos(r) * 0.95, 0.2 + math.sin(r) * 0.95, 1.85), (0.12, 0.12, 1.25), "iron")
+    for x in (1.8, 3.6):
+        k.box((x, -0.9, 1.85), (0.25, 0.25, 3.0), "wood")
+    k.box((2.7, -0.9, 4.75), (2.3, 0.25, 0.25), "wood")
+    k.cyl_y((2.7, -0.9, 3.55), 0.95, 0.12, "gold", n=18)
+    k.cyl_y((2.7, -1.0, 3.55), 0.35, 0.1, "stone", n=10)
+    # Spikes round the stage, fires at its corners, and a glyph banner on a post at the steps.
+    _spikes(k, -3.0, 3.0, -1.9, 2.3, 6, h=0.9)
+    for x in (-3.4, 3.4):
+        barrel(k, x, -2.6, 0, mat="armour")
+        k.fire((x, -2.6, 1.3))
+    k.box((-3.4, 1.6, 0), (0.25, 0.25, 4.2), "stone_dark")
+    _glyph_banner(k, -3.4, 1.4, 4.2, 0.9, 1.8)
+    k.fire((0.7, 0.9, 15.9))
+
+
 MODELS = {
     "dwelling_1": grot_pens,
     "dwelling_2": mob_hut,
@@ -209,4 +254,5 @@ MODELS = {
     "power_hall_1": weirdboy_tower,
     "power_hall_2": idol_of_gork,
     "relic_vault": loot_pile,
+    "waaagh_banner": waaagh_banner,
 }

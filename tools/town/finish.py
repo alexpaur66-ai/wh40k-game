@@ -295,6 +295,10 @@ def _gd(v, ind=0):
 def finish(src: str, factions, horizon: float):
     os.makedirs(OUT, exist_ok=True)
     layout_path = os.path.join(ROOT, "scripts", "ui", "town_layout.gd")
+    # tools/town/towns.json holds every town as last finished: a building not rendered this
+    # time (make_town.py --only) keeps its picture and its place from there.
+    cache = os.path.join(os.path.dirname(os.path.abspath(__file__)), "towns.json")
+    cached = json.load(open(cache)) if os.path.exists(cache) else {}
     towns = {}
     for f in factions:
         d = os.path.join(src, f)
@@ -306,11 +310,13 @@ def finish(src: str, factions, horizon: float):
         if os.path.exists(os.path.join(d, "base.png")):
             base = paint(Image.open(os.path.join(d, "base.png")).convert("RGBA"), f)
             base.save(os.path.join(OUT, f + "_base.webp"), quality=88)
-        town = {"keep": {"anchor": meta["keep"]["anchor"], "width": meta["keep"]["width"]}, "buildings": {}}
+        town = {"keep": {"anchor": meta["keep"]["anchor"], "width": meta["keep"]["width"]},
+                "buildings": dict(cached.get(f, {}).get("buildings", {}))}
         for bid, info in meta["buildings"].items():
             p = os.path.join(d, bid + ".png")
             if not os.path.exists(p):
-                print("missing render", p)
+                if bid not in town["buildings"]:
+                    print("missing render", p)
                 continue
             im = relight(paint(Image.open(p).convert("RGBA"), f), f)
             im, tl = crop(im)
@@ -327,11 +333,9 @@ def finish(src: str, factions, horizon: float):
             }
             print(f, bid, im.size)
         towns[f] = town
-    # Keep the factions not redone this time (tools/town/towns.json holds them all).
-    cache = os.path.join(os.path.dirname(os.path.abspath(__file__)), "towns.json")
-    if os.path.exists(cache):
-        for f, t in json.load(open(cache)).items():
-            towns.setdefault(f, t)
+    # Keep the factions not redone this time.
+    for f, t in cached.items():
+        towns.setdefault(f, t)
     towns = json.loads(json.dumps(towns, sort_keys=True))  # one key order for every town
     with open(cache, "w") as fh:
         json.dump(towns, fh, indent=1, sort_keys=True)

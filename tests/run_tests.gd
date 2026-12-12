@@ -77,6 +77,8 @@ func _initialize() -> void:
 		"test_seams",   # tests/seam_tests.gd: old saves, and the checks "test the tests" found missing
 		"test_triumph",
 		"test_only_the_living_strike_back",
+		"test_places_everywhere",   # tests/place_tests.gd: places on every map, the faction building plot (decision 0050)
+		"test_power_looks",   # tests/power_looks_tests.gd (decision 0048)
 	]
 	for t in tests:
 		_current = t
@@ -2859,8 +2861,8 @@ func test_honours() -> void:
 		script.new().run(self)
 
 
-## Decision 0052: the blow lands first and only the models it leaves standing strike back;
-## a destroyed stack strikes nothing, unless its lore says so (a Sister's martyr's last blow,
+## Decision 0052: only a stack the blow leaves standing strikes back (rolled, as before,
+## from its strength before the blow); a destroyed stack strikes nothing, unless its lore says so (a Sister's martyr's last blow,
 ## once a battle per side; a machine's wreck may blow up in its slayer's face).
 func test_only_the_living_strike_back() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -2967,3 +2969,20 @@ func test_only_the_living_strike_back() -> void:
 		check(int(far["total_hp"]) == int(far["start_hp"]), "the far stack is untouched")
 		break
 	check(seen, "a wreck blew up on the battlefield in 30 tries")
+
+
+## Places on every map and the faction buildings' plot (decision 0050): tests/place_tests.gd.
+func test_places_everywhere() -> void:
+	var script = load("res://tests/place_tests.gd")
+	check(script != null and script.can_instantiate(), "tests/place_tests.gd compiles")
+	if script != null and script.can_instantiate():
+		script.new().run(self)
+
+
+## How powers are seen and heard (decision 0048): tests/power_looks_tests.gd.
+func test_power_looks() -> void:
+	var script = load("res://tests/power_looks_tests.gd")
+	var usable: bool = script != null and script.can_instantiate()
+	check(usable, "tests/power_looks_tests.gd compiles")
+	if usable:
+		script.new().run(self)

@@ -172,6 +172,57 @@ def relic_vault(k):  # relic_vault: a sealed vault, an aquila on its door
     statue(k, 2.2, -3.6, 0, s=0.6, body="armour", base="stone_dark", weapon="gold")
 
 
+def apothecarion(k):  # faction_building: the Apothecarion, the Chapter's halls of healing
+    # The hall: grey granite like the rest of the fortress, buttressed, a gilded parapet,
+    # its windows lit by cold sterile lamps.
+    hall(k, ST, 7.0, 5.2, 5.0, y=1.2, roof="flat", n=4, win_w=0.55, win_h=1.6, door=False, buttress=True,
+         trim="gold", win_mat="glass", seed=31)
+    # The gate in a white ceramite front, and over it the red helix of the Apothecaries.
+    k.prism((0, -1.55, 0), [(-1.9, 0), (1.9, 0), (1.9, 3.6), (1.2, 4.6), (-1.2, 4.6), (-1.9, 3.6)], 0.5, "white")
+    k.arch((0, -1.85, 0), 1.6, 2.5, "glass", frame="gold")
+    k.box((0, -1.92, 0), (1.3, 0.08, 1.9), "iron")
+    k.disc((0, -1.9, 3.5), 0.82, "gold", n=20)
+    k.disc((0, -1.96, 3.5), 0.68, "white", n=20)
+    for i in range(9):  # two red strands twisting round each other, rungs between
+        t = i / 8.0
+        z = 2.95 + t * 1.1
+        dx = math.sin(t * math.pi * 2.0) * 0.28
+        k.box((dx, -2.08, z), (0.15, 0.06, 0.15), "red")
+        k.box((-dx, -2.08, z), (0.15, 0.06, 0.15), "red")
+        if i % 2 == 1:
+            k.box((0, -2.06, z + 0.05), (abs(dx) * 2.0, 0.04, 0.05), "red")
+    k.prism((0, -1.85, 4.75), [(-1.5, 0), (0, -0.25), (1.5, 0), (0.85, 0.6), (0, 0.35), (-0.85, 0.6)], 0.12, "gold")
+    # The tower behind: a white drum on granite, a dome, a gold finial.
+    k.cyl((-1.4, 2.6, 5.0), 1.55, 1.2, "stone", n=14)
+    k.cyl((-1.4, 2.6, 6.2), 1.4, 2.0, "white", n=14)
+    for a in (-40.0, 0.0, 40.0):
+        ra = math.radians(a)
+        k.arch((-1.4 + math.sin(ra) * 1.32, 2.6 - math.cos(ra) * 1.32, 6.6), 0.4, 1.0, "glass", rot=a)
+    k.cyl((-1.4, 2.6, 8.2), 1.55, 0.35, "gold", n=14)
+    k.dome((-1.4, 2.6, 8.55), 1.35, "roof", segs=16)
+    k.cyl((-1.4, 2.6, 9.85), 0.08, 1.5, "gold", n=6)
+    k.sphere((-1.4, 2.6, 11.4), 0.22, "glass", rings=5, segs=8)
+    k.glow_at((-1.4, 2.6, 11.4))
+    # The gene-seed vault at its right side: a round armoured door in a block of stone.
+    k.box((4.6, 1.6, 0), (2.4, 3.6, 3.6), "stone")
+    k.box((4.6, 1.6, 3.6), (2.7, 3.9, 0.4), "stone_dark")
+    k.box((4.6, 1.6, 4.0), (2.4, 3.6, 0.12), "gold")
+    k.disc((4.6, -0.2, 1.7), 1.05, "gold", n=20)
+    k.disc((4.6, -0.28, 1.7), 0.78, "iron", n=20)
+    k.box((4.6, -0.42, 1.65), (1.3, 0.06, 0.1), "gold")  # its locking bars
+    k.box((4.6, -0.42, 1.05), (0.1, 0.06, 1.3), "gold")
+    k.disc((4.6, -0.46, 1.7), 0.2, "glass", n=10)
+    # Before it: stasis caskets on a cart, two Apothecaries in white standing by the gate.
+    for x in (-2.6, 2.6):
+        statue(k, x, -2.6, 0, s=0.55, body="white", base="stone_dark", weapon="gold")
+    k.box((-3.6, -3.4, 0), (1.4, 2.2, 0.7), "iron")
+    for dx in (-0.35, 0.35):
+        k.cyl((-3.6 + dx, -3.4, 0.7), 0.26, 0.3, "white", n=8)
+    banner_on(k, 2.3, -1.95, 4.4, 0.9, 2.2, cloth="white", pole="gold")
+    banner_on(k, -2.3, -1.95, 4.4, 0.9, 2.2, cloth="cloth", pole="gold")
+    brazier(k, -1.4, -2.8, 0, s=0.8, bowl="gold")
+    brazier(k, 1.4, -2.8, 0, s=0.8, bowl="gold")
+
 MODELS = {
     "dwelling_1": scout_barracks,
     "dwelling_2": company_barracks,
@@ -185,4 +236,5 @@ MODELS = {
     "power_hall_1": reclusiam,
     "power_hall_2": librarius,
     "relic_vault": relic_vault,
+    "apothecarion": apothecarion,
 }
