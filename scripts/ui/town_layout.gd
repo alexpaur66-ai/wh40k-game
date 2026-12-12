@@ -38,6 +38,10 @@ const PLOTS := {
 		"buildings": ["dwelling_4", "dwelling_4b"],
 		"foot": 11.0
 	},
+	"faction_building": {
+		"buildings": ["martyrs_ossuary", "apothecarion", "waaagh_banner", "altar_of_sacrifice"],
+		"foot": 8.0
+	},
 	"walls": {
 		"buildings": ["walls"],
 		"foot": 0.0
@@ -117,6 +121,16 @@ const TOWNS := {
 				"sparks": [Vector2(1397.2, 590.1)],
 				"z": -81.9
 			},
+			"martyrs_ossuary": {
+				"anchor": Vector2(913.5, 464.3),
+				"fires": [Vector2(880.0, 462.6), Vector2(922.1, 466.0)],
+				"foot_px": 136.2,
+				"glows": [],
+				"rect": Rect2(799.2, 220.8, 327.5, 269.2),
+				"smokes": [],
+				"sparks": [],
+				"z": -106.1
+			},
 			"power_hall_1": {
 				"anchor": Vector2(317.9, 450.7),
 				"fires": [Vector2(292.8, 443.3)],
@@ -175,6 +189,16 @@ const TOWNS := {
 	},
 	"space_marines": {
 		"buildings": {
+			"apothecarion": {
+				"anchor": Vector2(913.5, 464.3),
+				"fires": [Vector2(877.1, 452.4), Vector2(924.8, 456.1)],
+				"foot_px": 136.2,
+				"glows": [Vector2(905.7, 265.1)],
+				"rect": Rect2(805.8, 246.7, 298.3, 233.3),
+				"smokes": [],
+				"sparks": [],
+				"z": -106.1
+			},
 			"dwelling_1": {
 				"anchor": Vector2(231.8, 577.7),
 				"fires": [],
@@ -413,6 +437,16 @@ const TOWNS := {
 				"sparks": [],
 				"z": -114.9
 			},
+			"waaagh_banner": {
+				"anchor": Vector2(913.5, 464.3),
+				"fires": [Vector2(844.8, 447.4), Vector2(960.5, 456.3), Vector2(934.8, 188.4)],
+				"foot_px": 136.2,
+				"glows": [],
+				"rect": Rect2(815.0, 175.8, 279.2, 305.0),
+				"smokes": [],
+				"sparks": [],
+				"z": -106.1
+			},
 			"walls": {
 				"anchor": Vector2(800.0, 6464.3),
 				"fires": [Vector2(-238.5, 233.3), Vector2(-179.8, 233.3), Vector2(162.7, 229.3), Vector2(218.4, 229.3), Vector2(535.1, 227.5), Vector2(589.5, 227.5), Vector2(1010.5, 227.5), Vector2(1064.9, 227.5), Vector2(1381.6, 229.3), Vector2(1437.3, 229.3), Vector2(1779.8, 233.3), Vector2(1838.5, 233.3)],
@@ -431,6 +465,16 @@ const TOWNS := {
 	},
 	"chaos": {
 		"buildings": {
+			"altar_of_sacrifice": {
+				"anchor": Vector2(913.5, 464.3),
+				"fires": [Vector2(843.8, 433.1), Vector2(966.0, 442.1)],
+				"foot_px": 136.2,
+				"glows": [Vector2(917.2, 409.0), Vector2(921.1, 323.0)],
+				"rect": Rect2(813.3, 269.2, 289.2, 211.7),
+				"smokes": [],
+				"sparks": [],
+				"z": -106.1
+			},
 			"dwelling_1": {
 				"anchor": Vector2(231.8, 577.7),
 				"fires": [Vector2(178.1, 513.0), Vector2(264.8, 505.2)],

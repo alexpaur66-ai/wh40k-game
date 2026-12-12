@@ -1,0 +1,46 @@
+{
+ "name": "mark_shield",
+ "set": "battle",
+ "id": "scifi/force-field",
+ "fps": 12,
+ "loop": true,
+ "frames": 29,
+ "columns": 5,
+ "size": [
+  168,
+  93
+ ],
+ "pivot": [
+  61,
+  74
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": true,
+ "scale": 0.8,
+ "duration": 2.417,
+ "peak": 0,
+ "act": {
+  "windup": 0,
+  "recovery": 0,
+  "onBody": false,
+  "targets": [],
+  "hits": [
+   {
+    "t": 0.42,
+    "freeze": 0.07,
+    "shake": 0.16,
+    "amp": 2,
+    "push": 1.2
+   },
+   {
+    "t": 1.5,
+    "freeze": 0.03,
+    "shake": 0.08,
+    "amp": 1,
+    "push": 1.2
+   }
+  ]
+ },
+ "source": "pixelfx 5294518 scifi/force-field, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

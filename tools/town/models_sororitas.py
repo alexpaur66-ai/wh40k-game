@@ -238,6 +238,49 @@ def reliquary(k):  # relic_vault: a squat vault crowned by a gilded reliquary
     brazier(k, 2.0, -3.4, 0, s=0.85)
 
 
+def martyrs_ossuary(k):  # faction_building: Ossuary of the Martyrs, a bone chapel with a bell tower
+    # The chapel: pale stone, a steep slate roof, candlelit lancets along its sides.
+    hall(k, ST, 5.6, 6.0, 4.4, x=0.6, y=1.0, roof="gable_y", roof_h=3.0, n=1, win_w=0.55, win_h=1.6,
+         door=False, buttress=True, seed=21)
+    # Its front: a stone gable with a rose window over a deep door lined with bones, and a
+    # frieze of the martyrs' skulls under the eaves.
+    k.prism((0.6, -2.45, 4.4), [(-3.1, 0), (3.1, 0), (0, 3.0)], 0.3, "stone")
+    k.prism((0.6, -2.62, 4.38), [(-3.25, 0), (3.25, 0), (3.25, 0.22), (0, 3.18), (-3.25, 0.22)], 0.06, "stone_dark")
+    k.disc((0.6, -2.62, 5.55), 0.78, "glow", n=16)
+    _tracery(k, 0.6, -2.72, 5.55, 0.78, mat="cloth2")
+    k.box((0.6, -2.12, 3.55), (5.9, 0.3, 0.5), "stone_dark")
+    for i in range(9):
+        k.skull((0.6 - 2.4 + i * 0.6, -2.32, 3.58), 0.32, "cloth2")
+    k.arch((0.6, -2.02, 0), 2.7, 3.2, "cloth2", depth=0.22)  # the bone lining of the door
+    k.lancet((0.6, -2.16, 0), 1.6, 2.75, "glow", frame="stone_dark")
+    k.box((0.6, -2.3, 1.2), (1.7, 0.06, 0.12), "iron")
+    for x in (-1.45, 2.65):  # skulls in niches either side of the door
+        for z in (0.5, 1.4, 2.3):
+            k.arch((x, -2.0, z - 0.15), 0.6, 0.72, "void", depth=0.16)
+            k.skull((x, -2.18, z), 0.32, "cloth2")
+    statue(k, 0.6, -2.7, 4.38 + 3.0, s=0.42, body="gold", base="stone", wings=True, halo="holy")
+    # The bell tower at its side, open at the top, a bell hanging in it.
+    tower(k, ST, 1.05, 6.6, x=-2.9, y=-0.4, sides=4, roof="none", wins=1, seed=22)
+    for dx, dy in ((-0.8, -0.8), (0.8, -0.8), (-0.8, 0.8), (0.8, 0.8)):
+        k.box((-2.9 + dx, -0.4 + dy, 6.6), (0.35, 0.35, 1.9), "stone")
+    k.sphere((-2.9, -0.4, 7.0), 0.55, "gold", rings=6, segs=10, half=True)
+    k.box((-2.9, -0.4, 8.5), (2.2, 2.2, 0.3), "stone_dark")
+    k.cone((-2.9, -0.4, 8.8), 1.5, 3.2, "roof", n=4, rot=45)
+    k.cyl((-2.9, -0.4, 12.0), 0.06, 1.1, "gold", n=6)
+    k.box((-2.9, -0.4, 12.6), (0.7, 0.08, 0.08), "gold")
+    banner_on(k, -2.9, -1.4, 5.8, 0.8, 2.0)
+    for x in (-0.9, 2.1):
+        pinnacle(k, x, -2.1, 4.4, s=0.75)
+    # The martyrs' yard before it: a low wall, headstones and a saint with her halo.
+    fence(k, [(-3.6, -2.4), (-3.6, -4.8), (-0.6, -4.8)], 0.7, "stone_dark", post="stone", step=1.0)
+    fence(k, [(1.8, -4.8), (4.2, -4.8), (4.2, -2.4)], 0.7, "stone_dark", post="stone", step=1.0)
+    for i, (x, y) in enumerate([(-2.8, -3.2), (-2.0, -4.1), (-3.0, -4.3), (2.8, -3.2), (3.5, -4.1), (2.4, -4.3)]):
+        k.box((x, y, 0), (0.55, 0.22, 0.9 + 0.15 * (i % 2)), "stone", rot=(i * 7) % 11 - 5)
+        k.box((x, y, 0.75 + 0.15 * (i % 2)), (0.12, 0.24, 0.5), "stone_dark", rot=(i * 7) % 11 - 5)
+    statue(k, -1.9, -3.4, 0, s=0.5, body="stone", base="stone_dark", wings=False, halo="gold")
+    brazier(k, -0.6, -4.9, 0, s=0.75, bowl="gold")
+    brazier(k, 1.8, -4.9, 0, s=0.75, bowl="gold")
+
 MODELS = {
     "dwelling_1": schola,
     "dwelling_2": seraphim_aerie,
@@ -251,4 +294,5 @@ MODELS = {
     "power_hall_1": scriptorium,
     "power_hall_2": convent_shrine,
     "relic_vault": reliquary,
+    "martyrs_ossuary": martyrs_ossuary,
 }

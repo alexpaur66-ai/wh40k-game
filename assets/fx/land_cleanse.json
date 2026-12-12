@@ -1,0 +1,25 @@
+{
+ "name": "land_cleanse",
+ "set": "battle",
+ "id": "holy/feather-burst",
+ "fps": 20,
+ "loop": false,
+ "frames": 37,
+ "columns": 6,
+ "size": [
+  142,
+  134
+ ],
+ "pivot": [
+  68,
+  51
+ ],
+ "light": true,
+ "light_div": 2,
+ "smooth": false,
+ "scale": 1.2,
+ "duration": 1.85,
+ "peak": 0,
+ "act": null,
+ "source": "pixelfx 5294518 holy/feather-burst, MIT, Copyright (c) 2026 Patch and Hugo Duprez"
+}

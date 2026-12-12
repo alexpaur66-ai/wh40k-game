@@ -262,7 +262,11 @@
   "chaos_walls":               {"src": "B-chaos-walls", "card": true},
   "chaos_power_hall_1":        {"src": "B-chaos-power_hall_1"},
   "chaos_power_hall_2":        {"src": "B-chaos-power_hall_2"},
-  "chaos_relic_vault":         {"src": "B-chaos-relic_vault"}
+  "chaos_relic_vault":         {"src": "B-chaos-relic_vault"},
+  "sororitas_martyrs_ossuary":     {"src": "B-sororitas-martyrs_ossuary"},
+  "space_marines_apothecarion":    {"src": "B-space_marines-apothecarion"},
+  "orks_waaagh_banner":            {"src": "B-orks-waaagh_banner"},
+  "chaos_altar_of_sacrifice":      {"src": "B-chaos-altar_of_sacrifice"}
  },
  "battle": {
   "rubble":      {"src": "BO-rubble"},

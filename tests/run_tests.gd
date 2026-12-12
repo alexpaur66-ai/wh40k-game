@@ -76,6 +76,8 @@ func _initialize() -> void:
 		"test_honours",
 		"test_seams",   # tests/seam_tests.gd: old saves, and the checks "test the tests" found missing
 		"test_triumph",
+		"test_places_everywhere",   # tests/place_tests.gd: places on every map, the faction building plot (decision 0050)
+		"test_power_looks",   # tests/power_looks_tests.gd (decision 0048)
 	]
 	for t in tests:
 		_current = t
@@ -2855,4 +2857,21 @@ func test_honours() -> void:
 	var script = load("res://tests/honour_tests.gd")
 	check(script != null and script.can_instantiate(), "tests/honour_tests.gd loads")
 	if script != null and script.can_instantiate():
+		script.new().run(self)
+
+
+## Places on every map and the faction buildings' plot (decision 0050): tests/place_tests.gd.
+func test_places_everywhere() -> void:
+	var script = load("res://tests/place_tests.gd")
+	check(script != null and script.can_instantiate(), "tests/place_tests.gd compiles")
+	if script != null and script.can_instantiate():
+		script.new().run(self)
+
+
+## How powers are seen and heard (decision 0048): tests/power_looks_tests.gd.
+func test_power_looks() -> void:
+	var script = load("res://tests/power_looks_tests.gd")
+	var usable: bool = script != null and script.can_instantiate()
+	check(usable, "tests/power_looks_tests.gd compiles")
+	if usable:
 		script.new().run(self)
