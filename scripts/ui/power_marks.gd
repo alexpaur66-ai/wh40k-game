@@ -35,6 +35,7 @@ var time_scale := 1.0
 
 var _light: Control
 var _t := 0.0
+var _had_any := false
 
 
 func _init() -> void:
@@ -54,9 +55,12 @@ func _init() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta * time_scale
-	if not marks.is_empty() or not badges.is_empty():
+	# Redraw while there are marks, and once more when the last one goes, so nothing stays drawn.
+	var any := not marks.is_empty() or not badges.is_empty()
+	if any or _had_any:
 		queue_redraw()
 		_light.queue_redraw()
+	_had_any = any
 
 
 func clear() -> void:
@@ -106,7 +110,11 @@ func power(e: Dictionary) -> void:
 					took = true
 			elif m == "stun":
 				if status.has("stun"):
-					_put(t.key, "stun", pid, col, 1)
+					# Stars until the unit has lost as many turns as the stun takes (stunned()), not
+					# until a round ends: a unit stunned after it acted loses its next round's turn.
+					var turns := maxi(int(fx.get("stun_turns", 1)), int(marks.get(t.key, {}).get("stun", {}).get("turns", 0)))
+					_put(t.key, "stun", pid, col, -1)
+					marks[t.key]["stun"]["turns"] = turns
 			elif m == "shield":
 				if status.has("shield"):
 					_put(t.key, "shield", pid, col, rounds)
@@ -118,10 +126,15 @@ func power(e: Dictionary) -> void:
 			_badge(t.key, pid)
 
 
-## A unit lost its turn to a stun.
+## A unit lost its turn to a stun: the stars go once it has lost every turn the stun took.
 func stunned(side: String, slot: int) -> void:
 	var t = scene._tok(side, slot)
-	if t != null:
+	if t == null or not has_mark(t.key, "stun"):
+		return
+	var left := int(marks[t.key]["stun"].get("turns", 1)) - 1
+	if left > 0:
+		marks[t.key]["stun"]["turns"] = left
+	else:
 		_lift(t.key, ["stun"])
 
 
@@ -170,7 +183,7 @@ func from_rules(units: Array) -> void:
 					warp = warp or FxRecipes.family(bid) == "warp"
 			on["burn"] = {"power": "", "col": FxRecipes.FAMILY_COLOR["warp"] if warp else FxRecipes.FIRE_COLOR, "rounds": -1, "warp": warp, "amount": 1.0}
 		if int(u.get("stunned", 0)) > 0:
-			on["stun"] = {"power": "", "col": Color(1.0, 0.85, 0.4), "rounds": -1, "warp": false, "amount": 1.0}
+			on["stun"] = {"power": "", "col": Color(1.0, 0.85, 0.4), "rounds": -1, "warp": false, "amount": 1.0, "turns": int(u["stunned"])}
 		for id in u.get("effects", []):
 			var pid := String(id)
 			if not GameData.powers.has(pid):

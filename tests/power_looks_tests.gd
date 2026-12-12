@@ -254,6 +254,18 @@ func marks_follow_the_events() -> bool:
 	t.check(m.has_mark("defender:1", "stun") and not m.has_mark("defender:2", "stun"), "stars show only on the target stunned")
 	m.stunned("defender", 1)
 	t.check(not m.has_mark("defender:1", "stun"), "the stars go once the unit has lost its turn")
+	# A stun of two turns keeps its stars over a round's end and through the first turn lost.
+	var long_stun := pick_power(func(fx): return int(fx.get("stun_turns", 1)) >= 2)
+	if long_stun != "":
+		var turns := int(GameData.powers[long_stun]["effect"]["stun_turns"])
+		m.power({"power": long_stun, "targets": [{"side": "defender", "slot": 2, "status": ["stun"]}]})
+		m.round_passed()
+		t.check(m.has_mark("defender:2", "stun"), "%s's stars last past the end of a round" % long_stun)
+		for i in turns - 1:
+			m.stunned("defender", 2)
+		t.check(m.has_mark("defender:2", "stun"), "and until the last of its %d turns is lost" % turns)
+		m.stunned("defender", 2)
+		t.check(not m.has_mark("defender:2", "stun"), "then they go")
 	# A power turned aside leaves nothing.
 	m.power({"power": burn, "targets": [{"side": "defender", "slot": 2, "status": ["burn", "denied"]}]})
 	t.check(not m.has_mark("defender:2", "burn"), "a power turned aside leaves no mark")
