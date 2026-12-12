@@ -6,7 +6,8 @@ extends SceneTree
 ## maps=ash_crossing,four_spires (default: GameData.SKIRMISH_MAPS), level=normal, seed=N,
 ## part=K/N to play only every N-th game from the K-th (for parallel processes; the rows
 ## are the same as in a whole run), and any setting of data/ai.json's "defaults" or
-## "values" to try a value, e.g. ai.retreat_min_level=5 or val.scout_town=9000. "log"
+## "values" to try a value, e.g. ai.retreat_min_level=5 or val.scout_town=9000, or of
+## data/neutrals.json "bands", e.g. bands.raid_days=14 (decision 0049). "log"
 ## prints every turn (each hero's goals and fights) for looking at one game closely, e.g.
 ## -- maps=sundered_bastions games=1 log.
 ## Four-seat maps are played two against two and everyone alone.
@@ -47,6 +48,10 @@ func _initialize() -> void:
 			var kv := a.substr(3).split("=")
 			AIPlayer.config()["defaults"][kv[0]] = str_to_var(kv[1])
 			print("<!-- tried %s = %s -->" % [kv[0], kv[1]])
+		elif a.begins_with("bands.") and "=" in a:
+			var kv3 := a.substr(6).split("=")
+			GameData.neutrals["bands"][kv3[0]] = str_to_var(kv3[1])
+			print("<!-- tried bands %s = %s -->" % [kv3[0], kv3[1]])
 	var factions := GameData.faction_ids()
 	var t0 := Time.get_ticks_msec()
 	print("# Skirmish maps report")

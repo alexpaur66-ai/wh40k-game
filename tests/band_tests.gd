@@ -547,6 +547,14 @@ func _computer_keeps_out() -> void:
 		var h: Dictionary = gs.heroes_of(0)[0]
 		h["army"] = [{"unit": "scouts", "count": 1}]
 		h["pos"] = town["pos"]
+		# A lesser hero: the main army (which a band does not hold back) is another's.
+		var main_hero: Dictionary = h.duplicate(true)
+		main_hero["id"] = gs._new_id()
+		main_hero["name"] = "Captain of the main army"
+		main_hero["army"] = [{"unit": "intercessors", "count": 25}]
+		main_hero["pos"] = _cell_near(gs, town["pos"], 1)
+		main_hero["move_left"] = 0
+		gs.data["heroes"].append(main_hero)
 		gs.update_explored(0)
 		for c: Vector2i in Hex.within(site["pos"], 1):
 			gs.player(0)["explored"][c] = true
@@ -556,13 +564,17 @@ func _computer_keeps_out() -> void:
 		t.check(float(GameState.battle_forecast(Bands.battle(gs, h, band, true), 9)["win"]) <= float(GameData.neutrals["bands"]["strike_win"]), "the band would beat the lone hero")
 		var ai := AIPlayer.new(gs, 0)
 		ai._look()
+		ai._main_id = int(main_hero["id"])
 		var zone := ai._band_zone(h)
 		if remembers:
 			t.check(zone.has(site["pos"]) and not zone.has(town["pos"]) and zone.keys().all(func(c): return Hex.distance(c, home) <= hunts),
 				"a band seen before: its hunting ground is feared, a stronghold and the land beyond are not")
 		else:
 			t.check(zone.is_empty(), "a band never seen is not feared")
+		gs.data["players"][0]["bands_seen"] = {int(band["id"]): true}
+		t.check(ai._band_zone(main_hero).is_empty(), "the main army is not held back by a band")
 		if not remembers:
+			gs.data["players"][0]["bands_seen"] = {}
 			continue
 		var entered := false
 		for _turn in 3:

@@ -9,7 +9,7 @@
 	"growth": {"pct": 10, "weeks": 8},
 	"rise": {"weeks": 4, "host_pct": 25, "boss_pct": 25},
 	"bands": {
-		"_comment": "Roaming bands (decision 0049), on maps whose monsters roam (every skirmish map; a map may say \"monsters_roam\", otherwise it follows \"guards_grow\"). From week 'from_week' on, at the start of each week every unpurged lair of a family that is not a boss lair, with no band of its own out, sends one: 'share_pct' percent of each of its guard stacks leave it (the lair keeps the rest), if at least 'min_models' go. A band never strays more than 'leash' hexes from its lair. Every morning it marches up to its family's 'roam' move points (a hero has 18): towards a hero it would beat (the hero's forecast wins at most 'strike_win' of the battles) to strike at the start of that hero's next turn; else, at most once in 'raid_days', to a site held by a player with no hero within 'raid_guard' hexes, whose banner it tears down; else, now and then ('wander_pct'), to another spot. A hero in a stronghold is safe. A band that meets an army 'flee_ratio' times its worth or more (the army's worth with its hero, as the computer counts it) does not fight: it flees, or offers to join a faction listed for its family in 'join'. 'month' is the new guards of each month: at the start of weeks 5, 9, 13 and so on every purged lair of a family that is not a boss lair is held again by the guards it began with, grown as if it had never been purged, with 'loot_pct' percent of its spoils and no relic.",
+		"_comment": "Roaming bands (decision 0049), on maps whose monsters roam (every skirmish map; a map may say \"monsters_roam\", otherwise it follows \"guards_grow\"). From week 'from_week' on, at the start of each week every unpurged lair of a family that is not a boss lair, with no band of its own out, sends one: 'share_pct' percent of each of its guard stacks leave it (the lair keeps the rest), if at least 'min_models' go. A band never strays more than 'leash' hexes from its lair. Every morning it marches up to its family's 'roam' move points (a hero has 18): towards a hero it would beat (the hero's forecast wins at most 'strike_win' of the battles) to strike at the start of that hero's next turn; else, at most once in 'raid_days', to a site held by a player with no hero within 'raid_guard' hexes, whose banner it tears down; else, now and then ('wander_pct'), to another spot. A hero in a stronghold is safe. A band that meets an army 'flee_ratio' times its worth or more (the army's worth with its hero, as the computer counts it) does not fight: it flees, or offers to join a faction listed for its family in 'join'. 'month' is the new guards of each month: every 'weeks' weeks (4: at the start of weeks 5, 9, 13 and so on; 0: never) every purged lair of a family that is not a boss lair is held again by the guards it began with, grown as if it had never been purged, with 'loot_pct' percent of its spoils and no relic.",
 		"from_week": 2,
 		"share_pct": 34,
 		"min_models": 3,
@@ -21,6 +21,6 @@
 		"wander_pct": 60,
 		"flee_ratio": 3.0,
 		"join": {"plague": ["chaos"]},
-		"month": {"loot_pct": 50}
+		"month": {"weeks": 4, "loot_pct": 50}
 	}
 }

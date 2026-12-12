@@ -1367,6 +1367,17 @@ func _add_town_targets(cands: Array, hero: Dictionary, dist: Dictionary, my_valu
 					cands.append({"cell": pos, "value": float(val["scout_town"]), "far_ok": true, "town_id": town["id"], "why": "marches on the %s" % town["name"]})
 
 
+## True once the computer knows a foe's stronghold and may storm it: from then on its main
+## army does not go after what the monsters' months bring back (decision 0049).
+func _at_war() -> bool:
+	if int(gs.data["day"]) < int(cfg["no_assault_before_day"]):
+		return false
+	for t in gs.data["towns"]:
+		if int(t["owner"]) >= 0 and gs.is_foe(me, int(t["owner"])) and _explored.has(t["pos"]):
+			return true
+	return false
+
+
 ## The share of forecast battles it must win before storming a stronghold. It grows
 ## bolder each week after the third, so two cautious sides do not wait forever.
 func assault_odds() -> float:
@@ -1415,6 +1426,8 @@ func _add_object_targets(cands: Array, hero: Dictionary, dist: Dictionary, my_va
 		var worth := _object_worth(hero, o)
 		if worth <= 0.0:
 			continue
+		if int(o.get("retaken", 0)) > 0 and hero["id"] == _main_id and _at_war():
+			continue   # a lair the month filled again does not keep the main army from the war (decision 0049)
 		var cand := {"cell": pos, "value": worth, "why": "takes the %s" % GameData.object_def(o["type"])["name"]}
 		var pv := gs.battle_preview(hero, pos)
 		if not pv.is_empty():
@@ -1465,6 +1478,8 @@ func _add_band_targets(cands: Array, hero: Dictionary, dist: Dictionary, my_valu
 		for o in gs.data["objects"]:
 			if int(o.get("owner", -1)) == me and Hex.distance(o["pos"], b["home_pos"]) <= leash + 1:
 				nuisance += float(val["band_nuisance"])
+		if nuisance <= 0.0 and hero["id"] == _main_id and _at_war():
+			continue   # the main army hunts a band only when it troubles its own land
 		var value := xp * float(val["xp"]) + nuisance - float(f["losses"]) * my_value * float(val["loss_weight"])
 		if value < float(val["min_fight_value"]):
 			continue
@@ -1698,10 +1713,11 @@ func _band_reach(hero: Dictionary, b: Dictionary) -> Dictionary:
 	return reach
 
 
-## Every cell where a roaming band in sight could fall upon `hero` tomorrow morning.
+## Every cell where a roaming band in sight could fall upon `hero` tomorrow morning. The
+## main hero, who carries the war, is not held back by it (a band is weighed as any danger).
 func _band_zone(hero: Dictionary) -> Dictionary:
 	var zone := {}
-	if not bool(cfg["caution"]):
+	if not bool(cfg["caution"]) or hero["id"] == _main_id:
 		return zone
 	for b in gs.data.get("bands", []):
 		zone.merge(_band_reach(hero, b))

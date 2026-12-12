@@ -659,6 +659,7 @@ static func rules_text(text: String) -> String:
 		"band_share": int(Bands.cfg().get("share_pct", 34)),
 		"band_leash": int(Bands.cfg().get("leash", 4)),
 		"band_guard": int(Bands.cfg().get("raid_guard", 2)),
+		"raid_days": int(Bands.cfg().get("raid_days", 7)),
 		"flee_ratio": ("%.1f" % float(Bands.cfg().get("flee_ratio", 3.0))).trim_suffix(".0"),
 		"month_loot": int(Bands.cfg().get("month", {}).get("loot_pct", 50)),
 	})

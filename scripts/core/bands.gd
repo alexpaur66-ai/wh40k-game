@@ -119,7 +119,8 @@ static func week_begins(gs: GameState) -> void:
 	if not on(gs):
 		return
 	var week := gs.week()
-	if week >= 5 and (week - 1) % 4 == 0:
+	var every := int(cfg().get("month", {}).get("weeks", 4))
+	if every > 0 and week > every and (week - 1) % every == 0:
 		_new_guards(gs)
 	if week >= int(cfg().get("from_week", 2)):
 		for o in gs.data["objects"]:
@@ -182,7 +183,8 @@ static func _add(stacks: Array, unit: String, n: int) -> void:
 ## standing in the ruins keeps it empty. Each player who has found such a lair is told.
 static func _new_guards(gs: GameState) -> void:
 	var growth: Dictionary = GameData.neutrals.get("growth", {})
-	var weeks := mini(gs.week() - 1, int(growth.get("weeks", 0))) if bool(gs.data.get("guards_grow", false)) else 0
+	var grow := bool(gs.data.get("guards_grow", false)) and bool(cfg().get("month", {}).get("grow", true))
+	var weeks := mini(gs.week() - 1, int(growth.get("weeks", 0))) if grow else 0
 	var pct := int(growth.get("pct", 0))
 	var retaken: Array = []
 	for o in gs.data["objects"]:
