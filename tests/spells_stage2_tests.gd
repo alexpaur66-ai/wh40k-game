@@ -140,6 +140,34 @@ func _carnage() -> void:
 	Powers.after_kill(d, dead, false)
 	Powers.after_kill(d, {"total_hp": 5}, true)
 	t.check(int(d["again"]) == 0, "not for a shot, nor for a unit left standing")
+	# A return blow in close combat that destroys the attacker counts too (both battles).
+	var gs: GameState = t.new_game("space_marines", "orks")
+	var own: Array = t._side(gs, null, [{"unit": "assault_intercessors", "count": 1}], "attacker")
+	var foes: Array = t._side(gs, null, [{"unit": "boyz", "count": 30}], "defender")
+	Powers.new_round({"attacker": own, "defender": foes})
+	var mob: Dictionary = foes[0]
+	mob["carnage"] = 1
+	var ar := AutoResolver.new()
+	ar.round_no = 2
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2
+	ar._blow(own[0], mob, rng, [], [])
+	t.check(int(own[0]["total_hp"]) <= 0 and int(mob["again"]) == 1, "Unbridled Carnage: a mob that kills its attacker with the return blow acts again")
+	var tb := TacticalBattle.new({
+		"context": "field", "seed": 3,
+		"attacker": {"player": 0, "hero": null, "stacks": [{"unit": "assault_intercessors", "count": 1}], "defense_bonus": 0},
+		"defender": {"player": 1, "hero": null, "stacks": [{"unit": "boyz", "count": 30}], "defense_bonus": 0},
+	})
+	var marine: Dictionary = tb.sides["attacker"][0]
+	var boyz: Dictionary = tb.sides["defender"][0]
+	boyz["carnage"] = 1
+	boyz["acted"] = true
+	tb._occ.erase(boyz["cell"])
+	var next: Vector2i = Hex.neighbors(marine["cell"]).filter(func(c): return tb.is_free(c))[0]
+	boyz["cell"] = next
+	tb._occ[next] = boyz["uid"]
+	tb._strike(marine, boyz, false)
+	t.check(int(marine["total_hp"]) <= 0 and not boyz["acted"] and tb._queue.size() > 0 and int(tb._queue[0]) == int(boyz["uid"]), "on the battlefield it goes next, though it had acted")
 
 
 func _last_rites() -> void:
@@ -159,8 +187,11 @@ func _last_rites() -> void:
 	Powers.refresh(sides)
 	t.check(int(sisters["total_hp"]) == hp, "Martyred: nothing while the Hospitaller stands")
 	own[0]["total_hp"] = 0
-	var said := Powers.refresh(sides)
+	var events: Array = []
+	var said := Powers.refresh(sides, events)
 	t.check(int(sisters["total_hp"]) == hp + int(ceil(float(sisters["start_hp"]) * 0.2)) and said.size() == 1, "when she falls her Sisters heal a fifth of their strength")
+	var heal: Array = events.filter(func(e): return e["t"] == "heal")
+	t.check(heal.size() == 1 and String(heal[0]["side"]) == "attacker" and int(heal[0]["hp"][sisters["index"]]) == int(sisters["total_hp"]), "and the screens get a heal event with their new health")
 	Powers.refresh(sides)
 	t.check(int(sisters["total_hp"]) == hp + int(ceil(float(sisters["start_hp"]) * 0.2)), "once")
 

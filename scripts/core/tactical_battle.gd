@@ -533,7 +533,7 @@ func act(a: Dictionary) -> String:
 			return ""
 	Monsters.refresh(sides)  # a fallen Patriarch's Brood mind ends at once
 	AutoResolver.refresh_specials(sides)
-	log_lines.append_array(Powers.refresh(sides))
+	log_lines.append_array(Powers.refresh(sides, events))
 	# The warp blast leaves the hero its turn; so does waiting, until later in the round.
 	var keeps_turn: bool = String(a["type"]) == "cast" and String(a["power"]) == WARP_BLAST
 	if String(a["type"]) != "wait" and not keeps_turn:
@@ -786,7 +786,7 @@ func _end_round() -> void:
 			events.append({"t": "heal", "side": side_key, "amount": healed, "left": left, "hp": hp, "hp_max": hp_max})
 	# Burns, regeneration and effects that run out, as in a quick battle.
 	events.append_array(Powers.round_end(sides, log_lines))
-	log_lines.append_array(Powers.refresh(sides))
+	log_lines.append_array(Powers.refresh(sides, events))
 	# Regeneration and reanimation of the neutral bosses, as in a quick battle.
 	events.append_array(Monsters.round_end(sides, log_lines))
 	for u in units:
@@ -860,6 +860,7 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0) -> void
 		events.append(ev0)
 		_bury(u)
 		if u["total_hp"] <= 0:
+			_carnage_back(t, u)
 			return
 	var dmg := _roll(u, t, mult, ranged)
 	var back := 0
@@ -897,8 +898,22 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0) -> void
 		ev2["last_blow"] = true
 		events.append(ev2)
 	Powers.after_kill(u, t, not ranged)
+	if back > 0 and t["total_hp"] > 0 and not ranged:
+		_carnage_back(t, u)
 	_bury(t)
 	_bury(u)
+
+
+## A return blow in close combat that destroyed the attacker ("carnage", decision 0047):
+## a unit that has had its turn goes next; one still to act takes it after its own.
+func _carnage_back(t: Dictionary, u: Dictionary) -> void:
+	Powers.after_kill(t, u, true)
+	if int(t.get("again", 0)) > 0 and t["acted"] and t["total_hp"] > 0:
+		t["again"] = int(t["again"]) - 1
+		t["acted"] = false
+		t["waited"] = false
+		_waiting.erase(t["uid"])
+		_queue.push_front(t["uid"])
 
 
 func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:

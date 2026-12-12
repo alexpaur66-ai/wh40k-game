@@ -835,7 +835,7 @@ static func round_end(sides: Dictionary, log: Array) -> Array:
 
 ## After every turn: a unit sworn to death by an oath ("refund") that has fallen gives
 ## its points back to the hero who swore it. Returns log lines.
-static func refresh(sides: Dictionary) -> Array:
+static func refresh(sides: Dictionary, events = null) -> Array:
 	var out: Array = []
 	for side_key in sides:
 		var fallen := 0
@@ -846,7 +846,7 @@ static func refresh(sides: Dictionary) -> Array:
 			if c.has("fallen_pct") or c.has("fallen_now"):
 				c["fallen_now"] = int(c.get("fallen_pct", 0)) * fallen
 			if c["is_hero"] and int(c["total_hp"]) <= 0 and int(c.get("fall_heal_pct", 0)) > 0:
-				out.append_array(_last_rites(c, sides[side_key]))
+				out.append_array(_last_rites(c, sides[side_key], side_key, events))
 		for c in sides[side_key]:
 			if c["total_hp"] > 0 or int(c.get("refund_pp", 0)) <= 0:
 				continue
@@ -860,8 +860,9 @@ static func refresh(sides: Dictionary) -> Array:
 
 
 ## A fallen hero with "fall_heal_pct" (Martyred): every own living stack heals that share
-## of the health it began with. Once.
-static func _last_rites(hero: Dictionary, own: Array) -> Array:
+## of the health it began with. Once. With `events`, adds a "heal" event as Acts of Faith
+## do ({"t": "heal", "side", "amount", "left", "hp", "hp_max"}), so the screens show it.
+static func _last_rites(hero: Dictionary, own: Array, side_key: String = "", events = null) -> Array:
 	var pct := int(hero["fall_heal_pct"])
 	hero["fall_heal_pct"] = 0
 	var healed := 0
@@ -874,6 +875,15 @@ static func _last_rites(hero: Dictionary, own: Array) -> Array:
 		c["total_hp"] = int(c["total_hp"]) + amount
 		c["count"] = int(ceil(float(c["total_hp"]) / c["hp_each"]))
 		healed += amount
+	if healed > 0 and events != null:
+		var left := {}
+		var hp := {}
+		var hp_max := {}
+		for c in own:
+			left[c["index"]] = c["count"] if c["total_hp"] > 0 else 0
+			hp[c["index"]] = maxi(0, c["total_hp"])
+			hp_max[c["index"]] = c["start_hp"]
+		events.append({"t": "heal", "side": side_key, "amount": healed, "left": left, "hp": hp, "hp_max": hp_max})
 	return ["%s falls, and her last breath is a blessing: %d health returns to her army." % [hero["name"], healed]] if healed > 0 else []
 
 

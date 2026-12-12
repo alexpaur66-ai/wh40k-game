@@ -129,7 +129,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 			turn += 1
 			Monsters.refresh(sides)  # a fallen Patriarch's Brood mind ends at once
 			refresh_specials(sides)
-			log.append_array(Powers.refresh(sides))
+			log.append_array(Powers.refresh(sides, events))
 			if c["total_hp"] <= 0:
 				continue
 			var own: Array = sides[c["side"]]
@@ -178,6 +178,11 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 			target = Powers.guard_for(target, foes)
 			_blow(c, target, rng, log, events)
 			_again(c, order)
+			# A unit that destroyed its attacker with a return blow ("carnage") and has had
+			# its turn this round goes again at its end.
+			if int(target.get("again", 0)) > 0 and int(target.get("acted_round", 0)) == rounds and target["total_hp"] > 0:
+				target["again"] = int(target["again"]) - 1
+				order.append(target)
 
 		for side_key in ["attacker", "defender"]:
 			var heal: int = battle[side_key].get("_heal_pct", 0)
@@ -215,7 +220,7 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 					hp_max[c["index"]] = c["start_hp"]
 				events.append({"t": "heal", "side": side_key, "amount": healed, "left": left, "hp": hp, "hp_max": hp_max})
 		events.append_array(Powers.round_end(sides, log))
-		log.append_array(Powers.refresh(sides))
+		log.append_array(Powers.refresh(sides, events))
 		events.append_array(Monsters.round_end(sides, log))
 
 	var attacker_alive := _alive(sides["attacker"])
@@ -264,6 +269,7 @@ func _blow(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, log: A
 		events.append(ev0)
 		can_back = false
 		if c["total_hp"] <= 0:
+			Powers.after_kill(target, c, true)
 			return
 		label = _label(c)
 	var dmg := _roll_damage(c, target, rng, shot)
@@ -299,6 +305,8 @@ func _blow(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, log: A
 		ev2["last_blow"] = true
 		events.append(ev2)
 	Powers.after_kill(c, target, shot == 0)
+	if back > 0 and target["total_hp"] > 0:
+		Powers.after_kill(target, c, shot == 0)  # a return blow in close combat that destroyed the attacker
 
 
 ## A unit with an action to spare ("again") takes it at the end of the round's order.
