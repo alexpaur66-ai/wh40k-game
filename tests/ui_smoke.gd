@@ -4,7 +4,10 @@ extends SceneTree
 ##   Headless (CI):   godot --headless --path . -s res://tests/ui_smoke.gd
 ##   Screenshots:     xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_smoke.gd -- shots=/some/dir
 
+const TestEnv := preload("res://tests/test_env.gd")
+
 var main: Node
+var env
 var shots_dir := ""
 var _shot := 0
 var _ok := true
@@ -16,12 +19,9 @@ func _initialize() -> void:
 			shots_dir = a.substr(6)
 	if DisplayServer.get_name() == "headless":
 		shots_dir = ""
-	# Saves and settings of the test go to files of their own, not the player's.
-	SaveSlots.dir = "user://test_ui_saves"
-	SaveSlots.legacy_path = "user://test_ui_saves_legacy.tres"
-	for info in SaveSlots.list():
-		SaveSlots.remove(String(info["id"]))
-	load("res://scripts/ui/prefs.gd").path = "user://test_ui_settings.cfg"
+	# Saves and settings of the test go to an empty folder of its own (tests/test_env.gd).
+	env = TestEnv.new("ui_smoke")
+	env.watchdog(self, 900)
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred()
@@ -168,7 +168,7 @@ func _run() -> void:
 	_check(_press("Build Reclusiam"), "build the hall of powers")
 	await _frames(3)
 	_check(h["powers"].has("rites_of_battle"), "the visiting hero studies in the new hall")
-	_check(_find_label(main, "masters Rites of Battle"), "the stronghold says what the hero learned")
+	_check(_find_label(main, "masters ") and _find_label(main, "Rites of Battle"), "the stronghold says what the hero learned")
 	_check(tw.scene.shown.has("power_hall_1"), "the hall stands in the town")
 	tw.scene._on_click_for_test("power_hall_1")
 	await _frames(3)
@@ -200,6 +200,7 @@ func _run() -> void:
 	_scroll_to(tw, 1.0)
 	await _frames(3)
 	await _shot_as("town_buildings")
+	await load("res://tests/ui_town.gd").new().run(self, tw)   # decision 0043: all in one Build window, close-ups, troops in town
 	main._close_town()
 	await _frames(3)
 
@@ -416,12 +417,45 @@ func _run() -> void:
 	await _shot_as("player2")
 
 	# Save slots, settings, codex, spellbook, hints and the war record: tests/ui_extras.gd.
-	var extras = await load("res://tests/ui_extras.gd").new().run(self)
+	var extras_part = TestEnv.part("res://tests/ui_extras.gd")
+	_check(extras_part != null, "tests/ui_extras.gd compiles")
+	var extras = false
+	if extras_part != null:
+		extras = await extras_part.run(self)
 	_check(extras == true, "the part of saves, settings, codex and spellbook ran to its end")
+	var clicks_part = TestEnv.part("res://tests/ui_map_clicks.gd")
+	_check(clicks_part != null, "tests/ui_map_clicks.gd compiles")
+	var clicks = false
+	if clicks_part != null:
+		clicks = await clicks_part.run(self)
+	_check(clicks == true, "the map's clicks (tests/ui_map_clicks.gd) ran to their end")
+	var breath_part = TestEnv.part("res://tests/ui_map_breath.gd")
+	_check(breath_part != null, "tests/ui_map_breath.gd compiles")
+	var breath = false
+	if breath_part != null:
+		breath = await breath_part.run(self)
+	_check(breath == true, "the map's breath (tests/ui_map_breath.gd) ran to its end")
+	# The triumph part ends the game: it comes last before the campaign.
+	var triumph_part = TestEnv.part("res://tests/ui_triumph.gd")
+	_check(triumph_part != null, "tests/ui_triumph.gd compiles")
+	var triumphed = false
+	if triumph_part != null:
+		triumphed = await triumph_part.run(self)
+	_check(triumphed == true, "the triumph part ran to its end")
 
 	# The campaign has its own part: tests/ui_campaign.gd.
-	await load("res://tests/ui_campaign.gd").new().run(self)
+	var campaign_part = TestEnv.part("res://tests/ui_campaign.gd")
+	_check(campaign_part != null, "tests/ui_campaign.gd compiles")
+	if campaign_part != null:
+		await campaign_part.run(self)
 
+	# Build number, F8 feedback and the self-test (decision 0040): tests/ui_feedback.gd.
+	var feedback_part = TestEnv.part("res://tests/ui_feedback.gd")
+	_check(feedback_part != null, "tests/ui_feedback.gd compiles")
+	if feedback_part != null:
+		_check(await feedback_part.run(self) == true, "the part of feedback and the self-test ran to its end")
+
+	_ok = env.finish() and _ok
 	print("UI SMOKE %s" % ("PASSED" if _ok else "FAILED"))
 	quit(0 if _ok else 1)
 

@@ -255,7 +255,7 @@ func melee_cells(u: Dictionary, target: Dictionary, r: Dictionary) -> Array:
 
 ## Share of damage a shot from `from_cell` keeps at that distance.
 func range_mult(u: Dictionary, from_cell: Vector2i, target: Dictionary) -> float:
-	if has_trait(u, "long_range") or Hex.distance(from_cell, target["cell"]) <= int(rule("range_full", 6)):
+	if has_trait(u, "long_range") or int(u.get("sure_shot", 0)) > 0 or Hex.distance(from_cell, target["cell"]) <= int(rule("range_full", 6)):
 		return 1.0
 	return rule("long_range_pct", 50) / 100.0
 
@@ -266,8 +266,9 @@ func melee_mult(u: Dictionary, moved := 0) -> float:
 	var m := 1.0
 	if bool(u["ranged"]) and not has_trait(u, "normal_melee"):
 		m = rule("shooter_melee_pct", 50) / 100.0
-	if moved >= int(rule("charge_min", 3)) and rule("charge_pct", 0) > 0.0:
-		m *= 1.0 + rule("charge_pct", 0) / 100.0
+	var charge := rule("charge_pct", 0) + float(u.get("charge_pct", 0))
+	if moved >= int(rule("charge_min", 3)) and charge > 0.0:
+		m *= 1.0 + charge / 100.0
 	return m
 
 
@@ -284,7 +285,7 @@ func will_retaliate(_u: Dictionary, target: Dictionary, ranged: bool) -> bool:
 ## `from_cell` is where the attacker would stand.
 func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector2i) -> Dictionary:
 	var mult := range_mult(u, from_cell, target) if ranged else melee_mult(u, _steps(u, from_cell))
-	var out := _span(u, target, mult)
+	var out := _span(u, target, mult, ranged)
 	out["mult"] = mult
 	out["back"] = will_retaliate(u, target, ranged)
 	out["back_min"] = 0
@@ -293,17 +294,17 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 		var bm := melee_mult(target)
 		if ranged:
 			var near := Hex.distance(from_cell, target["cell"]) <= int(rule("range_full", 6))
-			bm = 1.0 if near or has_trait(target, "long_range") else rule("long_range_pct", 50) / 100.0
-		var b := _span(target, u, bm)
+			bm = 1.0 if near or has_trait(target, "long_range") or int(target.get("sure_shot", 0)) > 0 else rule("long_range_pct", 50) / 100.0
+		var b := _span(target, u, bm, ranged)
 		out["back_min"] = b["min"]
 		out["back_max"] = b["max"]
 	return out
 
 
-func _span(u: Dictionary, target: Dictionary, mult: float) -> Dictionary:
+func _span(u: Dictionary, target: Dictionary, mult: float, mult_is_shot := false) -> Dictionary:
 	# The same factors as AutoResolver._roll_damage, without the dice.
-	var ratio := AutoResolver.damage_multiplier(int(u["attack"]), _defense_of(target))
-	ratio *= maxf(0.1, (100 + int(u.get("dmg_pct", 0)) + AutoResolver.special_pct(u, round_no, target)) / 100.0) * Powers.taken_multiplier(target)
+	var ratio := AutoResolver.damage_multiplier(int(u["attack"]), AutoResolver.defense_against(u, _defense_of(target)))
+	ratio *= maxf(0.1, (100 + int(u.get("dmg_pct", 0)) + AutoResolver.special_pct(u, round_no, target)) / 100.0) * Powers.taken_multiplier(target, 1 if mult_is_shot else 0)
 	var lo := maxi(1, int(round(float(u["damage"][0]) * int(u["count"]) * ratio * mult)))
 	var hi := maxi(1, int(round(float(u["damage"][1]) * int(u["count"]) * ratio * mult)))
 	return {"min": lo, "max": hi, "slain_min": _slain_by(target, lo), "slain_max": _slain_by(target, hi)}
@@ -390,7 +391,7 @@ func power_damage(u: Dictionary, power_id: String, target: Dictionary) -> int:
 	var fx: Dictionary = GameData.powers[power_id]["effect"]
 	if fx["type"] != "blast":
 		return 0
-	return Powers.power_damage(target, Powers.strength(power_id, u), int(fx.get("hero_pct", 50)))
+	return Powers.blast_damage(power_id, u, target)
 
 
 ## Health a healing power would give back in all right now (0 for other powers).
@@ -457,7 +458,7 @@ func can(a: Dictionary) -> String:
 			if String(ab["why"]) != "":
 				return String(ab["why"])
 			var kind := String(ab["target"])
-			if kind == "enemy":
+			if kind in Powers.AIM_ENEMY:
 				var t := _enemy_target(u, a)
 				if t.is_empty():
 					return "Pick a living enemy."
@@ -532,10 +533,17 @@ func act(a: Dictionary) -> String:
 			return ""
 	Monsters.refresh(sides)  # a fallen Patriarch's Brood mind ends at once
 	AutoResolver.refresh_specials(sides)
+	log_lines.append_array(Powers.refresh(sides))
 	# The warp blast leaves the hero its turn; so does waiting, until later in the round.
 	var keeps_turn: bool = String(a["type"]) == "cast" and String(a["power"]) == WARP_BLAST
 	if String(a["type"]) != "wait" and not keeps_turn:
 		u["acted"] = true
+		# A unit with an action to spare ("again") takes it at once.
+		if int(u.get("again", 0)) > 0 and u["total_hp"] > 0:
+			u["again"] = int(u["again"]) - 1
+			u["acted"] = false
+			u["waited"] = false  # a unit that waited takes its extra action all the same
+			_queue.push_front(u["uid"])
 	if not _alive("attacker") or not _alive("defender"):
 		_finish(_survivor())
 	elif not keeps_turn:
@@ -678,8 +686,8 @@ func _begin_round() -> void:
 	for u in units:
 		u["acted"] = false
 		u["waited"] = false
-		u["retaliated"] = false
 		u["blasted"] = false
+	Powers.new_round(sides)
 	Monsters.refresh(sides)
 	AutoResolver.refresh_specials(sides)
 	_queue = _round_order()
@@ -726,7 +734,15 @@ func _advance() -> void:
 				_active = w[0]
 				_waiting.erase(_active)
 		if _active >= 0:
-			units[_active]["defending"] = false
+			var u: Dictionary = units[_active]
+			u["defending"] = false
+			if int(u.get("stunned", 0)) > 0:
+				# Stunned: the unit loses this turn.
+				u["stunned"] = int(u["stunned"]) - 1
+				u["acted"] = true
+				log_lines.append("%s %s stunned and lose%s the turn." % [_label(u), "is" if u["is_hero"] or int(u["count"]) == 1 else "are", "s" if u["is_hero"] or int(u["count"]) == 1 else ""])
+				events.append({"t": "stunned", "side": u["side"], "slot": u["index"]})
+				continue
 			return
 		_end_round()
 		if not over:
@@ -768,8 +784,15 @@ func _end_round() -> void:
 				hp[c["index"]] = maxi(0, c["total_hp"])
 				hp_max[c["index"]] = c["start_hp"]
 			events.append({"t": "heal", "side": side_key, "amount": healed, "left": left, "hp": hp, "hp_max": hp_max})
+	# Burns, regeneration and effects that run out, as in a quick battle.
+	events.append_array(Powers.round_end(sides, log_lines))
+	log_lines.append_array(Powers.refresh(sides))
 	# Regeneration and reanimation of the neutral bosses, as in a quick battle.
 	events.append_array(Monsters.round_end(sides, log_lines))
+	for u in units:
+		_bury(u)
+	if not _alive("attacker") or not _alive("defender"):
+		_finish(_survivor())
 
 
 ## The side quits the field: the hero escapes, every stack still standing is lost.
@@ -817,18 +840,39 @@ func _move(u: Dictionary, to: Vector2i) -> void:
 
 ## One attack and the blow struck back, both worked out from the strengths before
 ## either lands, as in Heroes 4 and in quick battles.
-func _strike(u: Dictionary, t: Dictionary, ranged: bool, moved := 0) -> void:
+func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0) -> void:
+	# A hero who guards a stack takes the blows meant for it.
+	var t := Powers.guard_for(aimed, sides[aimed["side"]])
+	if t != aimed:
+		log_lines.append("%s steps in front of the %s." % [t["name"], aimed["name"]])
 	var mult := range_mult(u, u["cell"], t) if ranged else melee_mult(u, moved)
-	var dmg := _roll(u, t, mult)
+	var back_ok := will_retaliate(u, t, ranged)
+	if back_ok and not ranged and int(t.get("first_strike", 0)) > 0:
+		# It strikes first: its blow lands before the attacker's is rolled.
+		Powers.used_strike_back(t)
+		back_ok = false
+		var first := _roll(t, u, melee_mult(t), false)
+		var lost0 := _auto._apply_damage(u, first)
+		log_lines.append("  %s strike first for %d%s" % [t["name"], first, _slain_text(lost0, u)])
+		var ev0 := _event("back", t, u, first, lost0)
+		ev0["ranged"] = false
+		ev0["first"] = true
+		events.append(ev0)
+		_bury(u)
+		if u["total_hp"] <= 0:
+			return
+	var dmg := _roll(u, t, mult, ranged)
 	var back := 0
-	if will_retaliate(u, t, ranged):
-		t["retaliated"] = true
-		back = _roll(t, u, range_mult(t, t["cell"], u) if ranged else melee_mult(t))
+	if back_ok:
+		Powers.used_strike_back(t)
+		back = _roll(t, u, range_mult(t, t["cell"], u) if ranged else melee_mult(t), ranged)
 	var label := _label(u)
 	var slain := _auto._apply_damage(t, dmg)
 	log_lines.append("%s %s %s for %d%s" % [label, "shoot" if ranged else "hit", t["name"], dmg, _slain_text(slain, t)])
 	var hit := _event("hit", u, t, dmg, slain)
 	hit["ranged"] = ranged
+	if ranged and Powers.ignite_from_shot(u, t):
+		hit["burn"] = true
 	if mult < 1.0:
 		hit["weak"] = true
 	elif mult > 1.0:
@@ -859,7 +903,7 @@ func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
 	var own: Array = sides[u["side"]]
 	var foes: Array = sides[other(String(u["side"]))]
 	var kind := Powers.target_kind(power_id)
-	var target = units[target_uid] if kind in ["enemy", "ally"] and target_uid >= 0 else null
+	var target = units[target_uid] if (kind in Powers.AIM_ENEMY or kind == "ally") and target_uid >= 0 else null
 	var down := {}
 	for c in units:
 		if c["total_hp"] <= 0:
@@ -875,6 +919,13 @@ func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
 				if entry["side"] == c["side"] and int(entry["slot"]) == int(c["index"]):
 					entry["cell"] = c["cell"]  # where it stands again, for the screen and replays
 		c["move"] = maxi(1, int(c["speed"]))  # blessings and curses can change speed
+		# A unit the power sends into action again that has had its turn goes next.
+		if c != u and int(c.get("again", 0)) > 0 and c["acted"] and c["total_hp"] > 0 and c["side"] == u["side"]:
+			c["again"] = int(c["again"]) - 1
+			c["acted"] = false
+			c["waited"] = false
+			_waiting.erase(c["uid"])
+			_queue.push_front(c["uid"])
 	events.append(ev)
 
 
@@ -900,12 +951,12 @@ func _stand_up(u: Dictionary) -> void:
 	u["defending"] = false
 
 
-func _roll(u: Dictionary, target: Dictionary, mult: float) -> int:
+func _roll(u: Dictionary, target: Dictionary, mult: float, ranged: bool) -> int:
 	var seen := target
 	if target.get("defending", false):
 		seen = target.duplicate()
 		seen["defense"] = _defense_of(target)
-	return maxi(1, int(round(_auto._roll_damage(u, seen, _rng) * mult)))
+	return maxi(1, int(round(_auto._roll_damage(u, seen, _rng, 1 if ranged else 0) * mult)))
 
 
 func _bury(u: Dictionary) -> void:

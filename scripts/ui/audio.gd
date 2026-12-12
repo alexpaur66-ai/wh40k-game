@@ -15,6 +15,9 @@ extends Node
 ##   sfx("march") and sfx("battle_start") prefer <id>_<faction>. Pass the full id
 ##   to bypass this.
 ##
+## A battle's music follows the fight (BattleMusic, decision 0036): it plays the ids it picks
+## with music(id, fade), and hush()/unhush() hold the music silent around a great scene.
+##
 ## Mix: Master (limiter) <- Music (ducks under SFX), Ambience, SFX, UI. Volumes per
 ## bus plus mute live in user://settings.cfg. M mutes; F10 opens the settings panel
 ## (settings_panel.gd: sound, screen and pace, hints, keys; open_settings() does the same,
@@ -29,6 +32,7 @@ const SFX_DIR := "res://assets/audio/sfx/"
 const MUSIC_DB := -4.0
 const AMB_DB := -6.0
 const DUCK_DB := MUSIC_DB - 14.0   # music level under a sting
+const HUSH_DB := -60.0             # music held silent before a great scene
 const FADE := 1.2
 const RESUME_SEC := 600.0          # resume a track where it stopped if back within this
 const MAX_SAME_SFX := 3            # at most this many copies of one effect at once
@@ -74,6 +78,7 @@ var _settings_layer: CanvasLayer
 var _modal_owner: Node
 var _fades := {}                   # player -> its running fade tween
 var _toast: Label
+var _hushed := false               # the music is held silent (hush) until unhush()
 
 
 func _ready() -> void:
@@ -141,9 +146,10 @@ func _music_id(id: String) -> String:
 	return id
 
 
-## Cross-fades to a looping track (and its ambience bed). Same id again does
-## nothing. A track left less than RESUME_SEC ago resumes where it stopped.
-func music(id: String) -> void:
+## Cross-fades to a looping track (and its ambience bed) over `fade` seconds. Same id
+## again does nothing. A track left less than RESUME_SEC ago resumes where it stopped.
+## While the music is hushed the new track starts silent and unhush() brings it in.
+func music(id: String, fade := FADE) -> void:
 	if id.begins_with("map_"):
 		faction = id.substr(4)
 	id = _music_id(id)
@@ -167,10 +173,14 @@ func music(id: String) -> void:
 	# A sting still sounding keeps the new track ducked until it ends.
 	_kill_duck()
 	var sting_left := _sting_left()
-	_fade(_music_a, DUCK_DB if sting_left > 0.0 else MUSIC_DB, FADE)
+	if _hushed:
+		_music_a.volume_db = HUSH_DB
+		_fade(_music_a, HUSH_DB, 0.01)
+	else:
+		_fade(_music_a, DUCK_DB if sting_left > 0.0 else MUSIC_DB, fade)
 	if _music_b.playing:
-		_fade(_music_b, -50.0, FADE, true)
-	if sting_left > 0.0:
+		_fade(_music_b, -50.0, fade, true)
+	if sting_left > 0.0 and not _hushed:
 		_duck_tween = create_tween()
 		_duck_tween.tween_interval(maxf(FADE, sting_left - 1.0))
 		_duck_tween.tween_property(_music_a, "volume_db", MUSIC_DB, 1.5)
@@ -186,7 +196,7 @@ func _ambience_for(id: String) -> String:
 		return "amb_map"
 	if id.begins_with("town"):
 		return "amb_town"
-	if id.begins_with("battle"):
+	if id.begins_with("battle") or id.begins_with("lord_"):
 		return "amb_battle"
 	return ""
 
@@ -239,8 +249,41 @@ func _sting_left() -> float:
 	return maxf(0.0, _sting.stream.get_length() - _sting.get_playback_position())
 
 
+## True when a music file with this id is shipped.
+func has_music(id: String) -> bool:
+	return ResourceLoader.exists(MUSIC_DIR + id + ".ogg")
+
+
+## The held breath before a great scene: the music fades to silence over `sec` and the
+## ambience bed sinks low, until unhush(). Tracks started meanwhile wait silent.
+func hush(sec := 0.4) -> void:
+	_hushed = true
+	_kill_duck()
+	if _music_a.playing:
+		_fade(_music_a, HUSH_DB, sec)
+	if _current_amb != "" and _amb_a.playing:
+		_fade(_amb_a, AMB_DB - 12.0, sec)
+
+
+## Brings the music (whatever track is current by then) and the ambience back over `sec`:
+## short for a track that slams in on a blow, longer for one that swells back.
+func unhush(sec := 0.8) -> void:
+	if not _hushed:
+		return
+	_hushed = false
+	if _music_a.playing:
+		_fade(_music_a, MUSIC_DB, sec)
+	if _current_amb != "" and _amb_a.playing:
+		_fade(_amb_a, AMB_DB, sec * 1.5)
+
+
+func hushed() -> bool:
+	return _hushed
+
+
 func stop_music() -> void:
 	_kill_duck()
+	_hushed = false
 	_remember_position()
 	_current_music = ""
 	for p in [_music_a, _music_b]:

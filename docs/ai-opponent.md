@@ -6,7 +6,7 @@ A computer can play any side on the adventure map: it explores, takes sites and 
 - Settings: `data/ai.json`. Every number below lives there.
 - On screen: `scripts/ui/ai_turn.gd` (`AITurn`).
 - Tests: `tests/ai_tests.gd` (rules and whole games), `tests/ai_smoke.gd` (through the UI).
-- Report: `tools/ai_report.gd` plays every faction pairing and writes `docs/ai-report.md`. `tools/ai_duel.gd` measures one level against another (`-- a=hard b=normal`): every pairing with the same dice twice, once with each level in each seat.
+- Report: `tools/ai_report.gd` plays every faction pairing and writes `docs/ai-report.md`. `tools/ai_duel.gd` measures one level against another (`-- a=hard b=normal`): every pairing with the same dice twice, once with each level in each seat. `tools/map_report.gd` plays whole games on every skirmish map and says how many are decided by day 150 (`docs/map-report.md`); on the large maps that is where a fault in how the computer ends a war shows.
 - In the campaign: one of the two players can be the computer (see "In the campaign" below). `tools/campaign/computer_report.gd` lets two computers play every chapter and writes `docs/campaign/computer-report.md`.
 
 Battles are not its business. It asks `GameState.battle_forecast` how a fight would go and walks into it; how the fight is fought belongs to the battle resolver (see `docs/battle-interface.md`).
@@ -17,6 +17,7 @@ It plays by the player's rules and with the player's knowledge:
 
 - It knows only the land it has explored, and plans marches over that land only. What ends a march for it is what ends one for a person (`GameState._is_stop`): a stronghold, a hero in its sight, a place on the map. The ruins of a purged lair stop nobody, so a pass whose guards are beaten is a way through.
 - It sees enemy heroes and garrisons only inside its own sight. Before it storms a stronghold it has to march there and look.
+- It remembers, for the rest of its own turn, where it saw an enemy hero, as a person would: nobody else moves during its turn, so a hero that one step took out of sight is still there (decision 0039). Nothing is remembered from one turn to the next.
 - It judges every fight with the same forecast the "attack or withdraw" window shows a person.
 - It pays for everything. The one thing a level changes outside the rules is income (`income_pct`): Easy gets 75%, Merciless 125%, Normal and Hard exactly what a person gets.
 
@@ -28,7 +29,7 @@ Each turn, in this order:
 
 1. **Strongholds.** Revive a fallen hero (free). If an enemy is at the gate: recruit everything and build walls. Otherwise follow the level's `build_order`, saving up to `save_days` for the next entry, and spend the rest on troops, best tier first.
 2. **Main hero.** The hero with the strongest army is the main hero. In its own stronghold it takes the field army and leaves the low tiers on the walls (`field_min_tier`).
-3. **Defence.** If an enemy hero in sight can reach a stronghold within `threat_days` and would take it, one hero is told to hold it: the main hero when it can be there in time, else the strongest that can.
+3. **Defence.** If an enemy hero in sight can reach a stronghold within `threat_days` and would take it, one hero is told to hold it: the main hero when it can be there in time, else the strongest that can. That hero may strike the threatening enemy instead, when it can catch it today or tomorrow and beat it (`min_safe`): the attack is then worth as much as the walls (`defend`), and the nearer of the two wins (decision 0039).
 4. **Every hero, one at a time.** List everything worth doing, give each a worth in Requisition, divide by the march (`worth / (1 + march cost / a day's march)`) and go for the best. After every hex it checks whether something new came into view and thinks again if so.
 
 What goes on the list:
@@ -129,7 +130,7 @@ A chapter's story would be taught where sites and lairs get their worth (`_objec
 
 `values` are the worths in the table above, plus: `loss_weight` (how much a lost soldier counts against a fight), `min_fight_value` (fights worth less are skipped), `kill_army` (share of an enemy army's worth counted as gain), `town`, `last_town` (prize for a stronghold, and for a player's last one), `scout_town` (worth of marching over for a look), `find_town` (worth added to an edge of the known land while the main hero searches for a stronghold; 0 switches the search off), `defend`, `retreat` (worth of holding a threatened stronghold and of falling back), `predator_safe` (forecast at which an enemy counts as a danger), `threat_min_win` (win share at which an enemy counts as a threat to a stronghold), `guard_max_share` (largest share of the army left behind as a home guard when no tier rule applies), `hero_level_value` (worth of a hero level when picking the main hero), `unknown_loot` (worth of a loot entry it cannot price), `teleport_min_gain` (march points a teleport must save to be cast).
 
-After changing anything here or in `ai_player.gd`, run `tests/ai_tests.gd` and regenerate `docs/ai-report.md` and `docs/campaign/computer-report.md`. To know whether a change makes a level stronger, play it against another with `tools/ai_duel.gd`; 64 games tell differences of ten games or more, 128 (`games=4`) of about seven. `set=hard.KEY=VALUE` tries a setting without editing the file.
+After changing anything here or in `ai_player.gd`, run `tests/ai_tests.gd` and regenerate `docs/ai-report.md`, `docs/map-report.md` and `docs/campaign/computer-report.md`. To know whether a change makes a level stronger, play it against another with `tools/ai_duel.gd`; 64 games tell differences of ten games or more, 128 (`games=4`) of about seven. `set=hard.KEY=VALUE` tries a setting without editing the file.
 
 ## Teaching it new content
 

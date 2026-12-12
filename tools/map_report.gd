@@ -4,7 +4,11 @@ extends SceneTree
 ##   godot --headless --path . -s res://tools/map_report.gd | grep -v "^Godot Engine" > docs/map-report.md
 ## Options after "--": games=N per map and line-up (default 4), days=N cap (default 150),
 ## maps=ash_crossing,four_spires (default: GameData.SKIRMISH_MAPS), level=normal, seed=N,
-## and any setting of data/ai.json's "defaults" to try a value, e.g. ai.retreat_min_level=5.
+## part=K/N to play only every N-th game from the K-th (for parallel processes; the rows
+## are the same as in a whole run), and any setting of data/ai.json's "defaults" or
+## "values" to try a value, e.g. ai.retreat_min_level=5 or val.scout_town=9000. "log"
+## prints every turn (each hero's goals and fights) for looking at one game closely, e.g.
+## -- maps=sundered_bastions games=1 log.
 ## Four-seat maps are played two against two and everyone alone.
 
 func _initialize() -> void:
@@ -14,6 +18,9 @@ func _initialize() -> void:
 	var maps: Array = GameData.SKIRMISH_MAPS.duplicate()
 	var lvl := "normal"
 	var seed0 := 1
+	var part := 0
+	var parts := 1
+	var chatty := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("games="):
 			games = int(a.substr(6))
@@ -25,6 +32,16 @@ func _initialize() -> void:
 			lvl = a.substr(6)
 		elif a.begins_with("seed="):
 			seed0 = int(a.substr(5))
+		elif a == "log":
+			chatty = true
+		elif a.begins_with("part="):
+			var kn := a.substr(5).split("/")
+			part = int(kn[0])
+			parts = maxi(1, int(kn[1]))
+		elif a.begins_with("val.") and "=" in a:
+			var kv2 := a.substr(4).split("=")
+			AIPlayer.config()["values"][kv2[0]] = str_to_var(kv2[1])
+			print("<!-- tried value %s = %s -->" % [kv2[0], kv2[1]])
 		elif a.begins_with("ai.") and "=" in a:
 			var kv := a.substr(3).split("=")
 			AIPlayer.config()["defaults"][kv[0]] = str_to_var(kv[1])
@@ -48,18 +65,26 @@ func _initialize() -> void:
 			print("|---|---|---|---|---|---|---|---|---|")
 			var days: Array = []
 			var unfinished := 0
+			var played := 0
 			for g in games:
+				if g % parts != part:
+					continue
+				played += 1
 				var seed := seed0 + g * 7919 + hash(map_id) % 1000
 				var setups: Array = []
 				for i in seats:
 					setups.append({"name": "P%d" % (i + 1), "faction": factions[(g + i) % factions.size()], "ai": lvl, "seat": i, "team": teams[i]})
+				AIPlayer.forget_forecasts()   # so a game's row does not depend on the games before it
 				var gs := GameState.new_game(map_id, setups, seed)
 				var neutral_ids: Array = gs.towns_of(-1).map(func(t): return int(t["id"]))
 				var worst := 0
 				while not gs.is_game_over() and int(gs.data["day"]) <= max_days:
 					var t1 := Time.get_ticks_msec()
-					AIPlayer.play_turn(gs)
+					var who := gs.current_index()
+					var ai := AIPlayer.play_turn(gs)
 					worst = maxi(worst, Time.get_ticks_msec() - t1)
+					if chatty:
+						print("D%d P%d: %s" % [int(gs.data["day"]), who + 1, " ".join(ai.log)])
 					if not gs.is_game_over():
 						gs.end_turn()
 				var winner := "none"
@@ -88,7 +113,7 @@ func _initialize() -> void:
 			var avg := 0.0
 			for d in days:
 				avg += d
-			var line := "%s, %s: %d of %d decided" % [m["name"], label, days.size(), games]
+			var line := "%s, %s: %d of %d decided" % [m["name"], label, days.size(), played]
 			if not days.is_empty():
 				line += ", on day %d on average (%d to %d)" % [int(round(avg / days.size())), days.min(), days.max()]
 			if unfinished > 0:

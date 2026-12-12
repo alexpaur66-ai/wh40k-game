@@ -158,5 +158,145 @@
   "via": "https://github.com/zuujis-cc0/opengameart-music-77/tree/main/fantasy-choir-3-orchestral-pieces",
   "id": "win",
   "changes": "Changes: shortened, faded and loudness-levelled."
+ },
+ {
+  "title": "Unholy Surge",
+  "author": "vitalezzz",
+  "licence": "CC0 1.0 (public domain)",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://opengameart.org/content/unholy-surge",
+  "via": "https://github.com/zuujis-cc0/opengameart-music-9/tree/main/unholy-surge",
+  "id": "battle_chaos_last",
+  "changes": "Changes: a stretch of the game's battle_chaos track, cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Unholy Surge",
+  "author": "vitalezzz",
+  "licence": "CC0 1.0 (public domain)",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://opengameart.org/content/unholy-surge",
+  "via": "https://github.com/zuujis-cc0/opengameart-music-9/tree/main/unholy-surge",
+  "id": "battle_chaos_muster",
+  "changes": "Changes: a stretch of the game's battle_chaos track, cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Planetary Assault",
+  "author": "vitalezzz",
+  "licence": "CC0 1.0 (public domain)",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://opengameart.org/content/planetary-assault",
+  "via": "https://github.com/zuujis-cc0/opengameart-music-52/tree/main/planetary-assault",
+  "id": "battle_last",
+  "changes": "Changes: a stretch of the game's battle track, cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Planetary Assault",
+  "author": "vitalezzz",
+  "licence": "CC0 1.0 (public domain)",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://opengameart.org/content/planetary-assault",
+  "via": "https://github.com/zuujis-cc0/opengameart-music-52/tree/main/planetary-assault",
+  "id": "battle_muster",
+  "changes": "Changes: a stretch of the game's battle track, cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Primal Carnage",
+  "author": "Scott Buckley",
+  "licence": "CC BY-SA 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/campaigns/Heir_To_The_Throne/music/primal-carnage.ogg",
+  "via": "",
+  "id": "battle_orks_last",
+  "changes": "Changes: a stretch of the game's battle_orks track, cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Primal Carnage",
+  "author": "Scott Buckley",
+  "licence": "CC BY-SA 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/campaigns/Heir_To_The_Throne/music/primal-carnage.ogg",
+  "via": "",
+  "id": "battle_orks_muster",
+  "changes": "Changes: a stretch of the game's battle_orks track, cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Fantasy Choir 3 (from Fantasy Choir - 3 orchestral pieces)",
+  "author": "cesisco",
+  "licence": "CC0 1.0 (public domain)",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://opengameart.org/content/fantasy-choir-3-orchestral-pieces",
+  "via": "https://github.com/zuujis-cc0/opengameart-music-77/tree/main/fantasy-choir-3-orchestral-pieces",
+  "id": "battle_sororitas_last",
+  "changes": "Changes: a stretch of the game's battle_sororitas track, cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "When Angels Cry",
+  "author": "Tsorthan Grove",
+  "licence": "CC0 1.0 (public domain)",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://opengameart.org/content/when-angels-cry",
+  "via": "https://github.com/zuujis-cc0/opengameart-music-10/tree/main/when-angels-cry",
+  "id": "battle_sororitas_muster",
+  "changes": "Changes: a stretch of the game's town_sororitas track, cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Juggernaut (louder version)",
+  "author": "Scott Buckley",
+  "licence": "CC BY-SA 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/campaigns/Heir_To_The_Throne/music/juggernaut-louder.ogg",
+  "via": "",
+  "id": "battle_space_marines_last",
+  "changes": "Changes: a stretch of the game's battle_space_marines track, cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Juggernaut (louder version)",
+  "author": "Scott Buckley",
+  "licence": "CC BY-SA 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://github.com/wesnoth/wesnoth/blob/master/data/campaigns/Heir_To_The_Throne/music/juggernaut-louder.ogg",
+  "via": "",
+  "id": "battle_space_marines_muster",
+  "changes": "Changes: a stretch of the game's battle_space_marines track, cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Ghosts in the Machine",
+  "author": "Ruskerdax",
+  "licence": "CC0 1.0 (public domain)",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://opengameart.org/content/ghosts-in-the-machine",
+  "via": "https://github.com/zuujis-cc0/opengameart-music-50/tree/main/ghosts-in-the-machine",
+  "id": "lord_great_unclean_one",
+  "changes": "Changes: a stretch of the game's map_chaos track, cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Planetary Assault",
+  "author": "vitalezzz",
+  "licence": "CC0 1.0 (public domain)",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://opengameart.org/content/planetary-assault",
+  "via": "https://github.com/zuujis-cc0/opengameart-music-52/tree/main/planetary-assault",
+  "id": "lord_hive_tyrant",
+  "changes": "Changes: a stretch of the game's battle track, cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Track 1",
+  "author": "Martin Severn",
+  "licence": "GNU GPL v2 or later",
+  "licence_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+  "source": "https://github.com/Warzone2100/data-music-opus-hq/blob/master/albums/original_soundtrack/track1.opus",
+  "via": "",
+  "id": "lord_necron_overlord",
+  "changes": "Changes: a stretch of the game's map_space_marines track, cut to a seamless loop and loudness-levelled."
+ },
+ {
+  "title": "Eclipse Legion",
+  "author": "vitalezzz",
+  "licence": "CC0 1.0 (public domain)",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://opengameart.org/content/eclipse-legion",
+  "via": "https://github.com/zuujis-cc0/opengameart-music-3/tree/main/eclipse-legion",
+  "id": "lord_patriarch",
+  "changes": "Changes: a stretch of the game's town_space_marines track, cut to a seamless loop and loudness-levelled."
  }
 ]

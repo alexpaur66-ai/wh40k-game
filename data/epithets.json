@@ -1,0 +1,17 @@
+{
+	"_comment": "Epithets a hero earns by deeds (idea M2, decision 0035). Words only: an epithet changes no rule. 'need' is how many times the deed must be done; the deeds are counted on the hero by scripts/core/epithets.gd. Each faction names the deed in its own voice. The names are invented for this game, in the setting's manner.",
+	"deeds": [
+		{"id": "boss", "need": 1, "text": "Slay a monster lord",
+			"names": {"sororitas": "Bane of the Beast", "space_marines": "Slayer of Beasts", "orks": "Da Beast Killa", "chaos": "Render of Monsters"}},
+		{"id": "outnumbered", "need": 1, "text": "Win a battle outnumbered two to one",
+			"names": {"sororitas": "the Unbowed", "space_marines": "the Unyielding", "orks": "Da Unstoppabul", "chaos": "the Defiant"}},
+		{"id": "heroes", "need": 1, "text": "Win a battle in which the enemy's hero falls",
+			"names": {"sororitas": "Slayer of Warlords", "space_marines": "Bane of Champions", "orks": "Krumpa of Bosses", "chaos": "Reaper of Champions"}},
+		{"id": "strongholds", "need": 3, "text": "Take three strongholds",
+			"names": {"sororitas": "Breaker of Gates", "space_marines": "Breacher of Walls", "orks": "Smasha of Forts", "chaos": "Sacker of Fortresses"}},
+		{"id": "lairs", "need": 5, "text": "Purge five lairs",
+			"names": {"sororitas": "the Purifier", "space_marines": "Cleanser of the Wastes", "orks": "Da Lair Wrecka", "chaos": "Scourge of the Wilds"}},
+		{"id": "victories", "need": 10, "text": "Win ten battles",
+			"names": {"sororitas": "the Ever-Victorious", "space_marines": "the Undefeated", "orks": "Da Most Killy", "chaos": "Favoured of the Gods"}}
+	]
+}

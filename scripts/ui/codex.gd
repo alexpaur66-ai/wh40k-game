@@ -8,10 +8,16 @@ extends PanelContainer
 signal closed
 
 const SECTIONS := [["armies", "Armies"], ["heroes", "Heroes"], ["powers", "Powers"], ["relics", "Relics"],
-	["monsters", "Monsters"], ["places", "Places"], ["subfactions", "Sub-factions"]]
+	["monsters", "Monsters"], ["places", "Places"], ["subfactions", "Sub-factions"], ["rules", "Rules of war"]]
 const LIST_W := 300
 const PAGE := Vector2(940, 600)
-const KINDS := {"site": "Site to capture", "shrine": "Shrine", "cache": "Cache", "artifact": "Relic find", "lair": "Lair"}
+const KINDS := {"site": "Site to capture", "shrine": "Shrine", "cache": "Cache", "artifact": "Relic find", "lair": "Lair",
+	"school": "School", "blessing": "Blessing", "camp": "Muster camp", "trade": "Trading post", "watchtower": "Watchtower", "font": "Font of power"}
+## The places section's groups, in order: [heading, kinds]. A kind not named here is listed
+## under the places to visit, so no place of the data is ever left out.
+const PLACE_GROUPS := [["Sites to capture", ["site"]], ["Shrines", ["shrine"]],
+	["Places to visit", ["school", "blessing", "camp", "trade", "watchtower", "font"]],
+	["Caches", ["cache"]], ["Relic finds", ["artifact"]], ["Lairs", ["lair"]]]
 
 static var _lore: Dictionary = {}
 
@@ -78,11 +84,16 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Fills the list with one section's entries and shows the first.
+## Fills the list with one section's entries and shows the first, or in a game the first
+## of the player's own faction (the armies and the heroes are listed by faction).
 func show_section(id: String) -> void:
 	_section = id
 	UIKit.clear(_list)
 	var first := Callable()
+	var first_button: Button = null
+	var mine := _own_faction_name()
+	var mine_show := Callable()
+	var mine_button: Button = null
 	var intro := String(lore().get("sections", {}).get(id, ""))
 	if intro != "":
 		var l := UIKit.label(intro, 14, UIKit.DIM)
@@ -91,6 +102,7 @@ func show_section(id: String) -> void:
 		_list.add_child(l)
 	for group in _entries(id):
 		_list.add_child(UIKit.heading(String(group[0]), 14))
+		var own := mine != "" and String(group[0]) == mine
 		for e in group[1]:
 			var show: Callable = e[1]
 			var b := Button.new()
@@ -109,9 +121,35 @@ func show_section(id: String) -> void:
 			_list.add_child(b)
 			if not first.is_valid():
 				first = show
-				b.set_pressed_no_signal(true)
+				first_button = b
+			if own and not mine_show.is_valid():
+				mine_show = show
+				mine_button = b
+	if mine_show.is_valid():
+		first = mine_show
+		first_button = mine_button
 	if first.is_valid():
+		first_button.set_pressed_no_signal(true)
 		_open(first)
+		if first_button != mine_button:
+			return
+		# Scroll the list to the player's faction once it has been laid out.
+		if is_inside_tree():
+			get_tree().process_frame.connect(_scroll_to.bind(mine_button), CONNECT_ONE_SHOT)
+
+
+## Scrolls the list so that entry `b` stands near the top, under its faction's heading.
+func _scroll_to(b: Variant) -> void:
+	if is_instance_valid(b) and (b as Node).is_inside_tree() and (b as Node).get_parent() == _list:
+		(_list.get_parent() as ScrollContainer).scroll_vertical = maxi(0, int((b as Control).position.y) - 40)
+
+
+## The name of the faction of the side whose turn it is, "" outside a game.
+func _own_faction_name() -> String:
+	if gs == null or gs.data.get("players", []).is_empty():
+		return ""
+	var f := String(gs.current_player().get("faction", ""))
+	return String(GameData.factions.get(f, {}).get("name", ""))
 
 
 func _open(show: Callable) -> void:
@@ -183,12 +221,22 @@ func _entries(id: String) -> Array:
 				if Campaign.data.get("objects", {}).has(oid):
 					continue   # the campaign's own places are met in its story
 				var k := String(od.get("kind", ""))
-				if not by_kind.has(k):
-					by_kind[k] = []
-				by_kind[k].append([String(od["name"]), _place_page.bind(oid)])
-			for k in ["site", "shrine", "cache", "artifact", "lair"]:
-				if by_kind.has(k):
-					out.append([String(KINDS[k]) + "s", by_kind[k]])
+				var group := 2   # the places to visit
+				for g in PLACE_GROUPS.size():
+					if PLACE_GROUPS[g][1].has(k):
+						group = g
+				if not by_kind.has(group):
+					by_kind[group] = []
+				by_kind[group].append([String(od["name"]), _place_page.bind(oid)])
+			for g in PLACE_GROUPS.size():
+				if by_kind.has(g):
+					out.append([String(PLACE_GROUPS[g][0]), by_kind[g]])
+		"rules":
+			var items: Array = []
+			var rules: Dictionary = lore().get("rules", {})
+			for rid in rules:
+				items.append([String(rules[rid]["name"]), _rules_page.bind(String(rid))])
+			out.append(["How the war is fought", items])
 		"subfactions":
 			for f in GameData.faction_ids():
 				var items: Array = []
@@ -402,8 +450,10 @@ func _discipline_page(d: String) -> void:
 			var row := UIKit.hbox(10)
 			row.add_child(UIKit.power_tile(pid, 48))
 			var kind := String(Spellbook.KINDS.get(String(p["effect"]["type"]), "Power"))
-			row.add_child(_para("[b]%s[/b]  [color=#%s]%s %s, %d %s[/color]\n%s" % [p["name"], UIKit.DIM.to_html(false), kind,
-				"on the map" if String(p["use"]) == "map" else "in battle", Powers.cost(pid), disc["points"], p["text"]], UIKit.PARCHMENT, false, true))
+			var flav := String(p.get("flavour", ""))
+			row.add_child(_para("[b]%s[/b]  [color=#%s]%s %s, %d %s[/color]\n%s%s" % [p["name"], UIKit.DIM.to_html(false), kind,
+				Spellbook.where_words(pid), Powers.cost(pid), disc["points"], p["text"],
+				("\n[i][color=#%s]%s[/color][/i]" % [UIKit.DIM.to_html(false), flav]) if flav != "" else ""], UIKit.PARCHMENT, false, true))
 			_page.add_child(row)
 
 
@@ -418,7 +468,7 @@ func _power_page(pid: String) -> void:
 	t.add_child(_title(String(p["name"])))
 	var kind := String(Spellbook.KINDS.get(String(p["effect"]["type"]), "Power"))
 	t.add_child(UIKit.label("%s, level %s  ·  %s %s  ·  %d %s" % [disc.get("name", ""), ["I", "II", "III", "IV"][int(p["level"]) - 1], kind,
-		"on the map" if String(p["use"]) == "map" else "in battle", Powers.cost(pid), disc.get("points", "points")], 16, UIKit.GOLD))
+		Spellbook.where_words(pid), Powers.cost(pid), disc.get("points", "points")], 16, UIKit.GOLD))
 	if p.has("subfaction"):
 		var owner_f := ""
 		for f in GameData.faction_ids():
@@ -426,6 +476,8 @@ func _power_page(pid: String) -> void:
 				owner_f = f
 		t.add_child(UIKit.label("Only for the %s" % GameData.subfaction(owner_f, String(p["subfaction"])).get("name", p["subfaction"]), 15, UIKit.DIM))
 	t.add_child(_para(String(p["text"])))
+	if String(p.get("flavour", "")) != "":
+		t.add_child(_para(String(p["flavour"]), UIKit.DIM, true))
 	_page.add_child(head)
 
 
@@ -440,6 +492,8 @@ func _relic_page(aid: String) -> void:
 	t.add_child(_title(String(a["name"]), UIKit.RARITY.get(String(a["rarity"]), UIKit.PARCHMENT).lightened(0.2)))
 	t.add_child(UIKit.label("%s  ·  %s" % [String(rules.get("rarity_names", {}).get(String(a["rarity"]), a["rarity"])), rules["slot_names"][a["slot"]]], 16, UIKit.GOLD))
 	t.add_child(_para(String(a["text"])))
+	if String(a.get("flavour", "")) != "":
+		t.add_child(_para(String(a["flavour"]), UIKit.DIM, true))
 	var who: Array = a.get("who", []).map(func(f): return String(GameData.factions.get(f, {}).get("name", f)))
 	if not who.is_empty():
 		t.add_child(_para("Worn by heroes of the %s%s." % [", ".join(who), " (psykers only)" if bool(a.get("psyker", false)) else ""], UIKit.DIM))
@@ -508,7 +562,41 @@ func _place_page(oid: String) -> void:
 		t.add_child(loot)
 	if bool(od.get("boss", false)):
 		t.add_child(_para("A monster lord holds it, and a relic waits inside.", UIKit.DIM))
+	_place_gives(od, t)
 	_page.add_child(head)
+
+
+## What a place to visit gives, from its numbers, where its text alone says too little.
+func _place_gives(od: Dictionary, t: VBoxContainer) -> void:
+	var faction := String(gs.current_player()["faction"]) if gs != null else ""
+	match String(od.get("kind", "")):
+		"school":
+			t.add_child(UIKit.cost_row(od.get("level_cost", {}), faction, 16, UIKit.GOLD, "One level, once for each hero: "))
+		"blessing":
+			var smash: Dictionary = od.get("desecration", {})
+			var smashers: Array = []
+			var others: Array = []
+			for f in GameData.faction_ids():
+				(smashers if smash.get("factions", []).has(f) else others).append(String(GameData.factions[f]["name"]))
+			for b in [od.get("blessing", {}), smash]:
+				if b.is_empty():
+					continue
+				var words: Array = []
+				for k in b.get("effects", {}):
+					words.append(Spellbook.effect_words(String(k), int(b["effects"][k])))
+				var who := "For the %s" % " and the ".join(smashers if b == smash else others) if not smash.is_empty() else "For any hero"
+				t.add_child(_para("[b]%s.[/b] %s: %s, until the week ends. Once a week for each hero." % [b["name"], who, ", ".join(words)], UIKit.PARCHMENT, false, true))
+		"trade":
+			for tr in od.get("trades", []):
+				var row := UIKit.hbox(8)
+				var what := UIKit.label(String(tr["label"]) + ":", 16, UIKit.PARCHMENT)
+				what.custom_minimum_size = Vector2(170, 0)
+				row.add_child(what)
+				row.add_child(UIKit.label("pay", 16, UIKit.DIM))
+				row.add_child(UIKit.cost_row(tr["give"], faction, 16))
+				row.add_child(UIKit.label(", get", 16, UIKit.DIM))
+				row.add_child(UIKit.cost_row(tr["get"], faction, 16))
+				t.add_child(row)
 
 
 func _subfaction_page(f: String, sid: String) -> void:
@@ -527,6 +615,47 @@ func _subfaction_page(f: String, sid: String) -> void:
 			row.add_child(UIKit.power_tile(pid, 48))
 			row.add_child(_para("[b]%s.[/b] %s" % [GameData.powers[pid]["name"], GameData.powers[pid]["text"]], UIKit.PARCHMENT, false, true))
 			_page.add_child(row)
+
+
+func _rules_page(rid: String) -> void:
+	var r: Dictionary = lore()["rules"][rid]
+	_page.add_child(_title(String(r["name"])))
+	if String(r.get("lore", "")) != "":
+		_page.add_child(_para(String(r["lore"]), UIKit.PARCHMENT, true))
+	for p in r.get("paras", []):
+		_page.add_child(_para(rules_text(String(p))))
+	if bool(r.get("levels", false)):
+		var conf := AIPlayer.config()
+		for id in AIPlayer.level_ids():
+			var lv: Dictionary = conf["levels"][id]
+			var card := UIKit.card([14, 10, 14, 10])
+			var v := UIKit.vbox(2)
+			card.add_child(v)
+			v.add_child(UIKit.label(String(lv["name"]) + ("   (the default)" if String(id) == String(conf["default"]) else ""), 18, UIKit.GOLD_HI))
+			v.add_child(_para(String(lv.get("text", ""))))
+			_page.add_child(card)
+
+
+## A rules page's text with its numbers filled in from the game's data, so they never go
+## stale: {retreat_level}, {lose_pct} and {below_pct} from the computer's default level,
+## {income} and {army} from the handicaps the new-game window offers.
+static func rules_text(text: String) -> String:
+	var d := AIPlayer.level(String(AIPlayer.config()["default"]))
+	return text.format({
+		"retreat_level": int(d.get("retreat_min_level", 2)),
+		"lose_pct": int(round((1.0 - float(d.get("retreat_odds", 0.9))) * 100.0)),
+		"below_pct": int(round(float(d.get("retreat_below", 0.25)) * 100.0)),
+		"income": _or_list(NewGameSetup.INCOME_PCTS),
+		"army": _or_list(NewGameSetup.ARMY_PCTS),
+	})
+
+
+## "75, 100, 125 or 150".
+static func _or_list(values: Array) -> String:
+	var words: Array = values.map(func(v): return str(v))
+	if words.size() < 2:
+		return "".join(words)
+	return ", ".join(words.slice(0, words.size() - 1)) + " or " + String(words.back())
 
 
 # --- Helpers -------------------------------------------------------------------------------

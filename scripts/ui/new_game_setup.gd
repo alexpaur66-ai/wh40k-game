@@ -92,6 +92,7 @@ func _build(parent: Control) -> void:
 	v.add_child(begin)
 	map_pick.item_selected.connect(func(_i): _fill_seats(scroll))
 	_fill_seats(scroll)
+	Hints.show_at_title(main, "new_game", panel)
 
 
 func map_id() -> String:

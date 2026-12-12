@@ -62,3 +62,5 @@ Discipline names: Acts of Faith, Librarius, Dark Hereticus and Dark Pacts are in
 - Powers are worth very different amounts by class (`docs/power-report.md`): the Librarian's are worth an army 40 to 48% larger, while the Canoness's (-2 to +5%) and the Captain's before the late game (-2 to -1%) are worth close to nothing in the quick battle.
 - Powers are learned automatically at a shrine. Choosing which power to learn (as Heroes 4's mage guilds roll different spells per town) could come later.
 - The computer opponent builds the shrines and visits them, but does not yet cast map powers.
+
+2026-12-11: decision 0046 widens this to 96 powers (stage 1 of about 190), with new kinds of effect, a list of the Hospitaller's own, and a flavour line and a name source on every power.

@@ -99,8 +99,7 @@ func _initialize() -> void:
 	for f in factions:
 		var cls: String = GameData.factions[f]["hero_classes"][0]
 		var hero := Balance.typical_hero(cls, 1)
-		var units: Array = GameData.factions[f]["units"]
-		var start := [{"unit": units[0], "count": int(GameData.unit(units[0])["growth"] * 1.5)}, {"unit": units[1], "count": 3}]
+		var start := GameState.starting_army(f)
 		var week2: Array = start.duplicate(true)
 		for s in Balance.army(f, 6000.0, [1, 2]):
 			for w in week2:

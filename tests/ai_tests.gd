@@ -19,6 +19,8 @@ func _initialize() -> void:
 		"test_takes_an_empty_stronghold",
 		"test_refuses_a_deadly_fight",
 		"test_comes_home_to_defend",
+		"test_remembers_what_it_saw_this_turn",
+		"test_strikes_the_threat",
 		"test_searches_for_a_stronghold",
 		"test_skill_choice",
 		"test_wears_the_best_relics",
@@ -81,15 +83,36 @@ func spot_near(gs: GameState, from: Vector2i, far: int) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
-## Plays computer turns until the game ends or `last_day` has been played. Checks after
-## every turn that the computer broke no rule. Returns the slowest turn in msec.
+## Plays computer turns until the game ends or `last_day` has been played, step by step
+## as AIPlayer.play_turn does. Checks after every turn that the computer broke no rule,
+## and that no hero walked back and forth between two hexes (decision 0039: before it,
+## main heroes did so for whole days, 52 to 143 steps in each game on The Ember Reach).
+## Returns the slowest turn in msec.
 func play(gs: GameState, last_day: int, what: String) -> int:
 	var slowest := 0
 	var sound := true
+	var paced := 0
 	while not gs.is_game_over() and int(gs.data["day"]) <= last_day:
 		var pi := gs.current_index()
 		var t0 := Time.get_ticks_msec()
-		var ai := AIPlayer.play_turn(gs)
+		var ai := AIPlayer.new(gs, pi)
+		var resolver := AutoResolver.new()
+		var trail := {}
+		ai.start_turn()
+		while true:
+			var step := ai.next_step()
+			if step.is_empty():
+				break
+			if step["kind"] == "battle":
+				var fled := AIPlayer.pre_battle_retreat(gs, step["battle"])
+				ai.battle_done(step["battle"], fled if not fled.is_empty() else resolver.resolve_now(step["battle"]))
+			elif step["kind"] == "move":
+				var t: Array = trail.get(step["hero_id"], [step["from"]])
+				t.append(step["to"])
+				trail[step["hero_id"]] = t
+				var n := t.size()
+				if n >= 4 and t[n - 1] == t[n - 3] and t[n - 2] == t[n - 4]:
+					paced += 1
 		slowest = maxi(slowest, Time.get_ticks_msec() - t0)
 		if gs.current_index() != pi or not ai.is_finished():
 			sound = false
@@ -104,6 +127,9 @@ func play(gs: GameState, last_day: int, what: String) -> int:
 				sound = false
 		gs.end_turn()
 	check(sound, "%s: no debt, no over-full army, no skill left unchosen, turn left open" % what)
+	# A step or two can be sound (out of the gate to make room, back in from danger, out
+	# again); a day of pacing is dozens of steps.
+	check(paced <= 2, "%s: no hero walks back and forth between two hexes (%d such steps)" % [what, paced])
 	return slowest
 
 
@@ -255,6 +281,92 @@ func test_comes_home_to_defend() -> void:
 	AIPlayer.play_turn(gs)
 	check(hero["pos"] == home["pos"] or not foe["alive"], "with an enemy at the gate, the hero returns to the walls or kills it")
 	check(home["owner"] == 0, "the stronghold is still its own")
+
+
+## Nobody else moves during a player's turn, so an enemy hero the computer saw earlier in
+## the turn still stands where it stood after a step takes it out of sight. Before
+## decision 0039 the computer forgot it with that step: a hero sent to defend lost the
+## order, turned back to its old goal, saw the enemy again and walked between two hexes
+## all day. On the Sundered Bastions main heroes did that for weeks, and 3 games in 8
+## were still going at day 150.
+func test_remembers_what_it_saw_this_turn() -> void:
+	var gs := new_game("space_marines", "orks")
+	var hero: Dictionary = gs.heroes_of(0)[0]
+	var foe: Dictionary = gs.heroes_of(1)[0]
+	var home: Dictionary = gs.towns_of(0)[0]
+	reveal_all(gs, 0)
+	home["garrison"] = []
+	hero["army"] = [{"unit": hero["army"][0]["unit"], "count": 40}]
+	foe["army"] = [{"unit": foe["army"][0]["unit"], "count": 40}]
+	foe["pos"] = spot_near(gs, home["pos"], int(GameData.world["town_sight"]) + 2)
+	hero["pos"] = spot_near(gs, foe["pos"], 2)
+	var ai := AIPlayer.new(gs, 0)
+	ai._look()
+	ai._pick_main()
+	ai._plan_defence()
+	check(ai._enemies_in_sight().has(foe) and ai._threats.has(home["id"]), "the scene is set: an enemy in sight threatens the empty stronghold")
+	check(ai._defenders.get(hero["id"], -1) == home["id"], "and the hero is told to hold it")
+	# A step takes the enemy out of sight (here: the hero stands where it cannot see it).
+	var away := Vector2i(-1, -1)
+	for far in range(6, 30):
+		var c := spot_near(gs, foe["pos"], far)
+		if c.x < 0:
+			continue
+		hero["pos"] = c
+		if not gs.visible_cells(0).has(foe["pos"]):
+			away = c
+			break
+	check(away.x >= 0, "the scene is set: a spot out of the enemy's sight")
+	ai._seen_dirty = true
+	ai._look()
+	ai._plan_defence()
+	check(ai._enemies_in_sight().has(foe), "the enemy seen this turn is still known after it leaves sight")
+	check(ai._threats.has(home["id"]) and ai._defenders.get(hero["id"], -1) == home["id"], "so the order to hold the stronghold stands")
+	var stood: Vector2i = foe["pos"]
+	foe["pos"] = spot_near(gs, away, 25)
+	ai._seen_dirty = true
+	ai._look()
+	check(gs.visible_cells(0).has(foe["pos"]) or not ai._enemies_in_sight().has(foe), "a hero that is no longer where it was seen is not assumed to be anywhere")
+	foe["pos"] = stood
+	foe["alive"] = false
+	check(not ai._enemies_in_sight().has(foe), "nor a hero that has fallen")
+	foe["alive"] = true
+
+
+## The hero told to hold a stronghold strikes the enemy that threatens it when it can
+## catch and beat that enemy, rather than walking home to wait for it (decision 0039).
+## Before, a main hero with ten times the enemy's army walked home and the enemy lived.
+func test_strikes_the_threat() -> void:
+	var gs := new_game("space_marines", "orks")
+	var hero: Dictionary = gs.heroes_of(0)[0]
+	var foe: Dictionary = gs.heroes_of(1)[0]
+	var home: Dictionary = gs.towns_of(0)[0]
+	reveal_all(gs, 0)
+	gs.data["objects"] = []
+	home["garrison"] = []
+	hero["army"] = [{"unit": "tactical_marines", "count": 40}]
+	foe["army"] = [{"unit": "gretchin", "count": 6}]
+	foe["pos"] = spot_near(gs, home["pos"], int(GameData.world["town_sight"]) + 2)
+	# The hero stands beyond the enemy, a long day's march from home and two hexes from the foe.
+	var best := Vector2i(-1, -1)
+	for y in gs.height():
+		for x in gs.width():
+			var c := Vector2i(x, y)
+			if Hex.distance(c, foe["pos"]) != 2 or gs.move_cost(c) != 1 or gs.hero_at(c) != null or gs.town_at(c) != null:
+				continue
+			if best.x < 0 or Hex.distance(c, home["pos"]) > Hex.distance(best, home["pos"]):
+				best = c
+	hero["pos"] = best
+	var ai := AIPlayer.new(gs, 0)
+	ai._look()
+	ai._pick_main()
+	ai._plan_defence()
+	check(best.x >= 0 and ai._defenders.get(hero["id"], -1) == home["id"], "the scene is set: the main hero is told to hold the empty stronghold")
+	var why := String(ai._decide(hero).get("why", ""))
+	check(why == "attacks %s" % foe["name"], "its choice is to strike the enemy, not to walk home (it chose: %s)" % why)
+	AIPlayer.play_turn(gs)
+	check(not foe["alive"] or foe["army"].is_empty(), "the enemy that threatened the stronghold is beaten")
+	check(home["owner"] == 0, "and the stronghold is still its own")
 
 
 ## A main hero that would march over for a look at a stronghold, and knows of none, goes

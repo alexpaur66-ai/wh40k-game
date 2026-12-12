@@ -163,6 +163,8 @@ func run(smoke) -> bool:
 	Hints.show(main, "stronghold")
 	await t._frames(2)
 	t._check(not t._has_button("Got it"), "the same hint is not shown twice")
+	# The hints and codex pages for the maps, teams, retreat and places: tests/ui_explain.gd.
+	await load("res://tests/ui_explain.gd").new().run(t)
 
 	# The war record of this game.
 	main.show_war_record(0)

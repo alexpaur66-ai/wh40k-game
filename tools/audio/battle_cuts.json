@@ -1,0 +1,17 @@
+{
+ "_comment": "Battle music states and monster lord themes (decision 0036), cut by tools/audio/cut_battle_music.py from music the game already ships (assets/audio/music/<from>.ogg), so no new source is needed and the credits of <from> carry over. One entry per new music id. 'start'/'end' bound the loop search (seconds in <from>), 'min_len' is the shortest loop, 'search' how far from each bound the loop may start or end, 'lufs' its loudness. Musters are calmer stretches played before the first blow (and quieter), last stands the busiest stretches played when a side is nearly beaten, lord themes play from a monster lord's entrance until it falls. Picked by measuring each track's busyness and brightness in 5 s windows (spectral flux and centroid), not by ear: swap a range here and run the tool again.",
+ "battle_sororitas_muster": {"from": "town_sororitas", "start": 10, "end": 64, "search": 10, "min_len": 30, "lufs": -18.0, "why": "When Angels Cry is a slow choir throughout; the Sisters' battle track has only 14 s of calm before the choir comes in"},
+ "battle_space_marines_muster": {"from": "battle_space_marines", "start": 0, "end": 70, "search": 10, "min_len": 34, "lufs": -18.0, "why": "Juggernaut's dark, sparse opening (flux 35-78 against 100-133 later)"},
+ "battle_orks_muster": {"from": "battle_orks", "start": 0, "end": 34, "search": 6, "min_len": 22, "lufs": -18.0, "why": "Primal Carnage's low drums before the brass (flux 57-77 against 81-102 later)"},
+ "battle_chaos_muster": {"from": "battle_chaos", "start": 90, "end": 136, "search": 12, "min_len": 24, "lufs": -18.0, "why": "the lull in Unholy Surge and its slow climb back (flux 49-97 against 105-129 around it)"},
+ "battle_muster": {"from": "battle", "start": 16, "end": 50, "search": 6, "min_len": 24, "lufs": -18.0, "why": "fallback when no faction is known"},
+ "battle_sororitas_last": {"from": "battle_sororitas", "start": 38, "end": 72, "search": 6, "min_len": 24, "lufs": -15.0, "why": "the fullest stretch of Fantasy Choir 3 (flux 80-100)"},
+ "battle_space_marines_last": {"from": "battle_space_marines", "start": 148, "end": 206, "search": 10, "min_len": 36, "lufs": -15.0, "why": "Juggernaut's climax (flux 105-133, the brightest part)"},
+ "battle_orks_last": {"from": "battle_orks", "start": 58, "end": 92, "search": 6, "min_len": 24, "lufs": -15.0, "why": "Primal Carnage at full tilt (flux 81-93)"},
+ "battle_chaos_last": {"from": "battle_chaos", "start": 28, "end": 66, "search": 6, "min_len": 26, "lufs": -15.0, "why": "Unholy Surge's surge (flux 105-129)"},
+ "battle_last": {"from": "battle", "start": 48, "end": 84, "search": 6, "min_len": 24, "lufs": -15.0, "why": "fallback when no faction is known"},
+ "lord_great_unclean_one": {"from": "map_chaos", "start": 112, "end": 170, "search": 12, "min_len": 40, "lufs": -15.5, "why": "Ghosts in the Machine at its heaviest: loud, dark and slow (centroid 510-620 Hz, flux 45-53)"},
+ "lord_patriarch": {"from": "town_space_marines", "start": 58, "end": 128, "search": 8, "min_len": 50, "lufs": -15.5, "why": "Eclipse Legion's hush that creeps up again (flux 21 rising to 96)"},
+ "lord_necron_overlord": {"from": "map_space_marines", "start": 40, "end": 93, "search": 6, "min_len": 38, "lufs": -15.5, "why": "Warzone 2100 Track 1's machine drive (flux 115-142, steady)"},
+ "lord_hive_tyrant": {"from": "battle", "start": 14, "end": 84, "search": 6, "min_len": 50, "lufs": -15.5, "why": "Planetary Assault, the fallback battle track that a game with factions never plays"}
+}

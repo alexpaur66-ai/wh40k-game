@@ -6,7 +6,10 @@ extends SceneTree
 ##   Headless (CI):   godot --headless --path . -s res://tests/ai_smoke.gd
 ##   Screenshots:     xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ai_smoke.gd -- shots=/some/dir
 
+const TestEnv := preload("res://tests/test_env.gd")
+
 var main: Node
+var env
 var shots_dir := ""
 var _shot := 0
 var _ok := true
@@ -21,6 +24,9 @@ func _initialize() -> void:
 			_only = a.substr(5)
 	if DisplayServer.get_name() == "headless":
 		shots_dir = ""
+	# Saves and settings of the test go to an empty folder of its own (tests/test_env.gd).
+	env = TestEnv.new("ai_smoke")
+	env.watchdog(self, 600)
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred()
@@ -189,6 +195,7 @@ func _hidden_map_retreat() -> void:
 
 
 func _finish() -> void:
+	_ok = env.finish() and _ok
 	print("AI SMOKE %s" % ("PASSED" if _ok else "FAILED"))
 	quit(0 if _ok else 1)
 

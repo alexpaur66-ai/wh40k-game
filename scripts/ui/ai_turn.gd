@@ -80,9 +80,9 @@ static func run(main) -> void:
 			if watcher >= 0:
 				sight = gs.visible_cells(watcher)
 			main.map_view.invalidate()
-			over = await _show(main, gs, events, watcher >= 0 and defender >= 0 and not AIPlayer.is_ai(gs, defender) and gs.allied(defender, watcher))
+			over = await _show(main, gs, events, watcher >= 0 and defender >= 0 and not AIPlayer.is_ai(gs, defender) and gs.allied(defender, watcher), watcher)
 		else:
-			over = await _show(main, gs, step["events"], false)
+			over = await _show(main, gs, step["events"], false, watcher)
 			if not over and watcher >= 0 and (sight.has(step["from"]) or sight.has(step["to"])):
 				var hero = gs.hero_by_id(step["hero_id"])
 				main.map_view.invalidate()
@@ -119,17 +119,24 @@ static func _ask_retreat(main, gs: GameState, battle: Dictionary) -> Dictionary:
 	var foe: String = String(battle["attacker"]["hero"]["name"]) if battle["attacker"]["hero"] != null else "The enemy"
 	var text := "[center]%s attacks %s and their army.\n[color=#9a917f]Stand and fight, or retreat: %s escapes to the %s, and the army is lost.[/color][/center]" % [foe, hero_name, hero_name, d["retreat"]]
 	Audio.sfx("battle_horn")
+	Hints.show_to(main, "retreat_question", int(d["player"]))
 	var pick: int = await main.dialog("%s: to arms!" % who, text, ["Stand and fight", "Retreat"], 620, true)
 	return GameState.retreat_result(battle, "defender") if pick == 1 else {}
 
 
 ## Shows what a person must see of the computer's events: the report of a battle they
-## fought (`fought`), and the end of the game. Returns true when the game is over.
-static func _show(main, gs: GameState, events: Array, fought: bool) -> bool:
+## fought (`fought`), the fall of a stronghold of the side watching (`watcher`, -1 for none:
+## its banners come down, decision 0037), and the end of the game. Returns true when the game
+## is over.
+static func _show(main, gs: GameState, events: Array, fought: bool, watcher := -1) -> bool:
 	for e in events:
 		if main.gs != gs:
 			return true
 		match String(e["type"]):
+			"message":
+				var lost_by := int(e.get("from", -1))
+				if e.has("town_id") and watcher >= 0 and lost_by >= 0 and not AIPlayer.is_ai(gs, lost_by) and gs.allied(lost_by, watcher):
+					await Triumph.play_fall(main, gs, e, true)
 			"battle_report":
 				if fought:
 					# The report is worded for the attacker; the person here defended.
@@ -137,6 +144,7 @@ static func _show(main, gs: GameState, events: Array, fought: bool) -> bool:
 					mine["title"] = "Defeat" if e["result"]["winner"] == "attacker" else "Victory!"
 					await main._battle_report(mine)
 			"game_over":
+				Hints.clear()   # no hint stays over the end of the game
 				main.busy = false
 				await main._game_over(e["winner"])
 				return true

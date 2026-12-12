@@ -764,6 +764,8 @@ static func relic_tooltip(artifact_id: String) -> String:
 	var rules: Dictionary = GameData.artifact_rules
 	var slot_name: String = "Wargear" if a["slot"] == "wargear" else String(rules["slot_names"].get(a["slot"], a["slot"]))
 	var lines: Array = [String(a["name"]), "%s · %s" % [slot_name, rules["rarity_names"].get(a["rarity"], a["rarity"])], String(a["text"])]
+	if String(a.get("flavour", "")) != "":
+		lines.append("“%s”" % String(a["flavour"]))
 	var who: Array = a["who"]
 	if not who.has("any"):
 		lines.append("Only for: " + ", ".join(who.map(func(f): return String(GameData.factions[f]["name"]))))
@@ -795,8 +797,9 @@ static func power_tile(power_id: String, size := 40, known := true) -> Control:
 static func power_tooltip(power_id: String) -> String:
 	var pw: Dictionary = GameData.power(power_id)
 	var disc: Dictionary = GameData.disciplines.get(String(pw.get("discipline", "")), {})
-	return "%s\nLevel %d · %d %s · %s\n%s" % [pw["name"], int(pw["level"]), Powers.cost(power_id), disc.get("points", "points"),
-		"on the map" if pw["use"] == "map" else "in battle", pw["text"]]
+	var flav := String(pw.get("flavour", ""))
+	return "%s\nLevel %d · %d %s · %s\n%s%s" % [pw["name"], int(pw["level"]), Powers.cost(power_id), disc.get("points", "points"),
+		Spellbook.where_words(power_id), pw["text"], ("\n“%s”" % flav) if flav != "" else ""]
 
 
 ## Drifting embers over menus and screens.
@@ -891,9 +894,13 @@ static func army_row(hero, army: Array, slot: Vector2, columns := 0, on_unit := 
 	if hero != null:
 		var cls: Dictionary = GameData.hero_classes.get(hero["class_id"], {})
 		var tip := "%s\nLevel %d %s" % [hero["name"], int(hero["level"]), cls.get("name", "")]
+		var named := Epithets.herald(hero)
+		if named != "":
+			tip += "\n" + named
 		if on_hero.is_valid():
 			tip += "\nClick for the hero screen."
 		var face := portrait_card(Art.hero_of(hero), "L%d" % int(hero["level"]), tip, hero_slot if beside else slot, true)
+		HeroHonours.dress_portrait(face, hero)
 		var cell: Control = slot_button(face, on_hero, tip) if on_hero.is_valid() else hover_glow(face)
 		if beside:
 			var row := hbox(6)

@@ -44,6 +44,7 @@ static func write(gs: GameState, id: String, label: String, auto := false) -> Er
 	info["label"] = label
 	info["auto"] = auto
 	info["saved_at"] = Time.get_unix_time_from_system()   # with its fraction of a second, so two saves in one second keep their order
+	info["build"] = BuildInfo.short()   # optional (decision 0040): which build made the save
 	var f := FileAccess.open(_info_path(id), FileAccess.WRITE)
 	if f == null:
 		return FileAccess.get_open_error()

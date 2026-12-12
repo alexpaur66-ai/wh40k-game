@@ -111,7 +111,7 @@ static func worth(gs: GameState, player_index: int) -> int:
 
 
 ## Everything the war record screen shows of a side: its counts, and its heroes (living
-## and fallen) with level and title, the strongest first.
+## and fallen) with level, title and epithets (decision 0035), the strongest first.
 static func report(gs: GameState, player_index: int) -> Dictionary:
 	var counts := side(gs, player_index).duplicate()
 	var heroes: Array = []
@@ -119,7 +119,8 @@ static func report(gs: GameState, player_index: int) -> Dictionary:
 		if int(h["owner"]) != player_index:
 			continue
 		heroes.append({"name": String(h["name"]), "class_id": String(h["class_id"]), "level": int(h["level"]),
-			"title": String(HeroStats.title(h).get("name", "")), "alive": bool(h["alive"]), "id": int(h["id"])})
+			"title": String(HeroStats.title(h).get("name", "")), "alive": bool(h["alive"]), "id": int(h["id"]),
+			"epithets": Epithets.herald(h)})
 	heroes.sort_custom(func(a, b): return int(a["level"]) > int(b["level"]))
 	return {"counts": counts, "heroes": heroes, "worth": worth(gs, player_index),
 		"strongholds": gs.towns_of(player_index).size()}
