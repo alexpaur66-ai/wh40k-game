@@ -168,7 +168,7 @@ func _run() -> void:
 	_check(_press("Build Reclusiam"), "build the hall of powers")
 	await _frames(3)
 	_check(h["powers"].has("rites_of_battle"), "the visiting hero studies in the new hall")
-	_check(_find_label(main, "masters Rites of Battle"), "the stronghold says what the hero learned")
+	_check(_find_label(main, "masters ") and _find_label(main, "Rites of Battle"), "the stronghold says what the hero learned")
 	_check(tw.scene.shown.has("power_hall_1"), "the hall stands in the town")
 	tw.scene._on_click_for_test("power_hall_1")
 	await _frames(3)
@@ -442,6 +442,12 @@ func _run() -> void:
 	_check(campaign_part != null, "tests/ui_campaign.gd compiles")
 	if campaign_part != null:
 		await campaign_part.run(self)
+
+	# Build number, F8 feedback and the self-test (decision 0040): tests/ui_feedback.gd.
+	var feedback_part = TestEnv.part("res://tests/ui_feedback.gd")
+	_check(feedback_part != null, "tests/ui_feedback.gd compiles")
+	if feedback_part != null:
+		_check(await feedback_part.run(self) == true, "the part of feedback and the self-test ran to its end")
 
 	_ok = env.finish() and _ok
 	print("UI SMOKE %s" % ("PASSED" if _ok else "FAILED"))

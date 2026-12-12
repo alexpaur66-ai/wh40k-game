@@ -276,7 +276,7 @@ func _power_row(id: String) -> Control:
 	var mid := UIKit.vbox(0)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(mid)
-	var kind: String = "Map power" if p["use"] == "map" else "Battle power"
+	var kind: String = {"map": "Map power", "both": "Battle and map power"}.get(String(p["use"]), "Battle power")
 	var nm := UIKit.label("%s  ·  %s" % [p["name"], kind], 17, UIKit.PARCHMENT if known else UIKit.DIM)
 	nm.add_theme_font_override("font", UIKit.caps_font(0))
 	mid.add_child(nm)
@@ -284,17 +284,23 @@ func _power_row(id: String) -> Control:
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size = Vector2(250, 0)
 	mid.add_child(t)
+	if String(p.get("flavour", "")) != "":
+		var f := UIKit.rich("[i]%s[/i]" % String(p["flavour"]))
+		f.add_theme_color_override("default_color", UIKit.DIM.darkened(0.2))
+		f.custom_minimum_size = Vector2(250, 0)
+		mid.add_child(f)
 	if not known:
 		var why := UIKit.label(_why_unknown(id), 15, UIKit.GOLD.darkened(0.3))
 		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		mid.add_child(why)
-	elif p["use"] == "map":
-		var err := gs.can_cast_map_power(hero, id) if _may_act() else "Not this hero's turn."
-		var b := UIKit.button("Cast %s" % p["name"], func(): cast_requested.emit(id), err)
-		b.disabled = err != ""
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(b)
 	else:
+		if Powers.works_in(id, "map"):
+			var err := gs.can_cast_map_power(hero, id) if _may_act() else "Not this hero's turn."
+			var b := UIKit.button("Cast %s" % p["name"], func(): cast_requested.emit(id), err)
+			b.disabled = err != ""
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(b)
+	if known and Powers.works_in(id, "battle"):
 		var on := CheckButton.new()
 		on.text = "Use"
 		on.button_pressed = Powers.is_on(hero, id)

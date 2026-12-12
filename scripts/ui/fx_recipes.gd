@@ -34,6 +34,7 @@ const SHOTS := {
 ## The colour family of each discipline: what a caster of it shows while working a power.
 const FAMILY := {
 	"acts_of_faith": "holy",
+	"hymns_and_rites": "holy",
 	"librarius": "psy",
 	"rites_of_battle": "command",
 	"power_of_the_waaagh": "waaagh",
@@ -77,6 +78,26 @@ const POWERS := {
 	"miasma_of_pestilence": {"hit": "miasma", "hold": 1.4},
 	"the_long_war": {"hit": "curse_warp"},
 	"dark_apotheosis": {"hit": "pv_void_implosion", "hit_size": 0.8},
+	# Stage 1 of the larger spell set (decision 0046)
+	"the_emperors_wrath": {"fly": "", "hit": "smite_holy"},
+	"faith_is_our_shield": {"hit": "shield_holy"},
+	"divine_intervention": {"hit": "pv_angel_feathers"},
+	"blessed_radiance": {"fly": "", "hit": "smite_holy", "hit_size": 0.8},
+	"verse_of_holy_piety": {"hit": "shield_holy"},
+	"catechism_of_repugnance": {"hit": "shield_holy"},
+	"chorus_of_spiritual_fortitude": {"hit": "pv_angel_feathers"},
+	"suffering_and_sacrifice": {"hit": "mark_gold"},
+	"final_redemption": {"hit": "heal_holy", "raise": "raise_holy"},
+	"armour_of_contempt": {"hit": "shield_holy"},
+	"linebreaker_bombardment": {"cast": "cast_command", "hit": "lance_orbital", "hit_size": 0.7},
+	"combat_revival": {"hit": "heal_holy", "raise": "raise_holy"},
+	"storm_of_the_emperors_wrath": {"fly": "", "hit": "strike_psy"},
+	"jabbin_fingerz": {"fly": "", "hit": "strike_waaagh", "hit_size": 0.7},
+	"da_krunch": {"fly": "", "hit": "stomp_gork", "hit_size": 0.7},
+	"dark_flame": {"fly": "orb_warp", "hit": "burst_warp"},
+	"cursed_earth": {"hit": "miasma", "hold": 1.2},
+	"possession": {"hit": "pv_void_implosion", "hit_size": 0.6},
+	"soultearer_portent": {"fly": "", "hit": "hands_warp"},
 }
 
 ## The hero's free warp blast ("psy" events), by faction.
@@ -128,7 +149,7 @@ static func family(power_id: String) -> String:
 static func map_power(power_id: String) -> Dictionary:
 	var p: Dictionary = GameData.powers.get(power_id, {})
 	var fam := family(power_id)
-	if String(p.get("effect", {}).get("type", "")) == "teleport":
+	if String(Powers.map_fx(power_id).get("type", "")) == "teleport":
 		var k := "waaagh" if fam in ["waaagh", "warp"] else "psy"
 		return {"out": MAP["out_" + k], "in": MAP["in_" + k]}
 	return {"march": MAP["march_warp"] if fam in ["warp", "waaagh"] else MAP["march_holy"]}

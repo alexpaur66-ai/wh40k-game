@@ -430,7 +430,8 @@ func _great_scenes() -> void:
 			break
 		var u: Dictionary = scene.tb.active()
 		if u["is_hero"] and scene.tb.abilities(u).any(func(ab): return ab["id"] == "orbital_bombardment" and ab["why"] == ""):
-			scene._pick({"type": "cast", "power": "orbital_bombardment"})
+			var aim: Array = scene.tb.power_targets(u, "orbital_bombardment")
+			scene._pick({"type": "cast", "power": "orbital_bombardment", "target": aim[0]["uid"]})
 			cast = true
 			break
 		scene._pick(BattleAI.choose(scene.tb, u))

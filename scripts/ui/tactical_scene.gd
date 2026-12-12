@@ -1051,9 +1051,19 @@ func _choose_power(ab: Dictionary) -> void:
 		Audio.sfx("ui_deny")
 		return
 	var aim := String(ab["target"])
-	if aim == "enemy" or aim == "ally":
+	if aim in Powers.AIM_ENEMY or aim == "ally":
 		_casting = String(ab["id"])
-		_say("[color=#b9a6ff][b]%s[/b][/color]: click %s. %s  [color=#9a917f](C or Esc to cancel)[/color]" % [ab["name"], "an enemy" if aim == "enemy" else "one of your own units", ab["text"]])
+		var whom := "one of your own units"
+		match aim:
+			"enemy":
+				whom = "an enemy"
+			"area":
+				whom = "an enemy: it and everyone around it are struck"
+			"line":
+				whom = "an enemy up to %d hexes away: the line runs from the hero through it" % int(GameData.powers[String(ab["id"])]["effect"].get("length", 6))
+			"chain":
+				whom = "an enemy: the power leaps on from it"
+		_say("[color=#b9a6ff][b]%s[/b][/color]: click %s. %s  [color=#9a917f](C or Esc to cancel)[/color]" % [ab["name"], whom, ab["text"]])
 		_refresh_plan()
 	else:
 		_pick({"type": "cast", "power": String(ab["id"])})
@@ -1336,6 +1346,14 @@ func _work_out_plan() -> void:
 					aim = c
 		if not aim.is_empty() and valid.has(aim):
 			_plan = {"kind": "cast", "power": _casting, "target": aim["uid"], "head": String(ab.get("name", "Power")), "text": _power_words(u, ab, aim)}
+			if String(ab.get("target", "")) in ["area", "line", "chain"]:
+				# What the power would cover and whom it would strike, for the highlight.
+				var own: Array = tb.sides[u["side"]]
+				var foes: Array = tb.sides[TacticalBattle.other(String(u["side"]))]
+				var struck: Array = Powers.hits(_casting, u, own, foes, aim)
+				_plan["hits"] = struck.map(func(c): return c["uid"])
+				_plan["cells"] = Powers.area_cells(_casting, u, aim["cell"]) if String(ab["target"]) != "chain" else struck.map(func(c): return c["cell"])
+				_plan["text"] = _area_words(u, ab, struck)
 		elif String(ab.get("target", "enemy")) == "ally":
 			_plan = {"kind": "", "why": "Pick one of your own units the power can help."}
 		else:
@@ -1406,6 +1424,29 @@ func _power_words(u: Dictionary, ab: Dictionary, aim: Dictionary) -> String:
 	return "Cursed for the rest of the battle" if String(ab.get("kind", "")) == "curse" else "Blessed for the rest of the battle"
 
 
+## What an area, line or chain power would do to everyone it reaches.
+func _area_words(u: Dictionary, ab: Dictionary, struck: Array) -> String:
+	var id := String(ab.get("id", ""))
+	var foes := 0
+	var friends := 0
+	var dmg := 0
+	for c in struck:
+		if c["side"] == u["side"]:
+			friends += 1
+		else:
+			foes += 1
+		dmg += tb.power_damage(u, id, c)
+	var s := "Strikes %d %s" % [foes, "enemy" if foes == 1 else "enemies"]
+	if friends > 0:
+		s += " [color=#d65a4a]and %d of your own[/color]" % friends
+	if String(ab.get("kind", "")) == "blast":
+		s += "\n%d damage in all" % dmg
+	var more := _effect_words(id)
+	if more != "":
+		s += "\n" + more.split("\n")[0]
+	return s
+
+
 ## What a blessing or curse changes, in a few short lines, from its numbers in
 ## data/powers.json. It lasts until the battle ends.
 func _effect_words(power_id: String) -> String:
@@ -1430,9 +1471,70 @@ func _effect_words(power_id: String) -> String:
 		parts.append("%d%% less harm from powers" % resist)
 	elif resist < 0:
 		parts.append("Loses %d points of protection against powers" % -resist)
-	if parts.size() > 3:
-		parts.resize(3)
+	parts.append_array(_more_effect_words(fx))
+	if fx.has("rounds"):
+		parts.append("For %d round%s" % [int(fx["rounds"]), "" if int(fx["rounds"]) == 1 else "s"])
+	if parts.size() > 4:
+		parts.resize(4)
 	return "\n".join(parts)
+
+
+## The lasting keys the plain numbers above do not cover (decision 0046).
+func _more_effect_words(fx: Dictionary) -> Array:
+	var out: Array = []
+	if fx.has("burn"):
+		out.append("Burns for %d more rounds" % int(fx.get("burn_rounds", Powers.BURN_ROUNDS)))
+	if fx.has("stun_pct"):
+		out.append("Stuns" if int(fx["stun_pct"]) >= 100 else "%d%% chance to stun" % int(fx["stun_pct"]))
+	if fx.has("shield_pct"):
+		out.append("Shield of %d%% of its health" % int(fx["shield_pct"]))
+	if fx.has("again"):
+		out.append("Acts once more")
+	if fx.has("counters"):
+		out.append("Strikes back at %s" % ("every attacker" if int(fx["counters"]) >= 3 else "%d attackers a round" % (int(fx["counters"]) + 1)))
+	if fx.get("first_strike", false):
+		out.append("Strikes back first")
+	if fx.has("regen_pct"):
+		out.append("Regains %d%% health a round" % int(fx["regen_pct"]))
+	if fx.has("shot_ward_pct"):
+		out.append("Takes %d%% less from shots" % int(fx["shot_ward_pct"]))
+	if fx.has("melee_ward_pct"):
+		out.append("Takes %d%% less in close combat" % int(fx["melee_ward_pct"]))
+	if fx.has("deny_pct"):
+		out.append("%d%% chance to turn enemy powers aside" % int(fx["deny_pct"]))
+	if fx.get("immune_stun", false):
+		out.append("Cannot be stunned")
+	if fx.get("cleanse", false):
+		out.append("Lifts curses, burns and stuns")
+	if fx.get("strip", false):
+		out.append("Strips every blessing")
+	if fx.has("armour_pierce"):
+		out.append("Ignores %d%% of defence" % int(fx["armour_pierce"]))
+	if fx.has("charge_pct"):
+		out.append("%d%% more on the charge" % int(fx["charge_pct"]))
+	if fx.get("long_range", false):
+		out.append("No long-range penalty")
+	if fx.has("burn_shots"):
+		out.append("Its shots set targets burning")
+	if fx.get("guard", false):
+		out.append("The hero takes its blows")
+	if fx.has("reprieve"):
+		out.append("Survives a killing blow once")
+	if fx.has("power_vuln_pct"):
+		out.append("Takes %d%% more from powers" % int(fx["power_vuln_pct"]))
+	if fx.has("bleed_pct"):
+		out.append("Loses %d%% health a round" % int(fx["bleed_pct"]))
+	if fx.get("no_heal", false):
+		out.append("Cannot be healed")
+	if fx.has("doctrine_pct"):
+		out.append("Combat doctrines: +%d%% by the round" % int(fx["doctrine_pct"]))
+	if fx.has("mob_pct"):
+		out.append("Up to %d%% more by mob size" % int(fx["mob_pct"]))
+	if fx.has("hero_bane_pct"):
+		out.append("%d%% more against heroes" % int(fx["hero_bane_pct"]))
+	if fx.get("silenced", false):
+		out.append("No more powers this battle")
+	return out
 
 
 func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool) -> String:
@@ -1846,6 +1948,10 @@ func _show(evs: Array) -> void:
 				await _anim_heal(e)
 			"power":
 				await _anim_power(e)
+			"tick":
+				await _anim_tick(e)
+			"stunned":
+				await _anim_note(e, "Stunned", BattleScene.CURSE_COLOR.lightened(0.3))
 			"rout":
 				await _anim_rout(e)
 			"retreat":
@@ -2559,6 +2665,11 @@ func _anim_power(e: Dictionary) -> void:
 			_tint.color = Color(col, 0.0)
 			tint.tween_property(_tint, "color:a", 0.14, _dt(0.12))
 			tint.tween_property(_tint, "color:a", 0.0, _dt(0.3))
+		if e.has("cells"):
+			# The ground the power covers flares in its colour.
+			for c in e["cells"]:
+				if _in_field(c):
+					_ground_fx.ground_ring(_cell_pos(c) + Vector2(0, _hex * 0.25), col.lightened(0.1), _hex * 0.8, 0.5, 2.5)
 		if a != null:
 			await _wait(0.3)
 			# Released: a ring of force runs out over the ground from the caster.
@@ -2633,6 +2744,9 @@ func _anim_power(e: Dictionary) -> void:
 			elif healed > 0:
 				var raised := int(tg.get("raised", 0))
 				_pop_number(t, "+%d" % raised if raised > 0 else "+%d health" % healed, HEAL_COLOR, 0.35)
+			var words := _status_words(tg.get("status", []))
+			if words != "":
+				_float_text(t.pos + Vector2(0, -_hex * 1.55), words, col.lightened(0.35), maxf(0.6, _dt(1.3)), 15, HORIZONTAL_ALIGNMENT_CENTER, 18.0)
 		if tg.has("left"):
 			var left := int(tg["left"])
 			if tg.has("hp"):
@@ -2652,6 +2766,13 @@ func _anim_power(e: Dictionary) -> void:
 			t.count = left
 			if left <= 0 and t.alive:
 				_fall(t, _fast, "psy")
+	if a != null and e.has("drained"):
+		# The caster drank of what the power tore away.
+		var top2 := float(e.get("caster_hp_max", float(a.hp_now) / maxf(a.hp_frac, 0.001)))
+		a.hp_now = maxi(0, int(e.get("caster_hp", a.hp_now)))
+		a.hp_frac = clampf(float(a.hp_now) / maxf(top2, 1.0), 0.0, 1.0)
+		if not _fast:
+			_pop_number(a, "+%d health" % int(e["drained"]), HEAL_COLOR, 0.35)
 	if a != null and e.has("backfire"):
 		# The power kicked back at its caster.
 		var top := float(e.get("caster_hp_max", float(a.hp_now) / maxf(a.hp_frac, 0.001)))
@@ -2669,6 +2790,46 @@ func _anim_power(e: Dictionary) -> void:
 			_round_label.text = "%s has fallen!" % t.name
 			await _pieces.hero_fall(t)
 			_round_label.text = "Round %d" % _round_n
+
+
+## What else a power did to one unit, in a few words for the floating text.
+func _status_words(status: Array) -> String:
+	var names := {"stun": "Stunned", "burn": "Burning", "shield": "Shielded", "cleansed": "Cleansed", "stripped": "Stripped",
+		"denied": "Turned aside", "again": "Again!"}
+	var out: Array = []
+	for st in status:
+		if names.has(st):
+			out.append(names[st])
+	return ", ".join(out)
+
+
+## The end of a round: burns bite, wounds close, the price of a pact is paid (Powers.round_end).
+func _anim_tick(e: Dictionary) -> void:
+	var any := false
+	for tg in e.get("targets", []):
+		var t := _tok(tg["side"], tg["slot"])
+		if t == null or not t.alive:
+			continue
+		any = true
+		t.hp_now = maxi(0, int(tg["hp"]))
+		t.hp_frac = clampf(float(tg["hp"]) / maxf(1.0, float(tg.get("hp_max", 1))), 0.0, 1.0)
+		var why := String(tg.get("why", ""))
+		if not _fast:
+			if int(tg.get("dmg", 0)) > 0:
+				var slain := ("%d slain" % int(tg["slain"])) if int(tg.get("slain", 0)) > 0 and not t.is_hero else ""
+				_pop_number(t, "-%d" % int(tg["dmg"]), HIT_COLOR if why == "burn" else BACK_COLOR, 0.3, Vector2.ZERO, slain)
+				if why == "burn":
+					_sheet("flamer", t, {"size": 0.5})
+				_shake_tok(t, 2.5)
+			elif int(tg.get("healed", 0)) > 0:
+				_pop_number(t, "+%d health" % int(tg["healed"]), HEAL_COLOR, 0.3)
+				_vfx.aura(_chest(t), HEAL_COLOR, 0.6, _dt(0.5))
+		var left := int(tg["left"])
+		t.count = left
+		if left <= 0 and t.alive:
+			_fall(t, _fast, "psy")
+	if any and not _fast:
+		await _wait(0.5)
 
 
 ## A hero working a power: runes burn open on the ground under them, light is drawn in from
@@ -3284,6 +3445,16 @@ func _paint_units(ci: Control) -> void:
 			ci.draw_dashed_line(act.pos + Vector2(0, -_hex * 0.4), target.pos + Vector2(0, -_hex * 0.4), Color(1.0, 0.82, 0.42, 0.75), 2.0, 9.0)
 			ci.draw_arc(target.pos + Vector2(0, -_hex * 0.4), _hex * 0.42, 0.0, TAU, 24, Color(1.0, 0.82, 0.42, 0.9), 2.0, true)
 	elif kind == "cast" and act != null:
+		if _plan.has("cells"):
+			# The ground an area, line or chain power would cover, and whom it would strike.
+			for c in _plan["cells"]:
+				if not _in_field(c):
+					continue
+				ci.draw_colored_polygon(_hex_points(_cell_pos(c), 0.9), Color(PSY_COLOR, 0.16 + 0.08 * pulse))
+			for uid in _plan.get("hits", []):
+				var hit: Tok = _tok_of(tb.unit(int(uid)))
+				if hit != null:
+					ci.draw_arc(hit.pos + Vector2(0, -_hex * 0.4), _hex * 0.42, 0.0, TAU, 24, Color(PSY_COLOR if hit.side != act.side else UIKit.BAD, 0.85), 2.0, true)
 		var target: Tok = _tok_of(tb.unit(int(_plan["target"])))
 		if target != null:
 			ci.draw_arc(target.pos + Vector2(0, -_hex * 0.4), _hex * 0.46, 0.0, TAU, 24, Color(PSY_COLOR if target.side != act.side else HEAL_COLOR, 0.95), 2.5, true)

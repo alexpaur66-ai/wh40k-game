@@ -578,7 +578,7 @@ func _plan_ramp() -> void:
 				per_round.append(ROUND_PAUSE)
 			"hit", "back", "psy":
 				per_round[-1] += _blow_cost(e)
-			"heal":
+			"heal", "tick":
 				per_round[-1] += HEAL_TIME
 			"power":
 				per_round[-1] += POWER_CALL + POWER_TIME
@@ -631,7 +631,7 @@ func planned_seconds() -> float:
 				t += ROUND_PAUSE / m
 			"hit", "back", "psy":
 				t += _blow_cost(e) / m
-			"heal":
+			"heal", "tick":
 				t += HEAL_TIME / m
 			"power":
 				t += (POWER_CALL + POWER_TIME) / m
@@ -657,6 +657,13 @@ func play() -> void:
 				await _blow(e)
 			"heal":
 				await _heal(e)
+			"tick":
+				await _tick(e)
+			"stunned":
+				var sc = _card(e["side"], e["slot"])
+				if sc != null:
+					_number(sc, "Stunned", CURSE_COLOR.lightened(0.3))
+					_pulse(sc, CURSE_COLOR)
 			"power":
 				await _power(e)
 	_ramp = 1.0
@@ -985,6 +992,8 @@ func _power(e: Dictionary) -> void:
 				var label := "-%d" % int(t["dmg"])
 				if int(t["slain"]) > 0 and c["slot"] != -1:
 					label += "  (%d slain)" % int(t["slain"])
+				if t.get("status", []).has("denied"):
+					label = "Turned aside"
 				_number(c, label, PSY_COLOR)
 				_set_hp(c, frac)
 				_set_count(c, left)
@@ -1008,6 +1017,9 @@ func _power(e: Dictionary) -> void:
 					_set_count(c, left)
 	if worst >= BIG_HIT:
 		_screen_shake(SHAKE_MAX * clampf(worst * 2.0, 0.35, 1.0))
+	if e.has("drained"):
+		_number(a, "+%d" % int(e["drained"]), HEAL_COLOR)
+		_set_hp(a, clampf(float(e.get("caster_hp", 0)) / maxf(1.0, float(e.get("caster_hp_max", 1))), 0.0, 1.0))
 	if e.has("backfire"):
 		_number(a, "-%d" % int(e["backfire"]), HIT_COLOR)
 		_flash(a, HIT_COLOR)
@@ -1019,6 +1031,24 @@ func _power(e: Dictionary) -> void:
 	if fell != "" and not _skip:
 		_round_label.text = "%s has fallen!" % fell
 		await _wait(HERO_FALL_PAUSE)
+
+
+## The end of a round's burns, regeneration and prices (Powers.round_end).
+func _tick(e: Dictionary) -> void:
+	for t in e.get("targets", []):
+		var c = _card(t["side"], t["slot"])
+		if c == null:
+			continue
+		var frac := clampf(float(t["hp"]) / maxf(1.0, float(t["hp_max"])), 0.0, 1.0)
+		if int(t.get("dmg", 0)) > 0:
+			_number(c, "-%d" % int(t["dmg"]), HIT_COLOR)
+			_flash(c, HIT_COLOR if String(t.get("why", "")) == "burn" else CURSE_COLOR)
+		elif int(t.get("healed", 0)) > 0:
+			_number(c, "+%d" % int(t["healed"]), HEAL_COLOR)
+			_pulse(c, HEAL_COLOR)
+		_set_hp(c, frac)
+		_set_count(c, int(t["left"]))
+	await _wait(HEAL_TIME)
 
 
 ## A soft glow over a card that fades: a blessing, a curse or mending.
