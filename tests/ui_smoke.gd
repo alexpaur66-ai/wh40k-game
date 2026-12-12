@@ -429,6 +429,11 @@ func _run() -> void:
 	if extras_part != null:
 		extras = await extras_part.run(self)
 	_check(extras == true, "the part of saves, settings, codex and spellbook ran to its end")
+	# The play-test of the evening build of 2026-12-12: tests/playtest_evening_fixes.gd.
+	var evening_part = TestEnv.part("res://tests/playtest_evening_fixes.gd")
+	_check(evening_part != null, "tests/playtest_evening_fixes.gd compiles")
+	if evening_part != null:
+		_check(await evening_part.run(self) == true, "the evening play-test fixes ran to their end")
 	var clicks_part = TestEnv.part("res://tests/ui_map_clicks.gd")
 	_check(clicks_part != null, "tests/ui_map_clicks.gd compiles")
 	var clicks = false

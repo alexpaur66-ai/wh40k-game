@@ -77,7 +77,10 @@ var _last_hover := 0
 var _settings_layer: CanvasLayer
 var _modal_owner: Node
 var _fades := {}                   # player -> its running fade tween
+const TOAST_TOP := 6.0            # over the middle of the top bar, where the day is written
 var _toast: Label
+var _toast_box: Control       # the small card the toast's words sit on
+var _toast_tween: Tween
 var _hushed := false               # the music is held silent (hush) until unhush()
 
 
@@ -627,19 +630,29 @@ func _show_toast(text: String) -> void:
 		var layer := CanvasLayer.new()
 		layer.layer = 121
 		add_child(layer)
-		_toast = Label.new()
-		_toast.add_theme_font_size_override("font_size", 18)
-		_toast.add_theme_color_override("font_color", Color("#e8dcc0"))
-		_toast.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-		_toast.add_theme_constant_override("outline_size", 6)
-		_toast.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		_toast.position = Vector2(-220, 16)
-		_toast.size = Vector2(200, 30)
-		_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		# On a small card in the game's own letters, over the middle of the top bar (the
+		# day's line, the battle's name), where it hides no button, resource or window:
+		# bare words in the corner sat over the top bar's buttons and resources and the
+		# battle's names (play-test of 12 December, F27).
+		var strip := HBoxContainer.new()
+		strip.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		strip.offset_top = TOAST_TOP
+		strip.alignment = BoxContainer.ALIGNMENT_CENTER
+		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(strip)
+		_toast_box = UIKit.card([22, 10, 22, 10])
+		_toast_box.theme = UIKit.theme()
+		_toast_box.custom_minimum_size = Vector2(400, 0)   # covers the whole day line, not half of it
+		_toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		strip.add_child(_toast_box)
+		_toast = UIKit.label("", 17, UIKit.PARCHMENT)
+		_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		layer.add_child(_toast)
+		_toast_box.add_child(_toast)
 	_toast.text = text
-	_toast.modulate.a = 1.0
-	var tw := _toast.create_tween()
-	tw.tween_interval(1.2)
-	tw.tween_property(_toast, "modulate:a", 0.0, 0.6)
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()   # a new toast stays its full time, not the rest of the last one's
+	_toast_box.modulate.a = 1.0
+	_toast_tween = _toast_box.create_tween()
+	_toast_tween.tween_interval(1.2)
+	_toast_tween.tween_property(_toast_box, "modulate:a", 0.0, 0.6)
