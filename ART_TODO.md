@@ -1,19 +1,19 @@
 # ART_TODO: every picture the game still needs
 
-Written by `tools/art/make_art_todo.py` on 2026-12-11 from the repository at 5c792e8 2026-12-11 and the uploads in `/mnt/project-files`. Run it again after new art is uploaded or imported, and the list shrinks.
+Written by `tools/art/make_art_todo.py` on 2026-12-12 from the repository at ba33bc2 2026-12-12 and the uploads in `/mnt/project-files`. Run it again after new art is uploaded or imported, and the list shrinks.
 
 ## In short
 
 - **12 images to make**, in 2 sections below, most important first. A few are sheets of icons or badges; counted one by one that is 12 pictures.
-- **8 of them work as soon as they are uploaded** (the game already looks for them; Claude only runs the importer, sometimes after adding a line to a table). **4 need a little code first**, said in each section.
+- **12 of them work as soon as they are uploaded** (the game already looks for them; Claude only runs the importer, sometimes after adding a line to a table). **0 need a little code first**, said in each section.
 - **Nothing is waiting to be imported:** every picture in the project folder is in the game.
-- **Already done:** 69 battle-model pose sheets, 46 figures cut from the paintings (they fight until their unit's sheet comes), 60 unit cards, 25 hero portraits, 59 map sites, 4 strongholds, 7 terrain paintings, 56 screens (title and the four factions); the whole interface (forged in code); 90 animated effects for weapons, powers, deaths and map and town events (pixelfx); 48 rendered town buildings that work until their paintings come.
+- **Already done:** 69 battle-model pose sheets, 46 figures cut from the paintings (they fight until their unit's sheet comes), 60 unit cards, 25 hero portraits, 59 map sites, 4 strongholds, 7 terrain paintings, 56 screens (title and the four factions); the whole interface (forged in code); 90 animated effects for weapons, powers, deaths and map and town events (pixelfx); 52 rendered town buildings that work until their paintings come.
 - **Animation** comes from the battle-model pose sheets: five poses per unit, moved, squashed and blended in code. Spells and effects are code (pixelfx), so the only spell pictures still missing are the power icons.
 
 | # | Section | Images | Picked up |
 |---|---|---|---|
 | 3 | [Map sites still missing](#3-map-sites-still-missing) | 8 | ready |
-| 8 | [Town buildings](#8-town-buildings) | 4 | needs code first |
+| 8 | [Town buildings](#8-town-buildings) | 4 | ready |
 
 ## How to use this with an image model
 
@@ -63,17 +63,17 @@ O-warp_nexus.png | Square | a place where the warp is thin: a circle of black st
 ## 8. Town buildings
 
 - **Count:** 4 images.
-- **Where it shows:** The stronghold screen: each building stands on its plot once built, and its build card. Today 48 Blender renders (decision 0019), which work; the four faction buildings of decision 0034 (one per faction, only its own) show an icon on their build card and stand nowhere in the town yet.
+- **Where it shows:** The stronghold screen: each building stands on its plot once built, and its build card and close-up. Today 52 Blender renders (decisions 0019 and 0050), which work; the four faction buildings of decision 0034 (one per faction, only its own) stand on their own plot before the keep, right of the main road.
 - **Make:** One Square PNG per line, the building alone on light grey (the walls: a Wide picture).
 - **In the game as:** `assets/art/buildings/<faction>_<id>.webp`: a cut-out trimmed to at most 512 px, standing on its plot; the walls are a 600 × 400 build card only.
-- **Picked up:** **Needs code first** (Claude, small) for the four faction buildings: a line each in `tools/art/painted.json` puts the painting on the build card, and a plot in `tools/town/layout.py` stands it in the town. The other 48 were ready: `painted.json` lists them and a painting replaces the render.
+- **Picked up:** **Ready**: `tools/art/painted.json` lists all 52, and a painting replaces the render on its plot, its build card and its close-up (decision 0050 gave the four faction buildings their plot).
 
 ```text
 RULES: Buildings: the town screen shows the stronghold as a place, like the town screens of classic hero-and-town strategy games, and each building stands on its own plot there as soon as it is built. So each building is painted alone, as an exterior: seen from the front and a little from one side, from about 25 degrees above, the whole building from its foundation to the top of its highest spire with a little ground around its base, nothing cut off at the edges, isolated on a plain flat light-grey background, soft contact shadow, no other buildings, no sky, no scenery, no people bigger than a doorway. Evening light, warm firelight in its windows and braziers, the same painterly finish as the stronghold paintings (ST-). The walls are the one exception: a wide view.
 
-B-sororitas-martyrs_ossuary.png | Square | Ossuary of the Martyrs: a pale stone mortuary chapel with a bone-lined arched doorway, skulls set in niches along its walls, a small bell tower and candlelight inside (Sororitas colours)
-B-space_marines-apothecarion.png | Square | Apothecarion: a white armoured medical bastion with a red helix emblem over its gate, sterile lamps in narrow windows, gene-seed vault doors at its side (Space Marine colours)
-B-orks-waaagh_banner.png | Square | Waaagh! Banner: a huge scrap pole with a ragged glyph banner and trophy skulls, a wooden platform at its foot with a drum and a gong (Ork colours)
+B-sororitas-martyrs_ossuary.png | Square | Ossuary of the Martyrs: a pale stone mortuary chapel with a bone-lined arched doorway, skulls set in niches along its walls and in a frieze under the eaves, a rose window, a small open bell tower, a low-walled yard of headstones before it and candlelight inside (Sororitas colours)
+B-space_marines-apothecarion.png | Square | Apothecarion: a buttressed hall of grey granite with a gilded parapet and a domed tower, a white ceramite front with a red helix emblem over its gate, cold sterile lamps in narrow arched windows, a round armoured gene-seed vault door at its side (Space Marine colours)
+B-orks-waaagh_banner.png | Square | Waaagh! Banner: a huge lashed scrap pole with a ragged red glyph banner, horns and trophy skulls, a fire burning on its top, a crooked plank stage at its foot with a big war drum and a brass gong (Ork colours)
 B-chaos-altar_of_sacrifice.png | Square | Altar of Sacrifice: a black stone altar on stepped dais under a spiked arch, blood channels running down the steps, braziers of red fire and chained skulls (Chaos colours)
 ```
 
@@ -89,11 +89,6 @@ B-chaos-altar_of_sacrifice.png | Square | Altar of Sacrifice: a black stone alta
 | `S-HANDOVER.png` | The turn handover shows the side's faction painting, which is done. |
 | `BO-siege_breach.png`, `BO-siege_tower.png` | A siege has one kind of wall hex; no breach or tower is drawn. |
 | `H-hospitaller-02.png`, `H-librarian-02.png`, `H-sorcerer-02.png` | Done: the `-varianta` paintings are those classes' second faces. |
-
-## Open pull requests
-
-- **PR #28 Battle and map feel.** Needs no new pictures (decision 0022): camera shake, numbers, volleys, scorches, smoke, flags on sites and map ambience are drawn in code over the existing art.
-- **PR #29 Screens like Heroes 4.** Forges 9 mouse cursors (`assets/ui/cursors/`), so `SHEET-G-CURSORS.png` is not needed. The minimap, army rows and order list are drawn in code with the forged pieces; no painting needed.
 
 ## Every file, one line each
 

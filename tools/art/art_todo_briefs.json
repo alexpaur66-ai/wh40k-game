@@ -243,9 +243,9 @@
   "capillary_towers": "stripped, dead ground among tall ribbed towers of alien flesh, feeding tubes rising around the edges, a purple mist at the far back"
  },
  "buildings": {
-  "B-sororitas-martyrs_ossuary.png": "Ossuary of the Martyrs: a pale stone mortuary chapel with a bone-lined arched doorway, skulls set in niches along its walls, a small bell tower and candlelight inside (Sororitas colours)",
-  "B-space_marines-apothecarion.png": "Apothecarion: a white armoured medical bastion with a red helix emblem over its gate, sterile lamps in narrow windows, gene-seed vault doors at its side (Space Marine colours)",
-  "B-orks-waaagh_banner.png": "Waaagh! Banner: a huge scrap pole with a ragged glyph banner and trophy skulls, a wooden platform at its foot with a drum and a gong (Ork colours)",
+  "B-sororitas-martyrs_ossuary.png": "Ossuary of the Martyrs: a pale stone mortuary chapel with a bone-lined arched doorway, skulls set in niches along its walls and in a frieze under the eaves, a rose window, a small open bell tower, a low-walled yard of headstones before it and candlelight inside (Sororitas colours)",
+  "B-space_marines-apothecarion.png": "Apothecarion: a buttressed hall of grey granite with a gilded parapet and a domed tower, a white ceramite front with a red helix emblem over its gate, cold sterile lamps in narrow arched windows, a round armoured gene-seed vault door at its side (Space Marine colours)",
+  "B-orks-waaagh_banner.png": "Waaagh! Banner: a huge lashed scrap pole with a ragged red glyph banner, horns and trophy skulls, a fire burning on its top, a crooked plank stage at its foot with a big war drum and a brass gong (Ork colours)",
   "B-chaos-altar_of_sacrifice.png": "Altar of Sacrifice: a black stone altar on stepped dais under a spiked arch, blood channels running down the steps, braziers of red fire and chained skulls (Chaos colours)"
  }
 }
