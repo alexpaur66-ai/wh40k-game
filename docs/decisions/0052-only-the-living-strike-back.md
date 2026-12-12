@@ -1,0 +1,53 @@
+# 0052: Only the living strike back; greater, livelier hosts
+
+Date: 2026-12-12
+
+Saša, after playing the evening build: "remove the attacking after death unless it is part of the flavour; add more animations, they are great; more units in the fights by their number is great too, it can be taken further." This records the rule change and what was added to the hosts of decision 0035.
+
+## The rule: a destroyed stack strikes nothing back
+
+Before, an attack and the blow struck back were both rolled from the strengths before either landed, as in Heroes 4, and the blow back was struck even when the attack had destroyed the stack. On the battlefield that read as dead troops attacking: a stack lay down in its death pose, and then hit its attacker.
+
+Now the attack lands first. A stack it leaves standing strikes back as before (rolled from its strength before the blow, once per round). A stack it destroys strikes nothing (`TacticalBattle._strike`, `AutoResolver._blow`; the forecast and the attack tooltip know it: `back` is false when even the weakest blow destroys the target).
+
+Three versions were weighed with `tools/skirmish_report.gd -- brief n=60 noskills` (class averages, band 35 to 65%, decision 0007):
+
+| | Border clash | Warzone | Apocalypse |
+|---|---|---|---|
+| main before | 38 to 58 | 38 to 64 | 40 to 56 |
+| destroyed strike nothing, survivors at full strength (taken) | 39 to 57 | 39 to 67 | 37 to 66 |
+| survivors strike back by the models left | 33 to 65 | 34 to 71 | 36 to 72 |
+
+Scaling the blow back by the models left is closer to the tabletop, but it moved the Weirdboy and the Warboss to 60 to 72% (a big blow then takes most of the answer away), so it was left. The version taken changes only the case Saša saw. Sixty battles a cell is noisy: the Weirdboy's 64 to 67 in the Warzone is within a few points of main.
+
+The computer's caution for its heroes (`AutoResolver.return_blow`, `HERO_CAUTION_PCT`) still counts the full blow back; it does not gamble on destroying the stack first.
+
+## Where the lore gives it: two exceptions
+
+- **Martyr's Last Blow** (`"martyr"` in `data/tactics.json`): the Sisters' infantry (Battle Sisters, Seraphim, Retributors, Novitiates, Dominions, Celestian Sacresants). Once a battle for each side, the first Sisters' stack destroyed by a blow it could answer still strikes back as it falls, and then falls. Canon: the Adepta Sororitas stratagem "Spirit of the Martyr" (10th edition, Hallowed Martyrs detachment) lets a destroyed Sister fight before she is removed. It is called "Martyr's Last Blow" here because a hero power is already named Spirit of the Martyr (`spirit_of_the_martyr`, decision 0046). The tabletop's once a phase became once a battle so it stays a moment, not the rule. On the battlefield the stack stands up in a gold light under the stamp "Martyr's Last Blow", strikes, and falls with the soul effect of a hero's death (`scripts/ui/death_throes.gd`, DeathThroes).
+- **Deadly Demise** (`"deadly_demise"`): the vehicles and walkers (Exorcist, Dreadnought, Land Raider, Deff Dread, Killa Kans, Helbrute, Defiler). When one is destroyed its wreck may blow apart: every unit on a hex next to it, friend or foe, takes a quarter of one machine's health, which no armour turns. A wreck can set off the next. In a quick battle it can only hit the stack that destroyed it in hand-to-hand fighting. Canon: the 10th edition core rule Deadly Demise (8th edition "Explodes"): roll a D6 when the model is destroyed, on a 6 units nearby take mortal wounds. The chance here is 1 in 2 (`"chance": 50`) instead of 1 in 6 so a player sees it more than once a war. The numbers are invented. On the battlefield: a glow and embers, a blast, shrapnel, a ring on the ground, a scorch mark, smoke left smouldering, a screen shake and the stamp "Deadly Demise"; the units around flash and reel.
+
+The Hive Tyrant's Death Throes (8th edition) was left out: the monsters thread owns the bosses tonight.
+
+## Greater hosts
+
+- **More pictures.** `FigureRig.host_pictures` is 6 + 14 ln(n/6) pictures for n pictures' worth (was 9 ln), at most `HOST_MAX` 64 (was 36); big machines at most `BIG_MAX` 6 (was 4). 30 models stand as 13 pictures (was 11), 94 as 29 (21), 500 as 53 (36), about 1,100 and more as 64. Each is smaller the more there are (`size_k` 0.42 at 64; it was 0.47 at 36), and the ranks spread wider and deeper (up to 7 ranks, about 2.6 hexes wide and 1.15 deep for the largest). Decision 0035 found 40 pictures read as a dark mass; the larger spread and the standards keep 64 reading as ranks in the stills.
+- **Standards.** A host of 12 pictures carries its faction's standard in its second rank, one of 30 two (`BANNER_AT`, `BANNER_TWO`; the cloth is the hero banner of decision 0035, `HeroHonours.faction_banner`).
+- **Volleys.** When a host shoots, figures across its ranks fire one after another with a muzzle flash each (`FigureRig.fire`), not only the shot from the stack's centre.
+- **Hits ripple.** A blow reaches the near figures first and runs back through the ranks.
+- **Small life.** Figures shift and raise their weapons now and then; a stack under 40% of its health stoops and sways; a marching host raises dust; the winners raise their weapons and cheer when a battle is won (`"cheer"` pose).
+- **The fallen stay.** A figure that falls lies where it fell, warmed toward the ash and over a dark stain (a scorched patch under a wreck), until the battle ends; a whole stack destroyed leaves its bodies too (at most `BODY_MAX` 96 a stack). A stack healed or raised stands its bodies up again. They are drawn under everyone standing (`draw_fallen`, called by `TacticalScene._paint_units`).
+
+## In the codex
+
+A unit's codex page lists its traits with their text and, for these two, their flavour line.
+
+## Tests and tools
+
+- `tests/run_tests.gd` `test_only_the_living_strike_back` and `tests/tactical_tests.gd` `test_both_sides_falling_together`: the rule and both exceptions, in both kinds of battle.
+- `tests/ui_death_throes.gd` (run by `ui_tactical.gd`): plays the martyr, a wreck blowing apart, a volley, the fallen and the cheer through the battlefield screen.
+- `tools/dev/death_throes_shots.gd -- out=DIR [film=1]`: stills and frames of the same.
+
+## Not done
+
+- The frame rate of the largest hosts on a real PC is not measured (the cloud renders in software).

@@ -688,6 +688,19 @@ func draw_fallen(ci: CanvasItem, now: float, speed: float) -> void:
 	if _fallen.is_empty():
 		return
 	var soft := FxLayer.soft_tex()
+	# The ground under them first, so no stain lies over a body: blood soaking into the ash
+	# under the fallen, a scorched patch under a wreck.
+	for body: Dictionary in _fallen:
+		var since := _clock - float(body["born"])
+		if since < 0.35:
+			continue
+		var bw: float = body["w"] * (0.95 if body["big"] else 0.62)
+		var grow := _ease((since - 0.35) / 1.4)
+		var stain := Color(0.07, 0.05, 0.04, 0.5) if body["big"] else Color(0.13, 0.03, 0.02, 0.4)
+		stain.a *= grow
+		var r := Vector2(bw * (0.6 + 0.4 * grow), bw * 0.3 * (0.6 + 0.4 * grow))
+		var c: Vector2 = body["at"] + Vector2(-float(body["face"]) * bw * 0.25, -bw * 0.04)
+		ci.draw_texture_rect(soft, Rect2(c - r, r * 2.0), false, stain)
 	for body: Dictionary in _fallen:
 		var since := _clock - float(body["born"])
 		var face: float = body["face"]
@@ -703,15 +716,15 @@ func draw_fallen(ci: CanvasItem, now: float, speed: float) -> void:
 			if big:
 				tilt = -face * 0.12 * _ease(since / 0.5)
 				sink = 0.4 * _ease((since - 0.15) / 1.1)
-				burn = clampf((since - 0.4) / 0.8, 0.0, 0.7)
+				burn = clampf((since - 0.4) / 0.8, 0.0, 0.55)
 			elif cutout:
 				tilt = -face * 1.28 * _ease(since / 0.42) + face * 0.08 * sin(clampf((since - 0.42) / 0.2, 0.0, 1.0) * PI)
 				sink = 0.18 * _ease((since - 0.6) / 0.8)
-				burn = clampf((since - 0.55) / 0.6, 0.0, 0.5)
+				burn = clampf((since - 0.55) / 0.6, 0.0, 0.32)
 			else:
 				tex = poses.get("death", poses["idle"])
 				sink = 0.3 * _ease((since - 0.6) / 0.8)
-				burn = clampf((since - 0.55) / 0.6, 0.0, 0.5)
+				burn = clampf((since - 0.55) / 0.6, 0.0, 0.32)
 			if since > 0.3 and since < 1.1:
 				# The ash it raises as it hits the ground.
 				var x := (since - 0.3) / 0.8
@@ -719,7 +732,8 @@ func draw_fallen(ci: CanvasItem, now: float, speed: float) -> void:
 				ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 				ci.draw_texture_rect(soft, Rect2(at - Vector2(dw, dw * 0.42) + Vector2(-face * w * 0.2 * x, -h * 0.05), Vector2(dw, dw * 0.42) * 2.0), false, Color(0.5, 0.44, 0.36, 0.32 * (1.0 - x)))
 		var mirror := face * (painted_face if cutout else 1.0)
-		var col := Color(0.86, 0.84, 0.82).lerp(Color(0.1, 0.07, 0.05), burn)
+		# Dimmed and warmed toward the ash they lie in, not greyed out.
+		var col := Color(0.82, 0.74, 0.68).lerp(Color(0.2, 0.12, 0.09), burn)
 		col.a = 0.95 if since < 2.0 else 0.88
 		var xf := Transform2D(tilt, at) * Transform2D(Vector2(mirror, 0.0), Vector2(0.0, 1.0), Vector2.ZERO)
 		var ts := tex.get_size()

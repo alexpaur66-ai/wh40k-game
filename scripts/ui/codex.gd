@@ -314,7 +314,10 @@ func _unit_page(id: String) -> void:
 		t.add_child(UIKit.label("%d join each week" % int(u["growth"]), 15, UIKit.DIM))
 	for tr in TacticalBattle.unit_traits(id):
 		var info := TacticalBattle.trait_info(String(tr))
-		t.add_child(_para("[b]%s.[/b] %s" % [info.get("name", tr), info.get("text", "")], UIKit.PARCHMENT, false, true))
+		var line := "[b]%s.[/b] %s" % [info.get("name", tr), info.get("text", "")]
+		if String(info.get("flavour", "")) != "":
+			line += " [i]%s[/i]" % String(info["flavour"])
+		t.add_child(_para(line, UIKit.PARCHMENT, false, true))
 	_page.add_child(head)
 
 
