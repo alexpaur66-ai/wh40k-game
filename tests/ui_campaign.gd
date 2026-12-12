@@ -55,6 +55,9 @@ func run(smoke) -> void:
 	_remove_save()
 	var later = await _begin_later()
 	t._check(later == true, "the campaign begun at a later chapter ran to its end")
+	_remove_save()
+	var films = await _openings()
+	t._check(films == true, "the chapter openings part ran to its end")
 	t._check(_errors.count == 0, "no script errors in the campaign part (%d)" % _errors.count)
 	_remove_save()
 	Campaign.save_path = real_path
@@ -1070,6 +1073,98 @@ func _begin_later() -> bool:
 	t._press("Leave")
 	await t._frames(5)
 	t._check(main.gs == null and main.modal_count == 0 and main.overlay.get_child_count() == title_layers, "and back to the title screen")
+	return true
+
+
+## The chapter openings (decision 0051). Every chapter has one, made of paintings and depth maps
+## the game ships, with the chapter's own words and none lost, cameras that stay inside their
+## painting on any window, and a track long enough to play under it; the short cut keeps the
+## title alone. Then on the campaign page: a script that drives the game is shown no film unless
+## it asks; asked, "Watch the opening" plays it and the page comes back; and a campaign begun with
+## the films wanted still opens on its chapter card.
+func _openings() -> bool:
+	var cine = load("res://scripts/ui/chapter_cinematic.gd")
+	var problems: Array = []
+	for i in Campaign.chapter_count():
+		var w: Dictionary = cine.words(i)
+		var plan: Array = cine.make_plan(i)
+		var short_plan: Array = cine.make_plan(i, true)
+		var length: float = cine.length_of(plan)
+		if not cine.has_opening(i) or plan.size() < 3:
+			problems.append("chapter %d has no opening of three shots" % (i + 1))
+			continue
+		if length < 20.0 or length > 100.0 or short_plan.size() != 1 or cine.length_of(short_plan) >= length:
+			problems.append("chapter %d lasts %.1f s, its short cut %d shots" % [i + 1, length, short_plan.size()])
+		var kinds: Array = []
+		var captions: Array = []
+		for shot: Dictionary in plan:
+			var art := String(shot["art"])
+			if Art.tex("screens", art) == null or not ResourceLoader.exists(cine.DEPTH_DIR + art + "_depth.webp") or cine.dress(art).is_empty():
+				problems.append("chapter %d: painting, depth map or dressing missing for %s" % [i + 1, art])
+			for u in [0.0, 0.5, 1.0]:
+				var cam: Dictionary = cine.camera(shot, u)
+				for aspect in [16.0 / 9.0, 16.0 / 10.0, 21.0 / 9.0, 4.0 / 3.0]:
+					var r: Rect2 = cine.view_rect(cam["center"], cam["zoom"], aspect, 1672.0 / 941.0)
+					if r.position.x < 0.0 or r.position.y < 0.0 or r.end.x > 1.0 or r.end.y > 1.0:
+						problems.append("chapter %d: the camera leaves %s at %.1f of a shot" % [i + 1, art, u])
+			var last_to := 0.0
+			for line: Dictionary in shot["lines"]:
+				kinds.append(String(line["kind"]))
+				if float(line["from"]) < last_to or float(line["to"]) <= float(line["from"]) or float(line["to"]) > float(shot["sec"]):
+					problems.append("chapter %d: words out of their time in %s" % [i + 1, art])
+				last_to = float(line["to"])
+				if String(line["kind"]) == "caption":
+					captions.append(String(line["text"]))
+				elif String(line["kind"]) == "title" and (String(line["text"]) != String(w["title"]) or String(line["sub"]) != String(w["number"])):
+					problems.append("chapter %d: the title reads %s" % [i + 1, line["text"]])
+				elif String(line["kind"]) == "epigraph" and String(line["text"]) != String(w["epigraph"]):
+					problems.append("chapter %d: the epigraph is not the chapter's" % (i + 1))
+		if not kinds.has("title") or not kinds.has("epigraph") or " ".join(captions) != " ".join(String(w["situation"]).split(" ", false)):
+			problems.append("chapter %d: title, epigraph or situation not told whole (%s)" % [i + 1, kinds])
+		var music: Dictionary = cine.spec(i).get("music", {})
+		var track := Audio.MUSIC_DIR + String(music.get("id", "")) + ".ogg"
+		if not ResourceLoader.exists(track) or float(music.get("from", 0.0)) + length > (load(track) as AudioStream).get_length():
+			problems.append("chapter %d: its music is missing or too short" % (i + 1))
+	t._check(problems.is_empty(), "every chapter has an opening, told whole, inside its paintings, over music long enough %s" % [problems.slice(0, 4)])
+
+	# On the campaign page.
+	var title_layers: int = main.overlay.get_child_count()
+	t._check(t._press("The campaign"), "the title menu offers the campaign for the openings")
+	await t._frames(5)
+	var screen := _screen()
+	_pick(screen._chapter, 2)
+	await t._frames(2)
+	t._check(t._has_button("Watch the opening") and main.get_viewport().get_visible_rect().encloses(screen._watch.get_global_rect()), "the campaign page offers the picked chapter's opening, inside the window")
+	var modals: int = main.modal_count
+	t._press("Watch the opening")
+	await t._frames(3)
+	t._check(main.find_children("*", "ChapterCinematic", true, false).is_empty() and main.modal_count == modals, "a script that drives the game is shown no film unless it asks")
+	cine.wanted = true
+	t._press("Watch the opening")
+	await t._frames(1)
+	t._check(not main.find_children("*", "ChapterCinematic", true, false).is_empty() and main.modal_count == modals + 1, "asked, the opening plays over the page")
+	t._check(main.get_viewport().gui_get_focus_owner() is ChapterCinematic, "and takes the keys from the button that started it")
+	await t._until(func(): return main.find_children("*", "ChapterCinematic", true, false).is_empty(), 60)
+	await t._until(func(): return main.overlay.get_child_count() == title_layers + 1, 240)
+	t._check(main.modal_count == modals and main.overlay.get_child_count() == title_layers + 1 and _screen() != null, "it ends, and the page comes back out of the black")
+	# A campaign begun with the films wanted: the film, then the chapter card as before.
+	_pick(screen._chapter, 0)
+	await t._frames(2)
+	t._check(t._press("Begin the campaign"), "a campaign begins with the films wanted")
+	await t._until(func(): return t._has_button("Begin the chapter"), 120)
+	t._check(t._find_label(main, "Chapter One: Landfall") and t._has_button("Begin the chapter"), "after the opening, the chapter card")
+	cine.wanted = false
+	t._press("Begin the chapter")
+	await t._frames(5)
+	t._press("Begin turn")
+	await t._frames(5)
+	while await _continue():
+		await t._frames(5)
+	main._on_main_menu()
+	await t._frames(3)
+	t._press("Leave")
+	await t._frames(5)
+	t._check(main.gs == null and main.modal_count == 0 and main.overlay.get_child_count() == title_layers, "and back to the title screen, with no black left behind")
 	return true
 
 
