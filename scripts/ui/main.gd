@@ -841,7 +841,7 @@ func show_handover(new_week: bool) -> void:
 	var p := gs.current_player()
 	Audio.stop_music()
 	Audio.sting("new_week" if new_week else "handover")
-	var line := "A new week: fresh recruits have mustered." if new_week else ("The crusade begins." if solo else ("Your ally hands you the field." if shared else "Other players, look away."))
+	var line := handover_line(new_week)
 	# A new week shows the faction's stronghold, an ordinary handover its army's painting.
 	var art: Texture2D = WindowArt.screen(["week"]) if new_week else null
 	if art == null and new_week:
@@ -852,6 +852,19 @@ func show_handover(new_week: bool) -> void:
 	if new_week:
 		Hints.show(self, "new_week")
 	_begin_turn()
+
+
+## What the handover card says. The first of allied people on day 1 is handed nothing
+## yet: for them the crusade begins (play-test F28).
+func handover_line(new_week: bool) -> String:
+	if new_week:
+		return "A new week: fresh recruits have mustered."
+	var shared: bool = AIPlayer.watcher(gs) >= 0 and gs.data["players"].size() > 1
+	var solo: bool = shared and AIPlayer.humans(gs).size() == 1
+	var first_up: bool = int(gs.data["day"]) == 1 and AIPlayer.humans(gs).find(gs.current_index()) == 0
+	if solo or (shared and first_up):
+		return "The crusade begins."
+	return "Your ally hands you the field." if shared else "Other players, look away."
 
 
 ## The turn handover: a sheet of parchment over the faction's painting, sealed with the
@@ -999,6 +1012,8 @@ func _ambushes() -> void:
 			map_view.invalidate()
 			refresh_hud()
 			await show_events(events)
+			if gs == game and h["alive"]:
+				_select_hero(int(h["id"]), true)   # the camera goes to the stronghold it escaped to
 			continue
 		_battle_choice = "play" if pick == 0 else "quick"
 		await _run_battle(battle)
@@ -1572,6 +1587,7 @@ func _move_selected(path: Array) -> void:
 		return
 	busy = true
 	var target: Vector2i = path[-1]
+	var retreated := false
 	hover_label.text = ""
 	_clear_path()
 	map_view.reach = {}
@@ -1593,6 +1609,8 @@ func _move_selected(path: Array) -> void:
 			break
 		if res["battle"] != null:
 			await _run_battle(res["battle"])
+			# A hero that retreated stands in a stronghold far from the march (F29).
+			retreated = h["alive"] and Hex.distance(h["pos"], step) > 1
 			break
 		# A place first seen on the way is told (Campaign.sighted), and the march goes on.
 		if not res["events"].is_empty() and res["events"].all(func(e): return e.get("sighted", false)):
@@ -1614,7 +1632,12 @@ func _move_selected(path: Array) -> void:
 	if gs == null or gs.is_game_over():
 		return  # the victory screen already returned to the main menu
 	_band_hint()
-	if h["alive"]:
+	if h["alive"] and retreated:
+		# The march is over: the camera goes to where the hero now stands, no path drawn.
+		map_view.reach = gs.reachable(h)
+		camera.position = map_view.cell_center(h["pos"]) + _field_offset()
+		_clamp_camera()
+	elif h["alive"]:
 		map_view.reach = gs.reachable(h)
 		if h["pos"] != target:
 			var p := gs.find_path(h, target)
@@ -2145,7 +2168,6 @@ func _resolve_level_ups(h: Dictionary) -> void:
 				text += "\n[color=#8fc26a]Opens level %d powers of %s and holds %d %s (now %d).[/color]" % [next_rank, disc["name"], Powers.max_points(trial), disc["points"], Powers.max_points(h)]
 			offers.append({"id": String(sid), "rank": next_rank, "text": text})
 		Audio.sting("level_up")
-		Hints.show(self, "level_up")
 		var pick := await _level_up_ceremony(h, offers)
 		var old_title: String = HeroStats.title(h).get("id", "")
 		gs.choose_skill(h, pick)
@@ -2164,6 +2186,8 @@ func _level_up_ceremony(h: Dictionary, offers: Array) -> int:
 	modal_count += 1
 	var center := _modal_layer(Color(0.025, 0.02, 0.018, 0.93), null)
 	var root: Control = center.get_parent()
+	# The hint goes with the ceremony (F30).
+	Hints.show(self, "level_up", root)
 	var fid := String(GameData.hero_classes[h["class_id"]].get("faction", ""))
 	# The painted level-up scene, else the faction's painting, faint.
 	var painted := WindowArt.screen(["level_up"])
