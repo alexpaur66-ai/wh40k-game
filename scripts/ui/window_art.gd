@@ -180,6 +180,7 @@ static func with_icon(bar: Control, tex: Texture2D, size := 26.0) -> Control:
 	r.tooltip_text = bar.tooltip_text
 	row.add_child(r)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER   # as high as the gauges beside it
 	row.add_child(bar)
 	row.tooltip_text = bar.tooltip_text
 	return row

@@ -1047,13 +1047,16 @@ class MapOverlay:
 			if not explored.has(town["pos"]):
 				continue
 			var c: Vector2 = map.cell_center(town["pos"])
-			var owner_col := GameData.faction_color(gs.player(town["owner"])["faction"]) if town["owner"] >= 0 else Color.GRAY
+			var owner: Dictionary = gs.player(town["owner"]) if town["owner"] >= 0 else {}
 			var name: String = town["name"]
-			var w := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14
-			var plate := Rect2(c + Vector2(-w / 2, 36), Vector2(w, 18))
-			draw_rect(plate, Color(0.06, 0.05, 0.04, 0.88))
-			draw_rect(plate, owner_col.lightened(0.2), false, 1.5)
-			draw_string(font, plate.position + Vector2(7, 13.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UIKit.PARCHMENT)
+			# The plate is forged in its holder's livery (decision 0053); a neutral one is plain gilt and iron.
+			var sb := UIKit.livery_piece("map_plate", String(owner.get("faction", "")), String(owner.get("subfaction", "")))
+			var w := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 36
+			var plate := Rect2(c + Vector2(-w / 2, 34), Vector2(w, 21))
+			draw_style_box(sb, plate)
+			var ink := UIKit.GOLD_HI if not owner.is_empty() else UIKit.PARCHMENT
+			draw_string_outline(font, plate.position + Vector2(18, 15), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color(0, 0, 0, 0.8))
+			draw_string(font, plate.position + Vector2(18, 15), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
 
 	## A flag on a pole whose foot is at `foot`: the cloth ripples, rippling more toward its end.
 	func _flag(foot: Vector2, col: Color, ph: float, k := 1.0, emblem: Texture2D = null) -> void:
@@ -1199,6 +1202,11 @@ class MapOverlay:
 			draw_texture_rect(emblem, Rect2(mid - Vector2(es, es) / 2.0, Vector2(es, es)), false, Color(1, 1, 1, 0.95))
 
 	func _blades(p: Vector2, col: Color, s: float) -> void:
+		var mark := UIKit.ui_tex("mark_lair")
+		if mark != null and col == Color(0.85, 0.2, 0.15):
+			var r := 13.0 * s
+			draw_texture_rect(mark, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false)
+			return
 		draw_circle(p, 11 * s, Color(0.08, 0.04, 0.03, 0.9))
 		draw_arc(p, 11 * s, 0, TAU, 24, col, 1.5, true)
 		draw_line(p + Vector2(-6, 6) * s, p + Vector2(6, -6) * s, col.lightened(0.3), 2.2)
@@ -1219,12 +1227,12 @@ class MapOverlay:
 
 	func _threat_badge(p: Vector2, word: String) -> void:
 		var col: Color = {"Easy": UIKit.GOOD, "Favourable": UIKit.GOOD, "Even": UIKit.GOLD, "Risky": Color(0.95, 0.55, 0.2), "Deadly": UIKit.BAD}.get(word, UIKit.PARCHMENT)
-		var f := UIKit.body_font()
-		var w := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10
-		var r := Rect2(p - Vector2(w / 2, 14), Vector2(w, 15))
-		draw_rect(r, Color(0.05, 0.04, 0.03, 0.85))
-		draw_rect(r, col, false, 1.0)
-		draw_string(f, r.position + Vector2(5, 12), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+		var f := UIKit.caps_font(1)
+		var w := f.get_string_size(word.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 16
+		var r := Rect2(p - Vector2(w / 2, 17), Vector2(w, 17))
+		draw_style_box(UIKit.piece("map_tag"), r)
+		draw_string_outline(f, r.position + Vector2(8, 12.5), word.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color(0, 0, 0, 0.85))
+		draw_string(f, r.position + Vector2(8, 12.5), word.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
 
 	func _draw_path() -> void:
 		if map.path_preview.is_empty() or map.path_costs.size() < map.path_preview.size():

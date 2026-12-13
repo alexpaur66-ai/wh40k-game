@@ -151,6 +151,56 @@ def laurel(p, stem, leaf_len, leaf_w, mat="gold", every=None, flip=1, tip=True):
     return lm
 
 
+def fleur_polys(cx, cy, h):
+    """The fleur-de-lis's outline as polygons (no band), for masks and watermarks."""
+    s = h / 100.0
+
+    def P(x, y):
+        return (cx + x * s, cy + (y - 50) * s)
+
+    centre = [P(0, 0)] + bezier(P(0, 0), P(14, 14), P(16, 36), P(7, 58), 8)[1:] + [P(0, 64), P(-7, 58)] + \
+        bezier(P(-7, 58), P(-16, 36), P(-14, 14), P(0, 0), 8)[1:]
+    right = bezier(P(6, 58), P(14, 34), P(44, 24), P(46, 44), 8) + bezier(P(46, 44), P(47, 54), P(38, 60), P(32, 54), 6)[1:] + \
+        bezier(P(32, 54), P(36, 48), P(28, 44), P(20, 52), 5)[1:] + bezier(P(20, 52), P(16, 56), P(14, 60), P(12, 64), 4)[1:]
+    left = [(2 * cx - x, y) for x, y in right]
+    band = [P(-26, 62), P(26, 62), P(26, 71), P(-26, 71)]
+    foot_c = [P(-6, 71), P(6, 71), P(4, 90), P(0, 96), P(-4, 90)]
+    return [centre, right, left, band, foot_c]
+
+
+def star_polys(cx, cy, r):
+    """An eight-pointed star of Chaos as polygons, for masks and watermarks."""
+    out = []
+    for k in range(8):
+        a = k / 8 * math.tau - math.pi / 2
+        ca, sa = math.cos(a), math.sin(a)
+        nx, ny = -sa, ca
+        hw = r * 0.16
+        sw = r * 0.06
+        base = (cx + ca * r * 0.66, cy + sa * r * 0.66)
+        out.append([(cx + ca * r, cy + sa * r), (base[0] + nx * hw, base[1] + ny * hw), (cx + ca * r * 0.72 + nx * sw, cy + sa * r * 0.72 + ny * sw),
+                    (cx + nx * sw, cy + ny * sw), (cx - nx * sw, cy - ny * sw), (cx + ca * r * 0.72 - nx * sw, cy + sa * r * 0.72 - ny * sw),
+                    (base[0] - nx * hw, base[1] - ny * hw)])
+    return out
+
+
+def eagle_polys(cx, cy, w):
+    """A small heraldic two-headed eagle as polygons, for watermarks."""
+    s = w / 100.0
+
+    def P(x, y):
+        return (cx + x * s, cy + y * s)
+
+    out = []
+    for side in (-1, 1):
+        out.append([P(side * 6, -8), P(side * 50, -26), P(side * 44, -14), P(side * 50, -12), P(side * 40, -2), P(side * 44, 2),
+                    P(side * 30, 8), P(side * 8, 8)])
+        out.append([P(side * 2, -6), P(side * 10, -22), P(side * 18, -24), P(side * 20, -18), P(side * 12, -16), P(side * 6, -4)])
+    out.append([P(-8, -8), P(8, -8), P(9, 10), P(0, 26), P(-9, 10)])
+    out.append([P(-12, 20), P(12, 20), P(0, 34)])
+    return out
+
+
 def fleur(p, cx, cy, h, mat="gold"):
     """Fleur-de-lis, `h` saved pixels tall."""
     s = h / 100.0

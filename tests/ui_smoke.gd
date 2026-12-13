@@ -458,6 +458,8 @@ func _run() -> void:
 	# The play-test of the evening build, fixed the night after (F28 F29 F30): tests/playtest_night_fixes.gd.
 	var night_part = TestEnv.part("res://tests/playtest_night_fixes.gd")
 	_check(night_part != null and await night_part.run(self) == true, "the night's play-test fixes (tests/playtest_night_fixes.gd) ran to their end")
+	var livery_part = TestEnv.part("res://tests/ui_liveries.gd")   # decision 0053: liveries and flavour lines
+	_check(livery_part != null and await livery_part.run(self) == true, "the liveries and flavour part (tests/ui_liveries.gd) ran to its end")
 	# The triumph part ends the game: it comes last before the campaign.
 	var triumph_part = TestEnv.part("res://tests/ui_triumph.gd")
 	_check(triumph_part != null, "tests/ui_triumph.gd compiles")

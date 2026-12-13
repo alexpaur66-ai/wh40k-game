@@ -298,6 +298,7 @@ func _unit_page(id: String) -> void:
 	var lore_line := String(lore().get("units", {}).get(id, ""))
 	if lore_line != "":
 		t.add_child(_para(lore_line, UIKit.PARCHMENT, true))
+	_voice(t, Flavour.unit(id))
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 24)
@@ -335,6 +336,7 @@ func _class_page(c: String) -> void:
 	var lore_line := String(lore().get("classes", {}).get(c, ""))
 	if lore_line != "":
 		t.add_child(_para(lore_line, UIKit.PARCHMENT, true))
+	_voice(t, Flavour.hero_class(c))
 	var base: Dictionary = cls["base"]
 	var grow: Dictionary = cls.get("per_level", {})
 	t.add_child(UIKit.heading("At level 1, and each level more"))
@@ -376,6 +378,7 @@ func _skill_page(sid: String) -> void:
 	t.add_child(_title(String(sk["name"])))
 	t.add_child(UIKit.label("%s family" % sk["family"], 16, UIKit.GOLD))
 	t.add_child(_para(String(sk["text"])))
+	_voice(t, Flavour.skill(sid))
 	_page.add_child(head)
 	for r in range(1, 5):
 		var row := UIKit.hbox(10)
@@ -510,6 +513,7 @@ func _family_page(fid: String) -> void:
 	var lore_line := String(lore().get("families", {}).get(fid, ""))
 	if lore_line != "":
 		_page.add_child(_para(lore_line, UIKit.PARCHMENT, true))
+	_voice(_page, Flavour.family(fid))
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 10)
 	for u in fam["units"] + ([fam["boss"]] if String(fam.get("boss", "")) != "" else []):
@@ -566,6 +570,7 @@ func _place_page(oid: String) -> void:
 	t.add_child(_title(String(od["name"])))
 	t.add_child(UIKit.label(String(KINDS.get(String(od.get("kind", "")), od.get("kind", ""))), 16, UIKit.GOLD))
 	t.add_child(_para(String(od.get("text", ""))))
+	_voice(t, Flavour.place(oid))
 	if od.has("income"):
 		var loot := UIKit.loot_row(od["income"], "", 44.0, " a day")
 		loot.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -614,6 +619,7 @@ func _subfaction_page(f: String, sid: String) -> void:
 	_page.add_child(_title(String(sd["name"]), UIKit.faction_text(f)))
 	_page.add_child(UIKit.label("%s  ·  %s" % [GameData.factions[f]["name"], sd["bonus"]], 16, UIKit.GOLD))
 	_page.add_child(_para(String(sd["text"])))
+	_voice(_page, Flavour.subfaction(sid))
 	var own: Array = []
 	for pid in GameData.powers:
 		if String(GameData.powers[pid].get("subfaction", "")) == sid:
@@ -677,6 +683,12 @@ static func _or_list(values: Array) -> String:
 
 
 # --- Helpers -------------------------------------------------------------------------------
+
+## A line in the voice of the setting (decision 0053), quoted, in italics.
+func _voice(parent: Control, line: String) -> void:
+	if line != "":
+		parent.add_child(_para("“%s”" % line, Flavour.COLOUR, true))
+
 
 func _title(text: String, col := UIKit.GOLD_HI) -> Label:
 	var l := UIKit.label(text, 28, col)

@@ -99,6 +99,9 @@ func _who_column() -> Control:
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(info)
 	info.add_child(UIKit.label("Level %d %s" % [hero["level"], cls["name"]], 19))
+	var said := Flavour.hero_class(String(hero["class_id"]))
+	if said != "":
+		info.add_child(Flavour.label(said, 0, 14))
 	# Epithets earned by deeds and the honours of the hero's level (decision 0035): words only.
 	var named := Epithets.herald(hero)
 	if named != "":
@@ -120,7 +123,7 @@ func _who_column() -> Control:
 		info.add_child(tl)
 	var next_xp := HeroStats.xp_for_level(hero["level"] + 1)
 	var prev_xp := HeroStats.xp_for_level(hero["level"])
-	info.add_child(UIKit.bar(float(hero["xp"] - prev_xp) / maxf(1.0, next_xp - prev_xp), UIKit.GOLD, "XP %d / %d" % [hero["xp"], next_xp]))
+	info.add_child(UIKit.bar(float(hero["xp"] - prev_xp) / maxf(1.0, next_xp - prev_xp), UIKit.accent(), "XP %d / %d" % [hero["xp"], next_xp]))
 	var fid := String(cls.get("faction", ""))
 	if GameData.factions.has(fid):
 		var fl := UIKit.caps(String(GameData.factions[fid]["name"]), 14, UIKit.faction_text(fid))
@@ -146,6 +149,9 @@ func _who_column() -> Control:
 		var st := UIKit.label(sd["text"], 15, UIKit.DIM)
 		st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(st)
+		var motto := Flavour.subfaction(String(hero.get("subfaction", "")))
+		if motto != "":
+			v.add_child(Flavour.label(motto, 0, 14))
 	if hero["class_id"] == "chaos_spawn":
 		var sp := UIKit.label("A mindless Chaos Spawn. It grows stronger but learns no skills, casts no powers and wears no wargear.", 15, UIKit.BAD)
 		sp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -183,6 +189,9 @@ func _who_column() -> Control:
 		var t := UIKit.label(sk["text"], 14, UIKit.DIM)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(t)
+		var saying := Flavour.skill(String(sid))
+		if saying != "":
+			row.add_child(Flavour.label(saying, 0, 14))
 		line.add_child(row)
 		v.add_child(line)
 	return v

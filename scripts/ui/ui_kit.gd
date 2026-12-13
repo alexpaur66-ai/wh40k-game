@@ -22,11 +22,29 @@ const PANEL_EDGE := Color("#6b5530")
 const RARITY := {"common": Color("#a89f8a"), "rare": Color("#6ea0e0"), "legendary": Color("#e8a23a")}
 
 const _SLICES := preload("res://scripts/ui/ui_slices.gd")
+## How strongly the light from above falls into each kind of frame (ForgedBox.sheen).
+const SHEEN := {"frame_window": 0.16, "frame_panel": 0.12, "frame_card": 0.07}
 const _UI_DIR := "res://assets/ui/"
 
 static var _theme: Theme
 static var _fonts := {}
 static var _ui := {}
+## Whose livery the interface wears: the faction of the person at the keyboard ("" on the
+## title, the shared gilt and iron). Set by set_side (decision 0053).
+static var _side := ""
+## The side's sub-faction, whose colours its livery wears (Saša's pick B).
+static var _sub := ""
+
+## Each sub-faction's own colour, for what the interface fills with the side's colour (the
+## XP gauge, the march gauge): the Orders', Chapters', clans' and gods' colours of decision
+## 0053. A white order fills with ivory, a black one with its second colour.
+const SUB_COLOUR := {
+	"martyred_lady": Color("#9b2420"), "valorous_heart": Color("#d8d2c4"), "bloody_rose": Color("#a8201c"),
+	"argent_shroud": Color("#b8c0cc"), "sacred_rose": Color("#e2dccf"), "ebon_chalice": Color("#d6ccb8"),
+	"ultramarines": Color("#3866c0"), "blood_angels": Color("#a81c1c"), "space_wolves": Color("#7a94ae"), "white_scars": Color("#e4e0d6"),
+	"goffs": Color("#d4d2ca"), "evil_sunz": Color("#c0281a"), "bad_moons": Color("#e0b420"), "blood_axes": Color("#7a8a46"), "deathskulls": Color("#3a70c8"),
+	"undivided": Color("#c9a227"), "khorne": Color("#b01a1a"), "nurgle": Color("#8a9a30"), "tzeentch": Color("#3478e0"), "slaanesh": Color("#b050b0"),
+}
 
 
 ## Cinzel (SIL Open Font License, assets/fonts) for titles and banners. Words only: its
@@ -43,6 +61,12 @@ static func display_spaced(spacing := 1) -> Font:
 ## EB Garamond (SIL Open Font License, assets/fonts) for body text, with lining figures.
 static func body_font() -> Font:
 	return _font("body", "res://assets/fonts/EBGaramond-Variable.ttf", 500, 0)
+
+
+## EB Garamond's own italic (same family and licence), for the setting's voice: flavour lines
+## and quotes (decision 0053). RichTextLabel's [i] uses it.
+static func italic_font() -> Font:
+	return _font("italic", "res://assets/fonts/EBGaramond-Italic-Variable.ttf", 500, 0)
 
 
 ## EB Garamond semibold with open spacing, for labels in spaced capitals (see caps()).
@@ -66,22 +90,72 @@ static func _font(key: String, path: String, weight: int, spacing: int) -> Font:
 	return f
 
 
+# --- Liveries ---------------------------------------------------------------------
+# Each faction's interface is forged from its own metals (decision 0053): Sororitas black
+# lacquer and ivory under gold, Space Marines blue ceramite, Orks rusted scrap and hazard
+# paint, Chaos black iron and dark brass. The pieces are the same, so a screen needs no
+# change: the frames, bars and buttons follow the side whose turn it is.
+
+## The faction whose livery the interface wears ("" for the shared look).
+static func side() -> String:
+	return _side
+
+
+## The sub-faction whose colours the interface wears ("" for none).
+static func sub_side() -> String:
+	return _sub
+
+
+## The side's own colour: its sub-faction's (gold with none), for the gauges it fills.
+static func accent() -> Color:
+	return SUB_COLOUR.get(_sub, GOLD)
+
+
+## Dresses the whole interface in `faction`'s livery ("" for the shared gilt and iron), in
+## the colours of its sub-faction `sub` where the forge made them. Every forged frame, bar,
+## button and ornament drawn after this takes the side's pieces; those on screen redraw at
+## once through the theme.
+static func set_side(faction: String, sub := "") -> void:
+	var f := faction if faction != "" and ResourceLoader.exists(_UI_DIR + "liveries/" + faction + "/frame_window.png") else ""
+	var sb := sub if f != "" else ""   # a piece the sub-faction does not change is its faction's
+	if f == _side and sb == _sub:
+		return
+	_side = f
+	_sub = sb
+	if _theme != null:
+		_fill_theme(_theme)   # the theme's icons (checks, arrows, knob) are textures, not pieces
+		_theme.emit_changed()
+
+
 # --- Forged pieces ---------------------------------------------------------------
 
 ## A forged piece from assets/ui, saved at twice the layout size; null if the forge has not
-## made it.
+## made it. The side's livery wins where it has the piece (frames, bars, buttons, ornaments;
+## icons and cursors are shared).
 static func ui_tex(id: String) -> Texture2D:
-	if not _ui.has(id):
-		var p := _UI_DIR + id + ".png"
-		_ui[id] = load(p) if ResourceLoader.exists(p) else null
-	return _ui[id]
+	var key := _side + "/" + _sub + "/" + id
+	if not _ui.has(key):
+		var tex: Texture2D = null
+		if _sub != "":
+			var sp := _UI_DIR + "liveries/" + _side + "/" + _sub + "/" + id + ".png"
+			if ResourceLoader.exists(sp):
+				tex = load(sp)
+		if tex == null and _side != "":
+			var lp := _UI_DIR + "liveries/" + _side + "/" + id + ".png"
+			if ResourceLoader.exists(lp):
+				tex = load(lp)
+		if tex == null:
+			var p := _UI_DIR + id + ".png"
+			tex = load(p) if ResourceLoader.exists(p) else null
+		_ui[key] = tex
+	return _ui[key]
 
 
 ## The same piece reporting its layout size (half the saved one), for the places where Godot
 ## draws a texture at its own size: the check box, arrows, slider knob and pips. The full
 ## picture stays behind it, so it is still sharp on a large screen.
 static func ui_small(id: String) -> Texture2D:
-	var key := id + "@1x"
+	var key := _side + "/" + _sub + "/" + id + "@1x"
 	if not _ui.has(key):
 		var t := ui_tex(id)
 		var out: Texture2D = t
@@ -109,10 +183,12 @@ static func piece(id: String, tint := Color.WHITE, content: Array = []) -> Style
 	else:
 		var f := ForgedBox.new()
 		f.texture = tex
+		f.piece_id = id   # follows the side's livery when it changes
 		f.tint = tint
 		var m: Array = sl.get("margin", [0, 0, 0, 0])
 		var e: Array = sl.get("expand", [0, 0, 0, 0])
 		f.margin = Vector4(float(m[0]), float(m[1]), float(m[2]), float(m[3]))
+		f.sheen = SHEEN.get(id, 0.0)
 		f.expand = Vector4(float(e[0]), float(e[1]), float(e[2]), float(e[3]))
 		f.stretch = sl.is_empty()
 		sb = f
@@ -120,6 +196,25 @@ static func piece(id: String, tint := Color.WHITE, content: Array = []) -> Style
 	sb.content_margin_top = float(c[1])
 	sb.content_margin_right = float(c[2])
 	sb.content_margin_bottom = float(c[3])
+	return sb
+
+
+## A forged piece in a given side's livery whoever's turn it is: a stronghold's name plate
+## on the map in its holder's colours. Neutral or unknown: the shared piece.
+static func livery_piece(id: String, faction: String, sub := "") -> StyleBox:
+	var key := "fixed/%s/%s/%s" % [faction, sub, id]
+	if not _ui.has(key):
+		var tex: Texture2D = null
+		for path in [_UI_DIR + "liveries/%s/%s/%s.png" % [faction, sub, id], _UI_DIR + "liveries/%s/%s.png" % [faction, id], _UI_DIR + id + ".png"]:
+			if faction != "" and tex == null and ResourceLoader.exists(path):
+				tex = load(path)
+		if tex == null and ResourceLoader.exists(_UI_DIR + id + ".png"):
+			tex = load(_UI_DIR + id + ".png")
+		_ui[key] = tex
+	var sb := piece(id)
+	if sb is ForgedBox and _ui[key] != null:
+		(sb as ForgedBox).piece_id = ""
+		(sb as ForgedBox).texture = _ui[key]
 	return sb
 
 
@@ -138,9 +233,12 @@ static func overlay_frame(id: String) -> Panel:
 	return p
 
 
-## A forged ornament shown whole at `size` (crest, purity seal, medallion, knot).
+## A forged ornament shown whole at `size` (crest, purity seal, medallion, knot). It takes
+## the side's livery again when the side changes.
 static func ornament(id: String, size: Vector2) -> TextureRect:
-	return picture(ui_tex(id), size)
+	var r := picture(ui_tex(id), size)
+	r.theme_changed.connect(func(): r.texture = ui_tex(id))
+	return r
 
 
 ## A picture scaled to fit `size`, keeping its shape; it never takes the mouse.
@@ -159,12 +257,18 @@ static func picture(tex: Texture2D, size: Vector2) -> TextureRect:
 static func theme() -> Theme:
 	if _theme != null:
 		return _theme
-	var t := Theme.new()
+	_theme = Theme.new()
+	_fill_theme(_theme)
+	return _theme
+
+
+static func _fill_theme(t: Theme) -> void:
 	t.default_font = body_font()
 	t.default_font_size = 17
 	t.set_stylebox("panel", "PanelContainer", piece("frame_panel"))
 	t.set_color("font_color", "Label", PARCHMENT)
 	t.set_color("default_color", "RichTextLabel", PARCHMENT)
+	t.set_font("italics_font", "RichTextLabel", italic_font())
 	t.set_stylebox("panel", "TooltipPanel", piece("frame_card", Color.WHITE, [12, 8, 12, 9]))
 	t.set_color("font_color", "TooltipLabel", PARCHMENT)
 	t.set_font_size("font_size", "TooltipLabel", 16)
@@ -259,8 +363,6 @@ static func theme() -> Theme:
 		t.set_color("%s_disabled_icon_modulate" % d, "SpinBox", Color(1, 1, 1, 0.35))
 	t.set_constant("field_and_buttons_separation", "SpinBox", 4)
 	t.set_constant("buttons_vertical_separation", "SpinBox", 2)
-	_theme = t
-	return t
 
 
 ## The forged button for a theme type: four states, parchment words that turn gold.
@@ -321,11 +423,20 @@ static func outline(l: Label, size := 5) -> Label:
 	return l
 
 
-## A section heading: Cinzel in gold, with a gold line running on from the words.
+## A section heading: Cinzel in gold after the side's sign (decision 0053), with a gold line
+## running on from the words.
 static func heading(text: String, size := 15) -> Control:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sign := picture(Art.emblem(_side) if _side != "" else null, Vector2(size + 5, size + 5))
+	sign.visible = _side != ""
+	sign.modulate = Color(1, 1, 1, 0.9)
+	sign.theme_changed.connect(func():
+		sign.visible = _side != ""
+		sign.texture = Art.emblem(_side) if _side != "" else null)
+	h.add_child(sign)
+	h.add_theme_constant_override("separation", 7)
 	var l := label(text, size, GOLD)
 	l.add_theme_font_override("font", display_spaced(1))
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
@@ -651,39 +762,55 @@ static func icon_label(icon_id: String, text: String, size := 17, color := PARCH
 
 ## A thin bar with a caption, for XP, health and power points: the forged track with an
 ## enamel fill in `col`.
-static func bar(frac: float, col: Color, caption := "") -> Control:
+## `height` below the forged gauge's own 26 px draws the same gauge smaller (the map's side
+## panel, where three of them stand above the hero's numbers: play-test F35).
+static func bar(frac: float, col: Color, caption := "", height := 26.0) -> Control:
 	var b := Bar.new()
 	b.frac = clampf(frac, 0.0, 1.0)
-	b.track = piece("bar_track")
-	b.fill = piece("bar_fill", col)
-	b.custom_minimum_size = Vector2(0, 18)
+	b.track = piece("gauge_track")
+	b.fill = piece("gauge_fill", col.lightened(0.08))
+	b.glass = piece("gauge_glass")
+	b.tip = col.lightened(0.55)
+	b.custom_minimum_size = Vector2(0, height)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	if caption != "":
-		var l := label(caption, 13, Color.WHITE)
+		var l := label(caption, 13 if height >= 22.0 else 12, PARCHMENT.lightened(0.3))
+		l.add_theme_font_override("font", caps_font(1))
 		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		l.offset_top = -1
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.add_theme_constant_override("outline_size", 4)
-		l.add_theme_color_override("font_outline_color", Color.BLACK)
+		l.add_theme_constant_override("outline_size", 5)
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(l)
 	return b
 
 
-## The bar's track and its fill, which never shrinks below its rounded ends.
+## A gauge: the forged channel between its capped ends, the tinted enamel fill with a bright
+## meniscus where it ends, and the glass's shine over both (decision 0053).
 class Bar:
 	extends Control
 	var frac := 0.0
 	var track: StyleBox
 	var fill: StyleBox
+	var glass: StyleBox
+	var tip := Color.WHITE
 
 	func _draw() -> void:
 		draw_style_box(track, Rect2(Vector2.ZERO, size))
-		if frac <= 0.0:
-			return
-		var inner := Rect2(Vector2(4, 3), size - Vector2(8, 6))
-		var w := clampf(inner.size.x * frac, minf(16.0, inner.size.x), inner.size.x)
-		draw_style_box(fill, Rect2(inner.position, Vector2(w, inner.size.y)))
+		if frac > 0.0:
+			# A gauge lower than the track's two 11 px borders is drawn smaller by ForgedBox,
+			# so the channel the enamel fills shrinks with it.
+			var k := minf(1.0, size.y / 22.0)
+			var inner := Rect2(Vector2(12, 6) * k, size - Vector2(24, 12) * k)
+			var w := clampf(inner.size.x * frac, minf(10.0, inner.size.x), inner.size.x)
+			draw_style_box(fill, Rect2(inner.position, Vector2(w, inner.size.y)))
+			if frac < 1.0:
+				var x := inner.position.x + w - 1.5
+				draw_line(Vector2(x, inner.position.y + 1.5), Vector2(x, inner.end.y - 1.5), Color(tip, 0.85), 1.5)
+		if glass != null:
+			draw_style_box(glass, Rect2(Vector2.ZERO, size))
 
 
 ## A small framed tag, for skills.
@@ -836,7 +963,7 @@ class EmberLayer:
 ## heroes in the gilt portrait frame, units in the slimmer unit frame. Falls back to a
 ## dark plate with the first letters of the name when there is no art. A card under Art.SMALL_CARD
 ## pixels wide shows the unit's or hero's token (painted to be read small) when it has one.
-static func portrait_card(tex: Texture2D, caption: String, tooltip: String, size: Vector2, hero := false) -> Control:
+static func portrait_card(tex: Texture2D, caption: String, tooltip: String, size: Vector2, hero := false, placeholder := true) -> Control:
 	tex = Art.small(tex, size)
 	var c := Control.new()
 	c.custom_minimum_size = size
@@ -857,7 +984,7 @@ static func portrait_card(tex: Texture2D, caption: String, tooltip: String, size
 		r.offset_right = -inset
 		r.offset_bottom = -inset
 		c.add_child(r)
-	else:
+	elif placeholder:
 		var l := label(tooltip.substr(0, 2), 22, DIM)
 		l.position = Vector2(inset + 6, inset + 4)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -875,6 +1002,79 @@ static func portrait_card(tex: Texture2D, caption: String, tooltip: String, size
 		cap.offset_bottom = -(inset - 1)
 		cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.add_child(cap)
+	return c
+
+
+## The ground behind a unit's figure in an army place, by its faction (decision 0053): ivory
+## dusk for the Sororitas, blue for the Space Marines, green for the Orks, ember for Chaos,
+## violet dusk for the monsters.
+const TOKEN_BACK := {"sororitas": Color("#4a4238"), "space_marines": Color("#183466"), "orks": Color("#2c4412"),
+	"chaos": Color("#4a1612"), "neutral": Color("#30203e")}
+static var _token_light: Texture2D
+
+
+## A unit in an army place as in Heroes (decision 0053): its battle figure standing on a
+## glow of its faction's colour, with a warm rim, so a small place reads at a glance; the
+## painting where the unit has no figure yet. A painted token (decision 0055) wins at small
+## size: it is painted to be read there. `caption` is its count.
+static func unit_card(unit_id: String, caption: String, tooltip: String, size: Vector2) -> Control:
+	var painting := Art.unit(unit_id)
+	if painting != null and size.x < Art.SMALL_CARD and Art.token_of(painting) != null:
+		return portrait_card(painting, caption, tooltip, size)
+	var figs := Art.figure(unit_id)
+	var fig: Texture2D = figs.get("idle") if not figs.is_empty() else Art.cutout(unit_id)
+	if fig == null:
+		return portrait_card(painting, caption, tooltip, size)
+	var masks := Art.figure_masks(unit_id) if not figs.is_empty() else {}
+	var mask: Texture2D = masks.get("idle") if not masks.is_empty() else Art.cutout_mask(unit_id)
+	var c := portrait_card(null, caption, tooltip, size, false, false)
+	var u := GameData.unit(unit_id)
+	var back: Color = TOKEN_BACK.get(String(u.get("faction", "neutral")), TOKEN_BACK["neutral"])
+	if _token_light == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.42)
+		t.fill_to = Vector2(0.5, 1.15)
+		t.width = 128
+		t.height = 128
+		_token_light = t
+	var inset := 4.0
+	var glow := TextureRect.new()
+	glow.texture = _token_light
+	glow.modulate = back
+	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	glow.stretch_mode = TextureRect.STRETCH_SCALE
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		glow.set_offset(side, inset if side < 2 else -inset)
+	# under the frame, over the ink ground
+	c.add_child(glow)
+	c.move_child(glow, 1)
+	var at := 2
+	if mask != null:
+		var rim := picture(mask, Vector2.ZERO)
+		rim.modulate = Color(1.0, 0.86, 0.6, 0.38)
+		rim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		rim.offset_left = inset - 1
+		rim.offset_top = inset
+		rim.offset_right = -inset + 1
+		rim.offset_bottom = -inset + 2
+		c.add_child(rim)
+		c.move_child(rim, at)
+		at += 1
+	var f := picture(fig, Vector2.ZERO)
+	f.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	f.offset_left = inset + 1
+	f.offset_top = inset + 1
+	f.offset_right = -inset - 1
+	f.offset_bottom = -inset + 1
+	c.add_child(f)
+	c.move_child(f, at)
 	return c
 
 
@@ -917,7 +1117,7 @@ static func army_row(hero, army: Array, slot: Vector2, columns := 0, on_unit := 
 			var tip := unit_tooltip(String(st["unit"]), int(st["count"]))
 			if unit_hint != "":
 				tip += "\n" + unit_hint
-			var card := portrait_card(Art.unit(st["unit"]), str(st["count"]), tip, slot)
+			var card := unit_card(String(st["unit"]), str(st["count"]), tip, slot)
 			g.add_child(slot_button(card, on_unit.bind(i), tip) if on_unit.is_valid() else hover_glow(card))
 		else:
 			g.add_child(empty_slot(slot))
@@ -954,7 +1154,7 @@ static func unit_tooltip(unit_id: String, count := 0) -> String:
 	if u.is_empty():
 		return unit_id
 	var head := "%d × %s" % [count, u["name"]] if count > 0 else String(u["name"])
-	return "%s\nAttack %d  Defence %d  Health %d\nDamage %d-%d  Speed %d%s" % [head, u["attack"], u["defense"], u["hp"], u["damage"][0], u["damage"][1], u["speed"], "  Ranged" if u["ranged"] else ""]
+	return "%s\nAttack %d  Defence %d  Health %d\nDamage %d-%d  Speed %d%s%s" % [head, u["attack"], u["defense"], u["hp"], u["damage"][0], u["damage"][1], u["speed"], "  Ranged" if u["ranged"] else "", Flavour.tip(Flavour.unit(unit_id))]
 
 
 ## An empty place in an army: dark, under a dim iron frame.

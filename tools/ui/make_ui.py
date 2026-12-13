@@ -52,15 +52,19 @@ def _band_frame(p, T, E, rim, band, fillet, mat_band="iron", studs=None, grooves
             p.engrave(g, depth=0.8, width=1.1, dirt=0.6)
     f0 = b0 + band
     fil = p.frame(f0, f0, T - f0, T - f0, fillet)
-    p.add("gold", fil, p.bevel(fil, fillet * 0.5, fillet * 0.55, "round"), raise_by=0.6)
+    p.add(F.TRIM, fil, p.bevel(fil, fillet * 0.5, fillet * 0.55, "round"), raise_by=0.6)
     return f0 + fillet
 
 
-def _velvet_centre(p, x0, y0, x1, y1, shade_w):
-    """The dark inside of a window, with a soft shadow under the frame."""
+def _velvet_centre(p, x0, y0, x1, y1, shade_w, motif=0.0):
+    """The dark inside of a window, with a soft shadow under the frame. In a livery the
+    cloth carries its faction's sign, pressed faintly into it `motif` saved px tall
+    (two to each repeat of the 9-slice, so the tiled middle stays seamless)."""
     m = p.rect(x0, y0, x1, y1)
     p.add("velvet", m)
     p.hammer(m, amount=0.25, seed=9)
+    if motif > 0 and F.FACTION and p.period is not None:
+        _watermark(p, m, motif)
     # inner shadow: darkest at the frame, gone by shade_w
     d = p.dist(m)
     t = np.clip(d / shade_w, 0, 1)
@@ -68,12 +72,119 @@ def _velvet_centre(p, x0, y0, x1, y1, shade_w):
     p.paint((0.0, 0.0, 0.0), shade * m)
 
 
+def _watermark(p, m, size):
+    """The faction's sign pressed into the cloth on a diamond lattice with the piece's period."""
+    pw, ph = p.period
+    ox, oy = p.origin
+    spots = []
+    for j in range(-2, int(p.h / ph) + 3):
+        for i in range(-2, int(p.w / pw) + 3):
+            for u, v in ((0.25, 0.25), (0.75, 0.75)):
+                spots.append((ox + (i + u) * pw, oy + (j + v) * ph))
+    spots = [(x, y) for x, y in spots if -size < x < p.w + size and -size < y < p.h + size]
+    f = F.FACTION
+    if f == "orks":
+        # scrap plates: weld seams on the repeat's edges and a rivet at each crossing
+        seams = []
+        for j in range(-1, int(p.h / ph) + 2):
+            y = oy + j * ph
+            seams.append([(-4, y), (p.w + 4, y)])
+        for i in range(-1, int(p.w / pw) + 2):
+            x = ox + i * pw
+            seams.append([(x, -4), (x, p.h + 4)])
+        g = p.lines(seams, 1.2) * m
+        p.engrave(g, depth=0.5, width=1.2, dirt=0.35)
+        heads = p.ellipses([(x - pw / 4, y - ph / 4, 2.2, 2.2) for x, y in spots if (x - ox) % pw < pw / 2]) * m
+        p.lift(heads, p.dome(heads, 0.9))
+        return
+    polys = []
+    for x, y in spots:
+        if f == "sororitas":
+            polys += O.fleur_polys(x, y, size)
+        elif f == "chaos":
+            polys += O.star_polys(x, y, size * 0.5)
+        else:
+            polys += O.eagle_polys(x, y, size * 1.15)
+    mk = p.polys(polys) * m
+    p.lift(mk, p.bevel(mk, 1.4, 1.5, "round"))
+
+
+def _ork_paint(p, seg, cx, cy):
+    """The clan's paint on a patch of an Ork piece: hazard stripes, Goff checks or a plain coat."""
+    paint = F.PAINT
+    if paint == "checks":
+        p.add("paint_white", seg, p.bevel(seg, 3, 1.2), raise_by=0.3)
+        sq = 9
+        cells = []
+        for j in range(-12, 12):
+            for i in range(-12, 12):
+                if (i + j) % 2 == 0:
+                    x, y = cx + i * sq, cy + j * sq
+                    cells.append([(x, y), (x + sq, y), (x + sq, y + sq), (x, y + sq)])
+        p.paint((0.03, 0.025, 0.02), p.polys(cells) * seg * 0.92)
+        return
+    if paint == "hazard":
+        p.add("hazard", seg, p.bevel(seg, 3, 1.2), raise_by=0.3)
+        stripes = p.lines([[(cx + k, cy - 60), (cx + k + 60, cy + 60)] for k in range(-150, 150, 16)], 6) * seg
+        p.paint((0.03, 0.025, 0.02), stripes * 0.85)
+        return
+    p.add(paint, seg, p.bevel(seg, 3, 1.2), raise_by=0.3)
+    if paint == "paint_red":
+        # flames licking back from the corner: the Evil Sunz are fast
+        dags = p.polys([[(cx + k, cy - 40), (cx + k + 7, cy + 40), (cx + k - 4, cy + 40)] for k in range(-150, 150, 22)]) * seg
+        p.paint((0.85, 0.55, 0.1), dags * 0.35)
+
+
+def _corner_sign(p, cx, cy, size, dx, dy, band_w):
+    """What sits on a window's corner boss: the faction's sign, or the skull in laurel."""
+    f = F.FACTION
+    if f == "orks":
+        plate = p.poly([(cx - 22, cy - 20), (cx + 20, cy - 23), (cx + 23, cy + 19), (cx - 19, cy + 22)])
+        p.add("iron", plate, p.bevel(plate, 4, 3, "round"), raise_by=1.4)
+        p.hammer(plate, 1.0, seed=31)
+        # hazard paint running along the band from the corner
+        for horiz in (True, False):
+            if horiz:
+                seg = p.rect(min(cx + dx * 24, cx + dx * 64), cy - band_w / 2 + 3, max(cx + dx * 24, cx + dx * 64), cy + band_w / 2 - 3)
+            else:
+                seg = p.rect(cx - band_w / 2 + 3, min(cy + dy * 24, cy + dy * 64), cx + band_w / 2 - 3, max(cy + dy * 24, cy + dy * 64))
+            _ork_paint(p, seg, cx, cy)
+            wear = np.clip((p.noise(beta=1.6, seed=55) - 0.55) * 5, 0, 1) * seg
+            p.paint((0.07, 0.05, 0.03), wear * 0.75)
+            p.scratches(seg, count=12, length=(3, 10), depth=0.4)
+        O.rivets(p, [(cx - 14, cy - 13), (cx + 13, cy - 15), (cx + 15, cy + 12), (cx - 12, cy + 14)], 3.2, mat="iron")
+        O.gem(p, cx, cy, 6, F.GEM, setting="gold", prongs=False)
+        return
+    boss = p.ellipse(cx, cy, 21)
+    p.add("iron", boss, p.bevel(boss, 6, 4, "round"), raise_by=1.0)
+    ringm = p.ring(cx, cy, 21, 17.5)
+    p.add("gold", ringm, p.bevel(ringm, 1.8, 2.0), raise_by=3.0)
+    if f == "chaos":
+        # spiked studs along the band instead of laurel
+        studs = []
+        for k in range(4):
+            t = 34 + k * 16
+            r = 6.5 - k * 0.9
+            for x, y in ((cx + dx * t, cy), (cx, cy + dy * t)):
+                studs.append([(x - r, y), (x, y - r), (x + r, y), (x, y + r)])
+        sm = p.polys(studs)
+        p.add("gold", sm, p.bevel(sm, 6, 4.5, "linear"), raise_by=1.0)
+        O.chaos_star(p, cx, cy, 16)
+        return
+    O.laurel(p, [(cx + dx * 20, cy), (cx + dx * 50, cy + dy * 0.6), (cx + dx * 88, cy)], 13, 4.4, mat=F.TRIM, every=7.0)
+    O.laurel(p, [(cx, cy + dy * 20), (cx + dx * 0.6, cy + dy * 50), (cx, cy + dy * 88)], 13, 4.4, mat=F.TRIM, every=7.0)
+    if f == "sororitas":
+        O.fleur(p, cx, cy + 1, 30)
+    else:
+        O.skull(p, cx, cy - 2, 28)
+
+
 @group("frames")
 def frame_window():
     T, M, PER, E = 352, 112, 128, 12
     p = Piece(T, T, seed=101, period=(PER, PER), origin=(M, M))
     inner = _band_frame(p, T, E, rim=5, band=30, fillet=4)
-    _velvet_centre(p, inner, inner, T - inner, T - inner, 22)
+    _velvet_centre(p, inner, inner, T - inner, T - inner, 22, motif=26)
     c = E + 5 + 15  # centre line of the band
     # studs along the band, two per repeat
     studs = []
@@ -87,13 +198,7 @@ def frame_window():
         cy = c if sy == 0 else T - c
         dx = 1 if sx == 0 else -1
         dy = 1 if sy == 0 else -1
-        boss = p.ellipse(cx, cy, 21)
-        p.add("iron", boss, p.bevel(boss, 6, 4, "round"), raise_by=1.0)
-        ringm = p.ring(cx, cy, 21, 17.5)
-        p.add("gold", ringm, p.bevel(ringm, 1.8, 2.0), raise_by=3.0)
-        O.laurel(p, [(cx + dx * 20, cy), (cx + dx * 50, cy + dy * 0.6), (cx + dx * 88, cy)], 13, 4.4, every=7.0)
-        O.laurel(p, [(cx, cy + dy * 20), (cx + dx * 0.6, cy + dy * 50), (cx, cy + dy * 88)], 13, 4.4, every=7.0)
-        O.skull(p, cx, cy - 2, 28)
+        _corner_sign(p, cx, cy, 28, dx, dy, 30)
     img = p.render(shadow=(1.5, 3, 4, 0.7))
     m = M // 2
     save(img, "frame_window", margin=[m] * 4, expand=[E // 2] * 4, content=[34, 30, 34, 30])
@@ -104,7 +209,7 @@ def frame_panel():
     T, M, PER, E = 224, 64, 96, 8
     p = Piece(T, T, seed=102, period=(PER, PER), origin=(M, M))
     inner = _band_frame(p, T, E, rim=4, band=16, fillet=3, grooves=False)
-    _velvet_centre(p, inner, inner, T - inner, T - inner, 16)
+    _velvet_centre(p, inner, inner, T - inner, T - inner, 16, motif=22)
     c = E + 4 + 8
     for sx, sy in ((0, 0), (1, 0), (0, 1), (1, 1)):
         cx = c if sx == 0 else T - c
@@ -125,25 +230,108 @@ def frame_panel():
 
 @group("frames")
 def frame_card():
+    """A card inside a window: a dark plate raised a little off the cloth, one fine line of
+    the second metal round it and gilt brackets on its corners (decision 0053: calmer than
+    the old three-line frame, so a window of cards no longer reads as a form)."""
     T, M, PER, E = 112, 28, 56, 2
     p = Piece(T, T, seed=103, period=(PER, PER), origin=(M, M))
-    outer = p.frame(E, E, T - E, T - E, 3, r=3)
-    p.add("gold", outer, p.bevel(outer, 1.5, 1.6), raise_by=0.6)
-    b0 = E + 3
-    band = p.frame(b0, b0, T - b0, T - b0, 6)
-    p.add("iron", band, p.bevel(band, 2, 1.4))
-    p.hammer(band, 0.6)
-    f0 = b0 + 6
-    fil = p.frame(f0, f0, T - f0, T - f0, 2)
-    p.add("bronze", fil, p.bevel(fil, 1, 0.8))
-    _velvet_centre(p, f0 + 2, f0 + 2, T - f0 - 2, T - f0 - 2, 8)
-    for x, y in ((E + 6, E + 6), (T - E - 6, E + 6), (E + 6, T - E - 6), (T - E - 6, T - E - 6)):
-        O.rivet(p, x, y, 3.0)
-    img = p.render(shadow=(0.8, 1.5, 2, 0.6))
+    plate = p.rect(E, E, T - E, T - E, r=4)
+    p.add("velvet", plate, p.bevel(plate, 5, 1.6, "round"))
+    p.hammer(plate, 0.25, seed=4)
+    d = p.dist(plate)
+    # light catches the plate's top edge, its foot sinks in shadow
+    yy = np.linspace(0, 1, p.H, dtype=np.float32)[:, None]
+    p.paint((0, 0, 0), plate * np.clip(1 - d / 10, 0, 1) ** 2 * 0.35)
+    line = p.frame(E + 1, E + 1, T - E - 1, T - E - 1, 1.4, r=4)
+    p.add(F.TRIM, line, p.bevel(line, 0.7, 0.8), raise_by=0.5)
+    inner = p.frame(E + 6, E + 6, T - E - 6, T - E - 6, 1.0, r=2)
+    p.engrave(inner, depth=0.4, width=1.0, dirt=0.35)
+    br = []
+    L, w = 17, 3.2
+    for sx, sy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+        x = E if sx == 0 else T - E
+        y = E if sy == 0 else T - E
+        dx = 1 if sx == 0 else -1
+        dy = 1 if sy == 0 else -1
+        br.append([(x, y), (x + dx * L, y), (x + dx * (L - 3), y + dy * w), (x + dx * w, y + dy * w),
+                   (x + dx * w, y + dy * (L - 3)), (x, y + dy * L)])
+    bm = p.polys(br)
+    p.add("gold", bm, p.bevel(bm, 1.4, 1.6), raise_by=1.0)
+    for x, y in ((E + 5, E + 5), (T - E - 5, E + 5), (E + 5, T - E - 5), (T - E - 5, T - E - 5)):
+        O.rivet(p, x, y, 1.8)
+    img = p.render(shadow=(0.8, 1.6, 2.2, 0.65))
     save(img, "frame_card", margin=[14] * 4, expand=[1] * 4, content=[10, 8, 10, 8])
 
 
-# --- buttons --------------------------------------------------------------------
+# --- the map's plates and marks (shared, or in the holder's livery) -----------------
+
+
+@group("map")
+def map_plate():
+    """A stronghold's name plate on the world map: a dark plaque with pointed ends."""
+    W, H = 224, 48
+    p = Piece(W, H, seed=1401, period=(64, 16), origin=(80, 16))
+    E, pt = 3, 14
+
+    def pl(e):
+        return [(E + e, H / 2), (E + pt + e * 0.6, E + e), (W - E - pt - e * 0.6, E + e), (W - E - e, H / 2),
+                (W - E - pt - e * 0.6, H - E - e), (E + pt + e * 0.6, H - E - e)]
+
+    outer = p.poly(pl(0))
+    inner = p.poly(pl(4))
+    ring = np.clip(outer - inner, 0, 1)
+    p.add("gold", ring, p.bevel(ring, 1.8, 2.0), raise_by=0.8)
+    p.add("iron", inner, p.bevel(inner, 6, 1.8))
+    p.hammer(inner, 0.5)
+    fil = np.clip(p.poly(pl(6.5)) - p.poly(pl(7.7)), 0, 1)
+    p.add(F.TRIM, fil, p.bevel(fil, 0.5, 0.5), raise_by=0.3)
+    for x in (E + 6.5, W - E - 6.5):
+        O.gem(p, x, H / 2, 3.2, F.GEM, prongs=False)
+    save(p.render(shadow=(0.8, 1.6, 2.5, 0.75)), "map_plate", margin=[26, 12, 26, 12], expand=[2, 2, 2, 2], content=[18, 2, 18, 3])
+
+
+@group("map")
+def map_tag():
+    """A small tag over a guarded place, for the threat word."""
+    W, H = 128, 36
+    p = Piece(W, H, seed=1402, period=(32, 12), origin=(48, 12))
+    outer = p.rect(2, 2, W - 2, H - 2, r=6)
+    inner = p.rect(4.5, 4.5, W - 4.5, H - 4.5, r=4)
+    ring = np.clip(outer - inner, 0, 1)
+    p.add("bronze", ring, p.bevel(ring, 1.2, 1.4), raise_by=0.5)
+    p.add("iron", inner, p.bevel(inner, 5, 1.4))
+    save(p.render(shadow=(0.6, 1.2, 2, 0.75)), "map_tag", margin=[12, 8, 12, 8], expand=[1, 1, 1, 1], content=[8, 1, 8, 2])
+
+
+@group("map")
+def mark_lair():
+    """The mark over a guarded lair: crossed blades on a round iron boss with a red enamel ring."""
+    S = 64
+    p = Piece(S, S, seed=1403)
+    c = S / 2
+    ring = p.ring(c, c, 29, 25.5)
+    p.add("gold", ring, p.bevel(ring, 1.5, 1.8), raise_by=1.0)
+    enamel = p.ring(c, c, 25.5, 21.5)
+    p.add("garnet", enamel, p.bevel(enamel, 1.2, 0.8))
+    core = p.ellipse(c, c, 21.5)
+    p.add("iron", core, p.dome(core, 3.5))
+    blades = []
+    for a in (math.pi / 4, -math.pi / 4):
+        ca, sa = math.cos(a), math.sin(a)
+        nx, ny = -sa, ca
+        L, w = 17, 2.6
+        blades.append([(c - ca * L + nx * w, c - sa * L + ny * w), (c + ca * (L - 4) + nx * w, c + sa * (L - 4) + ny * w),
+                       (c + ca * L, c + sa * L), (c + ca * (L - 4) - nx * w, c + sa * (L - 4) - ny * w),
+                       (c - ca * L - nx * w, c - sa * L - ny * w)])
+        gx, gy = c - ca * 9, c - sa * 9
+        blades.append([(gx + nx * 6, gy + ny * 6), (gx + nx * 6 + ca * 2.5, gy + ny * 6 + sa * 2.5),
+                       (gx - nx * 6 + ca * 2.5, gy - ny * 6 + sa * 2.5), (gx - nx * 6, gy - ny * 6)])
+    bm = p.polys(blades)
+    p.add("silver", bm, p.bevel(bm, 1.6, 1.8), raise_by=2.5)
+    save(p.render(shadow=(0.8, 1.6, 2, 0.75)), "mark_lair")
+
+
+# --- buttons ---# --- buttons --------------------------------------------------------------------
 
 
 def _button(state, seed=201):
@@ -171,7 +359,7 @@ def _button(state, seed=201):
     if state == "hover":
         core = p.rect(inner_e + 6, inner_e + 6, W - inner_e - 6, H - inner_e - 6, r=4)
         yy = np.linspace(0, 1, p.H, dtype=np.float32)[:, None]
-        p.add_glow(core * yy ** 4, "#ff5a10", radius=5, strength=0.5)
+        p.add_glow(core * yy ** 4, F.GLOW, radius=5, strength=0.5)
         p.add_glow(ring, "#ffc060", radius=1.2, strength=0.55)
     if state == "disabled":
         p.paint((0.03, 0.025, 0.02), plate * 0.45)
@@ -206,18 +394,24 @@ def _primary(state):
     p.add("iron", band, p.bevel(band, 1.5, 1))
     lac = inner
     hp = -p.bevel(lac, 8, 2.5) if state == "pressed" else p.bevel(lac, 10, 2.2)
-    p.add("lacquer" if state != "disabled" else "iron", lac, hp * 0.6)
+    p.add(F.PRIMARY if state != "disabled" else "iron", lac, hp * 0.6)
+    if F.FACTION == "orks" and state != "disabled":
+        # the Orks' main button: hazard paint on its pointed ends
+        for sx in (0, 1):
+            x0, x1 = (E + 9, E + 9 + pt + 10) if sx == 0 else (W - E - 9 - pt - 10, W - E - 9)
+            end = p.rect(x0, 0, x1, H) * lac
+            _ork_paint(p, end, (x0 + x1) / 2, H / 2)
     p.hammer(lac, 0.3)
     yy = np.linspace(0, 1, p.H, dtype=np.float32)[:, None]
     glow = {"normal": 0.22, "hover": 0.75, "pressed": 0.1, "disabled": 0.0}[state]
     if glow:
-        p.add_glow(lac * yy ** 2.2, "#ff5a10", radius=8, strength=glow)
+        p.add_glow(lac * yy ** 2.2, F.GLOW, radius=8, strength=glow * (0.5 if F.PRIMARY == "hazard" else 1.0))
     if state == "disabled":
         p.paint((0.04, 0.03, 0.03), lac * 0.5)
     for sx in (0, 1):
         x = E + pt * 0.55 if sx == 0 else W - E - pt * 0.55
         O.rivet(p, x, H / 2, 4.5)
-    img = p.render(shadow=(1, 2, 3, 0.6), glow_under=("#ff6a10", 9, 0.3 * glow) if state == "hover" else None)
+    img = p.render(shadow=(1, 2, 3, 0.6), glow_under=(F.GLOW if F.FACTION else "#ff6a10", 9, 0.3 * glow) if state == "hover" else None)
     save(img, "primary_" + state, margin=[22, 18, 22, 18], expand=[3, 3, 3, 3], content=[30, 9, 30, 9])
 
 
@@ -267,7 +461,7 @@ def _overlay_frame(name, T, M, band, mat, fillet_mat, corner, seed, shade=9, con
                      (T - b0 - band / 2, T - b0 - band / 2)):
             ros = p.ellipses([(x + math.cos(a) * 5.5, y + math.sin(a) * 5.5, 5, 5) for a in (0, math.pi / 2, math.pi, 1.5 * math.pi)])
             p.add("gold", ros, p.bevel(ros, 2.5, 2.4), raise_by=1.5)
-            O.gem(p, x, y, 3.6, "ruby", prongs=False)
+            O.gem(p, x, y, 3.6, F.GEM, prongs=False)
     elif corner == "rivet":
         for x, y in ((b0 + band / 2, b0 + band / 2), (T - b0 - band / 2, b0 + band / 2), (b0 + band / 2, T - b0 - band / 2),
                      (T - b0 - band / 2, T - b0 - band / 2)):
@@ -395,7 +589,7 @@ def _round(state):
     p.hammer(core, 0.4)
     if state == "hover":
         yy = np.linspace(0, 1, p.H, dtype=np.float32)[:, None]
-        p.add_glow(core * yy ** 2, "#ff6a18", radius=6, strength=0.6)
+        p.add_glow(core * yy ** 2, F.GLOW if F.FACTION else "#ff6a18", radius=6, strength=0.6)
     img = p.render(shadow=(1, 2, 3, 0.6))
     save(img, "round_" + state)
 
@@ -445,7 +639,7 @@ def knob():
     p = Piece(S, S, seed=603)
     m = p.ellipse(S / 2, S / 2, 15)
     p.add("gold", m, p.dome(m, 6))
-    O.gem(p, S / 2, S / 2, 5, "ruby", prongs=False)
+    O.gem(p, S / 2, S / 2, 5, F.GEM, prongs=False)
     img = p.render(shadow=(0.8, 1.6, 2, 0.6))
     save(img, "knob")
 
@@ -469,6 +663,52 @@ def bars():
     yy = np.linspace(0, 1, p.H, dtype=np.float32)[:, None]
     p.paint((1, 1, 1), m * np.clip(1 - np.abs(yy - 0.33) * 7, 0, 1) * 0.35)
     save(p.render(shadow=None), "bar_fill", margin=[8, 6, 8, 6], content=[0, 0, 0, 0])
+
+
+@group("controls")
+def gauges():
+    """The gauges for XP, march and power points (decision 0053): a glass channel between two
+    capped ends, a glowing enamel fill tinted in the game, and the glass's shine laid over it."""
+    W, H = 256, 44
+    PER = 64
+    p = Piece(W, H, seed=611, period=(PER, 8), origin=(64, 18))
+    rim = p.rect(2, 3, W - 2, H - 3, r=16)
+    chan = p.rect(10, 9, W - 10, H - 9, r=10)
+    ring = np.clip(rim - chan, 0, 1)
+    p.add("iron", ring, p.bevel(ring, 3, 2.4, "round"), raise_by=0.8)
+    p.hammer(ring, 0.6)
+    edge = np.clip(p.rect(2, 3, W - 2, H - 3, r=16) - p.rect(4.5, 5.5, W - 4.5, H - 5.5, r=14), 0, 1)
+    p.add(F.TRIM, edge, p.bevel(edge, 1.2, 1.4), raise_by=1.2)
+    lip = np.clip(chan - p.rect(12, 11, W - 12, H - 11, r=8), 0, 1)
+    p.add(F.TRIM, lip, p.bevel(lip, 1.0, 1.0), raise_by=0.4)
+    floor = p.rect(12, 11, W - 12, H - 11, r=8)
+    p.add("well", floor, -p.bevel(floor, 6, 3.0))
+    d = p.dist(floor)
+    p.paint((0, 0, 0), floor * (1 - np.clip(d / 7, 0, 1)) ** 2 * 0.6)
+    # the capped ends: a stud in a collar at each end
+    for x in (13, W - 13):
+        collar = p.ellipse(x, H / 2, 12)
+        p.add("gold", collar, p.bevel(collar, 3, 3, "round"), raise_by=1.6)
+        O.gem(p, x, H / 2, 5.2, F.GEM, prongs=False)
+    save(p.render(shadow=(0.6, 1.4, 2, 0.6)), "gauge_track", margin=[18, 11, 18, 11], content=[12, 6, 12, 6])
+    # the fill: near-white enamel, tinted in the game, lit from above, a bright meniscus on top;
+    # only the enamel, so it fills the channel the game gives it
+    FH = 24
+    p = Piece(W, FH, seed=612, period=(PER, 8), origin=(64, 8))
+    m = p.rect(0, 0, W, FH, r=7)
+    p.add("pearl", m, p.bevel(m, 7, 2.6, "round"))
+    yy = np.linspace(0, 1, p.H, dtype=np.float32)[:, None]
+    p.paint((1, 1, 1), m * np.clip(1 - np.abs(yy - 0.3) * 6, 0, 1) * 0.5)
+    p.paint((0.25, 0.25, 0.25), m * np.clip((yy - 0.62) * 3.5, 0, 1) * 0.55)
+    save(p.render(shadow=None), "gauge_fill", margin=[8, 5, 8, 5], content=[0, 0, 0, 0])
+    # the glass: a shine across the top of the channel and a faint reflection below
+    p = Piece(W, H, seed=613, period=(PER, 8), origin=(64, 18))
+    band = p.rect(14, 12, W - 14, 19, r=4)
+    p.paint((1, 0.97, 0.9), band * 0.22)
+    low = p.rect(18, H - 16, W - 18, H - 13, r=2)
+    p.paint((1, 0.95, 0.85), low * 0.08)
+    img = p.render(shadow=None)
+    save(img, "gauge_glass", margin=[18, 11, 18, 11], content=[0, 0, 0, 0])
 
 
 @group("controls")
@@ -515,7 +755,7 @@ def dividers():
     p.add("gold", dia, p.bevel(dia, 4, 3.6), raise_by=1)
     inner = p.poly([(cx - 13, cy), (cx, cy - 8), (cx + 13, cy), (cx, cy + 8)])
     p.engrave(np.clip(dia * 0 + p.poly([(cx - 16, cy), (cx, cy - 10.5), (cx + 16, cy), (cx, cy + 10.5)]) - inner, 0, 1), 0.6, 1.0, 0.5)
-    O.gem(p, cx, cy, 5, "ruby", prongs=False)
+    O.gem(p, cx, cy, 5, F.GEM, prongs=False)
     for sx in (-1, 1):
         O.rivet(p, cx + sx * 31, cy, 3.6)
         O.rivet(p, cx + sx * 41, cy, 2.4)
@@ -550,7 +790,7 @@ def title_plaque():
         x = E + 3 if sx == 0 else W - E - 3
         ros = p.ellipses([(x + math.cos(a) * 6, H / 2 + math.sin(a) * 6, 5.5, 5.5) for a in (0, math.pi / 2, math.pi, 1.5 * math.pi)])
         p.add("gold", ros, p.bevel(ros, 2.5, 2.6), raise_by=2)
-        O.gem(p, x, H / 2, 4, "ruby", prongs=False)
+        O.gem(p, x, H / 2, 4, F.GEM, prongs=False)
     save(p.render(shadow=(1, 2, 3, 0.6)), "title_plaque", margin=[24, 20, 24, 20], expand=[4, 4, 4, 4], content=[40, 8, 40, 8])
 
 
@@ -559,7 +799,26 @@ def crest():
     W, H = 520, 200
     p = Piece(W, H, seed=704)
     cx, cy = W / 2, H * 0.47
-    O.wings(p, cx, cy, 210, gap=26, rise=8)
+    if F.FACTION == "orks":
+        # scrap plates bolted either side of the glyph, a pair of choppas behind it
+        for side in (-1, 1):
+            for k in range(3):
+                x0 = cx + side * (46 + k * 52)
+                y0 = cy - 30 + k * 10
+                plate = p.poly([(x0, y0), (x0 + side * 58, y0 - 6 + k * 4), (x0 + side * 52, y0 + 40 - k * 6), (x0 + side * 4, y0 + 46 - k * 4)])
+                p.add("iron", plate, p.bevel(plate, 5, 3, "round"), raise_by=0.6 + k * 0.4)
+                p.hammer(plate, 1.1, seed=40 + k)
+                O.rivets(p, [(x0 + side * 10, y0 + 8), (x0 + side * 44, y0 + 4 + k * 2)], 3.4, mat="iron")
+            blade = p.poly([(cx + side * 40, cy + 50), (cx + side * 150, cy - 60), (cx + side * 168, cy - 56), (cx + side * 150, cy - 30),
+                            (cx + side * 56, cy + 62)])
+            p.add("silver", blade, p.bevel(blade, 4, 3), raise_by=0.2)
+        stripe = p.rect(cx - 70, cy + 40, cx + 70, cy + 54)
+        p.add("hazard", stripe, p.bevel(stripe, 3, 1.4), raise_by=1)
+        p.paint((0.03, 0.025, 0.02), p.lines([[(x, cy + 30), (x + 18, cy + 64)] for x in range(int(cx - 90), int(cx + 80), 16)], 5) * stripe * 0.9)
+        O.ork_glyph(p, cx, cy - 6, 112, mat="gold")
+        save(p.render(shadow=(1.5, 3, 4, 0.65)), "crest")
+        return
+    O.wings(p, cx, cy, 210 if F.FACTION != "chaos" else 196, gap=26, rise=8, primaries=7 if F.FACTION != "chaos" else 5)
     halo = p.ring(cx, cy - 2, 50, 44)
     p.add("gold", halo, p.bevel(halo, 2.5, 3), raise_by=5)
     rays = p.polys([[(cx + math.cos(a) * 50, cy - 2 + math.sin(a) * 50), (cx + math.cos(a + 0.09) * 62, cy - 2 + math.sin(a + 0.09) * 62),
@@ -567,8 +826,14 @@ def crest():
     p.add("gold", rays, p.bevel(rays, 2.5, 2.4), raise_by=4)
     disc = p.ellipse(cx, cy - 2, 44)
     p.add("iron", disc, p.bevel(disc, 8, 4), raise_by=5)
-    O.skull(p, cx, cy - 8, 60, glow=None)
-    O.gem(p, cx, cy + 52, 7, "ruby")
+    if F.FACTION == "sororitas":
+        O.fleur(p, cx, cy - 2, 74)
+    elif F.FACTION == "chaos":
+        O.chaos_star(p, cx, cy - 2, 38)
+        O.gem(p, cx, cy - 2, 7, F.GEM, prongs=False)
+    else:
+        O.skull(p, cx, cy - 8, 60, glow=None)
+    O.gem(p, cx, cy + 52, 7, F.GEM)
     save(p.render(shadow=(1.5, 3, 4, 0.65)), "crest")
 
 
@@ -1184,6 +1449,20 @@ def cursors():
 # --- contact sheet -----------------------------------------------------------------
 
 
+def _drop_same(sub_dir, faction_dir):
+    """A sub-faction's piece that came out the same as its faction's is left to the faction's
+    (the game looks there next), which keeps the build small."""
+    import filecmp
+    for f in sorted(os.listdir(sub_dir)):
+        a, b = os.path.join(sub_dir, f), os.path.join(faction_dir, f)
+        if f.endswith(".png") and os.path.exists(b) and filecmp.cmp(a, b, shallow=False):
+            os.remove(a)
+    # an import file left from an earlier forge would keep the old picture alive in Godot
+    for f in sorted(os.listdir(sub_dir)):
+        if f.endswith(".png.import") and not os.path.exists(os.path.join(sub_dir, f[:-7])):
+            os.remove(os.path.join(sub_dir, f))
+
+
 def contact_sheet(path):
     tiles = []
     for name in F.MADE:
@@ -1210,6 +1489,10 @@ def contact_sheet(path):
 
 
 SLICES_GD = "scripts/ui/ui_slices.gd"
+# The groups each faction gets its own of, and the pieces in them that stay shared.
+LIVERY_GROUPS = ("frames", "buttons", "controls", "decor", "hud", "map")
+DARK_GROUPS = ("hud", "buttons", "controls", "decor")   # words stand on these: a white livery keeps them dark
+NOT_LIVERIED = ("parchment", "menu_buttons", "purity_seal", "pips", "map_tag", "mark_lair")
 
 
 def write_slices_gd(slices, path):
@@ -1235,6 +1518,8 @@ def main():
     ap.add_argument("groups", nargs="*")
     ap.add_argument("--sheet")
     ap.add_argument("--out", default=F.OUT)
+    ap.add_argument("--liveries", help="only these factions' liveries, comma separated")
+    ap.add_argument("--no-liveries", action="store_true", help="only the shared pieces")
     a = ap.parse_args()
     F.OUT = a.out
     slices_path = os.path.join(F.OUT, "slices.json")
@@ -1246,6 +1531,36 @@ def main():
         for fn in fns:
             fn()
             print("made", fn.__name__)
+    # each faction's livery: the same pieces from its own metals (decision 0053)
+    if a.out == F.DEFAULT_OUT and not a.no_liveries:
+        made = list(F.MADE)
+        for faction in F.LIVERIES:
+            for sub in [""] + list(F.SUBLIVERIES.get(faction, {})):
+                name = faction + ("/" + sub if sub else "")
+                if a.liveries and faction not in a.liveries.split(",") and name not in a.liveries.split(","):
+                    continue
+                F.use_livery(faction, sub)
+                F.OUT = os.path.join(F.DEFAULT_OUT, "liveries", name)
+                for g, fns in GROUPS.items():
+                    if g not in LIVERY_GROUPS or (a.groups and g not in a.groups):
+                        continue
+                    worn, trim = dict(F.LIVERY), F.TRIM
+                    if F.DARK_MATS and g in DARK_GROUPS:
+                        F.LIVERY.update(F.DARK_MATS)
+                        F.TRIM = F.DARK_TRIM or F.TRIM
+                    for fn in fns:
+                        if fn.__name__ in NOT_LIVERIED:
+                            continue
+                        fn()
+                    F.LIVERY.clear()
+                    F.LIVERY.update(worn)
+                    F.TRIM = trim
+                if sub:
+                    _drop_same(F.OUT, os.path.join(F.DEFAULT_OUT, "liveries", faction))
+                print("livery", name)
+        F.use_livery("")
+        F.OUT = F.DEFAULT_OUT
+        F.MADE[:] = made
     os.makedirs(F.OUT, exist_ok=True)
     with open(slices_path, "w") as f:
         json.dump(dict(sorted(F.SLICES.items())), f, indent=1)

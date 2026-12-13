@@ -83,7 +83,7 @@ static func _hero_part(gs: GameState, viewer: int, h: Dictionary, sel, cell: Vec
 		lines.append(_threat_line(sel, threat))
 	return {"kind": "hero", "title": String(h["name"]), "sub": sub, "text": "\n".join(said), "lines": lines,
 		"army": {"hero": h, "stacks": h["army"], "exact": mine}, "threat": threat,
-		"art": Art.hero_of(h), "framed": "hero"}
+		"art": Art.hero_of(h), "framed": "hero", "flavour": Flavour.hero_class(String(h["class_id"]))}
 
 
 static func _town_part(gs: GameState, viewer: int, town: Dictionary, sel, cell: Vector2i, hero_shown: bool) -> Dictionary:
@@ -194,7 +194,7 @@ static func _place_part(gs: GameState, viewer: int, obj: Dictionary, sel, cell: 
 			sub = "Place"
 	var part := {"kind": "place", "title": String(def["name"]), "sub": sub,
 		"text": UIKit.res_rich(String(def["text"]), faction, 16), "lines": lines, "threat": {},
-		"art": Art.tex("objects", obj["type"]), "framed": "unit"}
+		"art": Art.tex("objects", obj["type"]), "framed": "unit", "flavour": Flavour.place(String(obj["type"]))}
 	if kind == "lair":
 		var relic := GameState.relic_words(obj)
 		if obj["cleared"]:
@@ -233,7 +233,7 @@ static func _land_part(gs: GameState, sel, cell: Vector2i) -> Dictionary:
 	if road != "":
 		lines.append(road)
 	return {"kind": "land", "title": String(t["name"]), "sub": "Impassable" if cost < 0 else "%d move%s a hex" % [cost, "" if cost == 1 else "s"],
-		"text": "", "lines": lines, "threat": {}, "art": Art.terrain(code, 1), "framed": "unit"}
+		"text": "", "lines": lines, "threat": {}, "art": Art.terrain(code, 1), "framed": "unit", "flavour": Flavour.terrain(code)}
 
 
 static func _road_line(gs: GameState, sel, cell: Vector2i) -> String:
@@ -315,6 +315,8 @@ func setup(gs: GameState, viewer: int, cell: Vector2i, sel, at: Vector2, bounds 
 		v.add_child(_part_view(main_parts[i], i > 0))
 	if not land.is_empty():
 		var foot: Array = ["[color=%s]%s · %s[/color]" % [UIKit.hex_color(UIKit.DIM), land["title"], land["sub"].to_lower()]]
+		if String(land.get("flavour", "")) != "":
+			foot[0] += "  [i][color=%s]%s[/color][/i]" % [UIKit.hex_color(Flavour.COLOUR), land["flavour"]]
 		foot.append_array(land["lines"])
 		v.add_child(_text("\n".join(foot), WIDTH, 14))
 	add_child(_panel)
@@ -344,6 +346,8 @@ func _part_view(p: Dictionary, heading: bool) -> Control:
 		col.add_child(sub)
 	if p["text"] != "":
 		col.add_child(_text(p["text"], words_w, 16))
+	if String(p.get("flavour", "")) != "":
+		col.add_child(Flavour.label(String(p["flavour"]), words_w, 14))
 	if not p["lines"].is_empty() and not p.has("army"):
 		col.add_child(_text("\n".join(p["lines"]), words_w, 15))
 	row.add_child(col)
@@ -420,6 +424,7 @@ func _text(bbcode: String, width: float, size: int) -> RichTextLabel:
 	var r := UIKit.rich(bbcode)
 	r.custom_minimum_size.x = width
 	r.add_theme_font_size_override("normal_font_size", size)
+	r.add_theme_font_size_override("italics_font_size", size)
 	r.add_theme_font_size_override("bold_font_size", size)
 	r.mouse_filter = Control.MOUSE_FILTER_PASS
 	return r
