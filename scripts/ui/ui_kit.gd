@@ -762,17 +762,19 @@ static func icon_label(icon_id: String, text: String, size := 17, color := PARCH
 
 ## A thin bar with a caption, for XP, health and power points: the forged track with an
 ## enamel fill in `col`.
-static func bar(frac: float, col: Color, caption := "") -> Control:
+## `height` below the forged gauge's own 26 px draws the same gauge smaller (the map's side
+## panel, where three of them stand above the hero's numbers: play-test F35).
+static func bar(frac: float, col: Color, caption := "", height := 26.0) -> Control:
 	var b := Bar.new()
 	b.frac = clampf(frac, 0.0, 1.0)
 	b.track = piece("gauge_track")
 	b.fill = piece("gauge_fill", col.lightened(0.08))
 	b.glass = piece("gauge_glass")
 	b.tip = col.lightened(0.55)
-	b.custom_minimum_size = Vector2(0, 26)
+	b.custom_minimum_size = Vector2(0, height)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	if caption != "":
-		var l := label(caption, 13, PARCHMENT.lightened(0.3))
+		var l := label(caption, 13 if height >= 22.0 else 12, PARCHMENT.lightened(0.3))
 		l.add_theme_font_override("font", caps_font(1))
 		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		l.offset_top = -1
@@ -798,7 +800,10 @@ class Bar:
 	func _draw() -> void:
 		draw_style_box(track, Rect2(Vector2.ZERO, size))
 		if frac > 0.0:
-			var inner := Rect2(Vector2(12, 6), size - Vector2(24, 12))
+			# A gauge lower than the track's two 11 px borders is drawn smaller by ForgedBox,
+			# so the channel the enamel fills shrinks with it.
+			var k := minf(1.0, size.y / 22.0)
+			var inner := Rect2(Vector2(12, 6) * k, size - Vector2(24, 12) * k)
 			var w := clampf(inner.size.x * frac, minf(10.0, inner.size.x), inner.size.x)
 			draw_style_box(fill, Rect2(inner.position, Vector2(w, inner.size.y)))
 			if frac < 1.0:

@@ -30,6 +30,7 @@ func run(smoke) -> bool:
 	t._check(UIKit.sub_side() == String(p.get("subfaction", "")), "and the colours of their sub-faction (%s)" % UIKit.sub_side())
 	# Words in the setting's voice where the game shows a thing.
 	var h: Dictionary = gs.heroes_of(gs.current_index())[0]
+	await _side_gauges(main, h)
 	main._open_hero(int(h["id"]))
 	await t._frames(3)
 	var said := Flavour.hero_class(String(h["class_id"]))
@@ -100,6 +101,38 @@ func _flavour_lines() -> void:
 		if Flavour.family(String(fid)) == "":
 			missing.append("family " + String(fid))
 	t._check(missing.is_empty(), "every troop, class, skill, sub-faction, building, place, land and family has a line in its voice: missing %s" % [missing])
+
+
+## Play-test F35: the forged gauges are taller than the old bars, and on the map's side panel
+## they pushed the line under the hero's numbers ("Army: +2 attack, +2 defence") below the
+## panel at 1600 x 900. There the panel's list is 522 px high and, under one row of heroes,
+## the XP gauge begins 383 px down it: the gauges, the numbers and the first line under them
+## must fit in the 139 px left.
+func _side_gauges(main: Node, h: Dictionary) -> void:
+	main._select_hero(int(h["id"]), false)
+	await t._frames(3)
+	var body: Control = main.hero_body
+	var gauges := []
+	for c in body.find_children("*", "Control", true, false):
+		if c is UIKit.Bar:
+			gauges.append(c)
+	t._check(gauges.size() >= 2, "the side panel shows the hero's gauges (%d)" % gauges.size())
+	if gauges.size() < 2:
+		return
+	var low := true
+	for g in gauges:
+		low = low and is_equal_approx(g.size.y, main.SIDE_GAUGE)
+	t._check(low, "the side panel's gauges are drawn %d px high, lower than the forged 26" % int(main.SIDE_GAUGE))
+	# The row of numbers follows the last gauge; the next row is the line that must show.
+	var last: Control = gauges[-1]
+	while last.get_parent() != body:
+		last = last.get_parent()
+	var after := last.get_index() + 2
+	if after < body.get_child_count():
+		var top: float = (gauges[0] as Control).get_global_rect().position.y
+		var line: Control = body.get_child(after)
+		var used := line.get_global_rect().position.y + 21.0 - top
+		t._check(used <= 139.0, "the gauges, the hero's numbers and the line under them take %d px of the 139 the panel has left at 1600 x 900" % int(used))
 
 
 func _json(path: String) -> Dictionary:

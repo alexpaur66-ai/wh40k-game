@@ -19,6 +19,8 @@ const DOUBLE_CLICK_WAIT := 0.5
 ## The side panel's army row: the hero's portrait beside six places in two rows.
 const ARMY_SLOT := Vector2(68, 84)
 const ARMY_HERO := Vector2(92, 173)
+## The height of the gauges on the map's side panel (play-test F35; the forged gauge is 26).
+const SIDE_GAUGE := 19.0
 
 
 class Picker:
@@ -708,13 +710,15 @@ func _hero_details(h: Dictionary) -> void:
 	hero_body.add_child(army)
 	var next_xp := HeroStats.xp_for_level(h["level"] + 1)
 	var prev_xp := HeroStats.xp_for_level(h["level"])
-	hero_body.add_child(UIKit.bar(float(h["xp"] - prev_xp) / maxf(1.0, next_xp - prev_xp), UIKit.accent(), "XP %d / %d" % [h["xp"], next_xp]))
-	var mv := UIKit.bar(float(h["move_left"]) / maxf(1.0, hs["move"]), UIKit.GOLD.darkened(0.25), "Move %d / %d" % [h["move_left"], hs["move"]])
+	# The side panel's gauges are drawn smaller, so the hero's numbers and bonuses stay in
+	# sight above the panel's fade at 1600 x 900 (play-test F35).
+	hero_body.add_child(UIKit.bar(float(h["xp"] - prev_xp) / maxf(1.0, next_xp - prev_xp), UIKit.accent(), "XP %d / %d" % [h["xp"], next_xp], SIDE_GAUGE))
+	var mv := UIKit.bar(float(h["move_left"]) / maxf(1.0, hs["move"]), UIKit.GOLD.darkened(0.25), "Move %d / %d" % [h["move_left"], hs["move"]], SIDE_GAUGE)
 	mv.tooltip_text = "Movement left today"
 	hero_body.add_child(mv)
 	var disc := Powers.discipline(h)
 	if not disc.is_empty():
-		var pool := UIKit.bar(float(Powers.points(h)) / maxf(1.0, Powers.max_points(h)), Color(String(disc["color"])).darkened(0.4), "%s %d / %d" % [disc["points"], Powers.points(h), Powers.max_points(h)])
+		var pool := UIKit.bar(float(Powers.points(h)) / maxf(1.0, Powers.max_points(h)), Color(String(disc["color"])).darkened(0.4), "%s %d / %d" % [disc["points"], Powers.points(h), Powers.max_points(h)], SIDE_GAUGE)
 		pool.tooltip_text = "%s: spent on the powers of %s. +%d each morning in the field, all of it in your own stronghold." % [disc["points"], disc["name"], Powers.daily_regen(h)]
 		hero_body.add_child(WindowArt.with_icon(pool, WindowArt.points_icon(String(disc["points"])), 24.0))
 	var grid := HFlowContainer.new()
