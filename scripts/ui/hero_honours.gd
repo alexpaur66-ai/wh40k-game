@@ -69,7 +69,14 @@ static func escort(hero: Dictionary) -> Array:
 
 ## The bearer's standard: {"col", "trim", "emblem"} from the faction's "banner".
 static func banner(hero: Dictionary) -> Dictionary:
-	var fac := _faction(hero)
+	return faction_banner(_faction(hero))
+
+
+## A faction's standard, as banner() gives it; {} for a side with no faction (the neutral
+## monsters carry none). A great host carries it in its ranks (decision 0052).
+static func faction_banner(fac: String) -> Dictionary:
+	if not GameData.factions.has(fac):
+		return {}
 	var b: Dictionary = GameData.factions.get(fac, {}).get("banner", {})
 	return {"col": Color(String(b.get("cloth", "#5e1420"))), "trim": Color(String(b.get("trim", "#c9a227"))),
 		"emblem": Art.emblem(fac)}

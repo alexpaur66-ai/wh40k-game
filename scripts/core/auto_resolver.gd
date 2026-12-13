@@ -14,9 +14,10 @@ extends BattleResolver
 ##
 ## Combat math follows Heroes 4 as documented by its community (see
 ## /mnt/project-files/research/heroes4, section 7): damage = rolled base damage x stack
-## size x (attack / defence), clamped, and the target strikes back at the same time,
-## once per round. Melee attackers draw return fire from anyone; shooters only from
-## other shooters.
+## size x (attack / defence), clamped. The target strikes back once per round, rolled
+## from its strength before the blow, but only if the blow leaves it standing (decision
+## 0052: a stack destroyed strikes nothing, unless its lore says so). Melee attackers draw
+## return fire from anyone; shooters only from other shooters.
 
 const MAX_ROUNDS := 60
 const MIN_RATIO := 0.25
@@ -31,6 +32,8 @@ const HERO_CAUTION_PCT := 20  # a hero among its troops strikes only where the r
 ## The round being fought, for the rules that change with it (Codex Tactics). The
 ## played battle sets it when it starts a round, since it rolls damage through here.
 var round_no := 0
+## Sides that have struck their Martyr's Last Blow this battle (decision 0052).
+var _martyred := {}
 
 
 ## The faction specials' share of a stack's damage in percent (decision 0034): Martyrdom
@@ -85,6 +88,7 @@ static func damage_multiplier(attack: int, defense: int) -> float:
 
 func resolve_now(battle: Dictionary) -> Dictionary:
 	GameData.ensure_loaded()
+	_martyred = {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(battle.get("seed", 1))
 	var log: Array = []
@@ -250,10 +254,14 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 	}
 
 
-## One attack in a quick battle and the blow struck back, both rolled from the
-## strengths before either lands; a defender who strikes first ("first_strike") lands its
-## blow in close combat before the attacker's is rolled. A unit charging in the first
-## round adds its "charge_pct"; blessed shots set their target burning.
+## One attack in a quick battle and the blow struck back, both rolled from the strengths
+## before either lands; only a target left standing strikes back (decision 0052). A
+## Sister's stack it destroys
+## strikes its martyr's last blow with the strength it had, once a battle for its side;
+## a machine destroyed hand to hand may blow up in its slayer's face. A defender who
+## strikes first ("first_strike") lands its blow in close combat before the attacker's
+## is rolled. A unit charging in the first round adds its "charge_pct"; blessed shots set
+## their target burning.
 func _blow(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, log: Array, events: Array) -> void:
 	var shot := 1 if c["ranged"] else 0
 	var can_back: bool = not target["retaliated"] and (not c["ranged"] or target["ranged"]) and Powers.may_strike_back(target)
@@ -275,29 +283,53 @@ func _blow(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, log: A
 	var dmg := _roll_damage(c, target, rng, shot)
 	if shot == 0 and round_no == 1 and int(c.get("charge_pct", 0)) > 0:
 		dmg = int(round(dmg * (100 + int(c["charge_pct"])) / 100.0))
-	var back := 0
-	if can_back:
-		Powers.used_strike_back(target)
-		back = _roll_damage(target, c, rng, shot)
-	# A unit that strikes as it falls ("last_blow") answers a blow in close combat that
-	# destroys it, even when it has struck back already; rolled before the blow lands.
-	var last := 0
-	if shot == 0 and back == 0 and int(target.get("last_blow", 0)) > 0 and target["total_hp"] > 0:
-		last = _roll_damage(target, c, rng, 0)
+	# The blow back is rolled from the strength the target had before the attack.
+	var back_roll := _roll_damage(target, c, rng, shot) if can_back else 0
+	# A unit that strikes as it falls ("last_blow", decision 0047) answers a blow in close
+	# combat that destroys it, even with no return blow left; rolled before the blow lands.
+	var last_roll := 0
+	if shot == 0 and int(target.get("last_blow", 0)) > 0 and target["total_hp"] > 0:
+		last_roll = back_roll if can_back else _roll_damage(target, c, rng, 0)
 	var slain := _apply_damage(target, dmg)
 	log.append("%s hit %s for %d%s." % [label, target["name"], dmg, _slain_text(slain, target)])
 	var hit := _event("hit", c, target, dmg, slain)
 	hit["ranged"] = c["ranged"]
 	if shot == 1 and Powers.ignite_from_shot(c, target):
 		hit["burn"] = true
+	var back := 0
+	var martyr := false
+	if can_back:
+		if target["total_hp"] > 0:
+			back = back_roll
+		elif martyr_ready(target, _martyred) and back_roll > 0:
+			back = back_roll
+			martyr = true
+			_martyred[String(target["side"])] = true
+			hit["martyr"] = true
+	var last := 0
+	if back == 0 and last_roll > 0 and target["total_hp"] <= 0:
+		last = last_roll
+		hit["last_blow"] = true
 	events.append(hit)
+	if shot == 0:
+		_demise_on(target, c, rng, log, events)
 	if back > 0:
+		Powers.used_strike_back(target)
 		var lost := _apply_damage(c, back)
-		log.append("  %s strike back for %d%s." % [target["name"], back, _slain_text(lost, c)])
+		if martyr:
+			log.append("  As they fall, the %s strike a martyr's last blow for %d%s." % [target["name"], back, _slain_text(lost, c)])
+		else:
+			log.append("  %s strike back for %d%s." % [target["name"], back, _slain_text(lost, c)])
 		var ev := _event("back", target, c, back, lost)
 		ev["ranged"] = target["ranged"]
+		if martyr:
+			ev["martyr"] = true
 		events.append(ev)
-	if last > 0 and target["total_hp"] <= 0:
+		if shot == 0:
+			_demise_on(c, target, rng, log, events)
+	if last > 0 and c["total_hp"] <= 0:
+		hit.erase("last_blow")   # the wreck's blast took the attacker first
+	elif last > 0:
 		var lost2 := _apply_damage(c, last)
 		log.append("  %s strike as they fall, for %d%s." % [target["name"], last, _slain_text(lost2, c)])
 		var ev2 := _event("back", target, c, last, lost2)
@@ -307,6 +339,36 @@ func _blow(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, log: A
 	Powers.after_kill(c, target, shot == 0)
 	if back > 0 and target["total_hp"] > 0:
 		Powers.after_kill(target, c, shot == 0)  # a return blow in close combat that destroyed the attacker
+
+
+## Does `c` carry `trait_id` (data/tactics.json "units")? Heroes carry none.
+static func has_trait(c: Dictionary, trait_id: String) -> bool:
+	return not c["is_hero"] and TacticalBattle.unit_traits(String(c.get("unit", ""))).has(trait_id)
+
+
+## Will a Sister's stack destroyed now still strike its last blow? Once a battle for each
+## side: `spent` holds the sides that have struck it ("martyr", decision 0052).
+static func martyr_ready(c: Dictionary, spent: Dictionary) -> bool:
+	return has_trait(c, "martyr") and not spent.get(String(c["side"]), false)
+
+
+## A machine destroyed hand to hand may blow up in the face of `near`, who stands next to
+## it ("deadly_demise", decision 0052; the battlefield hits every hex around the wreck).
+## The event is the battlefield's: a "tick" whose target's "why" is "demise".
+func _demise_on(wreck: Dictionary, near: Dictionary, rng: RandomNumberGenerator, log: Array, events: Array) -> void:
+	if wreck["total_hp"] > 0 or wreck.get("demised", false) or not has_trait(wreck, "deadly_demise"):
+		return
+	wreck["demised"] = true
+	var info := TacticalBattle.trait_info("deadly_demise")
+	if rng.randi_range(1, 100) > int(info.get("chance", 50)) or near["total_hp"] <= 0:
+		return
+	var dmg := maxi(1, int(round(float(wreck["hp_each"]) * int(info.get("pct", 25)) / 100.0)))
+	var slain := _apply_damage(near, dmg)
+	var text := "The wreck of the %s blows apart: %s take %d%s" % [wreck["name"], near["name"], dmg, _slain_text(slain, near)]
+	log.append(text)
+	events.append({"t": "tick", "text": text, "demise": {"side": wreck["side"], "slot": wreck["index"]},
+		"targets": [{"side": near["side"], "slot": near["index"], "dmg": dmg, "healed": 0, "slain": slain, "raised": 0,
+			"left": near["count"] if near["total_hp"] > 0 else 0, "hp": maxi(0, near["total_hp"]), "hp_max": near["start_hp"], "why": "demise"}]})
 
 
 ## A unit with an action to spare ("again") takes it at the end of the round's order.
@@ -508,7 +570,8 @@ func _safe_targets(hero: Dictionary, own: Array, foes: Array) -> Array:
 
 
 ## The damage `target` deals on average when it strikes back at `c`: 0 if its return blow
-## is spent this round or `c` shoots from beyond its reach.
+## is spent this round or `c` shoots from beyond its reach. (A stack that `c` destroys
+## strikes nothing back, decision 0052; the computer's caution does not count on that.)
 static func return_blow(target: Dictionary, c: Dictionary) -> float:
 	if target["retaliated"] or (c["ranged"] and not target["ranged"]):
 		return 0.0

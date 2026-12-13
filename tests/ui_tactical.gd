@@ -390,6 +390,14 @@ func _run() -> void:
 		muster = await muster_part.run(self)
 	_check(muster == true, "the muster's part (tests/ui_muster.gd) ran to its end")
 
+	# The deaths that still strike, the fallen left on the field, volleys, standards, cheers (decision 0052).
+	var throes_part = TestEnv.part("res://tests/ui_death_throes.gd")
+	_check(throes_part != null, "tests/ui_death_throes.gd compiles")
+	var throes = false
+	if throes_part != null:
+		throes = await throes_part.run(self)
+	_check(throes == true, "the death throes' part (tests/ui_death_throes.gd) ran to its end")
+
 	_ok = env.finish() and _ok
 	print("UI TACTICAL %s" % ("PASSED" if _ok else "FAILED"))
 	quit(0 if _ok else 1)
