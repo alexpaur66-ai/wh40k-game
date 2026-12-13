@@ -3,7 +3,7 @@ extends Node
 ## The self-test (decision 0040): a tour of about two minutes that nobody touches. It plays
 ## the title, a four-seat skirmish on The Four Spires with the camera gliding over the map,
 ## the full screen switched on and off once (as F11 does), each faction's stronghold, a
-## field battle and a siege fought by the battle AI, a victory and a campaign chapter card.
+## field battle and a siege fought by the battle AI, a victory, and a campaign chapter's opening film (in the game itself) and card.
 ## On every screen it measures the frame times (average, 95th percentile, worst) and notes
 ## every script error. It keeps about a dozen pictures and what Godot can tell of the PC
 ## (Windows version, processor, graphics adapter and driver, screen, renderer), writes one
@@ -341,9 +341,19 @@ func _victory() -> bool:
 ## The first chapter's card, over its painting, from the title as a new campaign shows it.
 ## The chapter itself is not begun: the card closes into the title.
 func _campaign_card() -> bool:
-	_screen("campaign chapter card")
 	var cgs := Campaign.start([{"name": "Player 1", "faction": "sororitas"}, {"name": "Player 2", "faction": "chaos"}])
+	# In the game itself the chapter's opening film (decision 0051) comes before the card: the
+	# tour watches a few seconds of it, then skips it as a player may (Esc). Scripts that drive
+	# the game see no film.
+	var film := ChapterCinematic.plays() and ChapterCinematic.has_opening(int(cgs.data["campaign"]["chapter"]))
+	_screen("campaign chapter opening" if film else "campaign chapter card")
 	CampaignUI.begin_chapter(main, cgs)
+	if film:
+		if await _until(_film_up, 10.0, "the chapter's opening film"):
+			await _wait(5.0)
+			await _shot("campaign_opening", "The opening film of chapter one")
+			_skip_film()
+		_screen("campaign chapter card")
 	if not await _until(func(): return _top_has("Begin the chapter"), 30.0, "the chapter card"):
 		return false
 	await _wait(4.0)
@@ -351,6 +361,26 @@ func _campaign_card() -> bool:
 	main.gs = null   # so the card closes without the chapter beginning
 	_press_top("Begin the chapter")
 	return await _until(func(): return main.modal_count == 0, 10.0, "the chapter card to close")
+
+
+func _film_up() -> bool:
+	if main.overlay == null:
+		return false
+	for layer in main.overlay.get_children():
+		for c in layer.get_children():
+			if c is ChapterCinematic and not c.is_queued_for_deletion():
+				return true
+	return false
+
+
+## Escape, as a player skips the film.
+func _skip_film() -> void:
+	for down in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = KEY_ESCAPE
+		ev.physical_keycode = KEY_ESCAPE
+		ev.pressed = down
+		Input.parse_input_event(ev)
 
 
 ## Back to the title from wherever the tour is: a step that went wrong leaves its windows.
