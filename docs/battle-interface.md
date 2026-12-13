@@ -89,7 +89,7 @@ The losing side must end with every stack at 0 and its hero dead, unless it retr
 ## Rules the auto-resolver uses (match them unless the design changes)
 Based on the community-documented Heroes 4 rules in `/mnt/project-files/research/heroes4/towns-map-spells-combat.md` section 7.
 - Damage = rolled base damage × stack size × (attack ÷ defence), with the ratio clamped to 0.25–4.
-- The target strikes back at the same time, once per round, computed from its strength before the hit. Melee attacks draw return fire from anyone; shooters only draw it from other shooters.
+- The target strikes back once per round, computed from its strength before the hit, but only if the hit leaves it standing (decision 0052): a stack destroyed strikes nothing back, except a Sisters' stack with its side's Martyr's Last Blow (once a battle). A vehicle destroyed may blow apart over its neighbours ("deadly_demise"). Melee attacks draw return fire from anyone; shooters only draw it from other shooters.
 - Heroes fight as their own unit (melee) and can die.
 - Who is hit (decision 0014): stacks are picked evenly. A hero among its troops is picked as often as its share of the health on its side, and never more often than one stack (`AutoResolver.pick_target(foes, rng)`). A hero alone is the only target.
 - A hero is careful (decision 0014): while its troops have more health left than the hero, it strikes only a target whose return blow costs it at most 20% of the health it has left (`AutoResolver.return_blow(target, hero)`; a spent return blow costs nothing). Otherwise it waits for the end of the round, then uses a power or holds back.

@@ -57,6 +57,7 @@ var _occ := {}                # Vector2i -> uid of the living unit standing ther
 var _rules: Dictionary = {}
 var _retreated := ""          # the side that quit the field, if one did
 var _retreat_xp := 0          # experience the other side had earned when it did
+var _martyred := {}           # side -> true once its Martyr's Last Blow is spent (decision 0052)
 
 
 static func cfg() -> Dictionary:
@@ -272,12 +273,20 @@ func melee_mult(u: Dictionary, moved := 0) -> float:
 	return m
 
 
-## Would `target` strike back at `u` for this attack? Melee draws a blow from anyone;
-## a shot only draws return fire from a shooter free to shoot. Once per round.
+## Could `target` strike back at `u` for this attack? Melee draws a blow from anyone;
+## a shot only draws return fire from a shooter free to shoot. Once per round. Only a
+## stack the blow leaves standing strikes back (decision 0052): one it destroys does
+## not, unless its lore says so (martyr_ready).
 func will_retaliate(_u: Dictionary, target: Dictionary, ranged: bool) -> bool:
 	if target["retaliated"] or target["total_hp"] <= 0 or not Powers.may_strike_back(target):
 		return false
 	return can_shoot(target) if ranged else true
+
+
+## Will a Sister's stack destroyed now still strike its last blow? Once a battle for each
+## side ("martyr" in data/tactics.json; the tabletop's Spirit of the Martyr, decision 0052).
+func martyr_ready(target: Dictionary) -> bool:
+	return has_trait(target, "martyr") and not _martyred.get(String(target["side"]), false)
 
 
 ## What an attack is expected to do, for tooltips and the AI:
@@ -296,8 +305,17 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 			var near := Hex.distance(from_cell, target["cell"]) <= int(rule("range_full", 6))
 			bm = 1.0 if near or has_trait(target, "long_range") or int(target.get("sure_shot", 0)) > 0 else rule("long_range_pct", 50) / 100.0
 		var b := _span(target, u, bm, ranged)
-		out["back_min"] = b["min"]
-		out["back_max"] = b["max"]
+		# Only a stack the blow leaves standing strikes back, with its strength from before
+		# the blow; one it destroys strikes nothing, unless it strikes its martyr's last blow.
+		var last := martyr_ready(target) or (not ranged and int(target.get("last_blow", 0)) > 0)
+		var stands_min := int(target["total_hp"]) > int(out["max"])
+		var stands_max := int(target["total_hp"]) > int(out["min"])
+		# A first strike in close combat lands before the blow, whatever the blow does.
+		var first := not ranged and int(target.get("first_strike", 0)) > 0
+		out["back_max"] = int(b["max"]) if stands_max or last or first else 0
+		out["back_min"] = int(b["min"]) if stands_min or last or first else 0
+		out["back"] = int(out["back_max"]) > 0
+		out["martyr"] = last and not stands_min and not first
 	return out
 
 
@@ -531,6 +549,7 @@ func act(a: Dictionary) -> String:
 		"retreat":
 			_retreat(String(u["side"]))
 			return ""
+	_demise()
 	Monsters.refresh(sides)  # a fallen Patriarch's Brood mind ends at once
 	AutoResolver.refresh_specials(sides)
 	log_lines.append_array(Powers.refresh(sides, events))
@@ -791,6 +810,7 @@ func _end_round() -> void:
 	events.append_array(Monsters.round_end(sides, log_lines))
 	for u in units:
 		_bury(u)
+	_demise()
 	if not _alive("attacker") or not _alive("defender"):
 		_finish(_survivor())
 
@@ -838,8 +858,10 @@ func _move(u: Dictionary, to: Vector2i) -> void:
 	events.append({"t": "move", "side": u["side"], "slot": u["index"], "from": from, "path": path, "jump": has_trait(u, "jump")})
 
 
-## One attack and the blow struck back, both worked out from the strengths before
-## either lands, as in Heroes 4 and in quick battles.
+## One attack and the blow struck back, both rolled from the strengths before either
+## lands. Only a target the attack leaves standing strikes back (decision 0052), so a
+## stack it destroys strikes no blow, unless it is a Sister's stack whose side still has
+## its Martyr's Last Blow: that one strikes back too, and then falls.
 func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0) -> void:
 	# A hero who guards a stack takes the blows meant for it.
 	var t := Powers.guard_for(aimed, sides[aimed["side"]])
@@ -863,15 +885,14 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0) -> void
 			_carnage_back(t, u)
 			return
 	var dmg := _roll(u, t, mult, ranged)
-	var back := 0
-	if back_ok:
-		Powers.used_strike_back(t)
-		back = _roll(t, u, range_mult(t, t["cell"], u) if ranged else melee_mult(t), ranged)
-	# A unit that strikes as it falls ("last_blow") answers a blow in close combat that
-	# destroys it, even when it has struck back already; rolled before the blow lands.
-	var last := 0
-	if not ranged and back == 0 and int(t.get("last_blow", 0)) > 0 and t["total_hp"] > 0:
-		last = _roll(t, u, melee_mult(t), false)
+	var back_mult := range_mult(t, t["cell"], u) if ranged else melee_mult(t)
+	# The blow back is rolled from the strength the target had before the attack.
+	var back_roll := _roll(t, u, back_mult, ranged) if back_ok else 0
+	# A unit that strikes as it falls ("last_blow", decision 0047) answers a blow in close
+	# combat that destroys it, even with no return blow left; rolled before the blow lands.
+	var last_roll := 0
+	if not ranged and int(t.get("last_blow", 0)) > 0 and t["total_hp"] > 0:
+		last_roll = back_roll if back_ok else _roll(t, u, melee_mult(t), false)
 	var label := _label(u)
 	var slain := _auto._apply_damage(t, dmg)
 	log_lines.append("%s %s %s for %d%s" % [label, "shoot" if ranged else "hit", t["name"], dmg, _slain_text(slain, t)])
@@ -883,12 +904,32 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0) -> void
 		hit["weak"] = true
 	elif mult > 1.0:
 		hit["charge"] = true
+	var back := 0
+	var martyr := false
+	if back_ok:
+		if t["total_hp"] > 0:
+			back = back_roll
+		elif martyr_ready(t) and back_roll > 0:
+			back = back_roll
+			martyr = true
+			_martyred[String(t["side"])] = true
+			hit["martyr"] = true   # the screen lets it stand for its last blow before it falls
+	var last := 0
+	if back == 0 and last_roll > 0 and t["total_hp"] <= 0:
+		last = last_roll
+		hit["last_blow"] = true   # it stands for this blow too
 	events.append(hit)
 	if back > 0:
+		Powers.used_strike_back(t)
 		var lost := _auto._apply_damage(u, back)
-		log_lines.append("  %s %s back for %d%s" % [t["name"], "fire" if ranged else "strike", back, _slain_text(lost, u)])
+		if martyr:
+			log_lines.append("  As they fall, the %s strike a martyr's last blow for %d%s" % [t["name"], back, _slain_text(lost, u)])
+		else:
+			log_lines.append("  %s %s back for %d%s" % [t["name"], "fire" if ranged else "strike", back, _slain_text(lost, u)])
 		var ev := _event("back", t, u, back, lost)
 		ev["ranged"] = ranged
+		if martyr:
+			ev["martyr"] = true
 		events.append(ev)
 	if last > 0 and t["total_hp"] <= 0:
 		var lost2 := _auto._apply_damage(u, last)
@@ -955,6 +996,43 @@ func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
 			_waiting.erase(c["uid"])
 			_queue.push_front(c["uid"])
 	events.append(ev)
+
+
+## A machine destroyed may blow up ("deadly_demise" in data/tactics.json; the tabletop's
+## Deadly Demise, decision 0052): on a roll under its "chance", every unit on the hexes
+## around the wreck, friend or foe, takes "pct" percent of one of the machine's models'
+## health, which no armour turns. A wreck that blows up can set off another. The event is
+## a "tick" (its targets' "why" is "demise") with the wreck in "demise".
+func _demise() -> void:
+	var info := trait_info("deadly_demise")
+	var again := true
+	while again:
+		again = false
+		for w in units:
+			if w["total_hp"] > 0 or w.get("demised", false) or not has_trait(w, "deadly_demise"):
+				continue
+			w["demised"] = true
+			if _rng.randi_range(1, 100) > int(info.get("chance", 50)):
+				continue
+			var dmg := maxi(1, int(round(float(w["hp_each"]) * int(info.get("pct", 25)) / 100.0)))
+			var entries: Array = []
+			var words: Array = []
+			for nb in Hex.neighbors(w["cell"]):
+				var c: Dictionary = unit(int(_occ.get(nb, -1)))
+				if c.is_empty() or c["total_hp"] <= 0:
+					continue
+				var slain := _auto._apply_damage(c, dmg)
+				var e := {"side": c["side"], "slot": c["index"], "dmg": dmg, "healed": 0, "slain": slain, "raised": 0,
+					"left": c["count"] if c["total_hp"] > 0 else 0, "hp": maxi(0, c["total_hp"]), "hp_max": c["start_hp"], "why": "demise"}
+				entries.append(e)
+				words.append("%s take %d%s" % [c["name"], dmg, _slain_text(slain, c).trim_suffix(".")])
+				_bury(c)
+				if c["total_hp"] <= 0:
+					again = true
+			var text := "The wreck of the %s blows apart%s." % [w["name"], (": " + "; ".join(words)) if not words.is_empty() else ""]
+			log_lines.append(text)
+			events.append({"t": "tick", "targets": entries, "text": text,
+				"demise": {"side": w["side"], "slot": w["index"], "cell": w["cell"]}})
 
 
 ## Puts a unit raised from the dead back on the field: where it fell if that hex is

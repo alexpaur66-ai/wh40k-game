@@ -777,18 +777,42 @@ func test_round_limit_routs_the_weaker_side() -> void:
 ## The last blow and the blow struck back can empty the field together. The attacker then
 ## has the field, exactly as a quick battle rules it, so the lair it came for is purged.
 func test_both_sides_falling_together() -> void:
-	var tb := TacticalBattle.new(battle_of([{"unit": "gretchin", "count": 1}], [{"unit": "gretchin", "count": 1}], null, null, 3, "lair"))
+	# A stack destroyed by the blow strikes nothing back (decision 0052).
+	var tb0 := TacticalBattle.new(battle_of([{"unit": "gretchin", "count": 1}], [{"unit": "gretchin", "count": 1}], null, null, 3, "lair"))
+	clear_obstacles(tb0)
+	var a0 := stack(tb0, "attacker", "gretchin")
+	var d0 := stack(tb0, "defender", "gretchin")
+	put(tb0, a0, Vector2i(5, 4))
+	put(tb0, d0, Vector2i(6, 4))
+	a0["damage"] = [50, 50]
+	d0["damage"] = [50, 50]
+	bring_up(tb0, a0)
+	var fc0 := tb0.forecast(a0, d0, false, a0["cell"])
+	check(not fc0["back"] and int(fc0["back_max"]) == 0, "the forecast knows a stack the blow destroys strikes nothing back")
+	d0["first_strike"] = 1
+	var fc1 := tb0.forecast(a0, d0, false, a0["cell"])
+	check(fc1["back"] and int(fc1["back_min"]) > 0, "but a first strike lands before the blow, and the forecast warns of it")
+	d0.erase("first_strike")
+	check(tb0.act({"type": "attack", "target": d0["uid"], "from": a0["cell"]}) == "", "the blow is struck")
+	check(tb0.over and int(a0["total_hp"]) > 0 and int(d0["total_hp"]) <= 0, "the gretchin destroyed by the blow strike nothing back")
+	check(tb0.take_events().filter(func(e): return e["t"] == "back").is_empty(), "and no blow back is shown")
+	# A Sister's stack strikes a martyr's last blow as it falls: both sides fall together.
+	var tb := TacticalBattle.new(battle_of([{"unit": "gretchin", "count": 1}], [{"unit": "novitiates", "count": 1}], null, null, 3, "lair"))
 	clear_obstacles(tb)
 	var a := stack(tb, "attacker", "gretchin")
-	var d := stack(tb, "defender", "gretchin")
+	var d := stack(tb, "defender", "novitiates")
 	put(tb, a, Vector2i(5, 4))
 	put(tb, d, Vector2i(6, 4))
 	# One blow each way is enough to kill, whatever the dice say.
 	a["damage"] = [50, 50]
 	d["damage"] = [50, 50]
 	bring_up(tb, a)
+	var fc := tb.forecast(a, d, false, a["cell"])
+	check(fc["back"] and fc.get("martyr", false) and int(fc["back_min"]) > 0, "the forecast warns of the martyr's last blow")
 	check(tb.act({"type": "attack", "target": d["uid"], "from": a["cell"]}) == "", "the blow is struck")
-	check(tb.over and int(a["total_hp"]) <= 0 and int(d["total_hp"]) <= 0, "both units fall to the blow and the blow back")
+	check(tb.over and int(a["total_hp"]) <= 0 and int(d["total_hp"]) <= 0, "both units fall to the blow and the martyr's last blow")
+	var marked := tb.events.filter(func(e): return e.get("martyr", false))
+	check(marked.size() == 2 and marked[0]["t"] == "hit" and marked[1]["t"] == "back", "the blow and the last blow are marked for the screen")
 	check(tb.winner == "attacker", "the attacker has the field when nobody is left (%s)" % tb.winner)
 	var r := tb.result()
 	check(r["events"][-1] == {"t": "end", "winner": "attacker"}, "and the events end the same way")

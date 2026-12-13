@@ -39,7 +39,9 @@ func a_host_shows_its_numbers() -> bool:
 		var p := FigureRig.host_pictures(n, 3)
 		t.check(p >= last, "more models never show fewer pictures (%d models: %d)" % [n, p])
 		last = p
-	t.check(FigureRig.host_pictures(500, 3) == FigureRig.HOST_MAX or FigureRig.host_pictures(500, 3) >= FigureRig.HOST_MAX - 2, "five hundred show about the most a host shows (%d)" % FigureRig.host_pictures(500, 3))
+	t.check(FigureRig.host_pictures(500, 3) >= 48, "five hundred make a great host (%d)" % FigureRig.host_pictures(500, 3))
+	t.check(FigureRig.host_pictures(2000, 3) == FigureRig.HOST_MAX, "two thousand show the most a host shows (%d)" % FigureRig.host_pictures(2000, 3))
+	t.check(FigureRig.host_pictures(94, 3) >= 24, "a stack of ninety shows a host, not a squad (%d)" % FigureRig.host_pictures(94, 3))
 	t.check(FigureRig.host_pictures(100000, 3) == FigureRig.HOST_MAX, "no host shows more than HOST_MAX")
 	t.check(FigureRig.host_pictures(3, 1, true) == 3 and FigureRig.host_pictures(40, 1, true) == FigureRig.BIG_MAX, "big machines one to a picture, at most BIG_MAX")
 	t.check(FigureRig.host_pictures(0, 3) == 1, "an empty stack still has its one picture")
