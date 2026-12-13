@@ -1,0 +1,178 @@
+extends RefCounted
+## Rules tests for the showcases (decision 0056, scripts/core/showcase.gd, data/showcase.json).
+## Run by tests/run_tests.gd (test_showcase): run(runner) calls runner.check(cond, what).
+## Every entry and variant builds, passes the sanity checks, is the same game each time it is
+## built, survives a save, and stages what it promises (the test per id below; an id with no
+## test of its own gets the common checks only).
+
+const SAN := preload("res://tests/sanity.gd")
+
+var t
+var san
+var checked := {}   # the ids whose own checks ran
+
+
+func run(runner) -> void:
+	t = runner
+	san = SAN.new()
+	GameData.ensure_loaded()
+	var probs := Showcase.problems()
+	t.check(probs.is_empty(), "data/showcase.json has no problems: %s" % str(probs))
+	t.check(Showcase.all().size() >= 8, "the showcases are listed (%d)" % Showcase.all().size())
+	t.check(Showcase.newest_build() != "", "the newest build of the showcases is known")
+	_substitution()
+	for e in Showcase.all():
+		var id := String(e["id"])
+		for vi in Showcase.variants(e).size():
+			_entry(e, id, vi)
+	_known_as_showcase()
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries"]:
+		t.check(checked.has(id), "%s's own checks ran" % id)
+	for k in san.fails:
+		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
+
+
+func _substitution() -> void:
+	var e := {"id": "x", "variants": [{"label": "A", "f": "orks", "army": [["boyz", 3]]}],
+		"steps": [{"do": "game", "seats": [{"faction": "$f"}]}, {"do": "hero", "army": "$army"}], "try": ["As $f."]}
+	var r := Showcase.resolve(e, 0)
+	t.check(r["steps"][0]["seats"][0]["faction"] == "orks" and r["steps"][1]["army"] == [["boyz", 3]] and r["try"][0] == "As orks.",
+		"a variant's values stand in for $keys, whole values and inside words")
+	t.check(Showcase.variants({}) == [{}], "an entry without variants has one")
+	t.check(Showcase.then_of({"then": "town"}) == {"do": "town"} and Showcase.then_of({}) == {"do": "map"}, "then reads as a word or a dictionary")
+
+
+func _entry(e: Dictionary, id: String, vi: int) -> void:
+	var then := Showcase.then_of(e, vi)
+	var tag := "%s[%d]" % [id, vi]
+	if not Showcase.has_game(e):
+		t.check(String(then["do"]) == "film" and ChapterCinematic.has_opening(int(then.get("chapter", -1))), "%s plays a chapter that has an opening film" % tag)
+		return
+	var gs := Showcase.build(id, vi)
+	t.check(gs != null, "%s builds (%s)" % [tag, Showcase.last_error])
+	if gs == null:
+		return
+	san.check(gs, tag)
+	var s := Showcase.of(gs)
+	t.check(s.get("id", "") == id and int(s.get("variant", -1)) == vi and not s.get("try", []).is_empty(), "%s keeps what it is and what to try" % tag)
+	t.check(not AIPlayer.is_ai(gs, gs.current_index()) and not gs.heroes_of(gs.current_index()).is_empty(), "%s begins on a person's turn with a hero" % tag)
+	var again := Showcase.build(id, vi)
+	t.check(again != null and var_to_str(again.data) == var_to_str(gs.data), "%s is the same game each time it is built" % tag)
+	var back = str_to_var(var_to_str(gs.data))
+	t.check(back is Dictionary and Showcase.of_data(back).get("id", "") == id, "%s survives a save" % tag)
+	var me: Dictionary = gs.heroes_of(0)[0]
+	match String(then["do"]):
+		"march":
+			var to := Showcase.target(gs)
+			t.check(to != GameState.NOWHERE and Hex.distance(me["pos"], to) == 1, "%s: the hero stands beside its target" % tag)
+			t.check(to == GameState.NOWHERE or not gs.battle_preview(me, to).is_empty(), "%s: marching on the target is a battle" % tag)
+			t.check(to == GameState.NOWHERE or not gs.find_path(me, to).is_empty(), "%s: there is a path to the target" % tag)
+		"town":
+			t.check(not gs.towns_of(0).is_empty() and gs.hero_at(gs.towns_of(0)[0]["pos"]) != null, "%s: the hero visits the stronghold that opens" % tag)
+	if has_method("_" + id):
+		call("_" + id, gs, me, tag)
+		checked[id] = true
+
+
+# --- What each showcase promises --------------------------------------------------------------
+
+func _hosts(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1 and AIPlayer.is_ai(gs, 1), "%s: the computer's hero stands beside ours" % tag)
+	var big := 0
+	for st in me["army"] + (foe["army"] if foe != null else []):
+		if int(st["count"]) >= 100:
+			big += 1
+	t.check(me["army"].size() == 6 and foe != null and foe["army"].size() == 6 and big >= 3, "%s: two full armies with hosts of a hundred and more (%d)" % [tag, big])
+	var units: Array = (me["army"] + foe["army"]).map(func(s): return String(s["unit"]))
+	var tac := _tactics()
+	t.check(units.any(func(u): return tac.has(u) and tac[u].has("martyr")) or units.any(func(u): return tac.has(u) and tac[u].has("deadly_demise")),
+		"%s: martyrs or machines that blow apart are on the field" % tag)
+	var fc := GameState.battle_forecast(gs.battle_preview(me, Showcase.target(gs)))
+	t.check(float(fc["win"]) >= 0.5, "%s: the person's side can win it (%d%%)" % [tag, int(float(fc["win"]) * 100)])
+
+
+func _tactics() -> Dictionary:
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/tactics.json"))
+	return parsed.get("units", {}) if parsed is Dictionary else {}
+
+
+func _bands(gs: GameState, me: Dictionary, tag: String) -> void:
+	t.check(int(gs.data["day"]) >= 8 and gs.week() >= 2 and Bands.on(gs), "%s: the second week, monsters roam" % tag)
+	var near: Array = Bands.all(gs).filter(func(b): return Hex.distance(b["pos"], me["pos"]) == 1)
+	t.check(near.size() >= 2, "%s: bands stand beside the hero (%d)" % [tag, near.size()])
+	t.check(Bands.all(gs).size() > near.size(), "%s: other bands roam the map" % tag)
+	var amb := gs.next_ambush(0)
+	t.check(not amb.is_empty() and bool(amb.get("ambush", false)), "%s: a band falls upon the hero as the turn begins" % tag)
+	if not amb.is_empty():
+		t.check(float(GameState.battle_forecast(amb)["win"]) >= 0.8, "%s: the hero should survive the ambush" % tag)
+	var plague: Array = near.filter(func(b): return String(b["family"]) == "plague")
+	var faction := String(gs.player(0)["faction"])
+	t.check(not plague.is_empty() and Bands.offer_kind(gs, me, plague[0]) == ("join" if faction == "chaos" else "flee"),
+		"%s: the plague band offers to %s" % [tag, "join" if faction == "chaos" else "flee"])
+
+
+func _powers(gs: GameState, me: Dictionary, tag: String) -> void:
+	t.check(int(me["level"]) == 20 and int(me["xp"]) == HeroStats.xp_for_level(20) and int(me["pending_levels"]) == 0, "%s: a level 20 hero with no level-up waiting" % tag)
+	t.check(Powers.rank(me) == GameData.skill_ranks.size(), "%s: its school at the top rank" % tag)
+	t.check(me["powers"].size() >= 10 and int(me["pp"]) == Powers.max_points(me), "%s: knows %d powers, its points full" % [tag, me["powers"].size()])
+	t.check(me["powers"].any(func(p): return int(GameData.powers[p]["level"]) == 4), "%s: a level 4 power for a great scene" % tag)
+	t.check(not GameState.artifacts_of(me).is_empty(), "%s: wears relics" % tag)
+	var fc := GameState.battle_forecast(gs.battle_preview(me, Showcase.target(gs)))
+	t.check(float(fc["win"]) >= 0.8 and float(fc["losses"]) >= 0.15, "%s: a long fight the hero wins (win %d%%, losses %d%%)" % [tag, int(fc["win"] * 100), int(fc["losses"] * 100)])
+
+
+func _stronghold(gs: GameState, me: Dictionary, tag: String) -> void:
+	var town: Dictionary = gs.towns_of(0)[0]
+	var own := ""
+	for b in GameData.world["buildings"]:
+		if String(GameData.building(b).get("faction", "")) == String(town["faction"]):
+			own = b
+	t.check(town["buildings"].size() >= 10 and town["buildings"].has(own), "%s: every building raised, its own %s among them (%d)" % [tag, own, town["buildings"].size()])
+	t.check(town["available"].size() >= 5 and town["available"].values().all(func(n): return int(n) > 0), "%s: troops ready in every dwelling" % tag)
+	t.check(town["garrison"].size() == 3, "%s: a large garrison" % tag)
+	t.check(not gs.data["players"][0]["res"].is_empty() and int(gs.data["players"][0]["res"]["req"]) < 100000, "%s: the player's purse is as it was" % tag)
+
+
+func _places(gs: GameState, me: Dictionary, tag: String) -> void:
+	var explored: Dictionary = gs.data["players"][0]["explored"]
+	t.check(explored.size() == gs.width() * gs.height(), "%s: the whole map is explored" % tag)
+	var kinds := {}
+	for o in gs.data["objects"]:
+		var k := String(GameData.object_def(o["type"]).get("kind", ""))
+		if ["shrine", "school", "blessing", "camp", "trade", "watchtower", "font"].has(k) and Hex.distance(o["pos"], me["pos"]) <= 8:
+			kinds[k] = true
+	t.check(kinds.size() >= 5, "%s: five kinds of place or more within a day's march (%s)" % [tag, kinds.keys()])
+	t.check(int(me["move_left"]) >= 60, "%s: a long day's march" % tag)
+
+
+func _triumph(gs: GameState, me: Dictionary, tag: String) -> void:
+	t.check(gs.towns_of(1).size() == 1 and gs.heroes_of(1).is_empty(), "%s: the foe keeps one stronghold and no hero" % tag)
+	var b := gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "")) == "siege", "%s: marching on it is a siege" % tag)
+	var res := gs.move_hero(me, [Showcase.target(gs)])
+	if res["battle"] != null:
+		var r := AutoResolver.new().resolve_now(res["battle"])
+		gs.finish_battle(res["battle"], r)
+	t.check(gs.is_game_over() and int(gs.data["winner"]) == 0, "%s: taking it ends the war" % tag)
+	san.check(gs, tag + " won")
+
+
+func _lords(gs: GameState, me: Dictionary, tag: String) -> void:
+	var o = gs.object_at(Showcase.target(gs))
+	t.check(o != null and bool(GameData.object_def(o["type"]).get("boss", false)) and o["guards"].any(func(s): return GameData.is_boss(String(s["unit"]))),
+		"%s: the target is a lord's lair with its lord" % tag)
+
+
+func _liveries(gs: GameState, _me: Dictionary, tag: String) -> void:
+	var seen := {}
+	for p in gs.data["players"]:
+		seen[String(p["faction"]) + "/" + String(p["subfaction"])] = true
+	t.check(gs.data["players"].size() == 4 and seen.size() == 4 and AIPlayer.humans(gs).size() == 4, "%s: four people, four factions and sub-factions" % tag)
+
+
+## A showcase is known as one (main.gd does not autosave it); any other game is not.
+func _known_as_showcase() -> void:
+	var gs := Showcase.build("liveries", 0)
+	t.check(Showcase.is_showcase(gs) and not Showcase.is_showcase(GameState.new_game("ember_reach", [{"faction": "orks"}, {"faction": "chaos"}], 3)),
+		"a showcase is known as one, any other game is not")

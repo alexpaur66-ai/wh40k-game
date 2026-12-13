@@ -198,8 +198,8 @@ func show_setup() -> void:
 	div.custom_minimum_size.x = 280
 	div.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	head.add_child(div)
-	left.add_child(UIKit.spacer(18))
-	var menu := UIKit.vbox(10)
+	left.add_child(UIKit.spacer(8))
+	var menu := UIKit.vbox(5)   # nine entries since What's new: they still end above the window's foot
 	menu.custom_minimum_size = Vector2(300, 0)
 	menu.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	left.add_child(menu)
@@ -210,7 +210,12 @@ func show_setup() -> void:
 	cont.tooltip_text = "There is no saved game yet." if newest.is_empty() else "%s\n%s" % [newest.get("label", ""), SaveSlots.when_text(int(newest.get("saved_at", 0)))]
 	var load_any := UIKit.button("Load a saved game", _on_load, "Every saved game and the newest autosaves.")
 	load_any.disabled = SaveSlots.list().is_empty()
+	# What's new (decision 0056): ready-made games that show what the newest builds added.
+	var news := UIKit.button("What's new: try it", func(): ShowcaseWindow.open(self), "Ready-made games that put what each build added in front of you at once: no clicking to the second week with a large army first.")
+	news.name = "WhatsNew"
+	news.disabled = Showcase.all().is_empty()
 	var entries: Array = [
+		UIKit.menu_button(news),
 		UIKit.menu_button(cont),
 		UIKit.menu_button(load_any),
 		UIKit.menu_button(UIKit.button("The campaign", func(): CampaignUI.open_setup(self), "Crusade of Embers: linked chapters for two players, or for one against the computer. Each side has one hero who grows from chapter to chapter.")),
@@ -955,7 +960,8 @@ func _handover_card(p: Dictionary, line: String, bg: Texture2D) -> void:
 func _begin_turn() -> void:
 	map_view.viewer = gs.current_index()
 	# Saved before anything of the turn is taken, so a loaded autosave shows the news again.
-	if Prefs.autosave_on() and not gs.is_game_over():
+	# A showcase (decision 0056) is not: it would push the player's own autosaves out.
+	if Prefs.autosave_on() and not gs.is_game_over() and not Showcase.is_showcase(gs):
 		SaveSlots.autosave(gs)
 	await CampaignUI.turn_cards(self)  # the campaign's story cards, before the map opens
 	_play_map_music()
@@ -2655,6 +2661,7 @@ func load_slot(id: String) -> void:
 	gs = loaded
 	_enter_game()
 	show_handover(false)
+	ShowcaseWindow.pin_note(self)   # a saved showcase keeps its note (decision 0056)
 
 
 func _on_main_menu() -> void:

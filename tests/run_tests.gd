@@ -82,6 +82,7 @@ func _initialize() -> void:
 		"test_places_everywhere",   # tests/place_tests.gd: places on every map, the faction building plot (decision 0050)
 		"test_power_looks",   # tests/power_looks_tests.gd (decision 0048)
 		"test_small_art",   # tests/small_art_tests.gd: tokens for small cards, bold twins for small icons (decision 0055)
+		"test_showcase",   # tests/showcase_tests.gd: the ready-made games of What's new (decision 0056)
 	]
 	for t in tests:
 		_current = t
@@ -2163,6 +2164,15 @@ func test_bands() -> void:
 	var script = load("res://tests/band_tests.gd")
 	var usable: bool = script != null and script.can_instantiate()
 	check(usable, "tests/band_tests.gd compiles")
+	if usable:
+		script.new().run(self)
+
+
+## The showcases of What's new (decision 0056) have their own file: tests/showcase_tests.gd.
+func test_showcase() -> void:
+	var script = load("res://tests/showcase_tests.gd")
+	var usable: bool = script != null and script.can_instantiate()
+	check(usable, "tests/showcase_tests.gd compiles")
 	if usable:
 		script.new().run(self)
 

@@ -1,0 +1,245 @@
+{
+	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
+	"showcases": [
+		{
+			"id": "liveries",
+			"build": "2026-12-14",
+			"prs": [76],
+			"title": "Every side in its own livery",
+			"summary": "Four people on The Four Spires, each a faction and sub-faction of its own: the screens wear its metals and colours.",
+			"art": ["screens", "subfaction_blood_angels"],
+			"try": [
+				"Look at the top bar, the side panel and the buttons: they are forged in this side's metals and its sub-faction's colours.",
+				"End the turn (Enter): each side's handover card, map and windows change to its own livery.",
+				"Open the stronghold (T) or the codex (F1): the italic line under what a thing does is its flavour, in the setting's voice."
+			],
+			"steps": [
+				{"do": "game", "map": "four_spires", "seats": [
+					{"faction": "sororitas", "subfaction": "bloody_rose"},
+					{"faction": "space_marines", "subfaction": "blood_angels"},
+					{"faction": "orks", "subfaction": "evil_sunz"},
+					{"faction": "chaos", "subfaction": "nurgle"}
+				]}
+			],
+			"then": "map"
+		},
+		{
+			"id": "hosts",
+			"build": "2026-12-13",
+			"prs": [77, 52],
+			"title": "A battle of whole hosts",
+			"summary": "Two armies of hundreds stand face to face: stacks march as hosts of up to 64 figures with their standards.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "Sisters against Orks", "faction": "sororitas", "subfaction": "valorous_heart", "class": "canoness", "foe": "orks",
+					"army": [["battle_sisters", 400], ["seraphim", 80], ["retributors", 15], ["celestian_sacresants", 15], ["exorcist", 4], ["paragon_warsuits", 4]],
+					"foe_army": [["gretchin", 1200], ["boyz", 200], ["nobz", 20], ["killa_kans", 10], ["deff_dread", 6], ["meganobz", 7]]},
+				{"label": "Space Marines against Chaos", "faction": "space_marines", "subfaction": "ultramarines", "class": "captain", "foe": "chaos",
+					"army": [["tactical_marines", 100], ["intercessors", 120], ["terminators", 12], ["hellblasters", 10], ["dreadnought", 4], ["land_raider", 3]],
+					"foe_army": [["cultists", 800], ["chaos_marines", 80], ["possessed", 14], ["havocs", 40], ["helbrute", 5], ["defiler", 3]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"Watch the muster: every stack stands as a host in ranks, the large ones with their standards.",
+				"The fallen stay where they fell; a mauled host stoops; the victors cheer at the end.",
+				"A stack destroyed by a blow strikes nothing back, except the Sisters' martyr's last blow and a war machine's wreck blowing apart (deadly demise)."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [
+					{"faction": "$faction", "subfaction": "$subfaction", "class": "$class"},
+					{"faction": "$foe", "ai": "normal"}
+				]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 10, "army": "$army", "worth": 160000, "out": 3},
+				{"do": "foe_hero", "level": 10, "army": "$foe_army", "worth": 100000}
+			],
+			"then": "march"
+		},
+		{
+			"id": "bands",
+			"build": "2026-12-13",
+			"prs": [79],
+			"title": "Roaming bands",
+			"summary": "Week two on The Ember Reach: monsters have marched out of their lairs, and one falls upon your hero as the turn begins.",
+			"art": ["screens", "battle_lair_necron_tomb"],
+			"variants": [
+				{"label": "As Chaos", "faction": "chaos", "class": "chaos_lord", "offer": "offers to join you (Chaos only)",
+					"army": [["cultists", 120], ["chaos_marines", 24], ["possessed", 6], ["helbrute", 1]]},
+				{"label": "As the Sisters", "faction": "sororitas", "class": "canoness", "offer": "flees from you",
+					"army": [["battle_sisters", 110], ["seraphim", 22], ["retributors", 4], ["exorcist", 1]]}
+			],
+			"try": [
+				"A band of Necrons falls upon your hero as the turn begins: take command, fight a quick battle or retreat.",
+				"Walk into the small plague band beside your hero: it is far weaker than your army, so it $offer.",
+				"Right-click any band to read its card; the threat word on the map says how a fight would go.",
+				"End the turn a few times: bands march each morning, hunt weak heroes and tear down the banners of unguarded sites."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [
+					{"faction": "$faction", "class": "$class"},
+					{"faction": "orks", "ai": "normal"}
+				]},
+				{"do": "day", "day": 8, "bands_out": true},
+				{"do": "hero", "level": 8, "army": "$army", "worth": 18000, "near": ["zombie_pit", "necron_tomb"]},
+				{"do": "band", "lair": "necron_tomb", "units": [["canoptek_scarabs", 24], ["necron_warriors", 18], ["lychguard", 4]], "strike": true},
+				{"do": "band", "lair": "zombie_pit", "units": [["plague_zombies", 12]]}
+			],
+			"then": "map"
+		},
+		{
+			"id": "powers",
+			"build": "2026-12-13",
+			"prs": [66, 70, 75],
+			"title": "A master of powers",
+			"summary": "A level 20 hero who knows every power of its school and its sub-faction, full of points, beside a Tyranid spore crater held by six times its guards.",
+			"art": ["screens", "battle_lair_spore_crater"],
+			"variants": [
+				{"label": "Canoness", "faction": "sororitas", "class": "canoness", "army": [["battle_sisters", 60], ["seraphim", 14], ["retributors", 4], ["exorcist", 2]]},
+				{"label": "Hospitaller", "faction": "sororitas", "class": "hospitaller", "army": [["battle_sisters", 60], ["seraphim", 14], ["retributors", 4], ["exorcist", 2]]},
+				{"label": "Captain", "faction": "space_marines", "class": "captain", "army": [["tactical_marines", 24], ["intercessors", 30], ["terminators", 4], ["dreadnought", 2]]},
+				{"label": "Librarian", "faction": "space_marines", "class": "librarian", "army": [["tactical_marines", 24], ["intercessors", 30], ["terminators", 4], ["dreadnought", 2]]},
+				{"label": "Warboss", "faction": "orks", "class": "warboss", "army": [["boyz", 60], ["gretchin", 120], ["nobz", 8], ["deff_dread", 2]]},
+				{"label": "Weirdboy", "faction": "orks", "class": "weirdboy", "army": [["boyz", 60], ["gretchin", 120], ["nobz", 8], ["deff_dread", 2]]},
+				{"label": "Chaos Lord", "faction": "chaos", "class": "chaos_lord", "army": [["cultists", 100], ["chaos_marines", 24], ["possessed", 6], ["helbrute", 2]]},
+				{"label": "Sorcerer", "faction": "chaos", "class": "sorcerer", "army": [["cultists", 100], ["chaos_marines", 24], ["possessed", 6], ["helbrute", 2]]}
+			],
+			"try": [
+				"Attack! the lair beside your hero, then open the powers menu on the battlefield: aim each power and watch how it travels, lands and marks its targets.",
+				"The level 4 powers play as great scenes (Space or Esc skips one).",
+				"Before the battle, B opens the spellbook: every power learned, with what it does and its flavour line.",
+				"Map powers are cast from the hero panel on the right (Cast ...).",
+				"At level 20 the hero wears four honours: the gilded frame, the aura, the banner bearer and the honour guards."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [
+					{"faction": "$faction", "class": "$class"},
+					{"faction": "orks", "ai": "normal"}
+				]},
+				{"do": "day", "day": 2},
+				{"do": "hero", "level": 20, "powers": "all", "army": "$army", "worth": 14000, "relics": 3},
+				{"do": "lair", "type": "spore_crater", "guards_pct": 600}
+			],
+			"then": "march"
+		},
+		{
+			"id": "stronghold",
+			"build": "2026-12-13",
+			"prs": [78, 71, 69],
+			"title": "A grown stronghold that lives",
+			"summary": "Every building raised, the faction's own building on its plot, troops ready in every dwelling and a large garrison.",
+			"art": ["strongholds", "sororitas"],
+			"variants": [
+				{"label": "Sororitas", "faction": "sororitas", "subfaction": "martyred_lady", "garrison": [["battle_sisters", 60], ["seraphim", 12], ["retributors", 3]]},
+				{"label": "Space Marines", "faction": "space_marines", "subfaction": "space_wolves", "garrison": [["scouts", 40], ["tactical_marines", 16], ["terminators", 3]]},
+				{"label": "Orks", "faction": "orks", "subfaction": "goffs", "garrison": [["gretchin", 120], ["boyz", 30], ["nobz", 5]]},
+				{"label": "Chaos", "faction": "chaos", "subfaction": "khorne", "garrison": [["cultists", 90], ["chaos_marines", 14], ["possessed", 4]]}
+			],
+			"try": [
+				"Every building stands on its plot, joined by courts, streets and lanes in the faction's own paving, lit by lamps, with pennants over the main road.",
+				"The faction's own building stands on its plot before the keep.",
+				"Troops ready to muster wait before their dwellings; patrols, machines and jump troops move through the town; the garrison stands as hosts.",
+				"Build (B), then right-click a card to see a building up close. A young stronghold shows camps on its empty plots instead."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [
+					{"faction": "$faction", "subfaction": "$subfaction"},
+					{"faction": "orks", "ai": "normal"}
+				]},
+				{"do": "day", "day": 2},
+				{"do": "town", "buildings": "all", "prefer": ["dwelling_2", "dwelling_3b", "dwelling_4"], "stock": [30, 14, 6, 2], "garrison": "$garrison"}
+			],
+			"then": "town"
+		},
+		{
+			"id": "places",
+			"build": "2026-12-13",
+			"prs": [71, 69, 48],
+			"title": "The map's places",
+			"summary": "The Four Spires seen whole, its eight kinds of place painted, and a hero with a long day's march among them.",
+			"art": ["objects", "muster_camp"],
+			"try": [
+				"The whole map is explored: look at the painted places, crags, hills and ruins.",
+				"Right-click a place to read its card, then march into it: the Muster Camp hires troops, the Auspex Relay shows the land around it, the Proving Ground and the Wayside Shrine strengthen the army, the Ruined Scholam sells a level, the Rogue Trader Outpost trades resources and the Warp Nexus refills power points.",
+				"Your hero can march far today and has resources to spend at the camp and the trade post."
+			],
+			"steps": [
+				{"do": "game", "map": "four_spires", "seats": [
+					{"faction": "space_marines", "class": "librarian"},
+					{"faction": "chaos", "ai": "normal"}
+				]},
+				{"do": "day", "day": 2},
+				{"do": "reveal"},
+				{"do": "res", "res": {"req": 40000, "prom": 40, "relics": 20}},
+				{"do": "hero", "level": 6, "army": [["tactical_marines", 20], ["intercessors", 24], ["terminators", 3]], "near": ["muster_camp", "auspex_relay", "proving_ground", "wayside_shrine"], "move": 80}
+			],
+			"then": "map"
+		},
+		{
+			"id": "films",
+			"build": "2026-12-13",
+			"prs": [68],
+			"title": "Chapter openings",
+			"summary": "The short film from each campaign chapter's painting, as it plays when the chapter begins.",
+			"art": ["screens", "ch-1-landfall"],
+			"variants": [
+				{"label": "Chapter 1", "chapter": 0}, {"label": "Chapter 2", "chapter": 1}, {"label": "Chapter 3", "chapter": 2}, {"label": "Chapter 4", "chapter": 3},
+				{"label": "Chapter 5", "chapter": 4}, {"label": "Chapter 6", "chapter": 5}, {"label": "Chapter 7", "chapter": 6}
+			],
+			"try": [
+				"Pick a chapter: its painting moves in depth, with words, light and music.",
+				"Space or Esc skips it, as in the campaign."
+			],
+			"then": {"do": "film", "chapter": "$chapter"}
+		},
+		{
+			"id": "triumph",
+			"build": "2026-12-12",
+			"prs": [56],
+			"title": "Triumph and ruin",
+			"summary": "The foe holds one stronghold with a handful of defenders, and your hero stands at its gate.",
+			"art": ["screens", "victory_space_marines"],
+			"try": [
+				"Storm the stronghold: its banners are torn down and yours hoisted.",
+				"It was the foe's last: your host marches out of your keep in triumph, then the war record shows how the war went."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [
+					{"faction": "space_marines", "class": "captain", "subfaction": "white_scars"},
+					{"faction": "orks", "ai": "normal"}
+				]},
+				{"do": "day", "day": 12},
+				{"do": "hero", "level": 9, "army": [["tactical_marines", 30], ["intercessors", 40], ["terminators", 6], ["dreadnought", 2]]},
+				{"do": "last_town", "garrison": [["gretchin", 12]]}
+			],
+			"then": "march"
+		},
+		{
+			"id": "lords",
+			"build": "2026-12-11",
+			"prs": [58, 32],
+			"title": "A monster lord's entrance",
+			"summary": "Your hero stands before a lord's lair; the lord makes its entrance when the battle opens.",
+			"art": ["screens", "battle_lair_plague_rift"],
+			"variants": [
+				{"label": "Great Unclean One", "map": "ember_reach", "lair": "plague_rift"},
+				{"label": "Necron Overlord", "map": "ember_reach", "lair": "overlord_vault"},
+				{"label": "Patriarch", "map": "ash_crossing", "lair": "brood_temple"},
+				{"label": "Hive Tyrant", "map": "four_spires", "lair": "capillary_towers"}
+			],
+			"try": [
+				"Attack! the lair: the lord's entrance plays over the battlefield, with its own music.",
+				"The lord fights by its own rule; a lord beaten rises again after some weeks."
+			],
+			"steps": [
+				{"do": "game", "map": "$map", "seats": [
+					{"faction": "space_marines", "class": "librarian"},
+					{"faction": "chaos", "ai": "normal"}
+				]},
+				{"do": "day", "day": 2},
+				{"do": "hero", "level": 14, "powers": "all", "army": [["tactical_marines", 40], ["intercessors", 60], ["terminators", 10], ["dreadnought", 3], ["land_raider", 1]]},
+				{"do": "lair", "type": "$lair"}
+			],
+			"then": "march"
+		}
+	]
+}

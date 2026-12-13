@@ -480,6 +480,10 @@ func _run() -> void:
 	if feedback_part != null:
 		_check(await feedback_part.run(self) == true, "the part of feedback and the self-test ran to its end")
 
+	# What's new and its showcases (decision 0056): tests/ui_showcase.gd.
+	var showcase_part = TestEnv.part("res://tests/ui_showcase.gd")
+	_check(showcase_part != null and await showcase_part.run(self) == true, "the part of What's new and its showcases ran to its end")
+
 	_ok = env.finish() and _ok
 	print("UI SMOKE %s" % ("PASSED" if _ok else "FAILED"))
 	quit(0 if _ok else 1)

@@ -81,7 +81,7 @@ static func turn_begins(main: Node) -> void:
 		if i != me and gs.allied(me, i):
 			show(main, "ally")
 			break
-	if int(gs.data["day"]) >= 2 and Prefs.autosave_on():
+	if int(gs.data["day"]) >= 2 and Prefs.autosave_on() and not Showcase.is_showcase(gs):   # a showcase is not autosaved (decision 0056)
 		show(main, "autosave")
 
 
