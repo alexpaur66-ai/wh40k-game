@@ -92,8 +92,8 @@ func _a_person_is_asked_the_computer_takes_its_pick() -> void:
 	keep["buildings"].append("power_hall_1")
 	keep["buildings"].append("power_hall_2")
 	var ev2: Array = gs.study(sorc, keep)
-	t.check(ev2.filter(func(e): return e["type"] == "school").is_empty() and Powers.school_of(sorc) == "telepathy", "a computer's Sorcerer takes Telepathy without asking (%s)" % Powers.school_of(sorc))
-	t.check(sorc["powers"].has("psychic_shriek") and sorc["powers"].has("mental_fortitude"), "and learns it at once")
+	t.check(ev2.filter(func(e): return e["type"] == "school").is_empty() and Powers.school_of(sorc) == "telekinesis", "a computer's Sorcerer takes Telekinesis without asking (%s)" % Powers.school_of(sorc))
+	t.check(sorc["powers"].has("assail") and sorc["powers"].has("telekine_dome"), "and learns it at once")
 
 
 func _school_powers_come_by_rank() -> void:
@@ -117,7 +117,7 @@ func _school_powers_come_by_rank() -> void:
 	var staged: Dictionary = t.make_hero(gs, "sorcerer", 10, {"psychic_mastery": 4}, [])
 	staged["powers"] = []
 	Powers.learn_all(staged)
-	t.check(Powers.school_of(staged) == "telepathy" and staged["powers"].has("dominate"), "staged battles give a Sorcerer the class's pick, Telepathy")
+	t.check(Powers.school_of(staged) == "telekinesis" and staged["powers"].has("psychic_maelstrom"), "staged battles give a Sorcerer the class's pick, Telekinesis")
 
 
 func _paid_from_the_casters_own_pool() -> void:
@@ -125,10 +125,10 @@ func _paid_from_the_casters_own_pool() -> void:
 	var sorc: Dictionary = t.make_hero(gs, "sorcerer", 10, {"psychic_mastery": 4}, [])
 	Powers.learn_all(sorc)
 	var own: Array = t._side(gs, sorc, [{"unit": "chaos_marines", "count": 10}], "attacker")
-	var p: Dictionary = GameData.powers["dominate"]
+	var p: Dictionary = GameData.powers["psychic_maelstrom"]
 	t.check(Powers.home_discipline(p, own[0]) == GameData.class_discipline("sorcerer"), "a Sorcerer pays a school power from his own discipline (%s)" % Powers.home_discipline(p, own[0]))
 	own[0]["pp"] = 0
-	t.check(Powers.can_cast(own[0], "dominate").begins_with("Not enough"), "and cannot cast it without points")
+	t.check(Powers.can_cast(own[0], "psychic_maelstrom").begins_with("Not enough"), "and cannot cast it without points")
 
 
 func _push_on_the_battlefield() -> void:
@@ -208,6 +208,26 @@ func _dominate_in_quick_battle() -> void:
 		"attacker": {"player": 0, "hero": _hero("sorcerer", "telepathy"), "stacks": [{"unit": "chaos_marines", "count": 10}], "defense_bonus": 0},
 		"defender": {"player": 1, "hero": null, "stacks": [{"unit": "tactical_marines", "count": 10}, {"unit": "scouts", "count": 10}], "defense_bonus": 0}})
 	t.check(String(r.get("winner", "")) != "", "a quick battle with a Telepathy Sorcerer ends (%s)" % String(r.get("winner", "")))
+	# A cleansing lifts a turn still owed to the curse.
+	var cursed: Array = t._side(gs, null, [{"unit": "tactical_marines", "count": 10}], "defender")
+	cursed[0]["controlled"] = 1
+	cursed[0]["control_mode"] = "dominate"
+	Powers._cleanse(cursed[0], true)
+	t.check(int(cursed[0].get("controlled", 0)) == 0, "a cleansed stack is no longer dominated")
+	# Alone on its side, a dominated stack has nobody of its own to strike: it stands
+	# bewildered, as on the battlefield, and does not strike the caster's side instead.
+	var bewildered := ""
+	for seed in range(1, 31):
+		var h := _hero("sorcerer", "telepathy")
+		h["powers_off"] = h["powers"].filter(func(id): return id != "dominate")
+		var r2: Dictionary = AutoResolver.new().resolve_now({"context": "field", "seed": seed,
+			"attacker": {"player": 0, "hero": h, "stacks": [{"unit": "chaos_marines", "count": 10}], "defense_bonus": 0},
+			"defender": {"player": 1, "hero": null, "stacks": [{"unit": "tactical_marines", "count": 60}], "defense_bonus": 0}})
+		var lines: Array = r2["log"].filter(func(l): return String(l).contains("bewildered") or String(l).contains(" turn on "))
+		if not lines.is_empty():
+			bewildered = String(lines[0])
+			break
+	t.check(bewildered.contains("bewildered"), "a dominated stack alone on its side stands bewildered in a quick battle (%s)" % bewildered)
 
 
 func _dominate_on_the_battlefield() -> void:

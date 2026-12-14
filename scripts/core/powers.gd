@@ -1436,6 +1436,10 @@ static func _cleanse(c: Dictionary, curses: bool) -> bool:
 		if int(c.get("stunned", 0)) > 0:
 			c["stunned"] = 0
 			any = true
+		# A turn still owed to Dominate or Hallucination is lifted with the curse.
+		if int(c.get("controlled", 0)) > 0:
+			c["controlled"] = 0
+			any = true
 	elif int(c.get("shield", 0)) > 0:
 		c["shield"] = 0
 		any = true

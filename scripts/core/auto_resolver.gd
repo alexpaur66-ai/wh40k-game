@@ -179,11 +179,17 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 			else:
 				target = pick_target(foes, rng)
 				# A stack turned by a power (Dominate, Hallucination) strikes at its own side
-				# or at anyone at all on this turn (decision 0057).
+				# or at anyone at all on this turn (decision 0057); with nobody of its own
+				# left to strike, a dominated stack stands bewildered, as on the battlefield.
+				var was_turned := int(c.get("controlled", 0)) > 0
 				var turned := Powers.controlled_target(c, own, foes, rng)
 				if not turned.is_empty():
 					log.append("%s turn on %s!" % [_label(c), turned["name"]])
 					target = turned
+				elif was_turned:
+					log.append("%s stand bewildered." % _label(c))
+					_again(c, order)
+					continue
 			# A hero who guards a stack takes the blows meant for it.
 			if foes.has(target):
 				target = Powers.guard_for(target, foes)
