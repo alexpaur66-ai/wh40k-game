@@ -27,7 +27,7 @@ func _initialize() -> void:
 			groups[sig] = []
 		groups[sig].append(id)
 		by_kind[l["land"]] = int(by_kind.get(l["land"], 0)) + 1
-		rows.append([String(GameData.disciplines[p["discipline"]]["name"]), String(p["name"]), l["reach"], l["land"], ", ".join(l["marks"]),
+		rows.append([String(GameData.disciplines[p["discipline"]]["name"]), String(p["name"]), l["reach"] + (": " + String(l["way"]) if String(l["way"]) != "" else ""), l["land"], ", ".join(l["marks"]),
 			_part(l["fly"]) + " / " + _part(l["hit"]) + ("" if l["then"] == "" else " + " + l["then"]), "%s, %s%s" % [l["cast_sfx"], l["reach_sfx"] + ", " if l["reach_sfx"] != "" else "", l["sfx"]]])
 	rows.sort_custom(func(x, y): return x[0] < y[0] or (x[0] == y[0] and x[1] < y[1]))
 	if md:

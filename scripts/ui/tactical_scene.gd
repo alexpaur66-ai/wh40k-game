@@ -1216,6 +1216,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_automate()
 			KEY_B:
 				_open_spellbook()
+			KEY_H:
+				_next_host_style()
 			KEY_ESCAPE:
 				if _power_menu != null or _casting != "":
 					_on_cast()
@@ -1223,6 +1225,34 @@ func _unhandled_input(event: InputEvent) -> void:
 				handled = false
 	if handled:
 		get_viewport().set_input_as_handled()
+
+
+## H: the next way of standing hosts (FigureRig.HOST_STYLES, decision 0058), kept in the settings.
+## Every stack's figures are stood again at once, so the three can be compared on the same battle.
+func _next_host_style() -> void:
+	var i := FigureRig.HOST_STYLES.find(FigureRig.host_style)
+	var style := String(FigureRig.HOST_STYLES[(i + 1) % FigureRig.HOST_STYLES.size()])
+	Prefs.set_value("host_style", style)
+	FigureRig.host_style = style
+	_restand_hosts()
+	_say("[color=#d9b25f]Hosts stand as: %s[/color] (H changes it)" % String(FigureRig.HOST_STYLE_NAMES[style]))
+
+
+## Stands every living stack's figures again in the current host style.
+func _restand_hosts() -> void:
+	for key in _toks:
+		var t: Tok = _toks[key]
+		if t.is_hero or t.rig == null or not t.alive:
+			continue
+		var old: FigureRig = t.rig
+		t.fig = Art.figure(t.fig_id)
+		_make_rig(t, t.unit_id)
+		if t.rig == null:
+			t.rig = old
+			continue
+		t.rig.banner = old.banner
+		t.rig.take_over(old, t.count, t.start)
+	_grid.queue_redraw()
 
 
 ## B: the spellbook of the hero of the side giving orders (decision 0032). It only shows;
@@ -2296,7 +2326,9 @@ func _anim_blow(e: Dictionary) -> void:
 		dir = Vector2.RIGHT if a.side == "attacker" else Vector2.LEFT
 	var away := dir.x < 0.0       # pixelfx effects face right: mirror those that go left
 	var lean := 0.13 * signf(dir.x) if absf(dir.x) > 0.2 else 0.0
-	var col := PSY_COLOR if kind == "psy" else (BACK_COLOR if is_back else _tracer_color(a))
+	# The free warp blast goes as its caster's family does (decision 0058): colour, way and sound.
+	var psy_look := FxRecipes.warp_blast(_faction_of(a.side)) if kind == "psy" else {}
+	var col: Color = psy_look["color"] if kind == "psy" else (BACK_COLOR if is_back else _tracer_color(a))
 	var share := clampf(before - after, 0.0, 1.0)
 	var dead := int(e["left"]) <= 0
 	var big := share >= BIG_HIT or dead
@@ -2305,7 +2337,6 @@ func _anim_blow(e: Dictionary) -> void:
 	var hit_fx := ""
 	var stop := HITSTOP if big else 0.0
 	var push := 1.0
-	var psy_look := {}
 
 	# Wind-up: the striker rises and draws back; a psyker gathers the warp about them.
 	a.face = -1.0 if away else 1.0
@@ -2314,18 +2345,19 @@ func _anim_blow(e: Dictionary) -> void:
 	wind.tween_property(a, "lift", _hex * 0.14, _dt(WIND_UP * scale))
 	wind.parallel().tween_property(a, "lean", -lean * 0.5, _dt(WIND_UP * scale))
 	if kind == "psy":
-		psy_look = FxRecipes.warp_blast(_faction_of(a.side))
-		_vfx.aura(from_c, PSY_COLOR, 0.6, _dt(0.5))
+		_vfx.aura(from_c, col, 0.6, _dt(0.5))
 		_sheet(psy_look["cast"], a, {"size": 0.6})
 	await _wait(WIND_UP * scale)
 
 	# Delivery.
 	if kind == "psy":
-		Audio.sfx("warp_blast")
-		var fly := _fly(String(psy_look["fly"]), from_c, to_c, 9.0, 0.0, PSY_COLOR)
+		var snd := String(psy_look["sfx"])
+		Audio.sfx(snd if Audio.has_sfx(snd) else "warp_blast")
+		var fly := _deliver(String(psy_look["way"]), a, t, col, String(psy_look["fly"]), 0.0, true)
 		if fly <= 0.0:
-			_fx.bolt(from_c, to_c, PSY_COLOR, _dt(DELIVERY_PSY * scale * 1.2))
+			_fx.bolt(from_c, to_c, col, _dt(DELIVERY_PSY * scale * 1.2))
 		var tint := _tw()
+		_tint.color = Color(col, 0.0)
 		tint.tween_property(_tint, "color:a", 0.16, _dt(DELIVERY_PSY * scale * 0.4))
 		tint.tween_property(_tint, "color:a", 0.0, _dt(DELIVERY_PSY * scale))
 		await _wait(maxf(DELIVERY_PSY * scale, fly))
@@ -2408,7 +2440,9 @@ func _anim_blow(e: Dictionary) -> void:
 	if drawn <= 0.0 or kind != "psy":
 		_vfx.impact(hit_at_p, col, (0.8 + share * 0.8) * (0.6 if drawn > 0.0 else 1.0), not steel and kind != "psy")
 	if kind == "psy" and drawn <= 0.0:
-		_vfx.aura(to_c, PSY_COLOR, 0.9, _dt(0.5))
+		_vfx.aura(to_c, col, 0.9, _dt(0.5))
+	elif kind == "psy" and String(psy_look["way"]) in ["lob", "crawl"]:
+		_ground_fx.decal(_foot(t), 0.9, "scorch")   # what came down or came up leaves its mark
 	elif ranged and a.big and not is_back and not (a.sfx in ["flamer", "burna"]) and not hit_fx.begins_with("blast"):
 		if _sheet("blast_small", t, {"size": 0.55 + share * 0.5}) <= 0.0:
 			_vfx.blast(hit_at_p, 0.55 + share * 0.6)
@@ -2470,6 +2504,21 @@ func _fly(name: String, a: Vector2, b: Vector2, hexes_per_sec: float, delay := 0
 		o["angle"] = (b - a).angle()
 	_vfx.sheet(name, a, o)
 	return dur + delay
+
+
+## Sends harm from `a` to one enemy `t` the way `way` says (FxRecipes.WAYS, decision 0058): the
+## free warp blast of each family and every power aimed at one enemy has its own, so that they no
+## longer all cross the field as a ball of light. `fly` is the ball of an orb or a lob; `pillar`
+## draws the column of light of a blast from above (a power that falls has its own sheet for that).
+## Returns when it lands, in seconds; 0 when there is nothing to show.
+func _deliver(way: String, a: Tok, t: Tok, col: Color, fly := "", delay := 0.0, pillar := false) -> float:
+	if _fast or a == null or t == null or a == t:
+		return 0.0
+	if way == "" or way == "orb":
+		return _fly(fly, _chest(a), _chest(t), 9.0, delay, col)
+	return _vfx.deliver(way, _chest(a), _chest(t), col, {"unit": _hex, "fly": fly, "delay": delay, "pillar": pillar,
+		"top": _field_rect().position.y, "foot_from": _foot(a), "foot_to": _foot(t),
+		"head": _head(a) + Vector2(0, _hex * 0.12), "ground": _ground_fx})
 
 
 ## A squad fires as a squad: besides the shot that lands, more rounds fly from across its ranks
@@ -2911,12 +2960,12 @@ func _power_travel(a: Tok, look: Dictionary, e: Dictionary, targets: Array) -> D
 		Audio.sfx(rs, -6.0)
 	match reach:
 		"bolt":
-			# A bolt flies to each target, a little apart; a power with no bolt falls from above.
+			# One enemy: the power crosses the field its own way (FxRecipes.WAYS, decision 0058).
 			var k := 0
 			for t in toks:
 				if a == null or t == a:
 					continue
-				var f := _fly(String(look["fly"]), _chest(a), _chest(t), 9.0, 0.06 * k, col)
+				var f := _deliver(String(look["way"]), a, t, col, String(look["fly"]), 0.06 * k)
 				if f <= 0.0 and look["fly"] == "" and FxSheet.has(String(look["hit"])):
 					f = 0.06 * k
 				elif f <= 0.0:
@@ -3832,13 +3881,18 @@ func _paint_plate(ci: Control, t: Tok) -> void:
 	var text := str(t.hp_now) if t.is_hero else str(t.count)
 	var fs := 17
 	var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var plate := Rect2(at + Vector2(cs.x / 2.0 - tw - 9.0, foot - 30.0), Vector2(tw + 10.0, 22.0))
+	# Beside the count, the sign of what the unit is for (UnitRole, decision 0058), in its side's colour.
+	var sign_w := 19.0
+	var plate := Rect2(at + Vector2(cs.x / 2.0 - tw - 9.0 - sign_w, foot - 30.0), Vector2(tw + 10.0 + sign_w, 22.0))
 	if t.side == "defender":
 		plate.position.x = at.x - cs.x / 2.0 - 1.0
 	ci.draw_rect(plate, Color(0.05, 0.04, 0.035, 0.92))
 	ci.draw_rect(plate, Color(UIKit.GOLD if t.is_hero else col.lightened(0.3), 0.9), false, 1.2)
 	HeroHonours.draw_frame(ci, plate, t.honour, 0.9)
-	ci.draw_string(font, plate.position + Vector2(5.0, 17.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.GOLD if t.is_hero else Color.WHITE)
+	var sign_r := Rect2(plate.position + Vector2(4.0, 4.0), Vector2(14.0, 14.0))
+	ci.draw_rect(Rect2(plate.position + Vector2(1.0, 1.0), Vector2(sign_w + 1.0, plate.size.y - 2.0)), Color(col.darkened(0.45), 0.85))
+	UnitRole.draw(ci, sign_r, UnitRole.of(t.unit_id, t.is_hero), UIKit.GOLD.lightened(0.2) if t.is_hero else col.lightened(0.55))
+	ci.draw_string(font, plate.position + Vector2(5.0 + sign_w, 17.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.GOLD if t.is_hero else Color.WHITE)
 	if t.defending:
 		var icon := Art.icon("defense")
 		var ir := Rect2(at + Vector2(-cs.x / 2.0 - 4.0 if t.side == "attacker" else cs.x / 2.0 - 18.0, foot - cs.y - 8.0), Vector2(22, 22))

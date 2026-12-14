@@ -14,6 +14,8 @@ extends SceneTree
 ## great=1 has the attacker's hero work its level 4 power at its first chance (decision 0036's
 ## great scenes); short=1 films the short cut of the scenes; fall=1 plays the scene of the
 ## defender's hero falling once the battle is joined (the scene only: the hero fights on).
+## hosts=vanguard (or few, ranks) stands the hosts that way (FigureRig.HOST_STYLES, decision 0058).
+## quick=1 films the quick battle of the same armies instead (the cards and their powers' looks).
 
 const SCENE := "res://scripts/ui/tactical_scene.gd"
 
@@ -40,10 +42,33 @@ func _side(cls: String) -> Dictionary:
 	return {"name": GameData.factions[f]["name"], "faction": f, "hero_class": cls, "subfaction": GameData.subfaction_ids(f)[0]}
 
 
+## quick=1: the quick battle's screen playing the same battle's result.
+func _film_quick(battle: Dictionary) -> void:
+	var scene: Node = load("res://scripts/ui/battle_scene.gd").new()   # loaded: it needs the autoloads
+	main.overlay.add_child(scene)
+	scene.setup(battle, AutoResolver.new().resolve_now(battle), "attacker")
+	scene.time_scale = float(args["speed"])
+	var closed := [false]
+	scene.done.connect(func(): closed[0] = true)
+	scene.play.call_deferred()
+	var n := 0
+	for f in int(float(args["seconds"]) * float(args["fps"])):
+		await process_frame
+		if closed[0]:
+			break
+		if out_dir != "" and f % every == 0:
+			root.get_texture().get_image().save_jpg("%s/%05d.jpg" % [out_dir, n], 0.9)
+			n += 1
+	print("saved %d frames of the quick battle" % n)
+	quit(0)
+
+
 func _run() -> void:
 	for i in 5:
 		await process_frame
 	GameData.ensure_loaded()
+	if FigureRig.HOST_STYLES.has(String(args.get("hosts", ""))):
+		FigureRig.host_style = String(args["hosts"])
 	var cls := {"a": String(args["a"]), "b": String(args["b"])}
 	var battle := Balance.skirmish([_side(cls["a"] if cls["a"] != "none" else "canoness"),
 		_side(cls["b"] if cls["b"] != "none" else "canoness")], int(args["stage"]), int(args["seed"]))
@@ -69,6 +94,9 @@ func _run() -> void:
 		battle["context"] = String(args["context"])
 	if args.has("lair"):
 		battle["lair_type"] = String(args["lair"])
+	if args.has("quick"):
+		await _film_quick(battle)
+		return
 	var scene: Node = load(SCENE).new()
 	if args.has("ground"):
 		scene.ground = String(args["ground"])

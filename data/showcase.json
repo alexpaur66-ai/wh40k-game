@@ -2,6 +2,47 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "battle_looks",
+			"build": "2026-12-15",
+			"prs": [86],
+			"title": "Blasts and powers that look like themselves",
+			"summary": "A psyker of level 12 with every power of its school meets a foe's host: its free warp blast, its powers, the hosts and the ground under them are all seen anew.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "Librarian: lightning", "faction": "space_marines", "subfaction": "ultramarines", "class": "librarian", "foe": "orks",
+					"blast": "forked lightning that leaps from the Librarian's hand",
+					"ways": "Smite is the one ball of light left, Machine Curse burns its mark under a war machine, and Psychic Scourge holds a thread of power to an enemy hero",
+					"army": [["tactical_marines", 40], ["intercessors", 60], ["terminators", 6], ["hellblasters", 6], ["dreadnought", 2]],
+					"foe_army": [["gretchin", 300], ["boyz", 90], ["burna_boyz", 20], ["nobz", 12], ["deff_dread", 2]]},
+				{"label": "Weirdboy: a lobbed blast", "faction": "orks", "subfaction": "goffs", "class": "weirdboy", "foe": "space_marines",
+					"blast": "a ball of the Waaagh! lobbed high overhand, coming down on the foe's heads",
+					"ways": "Frazzle leaps as green lightning, Shiny Zzap holds a thread to its victim, and 'Eadbanger and Zzap strike from above",
+					"army": [["gretchin", 300], ["boyz", 90], ["burna_boyz", 20], ["nobz", 12], ["deff_dread", 2]],
+					"foe_army": [["scouts", 60], ["tactical_marines", 40], ["assault_intercessors", 30], ["terminators", 6], ["dreadnought", 2]]},
+				{"label": "Sorcerer: a rift in the ground", "faction": "chaos", "subfaction": "tzeentch", "class": "sorcerer", "foe": "sororitas",
+					"blast": "a rift that tears along the ground to the foe's feet",
+					"ways": "Infernal Gaze is twin beams from the Sorcerer's eyes, and Death Hex and Warp Marked burn their mark onto the ground under the target",
+					"army": [["cultists", 240], ["chaos_marines", 50], ["possessed", 10], ["havocs", 12], ["helbrute", 2]],
+					"foe_army": [["battle_sisters", 110], ["seraphim", 30], ["dominions", 30], ["retributors", 8], ["exorcist", 2]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"Every round your hero's free warp blast goes its own way: $blast. Each family has its own colour and sound.",
+				"Cast the powers aimed at one enemy (C): $ways. No curse flies as a ball any more.",
+				"Press H: hosts stand in ranks, behind a large vanguard, or as few large figures. The choice is kept (it is in the settings too).",
+				"Beside each count stands the sign of what the unit is for: a crosshair for shooters, a crosshair with a heart for heavy weapons, crossed blades, chevrons for jump troops, a flame, a cog for war machines, a star for the hero.",
+				"The ground under the troops is darker and calmer, so the figures stand out from it.",
+				"Start it again and fight a quick battle instead: there too each power now has its family's colour, its own way across, its own landing and its own sound."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "$faction", "subfaction": "$subfaction", "class": "$class"}, {"faction": "$foe", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 12, "powers": "all", "army": "$army", "worth": 30000, "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			],
+			"then": "march"
+		},
+		{
 			"id": "liveries",
 			"build": "2026-12-14",
 			"prs": [76],

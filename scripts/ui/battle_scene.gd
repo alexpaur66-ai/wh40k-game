@@ -67,6 +67,7 @@ var _backdrop: Control
 var _split: SplitArt                               # the two armies' paintings behind the cards
 var _tint: ColorRect
 var _fx: BattleFx
+var _vfx: FxLayer                                 # the powers' own looks, as on the battlefield (decision 0058)
 var _speed := 1.0
 var _ramp_k := 0.0
 var _ramp_base := 1.0
@@ -122,6 +123,9 @@ func setup(b: Dictionary, r: Dictionary, viewer: String) -> void:
 	_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.add_child(_fx)
+	_vfx = FxLayer.new()
+	_vfx.sheet_scale = _unit() / 50.0   # the sheets' scales suit a hex of 50 pixels
+	_stage.add_child(_vfx)
 
 	_build_header()
 	_build_footer()
@@ -498,6 +502,87 @@ func _center(c: Dictionary) -> Vector2:
 	return Vector2(c["home"]) + CARD * _card_scale / 2.0
 
 
+## The quick battle's measure for effects made for the battlefield: what a hex is there.
+func _unit() -> float:
+	return CARD.y * _card_scale * 0.42
+
+
+func _card_key(c: Dictionary) -> String:
+	return "%s:%d" % [String(c.get("side", "")), int(c["slot"])]
+
+
+## Sends harm from card `a` to card `t` the way `way` says (FxLayer.deliver). Returns when it lands.
+func _send(way: String, a: Dictionary, t: Dictionary, col: Color, fly := "", delay := 0.0, pillar := false) -> float:
+	if _skip:
+		return 0.0
+	var from := _center(a)
+	var to := _center(t)
+	var u := _unit()
+	if way == "" or way == "orb":
+		if not FxSheet.has(fly):
+			return 0.0
+		var dur := clampf(from.distance_to(to) / (15.0 * u), 0.12, 0.7)
+		_vfx.sheet(fly, from, {"to": to, "hold": dur, "delay": delay, "trail": col})
+		return dur + delay
+	return _vfx.deliver(way, from, to, col, {"unit": u, "fly": fly, "delay": delay, "pillar": pillar, "top": 0.0,
+		"foot_from": from + Vector2(0, u * 0.9), "foot_to": to + Vector2(0, u * 0.9), "head": from + Vector2(0, -u * 0.5)})
+
+
+## A power crosses from the caster's card to its targets as its kind does on the battlefield
+## (FxRecipes.REACH): one enemy its own way, a thread of light to a friend, lightning down a chain,
+## a beam along a line, a storm from above, a wave over the own ranks. Returns {card key: seconds
+## until it lands there}.
+func _power_cross(a: Dictionary, look: Dictionary, targets: Array, col: Color) -> Dictionary:
+	var when := {}
+	var cards: Array = []
+	for t in targets:
+		var c = _card(t["side"], t["slot"])
+		if c != null:
+			cards.append(c)
+	var rs := String(look["reach_sfx"])
+	if rs != "" and Audio.has_sfx(rs):
+		Audio.sfx(rs, -6.0)
+	var u := _unit()
+	var from := _center(a)
+	var i := 0
+	var prev := from
+	for c in cards:
+		var to := _center(c)
+		var d := 0.0
+		match String(look["reach"]):
+			"bolt":
+				d = _send(String(look["way"]), a, c, col, String(look["fly"]), 0.06 * i) if c != a else 0.0
+			"touch":
+				if c != a:
+					_vfx.beam(from, to, col.lightened(0.15), u * 0.09, 0.6)
+				d = 0.14
+			"chain":
+				d = 0.04 + 0.15 * i
+				_vfx.lightning(prev, to, col.lightened(0.35), 0.34, 2.6, d)
+				_vfx.sheet(FxRecipes.REACH_SHEET["chain"], to, {"size": 0.55, "delay": d + 0.02, "tint": col.lightened(0.4)})
+				prev = to
+			"line":
+				if i == 0:
+					_vfx.beam(from, _center(cards[-1]), col.lightened(0.1), u * 0.24, 0.75)
+				d = 0.06 + 0.1 * i
+			"area", "storm":
+				d = 0.1 + 0.09 * i
+				if String(look["land"]) in ["blast", "stun", "burn"]:
+					_vfx.lightning(Vector2(to.x + randf_range(-0.3, 0.3) * u, 0.0), to, col.lightened(0.45), 0.3, 2.2, d)
+				else:
+					_vfx.ground_ring(to + Vector2(0, u * 0.9), col.darkened(0.1), u * 1.1, 0.7, 3.0)
+			"self":
+				_vfx.aura(from, col, 1.3, _dt(0.7))
+				d = 0.2
+			_:
+				if i == 0:
+					_vfx.ground_ring(from + Vector2(0, u * 0.9), col.lightened(0.2), u * 4.0, 0.6, 3.0)
+				d = 0.08 + 0.06 * i
+		when[_card_key(c)] = d
+		i += 1
+	return when
+
+
 # --- Input and speed -------------------------------------------------------------
 
 func _gui_input(event: InputEvent) -> void:
@@ -719,7 +804,9 @@ func _blow(e: Dictionary) -> void:
 	var ranged: bool = e.get("ranged", false)
 	var from_c := _center(a)
 	var to_c := _center(t)
-	var col := PSY_COLOR if kind == "psy" else (BACK_COLOR if is_back else _tracer_color(a))
+	# The free warp blast goes as its caster's family does (decision 0058): colour, way and sound.
+	var psy_look := FxRecipes.warp_blast(_faction_of(String(e["side"]))) if kind == "psy" else {}
+	var col: Color = psy_look["color"] if kind == "psy" else (BACK_COLOR if is_back else _tracer_color(a))
 
 	# Wind-up: the acting card lifts and glows.
 	var root: Control = a["root"]
@@ -737,12 +824,19 @@ func _blow(e: Dictionary) -> void:
 
 	# Delivery.
 	if kind == "psy":
-		Audio.sfx("warp_blast")
-		_fx.bolt(from_c, to_c, PSY_COLOR, _dt(DELIVERY_PSY * scale * 1.2))
+		var snd := String(psy_look["sfx"])
+		Audio.sfx(snd if Audio.has_sfx(snd) else "warp_blast")
+		_vfx.time_scale = _speed * _ramp * time_scale
+		var fly := _send(String(psy_look["way"]), a, t, col, String(psy_look["fly"]), 0.0, true)
+		if fly <= 0.0:
+			_fx.bolt(from_c, to_c, col, _dt(DELIVERY_PSY * scale * 1.2))
 		var tint := _tw()
+		_tint.color = Color(col, 0.0)
 		tint.tween_property(_tint, "color:a", 0.16, _dt(DELIVERY_PSY * scale * 0.4))
 		tint.tween_property(_tint, "color:a", 0.0, _dt(DELIVERY_PSY * scale))
-		await _wait(DELIVERY_PSY * scale)
+		await _wait(maxf(DELIVERY_PSY * scale, fly))
+		if not _skip:
+			_vfx.sheet(String(psy_look["hit"]), to_c, {"size": 1.1})
 	elif ranged:
 		Audio.sfx(_attack_sound(a), -3.0 if is_back else 0.0)
 		_fx.tracer(from_c, to_c, col, _dt(DELIVERY_RANGED * scale * 1.4), 2.0 if is_back else 3.5)
@@ -937,15 +1031,17 @@ func _heal(e: Dictionary) -> void:
 	await _wait(HEAL_TIME)
 
 
-## A hero's power (see Powers.apply): the caster lifts, the power's name rises over
-## the card, then it lands on every target at once. Blasts fly as bolts and wound,
-## heals mend, blessings glow gold and curses violet.
+## A hero's power (see Powers.apply): the caster lifts, the power's name rises over the card, then
+## it crosses to its targets and lands on them the way its kind does on the battlefield
+## (FxRecipes.power, decision 0058): its family's colour, its way across, its landing and its sounds.
+## Until then every blast here was one violet bolt.
 func _power(e: Dictionary) -> void:
 	var a = _card(e["side"], e["from"])
 	if a == null:
 		return
 	var kind := String(e["kind"])
-	var col: Color = {"blast": PSY_COLOR, "heal": HEAL_COLOR, "curse": CURSE_COLOR}.get(kind, BUFF_COLOR)
+	var look := FxRecipes.power(String(e["power"]), kind)
+	var col: Color = HEAL_COLOR if kind == "heal" else look["color"]
 	var disc: Dictionary = GameData.disciplines.get(String(GameData.powers.get(e["power"], {}).get("discipline", "")), {})
 	var psychic: bool = disc.get("psychic", false)
 	_round_label.text = "%s: %s" % [String(a["name"]), String(e["name"])]
@@ -957,15 +1053,9 @@ func _power(e: Dictionary) -> void:
 	lift.parallel().tween_property(glow, "color:a", 0.3, _dt(POWER_CALL * 0.5))
 	var cs := CARD * _card_scale
 	_fx.float_text(Vector2(a["home"]) + Vector2(cs.x / 2.0, -10.0 - LANE_H), String(e["name"]), col.lightened(0.25), maxf(0.7, _dt(1.3)), 24, HORIZONTAL_ALIGNMENT_CENTER, 14.0)
-	match kind:
-		"blast":
-			Audio.sfx("warp_blast" if psychic else "explosion")
-		"heal":
-			Audio.sfx("heal")
-		"curse":
-			Audio.sfx("chaos_gift", -6.0)
-		_:
-			Audio.sfx("shrine", -4.0)
+	_vfx.time_scale = _speed * _ramp * time_scale
+	_vfx.sheet(String(look["cast"]), _center(a), {"size": 0.8})
+	Audio.sfx(String(look["cast_sfx"]), -5.0)
 	await _wait(POWER_CALL)
 	if _skip:
 		return
@@ -974,6 +1064,33 @@ func _power(e: Dictionary) -> void:
 		_tint.color = Color(col, 0.0)
 		tint.tween_property(_tint, "color:a", 0.14, _dt(POWER_TIME * 0.3))
 		tint.tween_property(_tint, "color:a", 0.0, _dt(POWER_TIME * 0.7))
+	# It crosses as its kind does, and lands when it arrives.
+	var when := _power_cross(a, look, e["targets"], col)
+	var first := 99.0
+	var last := 0.0
+	for t in e["targets"]:
+		var c = _card(t["side"], t["slot"])
+		if c == null:
+			continue
+		var d := float(when.get(_card_key(c), 0.0))
+		first = minf(first, d)
+		last = maxf(last, d)
+		var name := String(look["hit"])
+		if t.get("status", []).has("denied"):
+			_vfx.sheet(String(FxRecipes.KIND_FX["deny"]["sheet"]), _center(c), {"size": 0.7, "delay": d, "tint": col.lightened(0.3)})
+			continue
+		if int(t.get("raised", 0)) > 0 and String(look["raise"]) != "":
+			name = String(look["raise"])
+		if _vfx.sheet(name, _center(c), {"size": float(look["hit_size"]), "delay": d, "hold": look["hold"], "fade": 0.4, "tint": look["tint"]}) > 0.0 and String(look["then"]) != "":
+			_vfx.sheet(String(look["then"]), _center(c), {"size": 0.8, "delay": d + 0.35, "tint": look["then_tint"]})
+	if first >= 99.0:
+		first = 0.0
+	var land := _tw()
+	land.tween_interval(maxf(0.001, _dt(first)))
+	land.tween_callback(func(): Audio.sfx(String(look["sfx"]), -3.0))
+	await _wait(minf(last, 0.9))
+	if _skip:
+		return
 	var fell := ""
 	var worst := 0.0
 	for t in e["targets"]:
@@ -984,7 +1101,6 @@ func _power(e: Dictionary) -> void:
 		var left := int(t["left"])
 		match kind:
 			"blast":
-				_fx.bolt(_center(a), _center(c), col, _dt(POWER_TIME * 0.8))
 				_fx.sparks(_center(c), col)
 				worst = maxf(worst, float(c["hp_frac"]) - frac)
 				_flash(c, col)
@@ -994,7 +1110,7 @@ func _power(e: Dictionary) -> void:
 					label += "  (%d slain)" % int(t["slain"])
 				if t.get("status", []).has("denied"):
 					label = "Turned aside"
-				_number(c, label, PSY_COLOR)
+				_number(c, label, col.lightened(0.2))
 				_set_hp(c, frac)
 				_set_count(c, left)
 				if left <= 0:

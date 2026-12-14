@@ -70,13 +70,13 @@ const POWERS := {
 	"living_lightning": {"fly": "", "hit": "strike_psy"},
 	"oath_of_moment": {"hit": "mark_gold"},
 	"orbital_bombardment": {"cast": "cast_command", "hit": "lance_orbital", "then": "pv_crater"},
-	"frazzle": {"fly": "orb_waaagh", "hit": "zap_waaagh"},
+	"frazzle": {"way": "arc", "hit": "zap_waaagh"},
 	"eadbanger": {"fly": "", "hit": "burst_waaagh", "hit_size": 0.8},
 	"zzap": {"fly": "", "hit": "strike_waaagh"},
 	"power_vomit": {"fly": "", "hit": "vomit", "then": "land_burn"},
 	"foot_of_gork": {"fly": "", "hit": "stomp_gork", "then": "pv_ground_slam"},
 	"green_tide": {"hit": "heal_green", "raise": "warp_in_waaagh"},
-	"infernal_gaze": {"fly": "orb_warp", "hit": "burst_warp", "hit_size": 0.6},
+	"infernal_gaze": {"way": "gaze", "hit": "burst_warp", "hit_size": 0.6},
 	"death_hex": {"hit": "mark_warp", "then": "curse_warp"},
 	"gift_of_chaos": {"fly": "", "hit": "hands_warp", "then": "pv_blood_nova"},
 	"miasma_of_pestilence": {"hit": "miasma", "hold": 1.4},
@@ -88,6 +88,10 @@ const POWERS := {
 	"da_krunch": {"fly": "", "hit": "stomp_gork", "hit_size": 0.7},
 	"possession": {"hit": "pv_void_implosion", "hit_size": 0.6},
 	"soultearer_portent": {"fly": "", "hit": "hands_warp"},
+	# One enemy, each its own way across the field (decision 0058)
+	"machine_curse": {"way": "brand"},
+	"psychic_scourge": {"way": "tether"},
+	"shiny_zzap": {"way": "tether"},
 }
 
 ## The colour of each family (decision 0048): the tint of every sheet baked in grey (land_*, some
@@ -168,6 +172,31 @@ const WARP_BLAST := {
 	"orks": "waaagh",
 	"chaos": "warp",
 	"sororitas": "holy",
+}
+
+## How harm crosses the field to one enemy (decision 0058). Until then everything aimed at one enemy
+## flew as its family's orb, and so did the free warp blast of every psyker, every round: all a
+## player saw was a ball of light. Now each goes its own way (the battlefield's `_deliver` plays them):
+##   orb     a ball of the family's fire flies straight (only a power that names it keeps it)
+##   arc     forked lightning leaps from the hand
+##   lob     a ball is thrown high and comes down on the target's heads
+##   crawl   a rift tears along the ground to the target's feet
+##   sky     it falls on the target from above
+##   gaze    twin beams from the eyes
+##   tether  a thread of power held between the two while it drains or strips
+##   brand   nothing flies: the mark burns onto the ground under the target and closes on it
+const WAYS := ["orb", "arc", "lob", "crawl", "sky", "gaze", "tether", "brand"]
+const WAY_SFX := {"arc": "pw_chain", "gaze": "pw_beam", "tether": "pw_beam", "brand": "pw_brand", "crawl": "pw_crawl"}
+
+## The free warp blast of each family: its way across, what flies (a lob's ball), what lands, and its
+## own sound. A Librarian's is lightning, a Weirdboy's a ball of Waaagh! lobbed overhand, a
+## Sorcerer's a rift along the ground, and a blast given by a holy relic falls from the sky.
+const WARP_BLAST_FX := {
+	"psy": {"way": "arc", "hit": "zap_psy", "sfx": "wb_psy"},
+	"waaagh": {"way": "lob", "fly": "orb_waaagh", "hit": "burst_waaagh", "sfx": "wb_waaagh"},
+	"warp": {"way": "crawl", "hit": "hands_warp", "sfx": "wb_warp"},
+	"holy": {"way": "sky", "hit": "smite_holy", "sfx": "wb_holy"},
+	"command": {"way": "sky", "hit": "lance_orbital", "sfx": "wb_holy"},
 }
 
 ## Machines, and what bursts when one is destroyed.
@@ -325,7 +354,7 @@ static func marks_of(fx: Dictionary) -> Array:
 	return out
 
 
-## {"cast", "fly", "hit", "then", "raise", "hit_size", "hold"} for a power; empty strings for parts it
+## {"cast", "way", "fly", "hit", "then", "raise", "hit_size", "hold"} for a power; empty strings for parts it
 ## has none of ("then_tint" is what "then" is drawn in). Also its kind ("reach", "land", "marks"), "color" (its family's), "tint" (what the hit
 ## sheet is drawn in: white for sheets baked in their own colours), "sfx" (what lands), "cast_sfx" and
 ## "reach_sfx" (decision 0048). `kind` is the effect's type, as the battle event says it.
@@ -365,6 +394,14 @@ static func power(power_id: String, kind: String) -> Dictionary:
 				break
 	elif then.begins_with("land_") and tint != Color.WHITE:
 		then_tint = tint
+	# One enemy: the way it crosses the field (see WAYS). A curse flies nothing; a power with no ball
+	# of its own falls from above; only a power that names an orb keeps one.
+	var way := ""
+	var fly := String(own.get("fly", base.get("fly", "") if String(k["reach"]) == "bolt" else ""))
+	if String(k["reach"]) == "bolt":
+		way = String(own.get("way", "brand" if kind == "curse" else ("orb" if own.has("fly") and fly != "" else "sky")))
+		if way != "orb":
+			fly = ""
 	var sfx := String(kfx.get("sfx", ""))
 	if sfx == "":
 		var disc: Dictionary = GameData.disciplines.get(String(GameData.powers.get(power_id, {}).get("discipline", "")), {})
@@ -377,7 +414,8 @@ static func power(power_id: String, kind: String) -> Dictionary:
 		"color": col,
 		"tint": tint,
 		"cast": String(own.get("cast", base["cast"])),
-		"fly": String(own.get("fly", base.get("fly", "") if String(k["reach"]) == "bolt" else "")),
+		"way": way,
+		"fly": fly,
 		"hit": hit,
 		"then": then,
 		"then_tint": then_tint,
@@ -386,7 +424,7 @@ static func power(power_id: String, kind: String) -> Dictionary:
 		"hold": float(own.get("hold", kfx.get("hold", 1.0))),
 		"sfx": sfx,
 		"cast_sfx": "pw_cast_" + fam,
-		"reach_sfx": String(REACH_SFX.get(String(k["reach"]), "")),
+		"reach_sfx": String(REACH_SFX.get(String(k["reach"]), WAY_SFX.get(way, ""))),
 	}
 	return out
 
@@ -395,14 +433,16 @@ static func power(power_id: String, kind: String) -> Dictionary:
 static func signature(power_id: String) -> String:
 	var p: Dictionary = GameData.powers[power_id]
 	var l := power(power_id, String(p["effect"]["type"]))
-	return "%s|%s|%s|%s|%s|%s|%s" % [l["reach"], l["fly"], l["hit"], l["then"], ",".join(l["marks"]), l["sfx"], l["family"]]
+	return "%s|%s|%s|%s|%s|%s|%s" % [l["reach"] + (":" + String(l["way"]) if l["way"] != "" else ""), l["fly"], l["hit"], l["then"], ",".join(l["marks"]), l["sfx"], l["family"]]
 
 
 ## The free warp blast of a psyker hero of `faction`.
 static func warp_blast(faction: String) -> Dictionary:
 	var fam := String(WARP_BLAST.get(faction, "psy"))
 	var base: Dictionary = FAMILY_FX[fam]
-	return {"family": fam, "cast": base["cast"], "fly": String(base.get("fly", "orb_psy")), "hit": base["blast"]}
+	var own: Dictionary = WARP_BLAST_FX[fam]
+	return {"family": fam, "color": FAMILY_COLOR[fam], "cast": base["cast"], "way": String(own["way"]),
+		"fly": String(own.get("fly", "")), "hit": String(own["hit"]), "sfx": String(own["sfx"])}
 
 
 ## Every sheet name this file can ask for, so a test can check that each one was baked.
@@ -423,6 +463,10 @@ static func all_names() -> Array:
 				out[d[k]] = true
 	for d in KIND_FX.values():
 		for key in ["sheet", "warp", "holy", "waaagh"]:
+			if String(d.get(key, "")) != "":
+				out[d[key]] = true
+	for d in WARP_BLAST_FX.values():
+		for key in ["fly", "hit"]:
 			if String(d.get(key, "")) != "":
 				out[d[key]] = true
 	for v in REACH_SHEET.values():

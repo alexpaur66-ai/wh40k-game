@@ -8,6 +8,8 @@ var t  # the test runner; t.check(cond, what)
 const TESTS := [
 	"a_host_shows_its_numbers",
 	"a_host_thins_with_losses",
+	"hosts_stand_in_three_styles",
+	"plates_name_the_role",
 	"honours_come_every_five_levels",
 	"the_escort_is_the_factions_elite",
 	"epithets_need_their_deeds",
@@ -64,6 +66,64 @@ func a_host_shows_its_numbers() -> bool:
 		if rig.squad > 3:
 			var fp := rig.footprint()
 			t.check(fp.x > 0.5 and fp.x < 3.0 and fp.y > 0.2 and fp.y < 1.3, "%s: the host keeps to its hex's neighbourhood (%s)" % [id, fp])
+	return true
+
+
+## Decision 0058: a host can stand in ranks (decision 0052's sixty-four small pictures, the way a
+## game starts), as a vanguard (the same ranks, darker, behind a front picture that stands large)
+## or few and large (at most FEW_MAX pictures). The numbers of decision 0052 hold in "ranks".
+func hosts_stand_in_three_styles() -> bool:
+	var was := FigureRig.host_style
+	t.check(was == "ranks" and FigureRig.HOST_STYLES[0] == "ranks", "hosts stand in ranks unless the player says otherwise")
+	for style in FigureRig.HOST_STYLES:
+		t.check(FigureRig.HOST_STYLE_NAMES.has(style), "the host style %s has a name for the settings" % style)
+	var fig := Art.figure("gretchin")
+	FigureRig.host_style = "ranks"
+	var ranks_n := FigureRig.host_pictures(2000, 3)
+	var ranks_k := FigureRig.size_k(ranks_n)
+	var ranks := FigureRig.host(fig, {}, ranks_n)
+	t.check(ranks_n == FigureRig.HOST_MAX and is_equal_approx(ranks.lead_k(), 1.0), "ranks: the most pictures, every one the same size")
+	FigureRig.host_style = "vanguard"
+	var van_n := FigureRig.host_pictures(2000, 3)
+	var van := FigureRig.host(fig, {}, van_n)
+	t.check(van_n == ranks_n and is_equal_approx(FigureRig.size_k(van_n), ranks_k), "vanguard: the same ranks behind")
+	t.check(van.lead_k() > 1.5, "vanguard: the front picture stands large before them (x%.2f)" % van.lead_k())
+	t.check(is_equal_approx(FigureRig.host(fig, {}, 3).lead_k(), 1.0), "a squad of three has no vanguard: all three stand large already")
+	FigureRig.host_style = "few"
+	var few_n := FigureRig.host_pictures(2000, 3)
+	t.check(few_n == FigureRig.FEW_MAX, "few and large: at most FEW_MAX pictures (%d)" % few_n)
+	t.check(FigureRig.size_k(few_n) > ranks_k * 1.3, "and each stands larger than in the ranks (%.2f against %.2f)" % [FigureRig.size_k(few_n), ranks_k])
+	t.check(FigureRig.host_pictures(6, 3) == 2 and FigureRig.host_pictures(40, 1, true) == FigureRig.BIG_MAX, "small squads and big machines stand as in every style")
+	var prev := 0
+	for n in [3, 10, 30, 100, 400, 2000]:
+		var pics := FigureRig.host_pictures(n, 1)
+		t.check(pics >= prev, "few and large: more models never show fewer pictures (%d: %d)" % [n, pics])
+		prev = pics
+	FigureRig.host_style = was
+	t.check(FigureRig.host_pictures(2000, 3) == FigureRig.HOST_MAX, "back in ranks, the host is whole again")
+	return true
+
+
+## Decision 0058: the sign beside a stack's count says what the unit is for, read from the data.
+func plates_name_the_role() -> bool:
+	t.check(UnitRole.of("", true) == "hero", "a hero's plate carries the hero's star")
+	var want := {"battle_sisters": "shoot", "seraphim": "jump", "dreadnought": "machine", "boyz": "melee", "burna_boyz": "flame"}
+	for id in want:
+		if GameData.units.has(id):
+			t.check(UnitRole.of(id) == want[id], "%s is %s: %s" % [id, want[id], UnitRole.of(id)])
+	t.check(UnitRole.of("_no_such_unit") == "melee", "an unknown unit gets a role all the same")
+	var seen := {}
+	for id in GameData.units:
+		var role := UnitRole.of(String(id))
+		t.check(UnitRole.NAMES.has(role), "%s has a role with a name: %s" % [id, role])
+		seen[role] = true
+	t.check(seen.size() >= 5, "the troops of the game show at least five roles (%s)" % str(seen.keys()))
+	for f in GameData.factions:
+		var roles := {}
+		for id in GameData.units:
+			if String(GameData.units[id].get("faction", "")) == String(f):
+				roles[UnitRole.of(String(id))] = true
+		t.check(roles.size() >= 3, "%s's troops show at least three roles (%s)" % [f, str(roles.keys())])
 	return true
 
 

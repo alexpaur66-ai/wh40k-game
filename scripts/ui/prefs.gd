@@ -20,6 +20,7 @@ const DEFAULTS := {
 	"autosave": true,
 	"hints_seen": {},
 	"short_scenes": false,
+	"host_style": "ranks",
 }
 
 ## The settings file. Tests point it elsewhere.
@@ -75,9 +76,16 @@ static func short_scenes() -> bool:
 	return bool(value("short_scenes"))
 
 
-## Puts the settings to work: the window's mode, the battle and march speeds.
+## How a host of troops stands on the battlefield (FigureRig.HOST_STYLES, decision 0058).
+static func host_style() -> String:
+	var v := String(value("host_style"))
+	return v if FigureRig.HOST_STYLES.has(v) else "ranks"
+
+
+## Puts the settings to work: the window's mode, the battle and march speeds, how hosts stand.
 static func apply(win: Window) -> void:
 	TacticalScene.remembered_speed = battle_speed()
+	FigureRig.host_style = host_style()
 	MapView.march_scale = march_speed()
 	if win == null or DisplayServer.get_name() == "headless":
 		return

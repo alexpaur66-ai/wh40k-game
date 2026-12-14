@@ -15,6 +15,8 @@ const TESTS := [
 	"a_new_power_looks_like_its_kind",
 	"marks_follow_the_rules",
 	"marks_follow_the_events",
+	"one_enemy_is_reached_its_own_way",
+	"each_family_has_its_warp_blast",
 ]
 
 
@@ -290,4 +292,79 @@ func marks_follow_the_events() -> bool:
 	t.check(not m.marks.has("defender:1"), "a stack that falls keeps no marks")
 	m.scene.free()
 	m.free()
+	return true
+
+
+## Decision 0058: before it everything aimed at one enemy flew there as a ball, so a blast, a curse
+## and the free warp blast of every faction looked like one purple ball. Now a power aimed at one
+## enemy crosses the field one of FxRecipes.WAYS, and only a power that names its own ball flies one.
+func one_enemy_is_reached_its_own_way() -> bool:
+	var ways := {}
+	var orbs: Array = []
+	var bolts := 0
+	for pid in battle_powers():
+		var kind := String(GameData.powers[pid]["effect"].get("type", "buff"))
+		var look := FxRecipes.power(pid, kind)
+		var way := String(look["way"])
+		if String(look["reach"]) != "bolt":
+			t.check(way == "", "%s is not aimed at one enemy and has no way: %s" % [pid, way])
+			continue
+		bolts += 1
+		t.check(way in FxRecipes.WAYS, "%s crosses the field a way the screens can play: '%s'" % [pid, way])
+		t.check((String(look["fly"]) != "") == (way == "orb"), "%s flies a ball only when its way is the orb: %s, '%s'" % [pid, way, look["fly"]])
+		var own: Dictionary = FxRecipes.POWERS.get(pid, {})
+		if kind == "curse" and not own.has("way"):
+			t.check(way == "brand", "a curse on one enemy flies nothing, its mark burns under the target: %s is %s" % [pid, way])
+		if way == "orb":
+			orbs.append(pid)
+			t.check(own.has("fly"), "%s flies a ball because FxRecipes.POWERS gives it one" % pid)
+		ways[way] = int(ways.get(way, 0)) + 1
+	t.check(bolts >= 10, "the powers aimed at one enemy are found (%d)" % bolts)
+	t.check(ways.size() >= 5, "they cross the field at least five different ways: %s" % str(ways))
+	t.check(orbs.size() * 5 <= bolts, "at most one in five still flies as a ball (%d of %d: %s)" % [orbs.size(), bolts, str(orbs)])
+	for way in FxRecipes.WAY_SFX:
+		t.check(way in FxRecipes.WAYS and sound_exists(String(FxRecipes.WAY_SFX[way])), "the way '%s' has its sound (%s)" % [way, FxRecipes.WAY_SFX[way]])
+	# A new power aimed at one enemy that names no way: a blast falls from above, a curse brands.
+	var id := "_way_test_power"
+	GameData.powers[id] = {"discipline": "librarius", "effect": {"type": "blast", "target": "enemy", "damage": 10}}
+	var blast := FxRecipes.power(id, "blast")
+	t.check(blast["way"] == "sky" and blast["fly"] == "", "a new blast on one enemy falls from above: %s" % blast["way"])
+	GameData.powers[id] = {"discipline": "dark_hereticus", "effect": {"type": "curse", "target": "enemy", "attack": -2}}
+	t.check(FxRecipes.power(id, "curse")["way"] == "brand", "a new curse on one enemy brands it")
+	GameData.powers.erase(id)
+	return true
+
+
+## Decision 0058: the free warp blast was one violet ball whoever cast it. Each family's is now its
+## own: its colour, its way across the field, what lands and how it sounds.
+func each_family_has_its_warp_blast() -> bool:
+	var seen_ways := {}
+	var seen_sounds := {}
+	var seen_colours := {}
+	for fam in ["psy", "waaagh", "warp"]:
+		var faction := ""
+		for f in FxRecipes.WARP_BLAST:
+			if String(FxRecipes.WARP_BLAST[f]) == fam:
+				faction = String(f)
+		if fam == "psy" and faction == "":
+			faction = "space_marines"
+		t.check(faction != "", "some faction's psykers are of the %s family" % fam)
+		var look := FxRecipes.warp_blast(faction)
+		t.check(look["family"] == fam and look["color"] == FxRecipes.FAMILY_COLOR[fam], "%s's warp blast is in the %s family's colour" % [faction, fam])
+		t.check(String(look["way"]) in FxRecipes.WAYS and String(look["way"]) != "orb", "%s's warp blast is no ball: %s" % [faction, look["way"]])
+		t.check(sound_exists(String(look["sfx"])), "%s's warp blast has its sound (%s)" % [faction, look["sfx"]])
+		for part in ["cast", "fly", "hit"]:
+			var n := String(look[part])
+			t.check(n == "" or not FxSheet.info(n).is_empty(), "%s's warp blast sheet %s is baked" % [faction, n])
+		t.check((String(look["fly"]) != "") == (String(look["way"]) == "lob"), "only a lobbed blast throws a ball (%s: '%s')" % [look["way"], look["fly"]])
+		seen_ways[look["way"]] = true
+		seen_sounds[look["sfx"]] = true
+		seen_colours[look["color"]] = true
+	t.check(seen_ways.size() == 3 and seen_sounds.size() == 3 and seen_colours.size() == 3, "the three psyker families' blasts differ in way, sound and colour")
+	for fam in FxRecipes.WARP_BLAST_FX:
+		var own: Dictionary = FxRecipes.WARP_BLAST_FX[fam]
+		t.check(FxRecipes.FAMILY_COLOR.has(fam) and String(own["way"]) in FxRecipes.WAYS and sound_exists(String(own["sfx"])), "the %s family's blast can be played" % fam)
+	# A faction this file does not know (a neutral psyker) still gets a whole look.
+	var other := FxRecipes.warp_blast("_no_such_faction")
+	t.check(String(other["way"]) in FxRecipes.WAYS and other.has("sfx") and other.has("hit"), "an unknown faction's blast has a whole look")
 	return true
