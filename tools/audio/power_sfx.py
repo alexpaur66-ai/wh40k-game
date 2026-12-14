@@ -341,6 +341,92 @@ def sfx_pw_map_bless():
     return buf
 
 
+# --- The free warp blast, each family's own (decision 0058) -------------------------------------
+# Like sfx.warp_blast, each gathers for WB_LEAD before it strikes: the battlefield starts the sound
+# as the blast leaves the hero.
+WB_LEAD = 0.25
+
+
+def sfx_wb_psy():
+    """A Librarian's blast: the air charges, lightning cracks twice and thunder rolls away."""
+    buf = np.zeros(int(1.5 * SR))
+    n = int(WB_LEAD * SR)
+    r = np.linspace(0, 1, n)
+    place(buf, bandpass(noise(n), 3000, 9000) * r ** 2 * 0.35 + sine(900 + 2600 * r ** 2, n) * r ** 2 * 0.12, 0)
+    place(buf, _zap(0.34, jit(3800), 240, 1.0), WB_LEAD * SR)
+    place(buf, _zap(0.26, jit(3000), 200, 0.6), (WB_LEAD + 0.09) * SR)
+    m = int(1.0 * SR)
+    place(buf, lowpass(brown(m), 300) * exp_env(m, 0.3) * 0.7, (WB_LEAD + 0.02) * SR)
+    return buf
+
+
+def sfx_wb_waaagh():
+    """A Weirdboy's blast: a belch of green power whoops up overhead and comes down with a wet boom."""
+    buf = np.zeros(int(1.6 * SR))
+    n = int(0.55 * SR)
+    r = np.linspace(0, 1, n)
+    whoop = lowpass(saw(110 + 260 * np.sin(np.pi * r) ** 1.5, n), 1800) * np.sin(np.pi * r) ** 0.6 * 0.5
+    place(buf, whoop + bandpass(noise(n), 600, 3000) * np.sin(np.pi * r) * 0.2, 0)
+    place(buf, roar(0.5, 0.3, pitch=jit(60, 0.05), growl=30), 0)
+    place(buf, drum(0.8, 95, 38, 0.22, 1.0, 0.15), 0.5 * SR)
+    k = int(0.5 * SR)
+    place(buf, bandpass(noise(k), 300, 2400) * exp_env(k, 0.09) * 0.8, 0.5 * SR)
+    for j in range(5):
+        place(buf, _zap(0.07, jit(3600), 900, 0.3), (0.52 + 0.07 * j) * SR)
+    return buf
+
+
+def sfx_wb_warp():
+    """A Sorcerer's blast: the ground tears open towards the foe, and the warp screams through."""
+    buf = np.zeros(int(1.6 * SR))
+    n = int(0.75 * SR)
+    r = np.linspace(0, 1, n)
+    tear = bandpass(noise(n), 180, 1600) * (0.3 + 0.7 * fbm_curve(n, 14)) * r * 0.8
+    place(buf, tear + (sine(46, n) + sine(48.7, n)) * r * 0.4, 0)
+    place(buf, whisper(0.7, 0.4), 0.1 * SR)
+    m = int(0.7 * SR)
+    t = np.arange(m) / SR
+    scream = bandpass(saw(520 * np.exp(-t / 0.5) + 180, m) + saw(533 * np.exp(-t / 0.5) + 187, m), 400, 3200) * exp_env(m, 0.22) * 0.5
+    place(buf, scream, 0.6 * SR)
+    place(buf, drum(0.7, 70, 34, 0.25, 0.9, 0.05), 0.6 * SR)
+    return buf
+
+
+def sfx_wb_holy():
+    """A blast called down by faith: one voice rises, and the light falls like a struck bell."""
+    buf = np.zeros(int(1.8 * SR))
+    place(buf, choir(69, 0.5, 0.5, vowel="ah", voices=4, attack=0.2), 0)
+    place(buf, bell(81, 1.4, 0.9), WB_LEAD * SR)
+    place(buf, bell(88, 1.0, 0.45), (WB_LEAD + 0.03) * SR)
+    k = int(0.4 * SR)
+    place(buf, bandpass(noise(k), 1200, 9000) * exp_env(k, 0.04) * 0.7, WB_LEAD * SR)
+    place(buf, drum(0.6, 110, 50, 0.15, 0.6, 0.1), WB_LEAD * SR)
+    return buf
+
+
+# --- The ways one enemy is reached that had no sound yet (decision 0058) -------------------------
+
+def sfx_pw_brand():
+    """A brand: iron hisses as the mark burns in, and a low stroke seals it."""
+    n = int(1.0 * SR)
+    r = np.linspace(0, 1, n)
+    hiss = bandpass(noise(n), 3500, 10000) * np.exp(-r * 3.5) * 0.5
+    buf = hiss + sine(62, n) * _swell(n, 0.35) * 0.4
+    place(buf, drum(0.5, 80, 42, 0.14, 0.7, 0.2), 0.36 * SR)
+    return buf
+
+
+def sfx_pw_crawl():
+    """A rift crawling along the ground: stone splits, crack after crack, towards the foe."""
+    buf = np.zeros(int(0.9 * SR))
+    for k in range(7):
+        m = int(0.12 * SR)
+        place(buf, bandpass(noise(m), 250, 2600) * exp_env(m, 0.03) * (0.5 + 0.07 * k), (0.02 + 0.07 * k) * SR)
+    n = len(buf)
+    place(buf, lowpass(brown(n), 180) * _swell(n, 0.7) * 0.6, 0)
+    return buf
+
+
 # id: (function, variants, peak dBFS, room reverb wet), as sfx.SFX. Casts and travels sit under the
 # landing; the landing is the event.
 POWER_SFX = {
@@ -371,6 +457,12 @@ POWER_SFX = {
     "pw_map_teleport": (sfx_pw_map_teleport, 1, -8, 0.35),
     "pw_map_prepare": (sfx_pw_map_prepare, 1, -8, 0.4),
     "pw_map_bless": (sfx_pw_map_bless, 1, -8, 0.4),
+    "wb_psy": (sfx_wb_psy, 2, -5, 0.3),
+    "wb_waaagh": (sfx_wb_waaagh, 2, -5, 0.25),
+    "wb_warp": (sfx_wb_warp, 2, -5, 0.35),
+    "wb_holy": (sfx_wb_holy, 1, -6, 0.4),
+    "pw_brand": (sfx_pw_brand, 1, -8, 0.3),
+    "pw_crawl": (sfx_pw_crawl, 1, -8, 0.3),
 }
 ## Written as OGG Vorbis (scripts/ui/audio.gd reads <id>_NN.ogg as well as .wav).
 OGG = set(POWER_SFX)

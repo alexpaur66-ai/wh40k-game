@@ -252,10 +252,90 @@ func lightning(a: Vector2, b: Vector2, col := Color(0.75, 0.85, 1.0), dur := 0.3
 	_add({"k": "fork", "p": a, "pts": main, "forks": forks, "col": col, "w": w, "dur": dur, "light": true, "delay": delay})
 
 
+## A crack torn in the ground from `a` to `b` (decision 0058: a rift crawling to its target): it
+## opens dark with `col` burning inside it, stays open a moment and closes. `w` is its width open.
+func rift(a: Vector2, b: Vector2, col: Color, dur := 1.1, w := 8.0, delay := 0.0) -> void:
+	var pts := _jag(a, b, 4, 0.2)
+	_add({"k": "rift", "p": a, "pts": pts, "col": col, "w": w, "dur": dur, "light": false, "delay": delay})
+	_add({"k": "rift_glow", "p": a, "pts": pts, "col": col, "w": w, "dur": dur, "light": true, "delay": delay, "ph": randf() * TAU})
+
+
 ## A beam of light from `a` to `b` (decision 0048: a line power, or a thread of light to a friend): it
 ## shoots out from `a` over its first fifth, burns, then thins away. `w` is its width at full strength.
 func beam(a: Vector2, b: Vector2, col: Color, w := 10.0, dur := 0.5, delay := 0.0) -> void:
 	_add({"k": "beam", "p": a, "b": b, "col": col, "w": w, "dur": dur, "light": true, "delay": delay, "ph": randf() * TAU})
+
+
+## Sends harm from `from` to one enemy at `to` the way `way` says (FxRecipes.WAYS, decision 0058), on
+## the battlefield and in the quick battle alike. `o`: "unit" (the pixels of one hex: every size
+## follows it), "fly" (the ball of a lob), "delay", "pillar" (a blast from above draws its column of
+## light; a power that falls has its own sheet for that), "top" (the y where the sky starts),
+## "foot_from" and "foot_to" (the ground under the two), "head" (the caster's eyes), "ground" (a
+## layer under the figures for what runs along the ground; this one if none). Returns when it lands,
+## in seconds; 0 when there is nothing to show.
+func deliver(way: String, from: Vector2, to: Vector2, col: Color, o := {}) -> float:
+	var unit: float = o.get("unit", 50.0)
+	var delay: float = o.get("delay", 0.0)
+	var foot_to: Vector2 = o.get("foot_to", to + Vector2(0, unit * 0.6))
+	var ground: FxLayer = o.get("ground", self)
+	match way:
+		"arc":
+			# Forked lightning leaps from the hand; a second tongue grounds itself beside the target.
+			lightning(from, to, col.lightened(0.35), 0.38, 3.4, delay)
+			lightning(from, to, col.lightened(0.7), 0.26, 1.5, delay + 0.05)
+			lightning(from.lerp(to, 0.6), foot_to + Vector2(randf_range(-0.9, 0.9) * unit, 0.0), col.lightened(0.3), 0.28, 1.6, delay + 0.08)
+			sheet(FxRecipes.REACH_SHEET["chain"], to, {"size": 0.6, "delay": delay + 0.06, "tint": col.lightened(0.4)})
+			return delay + 0.12
+		"lob":
+			# Thrown high overhand, it comes down on the target's heads.
+			var span := from.distance_to(to)
+			var dur := clampf(span / (8.7 * unit), 0.38, 0.85)
+			if sheet(String(o.get("fly", "")), from, {"to": to, "hold": dur, "delay": delay, "trail": col, "size": 1.25,
+					"arc": unit * 2.2 + span * 0.14}) <= 0.0:
+				return 0.0
+			return delay + dur
+		"crawl":
+			# A rift tears along the ground from the caster's feet to the target's.
+			var a0: Vector2 = o.get("foot_from", from + Vector2(0, unit * 0.6))
+			var steps := clampi(int(a0.distance_to(foot_to) / (unit * 0.8)), 3, 14)
+			var prev := a0
+			for i in steps:
+				var p := a0.lerp(foot_to, float(i + 1) / float(steps)) + Vector2(0, randf_range(-0.14, 0.14) * unit)
+				var d := delay + 0.04 * i
+				ground.rift(prev, p, col, 1.15, unit * 0.2, d)
+				if i % 2 == 1:
+					ground.sheet(FxRecipes.REACH_SHEET["chain"], p, {"size": 0.4, "delay": d, "tint": col})
+				prev = p
+			return delay + 0.04 * steps + 0.05
+		"sky":
+			# It falls from above.
+			if o.get("pillar", false):
+				var top := Vector2(to.x + randf_range(-0.15, 0.15) * unit, float(o.get("top", 0.0)))
+				beam(top, foot_to, col.lightened(0.25), unit * 0.42, 0.6, delay)
+				lightning(top, to, col.lightened(0.65), 0.3, 2.0, delay + 0.05)
+				ground.ground_ring(foot_to, col, unit * 0.9, 0.5, 3.0)
+				return delay + 0.14
+			return delay
+		"gaze":
+			# Twin beams from the eyes.
+			var head: Vector2 = o.get("head", from + Vector2(0, -unit * 0.5))
+			for s in [-1.0, 1.0]:
+				beam(head + Vector2(0, unit * 0.05 * s), to + Vector2(0, unit * 0.12 * s), col.lightened(0.3), unit * 0.075, 0.55, delay)
+			return delay + 0.1
+		"tether":
+			# A thread of power held between the two while it drains or strips.
+			# The thread itself is steady; the power crackles where it leaves its victim and where it arrives.
+			beam(from, to, col, unit * 0.13, 0.95, delay)
+			lightning(to.lerp(from, 0.22), to, col.lightened(0.55), 0.8, 1.3, delay + 0.05)
+			lightning(from.lerp(to, 0.16), from, col.lightened(0.55), 0.7, 1.1, delay + 0.2)
+			gather(from, col, 14, unit * 0.9, 0.6)
+			return delay + 0.28
+		"brand":
+			# Nothing flies: the mark burns onto the ground under the target and closes on it.
+			ground.rune_circle(foot_to, col.lightened(0.15), unit * 0.95, 1.2)
+			gather(to, col, 20, unit * 1.4, 0.42)
+			return delay + 0.42
+	return 0.0
 
 
 ## A jagged line from `a` to `b` in `n` steps, each knocked aside by up to `rough` of its length.
@@ -337,6 +417,7 @@ func bubble(at: Vector2, col := Color(0.55, 0.8, 0.3), size := 1.0) -> void:
 ##   follow   a Callable giving its position every frame (a jet under a leaping squad)
 ##   fade     seconds over which a held loop fades out at its end
 ##   trail    a colour: a streak of light follows it (a round in flight)
+##   arc      pixels it rises above the straight path at mid-flight (something thrown high)
 func sheet(name: String, at: Vector2, o := {}) -> float:
 	var inf := FxSheet.info(name)
 	if inf.is_empty():
@@ -348,8 +429,18 @@ func sheet(name: String, at: Vector2, o := {}) -> float:
 	_add({"k": "sheet", "name": name, "p": at, "from": at, "to": o.get("to", at), "dur": dur, "loop": looped, "speed": speed,
 		"follow": o.get("follow", Callable()), "size": px, "flip": bool(o.get("flip", false)),
 		"angle": float(o.get("angle", 0.0)), "stretch": float(o.get("stretch", 1.0)), "tint": o.get("tint", Color.WHITE),
-		"delay": float(o.get("delay", 0.0)), "light": false, "fade": float(o.get("fade", 0.0)), "trail": o.get("trail", Color(0, 0, 0, 0))})
+		"delay": float(o.get("delay", 0.0)), "light": false, "fade": float(o.get("fade", 0.0)), "trail": o.get("trail", Color(0, 0, 0, 0)),
+		"arc": float(o.get("arc", 0.0))})
 	return dur + float(o.get("delay", 0.0))
+
+
+## Where a sheet in flight is at `f` of its way: the straight path, lifted by its arc.
+static func _flight(it: Dictionary, f: float) -> Vector2:
+	var p: Vector2 = (it["from"] as Vector2).lerp(it["to"], f)
+	var arc: float = it.get("arc", 0.0)
+	if arc != 0.0:
+		p.y -= arc * 4.0 * f * (1.0 - f)
+	return p
 
 
 func _add(it: Dictionary) -> void:
@@ -386,7 +477,7 @@ func _process(delta: float) -> void:
 				if follow.is_valid():
 					it["p"] = follow.call()
 				else:
-					it["p"] = (it["from"] as Vector2).lerp(it["to"], clampf(it["t"] / it["dur"], 0.0, 1.0))
+					it["p"] = _flight(it, clampf(it["t"] / it["dur"], 0.0, 1.0))
 			"puff":
 				it["p"] += it["v"] * dt
 				it["v"] *= pow(0.8 if it.get("keep", false) else 0.25, dt)
@@ -515,6 +606,19 @@ func _draw_kind(ci: Control, light: bool) -> void:
 				ci.draw_polyline(it["pts"], Color(col.lightened(0.6), a), w, true)
 				for fk in it["forks"]:
 					ci.draw_polyline(fk, Color(col, 0.6 * a), w * 0.6, true)
+			"rift", "rift_glow":
+				# Torn open in its first tenth, open, then closing over its last two fifths.
+				var open := minf(1.0, f / 0.1) * (1.0 - maxf(0.0, f - 0.6) / 0.4)
+				var w: float = it["w"]
+				if it["k"] == "rift":
+					ci.draw_polyline(it["pts"], Color(0.03, 0.01, 0.05, 0.9 * minf(1.0, open * 1.5)), maxf(1.5, w * open), true)
+				else:
+					# The light that tears it open goes out at once; what burns on is the glow about the dark.
+					var flick := 0.8 + 0.2 * sin(it["t"] * 31.0 + it["ph"])
+					var tear := maxf(0.0, 1.0 - f / 0.22)
+					ci.draw_polyline(it["pts"], Color(col, 0.34 * open * flick), w * 2.6, true)
+					if tear > 0.0:
+						ci.draw_polyline(it["pts"], Color(col.lightened(0.6), 0.9 * tear), maxf(1.2, w * 0.35), true)
 			"beam":
 				var b: Vector2 = it["b"]
 				var reach := minf(1.0, f * 5.0)
@@ -543,15 +647,13 @@ func _draw_trail(ci: Control, it: Dictionary) -> void:
 	var col: Color = it["trail"]
 	var f: float = clampf(it["t"] / it["dur"], 0.0, 1.0)
 	var head: Vector2 = it["p"]
-	var from: Vector2 = it["from"]
-	var to: Vector2 = it["to"]
-	var tail := from.lerp(to, maxf(0.0, f - 0.35))
+	var f0 := maxf(0.0, f - 0.35)
 	var a := 1.0 - maxf(0.0, f - 0.85) / 0.15
 	for i in 4:
 		var u0 := float(i) / 4.0
 		var u1 := float(i + 1) / 4.0
-		ci.draw_line(tail.lerp(head, u0), tail.lerp(head, u1), Color(col, a * 0.5 * u1), 2.0 + 5.0 * u1, true)
-	ci.draw_line(tail.lerp(head, 0.5), head, Color(col.lightened(0.6), a * 0.9), 1.6, true)
+		ci.draw_line(_flight(it, lerpf(f0, f, u0)), _flight(it, lerpf(f0, f, u1)), Color(col, a * 0.5 * u1), 2.0 + 5.0 * u1, true)
+	ci.draw_line(_flight(it, lerpf(f0, f, 0.5)), head, Color(col.lightened(0.6), a * 0.9), 1.6, true)
 
 
 ## A circle of runes on the ground, flattened, turning; it opens fast and dies away slowly.

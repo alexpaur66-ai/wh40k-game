@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -190,6 +190,38 @@ func _liveries(gs: GameState, _me: Dictionary, tag: String) -> void:
 
 
 ## A showcase is known as one (main.gd does not autosave it); any other game is not.
+## Decision 0058: a psyker whose free warp blast goes its family's own way, who knows powers aimed
+## at one enemy that cross the field in different ways, against hosts large enough for H to matter.
+func _battle_looks(gs: GameState, me: Dictionary, tag: String) -> void:
+	var faction := String(gs.player(0)["faction"])
+	t.check(int(HeroStats.compute(me).get("psy_damage", 0)) > 0, "%s: the hero has a free warp blast" % tag)
+	var blast := FxRecipes.warp_blast(faction)
+	t.check(String(blast["way"]) in FxRecipes.WAYS and String(blast["way"]) != "orb", "%s: its warp blast is no ball (%s)" % [tag, blast["way"]])
+	var ways := {}
+	for pid in me["powers"]:
+		var p: Dictionary = GameData.powers[pid]
+		if String(p.get("use", "")) == "map":
+			continue
+		var look := FxRecipes.power(String(pid), String(p["effect"]["type"]))
+		if String(look["way"]) != "":
+			ways[look["way"]] = true
+	t.check(ways.size() >= 2, "%s: its powers aimed at one enemy cross the field at least two ways (%s)" % [tag, str(ways.keys())])
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var hosts := 0
+	var roles := {}
+	for st in me["army"] + foe["army"]:
+		if FigureRig.host_pictures(int(st["count"]), 3) > FigureRig.FEW_MAX:   # three models to a picture, as a battle model's host
+			hosts += 1
+		roles[UnitRole.of(String(st["unit"]))] = true
+	t.check(hosts >= 2, "%s: hosts large enough to stand differently in each style (%d)" % [tag, hosts])
+	t.check(roles.size() >= 4, "%s: the two armies show at least four roles on their plates (%s)" % [tag, str(roles.keys())])
+	var fc := GameState.battle_forecast(gs.battle_preview(me, Showcase.target(gs)))
+	t.check(float(fc["win"]) >= 0.8 and float(fc["losses"]) >= 0.15, "%s: a fight long enough to see it all, which the hero wins (win %d%%, losses %d%%)" % [tag, int(fc["win"] * 100), int(fc["losses"] * 100)])
+
+
 func _known_as_showcase() -> void:
 	var gs := Showcase.build("liveries", 0)
 	t.check(Showcase.is_showcase(gs) and not Showcase.is_showcase(GameState.new_game("ember_reach", [{"faction": "orks"}, {"faction": "chaos"}], 3)),
