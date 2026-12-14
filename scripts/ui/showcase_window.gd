@@ -73,8 +73,11 @@ func _ready() -> void:
 
 
 ## "New in this build" for the showcases of the build that is running, else the build's day.
-static func group_title(build: String) -> String:
-	if build != "" and build == String(BuildInfo.info().get("date", "")):
+## Entries are tagged with the morning build that first carries them, so the running build is
+## named the same way: CI's day, or the next one for a commit built after the morning build
+## (BuildInfo.morning_build; a quiet night leaves yesterday's commit in today's build).
+static func group_title(build: String, running := BuildInfo.morning_build()) -> String:
+	if build != "" and build == running:
 		return "New in this build (%s)" % day_words(build)
 	return "In the build of %s" % day_words(build) if build != "" else "Earlier"
 

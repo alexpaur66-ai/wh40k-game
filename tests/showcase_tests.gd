@@ -40,6 +40,11 @@ func _substitution() -> void:
 		"a variant's values stand in for $keys, whole values and inside words")
 	t.check(Showcase.variants({}) == [{}], "an entry without variants has one")
 	t.check(Showcase.then_of({"then": "town"}) == {"do": "town"} and Showcase.then_of({}) == {"do": "map"}, "then reads as a word or a dictionary")
+	# What's new names the running build by the morning build that carries it, as the entries are.
+	t.check(BuildInfo.morning_build_of("2026-12-13", "13:16") == "2026-12-14" and BuildInfo.morning_build_of("2026-12-13", "04:50") == "2026-12-13"
+		and BuildInfo.morning_build_of("2026-12-13", BuildInfo.MORNING_BUILD) == "2026-12-14" and BuildInfo.morning_build_of("2026-12-31", "23:40") == "2027-01-01",
+		"a commit built after the morning build is first carried by the next day's (%s)" % BuildInfo.morning_build_of("2026-12-13", "13:16"))
+	t.check(BuildInfo.morning_build_of("2026-12-13", "") == "2026-12-13" and BuildInfo.morning_build_of("", "") == "", "with no time, the day itself; a development build has none")
 
 
 func _entry(e: Dictionary, id: String, vi: int) -> void:
