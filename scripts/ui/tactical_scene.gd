@@ -1970,6 +1970,10 @@ func _show(evs: Array) -> void:
 			"stunned":
 				await _anim_note(e, "Stunned", BattleScene.CURSE_COLOR.lightened(0.3))
 				_marks.stunned(String(e["side"]), int(e["slot"]))
+			"controlled":
+				# A stack turned by a power plays its turn against its own side (decision 0057).
+				await _anim_note(e, "Dominated" if String(e.get("mode", "")) == "dominate" else "Bewildered", FxRecipes.FAMILY_COLOR["warp"])
+				_marks.turned(String(e["side"]), int(e["slot"]))
 			"rout":
 				await _anim_rout(e)
 			"retreat":
@@ -2191,22 +2195,30 @@ func _anim_move(e: Dictionary) -> void:
 		if e.get("jump", false):
 			var to := _cell_pos(path[-1])
 			var dur := clampf(t.pos.distance_to(to) / 900.0, 0.28, 0.6)
-			Audio.sfx("march", -4.0, 0.2)
+			var pushed: bool = e.get("pushed", false)
+			var borne: bool = e.get("flight", false)
+			Audio.sfx("hit_armour" if pushed else "march", -4.0, 0.2)
 			_vfx.dust(_foot(t), 1.5)
-			_vfx.embers(_foot(t), 6, 14.0, Color(1.0, 0.7, 0.35))
-			# Jump packs fire under the squad and carry it over (pixelfx's jet, decision 0018).
-			t.pose = "move"
-			if absf(_cell_pos(path[-1]).x - t.pos.x) > 1.0:
-				t.face = signf(_cell_pos(path[-1]).x - t.pos.x)
-			var cs := _card_size()
-			var jet := func() -> Vector2: return t.pos + t.offset + Vector2(0, _hex * 0.56 - 6.0 - t.lift)
-			for side in [-1.0, 1.0]:
-				_vfx.sheet(FxRecipes.JET, jet.call(), {"follow": func() -> Vector2: return jet.call() + Vector2(side * cs.x * 0.22, -4.0),
-					"hold": dur + 0.1, "fade": 0.15, "size": 0.8})
+			if not pushed and not borne:
+				_vfx.embers(_foot(t), 6, 14.0, Color(1.0, 0.7, 0.35))
+			if pushed:
+				# Hurled back by Telekinesis (decision 0057): thrown, still facing its foe.
+				t.pose = "hit"
+			else:
+				t.pose = "move"
+				if absf(_cell_pos(path[-1]).x - t.pos.x) > 1.0:
+					t.face = signf(_cell_pos(path[-1]).x - t.pos.x)
+			if not pushed and not borne:
+				# Jump packs fire under the squad and carry it over (pixelfx's jet, decision 0018).
+				var cs := _card_size()
+				var jet := func() -> Vector2: return t.pos + t.offset + Vector2(0, _hex * 0.56 - 6.0 - t.lift)
+				for side in [-1.0, 1.0]:
+					_vfx.sheet(FxRecipes.JET, jet.call(), {"follow": func() -> Vector2: return jet.call() + Vector2(side * cs.x * 0.22, -4.0),
+						"hold": dur + 0.1, "fade": 0.15, "size": 0.8})
 			var tw := _tw()
-			tw.tween_property(t, "pos", to, _dt(dur)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tw.tween_property(t, "pos", to, _dt(dur)).set_trans(Tween.TRANS_QUAD if pushed else Tween.TRANS_SINE).set_ease(Tween.EASE_OUT if pushed else Tween.EASE_IN_OUT)
 			var up := _tw()
-			up.tween_property(t, "lift", _hex * 1.3, _dt(dur * 0.5)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			up.tween_property(t, "lift", _hex * (0.45 if pushed else 1.3), _dt(dur * 0.5)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			up.tween_property(t, "lift", 0.0, _dt(dur * 0.5)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			await _wait(dur)
 			if not _fast:

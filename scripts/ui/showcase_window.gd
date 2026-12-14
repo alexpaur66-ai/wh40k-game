@@ -221,6 +221,9 @@ static func start(main_node: Node, id: String, variant := 0) -> void:
 		"hero":
 			if h != null:
 				main_node._open_hero(int(h["id"]))
+		"school":
+			if h != null:
+				await main_node.school_choice(h)
 
 
 ## Waits until the person's turn has begun on the map with nothing open over it (the handover

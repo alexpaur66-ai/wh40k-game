@@ -107,7 +107,7 @@ Largest army of Genestealers (in Requisition value) a typical hero beats alone i
 | Canoness | 1074 | 8032 | 21228 | 32519 | 54357 |
 | Hospitaller | 830 | 3479 | 8276 | 16674 | 21948 |
 | Captain | 1074 | 7556 | 23632 | 32031 | 40917 |
-| Librarian | 830 | 5151 | 16674 | 24829 | 31311 |
+| Librarian | 598 | 5151 | 16674 | 24829 | 31311 |
 | Warboss | 598 | 4675 | 11633 | 23632 | 31799 |
 | Weirdboy | 598 | 3479 | 10192 | 21472 | 28430 |
 | Chaos Lord | 830 | 5871 | 17395 | 33239 | 42358 |

@@ -127,6 +127,19 @@ func _powers(gs: GameState, me: Dictionary, tag: String) -> void:
 	t.check(float(fc["win"]) >= 0.8 and float(fc["losses"]) >= 0.15, "%s: a long fight the hero wins (win %d%%, losses %d%%)" % [tag, int(fc["win"] * 100), int(fc["losses"] * 100)])
 
 
+## The psychic schools (decision 0057): the psyker has studied at a Great Shrine, its school
+## is still the person's to choose, and the lair beside it can be fought with it.
+func _schools(gs: GameState, me: Dictionary, tag: String) -> void:
+	t.check(Powers.takes_school(me) and Powers.school_of(me) == "" and gs.school_waiting(me), "%s: a psyker whose school waits to be chosen" % tag)
+	t.check(int(me["level"]) == 12 and Powers.rank(me) == GameData.skill_ranks.size() and int(me["pp"]) == Powers.max_points(me), "%s: a level 12 Master, its points full" % tag)
+	t.check(Showcase.then_of(Showcase.by_id("schools"), 0)["do"] == "school", "%s: the choice opens at once" % tag)
+	var copy: Dictionary = me.duplicate(true)
+	var r: Dictionary = gs.choose_school(copy, "telekinesis")
+	t.check(String(r["error"]) == "" and copy["powers"].has("psychic_maelstrom"), "%s: a school taken here comes whole, level 4 too" % tag)
+	var fc := GameState.battle_forecast(gs.battle_preview(me, Showcase.target(gs)))
+	t.check(float(fc["win"]) >= 0.6, "%s: the lair can be won (win %d%%)" % [tag, int(fc["win"] * 100)])
+
+
 func _stronghold(gs: GameState, me: Dictionary, tag: String) -> void:
 	var town: Dictionary = gs.towns_of(0)[0]
 	var own := ""

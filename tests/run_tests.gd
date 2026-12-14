@@ -52,6 +52,7 @@ func _initialize() -> void:
 		"test_map_powers",
 		"test_power_effects",
 		"test_spells_stage2",
+		"test_spells_stage4",
 		"test_hospitaller_list_and_map_kinds",
 		"test_artifacts",
 		"test_subfaction_packages",
@@ -1148,8 +1149,8 @@ func test_factions_trade_fairly() -> void:
 # --- Powers, artifacts and sub-faction packages --------------------------------
 
 func test_power_and_artifact_data() -> void:
-	var types := ["blast", "buff", "curse", "heal", "march", "teleport", "prepare", "bless"]
-	var map_types := ["march", "teleport", "prepare", "bless"]
+	var types := ["blast", "buff", "curse", "heal", "march", "teleport", "prepare", "bless", "scry"]
+	var map_types := ["march", "teleport", "prepare", "bless", "scry"]
 	var levels := {}
 	for pid in GameData.powers:
 		var p: Dictionary = GameData.powers[pid]
@@ -2191,6 +2192,15 @@ func test_spells_stage2() -> void:
 	var script = load("res://tests/spells_stage2_tests.gd")
 	var usable: bool = script != null and script.can_instantiate()
 	check(usable, "tests/spells_stage2_tests.gd compiles")
+	if usable:
+		script.new().run(self)
+
+
+## Spells stage 4, the psychic schools (decision 0057) has its own file of tests: tests/spells_stage4_tests.gd.
+func test_spells_stage4() -> void:
+	var script = load("res://tests/spells_stage4_tests.gd")
+	var usable: bool = script != null and script.can_instantiate()
+	check(usable, "tests/spells_stage4_tests.gd compiles")
 	if usable:
 		script.new().run(self)
 

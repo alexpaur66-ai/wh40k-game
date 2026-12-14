@@ -54,7 +54,7 @@ static func ensure_loaded() -> void:
 	var pw := _read("res://data/powers.json")
 	powers = pw["powers"]
 	disciplines = pw["disciplines"]
-	power_rules = {"costs": pw["costs"], "pool": pw["pool"]}
+	power_rules = {"costs": pw["costs"], "pool": pw["pool"], "schools": pw.get("schools", {})}
 	_class_discipline = {}
 	for d in disciplines:
 		for c in disciplines[d]["classes"]:

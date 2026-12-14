@@ -178,8 +178,15 @@ func resolve_now(battle: Dictionary) -> Dictionary:
 				target = pick_target(safe, rng)
 			else:
 				target = pick_target(foes, rng)
+				# A stack turned by a power (Dominate, Hallucination) strikes at its own side
+				# or at anyone at all on this turn (decision 0057).
+				var turned := Powers.controlled_target(c, own, foes, rng)
+				if not turned.is_empty():
+					log.append("%s turn on %s!" % [_label(c), turned["name"]])
+					target = turned
 			# A hero who guards a stack takes the blows meant for it.
-			target = Powers.guard_for(target, foes)
+			if foes.has(target):
+				target = Powers.guard_for(target, foes)
 			_blow(c, target, rng, log, events)
 			_again(c, order)
 			# A unit that destroyed its attacker with a return blow ("carnage") and has had
@@ -336,6 +343,9 @@ func _blow(c: Dictionary, target: Dictionary, rng: RandomNumberGenerator, log: A
 		ev2["ranged"] = false
 		ev2["last_blow"] = true
 		events.append(ev2)
+	if Powers.burn_back(c, target, shot == 0):
+		hit["burn_back"] = true
+		log.append("  The flames around %s catch the %s." % [target["name"], c["name"]])
 	Powers.after_kill(c, target, shot == 0)
 	if back > 0 and target["total_hp"] > 0:
 		Powers.after_kill(target, c, shot == 0)  # a return blow in close combat that destroyed the attacker

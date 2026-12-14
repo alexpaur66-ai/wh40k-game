@@ -158,7 +158,8 @@ func is_free(c: Vector2i) -> bool:
 
 
 func has_trait(u: Dictionary, trait_id: String) -> bool:
-	return trait_id in u.get("traits", [])
+	# Levitation (decision 0057) lets any unit leap like jump troops while it lasts.
+	return trait_id in u.get("traits", []) or (trait_id == "jump" and int(u.get("flight", 0)) > 0)
 
 
 ## Hexes the unit can end a move on this turn: cell -> the hex it steps from.
@@ -384,7 +385,7 @@ func abilities(u: Dictionary) -> Array:
 		if why == "" and Powers.targets(id, u, own, foes).is_empty():
 			why = "Nothing here for it to work on."
 		out.append({"id": id, "name": p["name"], "kind": p["effect"]["type"], "target": Powers.target_kind(id), "cost": Powers.cost(id),
-			"points": String(GameData.disciplines[p["discipline"]]["points"]), "why": why, "held": u.get("held_back", []).has(id),
+			"points": String(GameData.disciplines[Powers.home_discipline(p, u)]["points"]), "why": why, "held": u.get("held_back", []).has(id),
 			"text": String(p.get("text", ""))})
 	return out
 
@@ -762,6 +763,18 @@ func _advance() -> void:
 				log_lines.append("%s %s stunned and lose%s the turn." % [_label(u), "is" if u["is_hero"] or int(u["count"]) == 1 else "are", "s" if u["is_hero"] or int(u["count"]) == 1 else ""])
 				events.append({"t": "stunned", "side": u["side"], "slot": u["index"]})
 				continue
+			if int(u.get("controlled", 0)) > 0:
+				# Turned by a power (decision 0057): the turn plays itself.
+				_controlled_turn(u)
+				_demise()
+				Monsters.refresh(sides)
+				AutoResolver.refresh_specials(sides)
+				log_lines.append_array(Powers.refresh(sides, events))
+				u["acted"] = true
+				if not _alive("attacker") or not _alive("defender"):
+					_finish(_survivor())
+					return
+				continue
 			return
 		_end_round()
 		if not over:
@@ -855,7 +868,10 @@ func _move(u: Dictionary, to: Vector2i) -> void:
 	var from: Vector2i = u["cell"]
 	u["cell"] = to
 	_occ[to] = u["uid"]
-	events.append({"t": "move", "side": u["side"], "slot": u["index"], "from": from, "path": path, "jump": has_trait(u, "jump")})
+	var ev := {"t": "move", "side": u["side"], "slot": u["index"], "from": from, "path": path, "jump": has_trait(u, "jump")}
+	if ev["jump"] and not "jump" in u.get("traits", []):
+		ev["flight"] = true   # borne up by a power (Levitation), not by jump packs
+	events.append(ev)
 
 
 ## One attack and the blow struck back, both rolled from the strengths before either
@@ -938,6 +954,9 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0) -> void
 		ev2["ranged"] = false
 		ev2["last_blow"] = true
 		events.append(ev2)
+	if Powers.burn_back(u, t, not ranged):
+		hit["burn_back"] = true
+		log_lines.append("  The flames around %s catch the %s." % [t["name"], u["name"]])
 	Powers.after_kill(u, t, not ranged)
 	if back > 0 and t["total_hp"] > 0 and not ranged:
 		_carnage_back(t, u)
@@ -996,6 +1015,72 @@ func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
 			_waiting.erase(c["uid"])
 			_queue.push_front(c["uid"])
 	events.append(ev)
+	# Telekinesis hurls the struck back from the caster (decision 0057).
+	var fx: Dictionary = GameData.powers[power_id]["effect"]
+	if fx.has("push"):
+		for entry in ev["targets"]:
+			if entry.get("status", []).has("denied") or String(entry["side"]) == String(u["side"]):
+				continue
+			for c in sides[String(entry["side"])]:
+				if int(c["index"]) == int(entry["slot"]) and c["total_hp"] > 0:
+					_push(c, u["cell"], int(fx["push"]))
+
+
+## Moves `t` up to `steps` hexes straight away from `from`, one free hex at a time; stops
+## at the field's edge, an obstacle or another unit. An event "move" with "pushed".
+func _push(t: Dictionary, from: Vector2i, steps: int) -> void:
+	var start: Vector2i = t["cell"]
+	var path: Array = []
+	var cur := start
+	for i in steps:
+		var best := cur
+		var far := Hex.distance(from, cur)
+		for nb in Hex.neighbors(cur):
+			var c: Vector2i = nb
+			if is_free(c) and Hex.distance(from, c) > far:
+				far = Hex.distance(from, c)
+				best = c
+		if best == cur:
+			break
+		cur = best
+		path.append(cur)
+	if path.is_empty():
+		return
+	_occ.erase(start)
+	t["cell"] = cur
+	_occ[cur] = t["uid"]
+	log_lines.append("  %s %s hurled back." % [t["name"], "is" if t["is_hero"] or int(t["count"]) == 1 else "are"])
+	events.append({"t": "move", "side": t["side"], "slot": t["index"], "from": start, "path": path, "jump": true, "pushed": true})
+
+
+## The turn of a unit a power has turned (Dominate, Hallucination): it shoots or charges
+## the unit Powers.controlled_target picks (the nearest one, for a confused unit), or
+## stands if it can reach none.
+func _controlled_turn(u: Dictionary) -> void:
+	var own: Array = sides[u["side"]]
+	var foes: Array = sides[other(String(u["side"]))]
+	var mode := String(u.get("control_mode", "dominate"))
+	var t := Powers.controlled_target(u, own, foes, _rng, func(o): return Hex.distance(u["cell"], o["cell"]))
+	events.append({"t": "controlled", "side": u["side"], "slot": u["index"], "mode": mode})
+	if t.is_empty():
+		log_lines.append("%s stand bewildered." % _label(u))
+		return
+	log_lines.append("%s turn on %s!" % [_label(u), t["name"]])
+	if u["ranged"] and not engaged(u):
+		_strike(u, t, true)
+		return
+	if Hex.distance(u["cell"], t["cell"]) == 1:
+		_strike(u, t, false)
+		return
+	var r := reach(u)
+	var cells := melee_cells(u, t, r)
+	if cells.is_empty():
+		log_lines.append("  It cannot reach them.")
+		return
+	cells.sort_custom(func(a, b): return _steps(u, a) < _steps(u, b))
+	var moved := _steps(u, cells[0])
+	_move(u, cells[0])
+	_strike(u, t, false, moved)
 
 
 ## A machine destroyed may blow up ("deadly_demise" in data/tactics.json; the tabletop's

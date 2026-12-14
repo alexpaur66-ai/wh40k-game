@@ -146,7 +146,8 @@ const REACH_SFX := {"area": "pw_area", "line": "pw_beam", "chain": "pw_chain", "
 
 ## The marks a power leaves on a unit while it lasts (PowerMarks draws them): "burn" and "stun" only
 ## when the dice gave them (the target's "status"), the rest whenever the power took hold.
-const MARKS := ["burn", "stun", "shield", "ward", "guard", "regen", "deny", "silence", "curse", "bless", "bleed", "reprieve"]
+const MARKS := ["burn", "stun", "shield", "ward", "guard", "regen", "deny", "silence", "curse", "bless", "bleed", "reprieve",
+	"control", "flame", "flight", "steadfast"]
 ## Effect keys of a blessing that make a unit hit harder, faster or more often: a "bless" mark.
 const BLESS_KEYS := ["damage_pct", "attack", "defense", "speed", "charge_pct", "counters", "first_strike", "doctrine_pct",
 	"mob_pct", "armour_pierce", "hero_bane_pct", "burn_shots", "long_range", "again"]
@@ -296,6 +297,9 @@ static func marks_of(fx: Dictionary) -> Array:
 		out.append("stun")
 	if type == "curse":
 		out.append("curse")
+		# Psychic schools (decision 0057): a stack turned against its own side wears strings.
+		if fx.has("control"):
+			out.append("control")
 	if type in ["blast", "curse", "heal"]:
 		return out
 	if fx.has("shield_pct"):
@@ -322,6 +326,14 @@ static func marks_of(fx: Dictionary) -> Array:
 		out.append("bleed")
 	if fx.has("reprieve"):
 		out.append("reprieve")
+	# Psychic schools (decision 0057): a mantle of flame that burns attackers, a unit borne up on
+	# the air, a mind locked against fear.
+	if fx.has("burn_back"):
+		out.append("flame")
+	if fx.get("flight", false):
+		out.append("flight")
+	if fx.get("steadfast", false):
+		out.append("steadfast")
 	return out
 
 
