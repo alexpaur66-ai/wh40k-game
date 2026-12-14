@@ -55,6 +55,12 @@ back.
 - A showcase is never autosaved (`main._begin_turn`), so the player's own three autosaves and
   "Continue saved game" stay theirs; the autosave hint is not shown in one either.
 - The game's seed is fixed per entry, so a showcase is the same game each time.
+- The window heads the running build's own showcases "New in this build". CI stamps the day and
+  time it built the commit (`data/build.json`), and `BuildInfo.morning_build` names the morning
+  build that first carries it the way entries are tagged: that day's if built before 05:17 UTC,
+  else the next day's. (Comparing with CI's day alone went wrong on 14 December: main had not
+  moved overnight, so that morning's build carried a commit built the day before.) An evening
+  build heads the next morning's entries as its own.
 
 ## How a feature adds its showcase
 

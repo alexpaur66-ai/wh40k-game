@@ -53,10 +53,12 @@ jobs:
         run: |
           python3 - <<'PY'
           import datetime, json, os
+          now = datetime.datetime.now(datetime.timezone.utc)
           stamp = {
               "_comment": "Written by CI for this build (decision 0040).",
               "build": "ci",
-              "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
+              "date": now.strftime("%Y-%m-%d"),
+              "time": now.strftime("%H:%M"),
               "commit": os.environ["HEAD_SHA"][:7],
               "run": int(os.environ["RUN_NUMBER"]),
               "ref": os.environ["REF_NAME"],

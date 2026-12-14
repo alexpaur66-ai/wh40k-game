@@ -56,6 +56,10 @@ func _window() -> void:
 	t._check(missing.is_empty(), "a card for every showcase and a button for every variant (missing %s)" % str(missing))
 	t._check(ShowcaseWindow.group_title("2026-12-13").ends_with("13 December)") or ShowcaseWindow.group_title("2026-12-13") == "In the build of 13 December",
 		"a group says its build's day (%s)" % ShowcaseWindow.group_title("2026-12-13"))
+	# The morning build of 14 December carries a commit CI built at 13:16 the day before.
+	var running := BuildInfo.morning_build_of("2026-12-13", "13:16")
+	t._check(ShowcaseWindow.group_title("2026-12-14", running) == "New in this build (14 December)" and ShowcaseWindow.group_title("2026-12-13", running) == "In the build of 13 December",
+		"the running build's own showcases are the new ones, named by the morning build (%s, %s)" % [ShowcaseWindow.group_title("2026-12-14", running), ShowcaseWindow.group_title("2026-12-13", running)])
 	# A variant's button starts its showcase: the window goes and the game comes.
 	var b: Button = w.find_child("Try_places_0", true, false)
 	b.pressed.emit()
