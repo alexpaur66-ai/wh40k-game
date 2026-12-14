@@ -23,6 +23,8 @@ and the small-size set of decision 0055 (tools/art/sheet_cells_small.json, V12 a
                                   under 120 px wide; the old painting stays for big pages.
   icons/<kind>_<id>_bold.webp     128 x 128, an icon's bold twin (kind "icons" as above), picked by
                                   UIKit.badge() for slots under 64 px.
+  icons/power_<id>.webp           128 x 128, a new power's own icon from a batch's cell table (id
+                                  I-POWER-<id>), cut like the icons above.
 
     python3 tools/art/import_sheets.py                       # every sheet in /mnt/project-files
     python3 tools/art/import_sheets.py SHEET-I-POWERS-1      # only these sheets
@@ -241,8 +243,8 @@ SMALL_COMMENT = ("The sheets of the small-size set (decision 0055, the V12 art p
                  "Written by tools/art/import_sheets.py --csv from the batch's COE-sheet-cells-NN.csv. cell = [left, top, "
                  "right, bottom) in sheet pixels; art = the card or icon inside it as the batch measured it (for a card only a "
                  "fallback: the card's own edges decide); also = more files made from the same picture.")
-KINDS = {"UT": "cards", "HT": "cards", "IT": "icons"}
-OUTS = {"UT": "units/%s_token", "HT": "heroes/%s_token", "IT": "icons/%s_bold"}
+KINDS = {"UT": "cards", "HT": "cards", "IT": "icons", "I-POWER": "icons"}
+OUTS = {"UT": "units/%s_token", "HT": "heroes/%s_token", "IT": "icons/%s_bold", "I-POWER": "icons/power_%s"}
 # The Ancient at the stair is the same war machine as the Ancient: one token for both.
 ALSO = {"UT-ancient": ["units/ancient_at_stair_token"]}
 CSV_COLUMNS = ["sheet", "id", "cell_left", "cell_top", "cell_right_exclusive", "cell_bottom_exclusive",
@@ -259,9 +261,15 @@ def load_table():
     return table
 
 
+def known_powers():
+    with open(os.path.join(ROOT, "data", "powers.json"), encoding="utf-8") as f:
+        return set(json.load(f)["powers"])
+
+
 def table_from_csv(path):
     """{sheet: {"kind", "cells"}} from the rows of a batch's COE-sheet-cells-NN.csv. An id is UT-<unit>,
-    HT-<hero portrait> or IT-<icon>, which becomes units/<id>_token, heroes/<id>_token or icons/<id>_bold."""
+    HT-<hero portrait>, IT-<icon> or I-POWER-<power>, which becomes units/<id>_token, heroes/<id>_token,
+    icons/<id>_bold or icons/power_<id> (a power's own icon, for powers that have none yet)."""
     with open(path, newline="", encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
     if not rows:
@@ -272,11 +280,13 @@ def table_from_csv(path):
     table = {}
     for r in rows:
         sheet = os.path.splitext(r["sheet"].strip())[0]
-        m = re.match(r"^(UT|HT|IT)-([A-Za-z0-9_]+)$", r["id"].strip())
+        m = re.match(r"^(UT|HT|IT|I-POWER)-([A-Za-z0-9_]+)$", r["id"].strip())
         if not m:
-            raise SystemExit("%s: the id %r is not UT-<unit>, HT-<hero> or IT-<icon>" % (sheet, r["id"]))
+            raise SystemExit("%s: the id %r is not UT-<unit>, HT-<hero>, IT-<icon> or I-POWER-<power>" % (sheet, r["id"]))
         prefix, gid = m.groups()
         out = OUTS[prefix] % gid
+        if prefix == "I-POWER" and gid not in known_powers():
+            print("  ! %s: no power %r in data/powers.json; the icon would show nowhere" % (r["id"], gid))
         target = r.get("target", "").strip().replace("\\", "/")
         if target and os.path.splitext(target)[0].replace("assets/art/", "") != out:
             print("  ! %s: the table's target %s is not %s; using %s" % (r["id"], target, out, out))
