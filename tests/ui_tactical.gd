@@ -5,6 +5,7 @@ extends SceneTree
 ## a hero's fall, a monster lord's entrance). Fails on script errors.
 ##   Headless (CI):   godot --headless --path . -s res://tests/ui_tactical.gd
 ##   Screenshots:     xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_tactical.gd -- shots=/some/dir
+##   One part alone:  ... -s res://tests/ui_tactical.gd -- only=looks      (tests/ui_battle_looks.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -15,6 +16,7 @@ const TestEnv := preload("res://tests/test_env.gd")
 var main: Node
 var env
 var shots_dir := ""
+var only := ""                    # "-- only=looks" runs the battle looks' part alone
 var _shot := 0
 var _ok := true
 
@@ -27,6 +29,8 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("shots="):
 			shots_dir = a.substr(6)
+		elif a.begins_with("only="):
+			only = a.substr(5)
 	if DisplayServer.get_name() == "headless":
 		shots_dir = ""
 	main = load("res://scenes/main.tscn").instantiate()
@@ -36,6 +40,10 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await _frames(5)
+	if only == "looks":
+		await _looks()
+		_finish()
+		return
 	var speed := 3.0 if shots_dir != "" else 40.0
 	var sides := [
 		{"name": "Space Marines", "faction": "space_marines", "hero_class": "librarian", "subfaction": "ultramarines"},
@@ -398,9 +406,26 @@ func _run() -> void:
 		throes = await throes_part.run(self)
 	_check(throes == true, "the death throes' part (tests/ui_death_throes.gd) ran to its end")
 
+	await _looks()
+
+	_finish()
+
+
+func _finish() -> void:
 	_ok = env.finish() and _ok
 	print("UI TACTICAL %s" % ("PASSED" if _ok else "FAILED"))
 	quit(0 if _ok else 1)
+
+
+## Blasts and powers that look like themselves, the roles on the plates, the hosts' styles
+## (decision 0058).
+func _looks() -> void:
+	var looks_part = TestEnv.part("res://tests/ui_battle_looks.gd")
+	_check(looks_part != null, "tests/ui_battle_looks.gd compiles")
+	var looks = false
+	if looks_part != null:
+		looks = await looks_part.run(self)
+	_check(looks == true, "the battle looks' part (tests/ui_battle_looks.gd) ran to its end")
 
 
 ## Decision 0036: a great power's scene plays and leaves the field as it found it, but for its

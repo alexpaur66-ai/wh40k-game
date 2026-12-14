@@ -50,6 +50,17 @@ const FORMATION := {
 ## The most pictures a host shows, and the most for big machines (one machine to a picture).
 const HOST_MAX := 64
 const BIG_MAX := 6
+## How a host is shown (decision 0058). "ranks": every picture of the host the same small size, as
+## decision 0052 drew it. "vanguard": the picture in front stands nearly as large as a figure alone
+## and the ranks behind it stand in shadow, so the eye reads the unit first and the crowd second.
+## "few": at most FEW_MAX larger pictures. The player picks in the settings, or with H on the
+## battlefield; "ranks" until then.
+const HOST_STYLES := ["ranks", "vanguard", "few"]
+const HOST_STYLE_NAMES := {"ranks": "Ranks", "vanguard": "Vanguard", "few": "Few and large"}
+const FEW_MAX := 12
+const VANGUARD_K := 0.86       # the front picture beside a figure standing alone
+const VANGUARD_SHADE := 0.34   # how much darker the ranks behind it stand
+static var host_style := "ranks"
 ## A host of this many pictures carries its standard in its ranks; one of BANNER_TWO, two.
 const BANNER_AT := 12
 const BANNER_TWO := 30
@@ -165,14 +176,24 @@ static func host_pictures(models: int, per_picture: int, big := false) -> int:
 		return clampi(n, 1, BIG_MAX)
 	if n <= 6:
 		return n
-	return clampi(int(round(6.0 + 14.0 * log(float(n) / 6.0))), 6, HOST_MAX)
+	return clampi(int(round(6.0 + 14.0 * log(float(n) / 6.0))), 6, FEW_MAX if host_style == "few" else HOST_MAX)
 
 
 ## How large a figure of a squad or host of `n` pictures stands beside one standing alone.
 static func size_k(n: int) -> float:
 	if n <= 3:
 		return [1.0, 1.0, 0.92, 0.82][maxi(n, 0)]
+	if host_style == "few":
+		return lerpf(0.78, 0.6, clampf(log(float(n) / 3.0) / log(float(FEW_MAX) / 3.0), 0.0, 1.0))
 	return lerpf(0.76, 0.42, clampf(log(float(n) / 3.0) / log(float(HOST_MAX) / 3.0), 0.0, 1.0))
+
+
+## How much larger than its ranks a host's front picture stands: 1 but for a vanguard, whose front
+## picture is VANGUARD_K of a figure standing alone however small the ranks behind it are.
+func lead_k() -> float:
+	if squad <= 3 or host_style != "vanguard":
+		return 1.0
+	return maxf(1.0, VANGUARD_K / (size_k(squad) * float(_figs[-1]["k"])))
 
 
 func _place() -> void:
@@ -249,7 +270,7 @@ func lead_size(h: float, max_w: float) -> Vector2:
 		h *= max_w / w
 		w = max_w
 	var k: float = _figs[-1]["k"] if squad > 3 else 1.0
-	return Vector2(w, h) * k
+	return Vector2(w, h) * k * lead_k()
 
 
 ## How much ground the host covers, in hexes: its width and how deep its ranks go behind its
@@ -342,6 +363,32 @@ func sync_losses(count: int, start: int) -> void:
 		f["rose"] = _clock
 		_unlay(idx)
 		_shown += 1
+
+
+## A stack stood again in another host style in the middle of a battle (decision 0058) takes over
+## from the rig it replaces: the fallen that one left on the field stay where they lie, and the
+## models lost so far are down already, so no figure falls a second time. The old bodies belong
+## to no figure of the new ranks: a stack healed afterwards gets its figures back, the bodies stay.
+func take_over(old: FigureRig, count: int, start: int) -> void:
+	_clock = old._clock
+	_last_now = old._last_now
+	_pose = old._pose
+	_prev_pose = old._prev_pose
+	_pose_since = old._pose_since
+	_bodies_at = old._bodies_at
+	for body: Dictionary in old._fallen:
+		var lying := body.duplicate()
+		lying["fig"] = -1
+		lying["whole"] = false
+		_fallen.append(lying)
+	if squad <= 1:
+		return
+	var want := standing(squad, count, start)
+	while _shown > want:
+		_shown -= 1
+		var idx := squad - _shown - 1
+		_figs[idx]["fell"] = _clock - 60.0   # long down
+		_baked[idx] = {}                     # counted among the fallen: neither drawn standing nor laid again
 
 
 ## How many figures of the squad stand now.
@@ -805,10 +852,11 @@ func _draw_host(ci: CanvasItem, t, pivot: Vector2, h: float, w: float, hex: floa
 		var k: float = f["k"]
 		if i == lead:
 			ci.draw_set_transform_matrix(Transform2D.IDENTITY)
-			_draw_one(ci, t, at, h * k, w * k, float(f["phase"]), dying, maxf(0.0, since), a, rim, true)
+			var lk := lead_k()
+			_draw_one(ci, t, at, h * k * lk, w * k * lk, float(f["phase"]), dying, maxf(0.0, since), a, rim, true)
 			continue
 		at += shift[int(f["rank"])]
-		_draw_quad(ci, t, poses, masks, mask, cutout, at, h * k, w * k, f, dying, maxf(0.0, since), a, moving, 0.04 + 0.03 * float(f["rank"]))
+		_draw_quad(ci, t, poses, masks, mask, cutout, at, h * k, w * k, f, dying, maxf(0.0, since), a, moving, 0.04 + 0.03 * float(f["rank"]) + (VANGUARD_SHADE if host_style == "vanguard" else 0.0))
 		if bool(f.get("banner", false)) and not dying and not banner.is_empty():
 			# The host's standard, carried in its second rank (decision 0052).
 			ci.draw_set_transform_matrix(Transform2D.IDENTITY)

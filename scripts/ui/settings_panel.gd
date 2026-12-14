@@ -31,6 +31,7 @@ const KEYS := [
 		["C", "Cast a power (Esc puts it away)"],
 		["A", "Hand the battle to your officers, or take command again"],
 		["B", "Spellbook of your hero"],
+		["H", "How hosts stand: ranks, a large vanguard, or few and large"],
 		["Space or Enter", "Skip a replay; close the battle once it ends"],
 		["Space or Esc", "Skip a great scene: a great power, a monster lord's entrance, a hero's fall"],
 	]],
@@ -202,6 +203,16 @@ func _screen_page() -> Control:
 		Prefs.set_value("march_speed", float(Prefs.MARCH_SPEEDS[i]))
 		Prefs.apply(null))
 	v.add_child(_row("Marching on the map", march, "How fast heroes walk on the map, yours and the computer's."))
+	v.add_child(UIKit.spacer(6))
+
+	var hosts := OptionButton.new()
+	for id in FigureRig.HOST_STYLES:
+		hosts.add_item(String(FigureRig.HOST_STYLE_NAMES[id]))
+	hosts.selected = maxi(0, FigureRig.HOST_STYLES.find(Prefs.host_style()))
+	hosts.item_selected.connect(func(i: int):
+		Prefs.set_value("host_style", String(FigureRig.HOST_STYLES[i]))
+		Prefs.apply(null))
+	v.add_child(_row("Hosts on the battlefield", hosts, "Ranks: every figure of a host the same size. Vanguard: the front figures large, the ranks behind them in shadow. Few and large: at most twelve larger figures. H on the battlefield changes it too; a battle under way shows it from its next opening."))
 	v.add_child(UIKit.spacer(6))
 
 	var short := CheckButton.new()

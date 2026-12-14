@@ -47,17 +47,31 @@ uniform vec3 base = vec3(0.0);
 uniform vec3 pool = vec3(0.0);
 uniform vec2 pool_at = vec2(0.5, 0.62);
 uniform vec2 pool_r = vec2(0.42, 0.36);
+uniform float calm = 0.0;
+uniform vec3 calm_to = vec3(1.0);
+uniform float soften = 0.0;
 void fragment() {
 	vec4 c = texture(TEXTURE, UV) * COLOR;
+	// The ground under the troops, calmed (decision 0058): its busiest detail softened, most of its
+	// colour taken out and what is left turned cool and a little darker, so the warm figures of
+	// every faction stand out against it instead of sinking into a field of their own browns.
+	c.rgb = mix(c.rgb, textureLod(TEXTURE, UV, 2.5).rgb * COLOR.rgb, soften);
 	vec3 rgb = c.rgb * mul;
 	rgb += base * (vec3(1.0) - rgb);
 	vec2 d = (UV - pool_at) / pool_r;
 	rgb += pool * exp(-dot(d, d));
+	rgb = mix(rgb, vec3(dot(rgb, vec3(0.299, 0.587, 0.114))) * calm_to, calm);
 	c.rgb = rgb;
 	c.a *= smoothstep(cut - feather * 0.5, cut + feather * 0.5, UV.y);
 	COLOR = c;
 }
 """
+
+## The ground under the troops, calmed (decision 0058; see FADE_SHADER): how much of its colour goes,
+## the cool grey it turns to (under 1: darker), and how much of its fine detail is smoothed away.
+const GROUND_CALM := 0.62
+const GROUND_CALM_TO := Vector3(0.80, 0.86, 0.95)
+const GROUND_SOFTEN := 0.35
 
 var time_scale := 1.0
 var far: Control                 # the sky, the landmark, the far smoke and embers
@@ -251,6 +265,8 @@ func _build_painted(ctx: String, art: Texture2D, view: Vector2) -> void:
 	var front := _cover(art)
 	front.modulate = shade
 	front.material = _painted_look(lit, cut + PAINTED_FEATHER * 0.5, PAINTED_FEATHER)
+	_calm(front.material)
+	front.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # the softening reads a smaller copy
 	add_child(front)
 	ground = front
 	if smoke != null:
@@ -287,6 +303,16 @@ static func _lift(tex: Texture2D) -> Dictionary:
 			"pool": tint * (0.05 + 0.1 * dark)}
 	_lifts[key] = look
 	return look
+
+
+## Calms the ground layer's material (decision 0058).
+func _calm(mat: Material) -> void:
+	var sm := mat as ShaderMaterial
+	if sm == null:
+		return
+	sm.set_shader_parameter("calm", GROUND_CALM)
+	sm.set_shader_parameter("calm_to", GROUND_CALM_TO)
+	sm.set_shader_parameter("soften", GROUND_SOFTEN)
 
 
 static var _fade: Shader
@@ -369,6 +395,9 @@ func _build(battle: Dictionary, sky: Texture2D, gr: Texture2D, faction: String, 
 	far.add_child(_embers)
 
 	ground = _layer(gr, DESIGN + 2.0 * MARGIN)
+	ground.material = _painted_look({}, -1.0, PAINTED_FEATHER)
+	_calm(ground.material)
+	ground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(ground)
 	if smoke != null:
 		# A low bank of fog where the field meets the land behind it.

@@ -41,6 +41,7 @@
  "pw_area": 401,
  "pw_beam": 16,
  "pw_bless": 56,
+ "pw_brand": 1,
  "pw_burn": 288,
  "pw_cast_command": 0,
  "pw_cast_holy": 238,
@@ -49,6 +50,7 @@
  "pw_cast_warp": 696,
  "pw_chain": 40,
  "pw_cleanse": 249,
+ "pw_crawl": 99,
  "pw_curse": 286,
  "pw_deny": 270,
  "pw_drain": 913,
@@ -82,5 +84,9 @@
  "ui_hover": 0,
  "ui_open": 24,
  "ui_save": 59,
- "warp_blast": 251
+ "warp_blast": 251,
+ "wb_holy": 250,
+ "wb_psy": 251,
+ "wb_waaagh": 267,
+ "wb_warp": 604
 }
