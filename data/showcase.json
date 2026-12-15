@@ -4,9 +4,9 @@
 		{
 			"id": "battle_looks",
 			"build": "2026-12-15",
-			"prs": [86],
+			"prs": [86, 87],
 			"title": "Blasts and powers that look like themselves",
-			"summary": "A psyker of level 12 with every power of its school meets a foe's host: its free warp blast, its powers, the hosts and the ground under them are all seen anew.",
+			"summary": "A psyker of level 12 with every power of its school meets a foe's host: its free warp blast, its powers, the hosts, each army's colours and the ground under them are all seen anew.",
 			"art": ["screens", "battle_field"],
 			"variants": [
 				{"label": "Librarian: lightning", "faction": "space_marines", "subfaction": "ultramarines", "class": "librarian", "foe": "orks",
@@ -32,6 +32,7 @@
 				"Press H: hosts stand in ranks, behind a large vanguard, or as few large figures. The choice is kept (it is in the settings too).",
 				"Beside each count stands the sign of what the unit is for: a crosshair for shooters, a crosshair with a heart for heavy weapons, crossed blades, chevrons for jump troops, a flame, a cog for war machines, a star for the hero.",
 				"The ground under the troops is darker and calmer, so the figures stand out from it.",
+				"Each army stands in its own colours now: Marines in blue and gold, Orks green-skinned among rust, Sisters in black and red, Chaos in black and violet. Try the other two of the three battles to see all four.",
 				"Start it again and fight a quick battle instead: there too each power now has its family's colour, its own way across, its own landing and its own sound."
 			],
 			"steps": [
