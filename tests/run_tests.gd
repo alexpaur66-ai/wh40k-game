@@ -82,6 +82,7 @@ func _initialize() -> void:
 		"test_places_everywhere",   # tests/place_tests.gd: places on every map, the faction building plot (decision 0050)
 		"test_power_looks",   # tests/power_looks_tests.gd (decision 0048)
 		"test_small_art",   # tests/small_art_tests.gd: tokens for small cards, bold twins for small icons (decision 0055)
+		"test_figure_colours",   # tests/figure_colour_tests.gd: battle models stand in their faction's colours (decision 0059)
 		"test_showcase",   # tests/showcase_tests.gd: the ready-made games of What's new (decision 0056)
 	]
 	for t in tests:
@@ -3043,5 +3044,13 @@ func test_power_looks() -> void:
 func test_small_art() -> void:
 	var script = load("res://tests/small_art_tests.gd")
 	check(script != null and script.can_instantiate(), "tests/small_art_tests.gd compiles")
+	if script != null and script.can_instantiate():
+		script.new().run(self)
+
+
+## The battle models stand in their faction's colours (decision 0059): tests/figure_colour_tests.gd.
+func test_figure_colours() -> void:
+	var script = load("res://tests/figure_colour_tests.gd")
+	check(script != null and script.can_instantiate(), "tests/figure_colour_tests.gd compiles")
 	if script != null and script.can_instantiate():
 		script.new().run(self)

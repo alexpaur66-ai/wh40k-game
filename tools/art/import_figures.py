@@ -15,10 +15,12 @@ on the battlefield instead of as a card, and a hero's (BM-hero_<class>) walks th
     python3 tools/art/import_figures.py --only intercessors,hero_captain
     python3 tools/art/import_figures.py --src DIR --out DIR   # elsewhere, to try sheets without touching the game
     python3 tools/art/import_figures.py --masks               # only the silhouettes, from the poses already made
-Then run `godot --headless --path . --import`.
+Then run `python3 tools/art/grade_figures.py` (a faction's figures in the faction's colours, decision 0059)
+and `godot --headless --path . --import`.
 """
 import argparse
 import glob
+import json
 import os
 import sys
 
@@ -28,6 +30,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DEFAULT_SRC = "/mnt/project-files"
 OUT = os.path.join(ROOT, "assets", "art", "figures")
+GRADE_RECORD = os.path.join(ROOT, "tools", "art", "figure_grade.json")   # which figures tools/art/grade_figures.py has graded
 POSES = ["idle", "move", "attack", "hit", "death"]
 FIG_H = 320          # idle height of a unit's figure in the file (the battlefield draws it about 100 px tall)
 HERO_H = 360
@@ -135,6 +138,22 @@ def make(src: str, uid: str, out_dir: str, plain: bool, model: str = "birefnet-g
     return written
 
 
+def ungraded(ids: list) -> None:
+    """Freshly cut poses are as painted: takes their ids out of the faction grade's record (decision
+    0059), so that tools/art/grade_figures.py grades them, and says so."""
+    if not ids or not os.path.exists(GRADE_RECORD):
+        return
+    with open(GRADE_RECORD, encoding="utf-8") as f:
+        rec = json.load(f)
+    had = [i for i in ids if i in rec.get("graded", [])]
+    if had:
+        rec["graded"] = sorted(set(rec["graded"]) - set(had))
+        with open(GRADE_RECORD, "w", encoding="utf-8") as f:
+            json.dump(rec, f, indent="\t")
+            f.write("\n")
+    print("these are as painted now; a faction's figures take its colours with: python3 tools/art/grade_figures.py --only " + ",".join(ids))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--src", default=DEFAULT_SRC, help="folder holding BM-<id>.png sheets")
@@ -158,6 +177,7 @@ def main() -> int:
         return 0
     sheets = sorted(glob.glob(os.path.join(a.src, "BM-*.png")))
     done = 0
+    fresh = []   # ids whose poses in the game are the painted ones again
     for src in sheets:
         uid = os.path.basename(src)[3:-4]
         if only and uid not in only:
@@ -165,8 +185,11 @@ def main() -> int:
         for p in make(src, uid, a.out, a.plain, a.model):
             print("wrote", os.path.relpath(p, ROOT))
         done += 1
+        if os.path.abspath(a.out) == os.path.abspath(OUT):
+            fresh.append(uid)
     if done == 0:
         print("no BM-*.png pose sheets found in", a.src)
+    ungraded(fresh)
     return 0
 
 
