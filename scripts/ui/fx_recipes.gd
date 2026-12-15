@@ -92,6 +92,7 @@ const POWERS := {
 	"machine_curse": {"way": "brand"},
 	"psychic_scourge": {"way": "tether"},
 	"shiny_zzap": {"way": "tether"},
+	"life_leech": {"way": "tether"},  # draws the life out of its victim to the psyker (decision 0057)
 }
 
 ## The colour of each family (decision 0048): the tint of every sheet baked in grey (land_*, some
