@@ -16,8 +16,10 @@ class_name BattleAI
 ##      what the enemy could do to it there: it walks up to guns it can outshoot and lets
 ##      blades come to it. Troops that fire on the move weigh every hex they could fire from.
 ##   3. With no attack on offer, a side that out-shoots the enemy holds its line and
-##      lets them come, for as long as its guns have a shot worth taking; anyone else
-##      closes in on the nearest worthwhile target.
+##      lets them come, for as long as its guns have a shot worth taking and the enemy
+##      is the worse for them (decision 0061); anyone else closes in on the nearest
+##      worthwhile target. Troops locked in a fight brace rather than strike at a loss,
+##      unless their side outweighs the enemy: then it presses.
 ## Heroes weigh their own losses more heavily the more wounded they are, because a
 ## fallen hero costs far more than the battle: its survivors scatter even if they win.
 ## So a hero whose troops can win without it stays out of harm's way (HERO_GUARD,
@@ -39,6 +41,9 @@ const HERO_SAFE := 0.5         # and does not step to where the enemy could take
 const STEP_RISK := 1.0         # a shooter choosing where to stand counts this much of what the enemy could do to it there
 const ANSWER_WORTH := 1.0      # and sets this much of its own answering fire against an enemy gun's shot at it
 const QUIET_ROUNDS := 2        # after this many rounds in which neither side lost anything, nobody braces or holds
+const HOLD_ROUNDS := 2         # a line is held only while its guns took at least
+const HOLD_WEAR := 0.04        # this share of the enemy's health over that many rounds
+const PRESS_RATIO := 1.5       # troops locked in a fight strike at a bearable loss when their side outweighs the enemy by this much
 
 
 static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
@@ -127,6 +132,10 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 			return best  # nobody left to lead, or nothing gained by waiting: fight on
 		var bearable := best_score > -ACCEPT_LOSS * _threat(u)
 		if not u["is_hero"] and not tb.engaged(u) and not _holds(tb, u) and bearable:
+			return best
+		# Locked in a fight, the stronger side presses: bracing only spares the enemy,
+		# who cannot win the exchange of blows in the end (decision 0061).
+		if not u["is_hero"] and tb.engaged(u) and bearable and _weight(tb.living(String(u["side"]))) >= PRESS_RATIO * _weight(foes):
 			return best
 	if tb.engaged(u) or (u["is_hero"] and not best.is_empty()):
 		# Striking first at a loss only invites a second beating: brace instead. A hero
@@ -458,12 +467,18 @@ static func _foes_in_reach(_tb: TacticalBattle, cell: Vector2i, _u: Dictionary, 
 ## fight hand to hand guard the shooters instead of running into the open. That only
 ## makes sense while its guns are doing their work. If none of them has a shot worth
 ## taking (every one would lose more to the return fire than it does), holding would
-## mean standing still under the enemy's fire, so the side closes in instead.
+## mean standing still under the enemy's fire, so the side closes in instead. The same
+## when the shots are taken and the enemy is none the worse for them (decision 0061):
+## a psyker's blast on a hero who heals as much each round wins nothing, and the blades
+## that stood by it for forty rounds could have ended the fight.
 static func _holds(tb: TacticalBattle, u: Dictionary) -> bool:
 	var side := String(u["side"])
 	var foes := tb.living(TacticalBattle.other(side))
 	var mine := _gun_weight(tb.living(side))
-	return mine > 0.0 and mine > _gun_weight(foes) * HOLD_RATIO and _guns_tell(tb, side, foes)
+	if mine <= 0.0 or mine <= _gun_weight(foes) * HOLD_RATIO or not _guns_tell(tb, side, foes):
+		return false
+	var worn := tb.worn(TacticalBattle.other(side), HOLD_ROUNDS)
+	return worn < 0.0 or worn >= HOLD_WEAR
 
 
 ## Does any gun of this side have a shot worth taking right now? A psyker always does:
