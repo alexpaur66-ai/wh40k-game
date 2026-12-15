@@ -8,22 +8,22 @@ Decision 0060 left three things named as wrong: the Hospitaller and the Captain 
 
 **Two battle AIs play the same armies nearly the same way every time.** The dice change little: in `docs/tactical-report.md` a pairing of two classes is mostly won or lost outright over its 20 fights (25, 31 and 19 of the 56 class-against-class rows in the three stages). A class meets seven others, so its played win % moves in steps of about 14 points, and a change to the battle AI that flips one pairing reads like a class growing a seventh stronger. Decisions 0046, 0047 and 0060 all read such steps as balance.
 
-**The margin says more.** For every fight the report now also counts the share of its troops' health the winner had left, for the class when it won and against it when it lost. Read that way (20 fights a pairing, this branch):
+**The margin says more.** For every fight the report now also counts the share of their health the winner's troops had left (what they have against what they began with, a wounded last figure counted as wounded), for the class when it won and against it when it lost. Read that way (20 fights a pairing, this branch):
 
 | | Border clash | Warzone | Apocalypse |
 |---|---|---|---|
-| Sorcerer | +31 | +45 | +3 |
-| Weirdboy | +25 | +13 | +21 |
-| Librarian | +15 | +19 | +20 |
-| Warboss | +3 | +17 | +9 |
-| Canoness | +0 | -12 | -6 |
-| Chaos Lord | -19 | -27 | -16 |
-| Captain | -23 | -26 | -12 |
-| Hospitaller | -25 | -32 | -21 |
+| Sorcerer | +28 | +44 | +3 |
+| Weirdboy | +25 | +13 | +20 |
+| Librarian | +12 | +17 | +19 |
+| Warboss | +3 | +17 | +8 |
+| Canoness | -1 | -11 | -6 |
+| Chaos Lord | -18 | -26 | -16 |
+| Captain | -22 | -25 | -11 |
+| Hospitaller | -23 | -30 | -19 |
 
 - The three psykers have a margin above zero in every stage; the Hospitaller, the Captain and the Chaos Lord are below it in every stage. Part of that is the warp blast, which is free every round, picks its target, draws no blow back and reaches the whole field: with a reach of 5 hexes the Librarian's margin at Border clash fell from +17 to -8 (10 fights a pairing, see "Tried and dropped").
-- The Canoness wins 87% at Border clash with a margin of 0: her wins leave her almost no troops. The Hospitaller leads the same troops, and in the battles traced her own blow did between 9 and 23 damage once they were gone.
-- The Sisters' troops fare worst (faction margin -13, -22, -14): all four troops of their default line shoot, the Seraphim at three hexes.
+- The Canoness wins 87% at Border clash with a margin of -1: her wins leave her almost no troops. The Hospitaller leads the same troops, and in the battles traced her own blow did between 9 and 23 damage once they were gone.
+- The Sisters' troops fare worst (faction margin -12, -21, -13): all four troops of their default line shoot, the Seraphim at three hexes.
 
 **Why battles ran to the round limit.** Of the six at Apocalypse (432 battles, seeds 7 to 9), three were the battle AI standing still on the stronger side. Twice Nobz and Deff Dreads held their line beside their Weirdboy for forty rounds: a side "holds while its guns have a shot worth taking", and a psyker always counted as such a gun, while his blast took from a lone Hospitaller what she healed each round. Once a Helbrute locked with the Hospitaller braced every turn beside its Sorcerer, because each blow cost it more than it gained. The other three are a Hospitaller's army against a lone Captain: with Suffering and Sacrifice she takes the blows aimed at her troops and heals them away, and her troops wear him down slowly (some 30 health a round out of 600 in the one traced).
 
@@ -46,7 +46,7 @@ Of the four still at the limit, three are the Hospitaller's army against the lon
 
 ## Tried and dropped
 
-Each was measured with every class against the other seven, 10 fights a pairing, and with `battle_shape.gd`. "Spread" is the mean of the eight classes' margins without their sign, per stage; it was 17.8, 23.4 and 14.8 before.
+Each was measured with every class against the other seven, 10 fights a pairing, and with `battle_shape.gd`. "Spread" is the mean of the eight classes' margins without their sign, per stage; it was 17.8, 23.4 and 14.8 before. These trials counted the margin from the figures left times a figure's full health, the same way for the baseline and for each variant; the report's margin, corrected in review to the troops' real health, reads one to three points nearer zero.
 
 - **A reach for the warp blast** (5 hexes, 40% beyond, like a weapon): the spread fell to 13.5, 17.5 and 7.6, but the Librarian's wins fell from 57, 47, 54 to 21, 29, 30, the Space Marines' from 39, 45, 34 to 25, 37, 28, and the mean distance between played and quick wins rose from 16 to 22 points. One measure better, the other worse: not a rule to add on that evidence. It stays the first thing to try with a hero pass, together with a psyker that walks into its reach.
 - **Shooters aim at whoever can hurt their side most next turn**: spread 15.6, 22.1, 12.9 and the Orks 54, 49, 70, but the troops' turns spent on shots rose from 53, 49, 41% to 61, 53, 45% and the first blow hand to hand came later (3.1, 2.3, 1.7). It gives back what decision 0060 won.
@@ -56,7 +56,7 @@ Each was measured with every class against the other seven, 10 fights a pairing,
 ## What is still wrong, plainly
 
 - The Hospitaller (11, 8, 21% played) and the Captain (22, 41, 21%), and the psykers' margins above. This is the heroes' worth on a battlefield, not the troops' orders: it needs a pass over what each hero does there (a healer who can finish, a blast with a reach), with the margin as its measure.
-- The Orks at Apocalypse (70%, margin +15).
+- The Orks at Apocalypse (70%, margin +14).
 - Four battles in 144 at Apocalypse still run forty rounds: healing against harm that is too slow, ended by the rule that gives the field to the side with more health left.
 - `TacticalBattle.forecast` does not know a guard: for a unit under Suffering and Sacrifice it shows the return blow as falling on the unit, while the Hospitaller takes it. The battle AI and the player's forecast both read that number.
 - The report still plays every pairing with one typical army each. Armies that differ from fight to fight would make its win % mean more than the dice do now.

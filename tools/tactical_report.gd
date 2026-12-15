@@ -72,14 +72,17 @@ func _initialize() -> void:
 					var pair := [sa, sb] if i % 2 == 0 else [sb, sa]
 					var mine := "attacker" if i % 2 == 0 else "defender"
 					var t0 := Time.get_ticks_msec()
-					var r := TacticalResolver.new().resolve_now(Balance.skirmish(pair, stage, i))
+					# What TacticalResolver does, keeping the battle to read the troops' health from.
+					var tb := TacticalBattle.new(Balance.skirmish(pair, stage, i))
+					tb.auto_finish()
+					var r := tb.result()
 					ms += Time.get_ticks_msec() - t0
 					rounds_total += int(r["rounds"])
 					battles += 1
 					if r["winner"] == mine:
 						tw += 1
 						pw += 1
-					margin += _troops_left(Balance.skirmish(pair, stage, i), r) * (1.0 if r["winner"] == mine else -1.0)
+					margin += _troops_left(tb, String(r["winner"])) * (1.0 if r["winner"] == mine else -1.0)
 					if AutoResolver.new().resolve_now(Balance.skirmish(pair, stage, i))["winner"] == mine:
 						qw += 1
 					total += 1
@@ -109,14 +112,15 @@ func _initialize() -> void:
 	quit(0)
 
 
-## The share of its troops' health the winner of a played battle has left (0 when only
-## its hero stands).
-func _troops_left(battle: Dictionary, result: Dictionary) -> float:
-	var w := String(result["winner"])
+## The share of their health the winner's troops have left when a played battle ends (0
+## when only its hero stands): the health they have now, a wounded last figure counted
+## as wounded, against the health they began with.
+func _troops_left(tb: TacticalBattle, winner: String) -> float:
 	var start := 0.0
 	var left := 0.0
-	for st in battle[w]["stacks"]:
-		start += float(st["count"]) * float(GameData.units[st["unit"]]["hp"])
-	for st in result[w]["stacks"]:
-		left += float(st["count"]) * float(GameData.units[st["unit"]]["hp"])
+	for u in tb.sides[winner]:
+		if u["is_hero"]:
+			continue
+		start += float(u["start_hp"])
+		left += clampf(float(u["total_hp"]), 0.0, float(u["start_hp"]))
 	return left / maxf(1.0, start)
