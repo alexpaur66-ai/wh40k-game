@@ -8,9 +8,17 @@
 		"monsters": "The neutral hosts that hold lairs and guard places, and the monster lords who lead them.",
 		"places": "What stands on the map, and what a hero finds there.",
 		"subfactions": "The orders, chapters, clans and legions a side can march under, and what each brings.",
-		"rules": "How the war is fought: retreat, allies and handicaps, and the computer's four levels."
+		"rules": "How the war is fought: weapons and their reach, retreat, allies and handicaps, and the computer's four levels."
 	},
 	"rules": {
+		"weapons": {"name": "Weapons and their reach", "lore": "Know how far your weapon kills, and how far the enemy's does.", "paras": [
+			"On the battlefield every weapon that shoots has a reach, counted in hexes. Within it a shot deals its full damage; beyond it, {beyond_pct}%. The guns of the line reach {reach_line} hexes: bolters, shootas and the like. Pistols, flamers and meltas reach only {reach_short}, heavy weapons {reach_heavy}. A troop's page in this codex and its card on the battlefield name its reach, and a dashed line on the field marks it for the unit whose turn it is.",
+			"A move ends a unit's turn. Troops with the guns of the line must choose: fire from where they stand, or walk into reach and fire next turn. Troops with pistols and flamers need not. {on_the_move} fire on the move: aim them at an enemy beyond their reach, and they walk to a hex that brings it within reach and fire in the same turn.",
+			"A shot draws fire back from an enemy who shoots and is free to, once a round, and the answer flies by the answering weapon's own reach. Heavy weapons can fire on pistols from where the pistols barely answer.",
+			"Nobody shoots with an enemy beside them. They fight hand to hand, where shooters deal {melee_pct}% of their damage, or step away and lose the turn. So blades want to close and guns want room.",
+			"In the open and before a lair both lines begin one column in from the field's edges. In a siege they keep to the edges, and the garrison to its wall.",
+			"A quick battle has no ground and no reach: there the officers fight as they always did."
+		]},
 		"retreat": {"name": "Retreat", "lore": "A hero who lives can raise another army.", "paras": [
 			"When a battle goes wrong, a hero may run. They escape to the nearest stronghold of their side that has no other hero in it, and live. The army they led is lost, and nothing is paid back for it.",
 			"A side may retreat when its hero is in the battle and a stronghold of its side has room. Both sides of a battle in the field may, and so may whoever storms a stronghold or a lair. The defenders of a stronghold never do: they stand or fall with its walls.",

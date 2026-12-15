@@ -1,9 +1,9 @@
 {
 	"_comment": "Numbers for battles played by hand on the hex battlefield (scripts/core/tactical_battle.gd, docs/decisions/0012). Unit and hero stats stay in units.json and heroes.json; this file only adds what the battlefield needs. A unit moves as many hexes as its speed.",
-	"field": {"cols": 13, "rows": 9},
+	"field": {"cols": 13, "rows": 9, "deploy_in": {"field": 1, "lair": 1, "siege": 0}},
 	"rules": {
-		"range_full": 4,
-		"long_range_pct": 50,
+		"range_full": 5,
+		"long_range_pct": 40,
 		"shooter_melee_pct": 75,
 		"charge_min": 3,
 		"charge_pct": 25,
@@ -12,11 +12,18 @@
 		"max_rounds": 40,
 		"siege_wall_col_from_right": 3
 	},
-	"_rules_comment": "range_full: hexes a shot travels at full damage; beyond it a shot deals long_range_pct percent. shooter_melee_pct: share of damage a shooter deals hand to hand. charge_pct: extra damage of a blow struck after moving at least charge_min hexes. warp_blast_pct: share of a hero's psychic damage a warp blast deals. defend_pct: extra defence while a unit holds its ground. After max_rounds the side with more health left holds the field, as in quick battles. These values were picked with tools/tactical_report.gd (docs/tactical-report.md); run it again after changing them.",
+	"_rules_comment": "range_full: hexes a shot travels at full damage when the unit's weapon has no reach of its own in 'ranges'; beyond its reach a shot deals long_range_pct percent. shooter_melee_pct: share of damage a shooter deals hand to hand. charge_pct: extra damage of a blow struck after moving at least charge_min hexes. warp_blast_pct: share of a hero's psychic damage a warp blast deals. defend_pct: extra defence while a unit holds its ground. After max_rounds the side with more health left holds the field, as in quick battles. These values were picked with tools/tactical_report.gd (docs/tactical-report.md); run it again after changing them.",
+	"ranges": {
+		"seraphim": 3, "dominions": 3, "burna_boyz": 3, "gretchin": 3, "cultists": 3,
+		"termagants": 4, "necron_overlord": 4,
+		"retributors": 7, "exorcist": 7, "havocs": 7, "defiler": 7, "dreadnought": 7, "land_raider": 7
+	},
+	"_ranges_comment": "Decision 0060: the reach of each shooter's weapon in hexes; a shooter not listed has range_full (the bolters, rifles and guns of the line). Pistols, flamers and meltas reach 3, the heavy weapons 7. Within its reach a shot deals full damage, beyond it long_range_pct. 'field' 'deploy_in': columns each side stands in from its own edge, by the battle's context.",
 	"traits": {
 		"jump": {"name": "Jump packs", "text": "Leaps over troops and wreckage when it moves."},
 		"long_range": {"name": "Long range", "text": "Full damage at any distance."},
 		"normal_melee": {"name": "Close quarters", "text": "A shooter that fights hand to hand at full strength."},
+		"assault": {"name": "Fires on the move", "text": "Pistols and flamers: it may walk and fire in the same turn, from any hex that brings its target within its weapon's reach."},
 		"regenerate": {"name": "Disgustingly resilient", "text": "Heals a tenth of its health at the end of every round.", "pct": 10},
 		"reanimate": {"name": "Reanimation protocols", "text": "At the end of every round each Necron unit on its side, itself included, regains a tenth of its health: fallen warriors stand up again.", "pct": 10},
 		"brood_mind": {"name": "Brood mind", "text": "While it stands, the cult's units on its side deal a third more damage.", "pct": 33},
@@ -25,13 +32,16 @@
 		"deadly_demise": {"name": "Deadly Demise", "text": "When it is destroyed, its wreck may blow apart (1 chance in 2): every unit next to it, friend or foe, takes a quarter of one machine's health, which no armour turns.", "flavour": "A machine spirit seldom dies alone.", "chance": 50, "pct": 25}
 	},
 	"units": {
-		"seraphim": ["jump", "martyr"],
+		"seraphim": ["jump", "martyr", "assault"],
 		"battle_sisters": ["martyr"],
 		"retributors": ["martyr"],
 		"novitiates": ["martyr"],
-		"dominions": ["martyr"],
+		"dominions": ["martyr", "assault"],
 		"celestian_sacresants": ["martyr"],
 		"stormboyz": ["jump"],
+		"burna_boyz": ["assault"],
+		"gretchin": ["assault"],
+		"cultists": ["assault"],
 		"raptors": ["jump"],
 		"tyranid_warriors": ["normal_melee"],
 		"great_unclean_one": ["regenerate"],

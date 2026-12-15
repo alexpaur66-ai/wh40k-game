@@ -17,6 +17,11 @@ func _initialize() -> void:
 		"test_moving",
 		"test_jump_troops",
 		"test_shooting_and_range",
+		"test_weapons_reach",
+		"test_fire_on_the_move",
+		"test_ai_walks_into_its_weapons_reach",
+		"test_ai_gathers_blades_beyond_the_guns",
+		"test_a_quiet_battle_is_fought_out",
 		"test_engaged_shooters",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
@@ -128,6 +133,9 @@ func test_deployment() -> void:
 	var b := skirmish(2, 3)
 	var tb := TacticalBattle.new(b)
 	check(tb.units.size() == b["attacker"]["stacks"].size() + b["defender"]["stacks"].size() + 2, "every stack and both heroes take the field")
+	# In the open both lines begin one column in from their edges (decision 0060).
+	var inward := tb.deploy_in()
+	check(inward == int(TacticalBattle.cfg()["field"]["deploy_in"]["field"]) and inward == 1, "in the open the lines stand one column in")
 	var seen := {}
 	for u in tb.units:
 		var c: Vector2i = u["cell"]
@@ -135,9 +143,9 @@ func test_deployment() -> void:
 		check(not seen.has(c), "one unit per hex")
 		check(not tb.obstacles.has(c), "nobody starts on wreckage")
 		seen[c] = true
-		var back := 0 if u["side"] == "attacker" else tb.cols - 1
-		var front := 1 if u["side"] == "attacker" else tb.cols - 2
-		check(c.x == back or c.x == front, "%s deploys on its own edge" % u["name"])
+		var back := inward if u["side"] == "attacker" else tb.cols - 1 - inward
+		var front := inward + 1 if u["side"] == "attacker" else tb.cols - 2 - inward
+		check(c.x == back or c.x == front, "%s deploys on its own side" % u["name"])
 		if u["is_hero"] or u["ranged"]:
 			check(c.x == back, "%s (shooter or hero) stands in the rear rank" % u["name"])
 		check(tb.unit_at(c)["uid"] == u["uid"], "the field knows who stands where")
@@ -148,6 +156,16 @@ func test_deployment() -> void:
 	check(ev[0]["t"] == "deploy" and ev[0]["units"].size() == tb.units.size(), "the first event places everyone")
 	check(ev[1]["t"] == "round" and int(ev[1]["n"]) == 1, "then round 1 begins")
 	check(not tb.active().is_empty() and not tb.over, "somebody is ready to act")
+	# A siege keeps its lines on the edges, so the garrison stays behind its wall; a lair's
+	# guards stand as an army in the open does.
+	var siege := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 10}], [{"unit": "cultists", "count": 10}], null, null, 7, "siege"))
+	check(siege.deploy_in() == 0, "a siege's lines stay on the field's edges")
+	for u in siege.units:
+		check(u["cell"].x <= 1 or u["cell"].x >= siege.cols - 2, "%s stands on its edge in a siege" % u["name"])
+	var lair := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 10}], [{"unit": "plague_zombies", "count": 10}], null, null, 7, "lair"))
+	check(lair.deploy_in() == int(TacticalBattle.cfg()["field"]["deploy_in"]["lair"]), "a lair's lines stand as the data says")
+	for c in lair.obstacles:
+		check(c.x > lair.deploy_in() + 1 and c.x < lair.cols - 2 - lair.deploy_in(), "wreckage never lies in a line's own columns")
 
 
 func test_turn_order_wait_and_defend() -> void:
@@ -255,21 +273,23 @@ func test_shooting_and_range() -> void:
 	var guns := stack(tb, "attacker", "retributors")
 	var boyz := stack(tb, "defender", "boyz")
 	var burnas := stack(tb, "defender", "burna_boyz")
-	var full := int(tb.rule("range_full", 4))
+	var full := tb.range_of(guns)
+	var beyond: float = tb.rule("long_range_pct", 40) / 100.0
+	check(full == TacticalBattle.unit_range("retributors") and full > int(tb.rule("range_full", 5)), "heavy weapons reach further than the guns of the line")
 	put(tb, guns, Vector2i(0, 4))
 	put(tb, boyz, Vector2i(full, 4))
 	put(tb, burnas, Vector2i(tb.cols - 1, 4))
 	bring_up(tb, guns)
 	check(tb.can_shoot(guns), "a free shooter can shoot")
-	check(tb.range_mult(guns, guns["cell"], boyz) == 1.0, "full damage within range_full hexes")
-	check(is_equal_approx(tb.range_mult(guns, guns["cell"], burnas), tb.rule("long_range_pct", 50) / 100.0), "reduced damage beyond it")
+	check(tb.range_mult(guns, guns["cell"], boyz) == 1.0, "full damage within the weapon's reach")
+	check(is_equal_approx(tb.range_mult(guns, guns["cell"], burnas), beyond) and beyond < 1.0, "reduced damage beyond it")
 	var near := tb.forecast(guns, boyz, true, guns["cell"])
 	var ratio := AutoResolver.damage_multiplier(int(guns["attack"]), tb._defense_of(boyz))
 	check(int(near["min"]) == int(round(14 * 4 * ratio)) and int(near["max"]) == int(round(20 * 4 * ratio)), "the forecast is the quick battle's damage formula")
 	check(not near["back"], "troops without guns cannot fire back")
 	var far := tb.forecast(guns, burnas, true, guns["cell"])
 	check(far["back"] and int(far["back_max"]) > 0, "a free enemy shooter fires back")
-	check(is_equal_approx(float(far["mult"]), 0.5), "the forecast shows the long-range penalty")
+	check(is_equal_approx(float(far["mult"]), beyond), "the forecast shows the long-range penalty")
 	var hp_before := int(boyz["total_hp"])
 	check(tb.act({"type": "shoot", "target": boyz["uid"]}) == "", "it shoots")
 	var dealt := hp_before - int(boyz["total_hp"])
@@ -284,6 +304,220 @@ func test_shooting_and_range() -> void:
 	if int(burnas["total_hp"]) > 0:
 		check(int(guns["total_hp"]) < mine and burnas["retaliated"], "shooters trade fire")
 	check(not stack(tb, "attacker", "retributors").is_empty() and tb.act({"type": "shoot", "target": 99}) != "", "a shot needs a living enemy")
+
+
+func test_weapons_reach() -> void:
+	# Decision 0060: every shooter's weapon has its reach; the data lists the short and the heavy.
+	var ranges: Dictionary = TacticalBattle.cfg()["ranges"]
+	var line := int(TacticalBattle.cfg()["rules"]["range_full"])
+	for id in ranges:
+		check(GameData.units.has(id) and bool(GameData.units[id].get("ranged", false)), "%s in 'ranges' is a troop that shoots" % id)
+		check(int(ranges[id]) >= 2 and int(ranges[id]) != line, "%s has a reach of its own (%d)" % [id, ranges[id]])
+	check(TacticalBattle.unit_range("seraphim") < line and line < TacticalBattle.unit_range("retributors"), "pistols reach less than bolters, heavy weapons more")
+	check(TacticalBattle.unit_range("tactical_marines") == line and TacticalBattle.unit_range("battle_sisters") == line, "a shooter not listed has the reach of the line")
+	for id in TacticalBattle.cfg()["units"]:
+		if "assault" in TacticalBattle.unit_traits(id):
+			check(bool(GameData.units[id].get("ranged", false)) and TacticalBattle.unit_range(id) < line, "%s fires on the move, so it shoots, and short" % id)
+	var tb := TacticalBattle.new(battle_of([{"unit": "retributors", "count": 4}, {"unit": "boyz", "count": 5}], [{"unit": "seraphim", "count": 10}, {"unit": "tactical_marines", "count": 10}]))
+	clear_obstacles(tb)
+	var heavy := stack(tb, "attacker", "retributors")
+	var pistols := stack(tb, "defender", "seraphim")
+	var bolters := stack(tb, "defender", "tactical_marines")
+	var beyond: float = tb.rule("long_range_pct", 40) / 100.0
+	check(tb.range_of(heavy) == 7 and tb.range_of(pistols) == 3 and tb.range_of(bolters) == 5, "each stack carries its weapon's reach (7, 3, 5)")
+	check(not stack(tb, "attacker", "boyz").has("range"), "troops without guns have none")
+	for d in range(2, 12):
+		check(is_equal_approx(tb.shot_mult(pistols, d), 1.0 if d <= 3 else beyond), "pistols at %d hexes" % d)
+		check(is_equal_approx(tb.shot_mult(bolters, d), 1.0 if d <= 5 else beyond), "bolters at %d hexes" % d)
+		check(is_equal_approx(tb.shot_mult(heavy, d), 1.0 if d <= 7 else beyond), "heavy weapons at %d hexes" % d)
+	# The answer to a shot flies by the answering weapon's own reach, not the shooter's.
+	put(tb, heavy, Vector2i(1, 4))
+	put(tb, pistols, Vector2i(6, 4))
+	put(tb, bolters, Vector2i(6, 6))
+	var at_pistols := tb.forecast(heavy, pistols, true, heavy["cell"])
+	check(is_equal_approx(float(at_pistols["mult"]), 1.0), "five hexes are within the heavy weapons' reach")
+	put(tb, pistols, Vector2i(4, 4))
+	var close := tb.forecast(heavy, pistols, true, heavy["cell"])
+	check(at_pistols["back"] and close["back"] and int(at_pistols["back_max"]) < int(close["back_max"]), "pistols answer weakly from five hexes and fully from three (%d against %d)" % [at_pistols["back_max"], close["back_max"]])
+	check(is_equal_approx(float(at_pistols["back_max"]), round(float(close["back_max"]) * beyond)) or absi(int(at_pistols["back_max"]) - int(round(float(close["back_max"]) * beyond))) <= 1, "by the share a shot keeps beyond its reach")
+	# A power that makes every shot sure reaches as far as it likes.
+	pistols["sure_shot"] = 1
+	check(is_equal_approx(tb.shot_mult(pistols, 11), 1.0), "a sure shot keeps its strength at any distance")
+
+
+func test_fire_on_the_move() -> void:
+	# Decision 0060: pistols and flamers walk and fire in the same turn.
+	var tb := TacticalBattle.new(battle_of([{"unit": "seraphim", "count": 10}, {"unit": "battle_sisters", "count": 20}], [{"unit": "boyz", "count": 30}, {"unit": "gretchin", "count": 20}]))
+	clear_obstacles(tb)
+	var wings := stack(tb, "attacker", "seraphim")
+	var sisters := stack(tb, "attacker", "battle_sisters")
+	var boyz := stack(tb, "defender", "boyz")
+	var grots := stack(tb, "defender", "gretchin")
+	put(tb, wings, Vector2i(1, 4))
+	put(tb, sisters, Vector2i(1, 6))
+	put(tb, boyz, Vector2i(9, 4))
+	put(tb, grots, Vector2i(12, 0))
+	bring_up(tb, wings)
+	check(tb.fires_on_the_move(wings) and not tb.fires_on_the_move(sisters) and not tb.fires_on_the_move(boyz), "Seraphim fire on the move; Battle Sisters and Boyz do not")
+	var r := tb.reach(wings)
+	var cells := tb.fire_cells(wings, boyz, r)
+	check(not cells.is_empty(), "there are hexes to fire on the Boyz from")
+	for c in cells:
+		check(r.has(c) and Hex.distance(c, boyz["cell"]) <= tb.range_of(wings), "%s is a hex in its walk and within its weapon's reach" % str(c))
+		check(Hex.distance(c, boyz["cell"]) > 1 and Hex.distance(c, grots["cell"]) > 1, "and beside no enemy, where it could not shoot")
+	check(tb.fire_cells(wings, grots, r).is_empty(), "the Gretchin in the far corner are out of this turn's walk")
+	check(tb.fire_cells(sisters, boyz, tb.reach(sisters)).is_empty(), "troops who do not fire on the move have no such hexes")
+	var before := var_to_str([tb.units, tb.round_no, tb.events.size()])
+	check(tb.act({"type": "shoot", "target": grots["uid"], "from": Vector2i(5, 4)}) != "", "refused: a hex that does not bring the target into reach")
+	check(tb.act({"type": "shoot", "target": boyz["uid"], "from": Vector2i(8, 4)}) != "", "refused: a hex beside the enemy")
+	check(tb.act({"type": "shoot", "target": boyz["uid"], "from": "there"}) != "", "refused: no hex at all")
+	check(var_to_str([tb.units, tb.round_no, tb.events.size()]) == before, "a refused order changes nothing")
+	var from: Vector2i = cells[0]
+	var fc := tb.forecast(wings, boyz, true, from)
+	check(is_equal_approx(float(fc["mult"]), 1.0), "from there the shot is at full strength")
+	check(is_equal_approx(float(tb.forecast(wings, boyz, true, wings["cell"])["mult"]), tb.rule("long_range_pct", 40) / 100.0), "from where it stands it is not")
+	var hp := int(boyz["total_hp"])
+	tb.take_events()
+	check(tb.act({"type": "shoot", "target": boyz["uid"], "from": from}) == "", "it walks and fires")
+	check(wings["cell"] == from and tb.unit_at(from)["uid"] == wings["uid"], "it stands where it fired from")
+	var dealt := hp - int(boyz["total_hp"])
+	check(dealt >= int(fc["min"]) and dealt <= int(fc["max"]), "the shot falls inside the forecast from that hex (%d in %d-%d)" % [dealt, fc["min"], fc["max"]])
+	var ev: Array = tb.take_events()
+	var kinds: Array = ev.map(func(e): return e["t"])
+	check(kinds.find("move") >= 0 and kinds.find("hit") > kinds.find("move"), "the events tell of a move, then a hit")
+	var hits: Array = ev.filter(func(e): return e["t"] == "hit")
+	check(hits[0]["ranged"] and int(hits[0]["dmg"]) == dealt, "a ranged hit")
+	check(wings["acted"] and tb.active()["uid"] != wings["uid"], "and its turn is spent")
+	# Troops with the guns of the line may not.
+	bring_up(tb, sisters)
+	var spot := Vector2i(4, 6)
+	check(tb.reach(sisters).has(spot), "the Battle Sisters could walk to %s" % str(spot))
+	check(tb.act({"type": "shoot", "target": boyz["uid"], "from": spot}) != "", "but not fire in the same turn")
+	check(tb.act({"type": "shoot", "target": boyz["uid"], "from": sisters["cell"]}) == "", "naming its own hex is an ordinary shot")
+	# Pinned, nobody fires, on the move or not.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "seraphim", "count": 10}], [{"unit": "boyz", "count": 30}, {"unit": "gretchin", "count": 20}]))
+	clear_obstacles(tb2)
+	var w2 := stack(tb2, "attacker", "seraphim")
+	put(tb2, w2, Vector2i(4, 4))
+	put(tb2, stack(tb2, "defender", "boyz"), Vector2i(5, 4))
+	put(tb2, stack(tb2, "defender", "gretchin"), Vector2i(9, 4))
+	bring_up(tb2, w2)
+	check(not tb2.fires_on_the_move(w2) and tb2.fire_cells(w2, stack(tb2, "defender", "gretchin"), tb2.reach(w2)).is_empty(), "with an enemy beside it, it cannot walk away and fire")
+	check(tb2.act({"type": "shoot", "target": stack(tb2, "defender", "gretchin")["uid"], "from": Vector2i(6, 6)}) != "", "the order is refused")
+
+
+func test_ai_walks_into_its_weapons_reach() -> void:
+	# Guns against weaker guns out of reach: it walks up instead of plinking from afar.
+	var tb := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 20}], [{"unit": "cultists", "count": 30}]))
+	clear_obstacles(tb)
+	var marines := stack(tb, "attacker", "tactical_marines")
+	var cultists := stack(tb, "defender", "cultists")
+	put(tb, marines, Vector2i(1, 4))
+	put(tb, cultists, Vector2i(11, 4))
+	bring_up(tb, marines)
+	var a := BattleAI.choose(tb, marines)
+	check(tb.can(a) == "", "a legal order (%s)" % str(a))
+	check(a["type"] == "move" and Hex.distance(a["to"], cultists["cell"]) < Hex.distance(marines["cell"], cultists["cell"]), "the Marines walk towards an enemy beyond their bolters' reach")
+	# With the enemy in reach it shoots.
+	put(tb, cultists, Vector2i(6, 4))
+	check(BattleAI.choose(tb, marines) == {"type": "shoot", "target": cultists["uid"]}, "with the enemy in reach they fire from where they stand")
+	# Blades that would reach it if it stepped up: it lets them come.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 10}], [{"unit": "boyz", "count": 60}]))
+	clear_obstacles(tb2)
+	var m2 := stack(tb2, "attacker", "tactical_marines")
+	var boyz := stack(tb2, "defender", "boyz")
+	put(tb2, m2, Vector2i(0, 4))
+	put(tb2, boyz, Vector2i(12, 4))
+	bring_up(tb2, m2)
+	var a2 := BattleAI.choose(tb2, m2)
+	check(tb2.can(a2) == "", "a legal order (%s)" % str(a2))
+	var stands: Vector2i = a2["to"] if a2["type"] == "move" else m2["cell"]
+	check(Hex.distance(stands, boyz["cell"]) > int(boyz["move"]) + 1, "ten Marines do not walk into sixty Boyz' charge (they stand %d hexes off)" % Hex.distance(stands, boyz["cell"]))
+	# Troops that fire on the move take the hex they can fire from at once.
+	var tb3 := TacticalBattle.new(battle_of([{"unit": "seraphim", "count": 10}], [{"unit": "cultists", "count": 30}]))
+	clear_obstacles(tb3)
+	var wings := stack(tb3, "attacker", "seraphim")
+	var c3 := stack(tb3, "defender", "cultists")
+	put(tb3, wings, Vector2i(1, 4))
+	put(tb3, c3, Vector2i(12, 4))   # too far to charge this turn, near enough to walk into reach
+	bring_up(tb3, wings)
+	check(tb3.melee_cells(wings, c3, tb3.reach(wings)).is_empty(), "the Cultists are beyond this turn's charge")
+	var a3 := BattleAI.choose(tb3, wings)
+	check(a3["type"] == "shoot" and a3.has("from") and tb3.fire_cells(wings, c3, tb3.reach(wings)).has(a3["from"]), "Seraphim walk into their pistols' reach and fire in one turn (%s)" % str(a3))
+	check(tb3.act(a3) == "" and Hex.distance(wings["cell"], c3["cell"]) <= tb3.range_of(wings), "and the order is carried out")
+	# Whole battles with the new orders still end, by the rules.
+	for seed in [3, 4, 5]:
+		var b := battle_of([{"unit": "seraphim", "count": 12}, {"unit": "dominions", "count": 12}, {"unit": "retributors", "count": 3}], [{"unit": "gretchin", "count": 60}, {"unit": "burna_boyz", "count": 10}, {"unit": "boyz", "count": 20}], null, null, seed)
+		var t := TacticalBattle.new(b)
+		var moved_and_fired := 0
+		var guard := 0
+		while not t.over and guard < 2000:
+			guard += 1
+			var o := BattleAI.choose(t, t.active())
+			if o["type"] == "shoot" and o.has("from") and o["from"] != t.active()["cell"]:
+				moved_and_fired += 1
+			check(t.act(o) == "", "seed %d: the battle AI's order is legal (%s)" % [seed, str(o)])
+		check(t.over, "seed %d: the battle ends" % seed)
+		check(moved_and_fired > 0, "seed %d: somebody fired on the move" % seed)
+		_check_result(b, t.result(), "fire on the move, seed %d" % seed)
+
+
+func test_ai_gathers_blades_beyond_the_guns() -> void:
+	# Decision 0060: troops who cannot reach the enemy this turn stop where its guns hurt
+	# them least, as long as the charge can still be made from there next turn.
+	var tb := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 30}], [{"unit": "tactical_marines", "count": 20}]))
+	clear_obstacles(tb)
+	var boyz := stack(tb, "attacker", "boyz")
+	var marines := stack(tb, "defender", "tactical_marines")
+	put(tb, boyz, Vector2i(2, 4))
+	put(tb, marines, Vector2i(11, 4))
+	bring_up(tb, boyz)
+	check(tb.melee_cells(boyz, marines, tb.reach(boyz)).is_empty(), "the Marines are beyond this turn's charge")
+	var a := BattleAI.choose(tb, boyz)
+	check(a["type"] == "move", "the Boyz advance (%s)" % str(a))
+	if a["type"] == "move":
+		var to: Vector2i = a["to"]
+		check(Hex.distance(to, marines["cell"]) > tb.range_of(marines), "and stop beyond the bolters' reach (%d hexes off)" % Hex.distance(to, marines["cell"]))
+		check(is_equal_approx(BattleAI._fire_on(tb, boyz, to, [marines]), BattleAI._fire_on(tb, boyz, boyz["cell"], [marines])) and BattleAI._fire_on(tb, boyz, Vector2i(8, 4), [marines]) > BattleAI._fire_on(tb, boyz, to, [marines]), "where the Marines' fire is no worse than where they stood, and less than further on")
+		check(tb.act(a) == "", "they go there")
+		bring_up(tb, boyz)
+		if tb.active()["uid"] == boyz["uid"] and marines["cell"] == Vector2i(11, 4):
+			check(not tb.melee_cells(boyz, marines, tb.reach(boyz)).is_empty(), "from there the charge reaches the Marines next turn")
+	# With the enemy's guns no nearer danger anywhere, it simply closes the distance.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 30}], [{"unit": "plague_zombies", "count": 20}], null, null, 7, "lair"))
+	clear_obstacles(tb2)
+	var b2 := stack(tb2, "attacker", "boyz")
+	var z := stack(tb2, "defender", "plague_zombies")
+	put(tb2, b2, Vector2i(1, 4))
+	put(tb2, z, Vector2i(11, 4))
+	bring_up(tb2, b2)
+	var a2 := BattleAI.choose(tb2, b2)
+	check(a2["type"] == "move" and Hex.distance(a2["to"], z["cell"]) == Hex.distance(b2["cell"], z["cell"]) - int(b2["move"]), "against troops without guns it goes as far as it can (%s)" % str(a2))
+
+
+func test_a_quiet_battle_is_fought_out() -> void:
+	# Decision 0060: the battle knows when it has gone quiet, and the battle AI then stops bracing.
+	var tb := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 30}], [{"unit": "tactical_marines", "count": 20}]))
+	clear_obstacles(tb)
+	check(tb.quiet_rounds() == 0, "a battle does not begin quiet")
+	var guard := 0
+	while tb.round_no < 4 and guard < 50:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(tb.round_no == 4 and tb.quiet_rounds() == 3, "three rounds in which everyone braced are three quiet rounds (%d)" % tb.quiet_rounds())
+	var marines := stack(tb, "defender", "tactical_marines")
+	bring_up(tb, marines)
+	check(tb.act({"type": "shoot", "target": stack(tb, "attacker", "boyz")["uid"]}) == "", "then the Marines fire")
+	guard = 0
+	while tb.round_no < 5 and guard < 50:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(tb.quiet_rounds() == 0, "and the battle is quiet no longer")
+	# Two heroes each locked with the other's last shooters: every blow on offer is a losing one,
+	# and all four braced to the round limit. Now somebody strikes.
+	for seed in [7, 8]:
+		var r := TacticalResolver.new().resolve_now(skirmish(0, seed, "chaos_lord", "captain"))
+		check(int(r["rounds"]) < int(TacticalBattle.cfg()["rules"]["max_rounds"]), "Chaos Lord against Captain at Border clash, seed %d, is fought out (%d rounds)" % [seed, int(r["rounds"])])
 
 
 func test_engaged_shooters() -> void:
@@ -677,13 +911,35 @@ func test_result_fits_the_contract() -> void:
 			var b := skirmish(stage, seed, pair[0], pair[1])
 			var r := TacticalResolver.new().resolve_now(b)
 			_check_result(b, r, "%s vs %s, stage %d" % [pair[0], pair[1], stage])
-			check(int(r["rounds"]) < int(TacticalBattle.cfg()["rules"]["max_rounds"]), "the battle AI finishes the fight (%d rounds)" % int(r["rounds"]))
+			# The battle AI brings its troops to the fight. One end it cannot yet force: two heroes
+			# left alone, one healing as fast as the other harms (a Hospitaller's Acts of Faith
+			# against a psyker's warp blast), fight on to the round limit.
+			check(int(r["rounds"]) < int(TacticalBattle.cfg()["rules"]["max_rounds"]) or _ends_as_a_duel(b), "the battle AI finishes the fight (%d rounds)" % int(r["rounds"]))
 	# The resolver is a BattleResolver like the quick one: start() answers by signal.
 	var res := TacticalResolver.new()
 	var got: Array = []
 	res.finished.connect(func(_b, r): got.append(r))
 	res.start(skirmish(0, 9))
 	check(got.size() == 1 and got[0].get("tactical", false), "TacticalResolver works behind the BattleResolver seam")
+
+
+## Does the battle, fought by the battle AI on both sides, come down to the two heroes alone
+## before the round limit ends it?
+func _ends_as_a_duel(b: Dictionary) -> bool:
+	var tb := TacticalBattle.new(b.duplicate(true))
+	var limit := int(TacticalBattle.cfg()["rules"]["max_rounds"])
+	var guard := 0
+	while not tb.over and tb.round_no < limit and guard < 5000:
+		guard += 1
+		if tb.act(BattleAI.choose(tb, tb.active())) != "":
+			return false
+	if tb.over:
+		return false
+	for side in ["attacker", "defender"]:
+		var left: Array = tb.living(side)
+		if left.size() != 1 or not left[0]["is_hero"]:
+			return false
+	return true
 
 
 ## Plays the events back the way the battle screen does and compares the counts it

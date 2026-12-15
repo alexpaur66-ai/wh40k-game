@@ -20,7 +20,7 @@ extends RefCounted
 ## Actions:
 ##   {"type": "move", "to": Vector2i}
 ##   {"type": "attack", "target": uid, "from": Vector2i}   melee from that hex (own hex or one in reach)
-##   {"type": "shoot", "target": uid}
+##   {"type": "shoot", "target": uid}                       add "from": Vector2i for a unit that fires on the move: walk there, then fire
 ##   {"type": "cast", "power": String, "target": uid}      a hero power; "target" only for powers aimed at one unit
 ##   {"type": "wait"}      act later this round, after everyone else
 ##   {"type": "defend"}    hold: extra defence until its next turn
@@ -58,6 +58,7 @@ var _rules: Dictionary = {}
 var _retreated := ""          # the side that quit the field, if one did
 var _retreat_xp := 0          # experience the other side had earned when it did
 var _martyred := {}           # side -> true once its Martyr's Last Blow is spent (decision 0052)
+var _round_hp: Array = []     # [attacker's health, defender's] as each round began (quiet_rounds)
 
 
 static func cfg() -> Dictionary:
@@ -80,6 +81,13 @@ static func trait_info(trait_id: String) -> Dictionary:
 	return cfg().get("traits", {}).get(trait_id, {"name": trait_id, "text": ""})
 
 
+## Hexes a unit type's shots travel at full damage (decision 0060): its weapon's reach in
+## data/tactics.json "ranges", else the rule range_full. Beyond it a shot deals long_range_pct.
+static func unit_range(unit_id: String) -> int:
+	var c := cfg()
+	return int(c.get("ranges", {}).get(unit_id, c.get("rules", {}).get("range_full", 5)))
+
+
 func _init(b: Dictionary) -> void:
 	GameData.ensure_loaded()
 	battle = b
@@ -95,6 +103,8 @@ func _init(b: Dictionary) -> void:
 			u["uid"] = units.size()
 			u["move"] = maxi(1, int(u["speed"]))
 			u["traits"] = [] if u["is_hero"] else unit_traits(String(u["unit"]))
+			if bool(u["ranged"]) and not u["is_hero"]:
+				u["range"] = unit_range(String(u["unit"]))
 			u["acted"] = false
 			u["waited"] = false
 			u["defending"] = false
@@ -245,6 +255,54 @@ func can_shoot(u: Dictionary) -> bool:
 	return bool(u["ranged"]) and u["total_hp"] > 0 and not engaged(u)
 
 
+## Rounds in a row, up to this one, through which neither side lost anything on balance:
+## each side's health was no lower when the round began than a round before (what was
+## harmed was healed again, or nobody struck). The battle AI stops bracing in a battle
+## gone quiet (decision 0060).
+func quiet_rounds() -> int:
+	var n := 0
+	var i := _round_hp.size() - 1
+	while i > 0 and int(_round_hp[i][0]) >= int(_round_hp[i - 1][0]) and int(_round_hp[i][1]) >= int(_round_hp[i - 1][1]):
+		n += 1
+		i -= 1
+	return n
+
+
+func _health(side_key: String) -> int:
+	var total := 0
+	for u in sides[side_key]:
+		total += maxi(0, int(u["total_hp"]))
+	return total
+
+
+## May the unit walk and fire in the same turn (decision 0060)? Troops with pistols and
+## flamers ("assault" in data/tactics.json) that no enemy has pinned.
+func fires_on_the_move(u: Dictionary) -> bool:
+	return can_shoot(u) and has_trait(u, "assault")
+
+
+## Hexes a unit that fires on the move can walk to this turn (`r` is its reach()) and
+## shoot `target` from at full strength: within its weapon's reach of it, and next to
+## no enemy, where it could not shoot. Empty for anyone else.
+func fire_cells(u: Dictionary, target: Dictionary, r: Dictionary) -> Array:
+	var out: Array = []
+	if not fires_on_the_move(u):
+		return out
+	for c in r:
+		if Hex.distance(c, target["cell"]) <= range_of(u) and not _foe_beside(c, String(u["side"])):
+			out.append(c)
+	return out
+
+
+func _foe_beside(c: Vector2i, side_key: String) -> bool:
+	for nb in Hex.neighbors(c):
+		if _occ.has(nb):
+			var o: Dictionary = units[_occ[nb]]
+			if o["side"] != side_key and o["total_hp"] > 0:
+				return true
+	return false
+
+
 ## Hexes the unit can strike `target` from this turn: its own hex if they already stand
 ## next to each other, plus every free neighbour of the target within reach.
 func melee_cells(u: Dictionary, target: Dictionary, r: Dictionary) -> Array:
@@ -255,11 +313,22 @@ func melee_cells(u: Dictionary, target: Dictionary, r: Dictionary) -> Array:
 	return out
 
 
+## Hexes this unit's shots travel at full damage: its weapon's reach (unit_range).
+func range_of(u: Dictionary) -> int:
+	return int(u.get("range", rule("range_full", 5)))
+
+
+## Share of damage the unit's shot keeps over `dist` hexes: all of it within its weapon's
+## reach, long_range_pct beyond.
+func shot_mult(u: Dictionary, dist: int) -> float:
+	if has_trait(u, "long_range") or int(u.get("sure_shot", 0)) > 0 or dist <= range_of(u):
+		return 1.0
+	return rule("long_range_pct", 40) / 100.0
+
+
 ## Share of damage a shot from `from_cell` keeps at that distance.
 func range_mult(u: Dictionary, from_cell: Vector2i, target: Dictionary) -> float:
-	if has_trait(u, "long_range") or int(u.get("sure_shot", 0)) > 0 or Hex.distance(from_cell, target["cell"]) <= int(rule("range_full", 6)):
-		return 1.0
-	return rule("long_range_pct", 50) / 100.0
+	return shot_mult(u, Hex.distance(from_cell, target["cell"]))
 
 
 ## Share of damage the unit deals hand to hand: shooters are worse at it, and a
@@ -303,8 +372,7 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	if out["back"]:
 		var bm := melee_mult(target)
 		if ranged:
-			var near := Hex.distance(from_cell, target["cell"]) <= int(rule("range_full", 6))
-			bm = 1.0 if near or has_trait(target, "long_range") or int(target.get("sure_shot", 0)) > 0 else rule("long_range_pct", 50) / 100.0
+			bm = shot_mult(target, Hex.distance(from_cell, target["cell"]))   # the answer flies by its own weapon's reach
 		var b := _span(target, u, bm, ranged)
 		# Only a stack the blow leaves standing strikes back, with its strength from before
 		# the blow; one it destroys strikes nothing, unless it strikes its martyr's last blow.
@@ -468,8 +536,18 @@ func can(a: Dictionary) -> String:
 				return "It has no ranged weapon."
 			if engaged(u):
 				return "The enemy is too close to shoot."
-			if _enemy_target(u, a).is_empty():
+			var t := _enemy_target(u, a)
+			if t.is_empty():
 				return "Pick a living enemy."
+			var from = a.get("from", u["cell"])
+			if typeof(from) != TYPE_VECTOR2I:
+				return "It cannot fire from there."
+			if from != u["cell"]:
+				# Walk, then fire (decision 0060).
+				if not fires_on_the_move(u):
+					return "Only troops with pistols and flamers fire on the move."
+				if not fire_cells(u, t, reach(u)).has(from):
+					return "It cannot fire on that enemy from there."
 		"cast":
 			var ab := _ability(u, String(a.get("power", "")))
 			if ab.is_empty():
@@ -537,6 +615,9 @@ func act(a: Dictionary) -> String:
 				_move(u, from)
 			_strike(u, units[int(a["target"])], false, moved)
 		"shoot":
+			var fire_from: Vector2i = a.get("from", u["cell"])
+			if fire_from != u["cell"]:
+				_move(u, fire_from)
 			_strike(u, units[int(a["target"])], true)
 		"cast":
 			_cast(u, String(a["power"]), int(a.get("target", -1)))
@@ -612,8 +693,9 @@ func result() -> Dictionary:
 ## hand to hand stand one hex in front of them. Each rank is spread over the rows.
 func _deploy(side_key: String) -> void:
 	var left := side_key == "attacker"
-	var back_col := 0 if left else cols - 1
-	var front_col := 1 if left else cols - 2
+	var inward := deploy_in()
+	var back_col := inward if left else cols - 1 - inward
+	var front_col := inward + 1 if left else cols - 2 - inward
 	var back: Array = []
 	var front: Array = []
 	var hero := {}
@@ -632,6 +714,13 @@ func _deploy(side_key: String) -> void:
 		back.append(front.pop_back())
 	_place_rank(back, back_col)
 	_place_rank(front, front_col)
+
+
+## Columns both sides stand in from their own edge (data/tactics.json "field" "deploy_in", by the
+## battle's context): in the open the lines begin closer than the field is wide; a siege keeps its wall.
+func deploy_in() -> int:
+	var by: Dictionary = cfg().get("field", {}).get("deploy_in", {})
+	return clampi(int(by.get(String(battle.get("context", "field")), 0)), 0, maxi(0, cols / 2 - 3))
 
 
 func _place_rank(list: Array, col: int) -> void:
@@ -654,7 +743,7 @@ func _scatter_obstacles() -> void:
 	var kinds: Array = oc.get("kinds", ["rubble"])
 	var want := _rng.randi_range(int(pr[0]), int(pr[1]))
 	var mid := cols / 2
-	var first_col := 4 if ctx == "siege" else 3
+	var first_col := 4 if ctx == "siege" else 3 + deploy_in()
 	var tries := 0
 	while want > 0 and tries < 60:
 		tries += 1
@@ -702,6 +791,7 @@ func _begin_round() -> void:
 		return
 	log_lines.append("— Round %d —" % round_no)
 	events.append({"t": "round", "n": round_no})
+	_round_hp.append([_health("attacker"), _health("defender")])
 	_auto.round_no = round_no   # damage is rolled there, and Codex Tactics follow the round
 	for u in units:
 		u["acted"] = false

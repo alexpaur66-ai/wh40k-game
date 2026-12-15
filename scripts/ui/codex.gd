@@ -308,7 +308,7 @@ func _unit_page(id: String) -> void:
 	grid.add_child(UIKit.icon_label("health", "Health %d" % int(u["hp"]), 16))
 	grid.add_child(UIKit.icon_label("damage", "Damage %d-%d" % [int(u["damage"][0]), int(u["damage"][1])], 16))
 	grid.add_child(UIKit.icon_label("speed", "Speed %d" % int(u["speed"]), 16))
-	grid.add_child(UIKit.label("Shoots" if bool(u.get("ranged", false)) else "Fights hand to hand", 16))
+	grid.add_child(UIKit.label(("Shoots: reach %d hexes" % TacticalBattle.unit_range(id)) if bool(u.get("ranged", false)) else "Fights hand to hand", 16))
 	t.add_child(grid)
 	if f != "neutral":
 		var cost := UIKit.cost_row(u.get("cost", {}), f, 16, UIKit.GOLD, "Costs ")
@@ -677,7 +677,38 @@ static func rules_text(text: String) -> String:
 		"raid_days": int(Bands.cfg().get("raid_days", 7)),
 		"flee_ratio": ("%.1f" % float(Bands.cfg().get("flee_ratio", 3.0))).trim_suffix(".0"),
 		"month_loot": int(Bands.cfg().get("month", {}).get("loot_pct", 50)),
+		# Weapons and their reach (decision 0060), from data/tactics.json.
+		"reach_line": int(TacticalBattle.cfg().get("rules", {}).get("range_full", 5)),
+		"reach_short": _reach_of("short"),
+		"reach_heavy": _reach_of("heavy"),
+		"beyond_pct": int(TacticalBattle.cfg().get("rules", {}).get("long_range_pct", 40)),
+		"melee_pct": int(TacticalBattle.cfg().get("rules", {}).get("shooter_melee_pct", 75)),
+		"on_the_move": _and_list(_units_with_trait("assault")),
 	})
+
+
+## The shortest ("short") or longest ("heavy") reach any weapon has in data/tactics.json.
+static func _reach_of(which: String) -> int:
+	var all: Array = TacticalBattle.cfg().get("ranges", {}).values().filter(func(v): return typeof(v) in [TYPE_INT, TYPE_FLOAT])
+	if all.is_empty():
+		return int(TacticalBattle.cfg().get("rules", {}).get("range_full", 5))
+	return int(all.min()) if which == "short" else int(all.max())
+
+
+## Names of the faction troops that have a battlefield trait, in the data's order.
+static func _units_with_trait(trait_id: String) -> Array:
+	var out: Array = []
+	for uid in GameData.units:
+		if String(GameData.units[uid].get("faction", "")) != "neutral" and TacticalBattle.unit_traits(String(uid)).has(trait_id):
+			out.append(String(GameData.units[uid]["name"]))
+	return out
+
+
+## "Seraphim, Dominions and Gretchin".
+static func _and_list(words: Array) -> String:
+	if words.size() < 2:
+		return "".join(words)
+	return ", ".join(words.slice(0, words.size() - 1)) + " and " + String(words.back())
 
 
 ## "75, 100, 125 or 150".

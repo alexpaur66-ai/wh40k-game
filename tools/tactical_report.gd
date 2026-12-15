@@ -22,6 +22,17 @@ func _initialize() -> void:
 			var per_unit: Dictionary = TacticalBattle.cfg()["units"]
 			for uid in per_unit:
 				per_unit[uid] = (per_unit[uid] as Array).filter(func(t): return t in keep)
+		elif a.begins_with("range."):
+			# A weapon's reach, e.g. range.seraphim=4 (decision 0060).
+			TacticalBattle.cfg()["ranges"][a.get_slice("=", 0).substr(6)] = int(a.get_slice("=", 1))
+		elif a.begins_with("deploy="):
+			for ctx in ["field", "lair"]:
+				TacticalBattle.cfg()["field"]["deploy_in"][ctx] = int(a.substr(7))
+		elif a.begins_with("trait."):
+			# Give a unit a trait, e.g. trait.seraphim=normal_melee.
+			var per: Dictionary = TacticalBattle.cfg()["units"]
+			var uid := a.get_slice("=", 0).substr(6)
+			per[uid] = (per.get(uid, []) as Array) + [a.get_slice("=", 1)]
 		elif "=" in a:
 			TacticalBattle.cfg()["rules"][a.get_slice("=", 0)] = float(a.get_slice("=", 1))
 	var classes: Array = []
