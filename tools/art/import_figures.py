@@ -15,10 +15,12 @@ on the battlefield instead of as a card, and a hero's (BM-hero_<class>) walks th
     python3 tools/art/import_figures.py --only intercessors,hero_captain
     python3 tools/art/import_figures.py --src DIR --out DIR   # elsewhere, to try sheets without touching the game
     python3 tools/art/import_figures.py --masks               # only the silhouettes, from the poses already made
-Then run `godot --headless --path . --import`.
+Then run `python3 tools/art/grade_figures.py` (a faction's figures in the faction's colours, decision 0059)
+and `godot --headless --path . --import`.
 """
 import argparse
 import glob
+import json
 import os
 import sys
 
@@ -28,6 +30,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DEFAULT_SRC = "/mnt/project-files"
 OUT = os.path.join(ROOT, "assets", "art", "figures")
+GRADE_RECORD = os.path.join(ROOT, "tools", "art", "figure_grade.json")   # which figures tools/art/grade_figures.py has graded
 POSES = ["idle", "move", "attack", "hit", "death"]
 FIG_H = 320          # idle height of a unit's figure in the file (the battlefield draws it about 100 px tall)
 HERO_H = 360
@@ -124,6 +127,8 @@ def make(src: str, uid: str, out_dir: str, plain: bool, model: str = "birefnet-g
     cw = max(f.width for f in figs) + 8
     ch = max(f.height for f in figs) + 4
     os.makedirs(out_dir, exist_ok=True)
+    if os.path.abspath(out_dir) == os.path.abspath(OUT):
+        ungrade(uid)   # before the first pose is overwritten: from here on the figure is as painted
     written = []
     for pose, f in zip(POSES, figs):
         canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
@@ -133,6 +138,21 @@ def make(src: str, uid: str, out_dir: str, plain: bool, model: str = "birefnet-g
         save_mask(canvas, path)
         written.append(path)
     return written
+
+
+def ungrade(uid: str) -> None:
+    """A figure about to be cut again is as painted: takes its id out of the faction grade's record
+    (decision 0059), so that tools/art/grade_figures.py grades it. Called before its first pose is
+    overwritten, so the record is right even when a later sheet of the same run fails."""
+    if not os.path.exists(GRADE_RECORD):
+        return
+    with open(GRADE_RECORD, encoding="utf-8") as f:
+        rec = json.load(f)
+    if uid in rec.get("graded", []):
+        rec["graded"] = sorted(set(rec["graded"]) - {uid})
+        with open(GRADE_RECORD, "w", encoding="utf-8") as f:
+            json.dump(rec, f, indent="\t")
+            f.write("\n")
 
 
 def main() -> int:
@@ -158,6 +178,7 @@ def main() -> int:
         return 0
     sheets = sorted(glob.glob(os.path.join(a.src, "BM-*.png")))
     done = 0
+    fresh = []   # ids whose poses in the game are the painted ones again
     for src in sheets:
         uid = os.path.basename(src)[3:-4]
         if only and uid not in only:
@@ -165,8 +186,12 @@ def main() -> int:
         for p in make(src, uid, a.out, a.plain, a.model):
             print("wrote", os.path.relpath(p, ROOT))
         done += 1
+        if os.path.abspath(a.out) == os.path.abspath(OUT):
+            fresh.append(uid)
     if done == 0:
         print("no BM-*.png pose sheets found in", a.src)
+    if fresh:
+        print("these are as painted now; a faction's figures take its colours with: python3 tools/art/grade_figures.py --only " + ",".join(fresh))
     return 0
 
 

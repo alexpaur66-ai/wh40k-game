@@ -192,6 +192,7 @@ func _liveries(gs: GameState, _me: Dictionary, tag: String) -> void:
 ## A showcase is known as one (main.gd does not autosave it); any other game is not.
 ## Decision 0058: a psyker whose free warp blast goes its family's own way, who knows powers aimed
 ## at one enemy that cross the field in different ways, against hosts large enough for H to matter.
+## Decision 0059: the two armies are of two factions and stand in their colours.
 func _battle_looks(gs: GameState, me: Dictionary, tag: String) -> void:
 	var faction := String(gs.player(0)["faction"])
 	t.check(int(HeroStats.compute(me).get("psy_damage", 0)) > 0, "%s: the hero has a free warp blast" % tag)
@@ -218,6 +219,14 @@ func _battle_looks(gs: GameState, me: Dictionary, tag: String) -> void:
 		roles[UnitRole.of(String(st["unit"]))] = true
 	t.check(hosts >= 2, "%s: hosts large enough to stand differently in each style (%d)" % [tag, hosts])
 	t.check(roles.size() >= 4, "%s: the two armies show at least four roles on their plates (%s)" % [tag, str(roles.keys())])
+	# Decision 0059: two factions meet, and every troop of both stands in its faction's colours.
+	var rec = JSON.parse_string(FileAccess.get_file_as_string("res://tools/art/figure_grade.json"))
+	var graded: Array = rec.get("graded", []) if rec is Dictionary else []
+	var plain := []
+	for st in me["army"] + foe["army"]:
+		if not graded.has(String(st["unit"])):
+			plain.append(String(st["unit"]))
+	t.check(plain.is_empty() and String(gs.player(1)["faction"]) != faction, "%s: both armies stand in their own faction's colours (as painted: %s)" % [tag, str(plain)])
 	var fc := GameState.battle_forecast(gs.battle_preview(me, Showcase.target(gs)))
 	t.check(float(fc["win"]) >= 0.8 and float(fc["losses"]) >= 0.15, "%s: a fight long enough to see it all, which the hero wins (win %d%%, losses %d%%)" % [tag, int(fc["win"] * 100), int(fc["losses"] * 100)])
 
