@@ -176,20 +176,23 @@ func run(smoke) -> bool:
 	await t._frames(2)
 	t._check(_open(codex, String(GameData.skills["long_war"]["name"])) and not _page_says(codex, "\"imperium\""), "a skill's page reads as words, not as the data's keys")
 
-	# The rules of war: retreat, teams and handicaps, the computer's four levels, with
-	# their numbers read from the game's data.
+	# The rules of war: weapons and their reach (decision 0060), retreat, teams and handicaps,
+	# roaming bands, the computer's four levels, with their numbers read from the game's data.
 	codex._tabs.select(_section("rules"))
 	await t._frames(2)
 	var rules: Dictionary = CodexWindow.lore().get("rules", {})
-	t._check(rules.size() == 4, "four pages of rules")
+	t._check(rules.size() == 5, "five pages of rules")
 	var lv := AIPlayer.level(String(AIPlayer.config()["default"]))
 	var expect := {"retreat": "level %d" % int(lv["retreat_min_level"]), "teams": "75, 100, 125 or 150 percent", "computer": "(the default)",
-		"bands": "more than %d hexes from its lair" % int(GameData.neutrals["bands"]["leash"])}
+		"bands": "more than %d hexes from its lair" % int(GameData.neutrals["bands"]["leash"]),
+		"weapons": "beyond it, %d%%. The guns of the line reach %d hexes" % [int(TacticalBattle.cfg()["rules"]["long_range_pct"]), int(TacticalBattle.cfg()["rules"]["range_full"])]}
 	for rid in rules:
 		t._check(_open(codex, String(rules[rid]["name"])), "the rules page %s opens" % rid)
 		t._check(_page_says(codex, String(expect.get(rid, ""))), "and says %s" % expect.get(rid, ""))
 		t._check(not _page_says(codex, "{"), "with every number filled in")
 		await t._shot_as("codex_rules_" + String(rid))
+	t._check(_open(codex, String(rules["weapons"]["name"])) and _page_says(codex, "%s fire on the move" % CodexWindow._and_list(CodexWindow._units_with_trait("assault"))), "the weapons' page names the troops that fire on the move")
+	t._check(_open(codex, String(rules["computer"]["name"])), "the computer's page opens again")
 	for id in AIPlayer.level_ids():
 		t._check(_page_says(codex, String(AIPlayer.config()["levels"][id]["name"])), "the computer's page names the level %s" % id)
 	codex.closed.emit()

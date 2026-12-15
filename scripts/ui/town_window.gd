@@ -685,7 +685,7 @@ func _unit_card(uid: String) -> Control:
 	stats.add_child(UIKit.icon_label("health", "%d" % u["hp"], 14, UIKit.PARCHMENT, "Hit points"))
 	stats.add_child(UIKit.icon_label("damage", "%d-%d" % [u["damage"][0], u["damage"][1]], 14, UIKit.PARCHMENT, "Damage"))
 	stats.add_child(UIKit.icon_label("speed", "%d" % u["speed"], 14, UIKit.PARCHMENT, "Speed"))
-	stats.add_child(UIKit.label("Ranged" if u["ranged"] else "", 13, UIKit.GOLD))
+	stats.add_child(UIKit.label(("Shoots %d hexes" % TacticalBattle.unit_range(uid)) if u["ranged"] else "", 13, UIKit.GOLD))
 	v.add_child(stats)
 	v.add_child(UIKit.cost_line("", u["cost"], "each  ·  %d available" % town["available"].get(uid, 0), _payer))
 	var row := UIKit.hbox(6)

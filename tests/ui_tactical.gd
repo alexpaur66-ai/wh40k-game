@@ -6,6 +6,7 @@ extends SceneTree
 ##   Headless (CI):   godot --headless --path . -s res://tests/ui_tactical.gd
 ##   Screenshots:     xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_tactical.gd -- shots=/some/dir
 ##   One part alone:  ... -s res://tests/ui_tactical.gd -- only=looks      (tests/ui_battle_looks.gd)
+##                    ... -s res://tests/ui_tactical.gd -- only=reach      (tests/ui_reach.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -16,7 +17,7 @@ const TestEnv := preload("res://tests/test_env.gd")
 var main: Node
 var env
 var shots_dir := ""
-var only := ""                    # "-- only=looks" runs the battle looks' part alone
+var only := ""                    # "-- only=looks" runs the battle looks' part alone, "only=reach" the weapons' reach
 var _shot := 0
 var _ok := true
 
@@ -42,6 +43,10 @@ func _run() -> void:
 	await _frames(5)
 	if only == "looks":
 		await _looks()
+		_finish()
+		return
+	if only == "reach":
+		await _reach()
 		_finish()
 		return
 	var speed := 3.0 if shots_dir != "" else 40.0
@@ -407,6 +412,7 @@ func _run() -> void:
 	_check(throes == true, "the death throes' part (tests/ui_death_throes.gd) ran to its end")
 
 	await _looks()
+	await _reach()
 
 	_finish()
 
@@ -426,6 +432,16 @@ func _looks() -> void:
 	if looks_part != null:
 		looks = await looks_part.run(self)
 	_check(looks == true, "the battle looks' part (tests/ui_battle_looks.gd) ran to its end")
+
+
+## Weapons' reach and firing on the move, as a person gives the orders (decision 0060).
+func _reach() -> void:
+	var reach_part = TestEnv.part("res://tests/ui_reach.gd")
+	_check(reach_part != null, "tests/ui_reach.gd compiles")
+	var reach = false
+	if reach_part != null:
+		reach = await reach_part.run(self)
+	_check(reach == true, "the weapons' reach part (tests/ui_reach.gd) ran to its end")
 
 
 ## Decision 0036: a great power's scene plays and leaves the field as it found it, but for its

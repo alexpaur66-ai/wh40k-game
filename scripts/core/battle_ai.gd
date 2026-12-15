@@ -11,7 +11,11 @@ class_name BattleAI
 ##      spell rules (Powers.auto_pick) whether a power is worth more than its best
 ##      blow, or worth its points at all when it has no good blow to give, and casts
 ##      it if so. Otherwise take the best attack.
-##   2. With no attack on offer, a side that out-shoots the enemy holds its line and
+##   2. A shooter with no enemy within its weapon's reach (decision 0060: beyond it a
+##      shot keeps only long_range_pct of itself) weighs walking to where one is against
+##      what the enemy could do to it there: it walks up to guns it can outshoot and lets
+##      blades come to it. Troops that fire on the move weigh every hex they could fire from.
+##   3. With no attack on offer, a side that out-shoots the enemy holds its line and
 ##      lets them come, for as long as its guns have a shot worth taking; anyone else
 ##      closes in on the nearest worthwhile target.
 ## Heroes weigh their own losses more heavily the more wounded they are, because a
@@ -32,6 +36,9 @@ const ACCEPT_LOSS := 0.35      # troops still charge if the exchange costs less 
 const HERO_GUARD := 1.0        # a hero is kept out of harm while its troops alone weigh this much of the whole enemy
 const HERO_BLOW := 0.2         # such a hero declines a blow whose return costs more than this share of its health
 const HERO_SAFE := 0.5         # and does not step to where the enemy could take more than this share of it in a round
+const STEP_RISK := 1.0         # a shooter choosing where to stand counts this much of what the enemy could do to it there
+const ANSWER_WORTH := 1.0      # and sets this much of its own answering fire against an enemy gun's shot at it
+const QUIET_ROUNDS := 2        # after this many rounds in which neither side lost anything, nobody braces or holds
 
 
 static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
@@ -59,14 +66,27 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 	if not best.is_empty():
 		return best
 
+	var r := tb.reach(u)
 	if tb.can_shoot(u):
 		for f in foes:
 			var s := _exchange(tb.forecast(u, f, true, u["cell"]), u, f, caution)
 			if s > best_score:
 				best_score = s
 				best = {"type": "shoot", "target": f["uid"]}
+		if tb.fires_on_the_move(u):
+			# Pistols and flamers walk into their reach and fire at once (decision 0060):
+			# the same shot from a better hex, less what standing there costs over here.
+			var risk_here := _standing_risk(tb, u, u["cell"], foes)
+			var risks := {}
+			for f in foes:
+				for cell in tb.fire_cells(u, f, r):
+					if not risks.has(cell):
+						risks[cell] = _standing_risk(tb, u, cell, foes)
+					var s := _exchange(tb.forecast(u, f, true, cell), u, f, caution) - STEP_RISK * (float(risks[cell]) - risk_here)
+					if s > best_score:
+						best_score = s
+						best = {"type": "shoot", "target": f["uid"], "from": cell}
 
-	var r := tb.reach(u)
 	# A hero whose troops can win the fight without it does not stake its life.
 	var guarded: bool = u["is_hero"] and _troops_suffice(tb, u, foes)
 	var here := _exposure(tb, u, u["cell"], foes) if guarded else 0.0
@@ -89,13 +109,22 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 	var paid := _paid_power(tb, u, best_score > 0.0)
 	if not paid.is_empty():
 		return paid
+	# A shooter with nobody within its weapon's reach steps into reach instead of
+	# wasting shots at a fraction of their strength (decision 0060).
+	if not u["is_hero"] and tb.can_shoot(u) and String(best.get("type", "shoot")) == "shoot" and not best.has("from") and not _in_reach(tb, u, u["cell"], foes):
+		var step := _step_to_reach(tb, u, foes, r, caution, best_score if not best.is_empty() else 0.0)
+		if not step.is_empty():
+			return step
 	if best_score > 0.0:
 		return best
 	# Only losing exchanges on offer, or none at all.
 	var alone: bool = u["is_hero"] and tb.living(String(u["side"])).size() == 1
+	# A battle gone quiet is not won by bracing (decision 0060): when neither side has lost
+	# anything for QUIET_ROUNDS rounds, strike the best blow there is, and do not hold.
+	var quiet := tb.quiet_rounds() >= QUIET_ROUNDS
 	if not best.is_empty():
-		if alone:
-			return best  # nobody left to lead: fight on
+		if alone or quiet:
+			return best  # nobody left to lead, or nothing gained by waiting: fight on
 		var bearable := best_score > -ACCEPT_LOSS * _threat(u)
 		if not u["is_hero"] and not tb.engaged(u) and not _holds(tb, u) and bearable:
 			return best
@@ -112,7 +141,7 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 			if _hero_may(tb, u, cell, foes, here, 0.0):
 				safe[cell] = r[cell]
 		r = safe
-	return _approach(tb, u, foes, r)
+	return _approach(tb, u, foes, r, quiet)
 
 
 ## True when a computer player's side should quit this battle now: it may retreat, its
@@ -227,7 +256,7 @@ static func _exposure(tb: TacticalBattle, u: Dictionary, cell: Vector2i, foes: A
 		var d := Hex.distance(f["cell"], cell)
 		var mult := 0.0
 		if f["ranged"] and d > 1 and not tb.engaged(f):
-			mult = 1.0 if d <= int(tb.rule("range_full", 4)) or tb.has_trait(f, "long_range") else tb.rule("long_range_pct", 50) / 100.0
+			mult = tb.shot_mult(f, d)
 		elif d <= int(f["move"]) + 1:
 			mult = tb.melee_mult(f, d - 1)
 		if mult > 0.0:
@@ -253,8 +282,8 @@ static func _foes_next_to(tb: TacticalBattle, cell: Vector2i, u: Dictionary, exc
 
 
 ## No attack this turn: hold the line or close in.
-static func _approach(tb: TacticalBattle, u: Dictionary, foes: Array, r: Dictionary) -> Dictionary:
-	if r.is_empty() or _holds(tb, u):
+static func _approach(tb: TacticalBattle, u: Dictionary, foes: Array, r: Dictionary, quiet := false) -> Dictionary:
+	if r.is_empty() or (_holds(tb, u) and not quiet):
 		return {"type": "defend"}
 	var jumper := tb.has_trait(u, "jump")
 	var from_me := tb.flood(u["cell"], jumper)
@@ -288,16 +317,125 @@ static func _approach(tb: TacticalBattle, u: Dictionary, foes: Array, r: Diction
 		return {"type": "move", "to": near_cell} if near_cell != u["cell"] else {"type": "defend"}
 	if r.has(goal):
 		return {"type": "move", "to": goal}
-	# Too far for one turn: go as far along the way as it can.
+	# Too far for one turn: go along the way, and of the hexes that leave it as few turns
+	# from its goal as it can be, stand where the enemy's guns do it the least harm
+	# (decision 0060): outside their reach if the charge can still be made from there,
+	# so a line of blades gathers beyond the guns and falls on them together.
 	var to_goal := tb.flood(goal, jumper)
+	var move := maxf(1.0, float(u["move"]))
 	var best_cell: Vector2i = u["cell"]
 	var best_d: float = float(to_goal.get(best_cell, 9999))
+	var best_turns := ceilf(best_d / move)
+	var best_fire := _fire_on(tb, u, best_cell, foes)
+	var best_near := _foes_in_reach(tb, best_cell, u, foes)
 	for c in r:
 		var d: float = float(to_goal.get(c, 9999))
-		if d < best_d or (d == best_d and _foes_in_reach(tb, c, u, foes) < _foes_in_reach(tb, best_cell, u, foes)):
+		var turns := ceilf(d / move)
+		if turns > best_turns:
+			continue
+		var fire := _fire_on(tb, u, c, foes)
+		var better := turns < best_turns
+		if not better and not is_equal_approx(fire, best_fire):
+			better = fire < best_fire
+		elif not better:
+			better = d < best_d or (d == best_d and _foes_in_reach(tb, c, u, foes) < best_near)
+		if better:
 			best_d = d
+			best_turns = turns
+			best_fire = fire
+			best_near = _foes_in_reach(tb, c, u, foes)
 			best_cell = c
 	return {"type": "move", "to": best_cell} if best_cell != u["cell"] else {"type": "defend"}
+
+
+## What the enemy's free guns would do to a unit standing on `cell`, as a share of its
+## strength: each by its own weapon's reach.
+static func _fire_on(tb: TacticalBattle, u: Dictionary, cell: Vector2i, foes: Array) -> float:
+	var total := 0.0
+	for f in foes:
+		if f["is_hero"] or not f["ranged"] or tb.engaged(f):
+			continue
+		var d := Hex.distance(f["cell"], cell)
+		if d <= 1:
+			continue
+		var span := tb._span(f, u, tb.shot_mult(f, d), true)
+		total += _loss(u, (float(span["min"]) + float(span["max"])) / 2.0)
+	return total
+
+
+## Is any enemy within the reach of this shooter's weapon from `cell`?
+static func _in_reach(tb: TacticalBattle, u: Dictionary, cell: Vector2i, foes: Array) -> bool:
+	for f in foes:
+		if Hex.distance(cell, f["cell"]) <= tb.range_of(u):
+			return true
+	return false
+
+
+## Where a shooter with nobody in its weapon's reach goes (decision 0060). It weighs the
+## shot it has from here, at long_range_pct of its strength, against the best shot it would
+## have next turn from each hex it can walk to, and what the enemy could do to it in
+## either place before then (_exposure: guns that reach it, blades that can charge it).
+## So it walks up to guns it can outshoot or outrange, and lets blades come to it
+## instead of meeting them halfway. Never next to an enemy, where it could not shoot.
+## With no hex in one turn's walk that brings an enemy into reach, it closes the distance
+## as long as that costs it nothing. {} to stay and shoot from here.
+static func _step_to_reach(tb: TacticalBattle, u: Dictionary, foes: Array, r: Dictionary, caution: float, now: float) -> Dictionary:
+	if r.is_empty():
+		return {}
+	var reach := tb.range_of(u)
+	var risk_here := STEP_RISK * _standing_risk(tb, u, u["cell"], foes)
+	var best_cell := Vector2i(-1, -1)
+	var best_val := maxf(now, 0.0) - risk_here
+	var gap_here := 999
+	for f in foes:
+		gap_here = mini(gap_here, Hex.distance(u["cell"], f["cell"]) - reach)
+	var near_cell := Vector2i(-1, -1)
+	var near_gap := gap_here
+	var near_risk := risk_here
+	for cell in r:
+		if cell == u["cell"] or _foes_next_to(tb, cell, u, {"uid": -1}) > 0:
+			continue
+		var shot := -INF
+		var gap := 999
+		for f in foes:
+			var d := Hex.distance(cell, f["cell"])
+			gap = mini(gap, d - reach)
+			if d <= reach:
+				shot = maxf(shot, _exchange(tb.forecast(u, f, true, cell), u, f, caution))
+		var risk := STEP_RISK * _standing_risk(tb, u, cell, foes)
+		if shot > 0.0 and shot - risk > best_val:
+			best_val = shot - risk
+			best_cell = cell
+		# Not there in one turn: less ground left to cover, at no more risk than here.
+		if gap > 0 and risk <= risk_here and (gap < near_gap or (gap == near_gap and risk < near_risk)):
+			near_gap = gap
+			near_risk = risk
+			near_cell = cell
+	if best_cell.x >= 0:
+		return {"type": "move", "to": best_cell}
+	if near_cell.x >= 0 and now <= 0.0:
+		return {"type": "move", "to": near_cell}
+	return {}
+
+
+## What standing on `cell` until its next turn costs a shooter, as a share of its strength:
+## every blade that can charge it there counts in full; a gun that reaches it counts less
+## what its own answering fire does to that gun (a shot draws fire back, once a round), so
+## two lines of guns with the same reach do not wait each other out beyond their reach.
+static func _standing_risk(tb: TacticalBattle, u: Dictionary, cell: Vector2i, foes: Array) -> float:
+	var total := 0.0
+	for f in foes:
+		var d := Hex.distance(f["cell"], cell)
+		if f["ranged"] and d > 1 and not tb.engaged(f):
+			var span := tb._span(f, u, tb.shot_mult(f, d), true)
+			var back := tb._span(u, f, tb.shot_mult(u, d), true)
+			var taken := _loss(u, (float(span["min"]) + float(span["max"])) / 2.0)
+			var given := _gain(f, (float(back["min"]) + float(back["max"])) / 2.0)
+			total += maxf(0.0, taken - ANSWER_WORTH * given)
+		elif d <= int(f["move"]) + 1:
+			var blow := tb._span(f, u, tb.melee_mult(f, d - 1))
+			total += _loss(u, (float(blow["min"]) + float(blow["max"])) / 2.0)
+	return total
 
 
 static func _strongest(foes: Array) -> float:
