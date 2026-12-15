@@ -19,7 +19,8 @@ extends RefCounted
 ##              Seat 0 is the person who tries the showcase; "ai" names a computer level.
 ##   day        {"day": 8, "bands_out": true}: the day (and week); "bands_out" lets every lair
 ##              send its band as a week begins (Bands.week_begins).
-##   hero       {"who": 0, "level", "skills": "full", "powers": "all", "army": [[unit, n], ...],
+##   hero       {"who": 0, "level", "skills": "full", "powers": "all" (or "school": all its rank allows,
+##              studied at a Great Shrine, its psychic school left to choose), "army": [[unit, n], ...],
 ##              "worth": N (scales the army to that worth), "relics": n, "out": n (stands n hexes
 ##              out of its stronghold), "near": [object types] (stands among them), "move": n}
 ##   foe_hero   {"who": 1, the hero's keys above}: the foe's first hero stands beside ours; the
@@ -36,7 +37,8 @@ extends RefCounted
 ##   reveal     {"who": 0}: the whole map explored.
 ##   res        {"who": 0, "res": {"req": n, ...}}
 ## Then: {"do": "map"} (nothing more), "march" (our hero marches on the target: the battle's
-## question), "town" (our first stronghold opens), "spellbook", "hero", "film" ({"chapter": n},
+## question), "town" (our first stronghold opens), "spellbook", "hero", "school" (the choice of a
+## psychic school, decision 0057), "film" ({"chapter": n},
 ## a chapter's opening film over the title; no game).
 ##
 ## A staged game keeps {"id", "variant", "title", "try", "target"} in data["showcase"]; it is
@@ -47,7 +49,7 @@ extends RefCounted
 
 const PATH := "res://data/showcase.json"
 const STEP_KINDS := ["game", "day", "hero", "foe_hero", "band", "lair", "town", "last_town", "reveal", "res"]
-const THEN_KINDS := ["map", "march", "town", "spellbook", "hero", "film"]
+const THEN_KINDS := ["map", "march", "town", "spellbook", "hero", "school", "film"]
 ## Names for the seats a showcase leaves unnamed: people first, then the computer.
 const NAMES := ["Red", "Blue", "Green", "Gold"]
 
@@ -331,6 +333,10 @@ static func _shape_hero(gs: GameState, h: Dictionary, s: Dictionary) -> String:
 		h["army"] = army
 	if String(s.get("powers", "")) == "all":
 		Powers.learn_all(h)
+	elif String(s.get("powers", "")) == "school":
+		# Studied everywhere, but its psychic school is the person's to choose (decision 0057).
+		Powers.sync(h, 4)
+		h["pp"] = Powers.max_points(h)
 	var relics := int(s.get("relics", 0))
 	if relics > 0:
 		var ids: Array = GameData.artifacts.keys()

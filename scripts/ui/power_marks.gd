@@ -5,7 +5,10 @@ extends Control
 ## faces the foe, a guarded unit is chained in gold to the hero who takes its blows, wounds closing
 ## rise as motes, a unit that turns powers aside stands in a turning ring of runes, a silenced hero
 ## wears a seal, a curse hangs over its victim, a blessing glows at the feet, a pact bleeds, a hero
-## kept from death wears a halo. Beside each unit a row of small badges names the powers on it.
+## kept from death wears a halo; of the psychic schools (decision 0057), a stack turned against its
+## own side hangs from strings, a mantle of flame rings a unit that burns its attackers, a flying unit
+## rides swirling air and a steadfast one wears a crown of light. Beside each unit a row of small
+## badges names the powers on it.
 ##
 ## The battlefield (TacticalScene) owns one, laid over the units; it paints the ground part through
 ## paint_ground() before it draws the units and the marks through paint_marks() before their number
@@ -23,7 +26,8 @@ const SHEETS := FxRecipes.MARK_SHEETS
 ## How many badges show beside a unit at most.
 const MAX_BADGES := 4
 ## Order in which marks are drawn, back to front.
-const ORDER := ["deny", "bless", "guard", "curse", "burn", "bleed", "regen", "shield", "ward", "stun", "silence", "reprieve"]
+const ORDER := ["deny", "bless", "flight", "guard", "curse", "control", "burn", "flame", "bleed", "regen", "shield", "ward", "stun",
+	"silence", "steadfast", "reprieve"]
 
 ## Token key -> {mark: {"power": id, "col": Color, "rounds": int (-1: the whole battle), "warp": bool, "amount": 0..1}}
 var marks := {}
@@ -119,11 +123,22 @@ func power(e: Dictionary) -> void:
 				if status.has("shield"):
 					_put(t.key, "shield", pid, col, rounds)
 					took = true
+			elif m == "control":
+				if status.has("controlled"):
+					_put(t.key, "control", pid, col, -1)
+					took = true
 			else:
 				_put(t.key, m, pid, col, rounds)
 				took = true
 		if took:
 			_badge(t.key, pid)
+
+
+## A turned unit has played its turn against its own side: the strings go (decision 0057).
+func turned(side: String, slot: int) -> void:
+	var t = scene._tok(side, slot) if scene != null else null
+	if t != null:
+		_lift(t.key, ["control"])
 
 
 ## A unit lost its turn to a stun: the stars go once it has lost every turn the stun took.
@@ -184,6 +199,8 @@ func from_rules(units: Array) -> void:
 			on["burn"] = {"power": "", "col": FxRecipes.FAMILY_COLOR["warp"] if warp else FxRecipes.FIRE_COLOR, "rounds": -1, "warp": warp, "amount": 1.0}
 		if int(u.get("stunned", 0)) > 0:
 			on["stun"] = {"power": "", "col": Color(1.0, 0.85, 0.4), "rounds": -1, "warp": false, "amount": 1.0, "turns": int(u["stunned"])}
+		if int(u.get("controlled", 0)) > 0:
+			on["control"] = {"power": "", "col": FxRecipes.FAMILY_COLOR["warp"], "rounds": -1, "warp": false, "amount": 1.0}
 		for id in u.get("effects", []):
 			var pid := String(id)
 			if not GameData.powers.has(pid):
@@ -191,7 +208,7 @@ func from_rules(units: Array) -> void:
 			var col: Color = FxRecipes.FAMILY_COLOR[FxRecipes.family(pid)]
 			var any := false
 			for m in FxRecipes.kind_of(pid)["marks"]:
-				if m in ["burn", "stun"]:
+				if m in ["burn", "stun", "control"]:
 					continue
 				if m == "shield" and int(u.get("shield", 0)) <= 0:
 					continue
@@ -346,6 +363,37 @@ func _paint(ci: CanvasItem, light: bool) -> void:
 						_ellipse(ci, foot, hex * (1.0 if t.big else 0.78) * (0.9 + 0.08 * p), Color(c, 0.35 * a), false, 5.0)
 				"guard":
 					_kite(ci, head + Vector2(0, -hex * 0.2), hex * 0.2, c, a, light)
+				"control":
+					_strings(ci, head, w, c, a, light, ph)
+				"flame":
+					# A mantle of flame at the shoulders, smaller than a burn at the feet.
+					var kf := w / 96.0 / 0.9
+					_sheet(ci, SHEETS["burn"], chest + Vector2(-w * 0.3, 0), kf * 0.42, Color(1, 1, 1, 0.8 * a), light, ph)
+					_sheet(ci, SHEETS["burn"], chest + Vector2(w * 0.3, -hex * 0.04), kf * 0.42, Color(1, 1, 1, 0.8 * a), light, ph + 2.3)
+				"flight":
+					_air(ci, foot, w, c, a, light, ph)
+				"steadfast":
+					var p := 0.5 + 0.5 * sin(_t * 1.6 + ph)
+					_ellipse(ci, head + Vector2(0, -hex * 0.16), hex * (0.22 + 0.02 * p), Color(c.lightened(0.35), (0.5 if light else 0.75) * a), false, 2.0)
+
+
+## A stack turned against its own side: three strings from a point of light above it to its head and
+## shoulders, swaying.
+func _strings(ci: CanvasItem, head: Vector2, w: float, c: Color, a: float, light: bool, ph: float) -> void:
+	var hand := head + Vector2(sin(_t * 1.3 + ph) * w * 0.06, -w * 0.55)
+	var col := Color(c.lightened(0.25), (0.45 if light else 0.8) * a)
+	for i in 3:
+		var end := head + Vector2((float(i) - 1.0) * w * 0.28, w * (0.08 if i != 1 else -0.02))
+		ci.draw_line(hand, end, col, 1.4, true)
+	ci.draw_circle(hand, w * 0.035, Color(c.lightened(0.5), (0.6 if light else 0.9) * a))
+
+
+## A flying unit: rings of swirling air turning under its feet.
+func _air(ci: CanvasItem, foot: Vector2, w: float, c: Color, a: float, light: bool, ph: float) -> void:
+	var col := Color(Color(0.85, 0.92, 1.0).lerp(c, 0.3), (0.35 if light else 0.6) * a)
+	for i in 2:
+		var turn := _t * (1.8 - 0.5 * i) + ph + i * 1.7
+		_arc(ci, foot + Vector2(0, w * 0.04 * i), w * (0.32 + 0.1 * i), turn, turn + 2.2, col, 1.6)
 
 
 ## Small badges of the powers on each unit, in a row under its health bar.

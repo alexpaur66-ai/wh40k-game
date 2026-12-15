@@ -2,6 +2,34 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "schools",
+			"build": "2026-12-15",
+			"prs": [85],
+			"title": "The five psychic schools",
+			"summary": "A level 12 psyker who has studied at the Great Shrine stands before the choice of a psychic school, for good, beside a lair to try it on.",
+			"art": ["screens", "school_pyromancy"],
+			"variants": [
+				{"label": "Librarian", "faction": "space_marines", "class": "librarian", "army": [["tactical_marines", 24], ["intercessors", 30], ["terminators", 4], ["dreadnought", 2]]},
+				{"label": "Sorcerer", "faction": "chaos", "class": "sorcerer", "army": [["cultists", 100], ["chaos_marines", 24], ["possessed", 6], ["helbrute", 2]]}
+			],
+			"try": [
+				"The choice opens at once: hover each school to see its painting and its powers by level, then take one. It is for good.",
+				"B opens the spellbook: the school has its own tab beside the hero's own powers.",
+				"Attack! the lair beside your hero and cast the school's powers: Telekinesis hurls foes back, Telepathy turns a mob on its own side, Pyromancy's Fire Shield burns whoever strikes the unit, Levitation lets a unit leap.",
+				"Divination's Scrier's Gaze is cast on the map from the hero panel: the land around the hero is charted."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [
+					{"faction": "$faction", "class": "$class"},
+					{"faction": "orks", "ai": "normal"}
+				]},
+				{"do": "day", "day": 2},
+				{"do": "hero", "level": 12, "powers": "school", "army": "$army", "worth": 9000},
+				{"do": "lair", "type": "spore_crater", "guards_pct": 300}
+			],
+			"then": "school"
+		},
+		{
 			"id": "weapons_reach",
 			"build": "2026-12-15",
 			"prs": [88],

@@ -1790,17 +1790,56 @@ func hall_level(town: Dictionary, hero: Dictionary) -> int:
 ## the powers it learned (none if there was nothing new).
 func study(hero: Dictionary, town: Dictionary) -> Array:
 	var level := hall_level(town, hero)
+	var out: Array = []
+	if Powers.school_due(hero, level):
+		# A Librarian or Sorcerer at his first Great Shrine takes a psychic school for good
+		# (decision 0057): the computer takes its class's pick, a person is asked.
+		if String(player(int(hero["owner"])).get("ai", "")) != "":
+			Powers.set_school(hero, Powers.default_school(hero))
+		else:
+			out.append(school_event(hero))
 	var learned := Powers.sync(hero, level)
 	if learned.is_empty():
-		return []
+		return out
 	var hall := ""
 	for b in town["buildings"]:
 		if level > 0 and int(GameData.building(b).get("teaches", 0)) == level:
 			hall = GameData.building_name(b, town["faction"])
 	var names: Array = learned.map(func(id): return GameData.powers[id]["name"])
 	var where := " studies in the %s and" % hall if hall != "" else ""
-	return [{"type": "message", "title": "New powers", "hero_id": hero["id"], "powers": learned,
-		"text": "%s%s masters %s." % [hero["name"], where, _and_list(names)]}]
+	out.push_front({"type": "message", "title": "New powers", "hero_id": hero["id"], "powers": learned,
+		"text": "%s%s masters %s." % [hero["name"], where, _and_list(names)]})
+	return out
+
+
+## The event that asks a person to pick the hero's psychic school (decision 0057).
+func school_event(hero: Dictionary) -> Dictionary:
+	return {"type": "school", "hero_id": hero["id"], "title": "A psychic school",
+		"text": "%s may now take one of the five psychic schools, for good. Open the spellbook to choose." % hero["name"]}
+
+
+## True while the hero may still pick its psychic school: it has studied at a Great Shrine
+## and not chosen yet (the spellbook then offers the choice).
+func school_waiting(hero: Dictionary) -> bool:
+	return Powers.school_due(hero, int(hero.get("studied", 0)))
+
+
+## The hero takes `school_id` for good and learns at once what of it its rank and its
+## studies allow. Returns {"error": "" or why not, "events": the "New powers" message}.
+func choose_school(hero: Dictionary, school_id: String) -> Dictionary:
+	if Powers.takes_school(hero) and Powers.school_of(hero) == "" and not school_waiting(hero):
+		return {"error": "The hero must first study at a Great Shrine.", "events": []}
+	var err := Powers.set_school(hero, school_id)
+	if err != "":
+		return {"error": err, "events": []}
+	var learned := Powers.sync(hero, int(hero.get("studied", 0)))
+	var school: Dictionary = GameData.disciplines[school_id]
+	var names: Array = learned.map(func(id): return GameData.powers[id]["name"])
+	var text := "%s takes the school of %s." % [hero["name"], school["name"]]
+	if not names.is_empty():
+		text = "%s takes the school of %s and masters %s." % [hero["name"], school["name"], _and_list(names)]
+	return {"error": "", "events": [{"type": "message", "title": "The school of %s" % school["name"],
+		"hero_id": hero["id"], "powers": learned, "school": school_id, "text": text}]}
 
 
 ## Lets the hero use a known battle power or holds it back (the quick battle then never
@@ -1890,6 +1929,13 @@ func cast_map_power(hero: Dictionary, power_id: String, target := NOWHERE) -> St
 				return "The power cannot reach that hex."
 			hero["pos"] = target
 			update_explored(hero["owner"])
+		"scry":
+			# Scrier's Gaze (decision 0057): the land around the hero is revealed.
+			var cells := {}
+			_reveal(cells, hero["pos"], int(fx.get("radius", 12)))
+			var explored: Dictionary = data["players"][hero["owner"]]["explored"]
+			for c in cells:
+				explored[c] = true
 		_:
 			return "This power is for battles."
 	hero["pp"] = Powers.points(hero) - Powers.cost(power_id)

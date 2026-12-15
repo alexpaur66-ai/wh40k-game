@@ -6,7 +6,8 @@ extends PanelContainer
 ## class's skills, each skill with its four ranks; then the titles its skill pairs earn, and
 ## for a Chaos hero the gifts of the Dark Gods. What the hero has not learned yet is greyed
 ## out, with what would bring it. Opened from the hero screen, the map (B) and the
-## battlefield (B); it only shows, it changes nothing.
+## battlefield (B); it only shows, it changes nothing, except that a Librarian or Sorcerer
+## who may still pick a psychic school (decision 0057) finds the choice on its tab.
 
 signal closed
 
@@ -14,7 +15,7 @@ const PAGE := Vector2(520, 560)
 const INK := UIKit.PARCHMENT_INK
 const FADED := Color(0.42, 0.36, 0.3)
 const KINDS := {"blast": "Strike", "buff": "Blessing", "curse": "Curse", "heal": "Healing", "march": "March", "teleport": "Teleport",
-	"prepare": "Preparation", "bless": "Blessing"}
+	"prepare": "Preparation", "bless": "Blessing", "scry": "Scrying"}
 ## The colour of a power's or relic's flavour line.
 const FLAVOUR := Color("#6a5236")
 
@@ -25,6 +26,10 @@ static func where_words(power_id: String) -> String:
 	return {"map": "on the map", "both": "in battle and on the map"}.get(use, "in battle")
 
 var hero: Dictionary
+## Set before setup: the hero may pick its school now (the school tab then offers it).
+var school_open := false
+## True when the book was closed to pick the school (the opener then shows the choice).
+var wants_school := false
 var _tabs: TabStrip
 var _left: VBoxContainer
 var _right: VBoxContainer
@@ -80,7 +85,16 @@ func _add_tabs() -> void:
 	var disc := Powers.discipline(hero)
 	if not disc.is_empty():
 		_tabs.add_tab(String(disc["name"]), String(disc["text"]), Art.icon("power"))
-		_builders.append(_fill_powers)
+		_builders.append(_fill_powers.bind(Powers.discipline_id(hero)))
+	if Powers.takes_school(hero):
+		var sid := Powers.school_of(hero)
+		if sid != "":
+			var school: Dictionary = GameData.disciplines[sid]
+			_tabs.add_tab(String(school["name"]), String(school["text"]), UIKit.badge("school", sid, 28))
+			_builders.append(_fill_powers.bind(sid))
+		else:
+			_tabs.add_tab("Psychic schools", "The five schools of the warp: one is taken, for good, at the first Great Shrine.")
+			_builders.append(_fill_schools)
 	var families: Array = []
 	for sid in _class_skills():
 		var fam := String(GameData.skills[sid]["family"])
@@ -110,13 +124,19 @@ func _show_tab(i: int) -> void:
 
 # --- The discipline ------------------------------------------------------------------
 
-## Levels 1 and 2 on the left page, 3 and 4 on the right.
-func _fill_powers() -> void:
-	var disc := Powers.discipline(hero)
+## One discipline's powers (the hero's own, or its psychic school's): levels 1 and 2 on
+## the left page, 3 and 4 on the right.
+func _fill_powers(disc_id: String) -> void:
+	var disc: Dictionary = GameData.disciplines[disc_id]
 	_page_title(_left, String(disc["name"]))
 	_text(_left, String(disc["text"]), true)
+	if disc.get("school", false):
+		_text(_left, "A psychic school, taken for good. Its powers come by the rank of %s and are paid from the hero's %s." % [
+			GameData.skills[disc["skill"]]["name"], Powers.points_name(hero)], true)
 	var by_level := {}
 	for id in Powers.discipline_powers(hero):
+		if String(GameData.powers[id]["discipline"]) != disc_id:
+			continue
 		var lv := int(GameData.powers[id]["level"])
 		if not by_level.has(lv):
 			by_level[lv] = []
@@ -129,6 +149,45 @@ func _fill_powers() -> void:
 			_text(page, "No powers of this level.", true)
 		for id in ids:
 			page.add_child(_power_entry(id))
+
+
+## The five psychic schools before one is taken: each with its sign, words and powers;
+## the choice itself when the hero may take one now.
+func _fill_schools() -> void:
+	_page_title(_left, "Psychic schools")
+	var hall: String = GameData.building_name("power_hall_2", _faction())
+	if school_open:
+		_text(_left, "%s has studied at the %s and may now take one of the five schools of the warp, for good." % [hero["name"], hall], false)
+		var b := UIKit.button("Choose a school", func():
+			wants_school = true
+			closed.emit())
+		UIKit.make_primary(b)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_left.add_child(b)
+	else:
+		_text(_left, "The first time %s studies at a %s, one of the five schools of the warp is taken, for good. Its powers then come like the hero's own." % [hero["name"], hall], false)
+	var ids := Powers.school_ids()
+	for i in ids.size():
+		var sid := String(ids[i])
+		var page := _left if i < 2 else _right
+		var school: Dictionary = GameData.disciplines[sid]
+		var row := UIKit.hbox(10)
+		var icon := UIKit.badge("school", sid, 52)
+		if icon != null:
+			row.add_child(UIKit.picture(icon, Vector2(52, 52)))
+		var mid := UIKit.vbox(0)
+		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(mid)
+		var name := UIKit.label(String(school["name"]), 17, INK)
+		name.add_theme_font_override("font", UIKit.caps_font(0))
+		mid.add_child(name)
+		_text(mid, String(school["text"]), false)
+		var names: Array = []
+		for id in GameData.powers:
+			if String(GameData.powers[id]["discipline"]) == sid:
+				names.append(String(GameData.powers[id]["name"]))
+		_text(mid, ", ".join(names) + ".", true)
+		page.add_child(row)
 
 
 func _level_head(lv: int) -> Control:

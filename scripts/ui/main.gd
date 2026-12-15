@@ -2015,6 +2015,10 @@ func show_events(events: Array) -> void:
 					map_view.level_fx(h)   # the hero flashes on the map once the new skill is chosen
 			"choice":
 				await _place_choice(e)
+			"school":
+				var hs = gs.hero_by_id(int(e["hero_id"]))
+				if hs != null:
+					await school_choice(hs)
 			"game_over":
 				await _game_over(e["winner"])
 				return
@@ -2042,6 +2046,38 @@ func _place_choice(e: Dictionary) -> void:
 	if pick < e["options"].size():
 		Audio.sfx("pickup")
 		await show_events(gs.place_action(h, o, String(e["options"][pick]["id"])))
+
+
+## A Librarian's or Sorcerer's psychic school (decision 0057): the five schools side by
+## side, then once more "for good?", since the choice is never undone. "Later" leaves it
+## to the spellbook.
+func school_choice(h: Dictionary) -> void:
+	if gs == null or not gs.school_waiting(h) or h["owner"] != gs.current_index() or AIPlayer.is_ai(gs, int(h["owner"])):
+		return
+	while true:
+		modal_count += 1
+		var center := _modal_layer(Color(0.02, 0.02, 0.03, 0.9), null)
+		var picker := SchoolPicker.new()
+		picker.setup(h, center.get_parent())
+		center.add_child(picker)
+		Audio.sfx("ui_open")
+		var sid: String = await picker.picked
+		center.get_parent().queue_free()
+		modal_count = maxi(0, modal_count - 1)
+		if sid == "":
+			return
+		var school: Dictionary = GameData.disciplines[sid]
+		var text := "%s will take the school of [color=%s]%s[/color] and never another.\n\n[i]%s[/i]" % [
+			h["name"], String(school.get("color", "#e0c080")), school["name"], school.get("text", "")]
+		var sure := await dialog("The school of %s" % school["name"], text, ["Take it, for good", "Back"], 560, false, 0, null,
+			WindowArt.screen(["school_" + sid]), "pan", null, 1)
+		if sure == 0:
+			var r: Dictionary = gs.choose_school(h, sid)
+			if String(r["error"]) != "":
+				await dialog("The school", String(r["error"]), ["Continue"])
+				return
+			await show_events(r["events"])
+			return
 
 
 ## The first relic, power, site or fallen hero of a player brings its hint.
@@ -2494,6 +2530,7 @@ func open_spellbook(id: int, over_hero := false) -> void:
 	modal_count += 1
 	var center := _modal_layer(Color(0, 0, 0, 0.6), null)
 	var book := Spellbook.new()
+	book.school_open = gs.school_waiting(h) and not AIPlayer.is_ai(gs, int(h["owner"]))
 	center.add_child(book)
 	book.setup(h)
 	Hints.cover(book)
@@ -2502,6 +2539,9 @@ func open_spellbook(id: int, over_hero := false) -> void:
 	Audio.sfx("ui_close")
 	center.get_parent().queue_free()
 	modal_count = maxi(0, modal_count - 1)
+	if book.wants_school:
+		await school_choice(h)
+		refresh_hud()
 
 
 ## The codex (decision 0032): every unit, hero, power, relic, monster and place, from the

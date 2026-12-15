@@ -10,6 +10,8 @@ extends SceneTree
 ## "null" removes the key; "level" sets the power's level), so variants can run side by side.
 ## "sub=<id>" gives the probed hero that sub-faction (and its own powers, decision 0047);
 ## "sub=all" probes the class once per sub-faction of its faction. Foes keep their first.
+## "school=<id>" gives a probed Librarian or Sorcerer that psychic school (decision 0057; the
+## reports give the class's pick), "school=all" probes each of the five, "school=none" none.
 
 var n := 20
 var stage := 1
@@ -19,6 +21,8 @@ var take := ""  # "take=fire_discipline": the probed hero takes this skill (Bala
 var held: Array = []  # "off=a,b" holds these powers back in every run ("off=all": every power)
 var sub := ""  # "sub=<id>" or "sub=all": the probed hero's sub-faction (default: its faction's first)
 var cur_sub := ""
+var school := ""  # "school=<id>", "all" or "none": the probed hero's psychic school (decision 0057)
+var cur_school := ""
 
 
 func _initialize() -> void:
@@ -38,6 +42,8 @@ func _initialize() -> void:
 			held = Array(a.substr(4).split(","))
 		elif a.begins_with("sub="):
 			sub = a.substr(4)
+		elif a.begins_with("school="):
+			school = a.substr(7)
 		elif a.begins_with("knob="):
 			var kv := a.substr(5).split("=")
 			if kv[0] == "lasting_weight":
@@ -67,15 +73,20 @@ func _initialize() -> void:
 			if not GameData.subfaction_ids(c[0]).has(sub):
 				continue
 			subs = [sub]
+		var schools: Array = [""]
+		if school != "" and Powers.takes_school({"class_id": c[1]}):
+			schools = Powers.school_ids() + ["none"] if school == "all" else [school]
 		for sf in subs:
 			cur_sub = sf
-			_probe(c, classes)
+			for sc in schools:
+				cur_school = sc
+				_probe(c, classes)
 	quit()
 
 
 func _probe(c: Array, classes: Array) -> void:
 	var r := _run(c, classes, [])
-	var line := "%s (%s) stage %d: wins %d%%  casts/battle:" % [c[1], cur_sub, stage, int(100.0 * r["wins"])]
+	var line := "%s (%s%s) stage %d: wins %d%%  casts/battle:" % [c[1], cur_sub, (", " + cur_school) if cur_school != "" else "", stage, int(100.0 * r["wins"])]
 	var casts: Dictionary = r["casts"]
 	var ids: Array = casts.keys()
 	ids.sort_custom(func(x, y): return float(casts[x]) > float(casts[y]))
@@ -99,6 +110,10 @@ func _run(c: Array, classes: Array, off: Array) -> Dictionary:
 			var mine := "attacker" if i % 2 == 0 else "defender"
 			var battle := Balance.skirmish([sa, sb] if i % 2 == 0 else [sb, sa], stage, i)
 			var hero: Dictionary = battle[mine]["hero"]
+			if cur_school != "":
+				hero["school"] = "none" if cur_school == "none" else cur_school
+				hero["powers"] = []
+				Powers.sync(hero, 4)
 			if take != "":
 				Balance.take_skill(hero, take, int(Balance.TAKE_RANK[clampi(stage, 0, Balance.TAKE_RANK.size() - 1)]))
 			hero["powers_off"] = off.duplicate() + (hero.get("powers", []).duplicate() if held == ["all"] else held)

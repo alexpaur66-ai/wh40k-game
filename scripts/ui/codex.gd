@@ -442,7 +442,13 @@ func _discipline_page(d: String) -> void:
 	_page.add_child(_title(String(disc["name"]), Color(String(disc.get("color", "#d4a64a")))))
 	_page.add_child(_para(String(disc["text"])))
 	var classes: Array = disc["classes"].map(func(c): return String(GameData.hero_classes[c]["name"]))
-	_page.add_child(_para("Cast by: %s. Driven by %s. Points: %s." % [", ".join(classes), GameData.skills[disc["skill"]]["name"], disc["points"]], UIKit.DIM))
+	if disc.get("school", false):
+		# A psychic school (decision 0057): its casters take it for good at a Great Shrine.
+		var takers: Array = GameData.power_rules.get("schools", {}).get("classes", []).map(func(c): return String(GameData.hero_classes[c]["name"]))
+		_page.add_child(_para("A psychic school. A %s takes one of the five, for good, at the first Great Shrine where the hero studies; its powers then come like the hero's own, by the rank of %s, paid from the same pool." % [
+			" or a ".join(takers), GameData.skills[disc["skill"]]["name"]], UIKit.DIM))
+	else:
+		_page.add_child(_para("Cast by: %s. Driven by %s. Points: %s." % [", ".join(classes), GameData.skills[disc["skill"]]["name"], disc["points"]], UIKit.DIM))
 	_page.add_child(_para("Level I powers need no rank in the skill; Advanced opens level II, Expert level III and Master level IV. Powers are learned in the faction's shrines of powers, and a few belong to one sub-faction alone.", UIKit.DIM))
 	for lvl in range(1, 5):
 		var ids: Array = []
