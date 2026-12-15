@@ -4,7 +4,7 @@
 		{
 			"id": "weapons_reach",
 			"build": "2026-12-15",
-			"prs": [0],
+			"prs": [88],
 			"title": "Weapons with a reach, lines that close",
 			"summary": "Pistols, bolters and heavy weapons each reach their own distance, some troops fire on the move, both lines begin closer, and the computer's shooters walk into reach instead of firing across the whole field.",
 			"art": ["screens", "battle_field"],
