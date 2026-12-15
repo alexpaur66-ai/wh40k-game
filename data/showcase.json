@@ -4,7 +4,7 @@
 		{
 			"id": "battle_looks",
 			"build": "2026-12-15",
-			"prs": [86],
+			"prs": [86, 87],
 			"title": "Blasts and powers that look like themselves",
 			"summary": "A psyker of level 12 with every power of its school meets a foe's host: its free warp blast, its powers, the hosts, each army's colours and the ground under them are all seen anew.",
 			"art": ["screens", "battle_field"],
