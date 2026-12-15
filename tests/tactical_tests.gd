@@ -22,6 +22,7 @@ func _initialize() -> void:
 		"test_ai_walks_into_its_weapons_reach",
 		"test_ai_gathers_blades_beyond_the_guns",
 		"test_a_quiet_battle_is_fought_out",
+		"test_a_line_holds_only_while_its_guns_tell",
 		"test_engaged_shooters",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
@@ -518,6 +519,54 @@ func test_a_quiet_battle_is_fought_out() -> void:
 	for seed in [7, 8]:
 		var r := TacticalResolver.new().resolve_now(skirmish(0, seed, "chaos_lord", "captain"))
 		check(int(r["rounds"]) < int(TacticalBattle.cfg()["rules"]["max_rounds"]), "Chaos Lord against Captain at Border clash, seed %d, is fought out (%d rounds)" % [seed, int(r["rounds"])])
+
+
+func test_a_line_holds_only_while_its_guns_tell() -> void:
+	# Decision 0061: how much a side was worn down over the last rounds, healing counted.
+	var tb := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 30}], [{"unit": "tactical_marines", "count": 20}]))
+	clear_obstacles(tb)
+	check(tb.worn("attacker", 2) < 0.0, "a battle two rounds young cannot say yet how its sides wear")
+	var marines := stack(tb, "defender", "tactical_marines")
+	var boyz := stack(tb, "attacker", "boyz")
+	var before := int(boyz["total_hp"])
+	bring_up(tb, marines)
+	check(tb.act({"type": "shoot", "target": boyz["uid"]}) == "", "the Marines fire in the first round")
+	var lost := before - int(boyz["total_hp"])
+	var guard := 0
+	while tb.round_no < 3 and guard < 50:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(lost > 0 and is_equal_approx(tb.worn("attacker", 2), float(lost) / before), "what the Boyz lost since the first round began is how far they are worn (%.3f)" % tb.worn("attacker", 2))
+	check(is_zero_approx(tb.worn("defender", 2)), "the Marines lost nothing")
+	guard = 0
+	while tb.round_no < 5 and guard < 50:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(is_zero_approx(tb.worn("attacker", 2)), "two rounds without a shot and they are worn no further")
+	# A Weirdboy's warp blast on a Hospitaller who heals as much each round wins nothing. The
+	# Nobz and Deff Dreads used to hold their line beside him to the round limit; now they
+	# close and end it.
+	for seed in [7, 8]:
+		var r := TacticalResolver.new().resolve_now(skirmish(2, seed, "hospitaller", "weirdboy"))
+		check(int(r["rounds"]) < int(TacticalBattle.cfg()["rules"]["max_rounds"]), "Hospitaller against Weirdboy at Apocalypse, seed %d, is fought out (%d rounds)" % [seed, int(r["rounds"])])
+	# Locked in a fight where every blow costs more than it gains, troops brace, unless their
+	# side outweighs the enemy by half: then bracing only spares him, and they press.
+	for with_guns in [false, true]:
+		var mine: Array = [{"unit": "battle_sisters", "count": 36}]
+		if with_guns:
+			mine.append({"unit": "retributors", "count": 20})
+		var tb2 := TacticalBattle.new(battle_of(mine, [{"unit": "nobz", "count": 3}, {"unit": "boyz", "count": 20}]))
+		clear_obstacles(tb2)
+		var sisters := stack(tb2, "attacker", "battle_sisters")
+		var nobz := stack(tb2, "defender", "nobz")
+		put(tb2, nobz, Vector2i(int(sisters["cell"].x) + 1, int(sisters["cell"].y)))
+		bring_up(tb2, sisters)
+		var fc := tb2.forecast(sisters, nobz, false, sisters["cell"])
+		check(tb2.engaged(sisters) and BattleAI._exchange(fc, sisters, nobz, 1.0) < 0.0, "the Sisters are locked with the Nobz, and their blow would cost them more than it gains")
+		var heavier := BattleAI._weight(tb2.living("attacker")) >= BattleAI.PRESS_RATIO * BattleAI._weight(tb2.living("defender"))
+		check(heavier == with_guns, "with the Retributors their side outweighs the Orks by half, without them it does not")
+		var order := BattleAI.choose(tb2, sisters)
+		check(String(order["type"]) == ("attack" if with_guns else "defend"), "so they %s (%s)" % ["press" if with_guns else "brace", order["type"]])
 
 
 func test_engaged_shooters() -> void:

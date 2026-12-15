@@ -268,6 +268,19 @@ func quiet_rounds() -> int:
 	return n
 
 
+## The share of its health a side lost over the `back` rounds before this one, from
+## round's beginning to round's beginning, so that what was healed in between counts
+## (0 when it stands no worse), or -1 while the battle is younger than that. The battle
+## AI holds a line only while its guns wear the enemy down (decision 0061).
+func worn(side_key: String, back: int) -> float:
+	var last := _round_hp.size() - 1
+	if last - back < 0:
+		return -1.0
+	var k := 0 if side_key == "attacker" else 1
+	var then := float(_round_hp[last - back][k])
+	return maxf(0.0, then - float(_round_hp[last][k])) / maxf(1.0, then)
+
+
 func _health(side_key: String) -> int:
 	var total := 0
 	for u in sides[side_key]:
