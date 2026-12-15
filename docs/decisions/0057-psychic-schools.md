@@ -64,11 +64,26 @@ Class averages in `docs/skirmish-report.md` (200 fights a pair; main before this
 
 | Stage | Librarian | Sorcerer | the other six |
 |---|---|---|---|
-| Border clash | 46 (44) | 53 (57) | 38-56 |
-| Warzone | 43 (42) | 60 (59) | 38-66 |
-| Apocalypse | 52 (54) | 38 (43) | 41-65 |
+| Border clash | 46 (44) | 55 (57) | 38-55 |
+| Warzone | 42 (42) | 62 (59) | 38-68 |
+| Apocalypse | 51 (54) | 42 (43) | 40-66 |
 
-The Weirdboy at Warzone stays above the band, 66 (68 on main): it was out of band before this stage and is left for the balance pass decision 0052 named. In played battles (`docs/tactical-report.md`) the Sorcerer at Warzone wins 84% (91 on main) and the Librarian at Border clash 46% (59).
+The Weirdboy stays above the band at Warzone, 68 (68 on main), and now stands at 66 at Apocalypse (65.4 on main, 66.0 now: it beats the computer's Telekinesis Sorcerer 76 times in 100, where it beat main's Sorcerer 70 times). The Weirdboy was out of band before this stage and is left for the balance pass decision 0052 named. In played battles (`docs/tactical-report.md`) the Sorcerer at Warzone wins 91% (91 on main) and the Librarian at Border clash 41% (59).
+
+## Fights that last
+The battle AI must finish its fights inside the 40 rounds (`tactical_tests`, `test_result_fits_the_contract`). The computer's first pick for the Sorcerer, Telepathy, broke that: its Sorcerer spends its points on the enemy's troops (Invisibility, Hallucination, Dominate, Terrify) where main's threw Gift of Chaos at the enemy hero, so a late fight against a Hospitaller ends as a duel against a hero untouched and healed each round by Acts of Faith. Played to the end by the battle AI, Sorcerer against all eight classes in both seats, 10 seeds a pair (160 fights):
+
+| Sorcerer's school | Warzone | Apocalypse |
+|---|---|---|
+| main (no schools) | 0 | 1 |
+| none | 0 | 1 |
+| Biomancy | 0 | 1 |
+| Divination | 0 | 0 |
+| Pyromancy | 0 | 6 |
+| Telekinesis | 0 | 0 |
+| Telepathy | 0 | 18 (of the 20 against the Hospitaller) |
+
+Every school for the Librarian: 0 at Warzone, at most 2 at Apocalypse (Pyromancy). So the computer's Sorcerer takes Telekinesis. A person's Sorcerer may still take Telepathy, and its fights against a Hospitaller at that level, finished by the battle AI, often end at the round limit (the side with more health left holds the field): a duel against Acts of Faith, which the battle rethink's AI work now knows of.
 
 ## Pictures
 Saša's batch 143 held a set for the schools (`05-Game-files/03-Future`): its five school icons (`assets/art/icons/school_<id>`) sign the schools in the choice, the spellbook and its tabs, and its five school paintings (`assets/art/screens/school_<id>`) stand behind the choice. Its `power_scrying` icon is Scrier's Gaze's icon and the map's sign for scrying. The other 32 school powers have engraved badges (`tools/art/badges.py`) until they are painted.
