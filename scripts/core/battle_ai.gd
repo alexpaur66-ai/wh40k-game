@@ -198,7 +198,8 @@ static func _paid_power(tb: TacticalBattle, u: Dictionary, has_blow: bool) -> Di
 static func _exchange(fc: Dictionary, u: Dictionary, f: Dictionary, caution: float) -> float:
 	var dmg := (float(fc["min"]) + float(fc["max"])) / 2.0
 	var back := (float(fc["back_min"]) + float(fc["back_max"])) / 2.0
-	var s := _gain(f, dmg) - caution * _loss(u, back)
+	# A guarded stack's blow lands on its hero (the forecast's "struck").
+	var s := _gain(fc.get("struck", f), dmg) - caution * _loss(u, back)
 	if u["is_hero"] and float(fc["back_max"]) >= float(u["total_hp"]):
 		s -= _threat(u) * 4.0  # never trade the hero away
 	return s

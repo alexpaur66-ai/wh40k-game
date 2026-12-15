@@ -375,10 +375,17 @@ func martyr_ready(target: Dictionary) -> bool:
 ## What an attack is expected to do, for tooltips and the AI:
 ## {"min", "max", "slain_min", "slain_max", "mult", "back": bool, "back_min", "back_max"}.
 ## `from_cell` is where the attacker would stand.
-func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector2i) -> Dictionary:
+func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2i) -> Dictionary:
+	# A hero who guards the stack (Suffering and Sacrifice, Selfless Heroism) takes the
+	# blow and gives the answer, as `_strike` has it: the forecast is of the hero then,
+	# and says so ("guard": the hero's uid, "struck": the unit the blow lands on).
+	var target := Powers.guard_for(aimed, sides[aimed["side"]])
 	var mult := range_mult(u, from_cell, target) if ranged else melee_mult(u, _steps(u, from_cell))
 	var out := _span(u, target, mult, ranged)
 	out["mult"] = mult
+	out["struck"] = target
+	if target != aimed:
+		out["guard"] = int(target["uid"])
 	out["back"] = will_retaliate(u, target, ranged)
 	out["back_min"] = 0
 	out["back_max"] = 0

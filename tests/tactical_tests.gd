@@ -48,6 +48,7 @@ func _initialize() -> void:
 		"test_retreat",
 		"test_new_power_kinds",
 		"test_power_aims_and_extra_turns",
+		"test_forecast_of_a_guarded_stack",
 	]
 	for t in tests:
 		_current = t
@@ -1696,3 +1697,39 @@ func test_power_aims_and_extra_turns() -> void:
 	check(tb.active()["uid"] == marines["uid"] and marines["waited"], "and come up again at the end of the round")
 	marines["again"] = 1
 	check(tb.act({"type": "defend"}) == "" and not tb.over and tb.active()["uid"] == marines["uid"], "an extra action after waiting is taken at once, not lost")
+
+
+## A hero who guards a stack (Suffering and Sacrifice) takes the blows meant for it and
+## gives the answer: the forecast the battle AI and the player read says the same.
+func test_forecast_of_a_guarded_stack() -> void:
+	var hosp := Balance.typical_hero("hospitaller", 8)
+	var tb := TacticalBattle.new(battle_of([{"unit": "retributors", "count": 6}], [{"unit": "battle_sisters", "count": 20}], null, hosp))
+	clear_obstacles(tb)
+	var guns := stack(tb, "attacker", "retributors")
+	var sisters := stack(tb, "defender", "battle_sisters")
+	var h := hero(tb, "defender")
+	put(tb, guns, Vector2i(2, 4))
+	put(tb, sisters, Vector2i(5, 4))
+	put(tb, h, Vector2i(5, 6))
+	var plain := tb.forecast(guns, sisters, true, guns["cell"])
+	check(not plain.has("guard") and plain["struck"] == sisters, "an unguarded stack takes the blow itself")
+	sisters["guarded"] = 1
+	var fc := tb.forecast(guns, sisters, true, guns["cell"])
+	var at_hero := tb.forecast(guns, h, true, guns["cell"])
+	check(int(fc.get("guard", -1)) == int(h["uid"]) and fc["struck"] == h, "the forecast names the hero who steps in")
+	check(int(fc["min"]) == int(at_hero["min"]) and int(fc["max"]) == int(at_hero["max"]), "its damage is the blow on the hero (%d-%d, on the hero %d-%d)" % [int(fc["min"]), int(fc["max"]), int(at_hero["min"]), int(at_hero["max"])])
+	check(bool(fc["back"]) == bool(at_hero["back"]) and int(fc["back_max"]) == int(at_hero["back_max"]), "and the answer is the hero's")
+	var hp := int(h["total_hp"])
+	var sisters_hp := int(sisters["total_hp"])
+	bring_up(tb, guns)
+	# The others braced while the guns were brought up (the hero's defence is higher now),
+	# so the shot is weighed against the forecast made at the moment it is fired.
+	var now := tb.forecast(guns, sisters, true, guns["cell"])
+	check(int(now.get("guard", -1)) == int(h["uid"]), "the hero still steps in after bracing")
+	check(tb.act({"type": "shoot", "target": sisters["uid"]}) == "", "the shot is allowed")
+	check(int(sisters["total_hp"]) == sisters_hp and int(h["total_hp"]) < hp, "and lands on the hero, as forecast")
+	var hits: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
+	check(not hits.is_empty(), "the shot is told as a hit")
+	if not hits.is_empty():
+		var dmg := int(hits[0]["dmg"])
+		check(dmg >= int(now["min"]) and dmg <= int(now["max"]), "within the forecast (%d in %d-%d)" % [dmg, int(now["min"]), int(now["max"])])

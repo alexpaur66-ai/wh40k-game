@@ -1597,7 +1597,10 @@ func _more_effect_words(fx: Dictionary) -> Array:
 
 
 func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 0) -> String:
-	var s := "%s damage, %s" % [_range_words(int(fc["min"]), int(fc["max"])), _slain_words(target, int(fc["min"]), int(fc["max"]))]
+	var hit: Dictionary = fc.get("struck", target)
+	var s := "%s damage, %s" % [_range_words(int(fc["min"]), int(fc["max"])), _slain_words(hit, int(fc["min"]), int(fc["max"]))]
+	if fc.has("guard"):
+		s = "%s steps in front and takes it\n%s" % [hit["name"], s]
 	var mult: float = fc["mult"]
 	if mult < 1.0:
 		var far := "beyond its weapon's reach of %d hexes" % reach if reach > 0 else "long range"
