@@ -16,14 +16,15 @@ skin is kept by its hue, richness and lightness, not by where it is.
 
 It works on the poses already in the game (assets/art/figures/<id>_<pose>.webp) and writes them back.
 A figure is graded once: tools/art/figure_grade.json lists the ids done and the grade's version, and a
-second run leaves them alone. To grade again with other numbers, bring the painted poses back first
+second run leaves them alone, wherever it writes. The list is about the game's own folder only: poses
+read from another --src are graded whatever it says, and no record is kept of that folder. To grade again with other numbers, bring the painted poses back first
 (python3 tools/art/import_figures.py --only <ids>, or git checkout <commit before> -- the files) and
 take the id out of the list, or pass --force when the files are known to be the painted ones.
 A sheet repainted in its faction's colours needs no grade: leave its id out with --only.
 
     python3 tools/art/grade_figures.py --check                 # each faction's colour as it is now, nothing written
     python3 tools/art/grade_figures.py --sheet /tmp/grade.jpg   # grade every faction figure in place, with a before/after sheet
-    python3 tools/art/grade_figures.py --only boyz,hero_captain --out /tmp/try --sheet /tmp/try.jpg   # try some elsewhere
+    python3 tools/art/grade_figures.py --src /tmp/painted --out /tmp/try --sheet /tmp/try.jpg   # try other numbers on painted poses elsewhere (import_figures.py --only boyz --out /tmp/painted makes them)
 Then run `godot --headless --path . --import`.
 """
 import argparse
@@ -202,7 +203,7 @@ def report(colours: dict, title: str) -> float:
             d = float(np.linalg.norm(chroma(means[names[i]]) - chroma(means[names[j]])))
             least = min(least, d)
             print("  %-14s - %-14s %.3f" % (names[i], names[j], d))
-    if names:
+    if len(names) > 1:
         print("  least distance between two factions: %.3f" % least)
     return least
 
@@ -243,7 +244,13 @@ def main() -> int:
             print("skipped %s: not a faction figure in %s" % (i, args.src))
     in_place = args.out is None or os.path.abspath(args.out) == os.path.abspath(args.src)
     out_dir = args.src if in_place else args.out
-    rec = read_record()
+    # The record speaks of the game's own figures and of nothing else: poses read from another
+    # folder are not skipped because of it, and only a grade written back into the game is put in it.
+    from_game = os.path.abspath(args.src) == os.path.abspath(FIGURES)
+    recorded = in_place and from_game
+    rec = read_record() if from_game else {"version": VERSION, "graded": []}
+    if in_place and not from_game and not args.check:
+        print("%s is not the game's figures: no record is kept of it, so grade it in place once only" % args.src)
 
     before_cols = {f: [] for f in FACTIONS}
     after_cols = {f: [] for f in FACTIONS}
@@ -252,7 +259,7 @@ def main() -> int:
     for uid in ids:
         fac = whose[uid]
         idle = Image.open(os.path.join(args.src, uid + "_idle.webp")).convert("RGBA")
-        already = in_place and uid in rec["graded"] and not args.force
+        already = from_game and uid in rec["graded"] and not args.force
         before_cols[fac].append(figure_colour(idle))
         if args.check or already:
             after_cols[fac].append(figure_colour(idle))
@@ -269,7 +276,7 @@ def main() -> int:
                 continue
             pic = graded_idle if pose == "idle" else grade(Image.open(src).convert("RGBA"), fac)
             pic.save(os.path.join(out_dir, "%s_%s.webp" % (uid, pose)), "WEBP", quality=90, method=6)   # as import_figures.py saves them
-        if in_place:
+        if recorded:
             rec["graded"].append(uid)
             rec["version"] = VERSION
             write_record(rec)   # after each figure: a run that is cut short must not grade the same one twice

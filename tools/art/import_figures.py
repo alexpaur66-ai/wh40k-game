@@ -127,6 +127,8 @@ def make(src: str, uid: str, out_dir: str, plain: bool, model: str = "birefnet-g
     cw = max(f.width for f in figs) + 8
     ch = max(f.height for f in figs) + 4
     os.makedirs(out_dir, exist_ok=True)
+    if os.path.abspath(out_dir) == os.path.abspath(OUT):
+        ungrade(uid)   # before the first pose is overwritten: from here on the figure is as painted
     written = []
     for pose, f in zip(POSES, figs):
         canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
@@ -138,20 +140,19 @@ def make(src: str, uid: str, out_dir: str, plain: bool, model: str = "birefnet-g
     return written
 
 
-def ungraded(ids: list) -> None:
-    """Freshly cut poses are as painted: takes their ids out of the faction grade's record (decision
-    0059), so that tools/art/grade_figures.py grades them, and says so."""
-    if not ids or not os.path.exists(GRADE_RECORD):
+def ungrade(uid: str) -> None:
+    """A figure about to be cut again is as painted: takes its id out of the faction grade's record
+    (decision 0059), so that tools/art/grade_figures.py grades it. Called before its first pose is
+    overwritten, so the record is right even when a later sheet of the same run fails."""
+    if not os.path.exists(GRADE_RECORD):
         return
     with open(GRADE_RECORD, encoding="utf-8") as f:
         rec = json.load(f)
-    had = [i for i in ids if i in rec.get("graded", [])]
-    if had:
-        rec["graded"] = sorted(set(rec["graded"]) - set(had))
+    if uid in rec.get("graded", []):
+        rec["graded"] = sorted(set(rec["graded"]) - {uid})
         with open(GRADE_RECORD, "w", encoding="utf-8") as f:
             json.dump(rec, f, indent="\t")
             f.write("\n")
-    print("these are as painted now; a faction's figures take its colours with: python3 tools/art/grade_figures.py --only " + ",".join(ids))
 
 
 def main() -> int:
@@ -189,7 +190,8 @@ def main() -> int:
             fresh.append(uid)
     if done == 0:
         print("no BM-*.png pose sheets found in", a.src)
-    ungraded(fresh)
+    if fresh:
+        print("these are as painted now; a faction's figures take its colours with: python3 tools/art/grade_figures.py --only " + ",".join(fresh))
     return 0
 
 
