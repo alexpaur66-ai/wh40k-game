@@ -2,6 +2,47 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "weapons_reach",
+			"build": "2026-12-15",
+			"prs": [0],
+			"title": "Weapons with a reach, lines that close",
+			"summary": "Pistols, bolters and heavy weapons each reach their own distance, some troops fire on the move, both lines begin closer, and the computer's shooters walk into reach instead of firing across the whole field.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "Sisters: pistols, bolters, heavy weapons", "faction": "sororitas", "subfaction": "valorous_heart", "class": "canoness", "foe": "orks", "worth": 26000,
+					"movers": "Seraphim or Dominions",
+					"far": "Your Retributors and Exorcist reach 7 hexes: they can fire on the Gretchin and Burna Boyz from where those barely answer (hover an enemy: the forecast says when it stands beyond a weapon's reach).",
+					"army": [["battle_sisters", 60], ["seraphim", 20], ["dominions", 20], ["retributors", 8], ["exorcist", 2]],
+					"foe_army": [["gretchin", 150], ["boyz", 60], ["burna_boyz", 20], ["nobz", 8], ["killa_kans", 4]]},
+				{"label": "Orks: get stuck in", "faction": "orks", "subfaction": "goffs", "class": "warboss", "foe": "space_marines", "worth": 26000,
+					"movers": "Gretchin or Burna Boyz",
+					"far": "The Marines' Dreadnought reaches 7 hexes and their bolters 5, your Gretchin and Burna Boyz only 3: do not trade fire from afar, close in. Your Boyz and Nobz are on their line a round sooner than they used to be.",
+					"army": [["gretchin", 150], ["boyz", 70], ["burna_boyz", 20], ["nobz", 10], ["deff_dread", 2]],
+					"foe_army": [["scouts", 40], ["tactical_marines", 30], ["intercessors", 40], ["hellblasters", 6], ["dreadnought", 2]]},
+				{"label": "Chaos: Havocs behind the horde", "faction": "chaos", "subfaction": "undivided", "class": "chaos_lord", "foe": "sororitas", "worth": 32000,
+					"movers": "Cultists",
+					"far": "Your Havocs and Defiler reach 7 hexes: they can fire on the Seraphim and Dominions from where their pistols and flamers barely answer (hover an enemy: the forecast says when it stands beyond a weapon's reach).",
+					"army": [["cultists", 90], ["chaos_marines", 50], ["havocs", 16], ["possessed", 10], ["defiler", 2]],
+					"foe_army": [["battle_sisters", 90], ["seraphim", 25], ["dominions", 25], ["novitiates", 60], ["retributors", 4]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"Both lines begin one column closer. When a shooter's turn comes, a dashed line shows how far its weapon reaches at full strength: pistols and flamers 3 hexes, bolters and the other guns of the line 5, heavy weapons 7. Beyond it a shot deals 40%.",
+				"Aim your $movers at an enemy beyond the dashed line: they fire on the move. The plan says \"Walks into reach, then fires\", and one click does both.",
+				"$far",
+				"Troops with the guns of the line cannot walk and fire in one turn: fire from where they stand, or step into reach for the next turn.",
+				"Let the enemy move: its shooters walk up into their reach instead of firing across the whole field, and its blades reach your line sooner.",
+				"A unit's card names its reach (hover the line under its numbers); the codex has the rules under Rules of war, Weapons and their reach."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "$faction", "subfaction": "$subfaction", "class": "$class"}, {"faction": "$foe", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 8, "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			],
+			"then": "march"
+		},
+		{
 			"id": "battle_looks",
 			"build": "2026-12-15",
 			"prs": [86, 87],

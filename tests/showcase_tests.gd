@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -216,6 +216,47 @@ func _battle_looks(gs: GameState, me: Dictionary, tag: String) -> void:
 	t.check(plain.is_empty() and String(gs.player(1)["faction"]) != faction, "%s: both armies stand in their own faction's colours (as painted: %s)" % [tag, str(plain)])
 	var fc := GameState.battle_forecast(gs.battle_preview(me, Showcase.target(gs)))
 	t.check(float(fc["win"]) >= 0.8 and float(fc["losses"]) >= 0.15, "%s: a fight long enough to see it all, which the hero wins (win %d%%, losses %d%%)" % [tag, int(fc["win"] * 100), int(fc["losses"] * 100)])
+
+
+## Decision 0060: weapons of every reach on the field, troops that fire on the move in the
+## player's own army, blades to close with, and the numbers the note names are the data's.
+func _weapons_reach(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var rules: Dictionary = TacticalBattle.cfg()["rules"]
+	var line := int(rules["range_full"])
+	var reaches := {}
+	var blades := 0
+	for st in me["army"] + foe["army"]:
+		var id := String(st["unit"])
+		if bool(GameData.units[id].get("ranged", false)):
+			reaches[TacticalBattle.unit_range(id)] = true
+		else:
+			blades += 1
+	t.check(reaches.has(line) and reaches.keys().min() < line and reaches.keys().max() > line, "%s: short, line and heavy weapons all take the field (%s)" % [tag, str(reaches.keys())])
+	t.check(blades >= 2, "%s: and troops who must close to fight (%d stacks)" % [tag, blades])
+	var movers: Array = me["army"].filter(func(st): return "assault" in TacticalBattle.unit_traits(String(st["unit"])))
+	t.check(not movers.is_empty(), "%s: the player's own army has troops that fire on the move" % tag)
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	for st in movers:
+		t.check(said.contains(String(GameData.units[String(st["unit"])]["name"])), "%s: the note names %s among them" % [tag, st["unit"]])
+	t.check(said.contains("pistols and flamers %d hexes" % int(reaches.keys().min())) and said.contains("the line %d, heavy weapons %d" % [line, int(reaches.keys().max())]),
+		"%s: the note's reaches are the data's (%d, %d, %d)" % [tag, reaches.keys().min(), line, reaches.keys().max()])
+	t.check(said.contains("deals %d%%" % int(rules["long_range_pct"])), "%s: and so is the share of a shot beyond reach" % tag)
+	t.check(int(TacticalBattle.cfg()["field"]["deploy_in"]["field"]) == 1, "%s: the lines begin one column in, as the note says" % tag)
+	var fc := GameState.battle_forecast(gs.battle_preview(me, Showcase.target(gs)))
+	t.check(float(fc["win"]) >= 0.6 and float(fc["losses"]) >= 0.1, "%s: a fight worth commanding, which the hero should win (win %d%%, losses %d%%)" % [tag, int(fc["win"] * 100), int(fc["losses"] * 100)])
+	# It is a battle to command on the battlefield: left to both sides' officers there, the hero wins it.
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	var won := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		if TacticalResolver.new().resolve_now(played)["winner"] == "attacker":
+			won += 1
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
 
 
 func _known_as_showcase() -> void:

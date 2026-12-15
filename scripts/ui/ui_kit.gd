@@ -1154,7 +1154,7 @@ static func unit_tooltip(unit_id: String, count := 0) -> String:
 	if u.is_empty():
 		return unit_id
 	var head := "%d × %s" % [count, u["name"]] if count > 0 else String(u["name"])
-	return "%s\nAttack %d  Defence %d  Health %d\nDamage %d-%d  Speed %d%s%s" % [head, u["attack"], u["defense"], u["hp"], u["damage"][0], u["damage"][1], u["speed"], "  Ranged" if u["ranged"] else "", Flavour.tip(Flavour.unit(unit_id))]
+	return "%s\nAttack %d  Defence %d  Health %d\nDamage %d-%d  Speed %d%s%s" % [head, u["attack"], u["defense"], u["hp"], u["damage"][0], u["damage"][1], u["speed"], ("  Shoots %d hexes" % TacticalBattle.unit_range(unit_id)) if u["ranged"] else "", Flavour.tip(Flavour.unit(unit_id))]
 
 
 ## An empty place in an army: dark, under a dim iron frame.

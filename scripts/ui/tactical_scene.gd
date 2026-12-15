@@ -135,6 +135,8 @@ var _big_title: Label
 var _banner: Label
 var _order_box: VBoxContainer
 var _active_card: HBoxContainer
+var _reach_edge_key := ""                      # _reach_outline: what the kept outline was made for
+var _reach_edge := PackedVector2Array()
 var _hover_card: HBoxContainer
 var _message: RichTextLabel
 var _buttons := {}
@@ -604,7 +606,7 @@ func _build_command_column() -> void:
 	_log_box.tooltip_text = "What has happened so far. Scroll to read back."
 	v.add_child(_log_box)
 	v.add_child(UIKit.rule())
-	var help := UIKit.label("Lit hexes: move there.\nEnemy: shoot or charge.\nThe hex you charge from follows the mouse." if not _replay else "A battle fought while you were away.", 14, UIKit.DIM)
+	var help := UIKit.label("Lit hexes: move there.\nEnemy: shoot or charge.\nThe hex you charge from follows the mouse.\nDashed line: how far the weapon reaches at full strength." if not _replay else "A battle fought while you were away.", 14, UIKit.DIM)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(help)
 
@@ -891,8 +893,10 @@ func _begin_turn(u: Dictionary) -> void:
 		who = "%s commands. " % _side_name(String(u["side"]))
 	if _is_ai_turn(u):
 		_say("[color=#9a917f]%s: %s acts…[/color]" % [_side_name(String(u["side"])), u["name"]])
+	elif u["ranged"] and tb.fires_on_the_move(u):
+		_say("%s[b]%s[/b]: click an enemy to shoot (it walks into its weapon's reach of %d hexes first, then fires), or a lit hex to move." % [who, u["name"], tb.range_of(u)])
 	elif u["ranged"] and tb.can_shoot(u):
-		_say("%s[b]%s[/b]: click an enemy to shoot, or a lit hex to move." % [who, u["name"]])
+		_say("%s[b]%s[/b]: click an enemy to shoot (full strength within %d hexes, the dashed line), or a lit hex to move." % [who, u["name"], tb.range_of(u)])
 	elif u["ranged"]:
 		_say("%s[b]%s[/b]: the enemy is too close to shoot. Fight hand to hand, or move away." % [who, u["name"]])
 	elif _free_blast(u) != "":
@@ -1329,7 +1333,10 @@ func click_cell(cell: Vector2i) -> void:
 		"move":
 			_pick({"type": "move", "to": cell})
 		"shoot":
-			_pick({"type": "shoot", "target": _plan["target"]})
+			var shot := {"type": "shoot", "target": _plan["target"]}
+			if _plan.has("from"):
+				shot["from"] = _plan["from"]
+			_pick(shot)
 		"attack":
 			_pick({"type": "attack", "target": _plan["target"], "from": _plan["from"]})
 		"cast":
@@ -1408,8 +1415,22 @@ func _work_out_plan() -> void:
 	if target["side"] == u["side"]:
 		return
 	if tb.can_shoot(u):
-		var fc := tb.forecast(u, target, true, u["cell"])
-		_plan = {"kind": "shoot", "target": target["uid"], "text": _forecast_words(fc, target, true)}
+		var stand: Vector2i = u["cell"]
+		if tb.range_mult(u, stand, target) < 1.0:
+			# Troops that fire on the move walk into their weapon's reach first (decision
+			# 0060): as few steps as it takes, and of those the hex nearest the mouse.
+			var least := INF
+			for c in tb.fire_cells(u, target, _reach):
+				var d := float(Hex.distance(u["cell"], c)) * 1000.0 + _mouse.distance_to(_cell_pos(c)) / maxf(1.0, _hex)
+				if d < least:
+					least = d
+					stand = c
+		var fc := tb.forecast(u, target, true, stand)
+		_plan = {"kind": "shoot", "target": target["uid"], "text": _forecast_words(fc, target, true, tb.range_of(u))}
+		if stand != u["cell"]:
+			_plan["from"] = stand
+			_plan["path"] = tb.path_to(u, stand, _reach)
+			_plan["text"] = "Walks into reach, then fires\n" + String(_plan["text"])
 		return
 	var cells := tb.melee_cells(u, target, _reach)
 	var blast := _free_blast(u)
@@ -1575,11 +1596,12 @@ func _more_effect_words(fx: Dictionary) -> Array:
 	return out
 
 
-func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool) -> String:
+func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 0) -> String:
 	var s := "%s damage, %s" % [_range_words(int(fc["min"]), int(fc["max"])), _slain_words(target, int(fc["min"]), int(fc["max"]))]
 	var mult: float = fc["mult"]
 	if mult < 1.0:
-		s += "\n%d%%: %s" % [int(round(mult * 100.0)), "long range" if ranged else "shooters fight poorly up close"]
+		var far := "beyond its weapon's reach of %d hexes" % reach if reach > 0 else "long range"
+		s += "\n%d%%: %s" % [int(round(mult * 100.0)), far if ranged else "shooters fight poorly up close"]
 	elif mult > 1.0:
 		s += "\nCharge: +%d%%" % int(round((mult - 1.0) * 100.0))
 	if fc["back"]:
@@ -1759,10 +1781,15 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 	stats.add_child(UIKit.icon_label("speed", str(int(u["speed"])), 17, UIKit.PARCHMENT, "Speed: acts earlier, moves this many hexes"))
 	v.add_child(stats)
 	var notes: Array = []
+	var note_tips: Array = []
 	if u["ranged"]:
-		notes.append("Shooter")
+		notes.append("Reach %d" % tb.range_of(u))
+		note_tips.append("Reach %d: its shots deal full damage within %d hexes and %d%% beyond." % [tb.range_of(u), tb.range_of(u), int(tb.rule("long_range_pct", 40))])
 	for tr in u.get("traits", []):
-		notes.append(String(TacticalBattle.trait_info(String(tr))["name"]))
+		var info := TacticalBattle.trait_info(String(tr))
+		notes.append(String(info["name"]))
+		if String(info.get("text", "")) != "":
+			note_tips.append("%s: %s" % [info["name"], info["text"]])
 	if int(u.get("psy", 0)) > 0:
 		notes.append("Warp blast %d" % int(u["psy"]))
 	var pool := _points_text(u)
@@ -1776,8 +1803,10 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 		var nl := UIKit.label(" · ".join(notes), 15, UIKit.DIM)
 		nl.clip_text = true
 		nl.custom_minimum_size.x = 370
-		nl.tooltip_text = "Struck back: it has answered a blow this round and will not answer another." if u["retaliated"] else ""
-		nl.mouse_filter = Control.MOUSE_FILTER_STOP if u["retaliated"] else Control.MOUSE_FILTER_IGNORE
+		if u["retaliated"]:
+			note_tips.append("Struck back: it has answered a blow this round and will not answer another.")
+		nl.tooltip_text = "\n".join(note_tips)
+		nl.mouse_filter = Control.MOUSE_FILTER_STOP if not note_tips.is_empty() else Control.MOUSE_FILTER_IGNORE
 		v.add_child(nl)
 	# Blessings and curses on it, which last until the battle ends.
 	var effects: Array = u.get("effects", [])
@@ -3361,6 +3390,39 @@ func _hex_points(center: Vector2, scale := 1.0) -> PackedVector2Array:
 	return Hex.corners(center, _hex * scale)
 
 
+## The edge of a weapon's reach from `cell` (decision 0060), as pairs of points: every side
+## of a hex within `ring` hexes whose neighbour on the field lies beyond. Kept until the
+## hex, the reach or the field's place on the screen changes.
+func _reach_outline(cell: Vector2i, ring: int) -> PackedVector2Array:
+	var key := "%s|%d|%s|%.2f" % [str(cell), ring, str(_origin), _hex]
+	if key == _reach_edge_key:
+		return _reach_edge
+	_reach_edge_key = key
+	_reach_edge = PackedVector2Array()
+	for x in tb.cols:
+		for y in tb.rows:
+			var c := Vector2i(x, y)
+			if Hex.distance(c, cell) > ring:
+				continue
+			var pc := _cell_pos(c)
+			var pts := _hex_points(pc)
+			for nb in Hex.neighbors(c):
+				if Hex.distance(nb, cell) <= ring or not _in_field(nb):
+					continue
+				# The side the two hexes share is the one whose middle lies between them.
+				var mid: Vector2 = (pc + _cell_pos(nb)) * 0.5
+				var side := 0
+				var least := INF
+				for i in 6:
+					var d := mid.distance_squared_to((pts[i] + pts[(i + 1) % 6]) * 0.5)
+					if d < least:
+						least = d
+						side = i
+				_reach_edge.append(pts[side])
+				_reach_edge.append(pts[(side + 1) % 6])
+	return _reach_edge
+
+
 ## The board over the painted ground: faint hexes, wreckage, and scorched marks where
 ## stacks fell. Redrawn only when it changes.
 func _paint_grid(ci: Control) -> void:
@@ -3644,12 +3706,20 @@ func _paint_units(ci: Control) -> void:
 			else:
 				var shoot := tb.can_shoot(u)
 				var blast := _free_blast(u) != ""
+				if shoot:
+					# The acting shooter's reach (decision 0060): a dashed line around the
+					# hexes its weapon reaches at full strength from where it stands.
+					var edge := _reach_outline(u["cell"], tb.range_of(u))
+					for i in range(0, edge.size(), 2):
+						ci.draw_dashed_line(edge[i], edge[i + 1], Color(1.0, 0.9, 0.62, 0.6 + 0.15 * pulse), 2.0, 7.0)
 				for f in tb.living(TacticalBattle.other(String(u["side"]))):
 					var by_hand := shoot or not tb.melee_cells(u, f, _reach).is_empty()
 					if by_hand or blast:
 						var pts := _hex_points(_cell_pos(f["cell"]), 0.93)
 						pts.append(pts[0])
-						ci.draw_polyline(pts, Color(UIKit.BAD if by_hand else PSY_COLOR, 0.45 + 0.3 * pulse), 2.5, true)
+						# An enemy beyond the weapon's reach, which no walk brings into it, is ringed faintly.
+						var weak: bool = shoot and tb.range_mult(u, u["cell"], f) < 1.0 and tb.fire_cells(u, f, _reach).is_empty()
+						ci.draw_polyline(pts, Color(UIKit.BAD if by_hand else PSY_COLOR, (0.2 if weak else 0.45) + 0.3 * pulse * (0.4 if weak else 1.0)), 1.5 if weak else 2.5, true)
 	# The acting unit's hex.
 	var act: Tok = _toks.get(_active_key)
 	if act != null and act.alive and not _ended:
@@ -3663,7 +3733,7 @@ func _paint_units(ci: Control) -> void:
 		hp.append(hp[0])
 		ci.draw_polyline(hp, Color(1, 0.95, 0.8, 0.8), 2.0, true)
 	var kind := String(_plan.get("kind", ""))
-	if kind in ["move", "attack"]:
+	if kind in ["move", "attack", "shoot"]:
 		var prev: Vector2 = act.pos if act != null else Vector2.ZERO
 		for c in _plan.get("path", []):
 			var q := _cell_pos(c)
@@ -3677,10 +3747,14 @@ func _paint_units(ci: Control) -> void:
 			var target: Tok = _tok_of(tb.unit(int(_plan["target"])))
 			if target != null:
 				_arrow(ci, from_p, target.pos, UIKit.BAD)
-	elif kind == "shoot" and act != null:
+	if kind == "shoot" and act != null:
 		var target: Tok = _tok_of(tb.unit(int(_plan["target"])))
 		if target != null:
-			ci.draw_dashed_line(act.pos + Vector2(0, -_hex * 0.4), target.pos + Vector2(0, -_hex * 0.4), Color(1.0, 0.82, 0.42, 0.75), 2.0, 9.0)
+			# A unit that fires on the move shoots from the hex it walks to.
+			var muzzle: Vector2 = _cell_pos(_plan["from"]) if _plan.has("from") else act.pos
+			if _plan.has("from"):
+				ci.draw_colored_polygon(_hex_points(muzzle, 0.9), Color(1.0, 0.82, 0.42, 0.2))
+			ci.draw_dashed_line(muzzle + Vector2(0, -_hex * 0.4), target.pos + Vector2(0, -_hex * 0.4), Color(1.0, 0.82, 0.42, 0.75), 2.0, 9.0)
 			ci.draw_arc(target.pos + Vector2(0, -_hex * 0.4), _hex * 0.42, 0.0, TAU, 24, Color(1.0, 0.82, 0.42, 0.9), 2.0, true)
 	elif kind == "cast" and act != null:
 		if _plan.has("cells"):
