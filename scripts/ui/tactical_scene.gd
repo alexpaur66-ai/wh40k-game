@@ -1080,10 +1080,10 @@ func _on_strike() -> void:
 
 ## What the line under the field says of the acting stack's pact, and how to change it.
 func _pact_note(u: Dictionary) -> String:
-	var info := TacticalBattle.trait_info("dark_pact")
+	# How often the warp takes its toll is the stack's own (decision 0077: the Chaos Icon).
 	if _pact_on(u):
-		return "  [color=#b48cff][b]Dark Pact[/b] sworn: +%d%% to its blow, and %d times in 100 the warp takes a tenth of them first (P takes it back).[/color]" % [tb.pact_pct(u), int(info.get("fail_pct", 0))]
-	return "  [color=#b48cff]P: make a [b]dark pact[/b] with its blow (+%d%%; %d times in 100 the warp takes a tenth of them first).[/color]" % [tb.pact_pct(u), int(info.get("fail_pct", 0))]
+		return "  [color=#b48cff][b]Dark Pact[/b] sworn: +%d%% to its blow, and %d times in 100 the warp takes a tenth of them first (P takes it back).[/color]" % [tb.pact_pct(u), tb.pact_fail(u)]
+	return "  [color=#b48cff]P: make a [b]dark pact[/b] with its blow (+%d%%; %d times in 100 the warp takes a tenth of them first).[/color]" % [tb.pact_pct(u), tb.pact_fail(u)]
 
 
 ## Miracle dice (decision 0072): true while the stack whose turn it is has been told to
@@ -1196,6 +1196,11 @@ func _null_name(u: Dictionary) -> String:
 
 
 ## The name of the aura that wards the unit where it stands now ("" if none does).
+## What the ward a leader's life gives a stack is called (decision 0077: Da Boss' Ladz).
+func _lead_name(_u: Dictionary) -> String:
+	return String(TacticalBattle.trait_info("da_boss_ladz").get("name", "Ward"))
+
+
 func _ward_name(u: Dictionary) -> String:
 	if int(u.get("aura_ward_pct", 0)) <= 0:
 		return ""
@@ -1795,7 +1800,13 @@ func _work_out_plan() -> void:
 			_plan = {"kind": "move", "path": tb.path_to(u, _hover, _reach)}
 			if _objectives.has(_hover) and _objectives[_hover] != String(u["side"]):
 				_plan["head"] = "Ground worth holding"
-				_plan["text"] = "Take it: your side strikes %d%% harder\nfrom the next round, while it holds it" % int(tb.rule("hold_pct", 0))
+				_plan["text"] = "Take it: your side strikes %d%% harder\nfrom the next round, while it holds it" % tb.ground_worth(u)
+				if tb.ground_worth(u) > int(tb.rule("hold_pct", 0)):
+					_plan["text"] += "\nGet Da Good Bitz: %d%% for anyone else" % int(tb.rule("hold_pct", 0))
+			elif _objectives.has(_hover) and tb.ground_worth(u) > int(tb.ground_pct.get(_hover, 0)):
+				# Ground its side holds already, worth more in the Boyz' hands (decision 0077).
+				_plan["head"] = "Get Da Good Bitz"
+				_plan["text"] = "Your side holds this ground for %d%%.\nWith the Boyz on it: %d%% from the next round" % [int(tb.ground_pct.get(_hover, 0)), tb.ground_worth(u)]
 		elif _tele.has(_hover):
 			# Teleport strike (decision 0067): a free hex beyond its walk, far enough from the enemy.
 			_plan = {"kind": "teleport", "head": "Teleport strike", "text": "They vanish and appear here\nOnce a battle; it takes their turn"}
@@ -1940,6 +1951,9 @@ func _power_words(u: Dictionary, ab: Dictionary, aim: Dictionary) -> String:
 			if _ward_name(aim) != "":
 				# Its hero's presence wards it (decision 0071).
 				cover += "\n%s: it takes %d%% less" % [_ward_name(aim), int(aim["aura_ward_pct"])]
+			if int(aim.get("lead_ward_pct", 0)) > 0:
+				# Da Boss' Ladz (decision 0077): the Nobz while their Warboss lives.
+				cover += "\n%s: it takes %d%% less" % [_lead_name(aim), int(aim["lead_ward_pct"])]
 			if _null_name(aim) != "":
 				# Its hero's presence turns the warp aside (decision 0074).
 				cover += "\n%s: powers take %d%% less from it" % [_null_name(aim), int(aim["aura_null_pct"])]
@@ -2114,6 +2128,8 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 		s += "\nThe Waaagh! is on it: it takes %d%% less" % int(target["waaagh"]["ward"])
 	if int(target.get("aura_ward_pct", 0)) > 0:
 		s += "\n%s: it takes %d%% less" % [_ward_name(target), int(target["aura_ward_pct"])]
+	if int(target.get("lead_ward_pct", 0)) > 0:
+		s += "\n%s: it takes %d%% less" % [_lead_name(target), int(target["lead_ward_pct"])]
 	if int(fc.get("shock", 0)) > 0:
 		s += "\nShock Assault: +%d%% at the objective" % int(fc["shock"])
 	if int(fc.get("glory", 0)) > 0:
@@ -2377,6 +2393,10 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 		# What its hero's presence wards off it here (decision 0071).
 		notes.append("Warded %d%%" % int(u["aura_ward_pct"]))
 		note_tips.append("%s: %s, so it takes %d%% less damage." % [_ward_name(u), "one of its stacks stands near it" if u["is_hero"] else "its hero stands near it", int(u["aura_ward_pct"])])
+	if int(u.get("lead_ward_pct", 0)) > 0:
+		# Da Boss' Ladz (decision 0077), while their Warboss lives.
+		notes.append("Warded %d%%" % int(u["lead_ward_pct"]))
+		note_tips.append("%s: their Warboss lives, so they take %d%% less damage." % [_lead_name(u), int(u["lead_ward_pct"])])
 	if u.has("waaagh"):
 		# The Waaagh! (decision 0070), while it is on.
 		notes.append("The Waaagh! is on")
@@ -2636,7 +2656,7 @@ func _show(evs: Array) -> void:
 				_objectives[e["cell"]] = String(e["side"])
 				_grid.queue_redraw()
 				if not _fast:
-					_nums.stamp(_cell_pos(e["cell"]) + Vector2(0, -_hex * 0.9), "Ground taken", _side_color(String(e["side"])), 24)
+					_nums.stamp(_cell_pos(e["cell"]) + Vector2(0, -_hex * 0.9), "Da good bitz!" if e.get("bitz", false) else "Ground taken", _side_color(String(e["side"])), 24)
 					Audio.sfx("stomp", -16.0)
 					await _wait(0.3)
 			"hold":

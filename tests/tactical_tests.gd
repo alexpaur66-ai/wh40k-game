@@ -46,6 +46,9 @@ func _initialize() -> void:
 		"test_miracle_dice",
 		"test_waaagh",
 		"test_righteous_paragons",
+		"test_get_da_good_bitz",
+		"test_da_boss_ladz",
+		"test_chaos_icon",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
 		"test_bonuses_and_wards",
@@ -841,6 +844,163 @@ func test_righteous_paragons() -> void:
 	check(int(back["back_max"]) >= int(round(int(plain["max"]) * (100 + pct) / 100.0)) - 1, "their blow back at the engine is as heavy (%d)" % int(back["back_max"]))
 
 
+## Decision 0077: three troops that had no rule of their own. The Boyz: Get Da Good Bitz.
+func test_get_da_good_bitz() -> void:
+	var per := int(TacticalBattle.cfg()["rules"]["hold_pct"])
+	var bitz := int(TacticalBattle.trait_info("good_bitz").get("pct", 0))
+	check(bitz > per and TacticalBattle.unit_traits("boyz").has("good_bitz"), "the Boyz carry Get Da Good Bitz (%d%% for ground they take, %d%% for anyone else's)" % [bitz, per])
+	check(String(TacticalBattle.trait_info("good_bitz")["text"]).contains("%d%% more damage instead of %d%%" % [bitz, per]), "the trait's words carry the data's numbers")
+	var tb := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 30}, {"unit": "nobz", "count": 8}], [{"unit": "tactical_marines", "count": 10}], Balance.typical_hero("warboss", 5)))
+	tb.obstacles.clear()
+	var centre := Vector2i(tb.cols / 2, tb.rows / 2)
+	var boyz := stack(tb, "attacker", "boyz")
+	var nobz := stack(tb, "attacker", "nobz")
+	var boss := hero(tb, "attacker")
+	var marines := stack(tb, "defender", "tactical_marines")
+	check(tb.ground_worth(boyz) == bitz and tb.ground_worth(nobz) == per and tb.ground_worth(boss) == per and tb.ground_worth(marines) == per, "ground is worth more in the Boyz' hands alone")
+	put(tb, boyz, centre + Vector2i(-3, 0))
+	put(tb, nobz, centre + Vector2i(-1, 0))
+	put(tb, boss, Vector2i(0, 0))
+	put(tb, marines, Vector2i(tb.cols - 1, 0))
+	# The Nobz take it first: it is worth what any ground is.
+	bring_up(tb, nobz)
+	check(BattleAI._ground_worth(tb, boyz, centre) > BattleAI._ground_worth(tb, nobz, centre) and BattleAI._ground_worth(tb, nobz, centre) > 0.0, "the battle AI weighs free ground higher for the Boyz")
+	check(tb.act({"type": "move", "to": centre}) == "" and tb.objectives[centre] == "attacker" and tb.held_pct("attacker") == per, "ground the Nobz take is worth %d%%" % per)
+	check(BattleAI._ground_worth(tb, nobz, centre) == 0.0 and BattleAI._ground_worth(tb, boyz, centre) > 0.0, "ground the Orks hold is still worth something to the Boyz, who would make it worth more")
+	# The Boyz come after them and get da good bitz.
+	put(tb, nobz, centre + Vector2i(-1, 1))
+	put(tb, boyz, centre + Vector2i(-1, 0))
+	bring_up(tb, boyz)
+	tb.take_events()
+	check(tb.act({"type": "move", "to": centre}) == "" and tb.held_pct("attacker") == bitz and tb.held("attacker") == 1, "the Boyz step onto it and it is worth %d%%" % bitz)
+	var told: Array = tb.take_events().filter(func(e): return e["t"] == "objective")
+	check(told.size() == 1 and int(told[0]["pct"]) == bitz and told[0]["bitz"] and told[0]["again"], "the screen is told (%s)" % str(told))
+	var before := int(nobz.get("dmg_pct", 0)) - int(nobz.get("hold_pct", 0))
+	var round_then := tb.round_no
+	var guard := 0
+	while tb.round_no == round_then and tb.winner == "" and guard < 40:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(int(nobz.get("hold_pct", 0)) == bitz and int(nobz.get("dmg_pct", 0)) == before + bitz and int(boss.get("hold_pct", 0)) == bitz, "from the next round every Ork strikes %d%% harder, the Warboss too" % bitz)
+	check(tb.take_events().any(func(e): return e["t"] == "hold" and int(e["pct"]) == bitz and int(e["held"]) == 1), "the hold event says so")
+	# It stays worth that after they walk off, until an enemy stands there.
+	put(tb, boyz, centre + Vector2i(-2, 0))
+	check(tb.objectives[centre] == "attacker" and tb.held_pct("attacker") == bitz, "the ground keeps its worth when the Boyz walk off")
+	put(tb, nobz, centre + Vector2i(-1, 0))
+	bring_up(tb, nobz)
+	check(tb.act({"type": "move", "to": centre}) == "" and tb.held_pct("attacker") == bitz, "and when other Orks stand on it")
+	put(tb, nobz, centre + Vector2i(-1, 1))
+	put(tb, marines, centre + Vector2i(1, 0))
+	bring_up(tb, marines)
+	check(BattleAI._ground_worth(tb, marines, centre) > 2.0 * per / 100.0 * BattleAI._threat(marines) * BattleAI.GROUND_ROUNDS - 0.001, "the battle AI weighs taking it from the Orks by what they lose as well")
+	check(tb.act({"type": "move", "to": centre}) == "" and tb.objectives[centre] == "defender" and tb.held_pct("defender") == per and tb.held_pct("attacker") == 0, "the Marines take it, and it is worth %d%% to them" % per)
+	# The battle AI sends the Boyz onto ground their side already holds for less.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 30}, {"unit": "nobz", "count": 8}], [{"unit": "plague_zombies", "count": 20}]))
+	tb2.obstacles.clear()
+	var c2 := Vector2i(tb2.cols / 2, tb2.rows / 2)
+	var b2 := stack(tb2, "attacker", "boyz")
+	var n2 := stack(tb2, "attacker", "nobz")
+	put(tb2, b2, c2 + Vector2i(-3, 0))
+	put(tb2, n2, c2 + Vector2i(-1, 0))
+	put(tb2, stack(tb2, "defender", "plague_zombies"), Vector2i(tb2.cols - 1, tb2.rows / 2))
+	spend_waaagh(tb2, "attacker")
+	bring_up(tb2, n2)
+	tb2.act({"type": "move", "to": c2})
+	put(tb2, n2, c2 + Vector2i(-1, 1))
+	bring_up(tb2, b2)
+	var a2 := BattleAI.choose(tb2, b2)
+	check(a2["type"] == "move" and a2["to"] == c2, "the AI's Boyz go for the good bitz on ground the Nobz took (%s)" % str(a2))
+
+
+## The Nobz: Da Boss' Ladz.
+func test_da_boss_ladz() -> void:
+	var info := TacticalBattle.trait_info("da_boss_ladz")
+	var ward := int(info.get("ward_pct", 0))
+	check(ward > 0 and ward < 50 and TacticalBattle.unit_traits("nobz").has("da_boss_ladz") and (info.get("leaders", []) as Array).has("warboss"), "the Nobz carry Da Boss' Ladz (%d%% less damage while a Warboss leads them)" % ward)
+	check(String(info["text"]).contains("%d%% less damage" % ward), "the trait's words carry the data's number")
+	var marines := [{"unit": "tactical_marines", "count": 30}]
+	var orks := [{"unit": "nobz", "count": 10}, {"unit": "boyz", "count": 30}]
+	var tb := TacticalBattle.new(battle_of(marines, orks, null, Balance.typical_hero("warboss", 5)))
+	clear_obstacles(tb)
+	var tac := stack(tb, "attacker", "tactical_marines")
+	var nobz := stack(tb, "defender", "nobz")
+	var boyz := stack(tb, "defender", "boyz")
+	var boss := hero(tb, "defender")
+	put(tb, tac, Vector2i(3, 4))
+	put(tb, nobz, Vector2i(7, 4))
+	put(tb, boyz, Vector2i(7, 6))
+	put(tb, boss, Vector2i(tb.cols - 1, 0))
+	check(tb.lead_ward(nobz) == ward and int(nobz.get("lead_ward_pct", 0)) == ward, "with their Warboss alive, wherever he stands, the Nobz are warded %d%%" % ward)
+	check(tb.lead_ward(boyz) == 0 and not boyz.has("lead_ward_pct") and tb.lead_ward(boss) == 0, "the Boyz and the Warboss himself are not")
+	bring_up(tb, tac)
+	var led := tb.forecast(tac, nobz, true, tac["cell"])
+	# The same battle with a Weirdboy at its head, and with no hero: no ward.
+	for other in [Balance.typical_hero("weirdboy", 5), null]:
+		var tb2 := TacticalBattle.new(battle_of(marines, orks, null, other))
+		clear_obstacles(tb2)
+		var tac2 := stack(tb2, "attacker", "tactical_marines")
+		var nobz2 := stack(tb2, "defender", "nobz")
+		put(tb2, tac2, Vector2i(3, 4))
+		put(tb2, nobz2, Vector2i(7, 4))
+		put(tb2, stack(tb2, "defender", "boyz"), Vector2i(7, 6))
+		if other != null:
+			put(tb2, hero(tb2, "defender"), Vector2i(tb2.cols - 1, 0))
+		check(tb2.lead_ward(nobz2) == 0 and int(nobz2.get("lead_ward_pct", 0)) == 0, "no ward %s" % ("under a Weirdboy" if other != null else "without a hero"))
+		bring_up(tb2, tac2)
+		var bare := tb2.forecast(tac2, nobz2, true, tac2["cell"])
+		check(absi(int(led["max"]) - int(round(int(bare["max"]) * (100 - ward) / 100.0))) <= 1 and int(led["max"]) < int(bare["max"]), "a shot at the Warboss's Nobz deals %d%% less (%d against %d)" % [ward, int(led["max"]), int(bare["max"])])
+	# A power's harm is warded as well, and the ward ends when the Warboss falls.
+	check(absf(Powers.taken_multiplier(nobz) - (100 - ward) / 100.0) < 0.001 and absf(Powers.taken_multiplier(boyz) - 1.0) < 0.001, "powers harm them %d%% less too" % ward)
+	tb._auto._apply_damage(boss, int(boss["total_hp"]))
+	tb._refresh_auras()
+	check(int(nobz.get("lead_ward_pct", 0)) == 0 and tb.lead_ward(nobz) == 0, "the Warboss falls, and the ward with him")
+	var after := tb.forecast(tac, nobz, true, tac["cell"])
+	check(int(after["max"]) > int(led["max"]), "the same shot now deals more (%d against %d)" % [int(after["max"]), int(led["max"])])
+
+
+## The Chaos Space Marines: their Chaos Icon.
+func test_chaos_icon() -> void:
+	var info := TacticalBattle.trait_info("dark_pact")
+	var fail := int(info.get("fail_pct", 0))
+	var again := int(round(fail * fail / 100.0))
+	check(TacticalBattle.unit_traits("chaos_marines").has("chaos_icon") and bool(TacticalBattle.trait_info("chaos_icon").get("reroll", false)), "the Chaos Space Marines carry a Chaos Icon")
+	check(String(TacticalBattle.trait_info("chaos_icon")["text"]).contains("%d times in 100 instead of %d" % [again, fail]), "the trait's words carry the data's numbers (%d instead of %d)" % [again, fail])
+	for id in ["cultists", "possessed", "helbrute", "raptors", "havocs", "chosen", "defiler"]:
+		check(not TacticalBattle.unit_traits(id).has("chaos_icon"), "no icon: %s" % id)
+	var tb := TacticalBattle.new(battle_of([{"unit": "chaos_marines", "count": 30}, {"unit": "havocs", "count": 10}], [{"unit": "boyz", "count": 80}], Balance.typical_hero("chaos_lord", 5)))
+	clear_obstacles(tb)
+	var csm := stack(tb, "attacker", "chaos_marines")
+	var hav := stack(tb, "attacker", "havocs")
+	var lord := hero(tb, "attacker")
+	var boyz := stack(tb, "defender", "boyz")
+	put(tb, csm, Vector2i(3, 4))
+	put(tb, hav, Vector2i(3, 6))
+	put(tb, boyz, Vector2i(7, 4))
+	check(again > 0 and again < fail and tb.pact_fail(csm) == again and tb.pact_fail(hav) == fail and tb.pact_fail(lord) == fail, "the warp takes its toll from them %d times in 100, from the Havocs and the Lord %d" % [again, fail])
+	bring_up(tb, csm)
+	check(int(tb.forecast(csm, boyz, true, csm["cell"], true)["pact_fail"]) == again and int(tb.forecast(csm, boyz, true, csm["cell"])["pact_fail"]) == 0, "a forecast of their pact names their own chance")
+	bring_up(tb, hav)
+	check(int(tb.forecast(hav, boyz, true, hav["cell"], true)["pact_fail"]) == fail, "and of the Havocs' theirs")
+	# Over many pacts the toll comes about that often.
+	var tolls := 0
+	var n := 2000
+	for i in n:
+		var c := csm.duplicate()
+		c["total_hp"] = int(csm["start_hp"])
+		var hp := int(c["total_hp"])
+		tb._make_pact(c)
+		if int(c["total_hp"]) < hp:
+			tolls += 1
+	tb.take_events()
+	check(absf(tolls * 100.0 / n - again) < 2.5, "of %d pacts the warp took its toll for %d (%d in 100 expected)" % [n, tolls, again])
+	# A pact that is sure to fail fails for them too, and one that never fails never does.
+	info["fail_pct"] = 100
+	check(tb.pact_fail(csm) == 100, "a test that cannot be passed is failed twice")
+	info["fail_pct"] = 0
+	check(tb.pact_fail(csm) == 0, "and one that cannot be failed is not")
+	info["fail_pct"] = fail
+
+
 ## Dark pacts (decision 0069): the troops of Chaos strike harder at a price the warp
 ## may ask first.
 func test_dark_pacts() -> void:
@@ -1432,7 +1592,7 @@ func test_ai_and_the_ground() -> void:
 ## next round each objective held gives the side's troops hold_pct more damage.
 func test_objectives() -> void:
 	var cfg: Dictionary = TacticalBattle.cfg()
-	var tb := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 20}, {"unit": "gretchin", "count": 20}], [{"unit": "tactical_marines", "count": 10}]))
+	var tb := TacticalBattle.new(battle_of([{"unit": "nobz", "count": 8}, {"unit": "gretchin", "count": 20}], [{"unit": "tactical_marines", "count": 10}]))
 	tb.obstacles.clear()
 	var want := int(cfg["objectives"]["field"])
 	check(want >= 1 and tb.objectives.size() == want, "a field battle marks its objectives (%d)" % tb.objectives.size())
@@ -1445,13 +1605,13 @@ func test_objectives() -> void:
 	var ev0: Array = tb.take_events()
 	check(ev0[0]["t"] == "deploy" and ev0[0]["objectives"].size() == want, "the deploy event names them for the screen")
 	check(TacticalBattle.new(battle_of([{"unit": "boyz", "count": 20}], [{"unit": "tactical_marines", "count": 10}], null, null, 7, "siege")).objectives.size() == int(cfg["objectives"]["siege"]), "a siege has as many as the data says")
-	var boyz := stack(tb, "attacker", "boyz")
+	var boyz := stack(tb, "attacker", "nobz")   # not the Boyz, whose ground is worth more (test_get_da_good_bitz)
 	var marines := stack(tb, "defender", "tactical_marines")
 	put(tb, boyz, Vector2i(mid - 2, tb.rows / 2))
 	put(tb, marines, Vector2i(11, 0))
 	bring_up(tb, boyz)
 	var before := int(boyz.get("dmg_pct", 0))
-	check(tb.act({"type": "move", "to": centre}) == "", "the boyz walk onto the centre")
+	check(tb.act({"type": "move", "to": centre}) == "", "the nobz walk onto the centre")
 	check(tb.objectives[centre] == "attacker" and tb.held("attacker") == 1, "and hold it")
 	var kinds: Array = tb.take_events().map(func(e): return e["t"])
 	check("objective" in kinds, "an event tells the screen")

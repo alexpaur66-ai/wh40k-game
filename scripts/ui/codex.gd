@@ -738,6 +738,13 @@ static func rules_text(text: String) -> String:
 		"shock_pct": int(TacticalBattle.trait_info("shock_assault").get("pct", 0)),
 		"marauder_units": _and_list(_units_with_trait("marauders")),
 		"braced_guns": _and_list(_units_with_trait("long_range")),
+		# Three troops with a rule of their own (decision 0077).
+		"bitz_units": _and_list(_units_with_trait("good_bitz")),
+		"bitz_pct": int(TacticalBattle.trait_info("good_bitz").get("pct", 0)),
+		"ladz_units": _and_list(_units_with_trait("da_boss_ladz")),
+		"ladz_ward": int(TacticalBattle.trait_info("da_boss_ladz").get("ward_pct", 0)),
+		"icon_units": _and_list(_units_with_trait("chaos_icon")),
+		"icon_fail": int(round(pow(float(TacticalBattle.trait_info("dark_pact").get("fail_pct", 0)), 2.0) / 100.0)),
 		# Dark pacts (decision 0069).
 		"pact_units": _and_list(_units_with_trait("dark_pact")),
 		"pact_pct": int(TacticalBattle.trait_info("dark_pact").get("pct", 0)),

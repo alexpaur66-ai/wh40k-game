@@ -625,13 +625,22 @@ static func _foes_next_to(tb: TacticalBattle, cell: Vector2i, u: Dictionary, exc
 ## _exchange: hold_pct of its troops' strength for GROUND_ROUNDS rounds, and as much
 ## again when it takes that from the enemy. 0 for a hex that is no objective, or its own.
 static func _ground_worth(tb: TacticalBattle, u: Dictionary, cell: Vector2i) -> float:
-	if not tb.objectives.has(cell) or tb.objectives[cell] == u["side"]:
+	if not tb.objectives.has(cell):
+		return 0.0
+	var mine: bool = tb.objectives[cell] == u["side"]
+	# What this unit would make the ground worth (the Boyz more: Get Da Good Bitz), less
+	# what its side has from it already.
+	var pct := tb.ground_worth(u) - (int(tb.ground_pct.get(cell, 0)) if mine else 0)
+	if pct <= 0:
 		return 0.0
 	var strength := 0.0
 	for c in tb.living(String(u["side"])):
 		strength += _threat(c)
-	var w := tb.rule("hold_pct", 0) / 100.0 * strength * GROUND_ROUNDS
-	return w * 2.0 if tb.objectives[cell] != "" else w
+	var w := pct / 100.0 * strength * GROUND_ROUNDS
+	if not mine and tb.objectives[cell] != "":
+		# Taken from the enemy, who loses what it had from it.
+		w += int(tb.ground_pct.get(cell, tb.rule("hold_pct", 0))) / 100.0 * strength * GROUND_ROUNDS
+	return w
 
 
 ## Does the unit stand on an objective its side holds that a living enemy could walk
@@ -654,7 +663,7 @@ static func _ground_to_take(tb: TacticalBattle, u: Dictionary, foes: Array, r: D
 		return best
 	var here := INF
 	for c in tb.objectives:
-		if tb.objectives[c] == u["side"] or not r.has(c) or c == u["cell"]:
+		if not r.has(c) or c == u["cell"] or _ground_worth(tb, u, c) <= 0.0:   # its side's already, and worth no more in its hands
 			continue
 		if here == INF:
 			here = _standing_risk(tb, u, u["cell"], foes)

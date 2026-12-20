@@ -46,6 +46,7 @@ var sides := {"attacker": [], "defender": []}     # the same dictionaries, per s
 var obstacles := {}                               # Vector2i -> kind ("rubble", "wall", ...)
 var objectives := {}                              # Vector2i -> the side that holds it ("" while nobody has stood on it)
 var _hold_pct := {"attacker": 0, "defender": 0}   # the damage each side's troops now carry for the ground they hold
+var ground_pct := {}                              # Vector2i -> the damage in percent that objective gives the side that holds it
 var round_no := 0
 var over := false
 var winner := ""
@@ -585,6 +586,17 @@ func _end_glory() -> void:
 		c.erase("glory_pct")
 
 
+## How often in 100 the warp takes its toll when this stack makes a dark pact: the
+## trait's "fail_pct". Troops with the trait "chaos_icon" (decision 0077: the Chaos Space
+## Marines) take the pact's test again when it fails, as on the tabletop, so the warp
+## takes its toll only when both fail: fail_pct times fail_pct in 100 times 100.
+func pact_fail(u: Dictionary) -> int:
+	var fail := int(trait_info("dark_pact").get("fail_pct", 0))
+	if has_trait(u, "chaos_icon") and bool(trait_info("chaos_icon").get("reroll", false)):
+		fail = int(round(fail * fail / 100.0))
+	return fail
+
+
 ## The health the warp takes from the stack when the pact's test fails: the trait's
 ## "toll_pct" of what it has, never the last of it.
 func pact_toll(u: Dictionary) -> int:
@@ -605,7 +617,7 @@ func _make_pact(u: Dictionary) -> float:
 		if pct > int(info.get("pct", 0)):
 			log_lines.append("Unholy Bloodshed: the %s give themselves to the pact." % u["name"])
 	var toll := pact_toll(u)
-	if toll > 0 and _rng.randi_range(1, 100) <= int(info.get("fail_pct", 0)):
+	if toll > 0 and _rng.randi_range(1, 100) <= pact_fail(u):
 		var slain := _auto._apply_damage(u, toll)
 		var text := "The %s make a dark pact, and the warp takes its due: %d%s" % [u["name"], toll, _slain_text(slain, u)]
 		log_lines.append(text)
@@ -899,7 +911,7 @@ func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2
 	var pm := 1.0 + sworn / 100.0
 	var out := _span(striker, target, mult * shock * pm, ranged) if striker["total_hp"] > 0 else {"min": 0, "max": 0, "slain_min": 0, "slain_max": 0}
 	out["pact"] = sworn
-	out["pact_fail"] = int(trait_info("dark_pact").get("fail_pct", 0)) if sworn > 0 else 0
+	out["pact_fail"] = pact_fail(u) if sworn > 0 else 0
 	out["pact_toll"] = pact_toll(striker) if sworn > 0 else 0
 	out["pact_slain"] = 0
 	out["glory"] = 0 if ranged else int(u.get("glory_pct", 0))
@@ -1140,6 +1152,23 @@ func aura_ward(u: Dictionary, cell: Vector2i, key := "ward") -> int:
 	return best
 
 
+## Da Boss' Ladz (decision 0077): the share of any damage, in percent, that troops with
+## the trait "da_boss_ladz" (the Nobz) take less while a hero whose class is among the
+## trait's "leaders" (the Warboss) lives on their side, wherever he stands. 0 for
+## everyone else, and once he has fallen.
+func lead_ward(u: Dictionary) -> int:
+	if u["is_hero"] or not has_trait(u, "da_boss_ladz"):
+		return 0
+	var info := trait_info("da_boss_ladz")
+	var leader = battle[String(u["side"])].get("hero")
+	if leader == null or not (info.get("leaders", []) as Array).has(String(leader.get("class_id", ""))):
+		return 0
+	for h in sides[u["side"]]:
+		if h["is_hero"] and h["total_hp"] > 0:
+			return int(info.get("ward_pct", 0))
+	return 0
+
+
 ## The living hero of `side_key` whose presence is an aura, {} if it has none.
 func aura_hero(side_key: String) -> Dictionary:
 	for h in sides[side_key]:
@@ -1150,8 +1179,9 @@ func aura_hero(side_key: String) -> Dictionary:
 
 ## Every stack carries what its hero's aura gives it where it stands now ("aura_pct",
 ## counted by AutoResolver.special_pct; "aura_ward_pct", counted by
-## Powers.taken_multiplier; "aura_null_pct", counted by Powers.power_damage); set again
-## whenever anyone moves or falls.
+## Powers.taken_multiplier; "aura_null_pct", counted by Powers.power_damage), and what
+## its leader's life gives it ("lead_ward_pct": Da Boss' Ladz); set again whenever anyone
+## moves or falls.
 func _refresh_auras() -> void:
 	for u in units:
 		var stands: bool = u["total_hp"] > 0 and in_field(u["cell"])
@@ -1164,6 +1194,9 @@ func _refresh_auras() -> void:
 		var nulled := aura_ward(u, u["cell"], "null") if stands else 0
 		if nulled > 0 or u.has("aura_null_pct"):
 			u["aura_null_pct"] = nulled
+		var lead := lead_ward(u) if stands else 0
+		if lead > 0 or u.has("lead_ward_pct"):
+			u["lead_ward_pct"] = lead
 
 
 ## Health the hero's tending would give `target` back right now.
@@ -1558,11 +1591,40 @@ func held(side_key: String) -> int:
 ## on it takes it as well. An event "objective" for the screen.
 func _take_ground(u: Dictionary) -> void:
 	var c: Vector2i = u["cell"]
-	if not objectives.has(c) or objectives[c] == u["side"] or u["total_hp"] <= 0:
+	if not objectives.has(c) or u["total_hp"] <= 0:
 		return
+	var worth := ground_worth(u)
+	if objectives[c] == u["side"] and worth <= int(ground_pct.get(c, 0)):
+		return
+	var theirs: bool = objectives[c] == u["side"]   # its side's already: the Boyz come for the good bitz
 	objectives[c] = String(u["side"])
-	log_lines.append("  The %s takes the ground at the %s." % [u["side"], _objective_name(c)])
-	events.append({"t": "objective", "cell": c, "side": u["side"]})
+	ground_pct[c] = worth
+	var bitz := worth > int(rule("hold_pct", 0))
+	if bitz:
+		log_lines.append("  The %s get da good bitz at the %s." % [u["name"], _objective_name(c)])
+	else:
+		log_lines.append("  The %s takes the ground at the %s." % [u["side"], _objective_name(c)])
+	events.append({"t": "objective", "cell": c, "side": u["side"], "pct": worth, "bitz": bitz, "again": theirs})
+
+
+## What an objective this unit takes gives its side, in percent of damage: the rule
+## "hold_pct", or more for troops with the trait "good_bitz" (decision 0077: the Boyz,
+## Get Da Good Bitz), the trait's "pct". Ground stays worth what its taker made it until
+## an enemy takes it.
+func ground_worth(u: Dictionary) -> int:
+	var per := int(rule("hold_pct", 0))
+	if not u["is_hero"] and has_trait(u, "good_bitz"):
+		per = maxi(per, int(trait_info("good_bitz").get("pct", 0)))
+	return per
+
+
+## The damage in percent the side has for all the ground it holds.
+func held_pct(side_key: String) -> int:
+	var n := 0
+	for c in objectives:
+		if objectives[c] == side_key:
+			n += int(ground_pct.get(c, int(rule("hold_pct", 0))))
+	return n
 
 
 func _objective_name(c: Vector2i) -> String:
@@ -1570,14 +1632,13 @@ func _objective_name(c: Vector2i) -> String:
 
 
 ## At the start of a round each side's troops and hero deal hold_pct more damage for
-## every objective their side holds. Kept on the units as "dmg_pct", which both the
+## every objective their side holds (more for one the Boyz took: ground_worth). Kept on the units as "dmg_pct", which both the
 ## forecasts and the dice read.
 func _hold_ground() -> void:
 	if objectives.is_empty():
 		return
-	var per := int(rule("hold_pct", 0))
 	for side_key in ["attacker", "defender"]:
-		var now := per * held(side_key)
+		var now := held_pct(side_key)
 		var delta := now - int(_hold_pct[side_key])
 		if delta == 0:
 			continue

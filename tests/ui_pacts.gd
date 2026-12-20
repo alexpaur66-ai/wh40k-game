@@ -46,7 +46,10 @@ func run(t) -> bool:
 	scene._begin_turn(csm)
 	await t._frames(3)
 	var under := _text_under(scene)
-	t._check(under.contains("P: make a dark pact") and under.contains("+%d%%" % pct) and under.contains("%d times in 100" % fail), "the line under the field offers the pact and names its price")
+	# The Chaos Space Marines' own chance: their Chaos Icon tests a failed pact again (decision 0077).
+	var icon := tb.pact_fail(csm)
+	t._check(icon > 0 and icon < fail, "under their icon the warp takes its toll less often (%d in 100, not %d)" % [icon, fail])
+	t._check(under.contains("P: make a dark pact") and under.contains("+%d%%" % pct) and under.contains("%d times in 100" % icon), "the line under the field offers the pact and names its price")
 	t._check(_text_under(scene._active_card).contains("Dark Pact"), "their card names it")
 	scene._hover = Vector2i(-1, -1)
 	scene._set_hover(boyz["cell"])
@@ -60,7 +63,7 @@ func run(t) -> bool:
 	plan = scene._plan
 	var words := String(plan.get("text", ""))
 	var sworn := tb.forecast(csm, boyz, true, csm["cell"], true)
-	t._check(plan.get("pact", false) and words.contains("Dark Pact: +%d%%; %d in 100 the warp takes %d of them first" % [pct, fail, int(sworn["pact_slain"])]) and words.contains("[P] to strike without it"), "P swears it, and the plate names what it adds and what the warp may take (%s)" % words.replace("\n", " / "))
+	t._check(plan.get("pact", false) and words.contains("Dark Pact: +%d%%; %d in 100 the warp takes %d of them first" % [pct, icon, int(sworn["pact_slain"])]) and words.contains("[P] to strike without it"), "P swears it, and the plate names what it adds and what the warp may take (%s)" % words.replace("\n", " / "))
 	t._check(int(sworn["max"]) > int(plain["max"]) and words.contains("%d-%d damage" % [int(sworn["min"]), int(sworn["max"])]), "with the blow it would then deal (%d-%d against %d-%d)" % [int(sworn["min"]), int(sworn["max"]), int(plain["min"]), int(plain["max"])])
 	t._check(_text_under(scene).contains("Dark Pact sworn"), "the line under the field says it is sworn")
 	await t._shot_as("pact_plan")

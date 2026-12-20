@@ -235,6 +235,11 @@ func run(smoke) -> bool:
 	t._check(_open(codex, String(rules["specialists"]["name"])) and _page_says(codex, "%s are Righteous Paragons" % CodexWindow._and_list(CodexWindow._units_with_trait("righteous_paragons")))
 		and _page_says(codex, "deal %d%% more damage to vehicles and monsters" % int(TacticalBattle.trait_info("righteous_paragons").get("pct", 0))),
 		"the specialists' page names the Paragon Warsuits' rule")
+	var pact_fails := int(TacticalBattle.trait_info("dark_pact").get("fail_pct", 0))
+	t._check(_page_says(codex, "%s Get Da Good Bitz. Ground worth holding that they take gives the Orks %d%% more damage a round instead of %d%%" % [CodexWindow._and_list(CodexWindow._units_with_trait("good_bitz")), int(TacticalBattle.trait_info("good_bitz").get("pct", 0)), int(TacticalBattle.cfg()["rules"]["hold_pct"])])
+		and _page_says(codex, "%s are Da Boss' Ladz. While their Warboss lives, wherever he stands, they take %d%% less damage" % [CodexWindow._and_list(CodexWindow._units_with_trait("da_boss_ladz")), int(TacticalBattle.trait_info("da_boss_ladz").get("ward_pct", 0))])
+		and _page_says(codex, "%s march under a Chaos Icon" % CodexWindow._and_list(CodexWindow._units_with_trait("chaos_icon"))) and _page_says(codex, "it takes its toll %d times in 100 instead of %d" % [int(round(pact_fails * pact_fails / 100.0)), pact_fails]) and not _page_says(codex, "{"),
+		"and the Boyz', the Nobz' and the Chaos Space Marines' rules with the data's numbers (decision 0077)")
 	t._check(_open(codex, String(rules["presence"]["name"])) and _page_says(codex, "The Space Marines' %s are as deadly" % CodexWindow._and_list(CodexWindow._units_with_trait("normal_melee"))), "the Captain's page names the troops that fight at close quarters")
 	t._check(_open(codex, String(rules["presence"]["name"])) and _page_says(codex, "deals %d%% more damage for each of her levels, so %d%% under a Canoness of level 10" % [int(rod["per_level"]), 10 * int(rod["per_level"])])
 		and _page_says(codex, "her troops take %d%% less harm from powers and warp blasts" % int(rod["null"])) and not _page_says(codex, "{"), "and the Canoness's Rod of Office and Null Rod (decision 0074)")
