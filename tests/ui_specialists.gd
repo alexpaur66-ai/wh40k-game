@@ -53,6 +53,16 @@ func run(t) -> bool:
 	await t._frames(2)
 	plan = scene._plan
 	t._check(String(plan.get("kind", "")) == "shoot" and plan.has("from"), "and F again the walk out")
+	# A person with the mouse has a button for it (decision 0076).
+	var strike: Button = scene._buttons["strike"]
+	t._check(strike.visible and strike.text == "Strike  [F]", "the Strike button is offered to the Chosen in a fight (%s)" % strike.text)
+	strike.pressed.emit()
+	await t._frames(2)
+	t._check(String(scene._plan.get("kind", "")) == "attack" and strike.text == "Fire  [F]", "the button plans the blow and then offers the shot (%s)" % strike.text)
+	strike.pressed.emit()
+	await t._frames(2)
+	plan = scene._plan
+	t._check(String(plan.get("kind", "")) == "shoot" and plan.has("from") and strike.text == "Strike  [F]", "and pressed again the walk out")
 	var from: Vector2i = plan.get("from", chosen["cell"])
 	var hp := int(boyz["total_hp"])
 	scene.click_cell(boyz["cell"])

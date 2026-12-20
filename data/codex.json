@@ -54,13 +54,13 @@
 			"{infiltrators} are Infiltrators. In the open and before a lair they begin the battle {infiltrate_ahead} columns before their line, near enough to stand on the ground worth holding in the first round. A siege keeps them in line.",
 			"{last_shot_units} die hard: For the Chapter! When a shot aimed at them fells some of them, and the stack has no answering fire left this round or is destroyed by it, {last_shot_pct}% of the fallen fire once more at whoever shot them. The plate warns of it before the shot. Cut down hand to hand, they fire nothing.",
 			"{shock_units} are made for the fight over ground: Shock Assault. Their blows deal {shock_pct}% more damage to an enemy that stands on an objective or next to one, and so does their blow back at whoever strikes them from there.",
-			"{marauder_units} are Chosen Marauders. They walk and fire in the same turn, and they alone do it out of a fight: click an enemy and they step to a free hex with no enemy beside it and fire from there. F has them strike hand to hand instead.",
+			"{marauder_units} are Chosen Marauders. They walk and fire in the same turn, and they alone do it out of a fight: click an enemy and they step to a free hex with no enemy beside it and fire from there. F or the button Strike has them strike hand to hand instead.",
 			"{braced_guns} brace their heavy weapons: their shots deal full damage at any distance, where other guns keep {beyond_pct}% beyond their reach. No dashed line is drawn for them.",
 			"{paragon_units} are Righteous Paragons: built to bring down engines and great beasts, their blows deal {paragon_pct}% more damage to vehicles and monsters. The plate over such an enemy says so.",
 			"A quick battle has no ground: nobody begins ahead there, no objective is fought over, and nobody walks out of a fight."
 		]},
 		"pacts": {"name": "Dark pacts", "lore": "The warp is generous to those who ask. It keeps its own accounts.", "paras": [
-			"The troops of Chaos ({pact_units}) and their lords may make a dark pact as they shoot or strike on their own turn. On the battlefield P swears it for the stack whose turn it is, and P again takes it back; a stack stays sworn until you say otherwise.",
+			"The troops of Chaos ({pact_units}) and their lords may make a dark pact as they shoot or strike on their own turn. On the battlefield P or the button Pact swears it for the stack whose turn it is, and the same again takes it back; a stack stays sworn until you say otherwise.",
 			"A blow struck under a pact deals {pact_pct}% more damage. The warp may ask its price first: {pact_fail} times in 100 it takes {pact_toll}% of the stack before the blow, and what is left strikes. It never takes the last of a stack.",
 			"The plate over an enemy names both: what the pact adds, and how many the warp may take. A volley that cuts deep is worth the price; a scratch is not.",
 			"{bloodshed_units} know the Unholy Bloodshed: once a battle, their first pact adds {bloodshed_pct}% to the blow instead.",

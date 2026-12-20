@@ -48,7 +48,7 @@ const HEADER_H := 58.0
 const BOTTOM_H := 118.0
 const SIDE_W := 196.0
 ## The forged icon on each order button.
-const ORDER_ICONS := {"wait": "wait", "defend": "defend", "cast": "power", "waaagh": "attack", "glory": "attack", "oath": "attack", "miracle": "power", "auto": "automate", "finish": "end_turn", "retreat": "stronghold", "skip": "next_hero", "speed": "speed"}
+const ORDER_ICONS := {"wait": "wait", "defend": "defend", "cast": "power", "waaagh": "attack", "glory": "attack", "oath": "attack", "miracle": "power", "pact": "power", "strike": "attack", "auto": "automate", "finish": "end_turn", "retreat": "stronghold", "skip": "next_hero", "speed": "speed"}
 
 const HIT_COLOR := Color(1.0, 0.42, 0.32)
 const BACK_COLOR := Color(0.55, 0.8, 1.0)
@@ -612,6 +612,8 @@ func _build_command_column() -> void:
 		_add_button(_orders_box, "glory", "Glory  [G]", _on_glory, "Chance for Glory, once a battle: %s. He still has his turn." % _glory_words())
 		_add_button(_orders_box, "oath", "Oath  [O]", _on_oath, "Once a round: then click an enemy, and %s. The stack still has its turn." % _oath_words())
 		_add_button(_orders_box, "miracle", "Miracle  [E]", _on_miracle, "Spend a Miracle die on this stack's shot or blow: %s. Press again to keep the die. %s" % [_miracle_words(), _miracle_gain_words()])
+		_add_button(_orders_box, "pact", "Pact  [P]", _on_pact, "Make a dark pact with this stack's shot or blow: it deals more, and the warp may take some of them first. Press again to take it back.")
+		_add_button(_orders_box, "strike", "Strike  [F]", _on_strike, "The Chosen in a fight: strike hand to hand instead of walking out to fire. Press again to fire.")
 		_orders_box.add_child(UIKit.rule())
 		_add_button(_orders_box, "auto", "Automate  [A]", _on_automate, "Let your officers fight this battle for you. Press again to take command back.")
 		_add_button(_orders_box, "finish", "Finish now", _on_finish_now, "Fight the rest of the battle at once.")
@@ -647,6 +649,8 @@ func _opening_buttons() -> void:
 	(_buttons["glory"] as Button).visible = false
 	(_buttons["oath"] as Button).visible = false
 	(_buttons["miracle"] as Button).visible = false
+	(_buttons["pact"] as Button).visible = false
+	(_buttons["strike"] as Button).visible = false
 	(_buttons["auto"] as Button).visible = control["attacker"] == "human" or control["defender"] == "human"
 	(_buttons["finish"] as Button).visible = not _humans_in_command()
 
@@ -1042,6 +1046,36 @@ func _say(bbcode: String) -> void:
 ## make one with its blows.
 func _pact_on(u: Dictionary) -> bool:
 	return _pacts.get(int(u["uid"]), false) and tb.pact_pct(u) > 0
+
+
+## P or the button "Pact": the stack whose turn it is makes a dark pact with its blow, or
+## takes it back. False when it is nobody's to make.
+func _on_pact() -> bool:
+	var u := tb.active() if tb != null and _awaiting else {}
+	if u.is_empty() or tb.pact_pct(u) <= 0:
+		return false
+	_pacts[int(u["uid"])] = not _pacts.get(int(u["uid"]), false)
+	_say(_turn_said + _pact_note(u))
+	Audio.sfx("pw_curse" if _pact_on(u) else "ui_click", -10.0)
+	_refresh_buttons()
+	_work_out_plan()
+	queue_redraw()
+	return true
+
+
+## True for troops who walk out of a fight and fire (the Chosen, decision 0068) while an
+## enemy stands next to them: F or the button "Strike" has them strike instead.
+func _may_strike_instead(u: Dictionary) -> bool:
+	return not u.is_empty() and not u["is_hero"] and tb.has_trait(u, "marauders") and tb.engaged(u)
+
+
+## F or the button "Strike": the Chosen in a fight strike hand to hand, or fire after all.
+func _on_strike() -> void:
+	_strike_instead = not _strike_instead
+	if tb != null and _awaiting:
+		_refresh_buttons()
+	_work_out_plan()
+	queue_redraw()
 
 
 ## What the line under the field says of the acting stack's pact, and how to change it.
@@ -1465,6 +1499,14 @@ func _refresh_buttons() -> void:
 	(_buttons["oath"] as Button).visible = mine and tb.oath_problem(u) == ""
 	# A Miracle die (decision 0072): offered while the side holds one for this stack.
 	(_buttons["miracle"] as Button).visible = mine and tb.miracle_problem(u) == ""
+	# A dark pact (decision 0069) and the Chosen's blow instead of their shot (decision
+	# 0068) had keys only: a person with the mouse now has a button for each (decision 0076).
+	var pact: Button = _buttons["pact"]
+	pact.visible = mine and tb.pact_pct(u) > 0
+	pact.text = "Pact sworn  [P]" if pact.visible and _pact_on(u) else "Pact  [P]"
+	var strike: Button = _buttons["strike"]
+	strike.visible = mine and _may_strike_instead(u)
+	strike.text = "Fire  [F]" if _strike_instead else "Strike  [F]"
 	var auto: Button = _buttons["auto"]
 	var side := _automate_side()
 	var handed_over: bool = _auto[side] if side != "" else not _humans_in_command()
@@ -1506,19 +1548,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_cast()
 			KEY_F:
 				# The Chosen in a fight: strike hand to hand, or walk out and fire (decision 0068).
-				_strike_instead = not _strike_instead
-				_work_out_plan()
-				queue_redraw()
+				_on_strike()
 			KEY_P:
 				# The troops of Chaos: make a dark pact with the blow, or not (decision 0069).
-				var cu := tb.active() if tb != null and _awaiting else {}
-				if not cu.is_empty() and tb.pact_pct(cu) > 0:
-					_pacts[int(cu["uid"])] = not _pacts.get(int(cu["uid"]), false)
-					_say(_turn_said + _pact_note(cu))
-					Audio.sfx("pw_curse" if _pact_on(cu) else "ui_click", -10.0)
-					_work_out_plan()
-					queue_redraw()
-				else:
+				if not _on_pact():
 					handled = false
 			KEY_G:
 				# The Orks: call the Waaagh!, once a battle (decision 0070). The Chaos Lord:
