@@ -16,6 +16,7 @@
 			"A move ends a unit's turn. Troops with the guns of the line must choose: fire from where they stand, or walk into reach and fire next turn. Troops with pistols and flamers need not. {on_the_move} fire on the move: aim them at an enemy beyond their reach, and they walk to a hex that brings it within reach and fire in the same turn.",
 			"A shot draws fire back from an enemy who shoots and is free to, once a round, and the answer flies by the answering weapon's own reach. Heavy weapons can fire on pistols from where the pistols barely answer.",
 			"Nobody shoots with an enemy beside them. They fight hand to hand, where shooters deal {melee_pct}% of their damage, or step away and lose the turn. So blades want to close and guns want room.",
+			"But guns answer a charge. Overwatch: when an enemy runs in to strike troops who shoot, they fire first, at {overwatch_pct}% of a shot's strength, and whoever falls on the way in strikes no blow. Flame weapons answer at {overwatch_flame_pct}%: {flamers}. A stack answers one charge a round, and only while no enemy stands beside it, so the first to reach a gun line pays for those who follow. Hover an enemy before you charge it: the forecast names the fire you would run into.",
 			"In the open and before a lair both lines begin one column in from the field's edges. In a siege they keep to the edges, and the garrison to its wall.",
 			"A quick battle has no ground and no reach: there the officers fight as they always did."
 		]},

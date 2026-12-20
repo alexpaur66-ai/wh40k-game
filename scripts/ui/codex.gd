@@ -684,6 +684,9 @@ static func rules_text(text: String) -> String:
 		"beyond_pct": int(TacticalBattle.cfg().get("rules", {}).get("long_range_pct", 40)),
 		"melee_pct": int(TacticalBattle.cfg().get("rules", {}).get("shooter_melee_pct", 75)),
 		"on_the_move": _and_list(_units_with_trait("assault")),
+		# Guns answer a charge (decision 0064).
+		"overwatch_pct": int(TacticalBattle.cfg().get("rules", {}).get("overwatch_pct", 0)),
+		"overwatch_flame_pct": int(TacticalBattle.cfg().get("rules", {}).get("overwatch_flame_pct", 0)),
 		# Cover and ground worth holding (the battlefield rebuild), from data/tactics.json.
 		"flamers": _and_list(_units_with_trait("ignores_cover")),
 		"cover_pct": int(TacticalBattle.cfg().get("rules", {}).get("cover_pct", 0)),

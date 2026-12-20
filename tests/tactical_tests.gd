@@ -28,6 +28,7 @@ func _initialize() -> void:
 		"test_a_quiet_battle_is_fought_out",
 		"test_a_line_holds_only_while_its_guns_tell",
 		"test_engaged_shooters",
+		"test_overwatch",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
 		"test_bonuses_and_wards",
@@ -855,6 +856,98 @@ func test_engaged_shooters() -> void:
 	var ev: Array = tb.take_events()
 	var hits: Array = ev.filter(func(e): return e["t"] == "hit")
 	check(hits.size() == 1 and hits[0].get("weak", false) and not hits[0]["ranged"], "the event marks the weak blow")
+
+
+## Guns answer a charge (decision 0064): a stack of shooters free to shoot fires at the
+## enemy that runs in to strike it, before the blow lands; once a round, and never once
+## an enemy stands next to it.
+func test_overwatch() -> void:
+	var pct: float = TacticalBattle.cfg()["rules"]["overwatch_pct"]
+	var flame: float = TacticalBattle.cfg()["rules"]["overwatch_flame_pct"]
+	check(pct > 0.0 and pct <= 100.0 and flame >= pct and flame <= 100.0, "the data gives the share of a shot fired at a charger (%d%%, flame weapons %d%%)" % [pct, flame])
+	var tb := TacticalBattle.new(battle_of(
+		[{"unit": "boyz", "count": 30}, {"unit": "nobz", "count": 6}, {"unit": "gretchin", "count": 10}],
+		[{"unit": "battle_sisters", "count": 100}, {"unit": "dominions", "count": 6}]))
+	clear_obstacles(tb)
+	var boyz := stack(tb, "attacker", "boyz")
+	var nobz := stack(tb, "attacker", "nobz")
+	var grots := stack(tb, "attacker", "gretchin")
+	var sisters := stack(tb, "defender", "battle_sisters")
+	var flamers := stack(tb, "defender", "dominions")
+	put(tb, boyz, Vector2i(2, 4))
+	put(tb, nobz, Vector2i(3, 6))
+	put(tb, grots, Vector2i(0, 0))
+	put(tb, sisters, Vector2i(6, 4))
+	put(tb, flamers, Vector2i(11, 8))
+	bring_up(tb, boyz)
+	var from := Vector2i(5, 4)
+	check(from in tb.melee_cells(boyz, sisters, tb.reach(boyz)), "the mob can run in this turn")
+	check(is_equal_approx(tb.overwatch(boyz, sisters, from), pct / 100.0), "shooters free to shoot fire at the enemy that runs in, at the data's share")
+	check(is_equal_approx(tb.overwatch(boyz, flamers, Vector2i(10, 8)), flame / 100.0), "flame weapons at theirs")
+	check(tb.overwatch(sisters, boyz, Vector2i(3, 4)) == 0.0, "troops without guns fire at nobody")
+	var fc := tb.forecast(boyz, sisters, false, from)
+	check(fc["overwatch"] and int(fc["ow_min"]) > 0 and int(fc["ow_max"]) >= int(fc["ow_min"]), "the forecast names the fire it runs into (%d-%d)" % [fc["ow_min"], fc["ow_max"]])
+	sisters["overwatched"] = true
+	var bare := tb.forecast(boyz, sisters, false, from)
+	sisters["overwatched"] = false
+	check(not bare["overwatch"] and int(bare["ow_max"]) == 0, "a stack that has fired at a charger this round fires at no other")
+	check(int(fc["max"]) < int(bare["max"]), "those who fall on the way in strike no blow (%d against %d at most)" % [fc["max"], bare["max"]])
+	check(BattleAI._exchange(fc, boyz, sisters, 1.0) < BattleAI._exchange(bare, boyz, sisters, 1.0), "the battle AI weighs the fire a charge runs into")
+	var boyz_hp := int(boyz["total_hp"])
+	var sisters_hp := int(sisters["total_hp"])
+	tb.take_events()
+	check(tb.act({"type": "attack", "target": sisters["uid"], "from": from}) == "", "the charge goes in")
+	var ev: Array = tb.take_events()
+	var kinds: Array = ev.map(func(e): return e["t"])
+	check(kinds == ["move", "back", "hit", "back"], "events: the move, the guns' answer, the blow, the blow back (%s)" % str(kinds))
+	if kinds.size() >= 3:
+		var shot: Dictionary = ev[1]
+		check(shot.get("overwatch", false) and shot["ranged"] and shot["side"] == "defender", "the answer is marked as overwatch, a shot")
+		check(int(shot["dmg"]) >= int(fc["ow_min"]) and int(shot["dmg"]) <= int(fc["ow_max"]), "inside the forecast (%d in %d-%d)" % [shot["dmg"], fc["ow_min"], fc["ow_max"]])
+		check(int(ev[2]["dmg"]) <= int(bare["max"]) and sisters_hp - int(sisters["total_hp"]) == int(ev[2]["dmg"]), "then the blow lands")
+		check(boyz_hp - int(boyz["total_hp"]) >= int(shot["dmg"]), "the charger pays for the fire and for the blow back")
+	check(sisters["overwatched"] and sisters["retaliated"], "the stack has fired and struck back")
+	# Locked in combat it fires at nobody: not at a second charger, not in the rounds after.
+	bring_up(tb, nobz)
+	var second := Vector2i(5, 5)
+	check(second in tb.melee_cells(nobz, sisters, tb.reach(nobz)), "a second mob can reach it")
+	check(tb.overwatch(nobz, sisters, second) == 0.0 and not tb.forecast(nobz, sisters, false, second)["overwatch"], "no fire at a second charger")
+	sisters["overwatched"] = false
+	check(tb.overwatch(nobz, sisters, second) == 0.0, "nor from a stack with an enemy already next to it")
+	# An enemy that strikes without taking a step is already upon it.
+	put(tb, boyz, Vector2i(0, 8))
+	put(tb, nobz, Vector2i(5, 5))
+	check(tb.overwatch(nobz, sisters, nobz["cell"]) == 0.0, "nor at an enemy that strikes from where it stands")
+	check(is_equal_approx(tb.overwatch(grots, flamers, Vector2i(10, 8)), flame / 100.0), "a charger that shoots is fired at like any other")
+	# The round's end gives the guns their answer back.
+	var guard := 0
+	var round_was := tb.round_no
+	put(tb, nobz, Vector2i(0, 6))
+	while not tb.over and tb.round_no == round_was and guard < 50:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(not sisters["overwatched"] and is_equal_approx(tb.overwatch(boyz, sisters, Vector2i(5, 4)), pct / 100.0), "a new round, a new answer")
+	# A charger the fire destroys strikes nothing, and draws no blow back.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "gretchin", "count": 1}], [{"unit": "dominions", "count": 10}, {"unit": "battle_sisters", "count": 5}]))
+	clear_obstacles(tb2)
+	var grot := stack(tb2, "attacker", "gretchin")
+	var dom := stack(tb2, "defender", "dominions")
+	put(tb2, grot, Vector2i(3, 4))
+	put(tb2, dom, Vector2i(6, 4))
+	put(tb2, stack(tb2, "defender", "battle_sisters"), Vector2i(12, 0))
+	bring_up(tb2, grot)
+	var dom_hp := int(dom["total_hp"])
+	tb2.take_events()
+	check(tb2.act({"type": "attack", "target": dom["uid"], "from": Vector2i(5, 4)}) == "", "one grot runs at the flamers")
+	var ev2: Array = tb2.take_events().filter(func(e): return e["t"] in ["hit", "back"])
+	check(int(grot["total_hp"]) <= 0 and ev2.size() == 1 and ev2[0].get("overwatch", false), "and falls to their fire before it strikes")
+	check(int(dom["total_hp"]) == dom_hp and not dom["retaliated"], "they are untouched and keep their blow back")
+	check(tb2.over and tb2.result()["winner"] == "defender", "the battle ends with it")
+	# A hero has no guns of its own to answer with.
+	var tb3 := TacticalBattle.new(skirmish(1, 5, "canoness", "warboss"))
+	var canoness := hero(tb3, "attacker")
+	var mob: Dictionary = tb3.living("defender").filter(func(u): return not u["is_hero"])[0]
+	check(tb3.overwatch(mob, canoness, Vector2i(int(canoness["cell"].x) + 1, int(canoness["cell"].y))) == 0.0, "a hero fires at no charger")
 
 
 func test_melee_charge_and_return_blow() -> void:
