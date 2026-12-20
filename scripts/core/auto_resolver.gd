@@ -41,7 +41,7 @@ var _martyred := {}
 ## (shooting in rounds 1-2, close combat from round 3), Da Big Mob grows with the
 ## stack's size up to its limit, Veterans of the Long War strike the Imperium harder.
 static func special_pct(c: Dictionary, rnd: int, target: Dictionary = {}) -> int:
-	var pct := int(c.get("martyr_now", 0)) + Powers.damage_bonus(c)
+	var pct := int(c.get("martyr_now", 0)) + Powers.damage_bonus(c) + int(c.get("aura_pct", 0))
 	var hate := int(c.get("long_war_pct", 0))
 	if hate > 0 and bool(GameData.factions.get(String(target.get("faction", "")), {}).get("imperium", false)):
 		pct += hate
