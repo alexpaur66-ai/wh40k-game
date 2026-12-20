@@ -349,6 +349,10 @@ func _class_page(c: String) -> void:
 	grid.add_child(UIKit.icon_label("damage", "Damage %d-%d  (+%d)" % [int(base["damage"][0]), int(base["damage"][1]), int(grow.get("damage", 0))], 16))
 	grid.add_child(UIKit.icon_label("speed", "Speed %d" % int(base["speed"]), 16))
 	t.add_child(grid)
+	if TacticalBattle.cfg().get("tenders", []).has(c):
+		# What the class does on the battlefield that no other does (decision 0065).
+		t.add_child(UIKit.heading("On the battlefield"))
+		t.add_child(_para(rules_text("Tends the wounded: once a round, for free and without spending the turn, gives one wounded stack of its own troops within {tend_reach} hexes its health back, {tend_base} health and {tend_per_level} more for each level, and the stack's fallen stand up again as far as that reaches.")))
 	var skills: Array = GameData.favoured_skills(c)
 	if skills.is_empty():
 		t.add_child(_para("Learns no skills, casts no powers and wears no wargear.", UIKit.DIM))
@@ -687,6 +691,11 @@ static func rules_text(text: String) -> String:
 		# Guns answer a charge (decision 0064).
 		"overwatch_pct": int(TacticalBattle.cfg().get("rules", {}).get("overwatch_pct", 0)),
 		"overwatch_flame_pct": int(TacticalBattle.cfg().get("rules", {}).get("overwatch_flame_pct", 0)),
+		# Tending the wounded (decision 0065).
+		"tenders": _or_list(TacticalBattle.cfg().get("tenders", []).map(func(c): return "the " + String(GameData.hero_classes.get(c, {}).get("name", c)))),
+		"tend_base": int(TacticalBattle.cfg().get("rules", {}).get("tend_base", 0)),
+		"tend_per_level": int(TacticalBattle.cfg().get("rules", {}).get("tend_per_level", 0)),
+		"tend_reach": int(TacticalBattle.cfg().get("rules", {}).get("tend_reach", 0)),
 		# Cover and ground worth holding (the battlefield rebuild), from data/tactics.json.
 		"flamers": _and_list(_units_with_trait("ignores_cover")),
 		"cover_pct": int(TacticalBattle.cfg().get("rules", {}).get("cover_pct", 0)),

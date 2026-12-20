@@ -44,6 +44,7 @@ const ANSWER_WORTH := 1.0      # and sets this much of its own answering fire ag
 const QUIET_ROUNDS := 2        # after this many rounds in which neither side lost anything, nobody braces or holds
 const HOLD_ROUNDS := 2         # a line is held only while its guns took at least
 const HOLD_WEAR := 0.04        # this share of the enemy's health over that many rounds
+const TEND_KEEP_UP := 1.5      # a hero who tends the wounded walks, before it casts or strikes, to a hex with this much more of its troops within its reach
 const PRESS_RATIO := 1.5       # troops locked in a fight strike at a bearable loss when their side outweighs the enemy by this much
 
 
@@ -59,6 +60,18 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 	var best_score := -INF
 	var caution := _caution(u)
 
+	# A hero who tends the wounded does that first (decision 0065): the stack the health
+	# given back is worth most to. It is free and leaves the hero its turn.
+	if u["is_hero"] and int(u.get("tend", 0)) > 0 and not u["tended"]:
+		var mend := {}
+		var worth := 0.0
+		for c in tb.tend_targets(u, u["cell"]):
+			var w := _mend_worth(c, float(tb.tend_amount(u, c)))
+			if w > worth:
+				worth = w
+				mend = c
+		if not mend.is_empty():
+			return {"type": "cast", "power": TacticalBattle.TEND, "target": mend["uid"]}
 	# The free warp blast first, where it does the most harm; then powers that cost
 	# points, which are the spell rules' call.
 	for ab in tb.abilities(u):
@@ -118,6 +131,19 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 		var away := _step_out(tb, u, foes, r, here)
 		if not away.is_empty():
 			return away
+	# A hero who tends the wounded keeps up with its line (decision 0065): when far more
+	# of its troops would stand within its reach from a hex it may walk to, it walks there
+	# before it casts or strikes. Tending came first, and comes again with the next round.
+	# It still strikes when the blow is good: kept out of every fight it won less.
+	if u["is_hero"] and _tends_troops(tb, u):
+		var may := {}
+		for cell in r:
+			if not guarded or _hero_may(tb, u, cell, foes, here, 0.0):
+				may[cell] = r[cell]
+		var post := _tend_post(tb, u, may)
+		var troops := tb.living(String(u["side"])).filter(func(c): return not c["is_hero"])
+		if post != u["cell"] and _tend_near(tb, post, troops) > TEND_KEEP_UP * _tend_near(tb, u["cell"], troops):
+			return {"type": "move", "to": post}
 	# A psyker who sees no enemy steps to where it sees one before anything else: its
 	# free blast flies in a straight line, and a tall ruin stops it.
 	if u["is_hero"] and int(u.get("psy", 0)) > 0 and not u["blasted"] and best_score <= 0.0 and tb.seen_from(u, u["cell"]).is_empty():
@@ -186,7 +212,48 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 			if _hero_may(tb, u, cell, foes, here, 0.0):
 				safe[cell] = r[cell]
 		r = safe
+	# A hero who tends the wounded keeps with its troops rather than walk at the enemy.
+	if u["is_hero"] and int(u.get("tend", 0)) > 0 and not quiet:
+		var post := _tend_post(tb, u, r)
+		if post.x >= 0:
+			return {"type": "move", "to": post} if post != u["cell"] else {"type": "defend"}
 	return _approach(tb, u, foes, r, quiet)
+
+
+## True for a hero who tends the wounded (decision 0065) and still has troops to tend.
+static func _tends_troops(tb: TacticalBattle, u: Dictionary) -> bool:
+	return int(u.get("tend", 0)) > 0 and tb.living(String(u["side"])).any(func(c): return not c["is_hero"])
+
+
+## How much of its troops a hero who tends the wounded has within its reach from `cell`:
+## each stack by its weight, the wounded up to twice (they need its hands now).
+static func _tend_near(tb: TacticalBattle, cell: Vector2i, troops: Array) -> float:
+	var hexes := int(tb.rule("tend_reach", 0))
+	var near := 0.0
+	for c in troops:
+		if Hex.distance(cell, c["cell"]) <= hexes:
+			near += sqrt(_threat(c) * maxf(1.0, float(c["start_hp"]))) * (2.0 - float(c["total_hp"]) / maxf(1.0, float(c["start_hp"])))
+	return near
+
+
+## Where a hero who tends the wounded should stand (decision 0065): the hex in `r` (or
+## its own) with the most of its troops within its reach, the nearest of the best;
+## (-1, -1) if it has no troops left to keep with.
+static func _tend_post(tb: TacticalBattle, u: Dictionary, r: Dictionary) -> Vector2i:
+	var troops := tb.living(String(u["side"])).filter(func(c): return not c["is_hero"])
+	if troops.is_empty():
+		return Vector2i(-1, -1)
+	var best_cell: Vector2i = u["cell"]
+	var best := _tend_near(tb, u["cell"], troops)
+	var best_steps := 0
+	for cell in r:
+		var near := _tend_near(tb, cell, troops)
+		var steps := Hex.distance(u["cell"], cell)
+		if near > best + 0.001 or (absf(near - best) <= 0.001 and steps < best_steps):
+			best = near
+			best_steps = steps
+			best_cell = cell
+	return best_cell
 
 
 ## True when a computer player's side should quit this battle now: it may retreat, its
@@ -246,6 +313,16 @@ static func _gain(f: Dictionary, dmg: float) -> float:
 	if dmg >= hp:
 		s *= KILL_BONUS
 	if f["ranged"]:
+		s *= SHOOTER_BONUS
+	return s
+
+
+## What `hp` health given back to the stack `c` is worth, on the scale of the exchanges:
+## the share of its fighting strength (what it began with) that returns.
+static func _mend_worth(c: Dictionary, hp: float) -> float:
+	var whole := maxf(1.0, float(c["start_hp"]))
+	var s := hp / whole * _threat(c) * float(c["start_count"]) / maxf(1.0, float(c["count"]))
+	if c["ranged"]:
 		s *= SHOOTER_BONUS
 	return s
 
