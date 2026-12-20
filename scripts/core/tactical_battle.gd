@@ -339,9 +339,37 @@ func shot_mult(u: Dictionary, dist: int) -> float:
 	return rule("long_range_pct", 40) / 100.0
 
 
-## Share of damage a shot from `from_cell` keeps at that distance.
+## Share of damage a shot from `from_cell` keeps on its way to `target`: its weapon's
+## reach, and whatever stands in the way (shot_at).
 func range_mult(u: Dictionary, from_cell: Vector2i, target: Dictionary) -> float:
-	return shot_mult(u, Hex.distance(from_cell, target["cell"]))
+	return shot_at(u, from_cell, target["cell"])
+
+
+## Share of damage the unit's shot keeps from one hex to another: shot_mult over the
+## distance, less what the ground between them takes (cover_mult).
+func shot_at(u: Dictionary, from_cell: Vector2i, to_cell: Vector2i) -> float:
+	return shot_mult(u, Hex.distance(from_cell, to_cell)) * cover_mult(u, from_cell, to_cell)
+
+
+## Is there an obstacle on the straight line between two hexes (their own hexes left out)?
+## Troops behind it are in cover from there.
+func in_cover(from_cell: Vector2i, to_cell: Vector2i) -> bool:
+	if obstacles.is_empty() or Hex.distance(from_cell, to_cell) < 2:
+		return false
+	var cells := Hex.line(from_cell, to_cell)
+	for i in cells.size() - 1:
+		if obstacles.has(cells[i]):
+			return true
+	return false
+
+
+## Share of a shot's damage that gets past the ground between two hexes: cover_pct is
+## taken off when an obstacle stands on the line. Weapons that fall from above
+## ("indirect" in data/tactics.json) and a sure shot ignore it.
+func cover_mult(u: Dictionary, from_cell: Vector2i, to_cell: Vector2i) -> float:
+	if has_trait(u, "indirect") or int(u.get("sure_shot", 0)) > 0 or not in_cover(from_cell, to_cell):
+		return 1.0
+	return 1.0 - rule("cover_pct", 0) / 100.0
 
 
 ## Share of damage the unit deals hand to hand: shooters are worse at it, and a
@@ -385,7 +413,7 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	if out["back"]:
 		var bm := melee_mult(target)
 		if ranged:
-			bm = shot_mult(target, Hex.distance(from_cell, target["cell"]))   # the answer flies by its own weapon's reach
+			bm = shot_at(target, target["cell"], from_cell)   # the answer flies by its own weapon's reach, through the same cover
 		var b := _span(target, u, bm, ranged)
 		# Only a stack the blow leaves standing strikes back, with its strength from before
 		# the blow; one it destroys strikes nothing, unless it strikes its martyr's last blow.

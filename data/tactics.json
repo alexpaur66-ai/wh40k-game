@@ -4,6 +4,7 @@
 	"rules": {
 		"range_full": 5,
 		"long_range_pct": 40,
+		"cover_pct": 50,
 		"shooter_melee_pct": 75,
 		"charge_min": 3,
 		"charge_pct": 25,

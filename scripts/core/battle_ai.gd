@@ -265,7 +265,7 @@ static func _exposure(tb: TacticalBattle, u: Dictionary, cell: Vector2i, foes: A
 		var d := Hex.distance(f["cell"], cell)
 		var mult := 0.0
 		if f["ranged"] and d > 1 and not tb.engaged(f):
-			mult = tb.shot_mult(f, d)
+			mult = tb.shot_at(f, f["cell"], cell)
 		elif d <= int(f["move"]) + 1:
 			mult = tb.melee_mult(f, d - 1)
 		if mult > 0.0:
@@ -367,7 +367,7 @@ static func _fire_on(tb: TacticalBattle, u: Dictionary, cell: Vector2i, foes: Ar
 		var d := Hex.distance(f["cell"], cell)
 		if d <= 1:
 			continue
-		var span := tb._span(f, u, tb.shot_mult(f, d), true)
+		var span := tb._span(f, u, tb.shot_at(f, f["cell"], cell), true)
 		total += _loss(u, (float(span["min"]) + float(span["max"])) / 2.0)
 	return total
 
@@ -436,8 +436,8 @@ static func _standing_risk(tb: TacticalBattle, u: Dictionary, cell: Vector2i, fo
 	for f in foes:
 		var d := Hex.distance(f["cell"], cell)
 		if f["ranged"] and d > 1 and not tb.engaged(f):
-			var span := tb._span(f, u, tb.shot_mult(f, d), true)
-			var back := tb._span(u, f, tb.shot_mult(u, d), true)
+			var span := tb._span(f, u, tb.shot_at(f, f["cell"], cell), true)
+			var back := tb._span(u, f, tb.shot_at(u, cell, f["cell"]), true)
 			var taken := _loss(u, (float(span["min"]) + float(span["max"])) / 2.0)
 			var given := _gain(f, (float(back["min"]) + float(back["max"])) / 2.0)
 			total += maxf(0.0, taken - ANSWER_WORTH * given)
