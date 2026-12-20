@@ -18,6 +18,7 @@ extends SceneTree
 ##                    ... -s res://tests/ui_tactical.gd -- only=oath       (tests/ui_oath.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=miracles   (tests/ui_miracles.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=rod        (tests/ui_rod.gd)
+##                    ... -s res://tests/ui_tactical.gd -- only=ladz       (tests/ui_ladz.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -78,6 +79,10 @@ func _run() -> void:
 		return
 	if only == "rod":
 		await _rod()
+		_finish()
+		return
+	if only == "ladz":
+		await _ladz()
 		_finish()
 		return
 	if only == "teleport":
@@ -494,6 +499,7 @@ func _run() -> void:
 	await _tend()
 	await _rites()
 	await _rod()
+	await _ladz()
 	await _teleport()
 	await _specialists()
 	await _pacts()
@@ -570,6 +576,16 @@ func _rod() -> void:
 	if part != null:
 		ran = await part.run(self)
 	_check(ran == true, "the Canoness's part (tests/ui_rod.gd) ran to its end")
+
+
+## The Boyz, the Nobz and the Chaos Space Marines' rules of their own (decision 0077).
+func _ladz() -> void:
+	var part = TestEnv.part("res://tests/ui_ladz.gd")
+	_check(part != null, "tests/ui_ladz.gd compiles")
+	var ran = false
+	if part != null:
+		ran = await part.run(self)
+	_check(ran == true, "the part for the Boyz, the Nobz and the Chaos Icon (tests/ui_ladz.gd) ran to its end")
 
 
 ## Miracle dice, as a person spends one (decision 0072).
