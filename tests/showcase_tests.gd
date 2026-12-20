@@ -282,8 +282,8 @@ func _ground(gs: GameState, me: Dictionary, tag: String) -> void:
 	var cfg: Dictionary = TacticalBattle.cfg()
 	var said := " ".join(Showcase.of(gs).get("try", []))
 	t.check(said.contains("loses %d%% of its damage" % int(cfg["rules"]["cover_pct"])), "%s: the note's cover is the data's" % tag)
-	t.check(said.contains("strike %d%% harder" % int(cfg["rules"]["hold_pct"])), "%s: and so is what a standard gives" % tag)
-	t.check(int(cfg["objectives"]["field"]) == 3 and said.contains("Three hexes"), "%s: three standards on a field, as the note says" % tag)
+	t.check(said.contains("strikes %d%% harder" % int(cfg["rules"]["hold_pct"])), "%s: and so is what the standard gives" % tag)
+	t.check(int(cfg["objectives"]["field"]) == 1 and said.contains("The hex in the middle of the field carries a standard"), "%s: one standard on a field, as the note says" % tag)
 	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
 	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open, where the standards are" % tag)
 	var guns := 0
@@ -306,7 +306,7 @@ func _ground(gs: GameState, me: Dictionary, tag: String) -> void:
 		if tb.held("attacker") + tb.held("defender") > 0:
 			taken += 1
 	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
-	t.check(taken == 4, "%s: and standards change hands in every one of them (%d of 4)" % [tag, taken])
+	t.check(taken == 4, "%s: and somebody takes the standard in every one of them (%d of 4)" % [tag, taken])
 
 
 func _known_as_showcase() -> void:
