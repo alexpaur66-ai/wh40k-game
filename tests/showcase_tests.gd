@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -398,6 +398,36 @@ func _rites(gs: GameState, me: Dictionary, tag: String) -> void:
 	var opening := TacticalBattle.new(b.duplicate(true))
 	t.check(int(opening._hero("attacker")["aura"]["pct"]) == pct and (opening._hero("defender").get("aura", {}) as Dictionary).is_empty(), "%s: on the battlefield his aura is that strong, and the foe's hero has none" % tag)
 	t.check(opening.living("attacker").any(func(c): return int(c.get("aura_pct", 0)) == pct), "%s: and troops stand inside it as the battle opens" % tag)
+	var won := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		tb.auto_finish()
+		if tb.result()["winner"] == "attacker":
+			won += 1
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+
+
+func _teleport(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var keep := int(TacticalBattle.trait_info("teleport").get("keep", 0))
+	var pct := int(TacticalBattle.trait_info("indirect").get("pct", 0))
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	t.check(said.contains("at least %d hexes from the enemy" % keep) and said.contains("%d%%: indirect fire" % pct), "%s: the note's distance and strength are the data's (%d hexes, %d%%)" % [tag, keep, pct])
+	var mine: String = "teleport" if String(me["class_id"]) == "captain" else "indirect"
+	t.check(me["army"].any(func(s): return TacticalBattle.unit_traits(String(s["unit"])).has(mine)), "%s: the army has troops with %s" % [tag, mine])
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open" % tag)
+	var opening := TacticalBattle.new(b.duplicate(true))
+	var who := "attacker" if mine == "teleport" else "defender"
+	var jumpers: Array = opening.living(who).filter(func(c): return opening.has_trait(c, "teleport"))
+	t.check(not jumpers.is_empty() and opening.teleport_cells(jumpers[0]).size() > 10, "%s: as the battle opens the %s's Terminators have somewhere to teleport to" % [tag, who])
+	if mine == "indirect":
+		t.check(opening.living("attacker").any(func(c): return opening.has_trait(c, "indirect")), "%s: and our Exorcists are on the field" % tag)
 	var won := 0
 	for seed in 4:
 		var played: Dictionary = b.duplicate(true)

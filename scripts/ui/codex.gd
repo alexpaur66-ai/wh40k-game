@@ -708,6 +708,11 @@ static func rules_text(text: String) -> String:
 		"captain_aura_reach": int(_aura("captain").get("reach", 0)),
 		"captain_aura_at_10": int(_aura("captain").get("pct", 0)) + 10 * int(_aura("captain").get("per_level", 0)),
 		"close_fighters": _and_list(_units_with_trait("normal_melee")),
+		# Troops with ways of their own (decision 0067): teleport strike and indirect fire.
+		"teleporters": _and_list(_units_with_trait("teleport")),
+		"teleport_keep": int(TacticalBattle.trait_info("teleport").get("keep", 0)),
+		"indirect_guns": _and_list(_units_with_trait("indirect")),
+		"indirect_pct": int(TacticalBattle.trait_info("indirect").get("pct", 0)),
 		# Cover and ground worth holding (the battlefield rebuild), from data/tactics.json.
 		"flamers": _and_list(_units_with_trait("ignores_cover")),
 		"cover_pct": int(TacticalBattle.cfg().get("rules", {}).get("cover_pct", 0)),

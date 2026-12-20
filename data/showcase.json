@@ -2,6 +2,38 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "teleport",
+			"build": "2026-12-21",
+			"prs": [96],
+			"title": "Teleport strike and indirect fire",
+			"summary": "Units begin to fight in ways of their own: Terminators teleport across the field once a battle, and the Exorcist's missiles fall on troops a ruin hides from it.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "Space Marines: Terminators teleport onto the guns", "faction": "space_marines", "subfaction": "ultramarines", "class": "captain", "foe": "chaos", "worth": 24000,
+					"how": "The Havocs at the back of the Chaos line outrange you. When it is the Terminators' turn, click a hex with a blue mark three or four hexes from the Havocs; next round walk onto them. Or keep the teleport for later, when the enemy's blades have come forward and his guns stand alone.",
+					"army": [["scouts", 40], ["tactical_marines", 30], ["terminators", 12], ["dreadnought", 2]],
+					"foe_army": [["cultists", 120], ["chaos_marines", 30], ["havocs", 14], ["possessed", 8], ["helbrute", 2]]},
+				{"label": "Sisters of Battle: the Exorcist fires over the ruins", "faction": "sororitas", "subfaction": "sacred_rose", "class": "canoness", "foe": "space_marines", "worth": 24000,
+					"how": "Find an enemy stack with a wreck or a ruin on the straight line between it and your Exorcists. Your other guns cannot shoot it (the plate says Out of sight); the Exorcists can, at half strength, and it cannot answer. The enemy's Terminators may teleport next to your line: keep some Sisters back to meet them.",
+					"army": [["battle_sisters", 60], ["seraphim", 16], ["retributors", 10], ["exorcist", 3]],
+					"foe_army": [["scouts", 40], ["tactical_marines", 30], ["terminators", 8], ["dreadnought", 2]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"$how",
+				"Terminators: on their turn every free hex at least 3 hexes from the enemy carries a small blue mark. Hover one: the plate says Teleport strike. Click it and they vanish in cold light and appear there. Once a battle, and it takes their turn.",
+				"The Exorcist: hover an enemy behind a wreck or a ruin. The plate says 50%: indirect fire at troops it cannot see, and No fire in return. The words Indirect fire rise over it as it shoots.",
+				"Their cards on the battlefield name both: Teleport strike, Indirect fire.",
+				"The codex has the rules under Rules of war, Teleporters and indirect fire."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "$faction", "subfaction": "$subfaction", "class": "$class"}, {"faction": "$foe", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 8, "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "rites",
 			"build": "2026-12-21",
 			"prs": [95],
