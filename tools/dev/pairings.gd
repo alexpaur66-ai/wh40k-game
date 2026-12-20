@@ -10,13 +10,17 @@ extends SceneTree
 ## one row, and the tactical report's options to try a value (a rule of data/tactics.json
 ## as key=value, range.<unit>=N, trait.<unit>=<trait>, drop.<unit>=<trait>, deploy=N,
 ## tr.<trait>.<key>=<json> a number of a trait, aura.<class>.<key>=<json> a number of a
-## hero's aura, cls.<class>.<key>=<json> a number of a hero class in data/heroes.json).
+## hero's aura, cls.<class>.<key>=<json> a number of a hero class in data/heroes.json,
+## lvl.<class>.<stat>=N what a class gains a level and base.<class>.<stat>=N what it
+## begins with (attack, defense, hp, damage), nopow=<class> that class without its powers:
+## decision 0075).
 
 func _initialize() -> void:
 	GameData.ensure_loaded()
 	var n := 20
 	var stages: Array = range(Balance.SKIRMISH_STAGES.size())
 	var only := ""
+	var nopow := ""
 	for a in OS.get_cmdline_user_args():
 		var key := a.get_slice("=", 0)
 		var value := a.get_slice("=", 1)
@@ -26,6 +30,12 @@ func _initialize() -> void:
 			stages = [int(value)]
 		elif key == "only":
 			only = value
+		elif key == "nopow":
+			nopow = value
+		elif key.begins_with("lvl."):
+			GameData.hero_classes[key.get_slice(".", 1)]["per_level"][key.get_slice(".", 2)] = float(value)
+		elif key.begins_with("base."):
+			GameData.hero_classes[key.get_slice(".", 1)]["base"][key.get_slice(".", 2)] = float(value)
 		elif key.begins_with("range."):
 			TacticalBattle.cfg()["ranges"][key.substr(6)] = int(value)
 		elif key == "deploy":
@@ -78,6 +88,10 @@ func _initialize() -> void:
 					var pair := [sa, sb] if i % 2 == 0 else [sb, sa]
 					var mine := "attacker" if i % 2 == 0 else "defender"
 					var tb := TacticalBattle.new(Balance.skirmish(pair, stage, i))
+					for side_key in ["attacker", "defender"]:
+						var hero = tb.battle[side_key].get("hero")
+						if nopow != "" and hero != null and String(hero.get("class_id", "")) == nopow:
+							tb._hero(side_key)["powers"] = []
 					tb.auto_finish()
 					var r := tb.result()
 					if r["winner"] == mine:
