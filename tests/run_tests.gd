@@ -689,6 +689,8 @@ func test_core_assets_load() -> void:
 		check(ResourceLoader.exists(path) and load(path) is AudioStream, "music '%s' (used in %s) loads" % [id, music[id]])
 	for id in sfx:
 		var path := "res://assets/audio/sfx/%s_01.wav" % id
+		if not ResourceLoader.exists(path):
+			path = "res://assets/audio/sfx/%s_01.ogg" % id   # the power sounds are OGG (decision 0048), as Audio._variants looks for them
 		check(ResourceLoader.exists(path) and load(path) is AudioStream, "sound '%s' (used in %s) loads" % [id, sfx[id]])
 
 

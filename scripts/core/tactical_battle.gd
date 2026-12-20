@@ -116,6 +116,7 @@ func _init(b: Dictionary) -> void:
 			u["blasted"] = false
 			u["overwatched"] = false
 			u["tended"] = false
+			u["teleported"] = false
 			u["cell"] = Vector2i(-1, -1)
 			if u["is_hero"]:
 				u["tend"] = tend_of(b[side_key].get("hero"))
@@ -312,7 +313,7 @@ func fire_cells(u: Dictionary, target: Dictionary, r: Dictionary) -> Array:
 	if not fires_on_the_move(u):
 		return out
 	for c in r:
-		if Hex.distance(c, target["cell"]) <= range_of(u) and not _foe_beside(c, String(u["side"])) and sees(c, target["cell"]):
+		if Hex.distance(c, target["cell"]) <= range_of(u) and not _foe_beside(c, String(u["side"])) and aims(u, c, target["cell"]):
 			out.append(c)
 	return out
 
@@ -324,6 +325,31 @@ func _foe_beside(c: Vector2i, side_key: String) -> bool:
 			if o["side"] != side_key and o["total_hp"] > 0:
 				return true
 	return false
+
+
+## Teleport strike (decision 0067): the hexes a stack with teleporters ("teleport" in
+## data/tactics.json: Terminators) may appear on instead of walking, once a battle: any
+## free hex at least the trait's "keep" hexes from every living enemy. Empty once it has
+## teleported, while an enemy stands next to it, and for everyone else.
+func teleport_cells(u: Dictionary) -> Array:
+	var out: Array = []
+	if not has_trait(u, "teleport") or u.get("teleported", false) or u["total_hp"] <= 0 or engaged(u):
+		return out
+	var keep := int(trait_info("teleport").get("keep", 3))
+	var foes := living(other(String(u["side"])))
+	for x in cols:
+		for y in rows:
+			var c := Vector2i(x, y)
+			if not is_free(c):
+				continue
+			var ok := true
+			for f in foes:
+				if Hex.distance(c, f["cell"]) < keep:
+					ok = false
+					break
+			if ok:
+				out.append(c)
+	return out
 
 
 ## Hexes the unit can strike `target` from this turn: its own hex if they already stand
@@ -357,11 +383,21 @@ func range_mult(u: Dictionary, from_cell: Vector2i, target: Dictionary) -> float
 
 ## Share of damage the unit's shot keeps from one hex to another: shot_mult over the
 ## distance, less what the ground between them takes (cover_mult); nothing where it
-## cannot see the other hex (sees).
+## cannot see the other hex (sees), unless its weapon fires indirectly (decision 0067):
+## then the shot it cannot see falls blind, at the trait's "pct" of its strength.
 func shot_at(u: Dictionary, from_cell: Vector2i, to_cell: Vector2i) -> float:
 	if not sees(from_cell, to_cell):
-		return 0.0
+		if not has_trait(u, "indirect"):
+			return 0.0
+		return shot_mult(u, Hex.distance(from_cell, to_cell)) * float(trait_info("indirect").get("pct", 50)) / 100.0
 	return shot_mult(u, Hex.distance(from_cell, to_cell)) * cover_mult(u, from_cell, to_cell)
+
+
+## May the unit fire from one hex at another? At what it sees, and, with a weapon that
+## fires indirectly ("indirect" in data/tactics.json: the Exorcist's missiles), at what
+## a wreck or a ruin hides from it as well.
+func aims(u: Dictionary, from_cell: Vector2i, to_cell: Vector2i) -> bool:
+	return has_trait(u, "indirect") or sees(from_cell, to_cell)
 
 
 ## Can troops on one hex see troops on another? Not past a tall obstacle ("tall" in
@@ -386,9 +422,9 @@ func blocker(from_cell: Vector2i, to_cell: Vector2i) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
-## The living enemies a unit sees from a hex.
+## The living enemies a unit sees from a hex (for one that fires indirectly: every one).
 func seen_from(u: Dictionary, cell: Vector2i) -> Array:
-	return living(other(String(u["side"]))).filter(func(f): return sees(cell, f["cell"]))
+	return living(other(String(u["side"]))).filter(func(f): return aims(u, cell, f["cell"]))
 
 
 ## Is there an obstacle on the straight line between two hexes (their own hexes left out)?
@@ -498,7 +534,8 @@ func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2
 	out["ow_min"] = int(ow_span["min"])
 	out["ow_max"] = int(ow_span["max"])
 	out["cover"] = ranged and cover_mult(u, from_cell, aimed["cell"]) < 1.0
-	out["hidden"] = ranged and not sees(from_cell, aimed["cell"])
+	out["hidden"] = ranged and not aims(u, from_cell, aimed["cell"])
+	out["indirect"] = ranged and not out["hidden"] and not sees(from_cell, aimed["cell"])
 	out["struck"] = target
 	if target != aimed:
 		out["guard"] = int(target["uid"])
@@ -766,7 +803,7 @@ func can(a: Dictionary) -> String:
 			var from = a.get("from", u["cell"])
 			if typeof(from) != TYPE_VECTOR2I:
 				return "It cannot fire from there."
-			if not sees(from, t["cell"]):
+			if not aims(u, from, t["cell"]):
 				return "It cannot see that enemy from there."
 			if from != u["cell"]:
 				# Walk, then fire (decision 0060).
@@ -791,6 +828,15 @@ func can(a: Dictionary) -> String:
 				var id := int(a.get("target", -1))
 				if id < 0 or id >= units.size() or not power_targets(u, String(ab["id"])).has(units[id]):
 					return "Pick one of your own units the power can help."
+		"teleport":
+			if not has_trait(u, "teleport"):
+				return "It has no teleporters."
+			if u.get("teleported", false):
+				return "It has already teleported in this battle."
+			if engaged(u):
+				return "The enemy is too close to teleport away."
+			if not teleport_cells(u).has(a.get("to")):
+				return "It cannot appear there."
 		"wait":
 			if u["waited"]:
 				return "It has already waited this round."
@@ -849,6 +895,8 @@ func act(a: Dictionary) -> String:
 			_strike(u, units[int(a["target"])], true)
 		"cast":
 			_cast(u, String(a["power"]), int(a.get("target", -1)))
+		"teleport":
+			_teleport(u, a["to"])
 		"wait":
 			u["waited"] = true
 			_waiting.append(u["uid"])
@@ -1257,6 +1305,20 @@ func _move(u: Dictionary, to: Vector2i) -> void:
 	_refresh_auras()
 
 
+## Teleport strike (decision 0067): the stack leaves its hex and appears on `to`. Told
+## as a "move" marked "teleport", with no path walked.
+func _teleport(u: Dictionary, to: Vector2i) -> void:
+	_occ.erase(u["cell"])
+	var from: Vector2i = u["cell"]
+	u["cell"] = to
+	_occ[to] = u["uid"]
+	u["teleported"] = true
+	log_lines.append("%s teleport into the enemy's ground." % _label(u))
+	events.append({"t": "move", "side": u["side"], "slot": u["index"], "from": from, "path": [to], "jump": false, "teleport": true})
+	_take_ground(u)
+	_refresh_auras()
+
+
 ## One attack and the blow struck back, both rolled from the strengths before either
 ## lands. Only a target the attack leaves standing strikes back (decision 0052), so a
 ## stack it destroys strikes no blow, unless it is a Sister's stack whose side still has
@@ -1320,6 +1382,8 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		hit["weak"] = true
 	elif mult > 1.0:
 		hit["charge"] = true
+	if ranged and not sees(u["cell"], aimed["cell"]):
+		hit["indirect"] = true   # it fell on troops the gun could not see (decision 0067)
 	var back := 0
 	var martyr := false
 	if back_ok:
@@ -1484,7 +1548,7 @@ func _controlled_turn(u: Dictionary) -> void:
 		log_lines.append("%s stand bewildered." % _label(u))
 		return
 	log_lines.append("%s turn on %s!" % [_label(u), t["name"]])
-	if u["ranged"] and not engaged(u) and sees(u["cell"], t["cell"]):
+	if u["ranged"] and not engaged(u) and aims(u, u["cell"], t["cell"]):
 		_strike(u, t, true)
 		return
 	if Hex.distance(u["cell"], t["cell"]) == 1:

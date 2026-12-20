@@ -41,6 +41,13 @@
 			"The Space Marines' {close_fighters} are as deadly with fist and blade as with the bolter: hand to hand they deal their full damage, where other shooters deal {melee_pct}% of theirs. An enemy who closes with them has not silenced them.",
 			"A quick battle has no ground: no Captain stands near or far there, and nobody fights at close quarters."
 		]},
+		"signature": {"name": "Teleporters and indirect fire", "lore": "No two regiments of the Imperium, and no two warbands of its foes, fight alike.", "paras": [
+			"Some troops fight in a way no others do. Their cards on the battlefield and their pages in this codex name it.",
+			"{teleporters} carry teleporters: this is their Teleport strike. Once a battle, instead of walking, a stack of them may vanish and appear on any free hex at least {teleport_keep} hexes from every enemy. While it is their turn those hexes carry a small blue mark, and a click on one sends them there. It takes their turn, so the enemy has a round to answer before they strike; and troops an enemy already stands next to cannot teleport away.",
+			"So land them where they strike next turn and suffer little before it: within a walk of the guns at the back of the enemy's line, behind a wreck his guns cannot see past, or on ground worth holding, which they take as they appear.",
+			"Troops with indirect fire ({indirect_guns}) send their missiles in a high arc. Such a stack may fire at an enemy a wreck or a ruin hides from it, at {indirect_pct}% of its strength, and an enemy that cannot see it cannot fire back. In the open it fires like any other gun, and is answered like one.",
+			"A quick battle has no ground: nobody teleports there, and nothing hides anybody."
+		]},
 		"retreat": {"name": "Retreat", "lore": "A hero who lives can raise another army.", "paras": [
 			"When a battle goes wrong, a hero may run. They escape to the nearest stronghold of their side that has no other hero in it, and live. The army they led is lost, and nothing is paid back for it.",
 			"A side may retreat when its hero is in the battle and a stronghold of its side has room. Both sides of a battle in the field may, and so may whoever storms a stronghold or a lair. The defenders of a stronghold never do: they stand or fall with its walls.",
