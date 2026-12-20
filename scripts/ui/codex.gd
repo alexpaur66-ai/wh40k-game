@@ -713,6 +713,15 @@ static func rules_text(text: String) -> String:
 		"teleport_keep": int(TacticalBattle.trait_info("teleport").get("keep", 0)),
 		"indirect_guns": _and_list(_units_with_trait("indirect")),
 		"indirect_pct": int(TacticalBattle.trait_info("indirect").get("pct", 0)),
+		# Specialists of the line (decision 0068).
+		"infiltrators": _and_list(_units_with_trait("infiltrate")),
+		"infiltrate_ahead": int(TacticalBattle.trait_info("infiltrate").get("ahead", 0)),
+		"last_shot_units": _and_list(_units_with_trait("last_shot")),
+		"last_shot_pct": int(TacticalBattle.trait_info("last_shot").get("pct", 0)),
+		"shock_units": _and_list(_units_with_trait("shock_assault")),
+		"shock_pct": int(TacticalBattle.trait_info("shock_assault").get("pct", 0)),
+		"marauder_units": _and_list(_units_with_trait("marauders")),
+		"braced_guns": _and_list(_units_with_trait("long_range")),
 		# Cover and ground worth holding (the battlefield rebuild), from data/tactics.json.
 		"flamers": _and_list(_units_with_trait("ignores_cover")),
 		"cover_pct": int(TacticalBattle.cfg().get("rules", {}).get("cover_pct", 0)),

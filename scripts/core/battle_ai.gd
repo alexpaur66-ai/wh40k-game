@@ -94,19 +94,20 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 			if s > best_score:
 				best_score = s
 				best = {"type": "shoot", "target": f["uid"]}
-		if tb.fires_on_the_move(u):
-			# Pistols and flamers walk into their reach and fire at once (decision 0060):
-			# the same shot from a better hex, less what standing there costs over here.
-			var risk_here := _standing_risk(tb, u, u["cell"], foes)
-			var risks := {}
-			for f in foes:
-				for cell in tb.fire_cells(u, f, r):
-					if not risks.has(cell):
-						risks[cell] = _standing_risk(tb, u, cell, foes)
-					var s := _exchange(tb.forecast(u, f, true, cell), u, f, caution) - STEP_RISK * (float(risks[cell]) - risk_here) + _ground_worth(tb, u, cell)
-					if s > best_score:
-						best_score = s
-						best = {"type": "shoot", "target": f["uid"], "from": cell}
+	if tb.fires_on_the_move(u):
+		# Pistols and flamers walk into their reach and fire at once (decision 0060):
+		# the same shot from a better hex, less what standing there costs over here.
+		# The Chosen do it out of a fight as well (decision 0068).
+		var risk_here := _standing_risk(tb, u, u["cell"], foes)
+		var risks := {}
+		for f in foes:
+			for cell in tb.fire_cells(u, f, r):
+				if not risks.has(cell):
+					risks[cell] = _standing_risk(tb, u, cell, foes)
+				var s := _exchange(tb.forecast(u, f, true, cell), u, f, caution) - STEP_RISK * (float(risks[cell]) - risk_here) + _ground_worth(tb, u, cell)
+				if s > best_score:
+					best_score = s
+					best = {"type": "shoot", "target": f["uid"], "from": cell}
 
 	# A hero whose troops can win the fight without it does not stake its life.
 	var guarded: bool = u["is_hero"] and _troops_suffice(tb, u, foes)
@@ -309,8 +310,9 @@ static func _paid_power(tb: TacticalBattle, u: Dictionary, has_blow: bool) -> Di
 static func _exchange(fc: Dictionary, u: Dictionary, f: Dictionary, caution: float) -> float:
 	var dmg := (float(fc["min"]) + float(fc["max"])) / 2.0
 	var back := (float(fc["back_min"]) + float(fc["back_max"])) / 2.0 + (float(fc.get("ow_min", 0)) + float(fc.get("ow_max", 0))) / 2.0
+	back += (float(fc.get("fallen_min", 0)) + float(fc.get("fallen_max", 0))) / 2.0   # For the Chapter! (decision 0068)
 	var s := _gain(f, dmg) - caution * _loss(u, back)
-	if u["is_hero"] and float(fc["back_max"]) + float(fc.get("ow_max", 0)) >= float(u["total_hp"]):
+	if u["is_hero"] and float(fc["back_max"]) + float(fc.get("ow_max", 0)) + float(fc.get("fallen_max", 0)) >= float(u["total_hp"]):
 		s -= _threat(u) * 4.0  # never trade the hero away
 	return s
 

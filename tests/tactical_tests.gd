@@ -33,6 +33,11 @@ func _initialize() -> void:
 		"test_a_captain_among_his_men",
 		"test_teleport_strike",
 		"test_indirect_fire",
+		"test_infiltrators",
+		"test_for_the_chapter",
+		"test_shock_assault",
+		"test_chosen_marauders",
+		"test_braced_guns",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
 		"test_bonuses_and_wards",
@@ -132,6 +137,197 @@ func clear_obstacles(tb: TacticalBattle) -> void:
 	tb.objectives.clear()
 
 
+## Infiltrators (decision 0068): Scouts begin the battle before their line.
+func test_infiltrators() -> void:
+	var ahead := int(TacticalBattle.trait_info("infiltrate").get("ahead", 0))
+	check(ahead > 0 and TacticalBattle.unit_traits("scouts").has("infiltrate"), "the data sends the Scouts ahead of their line (%d columns)" % ahead)
+	var army := [{"unit": "scouts", "count": 20}, {"unit": "tactical_marines", "count": 10}, {"unit": "terminators", "count": 3}]
+	var tb := TacticalBattle.new(battle_of(army, [{"unit": "scouts", "count": 20}, {"unit": "boyz", "count": 20}]))
+	var front := tb.deploy_in() + 1
+	var mine := stack(tb, "attacker", "scouts")
+	var theirs := stack(tb, "defender", "scouts")
+	check(mine["cell"].x == front + ahead, "the attacker's Scouts begin %d columns before their front rank (column %d)" % [ahead, mine["cell"].x])
+	check(theirs["cell"].x == tb.cols - 1 - front - ahead, "and the defender's the same from their side (column %d)" % theirs["cell"].x)
+	check(mine["cell"].x < tb.cols / 2 and theirs["cell"].x > tb.cols / 2, "both short of the middle column")
+	check(not tb.obstacles.has(mine["cell"]) and not tb.obstacles.has(theirs["cell"]) and tb.unit_at(mine["cell"])["uid"] == mine["uid"], "on free ground the field knows of")
+	check(stack(tb, "attacker", "tactical_marines")["cell"].x == tb.deploy_in() and stack(tb, "attacker", "terminators")["cell"].x == front, "the rest of the line stands where it always did")
+	var placed: Array = tb.take_events()[0]["units"]
+	check(placed.any(func(p): return p.get("cell", Vector2i(-1, -1)) == mine["cell"]), "the first event places them there")
+	var siege := TacticalBattle.new(battle_of(army, [{"unit": "cultists", "count": 10}], null, null, 7, "siege"))
+	check(stack(siege, "attacker", "scouts")["cell"].x <= 1, "a siege keeps the Scouts in their line (column %d)" % stack(siege, "attacker", "scouts")["cell"].x)
+	var lair := TacticalBattle.new(battle_of(army, [{"unit": "plague_zombies", "count": 10}], null, null, 7, "lair"))
+	check(stack(lair, "attacker", "scouts")["cell"].x == lair.deploy_in() + 1 + ahead, "before a lair they go ahead as in the open")
+
+
+## For the Chapter! (decision 0068): Hellblasters a shot fells fire once more as they fall,
+## where no ordinary answer comes.
+func test_for_the_chapter() -> void:
+	var pct := float(TacticalBattle.trait_info("last_shot").get("pct", 0))
+	check(pct > 0.0 and pct < 100.0 and TacticalBattle.unit_traits("hellblasters").has("last_shot"), "the data gives the Hellblasters their last shot (%d%% of the fallen)" % int(pct))
+	var tb := TacticalBattle.new(battle_of([{"unit": "retributors", "count": 10}, {"unit": "battle_sisters", "count": 120}], [{"unit": "hellblasters", "count": 6}]))
+	clear_obstacles(tb)
+	var heavy := stack(tb, "attacker", "retributors")
+	var line := stack(tb, "attacker", "battle_sisters")
+	var hb := stack(tb, "defender", "hellblasters")
+	put(tb, heavy, Vector2i(2, 2))
+	put(tb, line, Vector2i(3, 6))
+	put(tb, hb, Vector2i(7, 4))
+	bring_up(tb, heavy)
+	# The first shot of the round: the stack stands and answers in the ordinary way.
+	var fc := tb.forecast(heavy, hb, true, heavy["cell"])
+	check(fc["back"] and not fc["fallen"], "a shot the stack answers itself draws no last shot (%s)" % str(fc))
+	tb.take_events()
+	tb.act({"type": "shoot", "target": hb["uid"]})
+	var ev: Array = tb.take_events()
+	check(ev.any(func(e): return e["t"] == "back" and not e.get("last_shot", false)) and not ev.any(func(e): return e.get("last_shot", false)), "it fires back as any gun does")
+	# The second shot of the round: no answer left, so the fallen fire.
+	if tb.over or line["total_hp"] <= 0 or hb["total_hp"] <= 0:
+		check(false, "the test's armies still stand")
+		return
+	bring_up(tb, line)
+	var fc2 := tb.forecast(line, hb, true, line["cell"])
+	check(not fc2["back"] and fc2["fallen"] and int(fc2["fallen_max"]) > 0, "a second shot in the round is answered by the fallen alone (%s)" % str(fc2))
+	var before := int(line["total_hp"])
+	tb.take_events()
+	tb.act({"type": "shoot", "target": hb["uid"]})
+	ev = tb.take_events()
+	var hit: Dictionary = ev.filter(func(e): return e["t"] == "hit")[0]
+	var last: Array = ev.filter(func(e): return e["t"] == "back" and e.get("last_shot", false))
+	check(int(hit["slain"]) > 0 and hit.get("last_shot", false) and last.size() == 1, "the shot fells some and they fire as they fall (%d slain)" % int(hit["slain"]))
+	if last.size() == 1:
+		var dmg := int(last[0]["dmg"])
+		check(dmg > 0 and int(line["total_hp"]) == before - dmg and last[0]["ranged"] and not last[0]["fell"], "their fire lands on whoever shot them (%d)" % dmg)
+		var ghost := tb._fallen_of(hb, int(hit["slain"]))
+		check(int(ghost["count"]) == maxi(1, int(round(int(hit["slain"]) * pct / 100.0))), "two in three of the fallen fire (%d of %d)" % [int(ghost["count"]), int(hit["slain"])])
+		check(dmg >= int(fc2["fallen_min"]) and dmg <= int(fc2["fallen_max"]), "as the forecast said (%d in %d-%d)" % [dmg, int(fc2["fallen_min"]), int(fc2["fallen_max"])])
+	# A shot that destroys the stack: it stands for its last shot, then falls.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "exorcist", "count": 6}], [{"unit": "hellblasters", "count": 2}]))
+	clear_obstacles(tb2)
+	var organ := stack(tb2, "attacker", "exorcist")
+	var hb2 := stack(tb2, "defender", "hellblasters")
+	put(tb2, organ, Vector2i(2, 4))
+	put(tb2, hb2, Vector2i(7, 4))
+	bring_up(tb2, organ)
+	var fc3 := tb2.forecast(organ, hb2, true, organ["cell"])
+	check(int(fc3["min"]) >= int(hb2["total_hp"]) and not fc3["back"] and fc3["fallen"], "a shot that destroys them is forecast with their last shot (%s)" % str(fc3))
+	tb2.take_events()
+	tb2.act({"type": "shoot", "target": hb2["uid"]})
+	ev = tb2.take_events()
+	var fell: Array = ev.filter(func(e): return e["t"] == "back" and e.get("last_shot", false))
+	check(hb2["total_hp"] <= 0 and fell.size() == 1 and fell[0]["fell"] and int(fell[0]["dmg"]) > 0, "destroyed, they still fire once (%s)" % str(fell))
+	# A blow hand to hand fells them without it, and other troops have no such shot.
+	var tb3 := TacticalBattle.new(battle_of([{"unit": "nobz", "count": 12}, {"unit": "killa_kans", "count": 6}], [{"unit": "hellblasters", "count": 4}, {"unit": "retributors", "count": 10}]))
+	clear_obstacles(tb3)
+	var nobz := stack(tb3, "attacker", "nobz")
+	var hb3 := stack(tb3, "defender", "hellblasters")
+	var ret3 := stack(tb3, "defender", "retributors")
+	put(tb3, nobz, Vector2i(6, 4))
+	put(tb3, hb3, Vector2i(7, 4))
+	put(tb3, ret3, Vector2i(11, 0))
+	bring_up(tb3, nobz)
+	tb3.take_events()
+	tb3.act({"type": "attack", "target": hb3["uid"], "from": nobz["cell"]})
+	check(not tb3.take_events().any(func(e): return e.get("last_shot", false)), "cut down hand to hand, they fire no last shot")
+	ret3["retaliated"] = true
+	var shooter: Dictionary = stack(tb3, "attacker", "killa_kans")
+	if not shooter.is_empty():
+		check(not tb3.forecast(shooter, ret3, true, shooter["cell"])["fallen"], "troops without the trait have no last shot")
+
+
+## Shock Assault (decision 0068): Assault Intercessors strike harder at an objective.
+func test_shock_assault() -> void:
+	var pct := int(TacticalBattle.trait_info("shock_assault").get("pct", 0))
+	check(pct > 0 and TacticalBattle.unit_traits("assault_intercessors").has("shock_assault"), "the data gives the Assault Intercessors Shock Assault (+%d%%)" % pct)
+	var tb := TacticalBattle.new(battle_of([{"unit": "assault_intercessors", "count": 10}], [{"unit": "boyz", "count": 40}, {"unit": "nobz", "count": 10}]))
+	clear_obstacles(tb)
+	var ai := stack(tb, "attacker", "assault_intercessors")
+	var boyz := stack(tb, "defender", "boyz")
+	var nobz := stack(tb, "defender", "nobz")
+	put(tb, ai, Vector2i(5, 4))
+	put(tb, boyz, Vector2i(6, 4))
+	put(tb, nobz, Vector2i(12, 0))
+	bring_up(tb, ai)
+	var plain := tb.forecast(ai, boyz, false, ai["cell"])
+	check(int(plain["shock"]) == 0 and not tb.near_objective(boyz["cell"]), "away from any objective a blow is an ordinary blow")
+	tb.objectives[boyz["cell"]] = "defender"
+	var on := tb.forecast(ai, boyz, false, ai["cell"])
+	check(int(on["shock"]) == pct and int(on["min"]) > int(plain["min"]) and absf(float(on["max"]) / float(plain["max"]) - (1.0 + pct / 100.0)) < 0.03, "an enemy on an objective takes %d%% more (%d-%d against %d-%d)" % [pct, int(on["min"]), int(on["max"]), int(plain["min"]), int(plain["max"])])
+	check(is_equal_approx(float(on["mult"]), float(plain["mult"])), "the blow's own share is told apart from it")
+	tb.objectives.clear()
+	tb.objectives[Vector2i(7, 4)] = ""
+	check(int(tb.forecast(ai, boyz, false, ai["cell"])["shock"]) == pct, "and so does an enemy next to one")
+	check(is_equal_approx(tb.shock_mult(boyz, ai["cell"]), 1.0) and int(tb.forecast(ai, nobz, false, ai["cell"])["shock"]) == 0, "other troops, and blows at enemies elsewhere, gain nothing")
+	tb.take_events()
+	tb.act({"type": "attack", "target": boyz["uid"], "from": ai["cell"]})
+	var hits: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
+	check(hits.size() == 1 and hits[0].get("shock", false) and int(hits[0]["dmg"]) >= int(on["min"]) and int(hits[0]["dmg"]) <= int(on["max"]), "the blow lands as forecast and says so (%s)" % str(hits))
+	# Their blow back at an enemy who strikes them from an objective is a shock assault too.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 10}], [{"unit": "assault_intercessors", "count": 20}]))
+	clear_obstacles(tb2)
+	var b2 := stack(tb2, "attacker", "boyz")
+	var ai2 := stack(tb2, "defender", "assault_intercessors")
+	put(tb2, b2, Vector2i(6, 4))
+	put(tb2, ai2, Vector2i(7, 4))
+	bring_up(tb2, b2)
+	var back_plain := int(tb2.forecast(b2, ai2, false, b2["cell"])["back_max"])
+	tb2.objectives[b2["cell"]] = "attacker"
+	var back_on := int(tb2.forecast(b2, ai2, false, b2["cell"])["back_max"])
+	check(back_on > back_plain, "their blow back at a striker who stands on an objective is stronger (%d against %d)" % [back_on, back_plain])
+
+
+## Chosen Marauders (decision 0068): the Chosen walk out of a fight and fire.
+func test_chosen_marauders() -> void:
+	check(TacticalBattle.unit_traits("chosen").has("marauders"), "the data makes the Chosen marauders")
+	var tb := TacticalBattle.new(battle_of([{"unit": "chosen", "count": 8}, {"unit": "havocs", "count": 6}], [{"unit": "boyz", "count": 20}, {"unit": "gretchin", "count": 30}]))
+	clear_obstacles(tb)
+	var chosen := stack(tb, "attacker", "chosen")
+	var havocs := stack(tb, "attacker", "havocs")
+	var boyz := stack(tb, "defender", "boyz")
+	put(tb, chosen, Vector2i(5, 4))
+	put(tb, havocs, Vector2i(5, 5))
+	put(tb, boyz, Vector2i(6, 4))
+	put(tb, stack(tb, "defender", "gretchin"), Vector2i(12, 8))
+	check(Hex.distance(havocs["cell"], boyz["cell"]) == 1, "the test stands both stacks next to the Boyz")
+	bring_up(tb, chosen)
+	check(tb.engaged(chosen) and not tb.can_shoot(chosen) and tb.fires_on_the_move(chosen), "in a fight they cannot fire where they stand, but they may walk and fire")
+	var cells: Array = tb.fire_cells(chosen, boyz, tb.reach(chosen))
+	check(not cells.is_empty() and cells.all(func(c): return not tb._foe_beside(c, "attacker") and Hex.distance(c, boyz["cell"]) <= tb.range_of(chosen)), "from free hexes with no enemy beside them, within their reach (%d hexes)" % cells.size())
+	check(tb.can({"type": "shoot", "target": boyz["uid"]}) != "", "a shot from inside the fight is refused (%s)" % tb.can({"type": "shoot", "target": boyz["uid"]}))
+	if cells.is_empty():
+		return
+	var a := BattleAI.choose(tb, chosen)
+	check(tb.can(a) == "", "the battle AI gives the Chosen a lawful order in a fight (%s)" % str(a))
+	var from: Vector2i = cells[0]
+	check(tb.can({"type": "shoot", "target": boyz["uid"], "from": from}) == "", "walking out first, the shot is lawful (%s)" % tb.can({"type": "shoot", "target": boyz["uid"], "from": from}))
+	var hp := int(boyz["total_hp"])
+	tb.take_events()
+	tb.act({"type": "shoot", "target": boyz["uid"], "from": from})
+	var ev: Array = tb.take_events()
+	check(chosen["cell"] == from and int(boyz["total_hp"]) < hp and ev.any(func(e): return e["t"] == "move") and ev.any(func(e): return e["t"] == "hit" and e["ranged"]), "they step out and fire")
+	# Other shooters stay pinned.
+	if not tb.over and havocs["total_hp"] > 0:
+		bring_up(tb, havocs)
+		if tb.engaged(havocs):
+			var out: Array = tb.reach(havocs).keys().filter(func(c): return not tb._foe_beside(c, "attacker"))
+			check(not tb.fires_on_the_move(havocs) and (out.is_empty() or tb.can({"type": "shoot", "target": boyz["uid"], "from": out[0]}) != ""), "Havocs in a fight cannot do the same")
+
+
+## Braced guns (decision 0068): the Havocs' heavy weapons deal full damage at any distance.
+func test_braced_guns() -> void:
+	check(TacticalBattle.unit_traits("havocs").has("long_range"), "the data braces the Havocs' guns")
+	var tb := TacticalBattle.new(battle_of([{"unit": "havocs", "count": 6}, {"unit": "chaos_marines", "count": 10}], [{"unit": "boyz", "count": 30}]))
+	clear_obstacles(tb)
+	var havocs := stack(tb, "attacker", "havocs")
+	var line := stack(tb, "attacker", "chaos_marines")
+	var boyz := stack(tb, "defender", "boyz")
+	put(tb, havocs, Vector2i(0, 4))
+	put(tb, line, Vector2i(0, 6))
+	put(tb, boyz, Vector2i(12, 4))
+	check(Hex.distance(havocs["cell"], boyz["cell"]) > tb.range_of(havocs), "the test's target stands beyond the heavy weapons' reach")
+	check(is_equal_approx(float(tb.forecast(havocs, boyz, true, havocs["cell"])["mult"]), 1.0), "the Havocs' shot is whole at any distance")
+	check(is_equal_approx(float(tb.forecast(line, boyz, true, line["cell"])["mult"]), tb.rule("long_range_pct", 40) / 100.0), "the line's bolters lose their share beyond their reach")
+
+
 ## A hero who has mastered its discipline and knows every battle power of it.
 func master(class_id: String, level := 8) -> Dictionary:
 	var h := Balance.typical_hero(class_id, level)
@@ -158,6 +354,8 @@ func test_deployment() -> void:
 		seen[c] = true
 		var back := inward if u["side"] == "attacker" else tb.cols - 1 - inward
 		var front := inward + 1 if u["side"] == "attacker" else tb.cols - 2 - inward
+		if tb.has_trait(u, "infiltrate"):
+			continue   # Infiltrators begin before the line (test_infiltrators)
 		check(c.x == back or c.x == front, "%s deploys on its own side" % u["name"])
 		if u["is_hero"] or u["ranged"]:
 			check(c.x == back, "%s (shooter or hero) stands in the rear rank" % u["name"])
