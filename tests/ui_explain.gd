@@ -179,6 +179,9 @@ func run(smoke) -> bool:
 	t._check(_open(codex, String(GameData.hero_classes["canoness"]["name"])) and not _page_says(codex, "Tends the wounded"), "and the Canoness's does not")
 	var rites: Dictionary = TacticalBattle.cfg()["auras"]["captain"]
 	t._check(_open(codex, String(GameData.hero_classes["captain"]["name"])) and _page_says(codex, "%s: its own troops within %d hexes of it deal %d%% more damage" % [rites["name"], int(rites["reach"]), int(rites["pct"])]), "the Captain's page says what his presence does on the battlefield")
+	var rod: Dictionary = TacticalBattle.cfg()["auras"]["canoness"]
+	t._check(_open(codex, String(GameData.hero_classes["canoness"]["name"])) and _page_says(codex, "%s: its own troops within %d hexes of it deal %d%% more damage for each of its levels" % [rod["name"], int(rod["reach"]), int(rod["per_level"])])
+		and _page_says(codex, "%s: its own troops within %d hexes of it take %d%% less harm from powers and warp blasts" % [rod["null_name"], int(rod["reach"]), int(rod["null"])]), "the Canoness's page says what her Rod of Office and her Null Rod do (decision 0074)")
 	var ward: Dictionary = TacticalBattle.cfg()["auras"]["librarian"]
 	t._check(_open(codex, String(GameData.hero_classes["librarian"]["name"])) and not _page_says(codex, String(rites["name"]) + ":")
 		and _page_says(codex, "%s: its own troops within %d hexes of it take %d%% less of any damage" % [ward["name"], int(ward["reach"]), int(ward["ward"])]), "and the Librarian's says what his wards (decision 0071)")
@@ -233,6 +236,8 @@ func run(smoke) -> bool:
 		and _page_says(codex, "deal %d%% more damage to vehicles and monsters" % int(TacticalBattle.trait_info("righteous_paragons").get("pct", 0))),
 		"the specialists' page names the Paragon Warsuits' rule")
 	t._check(_open(codex, String(rules["presence"]["name"])) and _page_says(codex, "The Space Marines' %s are as deadly" % CodexWindow._and_list(CodexWindow._units_with_trait("normal_melee"))), "the Captain's page names the troops that fight at close quarters")
+	t._check(_open(codex, String(rules["presence"]["name"])) and _page_says(codex, "deals %d%% more damage for each of her levels, so %d%% under a Canoness of level 10" % [int(rod["per_level"]), 10 * int(rod["per_level"])])
+		and _page_says(codex, "her troops take %d%% less harm from powers and warp blasts" % int(rod["null"])) and not _page_says(codex, "{"), "and the Canoness's Rod of Office and Null Rod (decision 0074)")
 	t._check(_open(codex, String(rules["computer"]["name"])), "the computer's page opens again")
 	for id in AIPlayer.level_ids():
 		t._check(_page_says(codex, String(AIPlayer.config()["levels"][id]["name"])), "the computer's page names the level %s" % id)

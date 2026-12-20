@@ -39,7 +39,8 @@
 			"A gilt line runs around the hexes he reaches, and a gilt ring lies under each stack inside it. The plate over an enemy says what the {captain_aura} adds to the blow, or that the blow would be struck from beyond his reach. He does not gain by it himself, and it ends the moment he falls.",
 			"So keep the line near him, and keep him alive: a Captain who runs ahead to duel leaves his guns without him. Troops who must charge far from him strike without it.",
 			"The Space Marines' {close_fighters} are as deadly with fist and blade as with the bolter: hand to hand they deal their full damage, where other shooters deal {melee_pct}% of theirs. An enemy who closes with them has not silenced them.",
-			"A quick battle has no ground: no Captain stands near or far there, and nobody fights at close quarters."
+			"A Canoness of the Adepta Sororitas leads the same way, with her {canoness_aura}: every stack of her own troops within {canoness_aura_reach} hexes of her deals {canoness_aura_per_level}% more damage for each of her levels, so {canoness_aura_at_10}% under a Canoness of level 10. The same gilt line and rings show it. She carries a {canoness_null} besides: inside that line her troops take {canoness_null_pct}% less harm from powers and warp blasts, and so does she while one of her stacks stands that near. The plate says so when a power is aimed at them. Against a psyker, keep the Sisters close to her; his blasts fall hardest on the stacks that wander.",
+			"A quick battle has no ground: no Captain or Canoness stands near or far there, and nobody fights at close quarters."
 		]},
 		"signature": {"name": "Teleporters and indirect fire", "lore": "No two regiments of the Imperium, and no two warbands of its foes, fight alike.", "paras": [
 			"Some troops fight in a way no others do. Their cards on the battlefield and their pages in this codex name it.",

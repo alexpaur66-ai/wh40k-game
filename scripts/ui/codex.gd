@@ -359,6 +359,11 @@ func _class_page(c: String) -> void:
 		t.add_child(UIKit.heading("On the battlefield"))
 		if int(aura.get("pct", 0)) > 0:
 			t.add_child(_para("%s: its own troops within %d hexes of it deal %d%% more damage, and %d%% more for each of its levels, while it stands." % [aura["name"], int(aura["reach"]), int(aura["pct"]), int(aura.get("per_level", 0))]))
+		elif int(aura.get("per_level", 0)) > 0:
+			t.add_child(_para("%s: its own troops within %d hexes of it deal %d%% more damage for each of its levels, while it stands." % [aura["name"], int(aura["reach"]), int(aura["per_level"])]))
+		if int(aura.get("null", 0)) > 0:
+			# An aura that turns the warp aside (decision 0074).
+			t.add_child(_para("%s: its own troops within %d hexes of it take %d%% less harm from powers and warp blasts while it stands%s." % [String(aura.get("null_name", aura["name"])), int(aura["reach"]), int(aura["null"]), ", and so does it while one of its stacks stands that near" if bool(aura.get("self", false)) else ""]))
 		if int(aura.get("ward", 0)) > 0:
 			# An aura that wards (decision 0071).
 			t.add_child(_para("%s: its own troops within %d hexes of it take %d%% less of any damage while it stands%s." % [aura["name"], int(aura["reach"]), int(aura["ward"]), ", and so does it while one of its stacks stands that near" if bool(aura.get("self", false)) else ""]))
@@ -711,6 +716,13 @@ static func rules_text(text: String) -> String:
 		"captain_aura_per_level": int(_aura("captain").get("per_level", 0)),
 		"captain_aura_reach": int(_aura("captain").get("reach", 0)),
 		"captain_aura_at_10": int(_aura("captain").get("pct", 0)) + 10 * int(_aura("captain").get("per_level", 0)),
+		# The Canoness's Rod of Office and Null Rod (decision 0074).
+		"canoness_aura": String(_aura("canoness").get("name", "")),
+		"canoness_aura_per_level": int(_aura("canoness").get("per_level", 0)),
+		"canoness_aura_reach": int(_aura("canoness").get("reach", 0)),
+		"canoness_aura_at_10": int(_aura("canoness").get("pct", 0)) + 10 * int(_aura("canoness").get("per_level", 0)),
+		"canoness_null": String(_aura("canoness").get("null_name", "")),
+		"canoness_null_pct": int(_aura("canoness").get("null", 0)),
 		"close_fighters": _and_list(_units_with_trait("normal_melee")),
 		# Troops with ways of their own (decision 0067): teleport strike and indirect fire.
 		"teleporters": _and_list(_units_with_trait("teleport")),

@@ -951,7 +951,11 @@ func _begin_turn(u: Dictionary) -> void:
 	elif _may_tend(u):
 		_say("%s[b]%s[/b]: click one of your wounded stacks within %d hexes to tend it. Tending is free once a round, and the hero still has its turn after it.  [color=#9a917f]C: powers.  D: hold.[/color]" % [who, u["name"], int(tb.rule("tend_reach", 0))])
 	elif int((u.get("aura", {}) as Dictionary).get("pct", 0)) > 0 and tb.living(String(u["side"])).size() > 1:
-		_say("%s[b]%s[/b]: its troops inside the gilt line, within %d hexes of it, deal %d%% more damage (%s). Click a lit hex to move, or an enemy in reach to charge.  [color=#9a917f]C: powers.  D: hold.[/color]" % [who, u["name"], int(u["aura"]["reach"]), int(u["aura"]["pct"]), u["aura"]["name"]])
+		var turned := ""
+		if _aura_null_words(u["aura"]) != "":
+			# The Canoness's Null Rod (decision 0074), in the same reach.
+			turned = " and %s (%s)%s" % [_aura_null_words(u["aura"]), String(u["aura"]["null_name"]), ", as does it among them" if bool(u["aura"].get("self", false)) else ""]
+		_say("%s[b]%s[/b]: its troops inside the gilt line, within %d hexes of it, deal %d%% more damage (%s)%s. Click a lit hex to move, or an enemy in reach to charge.  [color=#9a917f]C: powers.  D: hold.[/color]" % [who, u["name"], int(u["aura"]["reach"]), int(u["aura"]["pct"]), u["aura"]["name"], turned])
 	elif not tb.abilities(u).is_empty():
 		var spent := "the warp blast is spent for this round. Now " if bool(u.get("blasted", false)) else ""
 		if bool(u.get("tended", false)):
@@ -967,6 +971,9 @@ func _begin_turn(u: Dictionary) -> void:
 	if not _is_ai_turn(u) and _aura_ward_words(u.get("aura", {})) != "" and tb.living(String(u["side"])).size() > 1:
 		# A hero whose presence wards its troops (decision 0071: the Librarian).
 		_say(_said + "  [color=#9db8ff][b]%s[/b]: its troops inside the blue line take %d%% less damage%s.[/color]" % [String(u["aura"]["name"]), int(u["aura"]["ward"]), ", and so does it among them" if bool(u["aura"].get("self", false)) else ""])
+	if not _is_ai_turn(u) and _aura_null_words(u.get("aura", {})) != "" and int(u["aura"].get("pct", 0)) <= 0 and tb.living(String(u["side"])).size() > 1:
+		# A hero whose presence turns the warp aside (decision 0074: the Canoness's Null Rod).
+		_say(_said + "  [color=#9db8ff][b]%s[/b]: its troops within %d hexes of it %s%s.[/color]" % [String(u["aura"]["null_name"]), int(u["aura"]["reach"]), _aura_null_words(u["aura"]), ", and so does it among them" if bool(u["aura"].get("self", false)) else ""])
 	if not _is_ai_turn(u) and tb.waaagh_problem(u) == "":
 		# The Waaagh! (decision 0070): this stack may raise the shout.
 		_say(_said + "  [color=#8fd06a]G: call the [b]Waaagh![/b], once a battle: %s.[/color]" % _waaagh_words("until the round ends"))
@@ -1133,6 +1140,25 @@ func _aura_ward_words(aura: Dictionary) -> String:
 	if int(aura.get("ward", 0)) <= 0:
 		return ""
 	return "take %d%% less damage (%s)" % [int(aura["ward"]), String(aura.get("name", "Aura"))]
+
+
+## What a hero's aura turns aside of the warp (decision 0074), in words: "take 40% less
+## harm from powers and warp blasts"; "" for an aura that turns nothing aside.
+func _aura_null_words(aura: Dictionary) -> String:
+	if int(aura.get("null", 0)) <= 0:
+		return ""
+	return "take %d%% less harm from powers and warp blasts" % int(aura["null"])
+
+
+## The name of what turns the warp aside from the unit where it stands now ("" if
+## nothing does).
+func _null_name(u: Dictionary) -> String:
+	if int(u.get("aura_null_pct", 0)) <= 0:
+		return ""
+	for h in tb.sides[u["side"]]:
+		if h["is_hero"] and h["total_hp"] > 0 and int((h.get("aura", {}) as Dictionary).get("null", 0)) > 0:
+			return String(h["aura"].get("null_name", "Aura"))
+	return ""
 
 
 ## The name of the aura that wards the unit where it stands now ("" if none does).
@@ -1881,6 +1907,9 @@ func _power_words(u: Dictionary, ab: Dictionary, aim: Dictionary) -> String:
 			if _ward_name(aim) != "":
 				# Its hero's presence wards it (decision 0071).
 				cover += "\n%s: it takes %d%% less" % [_ward_name(aim), int(aim["aura_ward_pct"])]
+			if _null_name(aim) != "":
+				# Its hero's presence turns the warp aside (decision 0074).
+				cover += "\n%s: powers take %d%% less from it" % [_null_name(aim), int(aim["aura_null_pct"])]
 			return "%d damage, %s%s\nNo blow in return" % [dmg, _slain_words(aim, dmg, dmg), cover]
 		"heal":
 			if id == TacticalBattle.TEND:
@@ -2209,6 +2238,23 @@ func _round_divider(n: int) -> Control:
 	return h
 
 
+## A card's notes laid in rows of about NOTE_ROW letters, two rows at most (the rest runs
+## off the second row and is read in the tooltip).
+const NOTE_ROW := 50
+
+func _note_rows(notes: Array) -> Array:
+	var rows: Array = [""]
+	for n in notes:
+		var last := String(rows[rows.size() - 1])
+		if last == "":
+			rows[rows.size() - 1] = String(n)
+		elif rows.size() < 2 and last.length() + 3 + String(n).length() > NOTE_ROW:
+			rows.append(String(n))
+		else:
+			rows[rows.size() - 1] = last + " · " + String(n)
+	return rows
+
+
 func _refresh_cards() -> void:
 	if _active_card == null:
 		return
@@ -2287,6 +2333,13 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 		var lord: Dictionary = tb.aura_hero(String(u["side"])).get("aura", {})
 		notes.append("%s +%d%%" % [lord.get("name", "Aura"), int(u["aura_pct"])])
 		note_tips.append("%s: its hero stands within %d hexes of it, so it deals %d%% more damage." % [lord.get("name", "Aura"), int(lord.get("reach", 0)), int(u["aura_pct"])])
+	if int(aura.get("null", 0)) > 0:
+		# A hero whose presence turns the warp aside (decision 0074).
+		notes.append("%s %d%%" % [aura["null_name"], int(aura["null"])])
+		note_tips.append("%s: its troops within %d hexes of it %s%s." % [aura["null_name"], int(aura["reach"]), _aura_null_words(aura), "; so does it while one of them stands that near" if bool(aura.get("self", false)) else ""])
+	elif _null_name(u) != "":
+		notes.append("%s %d%%" % [_null_name(u), int(u["aura_null_pct"])])
+		note_tips.append("%s: its hero stands near it, so powers and warp blasts take %d%% less from it." % [_null_name(u), int(u["aura_null_pct"])])
 	if _ward_name(u) != "" and int(aura.get("ward", 0)) <= 0:
 		# What its hero's presence wards off it here (decision 0071).
 		notes.append("Warded %d%%" % int(u["aura_ward_pct"]))
@@ -2307,14 +2360,17 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 	if u["retaliated"]:
 		notes.append("Struck back")
 	if not notes.is_empty():
-		var nl := UIKit.label(" · ".join(notes), 15, UIKit.DIM)
-		nl.clip_text = true
-		nl.custom_minimum_size.x = 370
 		if u["retaliated"]:
 			note_tips.append("Struck back: it has answered a blow this round and will not answer another.")
-		nl.tooltip_text = "\n".join(note_tips)
-		nl.mouse_filter = Control.MOUSE_FILTER_STOP if not note_tips.is_empty() else Control.MOUSE_FILTER_IGNORE
-		v.add_child(nl)
+		# Many rules now speak on a card (decision 0074): the notes that do not fit one row
+		# go on a second, and what a second cannot hold is in the tooltip.
+		for row in _note_rows(notes):
+			var nl := UIKit.label(row, 15, UIKit.DIM)
+			nl.clip_text = true
+			nl.custom_minimum_size.x = 370
+			nl.tooltip_text = "\n".join(note_tips)
+			nl.mouse_filter = Control.MOUSE_FILTER_STOP if not note_tips.is_empty() else Control.MOUSE_FILTER_IGNORE
+			v.add_child(nl)
 	# Blessings and curses on it, which last until the battle ends.
 	var effects: Array = u.get("effects", [])
 	if not effects.is_empty():

@@ -106,9 +106,10 @@
 	"_tenders_comment": "Hero classes who tend the wounded on the battlefield (decision 0065; the numbers are the rules tend_base, tend_per_level and tend_reach).",
 	"auras": {
 		"captain": {"name": "Rites of Battle", "pct": 30, "per_level": 3, "reach": 3},
-		"librarian": {"name": "Mental Fortress", "ward": 20, "reach": 3, "self": true}
+		"librarian": {"name": "Mental Fortress", "ward": 20, "reach": 3, "self": true},
+		"canoness": {"name": "Rod of Office", "per_level": 2, "reach": 3, "null": 40, "null_name": "Null Rod", "self": true}
 	},
-	"_auras_comment": "A hero's presence on the battlefield (decision 0066), by hero class: its own troops (never the hero) standing within 'reach' hexes of it deal 'pct' percent more damage, and 'per_level' more for each of its levels, while it lives. The Captain's is the tabletop's Rites of Battle aura. Decision 0071: an aura with 'ward' has those troops take that percent less of any damage, and with 'self' so does the hero while one of its stacks stands within reach (the Librarian's Mental Fortress: on the tabletop a 4+ invulnerable save for the unit he leads).",
+	"_auras_comment": "A hero's presence on the battlefield (decision 0066), by hero class: its own troops (never the hero) standing within 'reach' hexes of it deal 'pct' percent more damage, and 'per_level' more for each of its levels, while it lives. The Captain's is the tabletop's Rites of Battle aura. Decision 0071: an aura with 'ward' has those troops take that percent less of any damage, and with 'self' so does the hero while one of its stacks stands within reach (the Librarian's Mental Fortress: on the tabletop a 4+ invulnerable save for the unit he leads). Decision 0074: an aura with 'null' has those troops take that percent less harm from powers and warp blasts alone ('null_name' is what it is called; 'self' covers the hero here too). The Canoness's is her Rod of Office (on the tabletop her unit re-rolls hit rolls of 1) and her Null Rod (Feel No Pain 4+ against psychic attacks for her unit); the tabletop's Canoness carries one or the other, the game's carries both.",
 	"tall": ["wreck", "ruin"],
 	"_tall_comment": "Obstacles too tall to see past: troops on either side of one, on a straight line through it, cannot shoot each other, answer each other's fire or be struck by a psyker's free warp blast (TacticalBattle.sees). The other kinds only give cover (cover_pct). A siege's wall is cover: its defenders fire from the battlements.",
 	"objectives": {"field": 1, "lair": 1, "siege": 0},
