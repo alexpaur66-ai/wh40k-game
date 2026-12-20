@@ -39,20 +39,20 @@ Played win % with the margin in brackets (tactical report, 20 fights a pairing),
 
 | | before (decision 0066) | now |
 |---|---|---|
-| Captain | 45 (-1) / 41 (-14) / 35 (-6) | 45 (-1) / 43 (-15) / 34 (-7) |
-| Librarian | 37 (-8) / 32 (-1) / 51 (+12) | 37 (-8) / 31 (-2) / 46 (+10) |
-| Canoness | 64 (-5) / 82 (-4) / 42 (-14) | 64 (-5) / 82 (-4) / 45 (-13) |
-| Hospitaller | 44 (+7) / 49 (+10) / 50 (+7) | 44 (+7) / 50 (+11) / 51 (+6) |
-| Space Marines | 41 / 37 / 43 | 41 / 37 / 40 |
-| Adepta Sororitas | 54 / 66 / 46 | 54 / 66 / 48 |
+| Captain | 45 (-1) / 41 (-14) / 35 (-6) | 45 (-1) / 42 (-15) / 36 (-6) |
+| Librarian | 37 (-8) / 32 (-1) / 51 (+12) | 37 (-8) / 32 (-1) / 49 (+12) |
+| Canoness | 64 (-5) / 82 (-4) / 42 (-14) | 64 (-5) / 82 (-4) / 46 (-13) |
+| Hospitaller | 44 (+7) / 49 (+10) / 50 (+7) | 44 (+7) / 51 (+11) / 49 (+5) |
+| Space Marines | 41 / 37 / 43 | 41 / 37 / 43 |
+| Adepta Sororitas | 54 / 66 / 46 | 54 / 67 / 48 |
 | Orks | 55 / 51 / 61 | 55 / 51 / 61 |
 | Chaos Space Marines | 45 / 47 / 56 | 45 / 47 / 55 |
 | pairings won or lost outright, of 56 | 0 / 7 / 3 | 0 / 7 / 3 |
-| average length | 8.9 rounds | 9.0 rounds |
+| average length | 8.9 rounds | 8.9 rounds |
 
-Nothing moves by as much as one pairing (14 points of a class's row). The Librarian's five points at Apocalypse are six or seven fights of 140, taken apart with each rule switched off in turn (20 fights a pairing): 51 with neither rule, 49 with indirect fire alone (the Canoness's Exorcists win two or three fights more against him), 47 with the teleport alone (his Terminators' teleport loses him two fights against the Hospitaller and one each against the Captain and the Chaos Lord), 46 with both.
+Nothing moves by as much as one pairing (14 points of a class's row). The Canoness's four points at Apocalypse and the Librarian's two are the Exorcists: with indirect fire alone (20 fights a pairing) they win two or three fights more against him.
 
-Probes of ten fights a pairing, the Captain's and the Librarian's rows at Warzone and Apocalypse (36 and 44, 30 and 46 before):
+Probes of ten fights a pairing, the Captain's and the Librarian's rows at Warzone and Apocalypse (36 and 44, 30 and 46 before). In all of them the landing's danger was still counted with the mistake described below:
 
 | trial | Captain | Librarian |
 |---|---|---|
@@ -63,11 +63,14 @@ Probes of ten fights a pairing, the Captain's and the Librarian's rows at Warzon
 | teleport alone, less than 20% | 40 / 44 | 30 / 40 |
 | **both rules, less than 20% and a blow worth a quarter of its target (built)** | 43 / 41 | 30 / 40 |
 
-So in the computer's hands the teleport is worth two or three points to the Captain at Warzone, where his Terminators are a third of his army, and costs the Librarian about as much at Apocalypse, where seven Terminators are a small part of a large army and are missed in the line for the round they spend arriving. Without the limits it cost him more: the stack landed alone in front of the whole enemy line, which had a round at it. Indirect fire is worth two or three points to the Sisters at Apocalypse, the only stage with Exorcists. The rules are here for what a person does with them; the computer uses them so that a person meets them from the other side, and it was held to using them where they do not lose it battles.
+**The landing's danger, counted rightly.** The trials above weighed a landing hex with `BattleAI._standing_risk`, which takes off an enemy gun's fire what the unit's own answering fire does to that gun. Terminators have no guns, so the fire they would stand under was counted too low and they passed the limit on hexes where the guns took far more than a fifth of them (found in review of the pull request). `_teleport_in` now counts that fire in full for troops without guns. The tactical report with the mistake had the Librarian at 46 at Apocalypse and the Space Marines at 40; without it they stand at 49 and 43, where the teleport costs the Librarian nothing, and the Captain at 42 and 36. The same answering fire is still counted for blades that step onto an objective (decision 0062): with it left out there as well (a second run of the whole report) the Space Marines stood at 36 and 40 against 37 and 43, so that is left as it was measured.
+
+So in the computer's hands the teleport is worth a point or two to the Captain, whose Terminators are a third of his army at Warzone, and nothing either way to the Librarian. Without the limits it cost him a pairing's worth of fights: the stack landed alone in front of the whole enemy line, which had a round at it. Indirect fire is worth two to four points to the Sisters at Apocalypse, the only stage with Exorcists. The rules are here for what a person does with them; the computer uses them so that a person meets them from the other side, and it was held to using them where they do not lose it battles.
 
 ## Still wrong
 
-- The Space Marines are the weakest faction at Apocalypse (40, from 43) and this piece does not help them there: the Exorcist's new shot is paid by whoever faces the Sisters, and the computer's Librarian gains nothing from his Terminators' teleport.
+- The Space Marines are still the weakest faction at Warzone and Apocalypse (37 and 43) and this piece does not help them: the Exorcist's new shot is paid by whoever faces the Sisters, and the computer gains almost nothing from its Terminators' teleport.
+- `BattleAI._standing_risk` still credits blades with answering fire when they weigh a step onto an objective. It is wrong in the same way the teleport's landing was; putting it right is a small retune of decision 0062's ground and wants its own measuring.
 - The computer uses the teleport cautiously and seldom late in a battle, where a person will use it best: onto guns left alone when the enemy's blades have come forward, or onto the objective.
 - Teleporting next to nobody is all the rule allows. Landing beside a friendly stack, or being pulled back out of a fight, is not in it.
 - Twenty units still have nothing of their own. Next candidates, to be checked against their datasheets first: Hellblasters (supercharged plasma that harms the firer), Scouts (deployed forward), Havocs and Retributors (heavy weapons), Nobz and Meganobz, Possessed, Chosen.
@@ -75,4 +78,4 @@ So in the computer's hands the teleport is worth two or three points to the Capt
 
 ## Tests
 
-`tests/tactical_tests.gd` `test_teleport_strike` (the hexes, the refusals, once a battle, not out of a fight, an objective taken, the AI's teleport and the lawful order after it) and `test_indirect_fire` (in the open, behind a ruin, the forecast, no fire back, the other guns still blind, the event, the AI's lawful order). `tests/ui_teleport.gd`, run by `ui_tactical.gd` (alone: `-- only=teleport`), plays both on the real screen. `tests/showcase_tests.gd` `_teleport`; `tests/ui_explain.gd` reads the codex page.
+`tests/tactical_tests.gd` `test_teleport_strike` (the hexes, the refusals, once a battle, not out of a fight, an objective taken, the AI's teleport and the lawful order after it, and the AI's Terminators walking where every landing lies under too many guns) and `test_indirect_fire` (in the open, behind a ruin, the forecast, no fire back, the other guns still blind, the event, the AI's lawful order). `tests/ui_teleport.gd`, run by `ui_tactical.gd` (alone: `-- only=teleport`), plays both on the real screen. `tests/showcase_tests.gd` `_teleport`; `tests/ui_explain.gd` reads the codex page.

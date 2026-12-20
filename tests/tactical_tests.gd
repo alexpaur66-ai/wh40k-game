@@ -1222,6 +1222,13 @@ func test_teleport_strike() -> void:
 			if Hex.distance(a["to"], f["cell"]) <= int(t3["move"]) + 1:
 				near = true
 		check(near, "to a hex from which they strike next turn (%s)" % str(a["to"]))
+		# Terminators have no guns: the fire they would stand under counts in full, with
+		# no answering fire of theirs taken off it.
+		var foes3: Array = tb3.living("defender")
+		var bare := BattleAI._standing_risk(tb3, t3, a["to"], foes3, false)
+		check(bare <= BattleAI.TELEPORT_RISK * BattleAI._threat(t3), "where the enemy's guns, unanswered, take less than the limit of them (%.0f of %.0f)" % [bare, BattleAI.TELEPORT_RISK * BattleAI._threat(t3)])
+		var open_cell := Vector2i(8, 2)
+		check(BattleAI._standing_risk(tb3, t3, open_cell, foes3, false) > BattleAI._standing_risk(tb3, t3, open_cell, foes3), "troops without guns are not credited with fire in return (%.0f against %.0f)" % [BattleAI._standing_risk(tb3, t3, open_cell, foes3, false), BattleAI._standing_risk(tb3, t3, open_cell, foes3)])
 		tb3.act(a)
 		while not tb3.over and tb3.round_no == 1:
 			tb3.act(BattleAI.choose(tb3, tb3.active()))
@@ -1229,6 +1236,22 @@ func test_teleport_strike() -> void:
 			bring_up(tb3, t3)
 			var b := BattleAI.choose(tb3, t3)
 			check(tb3.can(b) == "" and b["type"] != "teleport", "and the round after they give a lawful order that is no second teleport (%s)" % str(b))
+	# Twice the guns: every hex from which they would strike next turn lies under more
+	# fire than the limit, and they have no guns to answer it with, so they walk and
+	# keep the teleport.
+	var tb4 := TacticalBattle.new(battle_of([{"unit": "terminators", "count": 8}], [{"unit": "retributors", "count": 10}, {"unit": "battle_sisters", "count": 30}]))
+	clear_obstacles(tb4)
+	var t4 := stack(tb4, "attacker", "terminators")
+	put(tb4, t4, Vector2i(0, 4))
+	put(tb4, stack(tb4, "defender", "retributors"), Vector2i(12, 2))
+	put(tb4, stack(tb4, "defender", "battle_sisters"), Vector2i(12, 7))
+	bring_up(tb4, t4)
+	var c := BattleAI.choose(tb4, t4)
+	var limit := BattleAI.TELEPORT_RISK * BattleAI._threat(t4)
+	var under := 0.0
+	if c["type"] == "teleport":
+		under = BattleAI._standing_risk(tb4, t4, c["to"], tb4.living("defender"), false)
+	check(tb4.can(c) == "" and under <= limit, "the AI's Terminators do not land under guns that take more than the limit of them (%s: %.0f of %.0f)" % [str(c), under, limit])
 
 
 ## Indirect fire (decision 0067): the Exorcist's missiles fall on what a ruin hides.

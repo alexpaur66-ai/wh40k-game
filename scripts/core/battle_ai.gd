@@ -577,7 +577,7 @@ static func _teleport_in(tb: TacticalBattle, u: Dictionary, foes: Array, caution
 			blow = maxf(blow, _gain(f, (float(hit["min"]) + float(hit["max"])) / 2.0) - caution * _loss(u, cost))
 		if blow <= 0.0:
 			continue
-		var risk := _standing_risk(tb, u, cell, foes)
+		var risk := _standing_risk(tb, u, cell, foes, bool(u["ranged"]))
 		if risk > TELEPORT_RISK * _threat(u):
 			continue   # the whole enemy would have a round at them before they strike
 		var s := blow - STEP_RISK * risk + _ground_worth(tb, u, cell)
@@ -703,15 +703,20 @@ static func _step_to_sight(tb: TacticalBattle, u: Dictionary, foes: Array, r: Di
 ## every blade that can charge it there counts in full; a gun that reaches it counts less
 ## what its own answering fire does to that gun (a shot draws fire back, once a round), so
 ## two lines of guns with the same reach do not wait each other out beyond their reach.
-static func _standing_risk(tb: TacticalBattle, u: Dictionary, cell: Vector2i, foes: Array) -> float:
+## `answers` false leaves that answering fire out, for troops who have no guns to answer
+## with: a teleport's landing is weighed so (decision 0067). The steps onto an objective
+## still count it for everybody, as they were measured in decision 0062.
+static func _standing_risk(tb: TacticalBattle, u: Dictionary, cell: Vector2i, foes: Array, answers := true) -> float:
 	var total := 0.0
 	for f in foes:
 		var d := Hex.distance(f["cell"], cell)
 		if f["ranged"] and d > 1 and not tb.engaged(f):
 			var span := tb._span(f, u, tb.shot_at(f, f["cell"], cell), true)
-			var back := tb._span(u, f, tb.shot_at(u, cell, f["cell"]), true)
 			var taken := _loss(u, (float(span["min"]) + float(span["max"])) / 2.0)
-			var given := _gain(f, (float(back["min"]) + float(back["max"])) / 2.0)
+			var given := 0.0
+			if answers:
+				var back := tb._span(u, f, tb.shot_at(u, cell, f["cell"]), true)
+				given = _gain(f, (float(back["min"]) + float(back["max"])) / 2.0)
 			total += maxf(0.0, taken - ANSWER_WORTH * given)
 		elif d <= int(f["move"]) + 1:
 			var blow := tb._span(f, u, tb.melee_mult(f, d - 1))
