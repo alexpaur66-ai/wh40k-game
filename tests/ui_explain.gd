@@ -188,7 +188,7 @@ func run(smoke) -> bool:
 	codex._tabs.select(_section("rules"))
 	await t._frames(2)
 	var rules: Dictionary = CodexWindow.lore().get("rules", {})
-	t._check(rules.size() == 13, "thirteen pages of rules")
+	t._check(rules.size() == 14, "fourteen pages of rules")
 	var lv := AIPlayer.level(String(AIPlayer.config()["default"]))
 	var expect := {"retreat": "level %d" % int(lv["retreat_min_level"]), "teams": "75, 100, 125 or 150 percent", "computer": "(the default)",
 		"bands": "more than %d hexes from its lair" % int(GameData.neutrals["bands"]["leash"]),
@@ -196,6 +196,7 @@ func run(smoke) -> bool:
 		"tending": "within %d hexes its health back: %d health and %d more for each of her levels" % [int(TacticalBattle.cfg()["rules"]["tend_reach"]), int(TacticalBattle.cfg()["rules"]["tend_base"]), int(TacticalBattle.cfg()["rules"]["tend_per_level"])],
 		"pacts": "deals %d%% more damage. The warp may ask its price first: %d times in 100 it takes %d%% of the stack" % [int(TacticalBattle.trait_info("dark_pact").get("pct", 0)), int(TacticalBattle.trait_info("dark_pact").get("fail_pct", 0)), int(TacticalBattle.trait_info("dark_pact").get("toll_pct", 0))],
 		"oath": "deals %d%% more damage to that enemy, with shots and with blows" % int(TacticalBattle.trait_info("oath_of_moment").get("pct", 0)),
+		"miracles": "its side is granted a Miracle die, and may hold %d at most" % int(TacticalBattle.trait_info("miracle_dice").get("keep", 0)),
 		"waaagh": "walks %d hexes farther and strikes %d%% harder hand to hand" % [int(TacticalBattle.trait_info("waaagh").get("move", 0)), int(TacticalBattle.trait_info("waaagh").get("pct", 0))],
 		"specialists": "begin the battle %d columns before their line" % int(TacticalBattle.trait_info("infiltrate").get("ahead", 0)),
 		"signature": "appear on any free hex at least %d hexes from every enemy" % int(TacticalBattle.trait_info("teleport").get("keep", 0)),

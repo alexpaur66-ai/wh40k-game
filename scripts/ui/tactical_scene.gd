@@ -48,13 +48,14 @@ const HEADER_H := 58.0
 const BOTTOM_H := 118.0
 const SIDE_W := 196.0
 ## The forged icon on each order button.
-const ORDER_ICONS := {"wait": "wait", "defend": "defend", "cast": "power", "waaagh": "attack", "oath": "attack", "auto": "automate", "finish": "end_turn", "retreat": "stronghold", "skip": "next_hero", "speed": "speed"}
+const ORDER_ICONS := {"wait": "wait", "defend": "defend", "cast": "power", "waaagh": "attack", "oath": "attack", "miracle": "power", "auto": "automate", "finish": "end_turn", "retreat": "stronghold", "skip": "next_hero", "speed": "speed"}
 
 const HIT_COLOR := Color(1.0, 0.42, 0.32)
 const BACK_COLOR := Color(0.55, 0.8, 1.0)
 const PACT_COLOR := Color(0.71, 0.55, 1.0)       # a dark pact's words and the warp's toll (decision 0069)
 const WAAAGH_COLOR := Color(0.56, 0.82, 0.42)    # the Waaagh! (decision 0070): its shout, its rings, its words
 const OATH_COLOR := Color(0.96, 0.9, 0.72)       # the Oath of Moment (decision 0071): parchment over the sworn enemy
+const MIRACLE_COLOR := Color(1.0, 0.94, 0.66)    # a Miracle die (decision 0072): candle gold over the stack it guides
 const PSY_COLOR := Color(0.62, 0.55, 1.0)
 const HEAL_COLOR := Color(0.75, 0.95, 0.45)
 const REACH_COLOR := Color(0.83, 0.65, 0.29)
@@ -115,6 +116,7 @@ var _pacts := {}               # uid -> true: [P] has this stack make a dark pac
 var _waaagh_keys := {}         # token key -> true while its side's Waaagh! is on: ringed until the round ends (decision 0070)
 var _oath_keys := {}           # token key -> true while an Oath of Moment is sworn against it: marked until the round ends (decision 0071)
 var _swearing := false         # O was pressed: the next click on an enemy swears the oath against it
+var _miracle_for := -1         # uid of the stack told with [E] to spend a Miracle die on its shot or blow (decision 0072)
 var _tele := {}                  # hexes the acting stack may teleport to (decision 0067): cell -> true
 var _hover := Vector2i(-1, -1)
 var _mouse := Vector2.ZERO
@@ -606,6 +608,7 @@ func _build_command_column() -> void:
 		_add_button(_orders_box, "cast", "Power  [C]", _on_cast, "The hero's battle power.")
 		_add_button(_orders_box, "waaagh", "Waaagh!  [G]", _on_waaagh, _waaagh_words("Once a battle: until the round ends"))
 		_add_button(_orders_box, "oath", "Oath  [O]", _on_oath, "Once a round: then click an enemy, and %s. The stack still has its turn." % _oath_words())
+		_add_button(_orders_box, "miracle", "Miracle  [E]", _on_miracle, "Spend a Miracle die on this stack's shot or blow: %s. Press again to keep the die. %s" % [_miracle_words(), _miracle_gain_words()])
 		_orders_box.add_child(UIKit.rule())
 		_add_button(_orders_box, "auto", "Automate  [A]", _on_automate, "Let your officers fight this battle for you. Press again to take command back.")
 		_add_button(_orders_box, "finish", "Finish now", _on_finish_now, "Fight the rest of the battle at once.")
@@ -639,6 +642,7 @@ func _opening_buttons() -> void:
 	(_buttons["retreat"] as Button).visible = false
 	(_buttons["waaagh"] as Button).visible = false
 	(_buttons["oath"] as Button).visible = false
+	(_buttons["miracle"] as Button).visible = false
 	(_buttons["auto"] as Button).visible = control["attacker"] == "human" or control["defender"] == "human"
 	(_buttons["finish"] as Button).visible = not _humans_in_command()
 
@@ -909,6 +913,8 @@ func _begin_turn(u: Dictionary) -> void:
 	_tele = {}
 	_strike_instead = false
 	_swearing = false
+	if _miracle_for != int(u["uid"]):
+		_miracle_for = -1
 	if not _is_ai_turn(u):
 		for c in tb.teleport_cells(u):
 			_tele[c] = true
@@ -968,6 +974,8 @@ func _begin_turn(u: Dictionary) -> void:
 	_turn_said = _said
 	if not _is_ai_turn(u) and tb.pact_pct(u) > 0:
 		_say(_turn_said + _pact_note(u))
+	if not _is_ai_turn(u) and tb.has_trait(u, "miracle_dice"):
+		_say(_turn_said + _miracle_note(u))
 	_refresh_plan()
 	_turn_cue(t)
 
@@ -1029,6 +1037,66 @@ func _pact_note(u: Dictionary) -> String:
 	if _pact_on(u):
 		return "  [color=#b48cff][b]Dark Pact[/b] sworn: +%d%% to its blow, and %d times in 100 the warp takes a tenth of them first (P takes it back).[/color]" % [tb.pact_pct(u), int(info.get("fail_pct", 0))]
 	return "  [color=#b48cff]P: make a [b]dark pact[/b] with its blow (+%d%%; %d times in 100 the warp takes a tenth of them first).[/color]" % [tb.pact_pct(u), int(info.get("fail_pct", 0))]
+
+
+## Miracle dice (decision 0072): true while the stack whose turn it is has been told to
+## spend one on its shot or blow, and its side still holds one.
+func _miracle_on(u: Dictionary) -> bool:
+	return _miracle_for == int(u["uid"]) and tb.miracle_problem(u) == ""
+
+
+## What a Miracle die does to a shot or a blow, in the data's numbers.
+func _miracle_words() -> String:
+	var pct := int(TacticalBattle.trait_info("miracle_dice").get("pct", 0))
+	return "no roll is made and every one of them deals the most its weapon can" + (", and %d%% more" % pct if pct > 0 else "")
+
+
+## How a side comes by Miracle dice, in the data's numbers.
+func _miracle_gain_words() -> String:
+	var info := TacticalBattle.trait_info("miracle_dice")
+	var ways: Array = []
+	if int(info.get("per_round", 0)) > 0:
+		ways.append("as each round begins")
+	if int(info.get("per_fallen", 0)) > 0:
+		ways.append("whenever one of your stacks is destroyed")
+	if ways.is_empty():
+		return ""
+	var last := String(ways.pop_back())
+	return "A die comes %s." % (last if ways.is_empty() else "%s and %s" % [", ".join(ways), last])
+
+
+## What the line under the field says of the acting stack's Miracle dice.
+func _miracle_note(u: Dictionary) -> String:
+	var dice := tb.miracle_dice(String(u["side"]))
+	if _miracle_on(u):
+		return "  [color=#ffe9a0][b]Miracle[/b] called: %s (E keeps the die). Dice held: %d.[/color]" % [_miracle_words(), dice]
+	if dice > 0:
+		return "  [color=#ffe9a0]E: spend a [b]Miracle die[/b] on its shot or blow (%d held): %s.[/color]" % [dice, _miracle_words()]
+	return "  [color=#b8a878]No Miracle die is held. %s[/color]" % _miracle_gain_words()
+
+
+## E, or the button: the stack whose turn it is spends a Miracle die on its shot or
+## blow (decision 0072); E again keeps the die.
+func _on_miracle() -> void:
+	if not _awaiting or tb == null:
+		return
+	var u := tb.active()
+	if u.is_empty() or not tb.has_trait(u, "miracle_dice"):
+		return
+	if _miracle_for == int(u["uid"]):
+		_miracle_for = -1
+		Audio.sfx("ui_click", -10.0)
+	else:
+		var why := tb.miracle_problem(u)
+		if why != "":
+			_say("[color=#d65a4a]%s[/color]" % why)
+			Audio.sfx("ui_deny")
+			return
+		_miracle_for = int(u["uid"])
+		Audio.sfx("pw_bless", -10.0)
+	_say(_turn_said + _miracle_note(u))
+	_work_out_plan()
+	queue_redraw()
 
 
 ## What the Waaagh! gives, in the data's numbers (decision 0070).
@@ -1344,6 +1412,8 @@ func _refresh_buttons() -> void:
 	(_buttons["waaagh"] as Button).visible = mine and tb.waaagh_problem(u) == ""
 	# The Oath of Moment (decision 0071): offered while the side has not sworn it this round.
 	(_buttons["oath"] as Button).visible = mine and tb.oath_problem(u) == ""
+	# A Miracle die (decision 0072): offered while the side holds one for this stack.
+	(_buttons["miracle"] as Button).visible = mine and tb.miracle_problem(u) == ""
 	var auto: Button = _buttons["auto"]
 	var side := _automate_side()
 	var handed_over: bool = _auto[side] if side != "" else not _humans_in_command()
@@ -1411,6 +1481,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				var ou := tb.active() if tb != null and _awaiting else {}
 				if not ou.is_empty() and tb.has_trait(ou, "oath_of_moment"):
 					_on_oath()
+				else:
+					handled = false
+			KEY_E:
+				# The Adepta Sororitas: spend a Miracle die on the blow, or keep it (decision 0072).
+				var eu := tb.active() if tb != null and _awaiting else {}
+				if not eu.is_empty() and tb.has_trait(eu, "miracle_dice"):
+					_on_miracle()
 				else:
 					handled = false
 			KEY_A:
@@ -1537,11 +1614,15 @@ func click_cell(cell: Vector2i) -> void:
 				shot["from"] = _plan["from"]
 			if _plan.get("pact", false):
 				shot["pact"] = true
+			if _plan.get("miracle", false):
+				shot["miracle"] = true
 			_pick(shot)
 		"attack":
 			var blow := {"type": "attack", "target": _plan["target"], "from": _plan["from"]}
 			if _plan.get("pact", false):
 				blow["pact"] = true
+			if _plan.get("miracle", false):
+				blow["miracle"] = true
 			_pick(blow)
 		"cast":
 			_pick({"type": "cast", "power": _plan["power"], "target": _plan["target"]})
@@ -1660,8 +1741,8 @@ func _work_out_plan() -> void:
 		if not tb.aims(u, stand, target["cell"]):
 			_plan = _hidden_plan(stand, target)
 			return
-		var fc := tb.forecast(u, target, true, stand, _pact_on(u))
-		_plan = {"kind": "shoot", "target": target["uid"], "text": _forecast_words(fc, target, true, tb.range_of(u)) + _pact_offer(u), "pact": _pact_on(u)}
+		var fc := tb.forecast(u, target, true, stand, _pact_on(u), _miracle_on(u))
+		_plan = {"kind": "shoot", "target": target["uid"], "text": _forecast_words(fc, target, true, tb.range_of(u)) + _pact_offer(u) + _miracle_offer(u), "pact": _pact_on(u), "miracle": _miracle_on(u)}
 		if stand != u["cell"]:
 			_plan["from"] = stand
 			_plan["path"] = tb.path_to(u, stand, _reach)
@@ -1689,12 +1770,12 @@ func _work_out_plan() -> void:
 		if d < best:
 			best = d
 			from = c
-	var fc2 := tb.forecast(u, target, false, from, _pact_on(u))
+	var fc2 := tb.forecast(u, target, false, from, _pact_on(u), _miracle_on(u))
 	var path: Array = tb.path_to(u, from, _reach) if from != u["cell"] else []
-	var words := _forecast_words(fc2, target, false) + _pact_offer(u)
+	var words := _forecast_words(fc2, target, false) + _pact_offer(u) + _miracle_offer(u)
 	if blast != "":
 		words += "\n[C] to use the power instead"
-	_plan = {"kind": "attack", "target": target["uid"], "from": from, "path": path, "text": words, "pact": _pact_on(u)}
+	_plan = {"kind": "attack", "target": target["uid"], "from": from, "path": path, "text": words, "pact": _pact_on(u), "miracle": _miracle_on(u)}
 
 
 ## The plate's last line for troops that could make a dark pact and have not been told to.
@@ -1702,6 +1783,14 @@ func _pact_offer(u: Dictionary) -> String:
 	if tb.pact_pct(u) <= 0 or _pact_on(u):
 		return ""
 	return "\n[P] to make a dark pact: +%d%%" % tb.pact_pct(u)
+
+
+## The plate's last line for troops whose side holds a Miracle die they have not been
+## told to spend (decision 0072).
+func _miracle_offer(u: Dictionary) -> String:
+	if _miracle_on(u) or tb.miracle_problem(u) != "":
+		return ""
+	return "\n[E] to spend a Miracle die: no roll, the most it can deal"
 
 
 ## The plan for an enemy something tall hides from `from`: no order, the reason, and the
@@ -1934,6 +2023,10 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 		var due := ("takes %d of them first" % int(fc["pact_slain"])) if int(fc.get("pact_slain", 0)) > 0 else "wounds them first (%d)" % int(fc.get("pact_toll", 0))
 		s += "\nDark Pact: +%d%%; %d in 100 the warp %s" % [int(fc["pact"]), int(fc.get("pact_fail", 0)), due]
 		s += "\n[P] to strike without it"
+	if fc.get("miracle", false):
+		# A Miracle die (decision 0072): the blow is not rolled.
+		s += "\nMiracle die: no roll, every one deals its most"
+		s += "\n[E] to keep the die"
 	if int(fc.get("aura", 0)) > 0:
 		s += "\n%s: +%d%%" % [fc["aura_name"], int(fc["aura"])]
 	elif fc.get("aura_lost", false) or fc.get("ward_lost", false):
@@ -2424,6 +2517,8 @@ func _show(evs: Array) -> void:
 				await _anim_waaagh(e)
 			"oath":
 				await _anim_oath(e)
+			"miracle":
+				await _anim_miracle(e)
 			"rout":
 				await _anim_rout(e)
 			"retreat":
@@ -2801,6 +2896,20 @@ func _anim_oath(e: Dictionary) -> void:
 	await _wait(NOTE_TIME)
 
 
+## A side is granted Miracle dice (decision 0072): for a fallen stack the words rise
+## where it fell.
+func _anim_miracle(e: Dictionary) -> void:
+	if _fast or not e.has("slot"):
+		return
+	var t := _tok(e["side"], e["slot"])
+	if t == null:
+		return
+	var at := t.pos + Vector2(0, -_hex * 0.9)
+	Audio.sfx("pw_bless", -12.0)
+	_float_text(at, "A Miracle die" if int(e["got"]) == 1 else "%d Miracle dice" % int(e["got"]), MIRACLE_COLOR, maxf(0.45, _dt(0.9)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	await _wait(NOTE_TIME * 0.6)
+
+
 func _anim_note(e: Dictionary, text: String, col: Color) -> void:
 	var t := _tok(e["side"], e["slot"])
 	if t == null or _fast:
@@ -2997,6 +3106,11 @@ func _anim_blow(e: Dictionary) -> void:
 	if e.get("glory", false):
 		# Chance for Glory (decision 0069): the Chaos Lord's first blow of the battle.
 		_float_text(a.pos + Vector2(0, -_hex * 1.6), "Chance for Glory!", UIKit.GOLD, maxf(0.45, _dt(0.9)), 19, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	if e.get("miracle", false):
+		# A Miracle die (decision 0072): the blow the Emperor guided.
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Miracle!", MIRACLE_COLOR, maxf(0.45, _dt(0.8)), 18, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+		if not _fast:
+			_vfx.aura(_chest(a), MIRACLE_COLOR, 0.8, _dt(0.5))
 	if e.get("pact", false):
 		# A dark pact (decision 0069): the blow the warp lent its strength to.
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Dark Pact!", PACT_COLOR, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)

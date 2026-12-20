@@ -73,6 +73,13 @@
 			"A Librarian wards the men around him. While he lives, every stack of his own troops within {librarian_aura_reach} hexes of him takes {librarian_aura_ward}% less damage from anything, and so does he while one of them stands that near: his {librarian_aura}. A blue line runs around the hexes he reaches and a blue ring lies under each stack inside it. Alone, he is as easy to kill as he looks.",
 			"A quick battle has no ground and no rounds to swear in: neither the oath nor the ward counts there."
 		]},
+		"miracles": {"name": "Miracle dice", "lore": "The Emperor does not answer every prayer. He answers the ones paid for in blood.", "paras": [
+			"Whenever a stack of the Adepta Sororitas is destroyed on the battlefield, its side is granted {miracle_fallen}, and may hold {miracle_keep} at most. Every one of their troops carries the rule ({miracle_units}), and so do the Canoness and the Hospitaller. The dice are the whole side's: any stack of it, or its hero, may spend one.",
+			"On the turn of the stack that is to spend it press E, or the Miracle button, then shoot or strike as always; E again keeps the die for later. A shot or a blow under a miracle is not rolled: every one of the stack deals the most its weapon can. The plate over the enemy then names one number, not a range, and that is what lands.",
+			"A die is worth most to the weapons whose damage varies most, and to the largest stack: each stack's card shows what one of its troops deals, from the least to the most. It is spent on a stack's own shot or blow, never on the fire or the blow it answers with. The line under the field says how many dice the side holds.",
+			"These dice are not the Acts of Faith of the heroes' skill of that name, which gives wounded Sisters health back each round, in a quick battle as well. The two work side by side.",
+			"A quick battle has no turns to spend a die in: Miracle dice count only on the battlefield."
+		]},
 		"waaagh": {"name": "The Waaagh!", "lore": "It starts as a shout. It ends as a war.", "paras": [
 			"Once a battle the Orks may call the Waaagh!. On the battlefield G calls it, or the Waaagh! button, on the turn of any stack that carries it ({waaagh_units}, the Warboss and the Weirdboy). The stack that raised the shout still has its turn.",
 			"Until the round ends every such stack walks {waaagh_move} hexes farther and strikes {waaagh_pct}% harder hand to hand, in its own blows and in the blows it strikes back. A green ring marks each of them. The Orks' machines, the Deff Dread and the Killa Kans, stomp on at their own pace.",
