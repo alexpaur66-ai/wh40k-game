@@ -18,6 +18,7 @@ func _initialize() -> void:
 		"test_jump_troops",
 		"test_shooting_and_range",
 		"test_weapons_reach",
+		"test_cover",
 		"test_fire_on_the_move",
 		"test_ai_walks_into_its_weapons_reach",
 		"test_ai_gathers_blades_beyond_the_guns",
@@ -344,6 +345,40 @@ func test_weapons_reach() -> void:
 	# A power that makes every shot sure reaches as far as it likes.
 	pistols["sure_shot"] = 1
 	check(is_equal_approx(tb.shot_mult(pistols, 11), 1.0), "a sure shot keeps its strength at any distance")
+
+
+## Cover (the battlefield rebuild): an obstacle on the straight line between a shooter
+## and its target takes cover_pct off the shot, both ways; troops off that line and a sure shot are not touched.
+func test_cover() -> void:
+	var tb := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 10}], [{"unit": "boyz", "count": 20}, {"unit": "gretchin", "count": 20}]))
+	clear_obstacles(tb)
+	var guns := stack(tb, "attacker", "tactical_marines")
+	var boyz := stack(tb, "defender", "boyz")
+	var grots := stack(tb, "defender", "gretchin")
+	put(tb, guns, Vector2i(2, 4))
+	put(tb, boyz, Vector2i(6, 4))
+	put(tb, grots, Vector2i(6, 1))
+	var open_shot := tb.forecast(guns, boyz, true, guns["cell"])
+	check(not tb.in_cover(guns["cell"], boyz["cell"]) and is_equal_approx(tb.range_mult(guns, guns["cell"], boyz), 1.0), "an open line: the shot keeps its strength")
+	tb.obstacles[Vector2i(4, 4)] = "rubble"
+	var keeps := 1.0 - tb.rule("cover_pct", 0) / 100.0
+	check(keeps < 1.0, "the data sets a cover")
+	check(tb.in_cover(guns["cell"], boyz["cell"]) and tb.in_cover(boyz["cell"], guns["cell"]), "rubble on the line puts each in cover from the other")
+	check(is_equal_approx(tb.range_mult(guns, guns["cell"], boyz), keeps), "and takes cover_pct off the shot")
+	var covered := tb.forecast(guns, boyz, true, guns["cell"])
+	check(int(covered["max"]) < int(open_shot["max"]), "the forecast says so (%d against %d)" % [covered["max"], open_shot["max"]])
+	check(not tb.in_cover(guns["cell"], grots["cell"]), "troops off that line are in the open")
+	check(not tb.in_cover(Vector2i(3, 4), Vector2i(4, 4)), "next to each other there is no cover")
+	guns["sure_shot"] = 1
+	check(is_equal_approx(tb.range_mult(guns, guns["cell"], boyz), 1.0), "a sure shot finds its mark behind cover")
+	guns["sure_shot"] = 0
+	# The battle AI would rather shoot the troops it sees whole, other things equal.
+	put(tb, grots, Vector2i(11, 8))
+	var twin := stack(tb, "defender", "boyz")
+	put(tb, twin, Vector2i(6, 4))
+	bring_up(tb, guns)
+	check(BattleAI._exposure(tb, twin, Vector2i(6, 4), [guns]) < BattleAI._exposure(tb, twin, Vector2i(6, 2), [guns]), "the AI counts on less harm behind cover than in the open")
+
 
 
 func test_fire_on_the_move() -> void:
