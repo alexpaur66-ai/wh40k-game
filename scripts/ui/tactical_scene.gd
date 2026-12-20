@@ -1413,7 +1413,8 @@ func _work_out_plan() -> void:
 		if _reach.has(_hover):
 			_plan = {"kind": "move", "path": tb.path_to(u, _hover, _reach)}
 			if _objectives.has(_hover) and _objectives[_hover] != String(u["side"]):
-				_plan["text"] = "Ground worth holding: take it and your side strikes %d%% harder from the next round." % int(tb.rule("hold_pct", 0))
+				_plan["head"] = "Ground worth holding"
+				_plan["text"] = "Take it: your side strikes %d%% harder\nfrom the next round, while it holds it" % int(tb.rule("hold_pct", 0))
 		elif _obstacles.has(_hover):
 			_plan = {"kind": "", "why": "%s blocks the way." % _obstacle_name(String(_obstacles[_hover]))}
 		else:
@@ -4067,6 +4068,7 @@ func _paint_forecast(ci: Control, text: String, kind: String, title := "") -> vo
 	var at := _cell_pos(_hover) + Vector2(_hex * 0.95, -size.y / 2.0)
 	if at.x + size.x > _view.x - SIDE_W - 6.0:
 		at.x = _cell_pos(_hover).x - _hex * 0.95 - size.x
+	at.x = maxf(at.x, SIDE_W + 6.0)   # never under the order list
 	at.y = clampf(at.y, HEADER_H + 4.0, _view.y - BOTTOM_H - size.y - 4.0)
 	ci.draw_rect(Rect2(at, size), Color(0.06, 0.05, 0.04, 0.94))
 	ci.draw_rect(Rect2(at, size), Color(UIKit.GOLD, 0.8), false, 1.5)
