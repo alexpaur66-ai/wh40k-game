@@ -227,6 +227,7 @@ func run(smoke) -> bool:
 	var fortress: Dictionary = TacticalBattle.cfg()["auras"]["librarian"]
 	t._check(_open(codex, String(rules["oath"]["name"])) and _page_says(codex, "within %d hexes of him takes %d%% less damage from anything" % [int(fortress["reach"]), int(fortress["ward"])]) and _page_says(codex, "his %s" % String(fortress["name"])),
 		"the oath's page has the Librarian's ward, with the data's numbers")
+	t._check(_page_says(codex, "The Captain's power %s is another thing" % String(GameData.powers["oath_of_moment"]["name"])), "and tells the oath apart from the Captain's power of the same name")
 	t._check(_open(codex, String(rules["specialists"]["name"])) and _page_says(codex, "%s are Righteous Paragons" % CodexWindow._and_list(CodexWindow._units_with_trait("righteous_paragons")))
 		and _page_says(codex, "deal %d%% more damage to vehicles and monsters" % int(TacticalBattle.trait_info("righteous_paragons").get("pct", 0))),
 		"the specialists' page names the Paragon Warsuits' rule")
