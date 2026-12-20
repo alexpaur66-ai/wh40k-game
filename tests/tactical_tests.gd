@@ -29,6 +29,7 @@ func _initialize() -> void:
 		"test_a_line_holds_only_while_its_guns_tell",
 		"test_engaged_shooters",
 		"test_overwatch",
+		"test_tending",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
 		"test_bonuses_and_wards",
@@ -955,6 +956,109 @@ func test_overwatch() -> void:
 	var canoness := hero(tb3, "attacker")
 	var mob: Dictionary = tb3.living("defender").filter(func(u): return not u["is_hero"])[0]
 	check(tb3.overwatch(mob, canoness, Vector2i(int(canoness["cell"].x) + 1, int(canoness["cell"].y))) == 0.0, "a hero fires at no charger")
+
+
+## Decision 0065: a Hospitaller tends the wounded by hand. Once a round, free, she gives
+## one wounded stack of her own troops within reach its health back and its fallen stand
+## up; the hero keeps its turn. Nobody else tends, and the battle AI does it first.
+func test_tending() -> void:
+	var rules: Dictionary = TacticalBattle.cfg()["rules"]
+	var hexes := int(rules["tend_reach"])
+	check(TacticalBattle.cfg()["tenders"].has("hospitaller") and int(rules["tend_base"]) > 0 and int(rules["tend_per_level"]) > 0 and hexes >= 1,
+		"the data says who tends, how much and how far (%d + %d a level, %d hexes)" % [rules["tend_base"], rules["tend_per_level"], hexes])
+	var tb := TacticalBattle.new(battle_of(
+		[{"unit": "battle_sisters", "count": 100}, {"unit": "seraphim", "count": 20}], [{"unit": "boyz", "count": 30}],
+		Balance.typical_hero("hospitaller", 4), Balance.typical_hero("canoness", 4)))
+	clear_obstacles(tb)
+	var hero := tb._hero("attacker")
+	var other_hero := tb._hero("defender")
+	var sisters := stack(tb, "attacker", "battle_sisters")
+	var wings := stack(tb, "attacker", "seraphim")
+	var boyz := stack(tb, "defender", "boyz")
+	var tend := int(hero["tend"])
+	check(tend == int(rules["tend_base"]) + int(rules["tend_per_level"]) * int(hero["level"]), "a Hospitaller tends more with every level (%d at level %d)" % [tend, hero["level"]])
+	check(int(other_hero.get("tend", 0)) == 0 and tb._ability(other_hero, TacticalBattle.TEND).is_empty(), "a Canoness tends nobody, whatever her skills")
+	put(tb, hero, Vector2i(2, 4))
+	put(tb, sisters, Vector2i(2 + hexes, 4))
+	put(tb, wings, Vector2i(3 + hexes, 5))
+	put(tb, boyz, Vector2i(12, 8))
+	put(tb, other_hero, Vector2i(12, 0))
+	check(Hex.distance(hero["cell"], sisters["cell"]) == hexes and Hex.distance(hero["cell"], wings["cell"]) > hexes, "one stack stands within her reach, one beyond it")
+	bring_up(tb, hero)
+	hero["pp"] = 0   # the powers she pays for are not this test's business
+	var ab := tb._ability(hero, TacticalBattle.TEND)
+	check(not ab.is_empty() and int(ab["cost"]) == 0 and String(ab["target"]) == "ally" and String(ab["kind"]) == "heal", "tending is on her list of powers, free, aimed at one of her own")
+	check(String(ab.get("why", "")) != "" and tb.tend_targets(hero, hero["cell"]).is_empty(), "with nobody wounded there is nobody to tend (%s)" % String(ab.get("why", "")))
+	# Wound both stacks by more than she can give back at once.
+	var each := int(sisters["hp_each"])
+	for c in [sisters, wings]:
+		c["total_hp"] = int(c["start_hp"]) - tend - 2 * int(c["hp_each"])
+		c["count"] = int(ceil(float(c["total_hp"]) / float(c["hp_each"])))
+	check(int(sisters["total_hp"]) > 0 and int(wings["total_hp"]) > 0, "both stacks still stand")
+	check(tb.tend_targets(hero, hero["cell"]) == [sisters] and tb.power_targets(hero, TacticalBattle.TEND) == [sisters], "she can tend the wounded within reach, and only them")
+	check(tb.act({"type": "cast", "power": TacticalBattle.TEND, "target": wings["uid"]}) != "", "a stack beyond her reach is refused")
+	check(tb.act({"type": "cast", "power": TacticalBattle.TEND, "target": hero["uid"]}) != "", "and so is the hero herself")
+	check(tb.act({"type": "cast", "power": TacticalBattle.TEND, "target": boyz["uid"]}) != "", "and an enemy")
+	check(tb.tend_amount(hero, sisters) == tend and tb.power_healing(hero, TacticalBattle.TEND) == tend, "a deep wound gets all she gives")
+	var hp := int(sisters["total_hp"])
+	var count := int(sisters["count"])
+	tb.take_events()
+	check(tb.act({"type": "cast", "power": TacticalBattle.TEND, "target": sisters["uid"]}) == "", "she tends the stack")
+	var ev: Array = tb.take_events()
+	check(int(sisters["total_hp"]) == hp + tend and int(sisters["count"]) == int(ceil(float(hp + tend) / float(each))) and int(sisters["count"]) > count,
+		"its health comes back and its fallen stand up again (%d to %d Sisters)" % [count, sisters["count"]])
+	check(ev.size() == 1 and ev[0]["t"] == "heal" and ev[0].get("tend", false) and int(ev[0]["amount"]) == tend and int(ev[0]["from"]) == -1 and int(ev[0]["slot"]) == int(sisters["index"]),
+		"one event: a heal marked as tending, from the hero to the stack")
+	if ev.size() == 1:
+		check(int(ev[0]["left"][sisters["index"]]) == int(sisters["count"]) and int(ev[0]["raised"]) == int(sisters["count"]) - count and int(ev[0]["hp"][sisters["index"]]) == int(sisters["total_hp"]), "with the stack's new numbers for the screen and the replay")
+	check(tb.active()["uid"] == hero["uid"] and not hero["acted"] and hero["tended"], "tending leaves the hero its turn")
+	check(String(tb._ability(hero, TacticalBattle.TEND)["why"]) != "" and tb.act({"type": "cast", "power": TacticalBattle.TEND, "target": sisters["uid"]}) != "", "but only once a round")
+	check(BattleAI.choose(tb, hero).get("power", "") != TacticalBattle.TEND, "and the battle AI does not ask twice")
+	# The round's end gives it back.
+	var guard := 0
+	var round_was := tb.round_no
+	while not tb.over and tb.round_no == round_was and guard < 50:
+		guard += 1
+		tb.act({"type": "defend"})
+	bring_up(tb, hero)
+	hero["pp"] = 0
+	check(not hero["tended"] and String(tb._ability(hero, TacticalBattle.TEND)["why"]) == "", "a new round, and she may tend again")
+	# The battle AI tends first, where the health given back is worth most.
+	put(tb, wings, Vector2i(2, 4 - hexes))
+	check(tb.tend_targets(hero, hero["cell"]).size() == 2, "now both wounded stacks stand within reach")
+	var order := BattleAI.choose(tb, hero)
+	check(order.get("type", "") == "cast" and order.get("power", "") == TacticalBattle.TEND, "the battle AI tends before anything else")
+	var pick: Dictionary = tb.units[int(order.get("target", sisters["uid"]))]
+	var rest: Dictionary = wings if pick == sisters else sisters
+	check(BattleAI._mend_worth(pick, float(tb.tend_amount(hero, pick))) >= BattleAI._mend_worth(rest, float(tb.tend_amount(hero, rest))), "the stack the health is worth most to (%s)" % pick["name"])
+	# A light wound takes only what is missing, and nothing rises above what the stack began with.
+	sisters["total_hp"] = int(sisters["start_hp"]) - 1
+	sisters["count"] = int(sisters["start_count"])
+	check(tb.tend_amount(hero, sisters) == 1, "a scratch takes one point")
+	check(tb.act({"type": "cast", "power": TacticalBattle.TEND, "target": sisters["uid"]}) == "" and int(sisters["total_hp"]) == int(sisters["start_hp"]) and int(sisters["count"]) == int(sisters["start_count"]), "and the stack is whole, no more")
+	hero["tended"] = false
+	check(not tb.tend_targets(hero, hero["cell"]).has(sisters), "a whole stack needs no tending")
+	# What cannot be healed cannot be tended; nor can the dead.
+	wings["no_heal"] = 1
+	check(not tb.tend_targets(hero, hero["cell"]).has(wings), "a stack that nothing can heal is not tended")
+	wings.erase("no_heal")
+	# With the wounded out of reach, the battle AI walks her to them.
+	put(tb, wings, Vector2i(2 + hexes + 4, 4))
+	check(tb.tend_targets(hero, hero["cell"]).is_empty(), "the wounded stand beyond her reach")
+	var walk := BattleAI.choose(tb, hero)
+	check(walk.get("type", "") == "move" and Hex.distance(walk.get("to", hero["cell"]), wings["cell"]) <= hexes, "the battle AI walks her to where she can tend them (%s)" % str(walk))
+	# With nobody wounded she keeps with her troops rather than walk at the enemy.
+	wings["total_hp"] = int(wings["start_hp"])
+	wings["count"] = int(wings["start_count"])
+	put(tb, sisters, Vector2i(7, 4))
+	put(tb, wings, Vector2i(7, 5))
+	var keep := BattleAI.choose(tb, hero)
+	var stands: Vector2i = keep.get("to", hero["cell"])
+	check(keep.get("type", "") in ["move", "defend"] and Hex.distance(stands, sisters["cell"]) <= hexes and Hex.distance(stands, wings["cell"]) <= hexes, "with nobody wounded she keeps both stacks within her reach (%s)" % str(keep))
+	# Alone on the field she has nobody to tend and fights like any hero.
+	var lone := TacticalBattle.new(battle_of([], [{"unit": "boyz", "count": 5}], Balance.typical_hero("hospitaller", 4)))
+	var she := lone._hero("attacker")
+	check(int(she["tend"]) == tend and String(lone._ability(she, TacticalBattle.TEND)["why"]) != "" and BattleAI._tend_post(lone, she, lone.reach(she)).x < 0, "alone, she has nobody to tend or to keep with")
 
 
 func test_melee_charge_and_return_blow() -> void:

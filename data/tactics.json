@@ -12,11 +12,14 @@
 		"overwatch_pct": 50,
 		"overwatch_flame_pct": 100,
 		"warp_blast_pct": 100,
+		"tend_base": 10,
+		"tend_per_level": 20,
+		"tend_reach": 3,
 		"defend_pct": 30,
 		"max_rounds": 40,
 		"siege_wall_col_from_right": 3
 	},
-	"_rules_comment": "range_full: hexes a shot travels at full damage when the unit's weapon has no reach of its own in 'ranges'; beyond its reach a shot deals long_range_pct percent. cover_pct: share of a shot's damage lost when an obstacle stands on the straight line between shooter and target (TacticalBattle.in_cover). hold_pct: extra damage a side's troops deal in a round for each objective the side holds when the round begins. shooter_melee_pct: share of damage a shooter deals hand to hand. charge_pct: extra damage of a blow struck after moving at least charge_min hexes. overwatch_pct: share of its shot a stack of shooters fires at an enemy that runs in to strike it hand to hand, before the blow lands (decision 0064: once a round, only while no enemy stands next to it); overwatch_flame_pct: that share for flame weapons (trait ignores_cover). warp_blast_pct: share of a hero's psychic damage a warp blast deals. defend_pct: extra defence while a unit holds its ground. After max_rounds the side with more health left holds the field, as in quick battles. These values were picked with tools/tactical_report.gd (docs/tactical-report.md); run it again after changing them.",
+	"_rules_comment": "range_full: hexes a shot travels at full damage when the unit's weapon has no reach of its own in 'ranges'; beyond its reach a shot deals long_range_pct percent. cover_pct: share of a shot's damage lost when an obstacle stands on the straight line between shooter and target (TacticalBattle.in_cover). hold_pct: extra damage a side's troops deal in a round for each objective the side holds when the round begins. shooter_melee_pct: share of damage a shooter deals hand to hand. charge_pct: extra damage of a blow struck after moving at least charge_min hexes. overwatch_pct: share of its shot a stack of shooters fires at an enemy that runs in to strike it hand to hand, before the blow lands (decision 0064: once a round, only while no enemy stands next to it); overwatch_flame_pct: that share for flame weapons (trait ignores_cover). warp_blast_pct: share of a hero's psychic damage a warp blast deals. tend_base, tend_per_level: health a hero of the classes in 'tenders' gives back to one wounded stack of its own troops within tend_reach hexes, free once a round and without spending its turn (decision 0065): tend_base plus tend_per_level for each of the hero's levels; fallen troops of a living stack stand up again as far as the health reaches. defend_pct: extra defence while a unit holds its ground. After max_rounds the side with more health left holds the field, as in quick battles. These values were picked with tools/tactical_report.gd (docs/tactical-report.md); run it again after changing them.",
 	"ranges": {
 		"seraphim": 3, "dominions": 3, "burna_boyz": 3, "gretchin": 3, "cultists": 3,
 		"termagants": 4, "necron_overlord": 4,
@@ -68,6 +71,8 @@
 		"siege": {"pairs": [0, 1], "kinds": ["rubble", "crater"]}
 	},
 	"_obstacles_comment": "pairs: fewest and most mirrored pairs of blocked hexes in the middle of the field, so neither side gets the better ground. Sieges also get a broken wall in front of the defenders with two breaches.",
+	"tenders": ["hospitaller"],
+	"_tenders_comment": "Hero classes who tend the wounded on the battlefield (decision 0065; the numbers are the rules tend_base, tend_per_level and tend_reach).",
 	"tall": ["wreck", "ruin"],
 	"_tall_comment": "Obstacles too tall to see past: troops on either side of one, on a straight line through it, cannot shoot each other, answer each other's fire or be struck by a psyker's free warp blast (TacticalBattle.sees). The other kinds only give cover (cover_pct). A siege's wall is cover: its defenders fire from the battlements.",
 	"objectives": {"field": 1, "lair": 1, "siege": 0},

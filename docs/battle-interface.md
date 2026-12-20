@@ -58,6 +58,8 @@ Event = one of (combatants are named by side and slot: slot -1 is the hero, 0.. 
   {"t": "psy", "side", "from", "to_side", "to", "dmg", "slain", "left", "hp", "hp_max"}
   {"t": "heal", "side", "amount", "left": {slot: count}, "hp": {slot: health}, "hp_max": {slot: starting health}}
       # "hp" and "hp_max" are the health after healing; replays saved before they existed lack them
+      # on the battlefield a hero who tends the wounded (decision 0065) adds "tend": true, "from" (the hero's slot),
+      # "slot" (the stack tended) and "raised" (troops of it that stand up again); "left", "hp" and "hp_max" then name that stack only
   {"t": "power", "side", "from", "power": id, "name", "kind": "blast" | "heal" | "buff" | "curse", "cost", "pp",
    "targets": [{"side", "slot", "dmg", "healed", "slain", "raised", "left", "hp", "hp_max"}, ...], "text",
    "backfire", "caster_hp", "caster_hp_max"}   # a hero's power (see Hero powers below); the last three only when it kicked back

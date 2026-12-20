@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -346,6 +346,38 @@ func _overwatch(gs: GameState, me: Dictionary, tag: String) -> void:
 			answered += 1
 	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
 	t.check(answered == 4, "%s: and guns answer a charge in every one of them (%d of 4)" % [tag, answered])
+
+
+## Decision 0065: a Hospitaller who tends the wounded, with a line worth tending.
+func _tending(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	t.check(String(me["class_id"]) == "hospitaller" and TacticalBattle.cfg()["tenders"].has("hospitaller"), "%s: the hero is a Hospitaller, who tends" % tag)
+	var rules: Dictionary = TacticalBattle.cfg()["rules"]
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	var gives := int(rules["tend_base"]) + int(rules["tend_per_level"]) * int(me["level"])
+	t.check(said.contains("within %d hexes" % int(rules["tend_reach"])) and said.contains("up to %d health back (%d and %d more for each of her levels)" % [gives, int(rules["tend_base"]), int(rules["tend_per_level"])]),
+		"%s: the note's reach and health are the data's (%d at level %d)" % [tag, gives, me["level"]])
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open" % tag)
+	var opening := TacticalBattle.new(b.duplicate(true))
+	t.check(int(opening._hero("attacker")["tend"]) == gives and int(opening._hero("defender").get("tend", 0)) == 0, "%s: on the battlefield she tends that much, and the foe's hero nobody" % tag)
+	var won := 0
+	var tended := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		tb.auto_finish()
+		var r := tb.result()
+		if r["winner"] == "attacker":
+			won += 1
+		if r["events"].any(func(e): return e.get("tend", false) and e["side"] == "attacker" and int(e["amount"]) > 0):
+			tended += 1
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+	t.check(tended == 4, "%s: and she tends the wounded in every one of them (%d of 4)" % [tag, tended])
 
 
 func _known_as_showcase() -> void:
