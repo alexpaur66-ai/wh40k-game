@@ -453,6 +453,17 @@ func test_objectives() -> void:
 		guard += 1
 		tb.act({"type": "defend"})
 	check(int(boyz.get("dmg_pct", 0)) == before and int(marines.get("hold_pct", 0)) == per, "next round the bonus has changed sides")
+	# Whoever comes to stand there takes it, hurled there by a power as well.
+	put(tb, marines, Vector2i(11, 0))
+	var beside := Vector2i(mid - 1, tb.rows / 2)
+	put(tb, boyz, beside)
+	for nb in Hex.neighbors(beside):
+		if nb != centre:
+			tb.obstacles[nb] = true
+	tb.take_events()
+	tb._push(boyz, Vector2i(mid - 2, tb.rows / 2), 1)
+	check(boyz["cell"] == centre and tb.objectives[centre] == "attacker", "a mob hurled onto it takes it from its holder")
+	check(tb.take_events().any(func(e): return e["t"] == "objective"), "and the screen is told")
 	# The battle AI: troops with nothing to strike step onto free ground within reach.
 	var tb2 := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 30}], [{"unit": "plague_zombies", "count": 20}]))
 	tb2.obstacles.clear()

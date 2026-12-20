@@ -836,7 +836,8 @@ func held(side_key: String) -> int:
 
 
 ## A unit that ends its move on an objective takes it for its side, and the side keeps
-## it until an enemy stands there. An event "objective" for the screen.
+## it until an enemy stands there: one a power hurls onto it or raises from the dead
+## on it takes it as well. An event "objective" for the screen.
 func _take_ground(u: Dictionary) -> void:
 	var c: Vector2i = u["cell"]
 	if not objectives.has(c) or objectives[c] == u["side"] or u["total_hp"] <= 0:
@@ -1197,11 +1198,13 @@ func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
 			down[c["uid"]] = true
 	var ev := Powers.apply(power_id, u, own, foes, target, _rng)
 	log_lines.append(String(ev["text"]))
+	var risen: Array = []
 	for c in units:
 		if c["total_hp"] <= 0:
 			_bury(c)
 		elif down.has(c["uid"]):
 			_stand_up(c)
+			risen.append(c)
 			for entry in ev["targets"]:
 				if entry["side"] == c["side"] and int(entry["slot"]) == int(c["index"]):
 					entry["cell"] = c["cell"]  # where it stands again, for the screen and replays
@@ -1214,6 +1217,8 @@ func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
 			_waiting.erase(c["uid"])
 			_queue.push_front(c["uid"])
 	events.append(ev)
+	for c in risen:
+		_take_ground(c)  # whoever comes to stand on an objective takes it, risen or hurled there
 	# Telekinesis hurls the struck back from the caster (decision 0057).
 	var fx: Dictionary = GameData.powers[power_id]["effect"]
 	if fx.has("push"):
@@ -1250,6 +1255,7 @@ func _push(t: Dictionary, from: Vector2i, steps: int) -> void:
 	_occ[cur] = t["uid"]
 	log_lines.append("  %s %s hurled back." % [t["name"], "is" if t["is_hero"] or int(t["count"]) == 1 else "are"])
 	events.append({"t": "move", "side": t["side"], "slot": t["index"], "from": start, "path": path, "jump": true, "pushed": true})
+	_take_ground(t)
 
 
 ## The turn of a unit a power has turned (Dominate, Hallucination): it shoots or charges
