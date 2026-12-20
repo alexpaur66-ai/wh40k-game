@@ -1131,6 +1131,7 @@ func _on_cast() -> void:
 	var abs := tb.abilities(u)
 	if abs.is_empty():
 		return
+	_swearing = false   # an oath being aimed is put away first: one aim at a time
 	if _casting != "":
 		_casting = ""
 		_begin_turn(u)
@@ -1935,7 +1936,7 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 		s += "\n[P] to strike without it"
 	if int(fc.get("aura", 0)) > 0:
 		s += "\n%s: +%d%%" % [fc["aura_name"], int(fc["aura"])]
-	elif fc.get("aura_lost", false):
+	elif fc.get("aura_lost", false) or fc.get("ward_lost", false):
 		s += "\nBeyond its hero's reach: no %s" % fc["aura_name"]
 	if fc.get("overwatch", false):
 		s += "\nOverwatch: it fires first as they come in, %s" % _range_words(int(fc["ow_min"]), int(fc["ow_max"]))

@@ -139,6 +139,28 @@ func _fortress(t) -> bool:
 	var at_marines := String(scene._forecast_words(tb.forecast(grots, tacs, true, grots["cell"]), tacs, true, tb.range_of(grots)))
 	var at_scouts := String(scene._forecast_words(tb.forecast(grots, scouts, true, grots["cell"]), scouts, true, tb.range_of(grots)))
 	t._check(at_marines.contains("%s: it takes %d%% less" % [String(aura["name"]), ward]) and not at_scouts.contains(String(aura["name"])), "an enemy's plate over the warded Marines says so, and not over the Scouts (%s)" % at_marines.replace("\n", " / "))
+	# One aim at a time: the oath's aim is put away when he reaches for a power.
+	tb._oath["attacker"] = 0
+	scene._begin_turn(lib)
+	await t._frames(2)
+	_key(scene, KEY_O)
+	await t._frames(2)
+	t._check(scene._swearing, "O on the Librarian's turn asks for the oath's enemy")
+	scene._on_cast()
+	await t._frames(2)
+	t._check(not scene._swearing, "C puts the oath's aim away")
+	var aimed: Array = tb.abilities(lib).filter(func(ab): return String(ab["target"]) == "enemy" and String(ab["why"]) == "")
+	if not aimed.is_empty():
+		scene._choose_power(aimed[0])
+		await t._frames(2)
+		scene._hover = Vector2i(-1, -1)
+		scene._set_hover(grots["cell"])
+		await t._frames(2)
+		t._check(scene._casting == String(aimed[0]["id"]) and String(scene._plan.get("kind", "")) != "oath" and not tb.oath_sworn("attacker"), "and a click on an enemy would cast the power, not swear the oath")
+		scene._on_cast()
+		await t._frames(2)
+	elif scene._power_menu != null:
+		scene._close_power_menu()
 	t._press("Automate")
 	await t._frames(1)
 	t._press("Finish now")

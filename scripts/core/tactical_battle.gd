@@ -771,12 +771,16 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	var ow_span := {"min": 0, "max": 0}
 	var striker := u
 	var aura := aura_at(u, from_cell)
-	if aura != int(u.get("aura_pct", 0)):
-		# It would strike from where its hero's aura reaches it, or from beyond it.
+	var ward := aura_ward(u, from_cell)
+	if aura != int(u.get("aura_pct", 0)) or ward != int(u.get("aura_ward_pct", 0)):
+		# It would strike from where its hero's aura reaches it, or from beyond it, and
+		# takes what comes back there: with the aura's ward or without it.
 		striker = u.duplicate()
 		striker["aura_pct"] = aura
+		striker["aura_ward_pct"] = ward
+	var struck := striker   # the unit as it would stand on from_cell, for what it takes there
 	if ow > 0.0:
-		ow_span = _span(target, u, ow, true)
+		ow_span = _span(target, struck, ow, true)
 		# A copy takes the middle of that fire as the charger would: a shield soaks it
 		# first and a reprieve keeps a hero standing (Powers.take).
 		striker = striker.duplicate()
@@ -805,6 +809,8 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	out["shock"] = int(round((shock - 1.0) * 100.0))
 	out["aura"] = aura
 	out["aura_lost"] = aura == 0 and int(u.get("aura_pct", 0)) > 0
+	out["ward"] = ward
+	out["ward_lost"] = ward == 0 and int(u.get("aura_ward_pct", 0)) > 0
 	out["aura_name"] = String(aura_hero(String(u["side"])).get("aura", {}).get("name", ""))
 	out["overwatch"] = ow > 0.0
 	out["ow_min"] = int(ow_span["min"])
@@ -819,7 +825,7 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 		var bm := melee_mult(target) * shock_mult(target, from_cell)
 		if ranged:
 			bm = shot_at(target, target["cell"], from_cell)   # the answer flies by its own weapon's reach, through the same cover
-		var b := _span(target, u, bm, ranged)
+		var b := _span(target, struck, bm, ranged)
 		# Only a stack the blow leaves standing strikes back, with its strength from before
 		# the blow; one it destroys strikes nothing, unless it strikes its martyr's last blow.
 		var last := martyr_ready(target) or (not ranged and int(target.get("last_blow", 0)) > 0)
@@ -839,9 +845,9 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 		if fm > 0.0:
 			var answers := will_retaliate(u, target, true, from_cell)
 			if not answers or _fells(target, int(out["max"])):
-				out["fallen_max"] = int(_fallen_span(target, u, int(out["slain_max"]), fm)["max"])
+				out["fallen_max"] = int(_fallen_span(target, struck, int(out["slain_max"]), fm)["max"])
 			if not answers or _fells(target, int(out["min"])):
-				out["fallen_min"] = int(_fallen_span(target, u, int(out["slain_min"]), fm)["min"])
+				out["fallen_min"] = int(_fallen_span(target, struck, int(out["slain_min"]), fm)["min"])
 	out["fallen"] = int(out["fallen_max"]) > 0
 	return out
 

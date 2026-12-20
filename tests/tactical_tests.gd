@@ -501,6 +501,17 @@ func test_mental_fortress() -> void:
 	check(int(at_lib["max"]) < int(at_lib_bare["max"]), "and takes the whole blow (%d against %d)" % [int(at_lib_bare["max"]), int(at_lib["max"])])
 	put(tb, tacs, Vector2i(2 + hexes, 4))
 	check(int(tacs.get("aura_ward_pct", 0)) == ward, "back within his reach they are warded again")
+	# A forecast weighs what comes back where the blow is struck from, not where the stack stands now.
+	put(tb, boyz, Vector2i(3 + hexes, 4))
+	var held := tb.forecast(tacs, boyz, false, tacs["cell"])
+	var left := tb.forecast(tacs, boyz, false, Vector2i(4 + hexes, 4))
+	check(int(held["ward"]) == ward and not held["ward_lost"] and int(left["ward"]) == 0 and left["ward_lost"], "a forecast says whether the blow is struck from inside the ward")
+	check(int(held["back_max"]) > 0 and int(held["back_max"]) < int(left["back_max"]) and absi(int(held["back_max"]) - int(round(int(left["back_max"]) * (100 - ward) / 100.0))) <= 1,
+		"struck from beyond it, the blow back is forecast whole (%d against %d)" % [int(left["back_max"]), int(held["back_max"])])
+	put(tb, tacs, Vector2i(4 + hexes, 4))
+	var back_in := tb.forecast(tacs, boyz, false, Vector2i(2 + hexes, 4))
+	check(int(tacs.get("aura_ward_pct", 0)) == 0 and int(back_in["ward"]) == ward and int(back_in["back_max"]) == int(held["back_max"]), "and struck from inside it by a stack that stands outside, warded")
+	put(tb, tacs, Vector2i(2 + hexes, 4))
 	lib["total_hp"] = 0
 	tb._refresh_auras()
 	check(int(tacs.get("aura_ward_pct", 0)) == 0, "it ends the moment he falls")
