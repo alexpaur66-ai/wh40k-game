@@ -218,7 +218,7 @@ func run(smoke) -> bool:
 		and _page_says(codex, "%s brace their heavy weapons" % CodexWindow._and_list(CodexWindow._units_with_trait("long_range"))),
 		"the specialists' page names each kind of troops and its rule, with the data's numbers")
 	t._check(_open(codex, String(rules["pacts"]["name"])) and _page_says(codex, "The troops of Chaos (%s) and their lords may make a dark pact" % CodexWindow._and_list(CodexWindow._units_with_trait("dark_pact")))
-		and _page_says(codex, "on his own turn deals %d%% more damage" % int(TacticalBattle.trait_info("chance_for_glory").get("pct", 0)))
+		and _page_says(codex, "and every blow he answers with, deals %d%% more damage" % int(TacticalBattle.trait_info("chance_for_glory").get("pct", 0)))
 		and _page_says(codex, "%s know the Unholy Bloodshed: once a battle, their first pact adds %d%%" % [CodexWindow._and_list(CodexWindow._units_with_trait("unholy_bloodshed")), int(TacticalBattle.trait_info("unholy_bloodshed").get("pct", 0))]),
 		"the pacts' page names the troops of Chaos and the Possessed's Unholy Bloodshed, with the data's numbers")
 	t._check(_open(codex, String(rules["waaagh"]["name"])) and _page_says(codex, "on the turn of any stack that carries it (%s, the Warboss and the Weirdboy)" % CodexWindow._and_list(CodexWindow._units_with_trait("waaagh")))

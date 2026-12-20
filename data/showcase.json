@@ -2,6 +2,40 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "glory",
+			"build": "2026-12-21",
+			"prs": [103],
+			"title": "Chance for Glory",
+			"summary": "The Chaos Lord's Chance for Glory is his to take: once a battle G takes it on his own turn, and until the round ends every blow he strikes hand to hand, and every blow he answers with, deals 75% more damage. He is harder to kill as well: his defence grows as a Captain's does.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "A Chaos Lord against a Captain", "foe": "space_marines", "foe_class": "captain", "worth": 34000,
+					"how": "The Captain will come for your Lord. Keep the chance until he does: on the Chaos Lord's turn hover the Captain, read the plate, press G and read it again, then strike. Whatever the Captain answers, and whatever he strikes back on his own turn that round, your Lord meets with the same heavier blow.",
+					"army": [["cultists", 80], ["chaos_marines", 40], ["possessed", 14], ["helbrute", 3]],
+					"foe_army": [["scouts", 40], ["tactical_marines", 40], ["terminators", 8], ["dreadnought", 3]]},
+				{"label": "A Chaos Lord against a Canoness", "foe": "sororitas", "foe_class": "canoness", "worth": 26000,
+					"how": "The Sisters shoot before they close, and the Canoness looks for your Lord. Walk him up behind the Possessed, and take the chance with G in the round in which he reaches her or a stack worth the heavier blow: not one his ordinary blow would fell.",
+					"army": [["cultists", 80], ["chaos_marines", 40], ["possessed", 14], ["helbrute", 3]],
+					"foe_army": [["novitiates", 30], ["battle_sisters", 40], ["dominions", 12], ["retributors", 8], ["seraphim", 12]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"$how",
+				"G, or the Glory button, takes the Chaos Lord's Chance for Glory on his own turn, once a battle, and he still has his turn. Until the round ends his blows hand to hand, and the ones he answers with, deal 75% more.",
+				"Hover an enemy before you press G: the plate shows his ordinary blow and offers the chance. Press G and hover again: the plate counts it in, and a gilt ring lies under him while it is on.",
+				"The chance is wasted on a stack his ordinary blow would fell. It is worth most in the round in which their champion and he come to blows: he strikes with it, and answers the champion's blow with it too.",
+				"P swears a dark pact on top of it, as before.",
+				"A Chaos Lord's defence now grows by 3 with each of his levels, where it was 2, in the quick battle too.",
+				"The computer's Chaos Lord takes his chance as well. The codex has the rule under Rules of war, Dark pacts."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "chaos", "subfaction": "undivided", "class": "chaos_lord"}, {"faction": "$foe", "class": "$foe_class", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 8, "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "miracles",
 			"build": "2026-12-21",
 			"prs": [102],
@@ -104,11 +138,11 @@
 			"build": "2026-12-21",
 			"prs": [98],
 			"title": "Dark pacts",
-			"summary": "The troops and lords of Chaos may make a dark pact as they shoot or strike: the blow lands harder, and now and then the warp takes a tenth of the stack first. P swears it. The Possessed's first pact is their Unholy Bloodshed, and the Chaos Lord's first blow his Chance for Glory.",
+			"summary": "The troops and lords of Chaos may make a dark pact as they shoot or strike: the blow lands harder, and now and then the warp takes a tenth of the stack first. P swears it. The Possessed's first pact is their Unholy Bloodshed, and the Chaos Lord has his Chance for Glory besides.",
 			"art": ["screens", "battle_field"],
 			"variants": [
 				{"label": "A Chaos Lord against the Orks", "faction": "chaos", "subfaction": "undivided", "class": "chaos_lord", "foe": "orks", "worth": 24000,
-					"how": "The Boyz come fast. On your Chaos Space Marines' turn press P, then hover a stack of Orks: the plate names what the pact adds and how many the warp may take first. Fire. Send the Possessed in with P as well: their first pact is the Unholy Bloodshed. Choose well whom your Chaos Lord strikes first: that blow is his Chance for Glory.",
+					"how": "The Boyz come fast. On your Chaos Space Marines' turn press P, then hover a stack of Orks: the plate names what the pact adds and how many the warp may take first. Fire. Send the Possessed in with P as well: their first pact is the Unholy Bloodshed. Take your Chaos Lord's Chance for Glory with G in the round in which he reaches the Nobz.",
 					"army": [["cultists", 80], ["chaos_marines", 40], ["possessed", 14], ["helbrute", 3]],
 					"foe_army": [["gretchin", 100], ["boyz", 60], ["nobz", 10], ["deff_dread", 3]]},
 				{"label": "A Sorcerer against the Space Marines", "faction": "chaos", "subfaction": "undivided", "class": "sorcerer", "foe": "space_marines", "worth": 32000,
@@ -122,7 +156,7 @@
 				"A dark pact adds 15% to a stack's own shot or blow. 28 times in 100 the warp first takes a tenth of the stack, and what is left strikes. It never takes the last of a stack.",
 				"P swears the pact for the stack whose turn it is, and P again takes it back. The line under the field and the plate over an enemy say whether it is sworn.",
 				"The Possessed (Unholy Bloodshed): once a battle, their first pact adds 30% instead. The Chaos Lord and the Sorcerer make pacts with their own blows too.",
-				"The Chaos Lord (Chance for Glory): once a battle, his first blow hand to hand deals 50% more. The plate says so.",
+				"The Chaos Lord (Chance for Glory): once a battle G takes it on his turn, and until the round ends his blows hand to hand deal 75% more, the ones he answers with too.",
 				"The computer's Chaos makes pacts too, where the blow is worth the price. The codex has the rule under Rules of war, Dark pacts."
 			],
 			"steps": [
