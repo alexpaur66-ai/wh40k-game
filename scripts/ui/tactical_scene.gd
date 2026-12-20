@@ -87,6 +87,8 @@ var _replay := false
 var _auto := {"attacker": false, "defender": false}
 var _toks := {}                  # "side:slot" -> Tok
 var _obstacles := {}             # Vector2i -> kind
+var _objectives := {}            # Vector2i -> the side that holds it ("" for nobody): ground worth holding
+var _held := {}                  # side -> [objectives held, the damage they give it this round]
 var _stains: Array = []          # where stacks fell
 var _cols := 13
 var _rows := 9
@@ -689,6 +691,9 @@ func _make_tokens(deploy: Dictionary) -> void:
 	_obstacles.clear()
 	for o in deploy.get("obstacles", []):
 		_obstacles[o["cell"]] = String(o["kind"])
+	_objectives.clear()
+	for c in deploy.get("objectives", []):
+		_objectives[c] = ""
 	for d in deploy["units"]:
 		var side := String(d["side"])
 		var slot := int(d["slot"])
@@ -1407,6 +1412,9 @@ func _work_out_plan() -> void:
 	if target.is_empty():
 		if _reach.has(_hover):
 			_plan = {"kind": "move", "path": tb.path_to(u, _hover, _reach)}
+			if _objectives.has(_hover) and _objectives[_hover] != String(u["side"]):
+				_plan["head"] = "Ground worth holding"
+				_plan["text"] = "Take it: your side strikes %d%% harder\nfrom the next round, while it holds it" % int(tb.rule("hold_pct", 0))
 		elif _obstacles.has(_hover):
 			_plan = {"kind": "", "why": "%s blocks the way." % _obstacle_name(String(_obstacles[_hover]))}
 		else:
@@ -1474,7 +1482,10 @@ func _power_words(u: Dictionary, ab: Dictionary, aim: Dictionary) -> String:
 	match String(ab.get("kind", "blast")):
 		"blast":
 			var dmg := tb.power_damage(u, id, aim)
-			return "%d damage, %s\nNo blow in return" % [dmg, _slain_words(aim, dmg, dmg)]
+			var cover := ""
+			if id == TacticalBattle.WARP_BLAST and tb.blast_cover(u, aim) < 1.0:
+				cover = "\n%d%%: the target is in cover" % int(round(tb.blast_cover(u, aim) * 100.0))
+			return "%d damage, %s%s\nNo blow in return" % [dmg, _slain_words(aim, dmg, dmg), cover]
 		"heal":
 			return "Restores up to %d health" % tb.power_healing(u, id)
 	var words := _effect_words(id)
@@ -1596,12 +1607,30 @@ func _more_effect_words(fx: Dictionary) -> Array:
 	return out
 
 
+## The round label's tooltip says what each side's held ground gives it this round
+## (from the battle's "hold" events, so a replay shows it too).
+func _held_words(e: Dictionary) -> void:
+	_held[String(e["side"])] = [int(e["held"]), int(e["pct"])]
+	var parts: Array = []
+	for side in ["attacker", "defender"]:
+		var h: Array = _held.get(side, [0, 0])
+		if int(h[0]) > 0:
+			parts.append("%s holds %d: +%d%% damage" % [_side_name(side), h[0], h[1]])
+	_round_label.tooltip_text = "Ground worth holding. %s" % (", ".join(parts) if not parts.is_empty() else "Nobody holds any.")
+
+
 func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 0) -> String:
 	var s := "%s damage, %s" % [_range_words(int(fc["min"]), int(fc["max"])), _slain_words(target, int(fc["min"]), int(fc["max"]))]
 	var mult: float = fc["mult"]
 	if mult < 1.0:
-		var far := "beyond its weapon's reach of %d hexes" % reach if reach > 0 else "long range"
-		s += "\n%d%%: %s" % [int(round(mult * 100.0)), far if ranged else "shooters fight poorly up close"]
+		var why := "shooters fight poorly up close"
+		if ranged:
+			var far := "beyond its weapon's reach of %d hexes" % reach if reach > 0 else "long range"
+			var cover: bool = fc.get("cover", false)
+			# Cover alone takes exactly its share; anything less than that is distance too.
+			var both := cover and mult < 1.0 - float(TacticalBattle.cfg().get("rules", {}).get("cover_pct", 0)) / 100.0 - 0.001
+			why = ("the target is in cover and %s" % far) if both else ("the target is in cover" if cover else far)
+		s += "\n%d%%: %s" % [int(round(mult * 100.0)), why]
 	elif mult > 1.0:
 		s += "\nCharge: +%d%%" % int(round((mult - 1.0) * 100.0))
 	if fc["back"]:
@@ -2033,6 +2062,15 @@ func _show(evs: Array) -> void:
 				# A stack turned by a power plays its turn against its own side (decision 0057).
 				await _anim_note(e, "Dominated" if String(e.get("mode", "")) == "dominate" else "Bewildered", FxRecipes.FAMILY_COLOR["warp"])
 				_marks.turned(String(e["side"]), int(e["slot"]))
+			"objective":
+				_objectives[e["cell"]] = String(e["side"])
+				_grid.queue_redraw()
+				if not _fast:
+					_nums.stamp(_cell_pos(e["cell"]) + Vector2(0, -_hex * 0.9), "Ground taken", _side_color(String(e["side"])), 24)
+					Audio.sfx("stomp", -16.0)
+					await _wait(0.3)
+			"hold":
+				_held_words(e)
 			"rout":
 				await _anim_rout(e)
 			"retreat":
@@ -3472,6 +3510,31 @@ func _paint_grid(ci: Control) -> void:
 			ci.draw_texture_rect(soft, Rect2(q - Vector2(r, r * 0.6), Vector2(r * 2.0, r * 1.2)), false, Color(0.32, 0.03, 0.02, 0.4))
 	for c in _obstacles:
 		_paint_obstacle(ci, c, String(_obstacles[c]))
+	for c in _objectives:
+		_paint_objective(ci, c, String(_objectives[c]))
+
+
+## Ground worth holding: a ringed hex in its holder's colour (gold while nobody's), with
+## a standard planted in it.
+func _paint_objective(ci: Control, c: Vector2i, holder: String) -> void:
+	var p := _cell_pos(c)
+	var col := UIKit.GOLD if holder == "" else _side_color(holder)
+	var pts := _hex_points(p, 0.9)
+	ci.draw_colored_polygon(pts, Color(col, 0.16 if holder == "" else 0.26))
+	pts.append(pts[0])
+	ci.draw_polyline(pts, Color(col, 0.85), 2.5, true)
+	var inner := _hex_points(p, 0.72)
+	inner.append(inner[0])
+	ci.draw_polyline(inner, Color(col, 0.4), 1.0, true)
+	# The standard: a pole and a pennant.
+	var foot := p + Vector2(0, _hex * 0.28)
+	var top := p + Vector2(0, -_hex * 0.62)
+	ci.draw_line(foot, top, Color(0.1, 0.08, 0.06, 0.9), 4.0, true)
+	ci.draw_line(foot, top, Color(0.75, 0.66, 0.45), 2.0, true)
+	var flag := PackedVector2Array([top, top + Vector2(_hex * 0.42, _hex * 0.12), top + Vector2(0, _hex * 0.26)])
+	ci.draw_colored_polygon(flag, Color(col.darkened(0.1), 0.95))
+	flag.append(flag[0])
+	ci.draw_polyline(flag, Color(0.08, 0.06, 0.05, 0.9), 1.0, true)
 
 
 ## A shape filled with a terrain painting laid in stage space, so neighbouring pieces
@@ -3797,7 +3860,7 @@ func _paint_units(ci: Control) -> void:
 		_marks.paint_marks(ci)
 	for t in list:
 		_paint_plate(ci, t)
-	if kind in ["shoot", "attack", "cast"] and _plan.has("text"):
+	if kind in ["shoot", "attack", "cast", "move"] and _plan.has("text"):
 		_paint_forecast(ci, String(_plan["text"]), kind, String(_plan.get("head", "")))
 
 
@@ -4005,6 +4068,7 @@ func _paint_forecast(ci: Control, text: String, kind: String, title := "") -> vo
 	var at := _cell_pos(_hover) + Vector2(_hex * 0.95, -size.y / 2.0)
 	if at.x + size.x > _view.x - SIDE_W - 6.0:
 		at.x = _cell_pos(_hover).x - _hex * 0.95 - size.x
+	at.x = maxf(at.x, SIDE_W + 6.0)   # never under the order list
 	at.y = clampf(at.y, HEADER_H + 4.0, _view.y - BOTTOM_H - size.y - 4.0)
 	ci.draw_rect(Rect2(at, size), Color(0.06, 0.05, 0.04, 0.94))
 	ci.draw_rect(Rect2(at, size), Color(UIKit.GOLD, 0.8), false, 1.5)

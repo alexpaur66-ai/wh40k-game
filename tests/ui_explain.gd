@@ -176,15 +176,16 @@ func run(smoke) -> bool:
 	await t._frames(2)
 	t._check(_open(codex, String(GameData.skills["long_war"]["name"])) and not _page_says(codex, "\"imperium\""), "a skill's page reads as words, not as the data's keys")
 
-	# The rules of war: weapons and their reach (decision 0060), retreat, teams and handicaps,
+	# The rules of war: weapons and their reach (decision 0060), cover and objectives, retreat, teams and handicaps,
 	# roaming bands, the computer's four levels, with their numbers read from the game's data.
 	codex._tabs.select(_section("rules"))
 	await t._frames(2)
 	var rules: Dictionary = CodexWindow.lore().get("rules", {})
-	t._check(rules.size() == 5, "five pages of rules")
+	t._check(rules.size() == 6, "six pages of rules")
 	var lv := AIPlayer.level(String(AIPlayer.config()["default"]))
 	var expect := {"retreat": "level %d" % int(lv["retreat_min_level"]), "teams": "75, 100, 125 or 150 percent", "computer": "(the default)",
 		"bands": "more than %d hexes from its lair" % int(GameData.neutrals["bands"]["leash"]),
+		"ground": "loses %d%% of its damage" % int(TacticalBattle.cfg()["rules"]["cover_pct"]),
 		"weapons": "beyond it, %d%%. The guns of the line reach %d hexes" % [int(TacticalBattle.cfg()["rules"]["long_range_pct"]), int(TacticalBattle.cfg()["rules"]["range_full"])]}
 	for rid in rules:
 		t._check(_open(codex, String(rules[rid]["name"])), "the rules page %s opens" % rid)

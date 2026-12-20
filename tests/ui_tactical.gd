@@ -7,6 +7,7 @@ extends SceneTree
 ##   Screenshots:     xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_tactical.gd -- shots=/some/dir
 ##   One part alone:  ... -s res://tests/ui_tactical.gd -- only=looks      (tests/ui_battle_looks.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=reach      (tests/ui_reach.gd)
+##                    ... -s res://tests/ui_tactical.gd -- only=ground     (tests/ui_ground.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -47,6 +48,10 @@ func _run() -> void:
 		return
 	if only == "reach":
 		await _reach()
+		_finish()
+		return
+	if only == "ground":
+		await _ground()
 		_finish()
 		return
 	var speed := 3.0 if shots_dir != "" else 40.0
@@ -413,6 +418,7 @@ func _run() -> void:
 
 	await _looks()
 	await _reach()
+	await _ground()
 
 	_finish()
 
@@ -432,6 +438,16 @@ func _looks() -> void:
 	if looks_part != null:
 		looks = await looks_part.run(self)
 	_check(looks == true, "the battle looks' part (tests/ui_battle_looks.gd) ran to its end")
+
+
+## Cover and the standard in the middle of the field, as a person gives the orders (decision 0062).
+func _ground() -> void:
+	var ground_part = TestEnv.part("res://tests/ui_ground.gd")
+	_check(ground_part != null, "tests/ui_ground.gd compiles")
+	var ground = false
+	if ground_part != null:
+		ground = await ground_part.run(self)
+	_check(ground == true, "the cover and objectives part (tests/ui_ground.gd) ran to its end")
 
 
 ## Weapons' reach and firing on the move, as a person gives the orders (decision 0060).
