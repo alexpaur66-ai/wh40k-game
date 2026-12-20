@@ -50,12 +50,16 @@ const TELEPORT_BITE := 0.25    # and only for a blow that takes at least this sh
 const PACT_PRICE := 1.0        # troops make a dark pact when what it adds to the blow outweighs this much of what the warp may take
 const WAAAGH_SHARE := 0.5      # the Waaagh! is called once this share of the side's blades can land a blow in the round
 const MIRACLE_KEEP := 0.7      # a lone Miracle die is kept for a stack still to act this round to which it is worth more than this stack's worth over this
+const GLORY_USE := 0.6         # a Chaos Lord takes his Chance for Glory with a blow on which this share of what it adds is not wasted
+const GLORY_LAST := 0.4        # or with any blow that uses some of it once he has this share of his health or less
 const PRESS_RATIO := 1.5       # troops locked in a fight strike at a bearable loss when their side outweighs the enemy by this much
 
 
 static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 	if _calls_waaagh(tb, u):
 		return {"type": "waaagh"}   # the stack keeps its turn, and is asked again
+	if _takes_glory(tb, u):
+		return {"type": "glory"}   # he keeps his turn as well
 	var sworn := _oath_target(tb, u)
 	if not sworn.is_empty():
 		return {"type": "oath", "target": int(sworn["uid"])}   # it keeps its turn too
@@ -173,6 +177,37 @@ static func _lands_a_blow(tb: TacticalBattle, c: Dictionary, foes: Array) -> boo
 	c["field_ward_pct"] = int(c["field_ward_pct"]) - int(gift["ward"])
 	c.erase("waaagh_pct")
 	return good
+
+
+## Chance for Glory (decision 0073): the Chaos Lord takes his chance on the turn on which
+## the blow he is about to strike makes use of it: at least GLORY_USE of what it adds
+## lands on the target's health, rather than on a stack that falls anyway. With little
+## health left (GLORY_LAST of what he began with) any blow that uses some of it will do,
+## before the chance is lost with him.
+static func _takes_glory(tb: TacticalBattle, u: Dictionary) -> bool:
+	if u.is_empty() or tb.glory_problem(u) != "":
+		return false
+	var pct := float(TacticalBattle.trait_info("chance_for_glory").get("pct", 0))
+	if pct <= 0.0:
+		return false
+	# The blow he would strike with the chance taken, weighed as his turn weighs it.
+	u["glory_pct"] = int(pct)
+	var a := _with_pact(tb, u, _choose(tb, u))
+	var fc := {}
+	var f := {}
+	if String(a.get("type", "")) == "attack":
+		f = tb.units[int(a["target"])]
+		fc = tb.forecast(u, f, false, a.get("from", u["cell"]), bool(a.get("pact", false)))
+	u.erase("glory_pct")
+	if fc.is_empty():
+		return false
+	var with := (float(fc["min"]) + float(fc["max"])) / 2.0
+	var without := with / (1.0 + pct / 100.0)
+	var hp := float(f["total_hp"])
+	var used := minf(hp, with) - minf(hp, without)
+	if float(u["total_hp"]) <= GLORY_LAST * float(u["start_hp"]):
+		return used > 0.0
+	return used >= GLORY_USE * (with - without)
 
 
 ## Dark pacts (decision 0069): a shot or a blow is ordered with a pact when what the

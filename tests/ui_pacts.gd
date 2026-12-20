@@ -123,8 +123,8 @@ func run(t) -> bool:
 	return await _lord(t)
 
 
-## The Chaos Lord: his first blow hand to hand is his Chance for Glory, and he may swear
-## a pact of his own on top of it.
+## The Chaos Lord: G takes his Chance for Glory for the round (decision 0073), and he may
+## swear a pact of his own on top of it.
 func _lord(t) -> bool:
 	var glory := int(TacticalBattle.trait_info("chance_for_glory").get("pct", 0))
 	var pct := int(TacticalBattle.trait_info("dark_pact").get("pct", 0))
@@ -153,13 +153,28 @@ func _lord(t) -> bool:
 	scene._begin_turn(lord)
 	await t._frames(3)
 	var under := _text_under(scene)
-	t._check(under.contains("Chance for Glory: its first blow hand to hand in this battle deals %d%% more" % glory) and under.contains("P: make a dark pact"), "the line under the field tells of his Chance for Glory and offers a pact")
+	t._check(under.contains("G: take the Chance for Glory, once a battle: until the round ends his blows hand to hand, and the ones he answers with, deal %d%% more" % glory) and under.contains("P: make a dark pact"), "the line under the field offers his Chance for Glory and a pact (%s)" % under)
 	t._check(_text_under(scene._active_card).contains("Chance for Glory") and _text_under(scene._active_card).contains("Dark Pact"), "his card names both")
+	var button: Button = scene._buttons["glory"]
+	t._check(button.visible and button.text.contains("[G]") and button.tooltip_text.contains("%d%%" % glory), "the Glory button is offered on his turn")
+	scene._hover = Vector2i(-1, -1)
+	scene._set_hover(boyz["cell"])
+	await t._frames(3)
+	var before := String(scene._plan.get("text", ""))
+	t._check(String(scene._plan.get("kind", "")) == "attack" and before.contains("[G] to take the Chance for Glory: +%d%% until the round ends" % glory) and not before.contains("hand to hand until the round ends"), "the plate over the Boyz offers it and counts an ordinary blow (%s)" % before.replace("\n", " / "))
+	await t._shot_as("chance_for_glory_offer")
+	_key(scene, KEY_G)
+	await t._until(func(): return (int(lord.get("glory_pct", 0)) > 0 and scene._awaiting) or tb.over, 6000)
+	await t._frames(3)
+	t._check(int(lord.get("glory_pct", 0)) == glory and scene._awaiting and tb.active()["uid"] == lord["uid"], "G takes the chance and leaves him his turn")
+	t._check(scene._glory_keys.size() == 1 and not button.visible, "a gilt ring lies under him and the button is gone")
+	under = _text_under(scene)
+	t._check(under.contains("Chance for Glory is on until the round ends") and under.contains("deal %d%% more" % glory), "the line under the field says it is on (%s)" % under)
 	scene._hover = Vector2i(-1, -1)
 	scene._set_hover(boyz["cell"])
 	await t._frames(3)
 	var words := String(scene._plan.get("text", ""))
-	t._check(String(scene._plan.get("kind", "")) == "attack" and words.contains("Chance for Glory: +%d%%, once a battle" % glory) and words.contains("[P] to make a dark pact: +%d%%" % pct), "the plate over the Boyz says so (%s)" % words.replace("\n", " / "))
+	t._check(String(scene._plan.get("kind", "")) == "attack" and words.contains("Chance for Glory: +%d%% hand to hand until the round ends" % glory) and not words.contains("[G]") and words.contains("[P] to make a dark pact: +%d%%" % pct), "the plate over the Boyz says so (%s)" % words.replace("\n", " / "))
 	await t._shot_as("chance_for_glory_plan")
 	var theirs := int(boyz["total_hp"])
 	scene.click_cell(boyz["cell"])

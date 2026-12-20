@@ -110,7 +110,7 @@ Largest army of Genestealers (in Requisition value) a typical hero beats alone i
 | Librarian | 598 | 5151 | 16674 | 24829 | 31311 |
 | Warboss | 598 | 4675 | 11633 | 23632 | 31799 |
 | Weirdboy | 598 | 3479 | 10192 | 21472 | 28430 |
-| Chaos Lord | 830 | 5871 | 17395 | 33239 | 42358 |
+| Chaos Lord | 830 | 6591 | 20031 | 33239 | 42358 |
 | Sorcerer | 830 | 5151 | 16198 | 32995 | 43078 |
 
 ## 4. Lairs

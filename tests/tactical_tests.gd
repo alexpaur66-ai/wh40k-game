@@ -39,6 +39,7 @@ func _initialize() -> void:
 		"test_chosen_marauders",
 		"test_braced_guns",
 		"test_dark_pacts",
+		"test_chance_for_glory",
 		"test_oath_of_moment",
 		"test_mental_fortress",
 		"test_miracle_dice",
@@ -851,10 +852,9 @@ func test_dark_pacts() -> void:
 	var scratch: Dictionary = BattleAI._with_pact(tb2, csm2, {"type": "shoot", "target": tank["uid"]})
 	check(told.get("pact", false) and not scratch.get("pact", false), "the battle AI swears for a volley into the Boyz and not for a scratch on a Land Raider (%s, %s)" % [str(told), str(scratch)])
 	check(BattleAI._with_pact(tb2, csm2, {"type": "defend"}) == {"type": "defend"}, "and leaves other orders as they are")
-	# The lords of Chaos make pacts of their own, and the Chaos Lord has his Chance for Glory.
-	var glory := int(TacticalBattle.trait_info("chance_for_glory").get("pct", 0))
-	check(glory > 0 and TacticalBattle.hero_traits({"class_id": "chaos_lord"}) == ["dark_pact", "chance_for_glory"] and TacticalBattle.hero_traits({"class_id": "sorcerer"}) == ["dark_pact"] and TacticalBattle.hero_traits({"class_id": "captain"}) == ["oath_of_moment"] and TacticalBattle.hero_traits(null).is_empty(),
-		"the data gives the lords of Chaos their pacts and the Chaos Lord his Chance for Glory (+%d%%)" % glory)
+	# The lords of Chaos make pacts of their own.
+	check(TacticalBattle.hero_traits({"class_id": "chaos_lord"}) == ["dark_pact", "chance_for_glory"] and TacticalBattle.hero_traits({"class_id": "sorcerer"}) == ["dark_pact"] and TacticalBattle.hero_traits({"class_id": "captain"}) == ["oath_of_moment"] and TacticalBattle.hero_traits(null).is_empty(),
+		"the data gives the lords of Chaos their pacts and the Chaos Lord his Chance for Glory")
 	var tb3 := TacticalBattle.new(battle_of([{"unit": "cultists", "count": 20}], [{"unit": "boyz", "count": 30}, {"unit": "gretchin", "count": 40}], master("chaos_lord")))
 	clear_obstacles(tb3)
 	var lord := hero(tb3, "attacker")
@@ -865,16 +865,86 @@ func test_dark_pacts() -> void:
 	bring_up(tb3, lord)
 	var blow := tb3.forecast(lord, boyz3, false, lord["cell"])
 	var sworn3 := tb3.forecast(lord, boyz3, false, lord["cell"], true)
-	check(int(blow["glory"]) == glory and int(tb3.forecast(lord, boyz3, true, lord["cell"])["glory"]) == 0, "his first blow hand to hand is forecast with it, a shot is not (%s)" % str(blow))
-	check(int(sworn3["pact"]) == pct and int(sworn3["pact_toll"]) == tb3.pact_toll(lord) and int(sworn3["pact_slain"]) == 0 and int(sworn3["max"]) > int(blow["max"]), "and he may swear a pact on top of it, at the price of his own blood (%s)" % str(sworn3))
-	tb3.take_events()
-	tb3.act({"type": "attack", "target": boyz3["uid"], "from": lord["cell"]})
-	var hit3: Dictionary = tb3.take_events().filter(func(e): return e["t"] == "hit")[0]
-	check(hit3.get("glory", false) and not hit3.get("pact", false) and int(hit3["dmg"]) >= int(blow["min"]) and int(hit3["dmg"]) <= int(blow["max"]), "the blow lands as forecast (%d in %d-%d)" % [int(hit3["dmg"]), int(blow["min"]), int(blow["max"])])
-	check(lord.get("gloried", false) and is_equal_approx(tb3.glory_mult(lord, false), 1.0), "and the chance is spent for the battle")
-	if boyz3["total_hp"] > 0 and lord["total_hp"] > 0:
-		var later := tb3.forecast(lord, boyz3, false, lord["cell"])
-		check(int(later["glory"]) == 0 and absi(int(round(int(later["max"]) * (100 + glory) / 100.0)) - int(blow["max"])) <= 2, "his next blow is an ordinary one (%d against %d)" % [int(later["max"]), int(blow["max"])])
+	check(int(sworn3["pact"]) == pct and int(sworn3["pact_toll"]) == tb3.pact_toll(lord) and int(sworn3["pact_slain"]) == 0 and int(sworn3["max"]) > int(blow["max"]), "a Chaos Lord may swear a pact with his own blow, at the price of his own blood (%s)" % str(sworn3))
+
+
+## Decision 0073: the Chaos Lord takes his Chance for Glory when he chooses, once a
+## battle, and it lasts the round: the blows he strikes and the ones he answers with.
+func test_chance_for_glory() -> void:
+	var glory := int(TacticalBattle.trait_info("chance_for_glory").get("pct", 0))
+	check(glory > 0, "the data says what the chance adds (+%d%%)" % glory)
+	var tb := TacticalBattle.new(battle_of([{"unit": "cultists", "count": 20}], [{"unit": "boyz", "count": 60}, {"unit": "gretchin", "count": 40}], master("chaos_lord")))
+	clear_obstacles(tb)
+	var lord := hero(tb, "attacker")
+	var cultists := stack(tb, "attacker", "cultists")
+	var boyz := stack(tb, "defender", "boyz")
+	put(tb, lord, Vector2i(5, 4))
+	put(tb, boyz, Vector2i(6, 4))
+	put(tb, cultists, Vector2i(0, 0))
+	put(tb, stack(tb, "defender", "gretchin"), Vector2i(12, 8))
+	bring_up(tb, lord)
+	check(tb.glory_problem(lord) == "" and tb.glory_problem(cultists) != "" and tb.glory_problem(boyz) != "" and tb.can({"type": "glory"}) == "",
+		"the Chaos Lord may take it on his turn; his troops and the Orks have none to take")
+	var plain := tb.forecast(lord, boyz, false, lord["cell"])
+	check(int(plain["glory"]) == 0 and is_equal_approx(tb.glory_mult(lord), 1.0), "until he takes it his blow is an ordinary one")
+	tb.take_events()
+	tb.act({"type": "glory"})
+	var said: Array = tb.take_events().filter(func(e): return e["t"] == "glory")
+	check(said.size() == 1 and int(said[0]["from"]) == -1 and int(said[0]["pct"]) == glory and tb.active()["uid"] == lord["uid"] and int(lord.get("glory_pct", 0)) == glory,
+		"taking it is told and leaves him his turn")
+	check(tb.glory_problem(lord) != "" and tb.can({"type": "glory"}) != "", "and it is taken once a battle (%s)" % tb.glory_problem(lord))
+	var blow := tb.forecast(lord, boyz, false, lord["cell"])
+	check(int(blow["glory"]) == glory and absi(int(blow["max"]) - int(round(int(plain["max"]) * (100 + glory) / 100.0))) <= 2 and is_equal_approx(float(blow["mult"]), float(plain["mult"]) * (100 + glory) / 100.0),
+		"his blow hand to hand is forecast with it (%d-%d against %d-%d)" % [int(blow["min"]), int(blow["max"]), int(plain["min"]), int(plain["max"])])
+	check(int(tb.forecast(lord, boyz, true, lord["cell"])["glory"]) == 0, "a shot is not")
+	tb.act({"type": "attack", "target": boyz["uid"], "from": lord["cell"]})
+	var hit: Dictionary = tb.take_events().filter(func(e): return e["t"] == "hit")[0]
+	check(hit.get("glory", false) and not hit.get("charge", false) and not hit.get("waaagh", false) and int(hit["dmg"]) >= int(blow["min"]) and int(hit["dmg"]) <= int(blow["max"]),
+		"the blow lands as forecast and is told as his chance (%d in %d-%d)" % [int(hit["dmg"]), int(blow["min"]), int(blow["max"])])
+	# Until the round ends the blows he answers with are struck with it too.
+	var gretchin := stack(tb, "defender", "gretchin")
+	put(tb, gretchin, Vector2i(5, 5))
+	var back_with := tb.forecast(gretchin, lord, false, gretchin["cell"])
+	lord.erase("glory_pct")
+	var back_plain := tb.forecast(gretchin, lord, false, gretchin["cell"])
+	lord["glory_pct"] = glory
+	check(back_with["back"] and int(back_plain["back_max"]) > 0 and absi(int(back_with["back_max"]) - int(round(int(back_plain["back_max"]) * (100 + glory) / 100.0))) <= 2,
+		"the blow he answers with in that round is struck with it as well (%d against %d)" % [int(back_with["back_max"]), int(back_plain["back_max"])])
+	var round_now := tb.round_no
+	var guard := 0
+	while not tb.over and tb.round_no == round_now and guard < 50:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(not tb.over and not lord.has("glory_pct") and lord.get("gloried", false) and tb.glory_problem(lord) != "", "the chance ends with the round and does not come again")
+	bring_up(tb, lord)
+	check(int(tb.forecast(lord, boyz, false, lord["cell"])["glory"]) == 0 and BattleAI.choose(tb, lord).get("type", "") != "glory", "his next blow is an ordinary one, and the battle AI asks for no second chance")
+
+	# The battle AI takes the chance with a blow that uses it, and not to fell a stack
+	# that falls anyway; while the enemy's champion lives it is kept for him.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "cultists", "count": 20}], [{"unit": "boyz", "count": 60}, {"unit": "gretchin", "count": 3}], master("chaos_lord")))
+	clear_obstacles(tb2)
+	var lord2 := hero(tb2, "attacker")
+	var boyz2 := stack(tb2, "defender", "boyz")
+	var few := stack(tb2, "defender", "gretchin")
+	put(tb2, lord2, Vector2i(5, 4))
+	put(tb2, stack(tb2, "attacker", "cultists"), Vector2i(0, 0))
+	put(tb2, boyz2, Vector2i(12, 8))
+	put(tb2, few, Vector2i(6, 4))
+	lord2["powers"] = []
+	bring_up(tb2, lord2)
+	check(not BattleAI._takes_glory(tb2, lord2), "the battle AI does not take the chance to fell three Gretchin")
+	put(tb2, few, Vector2i(12, 0))
+	put(tb2, boyz2, Vector2i(6, 4))
+	check(BattleAI._takes_glory(tb2, lord2) and BattleAI.choose(tb2, lord2) == {"type": "glory"}, "it takes it for a blow at sixty Boyz")
+	# With little health left any blow that uses some of it will do.
+	put(tb2, boyz2, Vector2i(12, 8))
+	put(tb2, few, Vector2i(6, 4))
+	var fc_few := tb2.forecast(lord2, few, false, lord2["cell"])
+	few["count"] = int(fc_few["max"]) * 6 / 5 / int(few["hp_each"])   # a little more health than his blow takes
+	few["total_hp"] = int(few["count"]) * int(few["hp_each"])
+	check(int(fc_few["max"]) < int(few["total_hp"]) and not BattleAI._takes_glory(tb2, lord2), "a blow that would waste most of it is struck without it (%d-%d at %d health)" % [int(fc_few["min"]), int(fc_few["max"]), int(few["total_hp"])])
+	lord2["total_hp"] = int(lord2["start_hp"]) / 4
+	check(BattleAI._takes_glory(tb2, lord2), "unless the Chaos Lord has little health left: then he takes it before it is lost with him")
 
 
 ## A hero who has mastered its discipline and knows every battle power of it.
