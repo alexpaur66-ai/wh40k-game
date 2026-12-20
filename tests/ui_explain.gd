@@ -186,12 +186,13 @@ func run(smoke) -> bool:
 	codex._tabs.select(_section("rules"))
 	await t._frames(2)
 	var rules: Dictionary = CodexWindow.lore().get("rules", {})
-	t._check(rules.size() == 9, "nine pages of rules")
+	t._check(rules.size() == 10, "ten pages of rules")
 	var lv := AIPlayer.level(String(AIPlayer.config()["default"]))
 	var expect := {"retreat": "level %d" % int(lv["retreat_min_level"]), "teams": "75, 100, 125 or 150 percent", "computer": "(the default)",
 		"bands": "more than %d hexes from its lair" % int(GameData.neutrals["bands"]["leash"]),
 		"ground": "loses %d%% of its damage" % int(TacticalBattle.cfg()["rules"]["cover_pct"]),
 		"tending": "within %d hexes its health back: %d health and %d more for each of her levels" % [int(TacticalBattle.cfg()["rules"]["tend_reach"]), int(TacticalBattle.cfg()["rules"]["tend_base"]), int(TacticalBattle.cfg()["rules"]["tend_per_level"])],
+		"specialists": "begin the battle %d columns before their line" % int(TacticalBattle.trait_info("infiltrate").get("ahead", 0)),
 		"signature": "appear on any free hex at least %d hexes from every enemy" % int(TacticalBattle.trait_info("teleport").get("keep", 0)),
 		"presence": "within %d hexes of him deals more damage, with shot and blade alike: %d%% more, and %d%% more for each of his levels" % [int(rites["reach"]), int(rites["pct"]), int(rites["per_level"])],
 		"weapons": "beyond it, %d%%. The guns of the line reach %d hexes" % [int(TacticalBattle.cfg()["rules"]["long_range_pct"]), int(TacticalBattle.cfg()["rules"]["range_full"])]}
@@ -203,6 +204,13 @@ func run(smoke) -> bool:
 	t._check(_open(codex, String(rules["weapons"]["name"])) and _page_says(codex, "%s fire on the move" % CodexWindow._and_list(CodexWindow._units_with_trait("assault"))), "the weapons' page names the troops that fire on the move")
 	t._check(_open(codex, String(rules["signature"]["name"])) and _page_says(codex, "%s carry teleporters" % CodexWindow._and_list(CodexWindow._units_with_trait("teleport"))) and _page_says(codex, "Troops with indirect fire (%s) send their missiles in a high arc" % CodexWindow._and_list(CodexWindow._units_with_trait("indirect"))) and _page_says(codex, "at %d%% of its strength" % int(TacticalBattle.trait_info("indirect").get("pct", 0))),
 		"the page of troops with ways of their own names the teleporters and the indirect guns, with the data's numbers")
+	t._check(_open(codex, String(rules["specialists"]["name"])) and _page_says(codex, "%s are Infiltrators" % CodexWindow._and_list(CodexWindow._units_with_trait("infiltrate")))
+		and _page_says(codex, "%d%% of the fallen fire once more" % int(TacticalBattle.trait_info("last_shot").get("pct", 0)))
+		and _page_says(codex, "%s are made for the fight over ground" % CodexWindow._and_list(CodexWindow._units_with_trait("shock_assault")))
+		and _page_says(codex, "deal %d%% more damage to an enemy that stands on an objective" % int(TacticalBattle.trait_info("shock_assault").get("pct", 0)))
+		and _page_says(codex, "%s are Chosen Marauders" % CodexWindow._and_list(CodexWindow._units_with_trait("marauders")))
+		and _page_says(codex, "%s brace their heavy weapons" % CodexWindow._and_list(CodexWindow._units_with_trait("long_range"))),
+		"the specialists' page names each kind of troops and its rule, with the data's numbers")
 	t._check(_open(codex, String(rules["presence"]["name"])) and _page_says(codex, "The Space Marines' %s are as deadly" % CodexWindow._and_list(CodexWindow._units_with_trait("normal_melee"))), "the Captain's page names the troops that fight at close quarters")
 	t._check(_open(codex, String(rules["computer"]["name"])), "the computer's page opens again")
 	for id in AIPlayer.level_ids():

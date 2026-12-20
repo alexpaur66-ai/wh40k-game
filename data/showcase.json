@@ -2,6 +2,38 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "specialists",
+			"build": "2026-12-21",
+			"prs": [97],
+			"title": "Specialists of the line",
+			"summary": "Five more troops fight in ways of their own: Scouts begin before their line, Hellblasters fire as they fall, Assault Intercessors strike harder at an objective, the Chosen walk out of a fight and fire, and the Havocs' guns reach the whole field.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "Space Marines: Scouts, Assault Intercessors and Hellblasters", "faction": "space_marines", "subfaction": "ultramarines", "class": "captain", "foe": "orks", "worth": 24000,
+					"how": "Your Scouts begin two columns before your line: walk them onto the hex with the standard in round 1. Send the Assault Intercessors at whoever stands on it or next to it: the plate says Shock Assault. Let the Killa Kans shoot your Hellblasters twice in a round and watch the second volley answered by the fallen: For the Chapter!",
+					"army": [["scouts", 40], ["assault_intercessors", 24], ["hellblasters", 10], ["dreadnought", 2]],
+					"foe_army": [["gretchin", 100], ["boyz", 40], ["burna_boyz", 20], ["killa_kans", 8], ["nobz", 8]]},
+				{"label": "Chaos: the Chosen and the Havocs", "faction": "chaos", "subfaction": "undivided", "class": "chaos_lord", "foe": "sororitas", "worth": 24000,
+					"how": "Your Havocs fire at full strength from where they stand in round 1, at any distance: no dashed line is drawn for them. When the Novitiates or the Sacresants reach your Chosen, click an enemy on the Chosen's turn: they walk out of the fight and fire. F has them strike hand to hand instead.",
+					"army": [["cultists", 60], ["chaos_marines", 30], ["havocs", 14], ["chosen", 12], ["helbrute", 2]],
+					"foe_army": [["battle_sisters", 50], ["novitiates", 60], ["celestian_sacresants", 10], ["retributors", 8]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"$how",
+				"Scouts (Infiltrators) begin 2 columns before their line. Assault Intercessors (Shock Assault) deal 25% more to an enemy on an objective or next to one.",
+				"Hellblasters (For the Chapter!): when a shot fells some of them and they have no answering fire left this round, 67% of the fallen fire once more. The plate says so before the enemy shoots, and the words rise over them.",
+				"The Chosen (Chosen Marauders) walk and fire in one turn, even out of a fight. The Havocs' card says Reach: the whole field.",
+				"Their cards on the battlefield name each rule. The codex has them under Rules of war, Specialists of the line."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "$faction", "subfaction": "$subfaction", "class": "$class"}, {"faction": "$foe", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 8, "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "teleport",
 			"build": "2026-12-21",
 			"prs": [96],
