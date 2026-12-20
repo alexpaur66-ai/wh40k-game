@@ -31,6 +31,7 @@ const KEYS := [
 		["C", "Cast a power (Esc puts it away)"],
 		["F", "The Chosen in a fight: strike hand to hand instead of walking out to fire"],
 		["P", "The troops of Chaos: make a dark pact with the next blow, or take it back"],
+		["G", "The Orks: call the Waaagh!, once a battle"],
 		["A", "Hand the battle to your officers, or take command again"],
 		["B", "Spellbook of your hero"],
 		["H", "How hosts stand: ranks, a large vanguard, or few and large"],

@@ -361,6 +361,15 @@ static func is_vehicle(c: Dictionary) -> bool:
 	return not c["is_hero"] and bool(GameData.units.get(String(c.get("unit", "")), {}).get("vehicle", false))
 
 
+## A vehicle or a monster (the tabletop's keywords; "vehicle" and "monster" in
+## data/units.json): what the Paragon Warsuits were built to bring down (decision 0070).
+static func is_big(c: Dictionary) -> bool:
+	if c.is_empty() or c.get("is_hero", false):
+		return false
+	var d: Dictionary = GameData.units.get(String(c.get("unit", "")), {})
+	return bool(d.get("vehicle", false)) or bool(d.get("monster", false))
+
+
 ## Combatants the power can be aimed at (kinds "enemy", "ally", "area" and "line"), or
 ## everyone it would affect (the other kinds). Empty means casting it now would do
 ## nothing.
@@ -549,7 +558,8 @@ static func power_damage(target: Dictionary, raw: int, hero_pct := 50) -> int:
 ## Share of any damage the target takes after wards and curses (1.0 = all of it).
 ## `shot` 1 for a shot, 0 for a blow in close combat, -1 for neither (powers).
 static func taken_multiplier(target: Dictionary, shot := -1) -> float:
-	var ward := int(target.get("ward_pct", 0))
+	# "field_ward_pct" is what the battlefield's own rules give (the Waaagh!, decision 0070).
+	var ward := int(target.get("ward_pct", 0)) + int(target.get("field_ward_pct", 0))
 	if shot == 1:
 		ward += int(target.get("shot_ward_pct", 0))
 	elif shot == 0:

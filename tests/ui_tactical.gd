@@ -14,6 +14,7 @@ extends SceneTree
 ##                    ... -s res://tests/ui_tactical.gd -- only=teleport   (tests/ui_teleport.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=specialists (tests/ui_specialists.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=pacts      (tests/ui_pacts.gd)
+##                    ... -s res://tests/ui_tactical.gd -- only=waaagh     (tests/ui_waaagh.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -82,6 +83,10 @@ func _run() -> void:
 		return
 	if only == "pacts":
 		await _pacts()
+		_finish()
+		return
+	if only == "waaagh":
+		await _waaagh()
 		_finish()
 		return
 	var speed := 3.0 if shots_dir != "" else 40.0
@@ -454,6 +459,7 @@ func _run() -> void:
 	await _teleport()
 	await _specialists()
 	await _pacts()
+	await _waaagh()
 	await _ground()   # last: it leaves its battle open
 
 	_finish()
@@ -514,6 +520,16 @@ func _rites() -> void:
 	if part != null:
 		ran = await part.run(self)
 	_check(ran == true, "the Captain's part (tests/ui_rites.gd) ran to its end")
+
+
+## The Waaagh!, as a person calls it, and the Paragon Warsuits before an engine (decision 0070).
+func _waaagh() -> void:
+	var part = TestEnv.part("res://tests/ui_waaagh.gd")
+	_check(part != null, "tests/ui_waaagh.gd compiles")
+	var ran = false
+	if part != null:
+		ran = await part.run(self)
+	_check(ran == true, "the Waaagh!'s part (tests/ui_waaagh.gd) ran to its end")
 
 
 ## Dark pacts, as a person swears them (decision 0069).

@@ -39,6 +39,8 @@ func _initialize() -> void:
 		"test_chosen_marauders",
 		"test_braced_guns",
 		"test_dark_pacts",
+		"test_waaagh",
+		"test_righteous_paragons",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
 		"test_bonuses_and_wards",
@@ -100,6 +102,12 @@ func skirmish(stage := 1, seed := 11, a := "librarian", b := "warboss") -> Dicti
 		var f: String = GameData.hero_classes[cls]["faction"]
 		sides.append({"name": GameData.factions[f]["name"], "faction": f, "hero_class": cls, "subfaction": GameData.subfaction_ids(f)[0]})
 	return Balance.skirmish(sides, stage, seed)
+
+
+## Marks a side's Waaagh! (decision 0070) as called and long over, for tests of an
+## ordinary round. Tests only.
+func spend_waaagh(tb: TacticalBattle, side_key: String) -> void:
+	tb._waaagh[side_key] = 1000
 
 
 ## Stands a unit on a hex, whatever the rules of movement say. Tests only.
@@ -368,6 +376,147 @@ func test_braced_guns() -> void:
 	check(Hex.distance(havocs["cell"], boyz["cell"]) > tb.range_of(havocs), "the test's target stands beyond the heavy weapons' reach")
 	check(is_equal_approx(float(tb.forecast(havocs, boyz, true, havocs["cell"])["mult"]), 1.0), "the Havocs' shot is whole at any distance")
 	check(is_equal_approx(float(tb.forecast(line, boyz, true, line["cell"])["mult"]), tb.rule("long_range_pct", 40) / 100.0), "the line's bolters lose their share beyond their reach")
+
+
+## The Waaagh! (decision 0070): once a battle the Orks' side calls it, and until the
+## round ends its stacks walk farther, strike harder hand to hand and take less.
+func test_waaagh() -> void:
+	var info := TacticalBattle.trait_info("waaagh")
+	var more := int(info.get("move", 0))
+	var pct := int(info.get("pct", 0))
+	var ward := int(info.get("ward_pct", 0))
+	check(more > 0 and pct > 0 and ward >= 0 and ward < 50, "the data says what the Waaagh! gives (+%d hexes, +%d%%, %d%% less taken)" % [more, pct, ward])
+	for id in ["gretchin", "boyz", "nobz", "stormboyz", "burna_boyz", "meganobz"]:
+		check(TacticalBattle.unit_traits(id).has("waaagh"), "the Orks on foot carry it: %s" % id)
+	for id in ["deff_dread", "killa_kans", "tactical_marines", "cultists"]:
+		check(not TacticalBattle.unit_traits(id).has("waaagh"), "the Orks' machines and other armies do not: %s" % id)
+	var krump := int(TacticalBattle.trait_info("krumpin_time").get("ward_pct", 0))
+	var biggest := int(TacticalBattle.trait_info("da_biggest").get("pct", 0))
+	check(krump > ward and TacticalBattle.unit_traits("meganobz").has("krumpin_time"), "Meganobz are warded better while it is on (%d%%)" % krump)
+	var tb := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 40}, {"unit": "meganobz", "count": 4}, {"unit": "gretchin", "count": 30}], [{"unit": "tactical_marines", "count": 30}, {"unit": "scouts", "count": 20}], Balance.typical_hero("warboss", 5)))
+	clear_obstacles(tb)
+	var boyz := stack(tb, "attacker", "boyz")
+	var mega := stack(tb, "attacker", "meganobz")
+	var grots := stack(tb, "attacker", "gretchin")
+	var boss := hero(tb, "attacker")
+	var marines := stack(tb, "defender", "tactical_marines")
+	var scouts := stack(tb, "defender", "scouts")
+	check(tb.has_trait(boss, "waaagh") and tb.has_trait(boss, "da_biggest") and biggest > pct, "the Warboss carries it, and Da Biggest and da Best (+%d%%)" % biggest)
+	put(tb, boyz, Vector2i(1, 4))
+	put(tb, mega, Vector2i(1, 6))
+	put(tb, grots, Vector2i(0, 2))
+	put(tb, boss, Vector2i(0, 4))
+	put(tb, marines, Vector2i(9, 4))
+	put(tb, scouts, Vector2i(12, 8))
+	bring_up(tb, marines)
+	check(tb.can({"type": "waaagh"}) != "", "Marines call no Waaagh!")
+	bring_up(tb, boyz)
+	var walk := int(boyz["move"])
+	check(tb.melee_cells(boyz, marines, tb.reach(boyz)).is_empty(), "the Marines are beyond the Boyz' charge")
+	var shot_before := tb.forecast(marines, boyz, true, marines["cell"])
+	check(not tb.waaagh_on("attacker") and not tb.waaagh_called("attacker") and tb.can({"type": "waaagh"}) == "", "the Waaagh! may be called on the Boyz' turn")
+	tb.take_events()
+	check(tb.act({"type": "waaagh"}) == "", "and is")
+	var ev: Array = tb.take_events().filter(func(e): return e["t"] == "waaagh")
+	check(ev.size() == 1 and ev[0]["side"] == "attacker" and (ev[0]["slots"] as Array).size() == 4, "an event tells whom it carries (%s)" % str(ev))
+	check(tb.active()["uid"] == boyz["uid"] and not boyz["acted"], "the stack that raised the shout still has its turn")
+	check(tb.waaagh_on("attacker") and tb.waaagh_called("attacker") and not tb.waaagh_on("defender"), "it is on for the Orks' side alone")
+	check(tb.can({"type": "waaagh"}) != "", "and cannot be called twice")
+	check(int(boyz["move"]) == walk + more, "the Boyz walk %d hexes farther" % more)
+	var cells := tb.melee_cells(boyz, marines, tb.reach(boyz))
+	check(not cells.is_empty(), "so the charge reaches the Marines now")
+	var shot_after := tb.forecast(marines, boyz, true, marines["cell"])
+	check(absi(int(shot_after["max"]) - int(round(int(shot_before["max"]) * (100 - ward) / 100.0))) <= 1, "they take %d%% less of a shot (%d against %d)" % [ward, int(shot_after["max"]), int(shot_before["max"])])
+	var at_mega_before := tb._span(marines, mega, 1.0, true)
+	mega["field_ward_pct"] = 0
+	var at_mega_bare := tb._span(marines, mega, 1.0, true)
+	mega["field_ward_pct"] = krump
+	check(absi(int(at_mega_before["max"]) - int(round(int(at_mega_bare["max"]) * (100 - krump) / 100.0))) <= 1 and int(at_mega_before["max"]) < int(at_mega_bare["max"]), "the Meganobz take %d%% less of one (%d against %d)" % [krump, int(at_mega_before["max"]), int(at_mega_bare["max"])])
+	check(int(mega["field_ward_pct"]) == krump and int(boyz["field_ward_pct"]) == ward, "Meganobz take %d%% less: Krumpin' Time" % krump)
+	check(is_equal_approx(tb.waaagh_mult(boss), 1.0 + biggest / 100.0) and is_equal_approx(tb.waaagh_mult(boyz), 1.0 + pct / 100.0) and is_equal_approx(tb.waaagh_mult(marines), 1.0), "the Boyz strike %d%% harder, the Warboss %d%%" % [pct, biggest])
+	if not cells.is_empty():
+		var f := tb.forecast(boyz, marines, false, cells[0])
+		var steps := tb._steps(boyz, cells[0])
+		boyz.erase("waaagh_pct")
+		var plain := tb.melee_mult(boyz, steps)
+		boyz["waaagh_pct"] = pct
+		check(int(f["waaagh"]) == pct and is_equal_approx(float(f["mult"]), plain * (100 + pct) / 100.0), "the forecast of a blow says so (%s against %s)" % [str(f["mult"]), str(plain)])
+		tb.act({"type": "attack", "target": marines["uid"], "from": cells[0]})
+		var hit: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
+		check(not hit.is_empty() and hit[0].get("waaagh", false), "and the blow is told as one of the Waaagh!")
+	# It ends with the round.
+	var r := tb.round_no
+	var guard := 0
+	while not tb.over and tb.round_no == r and guard < 100:
+		guard += 1
+		if tb.act(BattleAI.choose(tb, tb.active())) != "":
+			tb.act({"type": "defend"})
+	if not tb.over:
+		check(not tb.waaagh_on("attacker") and tb.waaagh_called("attacker"), "the next round it is over, and spent")
+		check(int(boyz["move"]) == walk and int(boyz.get("field_ward_pct", 0)) == 0 and int(mega.get("field_ward_pct", 0)) == 0 and is_equal_approx(tb.waaagh_mult(boyz), 1.0), "and the Orks are as they were")
+	else:
+		check(false, "the test's battle lasts into the next round")
+	# A power cast while it is on sets every unit's walk again by its speed: the Waaagh!'s
+	# hexes stay, and are taken off once when the round ends.
+	var tb3 := TacticalBattle.new(skirmish(1, 11, "librarian", "warboss"))
+	var boss3 := hero(tb3, "defender")
+	var boyz3 := stack(tb3, "defender", "boyz")
+	bring_up(tb3, boss3)
+	var round3 := tb3.round_no
+	check(tb3.act({"type": "waaagh"}) == "" and tb3.active()["uid"] == boss3["uid"], "in another battle the Warboss calls it, and still has his turn")
+	check(int(boyz3["move"]) == maxi(1, int(boyz3["speed"])) + more, "his Boyz walk %d hexes farther" % more)
+	var order: Array = tb3.abilities(boss3).filter(func(ab): return ab["target"] == "ally" and String(ab["why"]) == "")
+	check(not order.is_empty() and tb3.act({"type": "cast", "power": String(order[0]["id"]), "target": boyz3["uid"]}) == "", "then he casts one of his orders on them")
+	check(tb3.round_no == round3 and tb3.waaagh_on("defender") and int(boyz3["move"]) == maxi(1, int(boyz3["speed"])) + more, "a power cast while it is on leaves the Boyz their longer walk (%d, speed %d)" % [int(boyz3["move"]), int(boyz3["speed"])])
+	tb3._end_waaagh()
+	check(int(boyz3["move"]) == maxi(1, int(boyz3["speed"])), "and when it ends they walk as their speed says (%d)" % int(boyz3["move"]))
+	# The battle AI calls it in the round its blades can land their blows with it.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 40}, {"unit": "gretchin", "count": 30}], [{"unit": "tactical_marines", "count": 10}]))
+	clear_obstacles(tb2)
+	var boyz2 := stack(tb2, "attacker", "boyz")
+	var marines2 := stack(tb2, "defender", "tactical_marines")
+	put(tb2, boyz2, Vector2i(0, 4))
+	put(tb2, stack(tb2, "attacker", "gretchin"), Vector2i(0, 0))
+	put(tb2, marines2, Vector2i(12, 4))
+	bring_up(tb2, boyz2)
+	check(not BattleAI._calls_waaagh(tb2, boyz2) and BattleAI.choose(tb2, boyz2)["type"] != "waaagh", "the battle AI keeps the Waaagh! while the enemy is out of its reach")
+	put(tb2, boyz2, Vector2i(3, 4))
+	put(tb2, marines2, Vector2i(11, 4))
+	check(tb2.melee_cells(boyz2, marines2, tb2.reach(boyz2)).is_empty() and BattleAI.choose(tb2, boyz2)["type"] == "waaagh", "and calls it when the Waaagh! brings the Boyz' charge home")
+	tb2.act({"type": "waaagh"})
+	var next := BattleAI.choose(tb2, boyz2)
+	check(next["type"] == "attack", "then the Boyz charge (%s)" % str(next))
+
+
+## Righteous Paragons (decision 0070): the Paragon Warsuits' blows at vehicles and monsters.
+func test_righteous_paragons() -> void:
+	var pct := int(TacticalBattle.trait_info("righteous_paragons").get("pct", 0))
+	check(pct > 0 and TacticalBattle.unit_traits("paragon_warsuits").has("righteous_paragons"), "the Paragon Warsuits carry Righteous Paragons (+%d%%)" % pct)
+	for id in ["helbrute", "deff_dread", "dreadnought", "land_raider", "carnifex", "hive_tyrant", "great_unclean_one"]:
+		check(Powers.is_big({"unit": id, "is_hero": false}), "a vehicle or a monster: %s" % id)
+	for id in ["boyz", "chaos_marines", "patriarch", "necron_overlord"]:
+		check(not Powers.is_big({"unit": id, "is_hero": false}), "neither: %s" % id)
+	var tb := TacticalBattle.new(battle_of([{"unit": "paragon_warsuits", "count": 4}], [{"unit": "helbrute", "count": 3}, {"unit": "chaos_marines", "count": 20}]))
+	clear_obstacles(tb)
+	var par := stack(tb, "attacker", "paragon_warsuits")
+	var hel := stack(tb, "defender", "helbrute")
+	var csm := stack(tb, "defender", "chaos_marines")
+	put(tb, par, Vector2i(5, 4))
+	put(tb, hel, Vector2i(6, 4))
+	put(tb, csm, Vector2i(5, 5))
+	bring_up(tb, par)
+	var at_engine := tb.forecast(par, hel, false, par["cell"])
+	var at_men := tb.forecast(par, csm, false, par["cell"])
+	check(int(at_engine["big_game"]) == pct and int(at_men["big_game"]) == 0, "a forecast names it against the Helbrute, not against Chaos Space Marines")
+	var bare := par.duplicate()
+	bare.erase("big_game_pct")
+	var plain := tb._span(bare, hel, tb.melee_mult(par))
+	check(absi(int(at_engine["max"]) - int(round(int(plain["max"]) * (100 + pct) / 100.0))) <= 1 and int(at_engine["max"]) > int(plain["max"]), "the blow at the engine is %d%% heavier (%d against %d)" % [pct, int(at_engine["max"]), int(plain["max"])])
+	check(int(at_men["max"]) == int(tb._span(bare, csm, tb.melee_mult(par))["max"]), "the blow at men is as it was")
+	check(AutoResolver.special_pct(bare, 1, hel) == AutoResolver.special_pct(par, 1, hel) - pct, "a quick battle, which never sets it, counts nothing")
+	bring_up(tb, hel)
+	var back := tb.forecast(hel, par, false, hel["cell"])
+	check(int(back["back_max"]) >= int(round(int(plain["max"]) * (100 + pct) / 100.0)) - 1, "their blow back at the engine is as heavy (%d)" % int(back["back_max"]))
 
 
 ## Dark pacts (decision 0069): the troops of Chaos strike harder at a price the warp
@@ -1089,6 +1238,7 @@ func test_ai_gathers_blades_beyond_the_guns() -> void:
 	put(tb, boyz, Vector2i(2, 4))
 	put(tb, marines, Vector2i(11, 4))
 	bring_up(tb, boyz)
+	spend_waaagh(tb, "attacker")   # an ordinary round's walk: the Waaagh! (decision 0070) would bring this charge home
 	check(tb.melee_cells(boyz, marines, tb.reach(boyz)).is_empty(), "the Marines are beyond this turn's charge")
 	var a := BattleAI.choose(tb, boyz)
 	check(a["type"] == "move", "the Boyz advance (%s)" % str(a))
@@ -1108,6 +1258,7 @@ func test_ai_gathers_blades_beyond_the_guns() -> void:
 	put(tb2, b2, Vector2i(1, 4))
 	put(tb2, z, Vector2i(11, 4))
 	bring_up(tb2, b2)
+	spend_waaagh(tb2, "attacker")
 	var a2 := BattleAI.choose(tb2, b2)
 	check(a2["type"] == "move" and Hex.distance(a2["to"], z["cell"]) == Hex.distance(b2["cell"], z["cell"]) - int(b2["move"]), "against troops without guns it goes as far as it can (%s)" % str(a2))
 
@@ -2375,11 +2526,14 @@ func test_ai_keeps_a_hero_with_troops_out_of_harm() -> void:
 	put(tb2, grots, Vector2i(7, 4))
 	bring_up(tb2, veteran)
 	check(BattleAI.choose(tb2, veteran)["type"] == "attack", "a veteran Captain charges six gretchin")
-	# Whole battles: the hero of the winning side seldom falls.
+	# Whole battles: the hero of the winning side seldom falls. Thirteen Boyz, not the
+	# fourteen of before decision 0070: fourteen stood at the edge of what a level 1
+	# Captain's health bears (he fell in 1 battle of 20), and since they call the Waaagh!
+	# they fell him in 2 of 20; the decision says so.
 	var fell := 0
 	var won := 0
 	for seed in range(1, 21):
-		var b := battle_of([{"unit": "scouts", "count": 22}, {"unit": "tactical_marines", "count": 8}], [{"unit": "boyz", "count": 14}, {"unit": "gretchin", "count": 30}], Balance.typical_hero("captain", 1), null, seed, "lair")
+		var b := battle_of([{"unit": "scouts", "count": 22}, {"unit": "tactical_marines", "count": 8}], [{"unit": "boyz", "count": 13}, {"unit": "gretchin", "count": 30}], Balance.typical_hero("captain", 1), null, seed, "lair")
 		var r := TacticalResolver.new().resolve_now(b)
 		if r["winner"] == "attacker":
 			won += 1
@@ -2398,7 +2552,12 @@ func test_ai_does_not_hold_still_under_fire() -> void:
 	check(not BattleAI._guns_tell(tb, "attacker", tb.living("defender")), "eighty gretchin have no shot worth taking at thirty scouts")
 	check(not BattleAI._holds(tb, boyz), "so their side does not hold its line, though it has more guns")
 	bring_up(tb, boyz)
-	check(BattleAI.choose(tb, boyz)["type"] in ["move", "attack"], "its boyz go for the enemy's guns")
+	var order := BattleAI.choose(tb, boyz)
+	if order["type"] == "waaagh":
+		# They may raise the Waaagh! first (decision 0070): the stack keeps its turn.
+		tb.act(order)
+		order = BattleAI.choose(tb, boyz)
+	check(order["type"] in ["move", "attack"], "its boyz go for the enemy's guns")
 	# Troops who must come to it can be shot without return fire: there it holds.
 	var tb2 := TacticalBattle.new(battle_of([{"unit": "gretchin", "count": 80}, {"unit": "boyz", "count": 10}], [{"unit": "scouts", "count": 10}, {"unit": "plague_zombies", "count": 20}], null, null, 3, "lair"))
 	check(BattleAI._holds(tb2, stack(tb2, "attacker", "boyz")), "it still holds while the enemy has troops who must come to it")
