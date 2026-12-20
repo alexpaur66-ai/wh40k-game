@@ -41,6 +41,7 @@ func _initialize() -> void:
 		"test_dark_pacts",
 		"test_oath_of_moment",
 		"test_mental_fortress",
+		"test_miracle_dice",
 		"test_waaagh",
 		"test_righteous_paragons",
 		"test_melee_charge_and_return_blow",
@@ -116,6 +117,12 @@ func spend_waaagh(tb: TacticalBattle, side_key: String) -> void:
 ## tests that ask the battle AI for one order of Space Marines. Tests only.
 func spend_oath(tb: TacticalBattle, side_key: String) -> void:
 	tb._oath[side_key] = tb.round_no
+
+
+## The side holds no Miracle die (decision 0072), for tests that ask the battle AI for
+## a plain order of the Sororitas.
+func spend_miracles(tb: TacticalBattle, side_key: String) -> void:
+	tb._miracles[side_key] = 0
 
 
 ## Stands a unit on a hex, whatever the rules of movement say. Tests only.
@@ -515,6 +522,117 @@ func test_mental_fortress() -> void:
 	lib["total_hp"] = 0
 	tb._refresh_auras()
 	check(int(tacs.get("aura_ward_pct", 0)) == 0, "it ends the moment he falls")
+
+
+## Miracle dice (decision 0072): the Sororitas gain one as each round begins and one for
+## each of their stacks that is destroyed; a stack spends one on its shot or its blow,
+## which then deals the most its weapons can, with no roll.
+func test_miracle_dice() -> void:
+	var info := TacticalBattle.trait_info("miracle_dice")
+	var per_round := int(info.get("per_round", 0))
+	var per_fallen := int(info.get("per_fallen", 0))
+	var keep := int(info.get("keep", 0))
+	var pct := int(info.get("pct", 0))
+	check(per_round >= 0 and per_fallen >= 1 and keep > per_round + per_fallen and pct >= 0 and pct <= 30, "the data says how Miracle dice are gained and kept (%d a round, %d for a fallen stack, %d at most, +%d%%)" % [per_round, per_fallen, keep, pct])
+	for id in ["battle_sisters", "novitiates", "seraphim", "dominions", "retributors", "celestian_sacresants", "exorcist", "paragon_warsuits"]:
+		check(TacticalBattle.unit_traits(id).has("miracle_dice"), "the Adepta Sororitas carry them: %s" % id)
+	for id in ["tactical_marines", "boyz", "cultists", "carnifex"]:
+		check(not TacticalBattle.unit_traits(id).has("miracle_dice"), "other armies do not: %s" % id)
+	var tb := TacticalBattle.new(battle_of([{"unit": "battle_sisters", "count": 40}, {"unit": "retributors", "count": 6}, {"unit": "novitiates", "count": 10}],
+		[{"unit": "boyz", "count": 40}, {"unit": "nobz", "count": 10}], Balance.typical_hero("canoness", 5), Balance.typical_hero("warboss", 5)))
+	clear_obstacles(tb)
+	spend_waaagh(tb, "defender")
+	var sisters := stack(tb, "attacker", "battle_sisters")
+	var rets := stack(tb, "attacker", "retributors")
+	var novs := stack(tb, "attacker", "novitiates")
+	var can := hero(tb, "attacker")
+	var boyz := stack(tb, "defender", "boyz")
+	var nobz := stack(tb, "defender", "nobz")
+	check(tb.has_trait(can, "miracle_dice") and tb.has_trait(hero(TacticalBattle.new(skirmish(1, 11, "hospitaller", "warboss")), "attacker"), "miracle_dice"), "their Canoness and their Hospitaller carry them too")
+	check(tb.miracle_dice("attacker") == per_round and tb.miracle_dice("defender") == 0, "a battle begins with the dice the data gives a round (%d), and the Orks with none" % per_round)
+	tb._miracles["attacker"] = 1
+	put(tb, sisters, Vector2i(2, 4))
+	put(tb, rets, Vector2i(1, 6))
+	put(tb, novs, Vector2i(1, 2))
+	put(tb, can, Vector2i(0, 8))
+	put(tb, boyz, Vector2i(7, 4))
+	put(tb, nobz, Vector2i(9, 6))
+	check(tb.miracle_problem(boyz) != "" and tb.miracle_problem(sisters) == "", "only the Sororitas are granted miracles")
+	bring_up(tb, sisters)
+	var plain := tb.forecast(sisters, boyz, true, sisters["cell"])
+	var sure := tb.forecast(sisters, boyz, true, sisters["cell"], false, true)
+	check(not plain["miracle"] and sure["miracle"], "a forecast says whether a die is spent")
+	check(int(sure["min"]) == int(sure["max"]) and int(plain["min"]) < int(plain["max"]), "with a die no roll is made (%d to %d without, %d with)" % [int(plain["min"]), int(plain["max"]), int(sure["max"])])
+	check(absi(int(sure["max"]) - int(round(int(plain["max"]) * (100 + pct) / 100.0))) <= 1, "and the volley deals the most its weapons can")
+	tb.take_events()
+	check(tb.act({"type": "shoot", "target": boyz["uid"], "miracle": true}) == "", "the Battle Sisters spend it on their volley")
+	var hit: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
+	check(not hit.is_empty() and hit[0].get("miracle", false) and int(hit[0]["dice"]) == 0, "the shot is told as a miracle, with the dice left")
+	check(not hit.is_empty() and absi(int(hit[0]["dmg"]) - int(sure["max"])) <= 2, "and lands as forecast (%d)" % (int(hit[0]["dmg"]) if not hit.is_empty() else 0))
+	check(tb.miracle_dice("attacker") == 0, "the die is spent")
+	bring_up(tb, rets)
+	check(tb.can({"type": "shoot", "target": boyz["uid"], "miracle": true}) != "" and tb.can({"type": "shoot", "target": boyz["uid"]}) == "", "with none left a stack shoots without one")
+	check(not tb.forecast(rets, boyz, true, rets["cell"], false, true)["miracle"], "and a forecast with one is a plain forecast")
+	# The fallen leave a die behind, once.
+	var held := tb.miracle_dice("attacker")
+	novs["total_hp"] = 0
+	novs["count"] = 0
+	tb._occ.erase(novs["cell"])
+	tb.take_events()
+	tb._miracles_for_the_fallen()
+	var got: Array = tb.take_events().filter(func(e): return e["t"] == "miracle")
+	check(tb.miracle_dice("attacker") == held + per_fallen and got.size() == 1 and got[0]["why"] == "fallen" and int(got[0]["slot"]) == int(novs["index"]) and int(got[0]["dice"]) == held + per_fallen,
+		"a stack of theirs that is destroyed leaves a die (%s)" % str(got))
+	tb._miracles_for_the_fallen()
+	check(tb.miracle_dice("attacker") == held + per_fallen, "once")
+	nobz["total_hp"] = 0
+	nobz["count"] = 0
+	tb._occ.erase(nobz["cell"])
+	tb._miracles_for_the_fallen()
+	check(tb.miracle_dice("defender") == 0, "the Orks' fallen leave none")
+	# The battle AI spends a spare die at once, and keeps a lone one for the stack it is worth most to.
+	tb._miracles["attacker"] = 2
+	bring_up(tb, rets)
+	var order := BattleAI.choose(tb, rets)
+	check(String(order.get("type", "")) == "shoot" and order.get("miracle", false) and tb.can(order) == "", "the battle AI spends a spare die on the Retributors' volley (%s)" % str(order))
+	tb._miracles["attacker"] = 1
+	sisters["acted"] = false
+	order = BattleAI.choose(tb, rets)
+	check(String(order.get("type", "")) == "shoot" and not order.get("miracle", false), "it keeps a lone die for the Battle Sisters, to whom it is worth more (%s)" % str(order))
+	sisters["acted"] = true
+	order = BattleAI.choose(tb, rets)
+	check(String(order.get("type", "")) == "shoot" and order.get("miracle", false), "and spends it once they have had their turn")
+	# A new round brings what the data gives a round, up to what a side may hold.
+	held = tb.miracle_dice("attacker")
+	var r := tb.round_no
+	var guard := 0
+	while not tb.over and tb.round_no == r and guard < 100:
+		guard += 1
+		tb.act({"type": "defend"})
+	if not tb.over:
+		check(tb.miracle_dice("attacker") == mini(keep, held + per_round), "the next round brings %d (%d held)" % [per_round, tb.miracle_dice("attacker")])
+	tb._miracles["attacker"] = keep
+	tb._grant_miracles("attacker", per_fallen, "fallen")
+	check(tb.miracle_dice("attacker") == keep, "a side holds %d at most" % keep)
+	# A stack destroyed by a unit a power has turned, whose turn plays itself, leaves its
+	# die before the next unit is asked for an order.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "battle_sisters", "count": 40}, {"unit": "novitiates", "count": 1}], [{"unit": "boyz", "count": 40}], null, null))
+	clear_obstacles(tb2)
+	spend_waaagh(tb2, "defender")
+	spend_miracles(tb2, "attacker")
+	var lone := stack(tb2, "attacker", "novitiates")
+	var turned := stack(tb2, "defender", "boyz")
+	put(tb2, stack(tb2, "attacker", "battle_sisters"), Vector2i(0, 0))
+	put(tb2, lone, Vector2i(6, 4))
+	put(tb2, turned, Vector2i(7, 4))
+	turned["controlled"] = 1
+	turned["control_mode"] = "confuse"
+	guard = 0
+	while not tb2.over and lone["total_hp"] > 0 and guard < 20:
+		guard += 1
+		tb2.act({"type": "defend"})
+	check(lone["total_hp"] <= 0 and not tb2.over, "a confused stack of Boyz destroys the lone Novitiate beside it on its own turn")
+	check(tb2.miracle_dice("attacker") == per_fallen, "and her side holds the die before anyone else is asked for an order (%d)" % tb2.miracle_dice("attacker"))
 
 
 func test_waaagh() -> void:

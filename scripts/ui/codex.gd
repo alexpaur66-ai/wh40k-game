@@ -748,6 +748,10 @@ static func rules_text(text: String) -> String:
 		"librarian_aura": String(_aura("librarian").get("name", "")),
 		"librarian_aura_ward": int(_aura("librarian").get("ward", 0)),
 		"librarian_aura_reach": int(_aura("librarian").get("reach", 0)),
+		# Miracle dice (decision 0072).
+		"miracle_units": _and_list(_units_with_trait("miracle_dice")),
+		"miracle_fallen": "a Miracle die" if int(TacticalBattle.trait_info("miracle_dice").get("per_fallen", 0)) == 1 else "%d Miracle dice" % int(TacticalBattle.trait_info("miracle_dice").get("per_fallen", 0)),
+		"miracle_keep": int(TacticalBattle.trait_info("miracle_dice").get("keep", 0)),
 		# Cover and ground worth holding (the battlefield rebuild), from data/tactics.json.
 		"flamers": _and_list(_units_with_trait("ignores_cover")),
 		"cover_pct": int(TacticalBattle.cfg().get("rules", {}).get("cover_pct", 0)),
