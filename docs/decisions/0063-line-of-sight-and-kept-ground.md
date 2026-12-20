@@ -13,7 +13,8 @@ Decision 0062 built the first part of the battlefield rebuild: cover and one obj
 - A psyker's free warp blast can only be aimed at an enemy in sight (`power_targets`); with nobody in sight the power says "No enemy in sight.". Powers that cost points and blows hand to hand do not need a line, as with cover.
 - Hexes next to each other always see each other.
 - Rubble, craters and bones stay cover. A siege's wall stays cover as well: its defenders fire from the battlements. That last choice was not measured.
-- `_span` gives no damage at all for a multiplier of 0 (it used to give at least 1), so the AI counts nothing for a gun that cannot see.
+- `_span` and `_roll` give no damage at all for a multiplier of 0 (they used to give at least 1), so the AI counts nothing for a gun that cannot see.
+- A hero who guards a stack steps in front of it where it stands: a shot aimed at the stack is resolved by the stack's hex (reach, cover, sight), as the forecast says, and the guard's answering fire flies from there. Before, the shot was measured to wherever the hero stood, so a guard behind a wreck would have turned a full shot into a scratch.
 
 **The battle AI.**
 - It aims shots and the free blast only at what it sees, so it gives no order the rules refuse.
@@ -41,7 +42,7 @@ Played win % by faction with the margin in brackets (tactical report, 20 fights 
 | --- | --- | --- | --- |
 | decision 0062 | 41 (-13), 33 (-4), 64 (+9), 66 (+12) | 41 (-20), 46 (-1), 61 (+14), 56 (+7) | 34 (-14), 40 (+3), 73 (+14), 55 (-5) |
 | sight alone, before the AI's new use of ground | 38 (-15), 38 (-1), 65 (+9), 63 (+10) | 39 (-20), 47 (+0), 62 (+13), 56 (+7) | 29 (-17), 39 (+4), 72 (+15), 60 (-3) |
-| as built | 41 (-15), 36 (-3), 64 (+9), 64 (+10) | 40 (-19), 43 (-2), 64 (+14), 56 (+3) | 32 (-14), 41 (+4), 76 (+14), 58 (-4) |
+| as built | 41 (-15), 36 (-3), 64 (+9), 64 (+10) | 40 (-19), 43 (-2), 64 (+14), 56 (+3) | 31 (-14), 43 (+5), 76 (+14), 58 (-4) |
 
 Sight by itself cost the Sororitas, whose line is all guns, three to five points; guns that go for the ground give most of that back. The factions end within three points of where 0062 left them, and pairings won or lost outright fall from 15 / 18 / 9 of 56 to 8 / 16 / 6. A played battle takes as long to resolve as before (113 ms). `docs/tactical-report.md` has the full table.
 
@@ -49,12 +50,12 @@ The five battles at the round limit at Apocalypse are four of a Hospitaller's ho
 
 ## What is still wrong
 
-- Orks win 76% of played battles at Apocalypse and Sororitas 32%. Ground that rewards walking forward and wrecks that stop bullets both favour blades; the margins say the Orks win by +14 as before.
-- The Hospitaller (4-19%) and the Captain remain weak in played battles and the psykers strong: the hero pass by margin is still open, and the stalls above belong to it.
+- Orks win 76% of played battles at Apocalypse and Sororitas 31%. Ground that rewards walking forward and wrecks that stop bullets both favour blades; the margins say the Orks win by +14 as before.
+- The Hospitaller (4-18%) and the Captain remain weak in played battles and the psykers strong: the hero pass by margin is still open, and the stalls above belong to it.
 - A person tells a tall obstacle from a low one by its picture and by hovering it; nothing marks it otherwise.
 - The AI's heroes never take an objective, though the rules let a hero do it.
 - Lairs, whose obstacles include ruins, were not replayed by hand with line of sight.
 
 ## Tests
 
-`tests/tactical_tests.gd`: `test_line_of_sight` (the data's tall kinds, a wreck against rubble and a wall, the refused order, the forecast, flamers on the move, the warp blast, the AI's lawful orders and its step to sight) and `test_ai_and_the_ground` (a shot given up for free ground, ground at stake). `tests/ui_ground.gd` (run by `ui_tactical.gd`, alone with `-- only=ground`): cover behind rubble, then the same enemy behind a wreck. `tests/showcase_tests.gd` `_ground`: the note names the obstacles the data calls tall.
+`tests/tactical_tests.gd`: `test_line_of_sight` (the data's tall kinds, a wreck against rubble and a wall, the refused order, the forecast, flamers on the move, a guarded stack whose guard stands behind a wreck, the warp blast, the AI's lawful orders and its step to sight) and `test_ai_and_the_ground` (a shot given up for free ground, ground at stake). `tests/ui_ground.gd` (run by `ui_tactical.gd`, alone with `-- only=ground`): cover behind rubble, then the same enemy behind a wreck. `tests/showcase_tests.gd` `_ground`: the note names the obstacles the data calls tall.

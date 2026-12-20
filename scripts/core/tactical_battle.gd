@@ -1120,7 +1120,9 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0) -> void
 	var t := Powers.guard_for(aimed, sides[aimed["side"]])
 	if t != aimed:
 		log_lines.append("%s steps in front of the %s." % [t["name"], aimed["name"]])
-	var mult := range_mult(u, u["cell"], t) if ranged else melee_mult(u, moved)
+	# The shot flies to the hex it was aimed at, where the guard steps in front: reach,
+	# cover and sight are the aimed stack's, as the forecast said, wherever the hero stood.
+	var mult := shot_at(u, u["cell"], aimed["cell"]) if ranged else melee_mult(u, moved)
 	var back_ok := will_retaliate(u, t, ranged)
 	if back_ok and not ranged and int(t.get("first_strike", 0)) > 0:
 		# It strikes first: its blow lands before the attacker's is rolled.
@@ -1138,7 +1140,7 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0) -> void
 			_carnage_back(t, u)
 			return
 	var dmg := _roll(u, t, mult, ranged)
-	var back_mult := range_mult(t, t["cell"], u) if ranged else melee_mult(t)
+	var back_mult := shot_at(t, aimed["cell"], u["cell"]) if ranged else melee_mult(t)
 	# The blow back is rolled from the strength the target had before the attack.
 	var back_roll := _roll(t, u, back_mult, ranged) if back_ok else 0
 	# A unit that strikes as it falls ("last_blow", decision 0047) answers a blow in close
@@ -1389,6 +1391,8 @@ func _roll(u: Dictionary, target: Dictionary, mult: float, ranged: bool) -> int:
 	if target.get("defending", false):
 		seen = target.duplicate()
 		seen["defense"] = _defense_of(target)
+	if mult <= 0.0:
+		return 0   # nothing flies past what hides the target (sees)
 	return maxi(1, int(round(_auto._roll_damage(u, seen, _rng, 1 if ranged else 0) * mult)))
 
 

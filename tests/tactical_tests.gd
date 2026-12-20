@@ -453,6 +453,29 @@ func test_line_of_sight() -> void:
 	# A siege's wall is cover, not a blindfold: its defenders fire from the battlements.
 	tb.obstacles[Vector2i(4, 4)] = "wall"
 	check(tb.sees(guns["cell"], boyz["cell"]) and tb.in_cover(guns["cell"], boyz["cell"]), "a wall gives cover and leaves the line open")
+	# A hero who guards a stack steps in front of it where it stands: a shot at a stack
+	# in sight lands on the guard at its strength, even if the hero stood behind a wreck.
+	var tb4 := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 10}], [{"unit": "boyz", "count": 20}], null, Balance.typical_hero("warboss", 6)))
+	clear_obstacles(tb4)
+	var bolters := stack(tb4, "attacker", "tactical_marines")
+	var ward := stack(tb4, "defender", "boyz")
+	var boss := hero(tb4, "defender")
+	put(tb4, bolters, Vector2i(2, 4))
+	put(tb4, ward, Vector2i(6, 4))
+	put(tb4, boss, Vector2i(8, 0))
+	var to_boss: Array = Hex.line(bolters["cell"], boss["cell"])
+	var between: Vector2i = to_boss[to_boss.size() / 2]
+	tb4.obstacles[between] = "wreck"
+	ward["guarded"] = 1
+	bring_up(tb4, bolters)
+	check(tb4.sees(bolters["cell"], ward["cell"]) and not tb4.sees(bolters["cell"], boss["cell"]), "the mob is in sight, its guard behind a wreck")
+	check(Powers.guard_for(ward, tb4.sides["defender"]) == boss, "the Warboss guards the mob")
+	var least := int(tb4._span(bolters, boss, 1.0, true)["min"])
+	var boss_hp := int(boss["total_hp"])
+	var mob_hp := int(ward["total_hp"])
+	check(tb4.act({"type": "shoot", "target": ward["uid"]}) == "", "the shot at the mob is lawful")
+	check(int(ward["total_hp"]) == mob_hp and boss_hp - int(boss["total_hp"]) >= least and least > 1, "it lands on the guard at full strength, not as a scratch (%d lost, at least %d)" % [boss_hp - int(boss["total_hp"]), least])
+	check(tb4._roll(bolters, ward, 0.0, true) == 0, "and a multiplier of nothing rolls nothing")
 	# A psyker's free blast needs the line too.
 	var tb3 := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 10}], [{"unit": "boyz", "count": 20}], Balance.typical_hero("librarian", 6)))
 	clear_obstacles(tb3)
