@@ -20,9 +20,9 @@
 			],
 			"try": [
 				"Answer the battle's question with Attack! to command it on the battlefield.",
-				"There is more wreckage on the field than before. A shot whose straight line crosses a piece of it loses $cover_pct% of its damage, and so does the fire that answers: the forecast over an enemy says \"the target is in cover\".",
+				"There is more wreckage on the field than before. A shot whose straight line crosses a piece of it loses 50% of its damage, and so does the fire that answers: the forecast over an enemy says \"the target is in cover\". Flame weapons ignore cover, and a psyker's free warp blast does not.",
 				"Three hexes down the middle carry a standard. End a unit's move on one and it is yours until an enemy stands there; the standard takes your colour. You need not stay on it.",
-				"From the next round every standard you hold makes your whole army strike $hold_pct% harder. Hover the round's label at the top to see who holds what.",
+				"From the next round every standard you hold makes your whole army strike 8% harder. Hover the round's label at the top to see who holds what.",
 				"$how",
 				"Let the enemy move: its troops take standards on their way and its blades gather behind wreckage before they charge.",
 				"The codex has the rules under Rules of war, Cover and ground worth holding."

@@ -21,7 +21,7 @@
 		]},
 		"ground": {"name": "Cover and ground worth holding", "lore": "The ground fights for whoever reads it first.", "paras": [
 			"Wreckage, rubble and ruins block the way, and they shield whoever stands behind them. A shot whose straight line from shooter to target crosses one loses {cover_pct}% of its damage, and so does the fire that answers it. Hover an enemy: the forecast says when the target is in cover. Move a hex to the side and the line may be clear.",
-			"Blows hand to hand know no cover, and neither do the powers of heroes. Cover is for guns, and against guns.",
+			"Flame weapons wash over wreckage: {flamers} ignore cover. A psyker's free warp blast flies straight like a shot and loses the same share behind cover; blows hand to hand and the powers a hero pays for know no cover.",
 			"A battle in the open marks {objectives_field} hexes down the middle of the field with a standard: ground worth holding. A unit that ends its move on one takes it for its side, and the side keeps it after the unit walks on, until an enemy stands there. The standard turns to the holder's colour.",
 			"When a round begins, every objective a side holds makes all its troops and its hero deal {hold_pct}% more damage in that round. Hold all of them and the line that sat back and fired pays for it; hold none and you fight uphill.",
 			"Before a lair there is {objectives_lair} such hex, in a siege {objectives_siege}. A quick battle has no ground: no cover and nothing to hold."

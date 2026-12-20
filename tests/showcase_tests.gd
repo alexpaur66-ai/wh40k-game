@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -270,6 +270,43 @@ func _weapons_reach(gs: GameState, me: Dictionary, tag: String) -> void:
 		if TacticalResolver.new().resolve_now(played)["winner"] == "attacker":
 			won += 1
 	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+
+
+## Cover and ground worth holding (the battlefield rebuild): a battle in the open between
+## guns and blades, whose note's numbers are the data's.
+func _ground(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var cfg: Dictionary = TacticalBattle.cfg()
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	t.check(said.contains("loses %d%% of its damage" % int(cfg["rules"]["cover_pct"])), "%s: the note's cover is the data's" % tag)
+	t.check(said.contains("strike %d%% harder" % int(cfg["rules"]["hold_pct"])), "%s: and so is what a standard gives" % tag)
+	t.check(int(cfg["objectives"]["field"]) == 3 and said.contains("Three hexes"), "%s: three standards on a field, as the note says" % tag)
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open, where the standards are" % tag)
+	var guns := 0
+	var blades := 0
+	for st in me["army"] + foe["army"]:
+		if bool(GameData.units[String(st["unit"])].get("ranged", false)):
+			guns += 1
+		else:
+			blades += 1
+	t.check(guns >= 3 and blades >= 2, "%s: guns that want a clear line and blades that want cover (%d, %d)" % [tag, guns, blades])
+	var won := 0
+	var taken := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		tb.auto_finish()
+		if tb.result()["winner"] == "attacker":
+			won += 1
+		if tb.held("attacker") + tb.held("defender") > 0:
+			taken += 1
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+	t.check(taken == 4, "%s: and standards change hands in every one of them (%d of 4)" % [tag, taken])
 
 
 func _known_as_showcase() -> void:

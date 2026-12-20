@@ -375,6 +375,22 @@ func test_cover() -> void:
 	guns["sure_shot"] = 1
 	check(is_equal_approx(tb.range_mult(guns, guns["cell"], boyz), 1.0), "a sure shot finds its mark behind cover")
 	guns["sure_shot"] = 0
+	# Flame weapons wash over it.
+	check(tb.has_trait({"traits": TacticalBattle.unit_traits("dominions")}, "ignores_cover") and not "ignores_cover" in TacticalBattle.unit_traits("battle_sisters"), "the data gives flamers the trait and bolters not")
+	guns["traits"] = guns.get("traits", []) + ["ignores_cover"]
+	check(is_equal_approx(tb.range_mult(guns, guns["cell"], boyz), 1.0), "troops with flame weapons ignore cover")
+	guns["traits"] = (guns["traits"] as Array).filter(func(x): return x != "ignores_cover")
+	# A psyker's free blast flies straight like a shot.
+	var tb3 := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 10}], [{"unit": "boyz", "count": 20}], Balance.typical_hero("librarian", 6)))
+	clear_obstacles(tb3)
+	var seer := hero(tb3, "attacker")
+	var mob := stack(tb3, "defender", "boyz")
+	put(tb3, seer, Vector2i(2, 4))
+	put(tb3, mob, Vector2i(6, 4))
+	var open_blast := tb3.power_damage(seer, TacticalBattle.WARP_BLAST, mob)
+	tb3.obstacles[Vector2i(4, 4)] = "rubble"
+	var covered_blast := tb3.power_damage(seer, TacticalBattle.WARP_BLAST, mob)
+	check(open_blast > 0 and absi(covered_blast - int(open_blast * keeps)) <= 1, "cover takes the same share off a warp blast (%d against %d)" % [covered_blast, open_blast])
 	# The battle AI would rather shoot the troops it sees whole, other things equal.
 	put(tb, grots, Vector2i(11, 8))
 	var twin := stack(tb, "defender", "boyz")

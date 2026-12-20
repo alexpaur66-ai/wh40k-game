@@ -24,7 +24,7 @@
 	"traits": {
 		"jump": {"name": "Jump packs", "text": "Leaps over troops and wreckage when it moves."},
 		"long_range": {"name": "Long range", "text": "Full damage at any distance."},
-		"indirect": {"name": "Indirect fire", "text": "Its shots fall from above: cover between it and its target does nothing."},
+		"ignores_cover": {"name": "Flame weapons", "text": "Its fire washes over wreckage: cover between it and its target does nothing."},
 		"normal_melee": {"name": "Close quarters", "text": "A shooter that fights hand to hand at full strength."},
 		"assault": {"name": "Fires on the move", "text": "Pistols and flamers: it may walk and fire in the same turn, from any hex that brings its target within its weapon's reach."},
 		"regenerate": {"name": "Disgustingly resilient", "text": "Heals a tenth of its health at the end of every round.", "pct": 10},
@@ -35,14 +35,14 @@
 		"deadly_demise": {"name": "Deadly Demise", "text": "When it is destroyed, its wreck may blow apart (1 chance in 2): every unit next to it, friend or foe, takes a quarter of one machine's health, which no armour turns.", "flavour": "A machine spirit seldom dies alone.", "chance": 50, "pct": 25}
 	},
 	"units": {
-		"seraphim": ["jump", "martyr", "assault"],
+		"seraphim": ["jump", "martyr", "assault", "ignores_cover"],
 		"battle_sisters": ["martyr"],
 		"retributors": ["martyr"],
 		"novitiates": ["martyr"],
-		"dominions": ["martyr", "assault"],
+		"dominions": ["martyr", "assault", "ignores_cover"],
 		"celestian_sacresants": ["martyr"],
 		"stormboyz": ["jump"],
-		"burna_boyz": ["assault"],
+		"burna_boyz": ["assault", "ignores_cover"],
 		"gretchin": ["assault"],
 		"cultists": ["assault"],
 		"raptors": ["jump"],

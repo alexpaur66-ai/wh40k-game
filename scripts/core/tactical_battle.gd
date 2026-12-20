@@ -367,10 +367,10 @@ func in_cover(from_cell: Vector2i, to_cell: Vector2i) -> bool:
 
 
 ## Share of a shot's damage that gets past the ground between two hexes: cover_pct is
-## taken off when an obstacle stands on the line. Weapons that fall from above
-## ("indirect" in data/tactics.json) and a sure shot ignore it.
+## taken off when an obstacle stands on the line. Flame weapons ("ignores_cover" in
+## data/tactics.json) and a sure shot ignore it.
 func cover_mult(u: Dictionary, from_cell: Vector2i, to_cell: Vector2i) -> float:
-	if has_trait(u, "indirect") or int(u.get("sure_shot", 0)) > 0 or not in_cover(from_cell, to_cell):
+	if has_trait(u, "ignores_cover") or int(u.get("sure_shot", 0)) > 0 or not in_cover(from_cell, to_cell):
 		return 1.0
 	return 1.0 - rule("cover_pct", 0) / 100.0
 

@@ -1481,7 +1481,10 @@ func _power_words(u: Dictionary, ab: Dictionary, aim: Dictionary) -> String:
 	match String(ab.get("kind", "blast")):
 		"blast":
 			var dmg := tb.power_damage(u, id, aim)
-			return "%d damage, %s\nNo blow in return" % [dmg, _slain_words(aim, dmg, dmg)]
+			var cover := ""
+			if id == TacticalBattle.WARP_BLAST and tb.blast_cover(u, aim) < 1.0:
+				cover = "\n%d%%: the target is in cover" % int(round(tb.blast_cover(u, aim) * 100.0))
+			return "%d damage, %s%s\nNo blow in return" % [dmg, _slain_words(aim, dmg, dmg), cover]
 		"heal":
 			return "Restores up to %d health" % tb.power_healing(u, id)
 	var words := _effect_words(id)

@@ -685,6 +685,7 @@ static func rules_text(text: String) -> String:
 		"melee_pct": int(TacticalBattle.cfg().get("rules", {}).get("shooter_melee_pct", 75)),
 		"on_the_move": _and_list(_units_with_trait("assault")),
 		# Cover and ground worth holding (the battlefield rebuild), from data/tactics.json.
+		"flamers": _and_list(_units_with_trait("ignores_cover")),
 		"cover_pct": int(TacticalBattle.cfg().get("rules", {}).get("cover_pct", 0)),
 		"hold_pct": int(TacticalBattle.cfg().get("rules", {}).get("hold_pct", 0)),
 		"objectives_field": _count_word(int(TacticalBattle.cfg().get("objectives", {}).get("field", 0))),
