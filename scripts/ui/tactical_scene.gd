@@ -52,6 +52,7 @@ const ORDER_ICONS := {"wait": "wait", "defend": "defend", "cast": "power", "auto
 
 const HIT_COLOR := Color(1.0, 0.42, 0.32)
 const BACK_COLOR := Color(0.55, 0.8, 1.0)
+const PACT_COLOR := Color(0.71, 0.55, 1.0)       # a dark pact's words and the warp's toll (decision 0069)
 const PSY_COLOR := Color(0.62, 0.55, 1.0)
 const HEAL_COLOR := Color(0.75, 0.95, 0.45)
 const REACH_COLOR := Color(0.83, 0.65, 0.29)
@@ -106,6 +107,9 @@ var _ended := false
 var _awaiting := false
 var _casting := ""               # power id while the player picks its target
 var _strike_instead := false   # [F]: the Chosen in a fight strike instead of walking out to fire (decision 0068)
+var _turn_said := ""           # the turn's own line, before the pact's note
+var _said := ""                # what the line under the field last said, without its centring
+var _pacts := {}               # uid -> true: [P] has this stack make a dark pact with its blows (decision 0069)
 var _tele := {}                  # hexes the acting stack may teleport to (decision 0067): cell -> true
 var _hover := Vector2i(-1, -1)
 var _mouse := Vector2.ZERO
@@ -935,6 +939,12 @@ func _begin_turn(u: Dictionary) -> void:
 		_say("%s[b]%s[/b]: %sclick a lit hex to move, or an enemy in reach to charge.  [color=#9a917f]C: powers.  D: hold.[/color]" % [who, u["name"], spent])
 	else:
 		_say("%s[b]%s[/b]: click a lit hex to move, or an enemy in reach to charge." % [who, u["name"]])
+	if not _is_ai_turn(u) and tb.glory_mult(u, false) > 1.0:
+		# Chance for Glory (decision 0069): the Chaos Lord's first blow of the battle.
+		_say(_said + "  [color=#d9b25f][b]Chance for Glory[/b]: its first blow hand to hand in this battle deals %d%% more.[/color]" % int(round((tb.glory_mult(u, false) - 1.0) * 100.0)))
+	_turn_said = _said
+	if not _is_ai_turn(u) and tb.pact_pct(u) > 0:
+		_say(_turn_said + _pact_note(u))
 	_refresh_plan()
 	_turn_cue(t)
 
@@ -979,8 +989,23 @@ func _refresh_log() -> void:
 
 
 func _say(bbcode: String) -> void:
+	_said = bbcode
 	if _message != null:
 		_message.text = "[center]%s[/center]" % bbcode
+
+
+## Dark pacts (decision 0069): true while the stack whose turn it is has been told to
+## make one with its blows.
+func _pact_on(u: Dictionary) -> bool:
+	return _pacts.get(int(u["uid"]), false) and tb.pact_pct(u) > 0
+
+
+## What the line under the field says of the acting stack's pact, and how to change it.
+func _pact_note(u: Dictionary) -> String:
+	var info := TacticalBattle.trait_info("dark_pact")
+	if _pact_on(u):
+		return "  [color=#b48cff][b]Dark Pact[/b] sworn: +%d%% to its blow, and %d times in 100 the warp takes a tenth of them first (P takes it back).[/color]" % [tb.pact_pct(u), int(info.get("fail_pct", 0))]
+	return "  [color=#b48cff]P: make a [b]dark pact[/b] with its blow (+%d%%; %d times in 100 the warp takes a tenth of them first).[/color]" % [tb.pact_pct(u), int(info.get("fail_pct", 0))]
 
 
 # --- Orders from the player --------------------------------------------------------
@@ -1255,6 +1280,17 @@ func _unhandled_input(event: InputEvent) -> void:
 				_strike_instead = not _strike_instead
 				_work_out_plan()
 				queue_redraw()
+			KEY_P:
+				# The troops of Chaos: make a dark pact with the blow, or not (decision 0069).
+				var cu := tb.active() if tb != null and _awaiting else {}
+				if not cu.is_empty() and tb.pact_pct(cu) > 0:
+					_pacts[int(cu["uid"])] = not _pacts.get(int(cu["uid"]), false)
+					_say(_turn_said + _pact_note(cu))
+					Audio.sfx("pw_curse" if _pact_on(cu) else "ui_click", -10.0)
+					_work_out_plan()
+					queue_redraw()
+				else:
+					handled = false
 			KEY_A:
 				_on_automate()
 			KEY_B:
@@ -1375,9 +1411,14 @@ func click_cell(cell: Vector2i) -> void:
 			var shot := {"type": "shoot", "target": _plan["target"]}
 			if _plan.has("from"):
 				shot["from"] = _plan["from"]
+			if _plan.get("pact", false):
+				shot["pact"] = true
 			_pick(shot)
 		"attack":
-			_pick({"type": "attack", "target": _plan["target"], "from": _plan["from"]})
+			var blow := {"type": "attack", "target": _plan["target"], "from": _plan["from"]}
+			if _plan.get("pact", false):
+				blow["pact"] = true
+			_pick(blow)
 		"cast":
 			_pick({"type": "cast", "power": _plan["power"], "target": _plan["target"]})
 		"teleport":
@@ -1485,8 +1526,8 @@ func _work_out_plan() -> void:
 		if not tb.aims(u, stand, target["cell"]):
 			_plan = _hidden_plan(stand, target)
 			return
-		var fc := tb.forecast(u, target, true, stand)
-		_plan = {"kind": "shoot", "target": target["uid"], "text": _forecast_words(fc, target, true, tb.range_of(u))}
+		var fc := tb.forecast(u, target, true, stand, _pact_on(u))
+		_plan = {"kind": "shoot", "target": target["uid"], "text": _forecast_words(fc, target, true, tb.range_of(u)) + _pact_offer(u), "pact": _pact_on(u)}
 		if stand != u["cell"]:
 			_plan["from"] = stand
 			_plan["path"] = tb.path_to(u, stand, _reach)
@@ -1514,12 +1555,19 @@ func _work_out_plan() -> void:
 		if d < best:
 			best = d
 			from = c
-	var fc2 := tb.forecast(u, target, false, from)
+	var fc2 := tb.forecast(u, target, false, from, _pact_on(u))
 	var path: Array = tb.path_to(u, from, _reach) if from != u["cell"] else []
-	var words := _forecast_words(fc2, target, false)
+	var words := _forecast_words(fc2, target, false) + _pact_offer(u)
 	if blast != "":
 		words += "\n[C] to use the power instead"
-	_plan = {"kind": "attack", "target": target["uid"], "from": from, "path": path, "text": words}
+	_plan = {"kind": "attack", "target": target["uid"], "from": from, "path": path, "text": words, "pact": _pact_on(u)}
+
+
+## The plate's last line for troops that could make a dark pact and have not been told to.
+func _pact_offer(u: Dictionary) -> String:
+	if tb.pact_pct(u) <= 0 or _pact_on(u):
+		return ""
+	return "\n[P] to make a dark pact: +%d%%" % tb.pact_pct(u)
 
 
 ## The plan for an enemy something tall hides from `from`: no order, the reason, and the
@@ -1733,6 +1781,13 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 		s += "\nCharge: +%d%%" % int(round((mult - 1.0) * 100.0))
 	if int(fc.get("shock", 0)) > 0:
 		s += "\nShock Assault: +%d%% at the objective" % int(fc["shock"])
+	if int(fc.get("glory", 0)) > 0:
+		s += "\nChance for Glory: +%d%%, once a battle" % int(fc["glory"])
+	if int(fc.get("pact", 0)) > 0:
+		# A dark pact (decision 0069): what it adds, and what the warp may take first.
+		var due := ("takes %d of them first" % int(fc["pact_slain"])) if int(fc.get("pact_slain", 0)) > 0 else "wounds them first (%d)" % int(fc.get("pact_toll", 0))
+		s += "\nDark Pact: +%d%%; %d in 100 the warp %s" % [int(fc["pact"]), int(fc.get("pact_fail", 0)), due]
+		s += "\n[P] to strike without it"
 	if int(fc.get("aura", 0)) > 0:
 		s += "\n%s: +%d%%" % [fc["aura_name"], int(fc["aura"])]
 	elif fc.get("aura_lost", false):
@@ -2726,6 +2781,12 @@ func _anim_blow(e: Dictionary) -> void:
 	if e.get("shock", false):
 		# Shock Assault (decision 0068): a blow at whoever stands at an objective.
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Shock Assault!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	if e.get("glory", false):
+		# Chance for Glory (decision 0069): the Chaos Lord's first blow of the battle.
+		_float_text(a.pos + Vector2(0, -_hex * 1.6), "Chance for Glory!", UIKit.GOLD, maxf(0.45, _dt(0.9)), 19, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	if e.get("pact", false):
+		# A dark pact (decision 0069): the blow the warp lent its strength to.
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Dark Pact!", PACT_COLOR, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
 	if is_back and e.get("last_shot", false) and not e.get("fell", false):
 		# For the Chapter! (decision 0068): the troops a shot felled fire as they drop.
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "For the Chapter!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
@@ -3185,9 +3246,14 @@ func _anim_tick(e: Dictionary) -> void:
 		t.hp_frac = clampf(float(tg["hp"]) / maxf(1.0, float(tg.get("hp_max", 1))), 0.0, 1.0)
 		var why := String(tg.get("why", ""))
 		if not _fast:
+			if why == "pact":
+				# A dark pact (decision 0069): the warp takes its due before the blow.
+				_float_text(t.pos + Vector2(0, -_hex * 1.3), "The warp takes its due", PACT_COLOR, maxf(0.45, _dt(0.9)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+				_vfx.gather(_chest(t), PACT_COLOR, 22, _hex * 1.6, 0.4)
+				Audio.sfx("pw_curse", -8.0)
 			if int(tg.get("dmg", 0)) > 0:
 				var slain := ("%d slain" % int(tg["slain"])) if int(tg.get("slain", 0)) > 0 and not t.is_hero else ""
-				_pop_number(t, "-%d" % int(tg["dmg"]), HIT_COLOR if why == "burn" else BACK_COLOR, 0.3, Vector2.ZERO, slain)
+				_pop_number(t, "-%d" % int(tg["dmg"]), HIT_COLOR if why == "burn" else (PACT_COLOR if why == "pact" else BACK_COLOR), 0.3, Vector2.ZERO, slain)
 				if why == "burn":
 					_sheet("flamer", t, {"size": 0.5})
 				_shake_tok(t, 2.5)

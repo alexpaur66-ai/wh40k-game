@@ -82,6 +82,14 @@ static func unit_traits(unit_id: String) -> Array:
 	return cfg().get("units", {}).get(unit_id, [])
 
 
+## Traits of a hero, by its class, from data/tactics.json "hero_traits" (decision 0069:
+## the lords of Chaos make dark pacts as their troops do).
+static func hero_traits(hero) -> Array:
+	if hero == null:
+		return []
+	return (cfg().get("hero_traits", {}) as Dictionary).get(String(hero.get("class_id", "")), [])
+
+
 static func trait_info(trait_id: String) -> Dictionary:
 	return cfg().get("traits", {}).get(trait_id, {"name": trait_id, "text": ""})
 
@@ -107,7 +115,7 @@ func _init(b: Dictionary) -> void:
 		for u in list:
 			u["uid"] = units.size()
 			u["move"] = maxi(1, int(u["speed"]))
-			u["traits"] = [] if u["is_hero"] else unit_traits(String(u["unit"]))
+			u["traits"] = hero_traits(b[side_key].get("hero")) if u["is_hero"] else unit_traits(String(u["unit"]))
 			if bool(u["ranged"]) and not u["is_hero"]:
 				u["range"] = unit_range(String(u["unit"]))
 			u["acted"] = false
@@ -526,6 +534,59 @@ func _fallen_span(t: Dictionary, u: Dictionary, slain: int, mult: float) -> Dict
 	return _span(_fallen_of(t, slain), u, mult, true)
 
 
+## Dark pacts (decision 0069): the percent a pact adds to a blow of the stack's own turn
+## ("dark_pact" in data/tactics.json: the troops of Chaos); 0 for everyone else. The
+## Possessed's first pact of a battle is worth their "unholy_bloodshed" instead.
+func pact_pct(u: Dictionary) -> int:
+	if u["total_hp"] <= 0 or not has_trait(u, "dark_pact"):
+		return 0
+	var pct := int(trait_info("dark_pact").get("pct", 0))
+	if has_trait(u, "unholy_bloodshed") and not u.get("bloodshed", false):
+		pct = maxi(pct, int(trait_info("unholy_bloodshed").get("pct", 0)))
+	return pct
+
+
+## Chance for Glory (decision 0069): what the Chaos Lord's first blow hand to hand of a
+## battle is multiplied by ("chance_for_glory" in data/tactics.json "hero_traits"); 1.0
+## for everyone else, for a shot, and once it is spent.
+func glory_mult(u: Dictionary, ranged: bool) -> float:
+	if ranged or u.get("gloried", false) or u["total_hp"] <= 0 or not has_trait(u, "chance_for_glory"):
+		return 1.0
+	return 1.0 + float(trait_info("chance_for_glory").get("pct", 0)) / 100.0
+
+
+## The health the warp takes from the stack when the pact's test fails: the trait's
+## "toll_pct" of what it has, never the last of it.
+func pact_toll(u: Dictionary) -> int:
+	var hp := int(u["total_hp"])
+	var toll := int(round(hp * float(trait_info("dark_pact").get("toll_pct", 0)) / 100.0))
+	return clampi(toll, mini(1, maxi(0, hp - 1)), maxi(0, hp - 1))
+
+
+## The stack makes its pact before it shoots or strikes: the warp may take its toll
+## first (a "tick" event marked "pact"); returns what the blow is multiplied by.
+func _make_pact(u: Dictionary) -> float:
+	var pct := pact_pct(u)
+	if pct <= 0:
+		return 1.0
+	var info := trait_info("dark_pact")
+	if has_trait(u, "unholy_bloodshed") and not u.get("bloodshed", false):
+		u["bloodshed"] = true
+		if pct > int(info.get("pct", 0)):
+			log_lines.append("Unholy Bloodshed: the %s give themselves to the pact." % u["name"])
+	var toll := pact_toll(u)
+	if toll > 0 and _rng.randi_range(1, 100) <= int(info.get("fail_pct", 0)):
+		var slain := _auto._apply_damage(u, toll)
+		var text := "The %s make a dark pact, and the warp takes its due: %d%s" % [u["name"], toll, _slain_text(slain, u)]
+		log_lines.append(text)
+		events.append({"t": "tick", "text": text, "pact": {"side": u["side"], "slot": u["index"]}, "targets": [
+			{"side": u["side"], "slot": u["index"], "dmg": toll, "healed": 0, "slain": slain, "raised": 0,
+			"left": u["count"] if u["total_hp"] > 0 else 0, "hp": maxi(0, u["total_hp"]), "hp_max": u["start_hp"], "why": "pact"}]})
+	else:
+		log_lines.append("The %s make a dark pact." % u["name"])
+	return 1.0 + pct / 100.0
+
+
 func melee_mult(u: Dictionary, moved := 0) -> float:
 	var m := 1.0
 	if bool(u["ranged"]) and not has_trait(u, "normal_melee"):
@@ -566,9 +627,13 @@ func martyr_ready(target: Dictionary) -> bool:
 ## (it stands in the aura now and would strike from beyond it), "aura_name",
 ## "back": bool, "back_min", "back_max", "shock": the percent Shock Assault adds to the blow,
 ## "fallen": bool, "fallen_min", "fallen_max" (For the Chapter!: what the troops the shot
-## fells fire as they fall, where no ordinary answer comes)}.
-## `from_cell` is where the attacker would stand.
-func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2i) -> Dictionary:
+## fells fire as they fall, where no ordinary answer comes), "pact": the percent a dark
+## pact adds (0 without one), "pact_fail": the chance in 100 that the warp takes its toll
+## first, "pact_toll", "pact_slain": the health and the troops it would take; "min" is
+## then the blow of the stack the toll has thinned}.
+## `from_cell` is where the attacker would stand; `pact` forecasts the blow with a dark
+## pact (decision 0069).
+func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2i, pact := false) -> Dictionary:
 	# A hero who guards the stack (Suffering and Sacrifice, Selfless Heroism) takes the
 	# blow and gives the answer, as `_strike` has it: the forecast is of the hero then,
 	# and says so ("guard": the hero's uid, "struck": the unit the blow lands on).
@@ -593,7 +658,22 @@ func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2
 		striker = striker.duplicate()
 		Powers.take(striker, (int(ow_span["min"]) + int(ow_span["max"])) / 2)
 	var shock := 1.0 if ranged else shock_mult(u, aimed["cell"])   # by the hex struck at, as `_strike` has it
-	var out := _span(striker, target, mult * shock, ranged) if striker["total_hp"] > 0 else {"min": 0, "max": 0, "slain_min": 0, "slain_max": 0}
+	var sworn := pact_pct(u) if pact and striker["total_hp"] > 0 else 0
+	var glory := glory_mult(u, ranged)
+	var pm := (1.0 + sworn / 100.0) * glory
+	var out := _span(striker, target, mult * shock * pm, ranged) if striker["total_hp"] > 0 else {"min": 0, "max": 0, "slain_min": 0, "slain_max": 0}
+	out["pact"] = sworn
+	out["pact_fail"] = int(trait_info("dark_pact").get("fail_pct", 0)) if sworn > 0 else 0
+	out["pact_toll"] = pact_toll(striker) if sworn > 0 else 0
+	out["pact_slain"] = 0
+	out["glory"] = int(round((glory - 1.0) * 100.0))
+	if int(out["pact_toll"]) > 0:
+		# At the worst the warp takes its toll first, and the thinned stack strikes.
+		var paid := striker.duplicate()
+		out["pact_slain"] = Powers.take(paid, int(out["pact_toll"]))
+		var low := _span(paid, target, mult * shock * pm, ranged)
+		out["min"] = low["min"]
+		out["slain_min"] = low["slain_min"]
 	out["mult"] = mult
 	out["shock"] = int(round((shock - 1.0) * 100.0))
 	out["aura"] = aura
@@ -884,6 +964,8 @@ func can(a: Dictionary) -> String:
 				return "It has to stand next to its target."
 			if from != u["cell"] and not reach(u).has(from):
 				return "It cannot get there this turn."
+			if a.get("pact", false) and pact_pct(u) <= 0:
+				return "It makes no dark pacts."
 		"shoot":
 			if not u["ranged"]:
 				return "It has no ranged weapon."
@@ -904,6 +986,8 @@ func can(a: Dictionary) -> String:
 					return "Only troops with pistols and flamers fire on the move."
 				if not fire_cells(u, t, reach(u)).has(from):
 					return "It cannot fire on that enemy from there."
+			if a.get("pact", false) and pact_pct(u) <= 0:
+				return "It makes no dark pacts."
 		"cast":
 			var ab := _ability(u, String(a.get("power", "")))
 			if ab.is_empty():
@@ -980,12 +1064,12 @@ func act(a: Dictionary) -> String:
 			var ow := overwatch(u, units[int(a["target"])], from)
 			if from != u["cell"]:
 				_move(u, from)
-			_strike(u, units[int(a["target"])], false, moved, ow)
+			_strike(u, units[int(a["target"])], false, moved, ow, bool(a.get("pact", false)))
 		"shoot":
 			var fire_from: Vector2i = a.get("from", u["cell"])
 			if fire_from != u["cell"]:
 				_move(u, fire_from)
-			_strike(u, units[int(a["target"])], true)
+			_strike(u, units[int(a["target"])], true, 0, 0.0, bool(a.get("pact", false)))
 		"cast":
 			_cast(u, String(a["power"]), int(a.get("target", -1)))
 		"teleport":
@@ -1428,7 +1512,7 @@ func _teleport(u: Dictionary, to: Vector2i) -> void:
 ## lands. Only a target the attack leaves standing strikes back (decision 0052), so a
 ## stack it destroys strikes no blow, unless it is a Sister's stack whose side still has
 ## its Martyr's Last Blow: that one strikes back too, and then falls.
-func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0.0) -> void:
+func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0.0, pact := false) -> void:
 	# A hero who guards a stack takes the blows meant for it.
 	var t := Powers.guard_for(aimed, sides[aimed["side"]])
 	if t != aimed:
@@ -1448,6 +1532,14 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		_bury(u)
 		if u["total_hp"] <= 0:
 			return
+	# A dark pact (decision 0069): made as the stack is about to shoot or strike; the warp
+	# may take its toll before the blow.
+	var pm := _make_pact(u) if pact else 1.0
+	# Chance for Glory: the Chaos Lord's first blow hand to hand of the battle.
+	var glory := glory_mult(u, ranged)
+	if glory > 1.0:
+		u["gloried"] = true
+		log_lines.append("%s takes the chance for glory." % u["name"])
 	# The shot flies to the hex it was aimed at, where the guard steps in front: reach,
 	# cover and sight are the aimed stack's, as the forecast said, wherever the hero stood.
 	var mult := shot_at(u, u["cell"], aimed["cell"]) if ranged else melee_mult(u, moved)
@@ -1470,7 +1562,7 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		if u["total_hp"] <= 0:
 			_carnage_back(t, u)
 			return
-	var dmg := _roll(u, t, mult * shock, ranged)
+	var dmg := _roll(u, t, mult * shock * pm * glory, ranged)
 	var back_mult := shot_at(t, aimed["cell"], u["cell"]) if ranged else melee_mult(t) * back_shock
 	# The blow back is rolled from the strength the target had before the attack.
 	var back_roll := _roll(t, u, back_mult, ranged) if back_ok else 0
@@ -1494,6 +1586,10 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		hit["indirect"] = true   # it fell on troops the gun could not see (decision 0067)
 	if shock > 1.0:
 		hit["shock"] = true
+	if pm > 1.0:
+		hit["pact"] = true
+	if glory > 1.0:
+		hit["glory"] = true
 	var back := 0
 	var martyr := false
 	if back_ok:

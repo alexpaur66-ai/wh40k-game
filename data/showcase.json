@@ -2,6 +2,39 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "pacts",
+			"build": "2026-12-21",
+			"prs": [98],
+			"title": "Dark pacts",
+			"summary": "The troops and lords of Chaos may make a dark pact as they shoot or strike: the blow lands harder, and now and then the warp takes a tenth of the stack first. P swears it. The Possessed's first pact is their Unholy Bloodshed, and the Chaos Lord's first blow his Chance for Glory.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "A Chaos Lord against the Orks", "faction": "chaos", "subfaction": "undivided", "class": "chaos_lord", "foe": "orks", "worth": 24000,
+					"how": "The Boyz come fast. On your Chaos Space Marines' turn press P, then hover a stack of Orks: the plate names what the pact adds and how many the warp may take first. Fire. Send the Possessed in with P as well: their first pact is the Unholy Bloodshed. Choose well whom your Chaos Lord strikes first: that blow is his Chance for Glory.",
+					"army": [["cultists", 80], ["chaos_marines", 40], ["possessed", 14], ["helbrute", 3]],
+					"foe_army": [["gretchin", 100], ["boyz", 60], ["nobz", 10], ["deff_dread", 3]]},
+				{"label": "A Sorcerer against the Space Marines", "faction": "chaos", "subfaction": "undivided", "class": "sorcerer", "foe": "space_marines", "worth": 28000,
+					"how": "Swear your Chaos Space Marines' and Havocs' volleys with P while the Marines are still far off, and weigh each time whether the blow is worth a tenth of the stack. Keep the Possessed's Unholy Bloodshed for the Terminators.",
+					"army": [["cultists", 60], ["chaos_marines", 40], ["havocs", 14], ["possessed", 12], ["helbrute", 2]],
+					"foe_army": [["scouts", 40], ["tactical_marines", 40], ["terminators", 8], ["dreadnought", 3]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"$how",
+				"A dark pact adds 15% to a stack's own shot or blow. 28 times in 100 the warp first takes a tenth of the stack, and what is left strikes. It never takes the last of a stack.",
+				"P swears the pact for the stack whose turn it is, and P again takes it back. The line under the field and the plate over an enemy say whether it is sworn.",
+				"The Possessed (Unholy Bloodshed): once a battle, their first pact adds 30% instead. The Chaos Lord and the Sorcerer make pacts with their own blows too.",
+				"The Chaos Lord (Chance for Glory): once a battle, his first blow hand to hand deals 50% more. The plate says so.",
+				"The computer's Chaos makes pacts too, where the blow is worth the price. The codex has the rule under Rules of war, Dark pacts."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "$faction", "subfaction": "$subfaction", "class": "$class"}, {"faction": "$foe", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 8, "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "specialists",
 			"build": "2026-12-21",
 			"prs": [97],
