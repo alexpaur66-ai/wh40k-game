@@ -4,7 +4,7 @@
 		{
 			"id": "ground",
 			"build": "2026-12-21",
-			"prs": [],
+			"prs": [91],
 			"title": "Cover and ground worth holding",
 			"summary": "The battlefield has more wreckage, and it shields whoever stands behind it from fire. A standard in the middle of the field marks ground worth holding: the side that takes it strikes harder.",
 			"art": ["screens", "battle_field"],
