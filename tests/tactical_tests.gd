@@ -614,6 +614,25 @@ func test_miracle_dice() -> void:
 	tb._miracles["attacker"] = keep
 	tb._grant_miracles("attacker", per_fallen, "fallen")
 	check(tb.miracle_dice("attacker") == keep, "a side holds %d at most" % keep)
+	# A stack destroyed by a unit a power has turned, whose turn plays itself, leaves its
+	# die before the next unit is asked for an order.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "battle_sisters", "count": 40}, {"unit": "novitiates", "count": 1}], [{"unit": "boyz", "count": 40}], null, null))
+	clear_obstacles(tb2)
+	spend_waaagh(tb2, "defender")
+	spend_miracles(tb2, "attacker")
+	var lone := stack(tb2, "attacker", "novitiates")
+	var turned := stack(tb2, "defender", "boyz")
+	put(tb2, stack(tb2, "attacker", "battle_sisters"), Vector2i(0, 0))
+	put(tb2, lone, Vector2i(6, 4))
+	put(tb2, turned, Vector2i(7, 4))
+	turned["controlled"] = 1
+	turned["control_mode"] = "confuse"
+	guard = 0
+	while not tb2.over and lone["total_hp"] > 0 and guard < 20:
+		guard += 1
+		tb2.act({"type": "defend"})
+	check(lone["total_hp"] <= 0 and not tb2.over, "a confused stack of Boyz destroys the lone Novitiate beside it on its own turn")
+	check(tb2.miracle_dice("attacker") == per_fallen, "and her side holds the die before anyone else is asked for an order (%d)" % tb2.miracle_dice("attacker"))
 
 
 func test_waaagh() -> void:

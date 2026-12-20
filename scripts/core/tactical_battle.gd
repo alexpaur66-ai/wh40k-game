@@ -1644,6 +1644,7 @@ func _advance() -> void:
 				_controlled_turn(u)
 				_demise()
 				_refresh_auras()  # a hero its own troops struck down leads nobody
+				_miracles_for_the_fallen()  # a stack a turned unit destroyed leaves its die at once
 				Monsters.refresh(sides)
 				AutoResolver.refresh_specials(sides)
 				log_lines.append_array(Powers.refresh(sides, events))
