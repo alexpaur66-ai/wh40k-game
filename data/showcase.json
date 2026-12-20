@@ -2,6 +2,39 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "waaagh",
+			"build": "2026-12-21",
+			"prs": [99],
+			"title": "The Waaagh!",
+			"summary": "Once a battle the Orks call the Waaagh!: until the round ends they walk farther and strike harder hand to hand. G calls it. The Meganobz have their Krumpin' Time, the Warboss is Da Biggest and da Best, and the Sisters' Paragon Warsuits bring down engines and beasts.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "A Warboss calls the Waaagh!", "faction": "orks", "subfaction": "goffs", "class": "warboss", "foe": "space_marines", "worth": 26000,
+					"how": "The Marines' guns wait across the field. Walk your blades up in the first round. When the Boyz, the Nobz and the Meganobz stand where two more hexes bring their charge home, press G on the turn of the first Ork stack to act, then charge with every one of them before the round ends.",
+					"army": [["gretchin", 80], ["boyz", 60], ["nobz", 12], ["meganobz", 4]],
+					"foe_army": [["scouts", 30], ["tactical_marines", 40], ["hellblasters", 10], ["dreadnought", 2]]},
+				{"label": "Paragon Warsuits against the engines of Chaos", "faction": "sororitas", "subfaction": "sacred_rose", "class": "canoness", "foe": "chaos", "worth": 26000,
+					"how": "Send the Paragon Warsuits at the Helbrutes and the Defiler, and leave the Chaos Space Marines to your guns: hover an engine and the plate names Righteous Paragons and what it adds.",
+					"army": [["battle_sisters", 40], ["retributors", 12], ["celestian_sacresants", 10], ["paragon_warsuits", 5]],
+					"foe_army": [["cultists", 60], ["chaos_marines", 30], ["helbrute", 3], ["defiler", 2]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"$how",
+				"The Waaagh! is called once a battle, with G or the Waaagh! button, on the turn of any Ork stack; that stack still has its turn. Until the round ends the Orks on foot walk 2 hexes farther and strike 15% harder hand to hand.",
+				"A green ring marks every stack the Waaagh! carries. Stacks that had their turn before the shout cannot use the longer walk, so call it early in a round.",
+				"The Meganobz (Krumpin' Time) take 25% less damage while it is on. The Warboss (Da Biggest and da Best) strikes 30% harder instead.",
+				"The Paragon Warsuits (Righteous Paragons) deal 50% more damage to vehicles and monsters. The plate over such an enemy says so.",
+				"The computer's Orks call the Waaagh! in the round their blades can land their blows. The codex has the rule under Rules of war, The Waaagh!."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "$faction", "subfaction": "$subfaction", "class": "$class"}, {"faction": "$foe", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 8, "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "pacts",
 			"build": "2026-12-21",
 			"prs": [98],

@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -509,6 +509,46 @@ func _pacts(gs: GameState, me: Dictionary, tag: String) -> void:
 		sworn += tb.take_events().filter(func(e): return e["t"] == "hit" and e.get("pact", false)).size()
 	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
 	t.check(sworn > 0, "%s: and the officers swear pacts on the way (%d blows)" % [tag, sworn])
+
+
+## The Waaagh! and Righteous Paragons (decision 0070): the Orks' army carries the
+## Waaagh!, the Sisters' has Paragon Warsuits before engines, the note's numbers are
+## the data's, and the hero wins the battle staged for it.
+func _waaagh(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var info := TacticalBattle.trait_info("waaagh")
+	var krump := int(TacticalBattle.trait_info("krumpin_time").get("ward_pct", 0))
+	var biggest := int(TacticalBattle.trait_info("da_biggest").get("pct", 0))
+	var paragon := int(TacticalBattle.trait_info("righteous_paragons").get("pct", 0))
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	t.check(said.contains("walk %d hexes farther and strike %d%% harder hand to hand" % [int(info.get("move", 0)), int(info.get("pct", 0))]) and int(info.get("ward_pct", 0)) == 0
+		and said.contains("take %d%% less damage while it is on" % krump) and said.contains("strikes %d%% harder instead" % biggest) and said.contains("deal %d%% more damage to vehicles and monsters" % paragon),
+		"%s: the note's numbers are the data's (+%d hexes, +%d%%; %d%%, +%d%%, +%d%%)" % [tag, int(info.get("move", 0)), int(info.get("pct", 0)), krump, biggest, paragon])
+	var orks: bool = String(me["class_id"]) == "warboss"
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open" % tag)
+	if orks:
+		t.check(TacticalBattle.hero_traits(me).has("waaagh") and me["army"].all(func(s): return TacticalBattle.unit_traits(String(s["unit"])).has("waaagh")), "%s: the Warboss and every stack of his army carry the Waaagh!" % tag)
+		t.check(me["army"].any(func(s): return TacticalBattle.unit_traits(String(s["unit"])).has("krumpin_time")), "%s: and the Meganobz are among them" % tag)
+	else:
+		t.check(me["army"].any(func(s): return TacticalBattle.unit_traits(String(s["unit"])).has("righteous_paragons")), "%s: the army has Paragon Warsuits" % tag)
+		t.check(foe["army"].any(func(s): return Powers.is_big({"unit": String(s["unit"]), "is_hero": false})), "%s: and the foe has engines for them" % tag)
+	var won := 0
+	var called := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		tb.auto_finish()
+		if tb.result()["winner"] == "attacker":
+			won += 1
+		called += tb.take_events().filter(func(e): return e["t"] == "waaagh").size()
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+	if orks:
+		t.check(called == 4, "%s: and the officers call the Waaagh! once in each battle (%d in 4)" % [tag, called])
 
 
 func _known_as_showcase() -> void:

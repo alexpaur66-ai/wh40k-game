@@ -186,13 +186,14 @@ func run(smoke) -> bool:
 	codex._tabs.select(_section("rules"))
 	await t._frames(2)
 	var rules: Dictionary = CodexWindow.lore().get("rules", {})
-	t._check(rules.size() == 11, "eleven pages of rules")
+	t._check(rules.size() == 12, "twelve pages of rules")
 	var lv := AIPlayer.level(String(AIPlayer.config()["default"]))
 	var expect := {"retreat": "level %d" % int(lv["retreat_min_level"]), "teams": "75, 100, 125 or 150 percent", "computer": "(the default)",
 		"bands": "more than %d hexes from its lair" % int(GameData.neutrals["bands"]["leash"]),
 		"ground": "loses %d%% of its damage" % int(TacticalBattle.cfg()["rules"]["cover_pct"]),
 		"tending": "within %d hexes its health back: %d health and %d more for each of her levels" % [int(TacticalBattle.cfg()["rules"]["tend_reach"]), int(TacticalBattle.cfg()["rules"]["tend_base"]), int(TacticalBattle.cfg()["rules"]["tend_per_level"])],
 		"pacts": "deals %d%% more damage. The warp may ask its price first: %d times in 100 it takes %d%% of the stack" % [int(TacticalBattle.trait_info("dark_pact").get("pct", 0)), int(TacticalBattle.trait_info("dark_pact").get("fail_pct", 0)), int(TacticalBattle.trait_info("dark_pact").get("toll_pct", 0))],
+		"waaagh": "walks %d hexes farther and strikes %d%% harder hand to hand" % [int(TacticalBattle.trait_info("waaagh").get("move", 0)), int(TacticalBattle.trait_info("waaagh").get("pct", 0))],
 		"specialists": "begin the battle %d columns before their line" % int(TacticalBattle.trait_info("infiltrate").get("ahead", 0)),
 		"signature": "appear on any free hex at least %d hexes from every enemy" % int(TacticalBattle.trait_info("teleport").get("keep", 0)),
 		"presence": "within %d hexes of him deals more damage, with shot and blade alike: %d%% more, and %d%% more for each of his levels" % [int(rites["reach"]), int(rites["pct"]), int(rites["per_level"])],
@@ -216,6 +217,13 @@ func run(smoke) -> bool:
 		and _page_says(codex, "on his own turn deals %d%% more damage" % int(TacticalBattle.trait_info("chance_for_glory").get("pct", 0)))
 		and _page_says(codex, "%s know the Unholy Bloodshed: once a battle, their first pact adds %d%%" % [CodexWindow._and_list(CodexWindow._units_with_trait("unholy_bloodshed")), int(TacticalBattle.trait_info("unholy_bloodshed").get("pct", 0))]),
 		"the pacts' page names the troops of Chaos and the Possessed's Unholy Bloodshed, with the data's numbers")
+	t._check(_open(codex, String(rules["waaagh"]["name"])) and _page_says(codex, "on the turn of any stack that carries it (%s, the Warboss and the Weirdboy)" % CodexWindow._and_list(CodexWindow._units_with_trait("waaagh")))
+		and _page_says(codex, "%s have their Krumpin' Time: while the Waaagh! is on they take %d%% less damage" % [CodexWindow._and_list(CodexWindow._units_with_trait("krumpin_time")), int(TacticalBattle.trait_info("krumpin_time").get("ward_pct", 0))])
+		and _page_says(codex, "his blows hand to hand deal %d%% more" % int(TacticalBattle.trait_info("da_biggest").get("pct", 0))),
+		"the Waaagh!'s page names the Orks' troops, the Meganobz' Krumpin' Time and the Warboss, with the data's numbers")
+	t._check(_open(codex, String(rules["specialists"]["name"])) and _page_says(codex, "%s are Righteous Paragons" % CodexWindow._and_list(CodexWindow._units_with_trait("righteous_paragons")))
+		and _page_says(codex, "deal %d%% more damage to vehicles and monsters" % int(TacticalBattle.trait_info("righteous_paragons").get("pct", 0))),
+		"the specialists' page names the Paragon Warsuits' rule")
 	t._check(_open(codex, String(rules["presence"]["name"])) and _page_says(codex, "The Space Marines' %s are as deadly" % CodexWindow._and_list(CodexWindow._units_with_trait("normal_melee"))), "the Captain's page names the troops that fight at close quarters")
 	t._check(_open(codex, String(rules["computer"]["name"])), "the computer's page opens again")
 	for id in AIPlayer.level_ids():

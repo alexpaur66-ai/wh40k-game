@@ -64,6 +64,7 @@ var _retreated := ""          # the side that quit the field, if one did
 var _retreat_xp := 0          # experience the other side had earned when it did
 var _martyred := {}           # side -> true once its Martyr's Last Blow is spent (decision 0052)
 var _round_hp: Array = []     # [attacker's health, defender's] as each round began (quiet_rounds)
+var _waaagh := {"attacker": 0, "defender": 0}   # the round each side called its Waaagh! in (0: not yet; decision 0070)
 
 
 static func cfg() -> Dictionary:
@@ -127,6 +128,9 @@ func _init(b: Dictionary) -> void:
 			u["tended"] = false
 			u["teleported"] = false
 			u["cell"] = Vector2i(-1, -1)
+			if has_trait(u, "righteous_paragons"):
+				# Read by AutoResolver.special_pct, like the other damage a unit carries.
+				u["big_game_pct"] = int(trait_info("righteous_paragons").get("pct", 0))
 			if u["is_hero"]:
 				u["tend"] = tend_of(b[side_key].get("hero"))
 				u["aura"] = aura_of(b[side_key].get("hero"))
@@ -594,7 +598,80 @@ func melee_mult(u: Dictionary, moved := 0) -> float:
 	var charge := rule("charge_pct", 0) + float(u.get("charge_pct", 0))
 	if moved >= int(rule("charge_min", 3)) and charge > 0.0:
 		m *= 1.0 + charge / 100.0
-	return m
+	return m * waaagh_mult(u)
+
+
+## The Waaagh! (decision 0070): once a battle a side may call it on the turn of one of
+## its stacks that carry the trait "waaagh" (the Orks). Until the round ends every such
+## stack moves the trait's "move" hexes farther, strikes "pct" harder hand to hand (its
+## blows back too); troops with "krumpin_time" also take that trait's "ward_pct" less
+## damage. Is the side's on this round?
+func waaagh_on(side_key: String) -> bool:
+	return round_no > 0 and int(_waaagh[side_key]) == round_no
+
+
+## Has the side called its Waaagh! in this battle?
+func waaagh_called(side_key: String) -> bool:
+	return int(_waaagh[side_key]) > 0
+
+
+## "" if the unit whose turn it is may call its side's Waaagh! now, else why not.
+func waaagh_problem(u: Dictionary) -> String:
+	if u.is_empty() or not has_trait(u, "waaagh"):
+		return "Only the Orks call a Waaagh!"
+	if waaagh_called(String(u["side"])):
+		return "The Waaagh! has been called in this battle."
+	return ""
+
+
+## What the Waaagh! gives this unit while it is on: {"move", "pct", "ward"}. The Warboss
+## strikes by "da_biggest" (Da Biggest and da Best), Meganobz are warded by
+## "krumpin_time". Zeros for a unit without the trait.
+func waaagh_gift(u: Dictionary) -> Dictionary:
+	if not has_trait(u, "waaagh"):
+		return {"move": 0, "pct": 0, "ward": 0}
+	var info := trait_info("waaagh")
+	var pct := int(info.get("pct", 0))
+	if has_trait(u, "da_biggest"):
+		pct = maxi(pct, int(trait_info("da_biggest").get("pct", 0)))
+	var ward := int(info.get("ward_pct", 0))
+	if has_trait(u, "krumpin_time"):
+		ward = maxi(ward, int(trait_info("krumpin_time").get("ward_pct", 0)))
+	return {"move": int(info.get("move", 0)), "pct": pct, "ward": ward}
+
+
+## What a blow hand to hand of this unit is multiplied by while its Waaagh! is on.
+func waaagh_mult(u: Dictionary) -> float:
+	return 1.0 + int(u.get("waaagh_pct", 0)) / 100.0
+
+
+func _call_waaagh(u: Dictionary) -> void:
+	var side := String(u["side"])
+	_waaagh[side] = round_no
+	var slots: Array = []
+	for c in sides[side]:
+		if c["total_hp"] <= 0 or not has_trait(c, "waaagh"):
+			continue
+		var gift := waaagh_gift(c)
+		c["waaagh"] = gift
+		c["waaagh_pct"] = int(gift["pct"])
+		c["move"] = int(c["move"]) + int(gift["move"])
+		c["field_ward_pct"] = int(c.get("field_ward_pct", 0)) + int(gift["ward"])
+		slots.append(c["index"])
+	log_lines.append("%s %s the Waaagh!" % [_label(u), "calls" if u["is_hero"] or int(u["count"]) == 1 else "call"])
+	events.append({"t": "waaagh", "side": side, "from": u["index"], "slots": slots})
+
+
+## The round is over, and the Waaagh! with it.
+func _end_waaagh() -> void:
+	for c in units:
+		if not c.has("waaagh"):
+			continue
+		var gift: Dictionary = c["waaagh"]
+		c["move"] = maxi(1, int(c["move"]) - int(gift["move"]))
+		c["field_ward_pct"] = int(c.get("field_ward_pct", 0)) - int(gift["ward"])
+		c.erase("waaagh")
+		c.erase("waaagh_pct")
 
 
 ## Could `target` strike back at `u` for this attack? Melee draws a blow from anyone;
@@ -658,6 +735,8 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	out["pact_toll"] = pact_toll(striker) if sworn > 0 else 0
 	out["pact_slain"] = 0
 	out["glory"] = int(round((glory - 1.0) * 100.0))
+	out["waaagh"] = 0 if ranged else int(u.get("waaagh_pct", 0))
+	out["big_game"] = int(u.get("big_game_pct", 0)) if Powers.is_big(target) else 0
 	if int(out["pact_toll"]) > 0:
 		# At the worst the warp takes its toll first, and the thinned stack strikes.
 		var paid := striker.duplicate()
@@ -1002,6 +1081,8 @@ func can(a: Dictionary) -> String:
 				return "The enemy is too close to teleport away."
 			if not teleport_cells(u).has(a.get("to")):
 				return "It cannot appear there."
+		"waaagh":
+			return waaagh_problem(u)
 		"wait":
 			if u["waited"]:
 				return "It has already waited this round."
@@ -1062,6 +1143,8 @@ func act(a: Dictionary) -> String:
 			_cast(u, String(a["power"]), int(a.get("target", -1)))
 		"teleport":
 			_teleport(u, a["to"])
+		"waaagh":
+			_call_waaagh(u)
 		"wait":
 			u["waited"] = true
 			_waiting.append(u["uid"])
@@ -1079,7 +1162,8 @@ func act(a: Dictionary) -> String:
 	log_lines.append_array(Powers.refresh(sides, events))
 	# The warp blast and tending the wounded leave the hero its turn; so does waiting,
 	# until later in the round.
-	var keeps_turn: bool = String(a["type"]) == "cast" and String(a["power"]) in [WARP_BLAST, TEND]
+	# So does calling the Waaagh!: the stack that raised the shout still acts.
+	var keeps_turn: bool = String(a["type"]) == "waaagh" or (String(a["type"]) == "cast" and String(a["power"]) in [WARP_BLAST, TEND])
 	if String(a["type"]) != "wait" and not keeps_turn:
 		u["acted"] = true
 		# A unit with an action to spare ("again") takes it at once.
@@ -1304,6 +1388,7 @@ func _begin_round() -> void:
 	events.append({"t": "round", "n": round_no})
 	_round_hp.append([_health("attacker"), _health("defender")])
 	_auto.round_no = round_no   # damage is rolled there, and Codex Tactics follow the round
+	_end_waaagh()
 	for u in units:
 		u["acted"] = false
 		u["waited"] = false
@@ -1566,10 +1651,13 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 	hit["ranged"] = ranged
 	if ranged and Powers.ignite_from_shot(u, t):
 		hit["burn"] = true
-	if mult < 1.0:
+	var surge := 1.0 if ranged else waaagh_mult(u)
+	if mult < surge:
 		hit["weak"] = true
-	elif mult > 1.0:
+	elif mult > surge:
 		hit["charge"] = true
+	if surge > 1.0:
+		hit["waaagh"] = true
 	if ranged and not sees(u["cell"], aimed["cell"]):
 		hit["indirect"] = true   # it fell on troops the gun could not see (decision 0067)
 	if shock > 1.0:
