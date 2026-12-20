@@ -34,6 +34,7 @@ const CFG_PATH := "res://data/tactics.json"
 const WARP_BLAST := "warp_blast"
 ## The free act of a hero who tends the wounded (decision 0065): data/tactics.json "tenders".
 const TEND := "tend"
+const NOWHERE := Vector2i(-999, -999)             # "no hex given", for a cell that is optional
 
 static var _cfg_cache: Dictionary = {}
 
@@ -256,6 +257,23 @@ func flood(from: Vector2i, jumper := false) -> Dictionary:
 func engaged(u: Dictionary) -> bool:
 	for nb in Hex.neighbors(u["cell"]):
 		if _occ.has(nb):
+			var o: Dictionary = units[_occ[nb]]
+			if o["side"] != u["side"] and o["total_hp"] > 0:
+				return true
+	return false
+
+
+## The same, once `mover` has walked to `to`: the Chosen who walk out of a fight to fire
+## no longer pin the troops they stood beside (decision 0068).
+func engaged_after(u: Dictionary, mover: Dictionary, to: Vector2i) -> bool:
+	if to == mover["cell"]:
+		return engaged(u)
+	var foe: bool = mover["side"] != u["side"] and mover["total_hp"] > 0
+	for nb in Hex.neighbors(u["cell"]):
+		if nb == to:
+			if foe:
+				return true
+		elif _occ.has(nb) and int(_occ[nb]) != int(mover["uid"]):
 			var o: Dictionary = units[_occ[nb]]
 			if o["side"] != u["side"] and o["total_hp"] > 0:
 				return true
@@ -521,11 +539,16 @@ func melee_mult(u: Dictionary, moved := 0) -> float:
 ## Could `target` strike back at `u` for this attack? Melee draws a blow from anyone;
 ## a shot only draws return fire from a shooter free to shoot. Once per round. Only a
 ## stack the blow leaves standing strikes back (decision 0052): one it destroys does
-## not, unless its lore says so (martyr_ready).
-func will_retaliate(_u: Dictionary, target: Dictionary, ranged: bool) -> bool:
+## not, unless its lore says so (martyr_ready). `from_cell` is where `u` would fire from
+## (a forecast's): a shooter is pinned or free as the field stands once `u` is there.
+func will_retaliate(u: Dictionary, target: Dictionary, ranged: bool, from_cell := NOWHERE) -> bool:
 	if target["retaliated"] or target["total_hp"] <= 0 or not Powers.may_strike_back(target):
 		return false
-	return can_shoot(target) if ranged else true
+	if not ranged:
+		return true
+	if from_cell == NOWHERE:
+		return can_shoot(target)
+	return bool(target["ranged"]) and not engaged_after(target, u, from_cell)
 
 
 ## Will a Sister's stack destroyed now still strike its last blow? Once a battle for each
@@ -573,7 +596,7 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	out["cover"] = ranged and cover_mult(u, from_cell, target["cell"]) < 1.0
 	out["hidden"] = ranged and not aims(u, from_cell, target["cell"])
 	out["indirect"] = ranged and not out["hidden"] and not sees(from_cell, target["cell"])
-	out["back"] = will_retaliate(u, target, ranged)
+	out["back"] = will_retaliate(u, target, ranged, from_cell)
 	out["back_min"] = 0
 	out["back_max"] = 0
 	if out["back"]:
@@ -584,8 +607,8 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 		# Only a stack the blow leaves standing strikes back, with its strength from before
 		# the blow; one it destroys strikes nothing, unless it strikes its martyr's last blow.
 		var last := martyr_ready(target) or (not ranged and int(target.get("last_blow", 0)) > 0)
-		var stands_min := int(target["total_hp"]) > int(out["max"])
-		var stands_max := int(target["total_hp"]) > int(out["min"])
+		var stands_min := not _fells(target, int(out["max"]))
+		var stands_max := not _fells(target, int(out["min"]))
 		# A first strike in close combat lands before the blow, whatever the blow does.
 		var first := not ranged and int(target.get("first_strike", 0)) > 0
 		out["back_max"] = int(b["max"]) if stands_max or last or first else 0
@@ -598,10 +621,10 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	if ranged and not out["hidden"]:
 		var fm := fallen_shot(target, target["cell"], from_cell)
 		if fm > 0.0:
-			var answers := will_retaliate(u, target, true)
-			if not answers or int(target["total_hp"]) <= int(out["max"]):
+			var answers := will_retaliate(u, target, true, from_cell)
+			if not answers or _fells(target, int(out["max"])):
 				out["fallen_max"] = int(_fallen_span(target, u, int(out["slain_max"]), fm)["max"])
-			if not answers or int(target["total_hp"]) <= int(out["min"]):
+			if not answers or _fells(target, int(out["min"])):
 				out["fallen_min"] = int(_fallen_span(target, u, int(out["slain_min"]), fm)["min"])
 	out["fallen"] = int(out["fallen_max"]) > 0
 	return out
@@ -627,9 +650,20 @@ func _steps(u: Dictionary, cell: Vector2i) -> int:
 	return path_to(u, cell, reach(u)).size()
 
 
+## How many of `target` a blow of `dmg` fells: its shield soaks the blow first, as
+## Powers.take does.
 func _slain_by(target: Dictionary, dmg: int) -> int:
-	var left := maxi(0, int(target["total_hp"]) - dmg)
+	var left := maxi(0, int(target["total_hp"]) - _past_shield(target, dmg))
 	return int(target["count"]) - int(ceil(float(left) / float(target["hp_each"])))
+
+
+func _past_shield(target: Dictionary, dmg: int) -> int:
+	return maxi(0, dmg - maxi(0, int(target.get("shield", 0))))
+
+
+## Would a blow of `dmg` destroy the stack, shield and all?
+func _fells(target: Dictionary, dmg: int) -> bool:
+	return _past_shield(target, dmg) >= int(target["total_hp"])
 
 
 func _defense_of(target: Dictionary) -> int:

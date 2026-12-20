@@ -215,6 +215,24 @@ func test_for_the_chapter() -> void:
 	ev = tb2.take_events()
 	var fell: Array = ev.filter(func(e): return e["t"] == "back" and e.get("last_shot", false))
 	check(hb2["total_hp"] <= 0 and fell.size() == 1 and fell[0]["fell"] and int(fell[0]["dmg"]) > 0, "destroyed, they still fire once (%s)" % str(fell))
+	# A shield soaks a shot before anyone falls: the forecast counts no fallen behind it.
+	var tb4 := TacticalBattle.new(battle_of([{"unit": "battle_sisters", "count": 150}], [{"unit": "hellblasters", "count": 6}]))
+	clear_obstacles(tb4)
+	var sis4 := stack(tb4, "attacker", "battle_sisters")
+	var hb4 := stack(tb4, "defender", "hellblasters")
+	put(tb4, sis4, Vector2i(3, 4))
+	put(tb4, hb4, Vector2i(7, 4))
+	bring_up(tb4, sis4)
+	hb4["retaliated"] = true
+	var bare := tb4.forecast(sis4, hb4, true, sis4["cell"])
+	check(int(bare["slain_max"]) > 0 and bare["fallen"], "the test's shot fells Hellblasters who have no answer left (%s)" % str(bare))
+	hb4["shield"] = int(bare["max"])
+	var held := tb4.forecast(sis4, hb4, true, sis4["cell"])
+	check(int(held["slain_max"]) == 0 and not held["fallen"] and int(held["fallen_max"]) == 0, "a shield that soaks the whole shot leaves nobody to fire as they fall (%s)" % str(held))
+	tb4.take_events()
+	tb4.act({"type": "shoot", "target": hb4["uid"]})
+	ev = tb4.take_events()
+	check(int(hb4["count"]) == 6 and not ev.any(func(e): return e.get("last_shot", false)), "and none do")
 	# A blow hand to hand fells them without it, and other troops have no such shot.
 	var tb3 := TacticalBattle.new(battle_of([{"unit": "nobz", "count": 12}, {"unit": "killa_kans", "count": 6}], [{"unit": "hellblasters", "count": 4}, {"unit": "retributors", "count": 10}]))
 	clear_obstacles(tb3)
@@ -304,6 +322,29 @@ func test_chosen_marauders() -> void:
 	tb.act({"type": "shoot", "target": boyz["uid"], "from": from})
 	var ev: Array = tb.take_events()
 	check(chosen["cell"] == from and int(boyz["total_hp"]) < hp and ev.any(func(e): return e["t"] == "move") and ev.any(func(e): return e["t"] == "hit" and e["ranged"]), "they step out and fire")
+	# Guns they walk away from are free to answer: the forecast says so before the walk.
+	for pinned in [false, true]:
+		var tb2 := TacticalBattle.new(battle_of([{"unit": "chosen", "count": 8}, {"unit": "possessed", "count": 6}], [{"unit": "battle_sisters", "count": 60}, {"unit": "gretchin", "count": 30}]))
+		clear_obstacles(tb2)
+		var ch2 := stack(tb2, "attacker", "chosen")
+		var sis := stack(tb2, "defender", "battle_sisters")
+		put(tb2, ch2, Vector2i(5, 4))
+		put(tb2, sis, Vector2i(6, 4))
+		put(tb2, stack(tb2, "attacker", "possessed"), Vector2i(6, 5) if pinned else Vector2i(0, 8))
+		put(tb2, stack(tb2, "defender", "gretchin"), Vector2i(12, 8))
+		bring_up(tb2, ch2)
+		var out2: Array = tb2.fire_cells(ch2, sis, tb2.reach(ch2))
+		if out2.is_empty() or tb2.engaged(sis) != true:
+			check(false, "the test's Chosen stand in a fight with the Sisters and have a hex to walk out to")
+			continue
+		var fc := tb2.forecast(ch2, sis, true, out2[0])
+		tb2.take_events()
+		tb2.act({"type": "shoot", "target": sis["uid"], "from": out2[0]})
+		var answered: bool = tb2.take_events().any(func(e): return e["t"] == "back" and e["ranged"])
+		if pinned:
+			check(not fc["back"] and not answered, "Sisters another stack still pins fire nothing back, as the forecast said (%s)" % str(fc))
+		else:
+			check(fc["back"] and int(fc["back_max"]) > 0 and answered, "Sisters the Chosen walk away from fire back, as the forecast said (%s, answered %s)" % [str(fc), str(answered)])
 	# Other shooters stay pinned.
 	if not tb.over and havocs["total_hp"] > 0:
 		bring_up(tb, havocs)
