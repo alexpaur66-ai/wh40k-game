@@ -684,7 +684,17 @@ static func rules_text(text: String) -> String:
 		"beyond_pct": int(TacticalBattle.cfg().get("rules", {}).get("long_range_pct", 40)),
 		"melee_pct": int(TacticalBattle.cfg().get("rules", {}).get("shooter_melee_pct", 75)),
 		"on_the_move": _and_list(_units_with_trait("assault")),
+		# Cover and ground worth holding (the battlefield rebuild), from data/tactics.json.
+		"cover_pct": int(TacticalBattle.cfg().get("rules", {}).get("cover_pct", 0)),
+		"hold_pct": int(TacticalBattle.cfg().get("rules", {}).get("hold_pct", 0)),
+		"objectives_field": _count_word(int(TacticalBattle.cfg().get("objectives", {}).get("field", 0))),
+		"objectives_lair": _count_word(int(TacticalBattle.cfg().get("objectives", {}).get("lair", 0))),
+		"objectives_siege": _count_word(int(TacticalBattle.cfg().get("objectives", {}).get("siege", 0))),
 	})
+
+
+static func _count_word(n: int) -> String:
+	return ["none", "one", "two", "three"][n] if n >= 0 and n <= 3 else str(n)
 
 
 ## The shortest ("short") or longest ("heavy") reach any weapon has in data/tactics.json.

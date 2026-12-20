@@ -514,10 +514,16 @@ func power_targets(u: Dictionary, power_id: String) -> Array:
 	return Powers.targets(power_id, u, sides[u["side"]], foes)
 
 
+## Share of a warp blast that gets past the ground between the hero and `target`.
+func blast_cover(u: Dictionary, target: Dictionary) -> float:
+	return 1.0 - rule("cover_pct", 0) / 100.0 if in_cover(u["cell"], target["cell"]) else 1.0
+
+
 ## Damage a power would do to `target` right now (0 for powers that do no damage).
 func power_damage(u: Dictionary, power_id: String, target: Dictionary) -> int:
 	if power_id == WARP_BLAST:
-		var raw := int(int(u["psy"]) * rule("warp_blast_pct", 100) / 100.0)
+		# The free blast flies in a straight line like a shot: cover takes its share.
+		var raw := int(int(u["psy"]) * rule("warp_blast_pct", 100) / 100.0 * blast_cover(u, target))
 		return Powers.power_damage(target, raw, AutoResolver.PSY_VS_HERO_PCT)
 	if not GameData.powers.has(power_id):
 		return 0

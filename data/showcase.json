@@ -2,6 +2,39 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "ground",
+			"build": "2026-12-21",
+			"prs": [],
+			"title": "Cover and ground worth holding",
+			"summary": "The battlefield has more wreckage, and it shields whoever stands behind it from fire. Three standards mark ground worth holding: the side that takes them strikes harder.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "Sisters: find the clear line", "faction": "sororitas", "subfaction": "valorous_heart", "class": "canoness", "foe": "orks", "worth": 26000,
+					"how": "Your line is all guns. Before you fire, hover the enemy: when the forecast says the target is in cover, look for a shot at somebody else, or step a hex aside for the next turn. Send the Seraphim onto a standard: they leap there in one turn.",
+					"army": [["battle_sisters", 60], ["seraphim", 20], ["dominions", 20], ["retributors", 8], ["exorcist", 2]],
+					"foe_army": [["gretchin", 150], ["boyz", 60], ["burna_boyz", 20], ["nobz", 8], ["killa_kans", 4]]},
+				{"label": "Orks: come up behind the wrecks", "faction": "orks", "subfaction": "goffs", "class": "warboss", "foe": "space_marines", "worth": 26000,
+					"how": "The Marines out-shoot you. Walk your Boyz and Nobz up so that wreckage stands between them and the bolters, take the standards on the way, and charge from there.",
+					"army": [["gretchin", 150], ["boyz", 70], ["burna_boyz", 20], ["nobz", 10], ["deff_dread", 2]],
+					"foe_army": [["scouts", 40], ["tactical_marines", 30], ["intercessors", 40], ["hellblasters", 6], ["dreadnought", 2]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"There is more wreckage on the field than before. A shot whose straight line crosses a piece of it loses $cover_pct% of its damage, and so does the fire that answers: the forecast over an enemy says \"the target is in cover\".",
+				"Three hexes down the middle carry a standard. End a unit's move on one and it is yours until an enemy stands there; the standard takes your colour. You need not stay on it.",
+				"From the next round every standard you hold makes your whole army strike $hold_pct% harder. Hover the round's label at the top to see who holds what.",
+				"$how",
+				"Let the enemy move: its troops take standards on their way and its blades gather behind wreckage before they charge.",
+				"The codex has the rules under Rules of war, Cover and ground worth holding."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "$faction", "subfaction": "$subfaction", "class": "$class"}, {"faction": "$foe", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 8, "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "schools",
 			"build": "2026-12-15",
 			"prs": [85],

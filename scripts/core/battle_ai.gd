@@ -121,8 +121,9 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 	var paid := _paid_power(tb, u, best_score > 0.0)
 	if not paid.is_empty():
 		return paid
-	# A shooter with nobody within its weapon's reach steps into reach instead of
-	# wasting shots at a fraction of their strength (decision 0060).
+	# A shooter with no full shot from here (nobody within its weapon's reach, or only
+	# troops in cover) steps to where it has one instead of wasting shots at a fraction
+	# of their strength (decision 0060).
 	if not u["is_hero"] and tb.can_shoot(u) and String(best.get("type", "shoot")) == "shoot" and not best.has("from") and not _in_reach(tb, u, u["cell"], foes):
 		var step := _step_to_reach(tb, u, foes, r, caution, best_score if not best.is_empty() else 0.0)
 		if not step.is_empty():
@@ -431,7 +432,7 @@ static func _fire_on(tb: TacticalBattle, u: Dictionary, cell: Vector2i, foes: Ar
 ## Is any enemy within the reach of this shooter's weapon from `cell`?
 static func _in_reach(tb: TacticalBattle, u: Dictionary, cell: Vector2i, foes: Array) -> bool:
 	for f in foes:
-		if Hex.distance(cell, f["cell"]) <= tb.range_of(u):
+		if Hex.distance(cell, f["cell"]) <= tb.range_of(u) and tb.shot_at(u, cell, f["cell"]) >= 1.0:
 			return true
 	return false
 
