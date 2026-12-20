@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -428,6 +428,46 @@ func _teleport(gs: GameState, me: Dictionary, tag: String) -> void:
 	t.check(not jumpers.is_empty() and opening.teleport_cells(jumpers[0]).size() > 10, "%s: as the battle opens the %s's Terminators have somewhere to teleport to" % [tag, who])
 	if mine == "indirect":
 		t.check(opening.living("attacker").any(func(c): return opening.has_trait(c, "indirect")), "%s: and our Exorcists are on the field" % tag)
+	var won := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		tb.auto_finish()
+		if tb.result()["winner"] == "attacker":
+			won += 1
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+
+
+## Specialists of the line (decision 0068): the army holds the troops the note speaks of,
+## the note's numbers are the data's, and the battle opens with them where the rules say.
+func _specialists(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var ahead := int(TacticalBattle.trait_info("infiltrate").get("ahead", 0))
+	var shock := int(TacticalBattle.trait_info("shock_assault").get("pct", 0))
+	var last := int(TacticalBattle.trait_info("last_shot").get("pct", 0))
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	t.check(said.contains("begin %d columns before their line" % ahead) and said.contains("deal %d%% more" % shock) and said.contains("%d%% of the fallen fire once more" % last), "%s: the note's numbers are the data's (%d columns, %d%%, %d%%)" % [tag, ahead, shock, last])
+	var marines: bool = String(me["class_id"]) == "captain"
+	var want: Array = ["infiltrate", "shock_assault", "last_shot"] if marines else ["marauders", "long_range"]
+	for tr in want:
+		t.check(me["army"].any(func(s): return TacticalBattle.unit_traits(String(s["unit"])).has(tr)), "%s: the army has troops with %s" % [tag, tr])
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open" % tag)
+	var opening := TacticalBattle.new(b.duplicate(true))
+	if marines:
+		var scouts: Array = opening.living("attacker").filter(func(c): return opening.has_trait(c, "infiltrate"))
+		t.check(not scouts.is_empty() and scouts[0]["cell"].x == opening.deploy_in() + 1 + ahead, "%s: the Scouts begin %d columns before the line" % [tag, ahead])
+		t.check(not opening.objectives.is_empty() and opening.living("defender").any(func(c): return c["ranged"] and not c["is_hero"]), "%s: there is ground to fight over, and the foe has guns to shoot the Hellblasters with" % tag)
+	else:
+		var guns: Array = opening.living("attacker").filter(func(c): return opening.has_trait(c, "long_range"))
+		var far: Array = opening.living("defender").filter(func(c): return not c["is_hero"])
+		t.check(not guns.is_empty() and not far.is_empty() and far.all(func(f): return not opening.sees(guns[0]["cell"], f["cell"]) or is_equal_approx(opening.shot_at(guns[0], guns[0]["cell"], f["cell"]) / opening.cover_mult(guns[0], guns[0]["cell"], f["cell"]), 1.0)),
+			"%s: the Havocs' guns reach every enemy they see at full strength as the battle opens" % tag)
+		t.check(opening.living("defender").any(func(c): return not c["ranged"] and not c["is_hero"]), "%s: and the foe has blades to pin the Chosen with" % tag)
 	var won := 0
 	for seed in 4:
 		var played: Dictionary = b.duplicate(true)

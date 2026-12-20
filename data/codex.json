@@ -48,6 +48,15 @@
 			"Troops with indirect fire ({indirect_guns}) send their missiles in a high arc. Such a stack may fire at an enemy a wreck or a ruin hides from it, at {indirect_pct}% of its strength, and an enemy that cannot see it cannot fire back. In the open it fires like any other gun, and is answered like one.",
 			"A quick battle has no ground: nobody teleports there, and nothing hides anybody."
 		]},
+		"specialists": {"name": "Specialists of the line", "lore": "A commander who knows what each squad was made for needs fewer of them.", "paras": [
+			"More troops have a way of their own, each as its kind fights in the wars of the forty-first millennium. Their cards on the battlefield name it.",
+			"{infiltrators} are Infiltrators. In the open and before a lair they begin the battle {infiltrate_ahead} columns before their line, near enough to stand on the ground worth holding in the first round. A siege keeps them in line.",
+			"{last_shot_units} die hard: For the Chapter! When a shot aimed at them fells some of them, and the stack has no answering fire left this round or is destroyed by it, {last_shot_pct}% of the fallen fire once more at whoever shot them. The plate warns of it before the shot. Cut down hand to hand, they fire nothing.",
+			"{shock_units} are made for the fight over ground: Shock Assault. Their blows deal {shock_pct}% more damage to an enemy that stands on an objective or next to one, and so does their blow back at whoever strikes them from there.",
+			"{marauder_units} are Chosen Marauders. They walk and fire in the same turn, and they alone do it out of a fight: click an enemy and they step to a free hex with no enemy beside it and fire from there. F has them strike hand to hand instead.",
+			"{braced_guns} brace their heavy weapons: their shots deal full damage at any distance, where other guns keep {beyond_pct}% beyond their reach. No dashed line is drawn for them.",
+			"A quick battle has no ground: nobody begins ahead there, no objective is fought over, and nobody walks out of a fight."
+		]},
 		"retreat": {"name": "Retreat", "lore": "A hero who lives can raise another army.", "paras": [
 			"When a battle goes wrong, a hero may run. They escape to the nearest stronghold of their side that has no other hero in it, and live. The army they led is lost, and nothing is paid back for it.",
 			"A side may retreat when its hero is in the battle and a stronghold of its side has room. Both sides of a battle in the field may, and so may whoever storms a stronghold or a lair. The defenders of a stronghold never do: they stand or fall with its walls.",

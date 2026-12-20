@@ -105,6 +105,7 @@ var _closed := false
 var _ended := false
 var _awaiting := false
 var _casting := ""               # power id while the player picks its target
+var _strike_instead := false   # [F]: the Chosen in a fight strike instead of walking out to fire (decision 0068)
 var _tele := {}                  # hexes the acting stack may teleport to (decision 0067): cell -> true
 var _hover := Vector2i(-1, -1)
 var _mouse := Vector2.ZERO
@@ -893,6 +894,7 @@ func _begin_turn(u: Dictionary) -> void:
 		t.defending = false
 	_reach = {} if _is_ai_turn(u) else tb.reach(u)
 	_tele = {}
+	_strike_instead = false
 	if not _is_ai_turn(u):
 		for c in tb.teleport_cells(u):
 			_tele[c] = true
@@ -906,8 +908,14 @@ func _begin_turn(u: Dictionary) -> void:
 		who = "%s commands. " % _side_name(String(u["side"]))
 	if _is_ai_turn(u):
 		_say("[color=#9a917f]%s: %s acts…[/color]" % [_side_name(String(u["side"])), u["name"]])
+	elif u["ranged"] and tb.fires_on_the_move(u) and tb.engaged(u):
+		# The Chosen in a fight (decision 0068).
+		_say("%s[b]%s[/b]: [b]Chosen Marauders[/b]: click an enemy and they walk out of the fight and fire (F has them strike hand to hand instead), or a lit hex to move." % [who, u["name"]])
 	elif u["ranged"] and tb.fires_on_the_move(u):
 		_say("%s[b]%s[/b]: click an enemy to shoot (it walks into its weapon's reach of %d hexes first, then fires), or a lit hex to move." % [who, u["name"], tb.range_of(u)])
+	elif u["ranged"] and tb.can_shoot(u) and tb.has_trait(u, "long_range"):
+		# Braced guns (decision 0068): no reach to speak of.
+		_say("%s[b]%s[/b]: click an enemy to shoot (their braced guns fire at full strength at any distance), or a lit hex to move." % [who, u["name"]])
 	elif u["ranged"] and tb.can_shoot(u):
 		_say("%s[b]%s[/b]: click an enemy to shoot (full strength within %d hexes, the dashed line), or a lit hex to move." % [who, u["name"], tb.range_of(u)])
 	elif u["ranged"]:
@@ -1242,6 +1250,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_defend()
 			KEY_C:
 				_on_cast()
+			KEY_F:
+				# The Chosen in a fight: strike hand to hand, or walk out and fire (decision 0068).
+				_strike_instead = not _strike_instead
+				_work_out_plan()
+				queue_redraw()
 			KEY_A:
 				_on_automate()
 			KEY_B:
@@ -1456,9 +1469,11 @@ func _work_out_plan() -> void:
 		if int(u.get("tend", 0)) > 0 and not target["is_hero"]:
 			_plan = _tend_plan(u, target)
 		return
-	if tb.can_shoot(u):
+	# The Chosen walk out of a fight and fire (decision 0068), unless [F] says to strike.
+	var breaks: bool = not tb.can_shoot(u) and not _strike_instead and not tb.fire_cells(u, target, _reach).is_empty()
+	if tb.can_shoot(u) or breaks:
 		var stand: Vector2i = u["cell"]
-		if tb.range_mult(u, stand, target) < 1.0:
+		if breaks or tb.range_mult(u, stand, target) < 1.0:
 			# Troops that fire on the move walk into their weapon's reach first (decision
 			# 0060): as few steps as it takes, and of those the hex nearest the mouse.
 			var least := INF
@@ -1475,7 +1490,7 @@ func _work_out_plan() -> void:
 		if stand != u["cell"]:
 			_plan["from"] = stand
 			_plan["path"] = tb.path_to(u, stand, _reach)
-			_plan["text"] = "Walks into reach, then fires\n" + String(_plan["text"])
+			_plan["text"] = ("Walks out of the fight, then fires\n[F] to strike hand to hand instead\n" if breaks else "Walks into reach, then fires\n") + String(_plan["text"])
 		return
 	var cells := tb.melee_cells(u, target, _reach)
 	var blast := _free_blast(u)
@@ -1713,6 +1728,8 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 		s += "\n%d%%: %s" % [int(round(mult * 100.0)), why]
 	elif mult > 1.0:
 		s += "\nCharge: +%d%%" % int(round((mult - 1.0) * 100.0))
+	if int(fc.get("shock", 0)) > 0:
+		s += "\nShock Assault: +%d%% at the objective" % int(fc["shock"])
 	if int(fc.get("aura", 0)) > 0:
 		s += "\n%s: +%d%%" % [fc["aura_name"], int(fc["aura"])]
 	elif fc.get("aura_lost", false):
@@ -1723,8 +1740,10 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 		s += "\n%s: %s" % ["Fires back" if ranged else "Strikes back", _range_words(int(fc["back_min"]), int(fc["back_max"]))]
 	elif fc.get("indirect", false):
 		s += "\nNo fire in return: it does not see them"
-	else:
+	elif not fc.get("fallen", false):
 		s += "\nNo blow in return"
+	if fc.get("fallen", false):
+		s += "\nFor the Chapter!: its fallen fire as they drop, %s" % _range_words(int(fc["fallen_min"]), int(fc["fallen_max"]))
 	return s
 
 
@@ -1900,8 +1919,12 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 	var notes: Array = []
 	var note_tips: Array = []
 	if u["ranged"]:
-		notes.append("Reach %d" % tb.range_of(u))
-		note_tips.append("Reach %d: its shots deal full damage within %d hexes and %d%% beyond." % [tb.range_of(u), tb.range_of(u), int(tb.rule("long_range_pct", 40))])
+		if tb.has_trait(u, "long_range"):
+			notes.append("Reach: the whole field")
+			note_tips.append("Reach: its shots deal full damage at any distance.")
+		else:
+			notes.append("Reach %d" % tb.range_of(u))
+			note_tips.append("Reach %d: its shots deal full damage within %d hexes and %d%% beyond." % [tb.range_of(u), tb.range_of(u), int(tb.rule("long_range_pct", 40))])
 	for tr in u.get("traits", []):
 		var info := TacticalBattle.trait_info(String(tr))
 		notes.append(String(info["name"]))
@@ -2533,14 +2556,15 @@ func _anim_blow(e: Dictionary) -> void:
 	var by := "psy" if kind == "psy" else (a.sfx if ranged else "")
 	# A blow struck as the stack falls: a Sister's last blow (decision 0052), or a power's
 	# "last_blow" (decision 0047). The stack stands for it, then falls.
-	var martyr := is_back and (bool(e.get("martyr", false)) or bool(e.get("last_blow", false)))
+	# Hellblasters a shot destroyed stand for their last shot the same way (decision 0068).
+	var martyr := is_back and (bool(e.get("martyr", false)) or bool(e.get("last_blow", false)) or (bool(e.get("last_shot", false)) and bool(e.get("fell", false))))
 	if _fast:
 		_apply_blow(t, e, after, by)
 		if martyr:
 			await DeathThroes.martyr_falls(self, a)
 		return
 	if martyr:
-		await DeathThroes.martyr_rises(self, a, "Martyr's Last Blow" if e.get("martyr", false) else "Strikes as it falls")
+		await DeathThroes.martyr_rises(self, a, "Martyr's Last Blow" if e.get("martyr", false) else ("For the Chapter!" if e.get("last_shot", false) else "Strikes as it falls"))
 	var is_last: bool = e.get("last", false)
 	var scale := (BACK_SCALE if is_back else 1.0) * (LAST_BLOW_SCALE if is_last else 1.0)
 	var from_c := _chest(a)
@@ -2696,6 +2720,12 @@ func _anim_blow(e: Dictionary) -> void:
 	if e.get("overwatch", false):
 		# Guns answer a charge (decision 0064): the word rises over the stack that fired.
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Overwatch!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	if e.get("shock", false):
+		# Shock Assault (decision 0068): a blow at whoever stands at an objective.
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Shock Assault!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	if is_back and e.get("last_shot", false) and not e.get("fell", false):
+		# For the Chapter! (decision 0068): the troops a shot felled fire as they drop.
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "For the Chapter!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
 	_apply_blow(t, e, after, by)
 	await _wait(RESULT * scale)
 	if martyr:
@@ -2830,7 +2860,7 @@ func _apply_blow(t: Tok, e: Dictionary, after: float, by := "") -> void:
 	# A stack destroyed by a blow it answers as it falls (a martyr's last blow, a power's
 	# "last_blow") keeps its figures standing until it has struck: DeathThroes.martyr_falls
 	# takes the count to nothing and lays them down.
-	var holds := String(e["t"]) == "hit" and (bool(e.get("martyr", false)) or bool(e.get("last_blow", false)))
+	var holds := String(e["t"]) == "hit" and (bool(e.get("martyr", false)) or bool(e.get("last_blow", false)) or bool(e.get("last_shot", false)))
 	if holds and int(e["left"]) <= 0:
 		return
 	t.count = int(e["left"])
@@ -3973,14 +4003,15 @@ func _paint_units(ci: Control) -> void:
 			else:
 				var shoot := tb.can_shoot(u)
 				var has_blast := _free_blast(u) != ""
-				if shoot:
+				if shoot and not tb.has_trait(u, "long_range"):
 					# The acting shooter's reach (decision 0060): a dashed line around the
-					# hexes its weapon reaches at full strength from where it stands.
+					# hexes its weapon reaches at full strength from where it stands. Braced
+					# guns that reach the whole field (decision 0068) have no such line.
 					var edge := _reach_outline(u["cell"], tb.range_of(u))
 					for i in range(0, edge.size(), 2):
 						ci.draw_dashed_line(edge[i], edge[i + 1], Color(1.0, 0.9, 0.62, 0.6 + 0.15 * pulse), 2.0, 7.0)
 				for f in tb.living(TacticalBattle.other(String(u["side"]))):
-					var by_hand := shoot or not tb.melee_cells(u, f, _reach).is_empty()
+					var by_hand := shoot or not tb.melee_cells(u, f, _reach).is_empty() or not tb.fire_cells(u, f, _reach).is_empty()
 					var blast: bool = has_blast and tb.sees(u["cell"], f["cell"])   # the blast needs a line of sight
 					if by_hand or blast:
 						var pts := _hex_points(_cell_pos(f["cell"]), 0.93)

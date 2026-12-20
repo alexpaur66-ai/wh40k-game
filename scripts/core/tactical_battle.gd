@@ -34,6 +34,7 @@ const CFG_PATH := "res://data/tactics.json"
 const WARP_BLAST := "warp_blast"
 ## The free act of a hero who tends the wounded (decision 0065): data/tactics.json "tenders".
 const TEND := "tend"
+const NOWHERE := Vector2i(-999, -999)             # "no hex given", for a cell that is optional
 
 static var _cfg_cache: Dictionary = {}
 
@@ -262,6 +263,23 @@ func engaged(u: Dictionary) -> bool:
 	return false
 
 
+## The same, once `mover` has walked to `to`: the Chosen who walk out of a fight to fire
+## no longer pin the troops they stood beside (decision 0068).
+func engaged_after(u: Dictionary, mover: Dictionary, to: Vector2i) -> bool:
+	if to == mover["cell"]:
+		return engaged(u)
+	var foe: bool = mover["side"] != u["side"] and mover["total_hp"] > 0
+	for nb in Hex.neighbors(u["cell"]):
+		if nb == to:
+			if foe:
+				return true
+		elif _occ.has(nb) and int(_occ[nb]) != int(mover["uid"]):
+			var o: Dictionary = units[_occ[nb]]
+			if o["side"] != u["side"] and o["total_hp"] > 0:
+				return true
+	return false
+
+
 func can_shoot(u: Dictionary) -> bool:
 	return bool(u["ranged"]) and u["total_hp"] > 0 and not engaged(u)
 
@@ -300,8 +318,11 @@ func _health(side_key: String) -> int:
 
 
 ## May the unit walk and fire in the same turn (decision 0060)? Troops with pistols and
-## flamers ("assault" in data/tactics.json) that no enemy has pinned.
+## flamers ("assault" in data/tactics.json) that no enemy has pinned, and the Chosen
+## ("marauders", decision 0068), who walk out of a fight and fire as well.
 func fires_on_the_move(u: Dictionary) -> bool:
+	if has_trait(u, "marauders"):
+		return bool(u["ranged"]) and u["total_hp"] > 0
 	return can_shoot(u) and has_trait(u, "assault")
 
 
@@ -466,6 +487,45 @@ func overwatch(u: Dictionary, target: Dictionary, from_cell: Vector2i) -> float:
 	return pct / 100.0
 
 
+## Shock Assault (decision 0068): what a blow gains against an enemy that stands on an
+## objective or next to one, for troops with the trait "shock_assault" (1.0 for the rest).
+func shock_mult(u: Dictionary, struck_cell: Vector2i) -> float:
+	if not has_trait(u, "shock_assault") or not near_objective(struck_cell):
+		return 1.0
+	return 1.0 + float(trait_info("shock_assault").get("pct", 0)) / 100.0
+
+
+func near_objective(cell: Vector2i) -> bool:
+	if objectives.has(cell):
+		return true
+	for nb in Hex.neighbors(cell):
+		if objectives.has(nb):
+			return true
+	return false
+
+
+## For the Chapter! (decision 0068): the share of a shot that the troops of `t` felled
+## by a shot would fire at `at_cell` as they fall ("last_shot" in data/tactics.json);
+## 0.0 for everyone else, for a stack that may not strike back, and at what it cannot see.
+func fallen_shot(t: Dictionary, from_cell: Vector2i, at_cell: Vector2i) -> float:
+	if not has_trait(t, "last_shot") or not bool(t["ranged"]) or not Powers.may_strike_back(t):
+		return 0.0
+	return shot_at(t, from_cell, at_cell)
+
+
+## The felled troops who fire: the trait's "pct" of them, as a stack of their own.
+func _fallen_of(t: Dictionary, slain: int) -> Dictionary:
+	var g := t.duplicate()
+	g["count"] = maxi(1, int(round(slain * float(trait_info("last_shot").get("pct", 0)) / 100.0)))
+	return g
+
+
+func _fallen_span(t: Dictionary, u: Dictionary, slain: int, mult: float) -> Dictionary:
+	if slain <= 0 or mult <= 0.0:
+		return {"min": 0, "max": 0}
+	return _span(_fallen_of(t, slain), u, mult, true)
+
+
 func melee_mult(u: Dictionary, moved := 0) -> float:
 	var m := 1.0
 	if bool(u["ranged"]) and not has_trait(u, "normal_melee"):
@@ -479,11 +539,16 @@ func melee_mult(u: Dictionary, moved := 0) -> float:
 ## Could `target` strike back at `u` for this attack? Melee draws a blow from anyone;
 ## a shot only draws return fire from a shooter free to shoot. Once per round. Only a
 ## stack the blow leaves standing strikes back (decision 0052): one it destroys does
-## not, unless its lore says so (martyr_ready).
-func will_retaliate(_u: Dictionary, target: Dictionary, ranged: bool) -> bool:
+## not, unless its lore says so (martyr_ready). `from_cell` is where `u` would fire from
+## (a forecast's): a shooter is pinned or free as the field stands once `u` is there.
+func will_retaliate(u: Dictionary, target: Dictionary, ranged: bool, from_cell := NOWHERE) -> bool:
 	if target["retaliated"] or target["total_hp"] <= 0 or not Powers.may_strike_back(target):
 		return false
-	return can_shoot(target) if ranged else true
+	if not ranged:
+		return true
+	if from_cell == NOWHERE:
+		return can_shoot(target)
+	return bool(target["ranged"]) and not engaged_after(target, u, from_cell)
 
 
 ## Will a Sister's stack destroyed now still strike its last blow? Once a battle for each
@@ -497,7 +562,9 @@ func martyr_ready(target: Dictionary) -> bool:
 ## "hidden": bool (a shot at an enemy out of sight, which does nothing),
 ## "aura": the percent its hero's aura adds where it would strike from, "aura_lost": bool
 ## (it stands in the aura now and would strike from beyond it), "aura_name",
-## "back": bool, "back_min", "back_max"}.
+## "back": bool, "back_min", "back_max", "shock": the percent Shock Assault adds to the blow,
+## "fallen": bool, "fallen_min", "fallen_max" (For the Chapter!: what the troops the shot
+## fells fire as they fall, where no ordinary answer comes)}.
 ## `from_cell` is where the attacker would stand.
 func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector2i) -> Dictionary:
 	var mult := range_mult(u, from_cell, target) if ranged else melee_mult(u, _steps(u, from_cell))
@@ -516,8 +583,10 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 		# first and a reprieve keeps a hero standing (Powers.take).
 		striker = striker.duplicate()
 		Powers.take(striker, (int(ow_span["min"]) + int(ow_span["max"])) / 2)
-	var out := _span(striker, target, mult, ranged) if striker["total_hp"] > 0 else {"min": 0, "max": 0, "slain_min": 0, "slain_max": 0}
+	var shock := 1.0 if ranged else shock_mult(u, target["cell"])
+	var out := _span(striker, target, mult * shock, ranged) if striker["total_hp"] > 0 else {"min": 0, "max": 0, "slain_min": 0, "slain_max": 0}
 	out["mult"] = mult
+	out["shock"] = int(round((shock - 1.0) * 100.0))
 	out["aura"] = aura
 	out["aura_lost"] = aura == 0 and int(u.get("aura_pct", 0)) > 0
 	out["aura_name"] = String(aura_hero(String(u["side"])).get("aura", {}).get("name", ""))
@@ -527,25 +596,37 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	out["cover"] = ranged and cover_mult(u, from_cell, target["cell"]) < 1.0
 	out["hidden"] = ranged and not aims(u, from_cell, target["cell"])
 	out["indirect"] = ranged and not out["hidden"] and not sees(from_cell, target["cell"])
-	out["back"] = will_retaliate(u, target, ranged)
+	out["back"] = will_retaliate(u, target, ranged, from_cell)
 	out["back_min"] = 0
 	out["back_max"] = 0
 	if out["back"]:
-		var bm := melee_mult(target)
+		var bm := melee_mult(target) * shock_mult(target, from_cell)
 		if ranged:
 			bm = shot_at(target, target["cell"], from_cell)   # the answer flies by its own weapon's reach, through the same cover
 		var b := _span(target, u, bm, ranged)
 		# Only a stack the blow leaves standing strikes back, with its strength from before
 		# the blow; one it destroys strikes nothing, unless it strikes its martyr's last blow.
 		var last := martyr_ready(target) or (not ranged and int(target.get("last_blow", 0)) > 0)
-		var stands_min := int(target["total_hp"]) > int(out["max"])
-		var stands_max := int(target["total_hp"]) > int(out["min"])
+		var stands_min := not _fells(target, int(out["max"]))
+		var stands_max := not _fells(target, int(out["min"]))
 		# A first strike in close combat lands before the blow, whatever the blow does.
 		var first := not ranged and int(target.get("first_strike", 0)) > 0
 		out["back_max"] = int(b["max"]) if stands_max or last or first else 0
 		out["back_min"] = int(b["min"]) if stands_min or last or first else 0
 		out["back"] = int(out["back_max"]) > 0
 		out["martyr"] = last and not stands_min and not first
+	# For the Chapter!: where no ordinary answer comes, the troops the shot fells fire.
+	out["fallen_min"] = 0
+	out["fallen_max"] = 0
+	if ranged and not out["hidden"]:
+		var fm := fallen_shot(target, target["cell"], from_cell)
+		if fm > 0.0:
+			var answers := will_retaliate(u, target, true, from_cell)
+			if not answers or _fells(target, int(out["max"])):
+				out["fallen_max"] = int(_fallen_span(target, u, int(out["slain_max"]), fm)["max"])
+			if not answers or _fells(target, int(out["min"])):
+				out["fallen_min"] = int(_fallen_span(target, u, int(out["slain_min"]), fm)["min"])
+	out["fallen"] = int(out["fallen_max"]) > 0
 	return out
 
 
@@ -569,9 +650,20 @@ func _steps(u: Dictionary, cell: Vector2i) -> int:
 	return path_to(u, cell, reach(u)).size()
 
 
+## How many of `target` a blow of `dmg` fells: its shield soaks the blow first, as
+## Powers.take does.
 func _slain_by(target: Dictionary, dmg: int) -> int:
-	var left := maxi(0, int(target["total_hp"]) - dmg)
+	var left := maxi(0, int(target["total_hp"]) - _past_shield(target, dmg))
 	return int(target["count"]) - int(ceil(float(left) / float(target["hp_each"])))
+
+
+func _past_shield(target: Dictionary, dmg: int) -> int:
+	return maxi(0, dmg - maxi(0, int(target.get("shield", 0))))
+
+
+## Would a blow of `dmg` destroy the stack, shield and all?
+func _fells(target: Dictionary, dmg: int) -> bool:
+	return _past_shield(target, dmg) >= int(target["total_hp"])
 
 
 func _defense_of(target: Dictionary) -> int:
@@ -783,12 +875,13 @@ func can(a: Dictionary) -> String:
 		"shoot":
 			if not u["ranged"]:
 				return "It has no ranged weapon."
-			if engaged(u):
+			var from = a.get("from", u["cell"])
+			# Only the Chosen walk out of a fight and fire (decision 0068).
+			if engaged(u) and not (has_trait(u, "marauders") and typeof(from) == TYPE_VECTOR2I and from != u["cell"]):
 				return "The enemy is too close to shoot."
 			var t := _enemy_target(u, a)
 			if t.is_empty():
 				return "Pick a living enemy."
-			var from = a.get("from", u["cell"])
 			if typeof(from) != TYPE_VECTOR2I:
 				return "It cannot fire from there."
 			if not aims(u, from, t["cell"]):
@@ -957,6 +1050,8 @@ func result() -> Dictionary:
 
 ## Shooters and the hero form the rear rank on the side's own edge, troops who fight
 ## hand to hand stand one hex in front of them. Each rank is spread over the rows.
+## Infiltrators ("infiltrate" in data/tactics.json: Scouts) begin the trait's "ahead"
+## columns before that front rank, short of the middle; a siege keeps everyone in line.
 func _deploy(side_key: String) -> void:
 	var left := side_key == "attacker"
 	var inward := deploy_in()
@@ -964,10 +1059,14 @@ func _deploy(side_key: String) -> void:
 	var front_col := inward + 1 if left else cols - 2 - inward
 	var back: Array = []
 	var front: Array = []
+	var ahead: Array = []
 	var hero := {}
+	var siege := String(battle.get("context", "field")) == "siege"
 	for u in sides[side_key]:
 		if u["is_hero"]:
 			hero = u
+		elif not siege and has_trait(u, "infiltrate"):
+			ahead.append(u)   # Infiltrators (decision 0068): before the line
 		elif u["ranged"]:
 			back.append(u)
 		else:
@@ -980,6 +1079,12 @@ func _deploy(side_key: String) -> void:
 		back.append(front.pop_back())
 	_place_rank(back, back_col)
 	_place_rank(front, front_col)
+	if not ahead.is_empty():
+		var by := int(trait_info("infiltrate").get("ahead", 2))
+		var col := clampi(front_col + by, front_col, cols / 2 - 1) if left else clampi(front_col - by, cols / 2 + 1, front_col)
+		while ahead.size() > rows:
+			ahead.pop_back()
+		_place_rank(ahead, col)
 
 
 ## Columns both sides stand in from their own edge (data/tactics.json "field" "deploy_in", by the
@@ -1334,12 +1439,15 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 	# The shot flies to the hex it was aimed at, where the guard steps in front: reach,
 	# cover and sight are the aimed stack's, as the forecast said, wherever the hero stood.
 	var mult := shot_at(u, u["cell"], aimed["cell"]) if ranged else melee_mult(u, moved)
+	# Shock Assault: a blow at whoever stands at an objective, and the blow back from there.
+	var shock := 1.0 if ranged else shock_mult(u, aimed["cell"])
+	var back_shock := 1.0 if ranged else shock_mult(t, u["cell"])
 	var back_ok := will_retaliate(u, t, ranged)
 	if back_ok and not ranged and int(t.get("first_strike", 0)) > 0:
 		# It strikes first: its blow lands before the attacker's is rolled.
 		Powers.used_strike_back(t)
 		back_ok = false
-		var first := _roll(t, u, melee_mult(t), false)
+		var first := _roll(t, u, melee_mult(t) * back_shock, false)
 		var lost0 := _auto._apply_damage(u, first)
 		log_lines.append("  %s strike first for %d%s" % [t["name"], first, _slain_text(lost0, u)])
 		var ev0 := _event("back", t, u, first, lost0)
@@ -1350,15 +1458,15 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		if u["total_hp"] <= 0:
 			_carnage_back(t, u)
 			return
-	var dmg := _roll(u, t, mult, ranged)
-	var back_mult := shot_at(t, aimed["cell"], u["cell"]) if ranged else melee_mult(t)
+	var dmg := _roll(u, t, mult * shock, ranged)
+	var back_mult := shot_at(t, aimed["cell"], u["cell"]) if ranged else melee_mult(t) * back_shock
 	# The blow back is rolled from the strength the target had before the attack.
 	var back_roll := _roll(t, u, back_mult, ranged) if back_ok else 0
 	# A unit that strikes as it falls ("last_blow", decision 0047) answers a blow in close
 	# combat that destroys it, even with no return blow left; rolled before the blow lands.
 	var last_roll := 0
 	if not ranged and int(t.get("last_blow", 0)) > 0 and t["total_hp"] > 0:
-		last_roll = back_roll if back_ok else _roll(t, u, melee_mult(t), false)
+		last_roll = back_roll if back_ok else _roll(t, u, melee_mult(t) * back_shock, false)
 	var label := _label(u)
 	var slain := _auto._apply_damage(t, dmg)
 	log_lines.append("%s %s %s for %d%s" % [label, "shoot" if ranged else "hit", t["name"], dmg, _slain_text(slain, t)])
@@ -1372,6 +1480,8 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		hit["charge"] = true
 	if ranged and not sees(u["cell"], aimed["cell"]):
 		hit["indirect"] = true   # it fell on troops the gun could not see (decision 0067)
+	if shock > 1.0:
+		hit["shock"] = true
 	var back := 0
 	var martyr := false
 	if back_ok:
@@ -1386,6 +1496,14 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 	if back == 0 and last_roll > 0 and t["total_hp"] <= 0:
 		last = last_roll
 		hit["last_blow"] = true   # it stands for this blow too
+	# For the Chapter! (decision 0068): where no ordinary answer comes, the troops this
+	# shot felled fire once more as they fall.
+	var fallen := 0
+	if ranged and back == 0 and slain > 0 and not t["is_hero"]:
+		var fm := fallen_shot(t, aimed["cell"], u["cell"])
+		if fm > 0.0:
+			fallen = _roll(_fallen_of(t, slain), u, fm, true)
+			hit["last_shot"] = true   # the screen lets the fallen stand for it
 	events.append(hit)
 	if back > 0:
 		Powers.used_strike_back(t)
@@ -1399,6 +1517,14 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		if martyr:
 			ev["martyr"] = true
 		events.append(ev)
+	if fallen > 0:
+		var lost3 := _auto._apply_damage(u, fallen)
+		log_lines.append("  For the Chapter! The fallen %s fire as they drop, for %d%s" % [t["name"], fallen, _slain_text(lost3, u)])
+		var ev3 := _event("back", t, u, fallen, lost3)
+		ev3["ranged"] = true
+		ev3["last_shot"] = true
+		ev3["fell"] = t["total_hp"] <= 0   # the whole stack fell: it stands for this shot, then falls
+		events.append(ev3)
 	if last > 0 and t["total_hp"] <= 0:
 		var lost2 := _auto._apply_damage(u, last)
 		log_lines.append("  %s strike as they fall, for %d%s" % [t["name"], last, _slain_text(lost2, u)])
