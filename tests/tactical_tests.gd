@@ -1124,6 +1124,24 @@ func test_a_captain_among_his_men() -> void:
 	tb._bury(cap)
 	tb.act({"type": "defend"})
 	check(int(scouts.get("aura_pct", 0)) == 0 and tb.aura_hero("attacker").is_empty(), "and it ends the moment he falls")
+	# Also when it is the round's end that takes him: a burn, with nobody's order.
+	var fire := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 20}], [{"unit": "boyz", "count": 300}], Balance.typical_hero("captain", 6)))
+	clear_obstacles(fire)
+	var burnt := fire._hero("attacker")
+	var line := stack(fire, "attacker", "tactical_marines")
+	put(fire, burnt, Vector2i(2, 4))
+	put(fire, line, Vector2i(3, 4))
+	put(fire, stack(fire, "defender", "boyz"), Vector2i(12, 8))
+	check(int(line.get("aura_pct", 0)) == pct, "a second Captain's line stands in his aura")
+	burnt["total_hp"] = 1
+	burnt["burns"] = {"test": {"dmg": 500, "rounds": 1}}
+	var was := fire.round_no
+	var turns := 0
+	while not fire.over and fire.round_no == was and turns < 20:
+		turns += 1
+		fire.act({"type": "defend"})
+	check(burnt["total_hp"] <= 0 and fire.round_no == was + 1, "he burns to death as the round ends")
+	check(int(line.get("aura_pct", 0)) == 0 and int(fire.forecast(line, stack(fire, "defender", "boyz"), true, line["cell"])["aura"]) == 0, "and his line begins the next round without it, as the forecast says")
 	# Close quarters: the Marines' bolter infantry and Dreadnought strike at full strength.
 	var shooter_pct := float(TacticalBattle.cfg()["rules"]["shooter_melee_pct"]) / 100.0
 	check(shooter_pct < 1.0 and is_equal_approx(tb.melee_mult(tacs), 1.0) and is_equal_approx(tb.melee_mult(scouts), shooter_pct),

@@ -1134,6 +1134,7 @@ func _advance() -> void:
 				# Turned by a power (decision 0057): the turn plays itself.
 				_controlled_turn(u)
 				_demise()
+				_refresh_auras()  # a hero its own troops struck down leads nobody
 				Monsters.refresh(sides)
 				AutoResolver.refresh_specials(sides)
 				log_lines.append_array(Powers.refresh(sides, events))
@@ -1191,6 +1192,7 @@ func _end_round() -> void:
 	for u in units:
 		_bury(u)
 	_demise()
+	_refresh_auras()  # a hero the round's end took (a burn) leaves no aura for the next
 	if not _alive("attacker") or not _alive("defender"):
 		_finish(_survivor())
 
