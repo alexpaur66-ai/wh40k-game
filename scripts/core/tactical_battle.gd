@@ -1783,7 +1783,8 @@ func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
 			for entry in ev["targets"]:
 				if entry["side"] == c["side"] and int(entry["slot"]) == int(c["index"]):
 					entry["cell"] = c["cell"]  # where it stands again, for the screen and replays
-		c["move"] = maxi(1, int(c["speed"]))  # blessings and curses can change speed
+		# Blessings and curses can change speed; the Waaagh!'s longer walk stays while it is on.
+		c["move"] = maxi(1, int(c["speed"])) + int((c.get("waaagh", {}) as Dictionary).get("move", 0))
 		# A unit the power sends into action again that has had its turn goes next.
 		if c != u and int(c.get("again", 0)) > 0 and c["acted"] and c["total_hp"] > 0 and c["side"] == u["side"]:
 			c["again"] = int(c["again"]) - 1

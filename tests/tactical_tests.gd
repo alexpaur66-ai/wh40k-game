@@ -456,6 +456,20 @@ func test_waaagh() -> void:
 		check(int(boyz["move"]) == walk and int(boyz.get("field_ward_pct", 0)) == 0 and int(mega.get("field_ward_pct", 0)) == 0 and is_equal_approx(tb.waaagh_mult(boyz), 1.0), "and the Orks are as they were")
 	else:
 		check(false, "the test's battle lasts into the next round")
+	# A power cast while it is on sets every unit's walk again by its speed: the Waaagh!'s
+	# hexes stay, and are taken off once when the round ends.
+	var tb3 := TacticalBattle.new(skirmish(1, 11, "librarian", "warboss"))
+	var boss3 := hero(tb3, "defender")
+	var boyz3 := stack(tb3, "defender", "boyz")
+	bring_up(tb3, boss3)
+	var round3 := tb3.round_no
+	check(tb3.act({"type": "waaagh"}) == "" and tb3.active()["uid"] == boss3["uid"], "in another battle the Warboss calls it, and still has his turn")
+	check(int(boyz3["move"]) == maxi(1, int(boyz3["speed"])) + more, "his Boyz walk %d hexes farther" % more)
+	var order: Array = tb3.abilities(boss3).filter(func(ab): return ab["target"] == "ally" and String(ab["why"]) == "")
+	check(not order.is_empty() and tb3.act({"type": "cast", "power": String(order[0]["id"]), "target": boyz3["uid"]}) == "", "then he casts one of his orders on them")
+	check(tb3.round_no == round3 and tb3.waaagh_on("defender") and int(boyz3["move"]) == maxi(1, int(boyz3["speed"])) + more, "a power cast while it is on leaves the Boyz their longer walk (%d, speed %d)" % [int(boyz3["move"]), int(boyz3["speed"])])
+	tb3._end_waaagh()
+	check(int(boyz3["move"]) == maxi(1, int(boyz3["speed"])), "and when it ends they walk as their speed says (%d)" % int(boyz3["move"]))
 	# The battle AI calls it in the round its blades can land their blows with it.
 	var tb2 := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 40}, {"unit": "gretchin", "count": 30}], [{"unit": "tactical_marines", "count": 10}]))
 	clear_obstacles(tb2)
@@ -2515,7 +2529,7 @@ func test_ai_keeps_a_hero_with_troops_out_of_harm() -> void:
 	# Whole battles: the hero of the winning side seldom falls. Thirteen Boyz, not the
 	# fourteen of before decision 0070: fourteen stood at the edge of what a level 1
 	# Captain's health bears (he fell in 1 battle of 20), and since they call the Waaagh!
-	# in the first round they fell him in 3 of 20; the decision says so.
+	# they fell him in 2 of 20; the decision says so.
 	var fell := 0
 	var won := 0
 	for seed in range(1, 21):

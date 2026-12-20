@@ -70,7 +70,7 @@
 			"Once a battle the Orks may call the Waaagh!. On the battlefield G calls it, or the Waaagh! button, on the turn of any stack that carries it ({waaagh_units}, the Warboss and the Weirdboy). The stack that raised the shout still has its turn.",
 			"Until the round ends every such stack walks {waaagh_move} hexes farther and strikes {waaagh_pct}% harder hand to hand, in its own blows and in the blows it strikes back. A green ring marks each of them. The Orks' machines, the Deff Dread and the Killa Kans, stomp on at their own pace.",
 			"Stacks that had their turn before the shout cannot use the longer walk, so call it early in a round, in the round your blades can reach the enemy. It is called once: when the round ends it is spent for the battle.",
-			"{krump_units} have their Krumpin' Time: while the Waaagh! is on they take {krump_ward}% less damage. The Warboss is Da Biggest and da Best: his blows hand to hand deal {biggest_pct}% more instead.",
+			"{krump_units} have their Krumpin' Time: while the Waaagh! is on they take {krump_ward}% less damage. The Warboss is Da Biggest and da Best: his blows hand to hand deal {biggest_pct}% more instead. His power WAAAGH! is another thing: an order he casts with his Waaagh! energy like his others, and the two add up.",
 			"Facing Orks who have not called it yet, count their charge {waaagh_move} hexes longer than it looks. A quick battle has no Waaagh!."
 		]},
 		"retreat": {"name": "Retreat", "lore": "A hero who lives can raise another army.", "paras": [
