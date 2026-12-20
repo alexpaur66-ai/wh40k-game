@@ -4,9 +4,9 @@
 		{
 			"id": "ground",
 			"build": "2026-12-21",
-			"prs": [91],
+			"prs": [91, 92],
 			"title": "Cover and ground worth holding",
-			"summary": "The battlefield has more wreckage, and it shields whoever stands behind it from fire. A standard in the middle of the field marks ground worth holding: the side that takes it strikes harder.",
+			"summary": "The battlefield has more wreckage, and it shields whoever stands behind it from fire; a wreck or a ruin hides them altogether. A standard in the middle of the field marks ground worth holding: the side that takes it strikes harder.",
 			"art": ["screens", "battle_field"],
 			"variants": [
 				{"label": "Sisters: find the clear line", "faction": "sororitas", "subfaction": "valorous_heart", "class": "canoness", "foe": "orks", "worth": 26000,
@@ -21,6 +21,7 @@
 			"try": [
 				"Answer the battle's question with Attack! to command it on the battlefield.",
 				"There is more wreckage on the field than before. A shot whose straight line crosses a piece of it loses 50% of its damage, and so does the fire that answers: the forecast over an enemy says \"the target is in cover\". Flame weapons ignore cover, and a psyker's free warp blast does not.",
+				"A wreck or a ruin is too tall to see past: no shot and no warp blast flies through one. Hover an enemy behind it and a red line stops at what hides it; walk a hex or two until the line is clear.",
 				"The hex in the middle of the field carries a standard. End a unit's move on it and it is yours until an enemy stands there; the standard takes your colour. You need not stay on it.",
 				"From the next round, while you hold it, your whole army strikes 8% harder. Hover the round's label at the top to see who holds it.",
 				"$how",

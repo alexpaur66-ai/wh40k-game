@@ -1406,6 +1406,8 @@ func _work_out_plan() -> void:
 				_plan["text"] = _area_words(u, ab, struck)
 		elif String(ab.get("target", "enemy")) == "ally":
 			_plan = {"kind": "", "why": "Pick one of your own units the power can help."}
+		elif _casting == TacticalBattle.WARP_BLAST and not target.is_empty() and target["side"] != u["side"] and not tb.sees(u["cell"], target["cell"]):
+			_plan = _hidden_plan(u["cell"], target)
 		else:
 			_plan = {"kind": "", "why": "Pick an enemy the power can harm."}
 		return
@@ -1416,7 +1418,8 @@ func _work_out_plan() -> void:
 				_plan["head"] = "Ground worth holding"
 				_plan["text"] = "Take it: your side strikes %d%% harder\nfrom the next round, while it holds it" % int(tb.rule("hold_pct", 0))
 		elif _obstacles.has(_hover):
-			_plan = {"kind": "", "why": "%s blocks the way." % _obstacle_name(String(_obstacles[_hover]))}
+			var tall: bool = TacticalBattle.cfg().get("tall", []).has(String(_obstacles[_hover]))
+			_plan = {"kind": "", "why": "%s blocks the way%s." % [_obstacle_name(String(_obstacles[_hover])), " and the view: no shot flies past it" if tall else ""]}
 		else:
 			_plan = {"kind": "", "why": "It cannot get there this turn."}
 		return
@@ -1433,6 +1436,9 @@ func _work_out_plan() -> void:
 				if d < least:
 					least = d
 					stand = c
+		if not tb.sees(stand, target["cell"]):
+			_plan = _hidden_plan(stand, target)
+			return
 		var fc := tb.forecast(u, target, true, stand)
 		_plan = {"kind": "shoot", "target": target["uid"], "text": _forecast_words(fc, target, true, tb.range_of(u))}
 		if stand != u["cell"]:
@@ -1443,6 +1449,9 @@ func _work_out_plan() -> void:
 	var cells := tb.melee_cells(u, target, _reach)
 	var blast := _free_blast(u)
 	if cells.is_empty():
+		if blast != "" and not tb.power_targets(u, blast).has(target):
+			_plan = _hidden_plan(u["cell"], target)
+			return
 		if blast != "":
 			# A psyker out of sword's reach strikes with the mind.
 			_plan = {"kind": "cast", "power": blast, "target": target["uid"], "head": "Warp blast", "text": _power_words(u, tb._ability(u, blast), target)}
@@ -1465,6 +1474,16 @@ func _work_out_plan() -> void:
 	if blast != "":
 		words += "\n[C] to use the power instead"
 	_plan = {"kind": "attack", "target": target["uid"], "from": from, "path": path, "text": words}
+
+
+## The plan for an enemy something tall hides from `from`: no order, the reason, and the
+## hex in the way for the picture.
+func _hidden_plan(from: Vector2i, target: Dictionary) -> Dictionary:
+	var at := tb.blocker(from, target["cell"])
+	var what := _obstacle_name(String(_obstacles.get(at, "")))
+	return {"kind": "", "why": "%s hides that enemy: no shot or warp blast flies past it." % what,
+		"head": "Out of sight", "text": "%s hides it from here\nNo shot or warp blast flies past" % what,
+		"blocker": at, "sight_from": from, "sight_to": target["cell"]}
 
 
 ## The power a hero falls back on when a click on an enemy cannot be a shot or a charge:
@@ -3783,7 +3802,7 @@ func _paint_units(ci: Control) -> void:
 					ci.draw_polyline(cp, Color(PSY_COLOR if c["side"] != u["side"] else HEAL_COLOR, 0.45 + 0.3 * pulse), 2.5, true)
 			else:
 				var shoot := tb.can_shoot(u)
-				var blast := _free_blast(u) != ""
+				var has_blast := _free_blast(u) != ""
 				if shoot:
 					# The acting shooter's reach (decision 0060): a dashed line around the
 					# hexes its weapon reaches at full strength from where it stands.
@@ -3792,6 +3811,7 @@ func _paint_units(ci: Control) -> void:
 						ci.draw_dashed_line(edge[i], edge[i + 1], Color(1.0, 0.9, 0.62, 0.6 + 0.15 * pulse), 2.0, 7.0)
 				for f in tb.living(TacticalBattle.other(String(u["side"]))):
 					var by_hand := shoot or not tb.melee_cells(u, f, _reach).is_empty()
+					var blast: bool = has_blast and tb.sees(u["cell"], f["cell"])   # the blast needs a line of sight
 					if by_hand or blast:
 						var pts := _hex_points(_cell_pos(f["cell"]), 0.93)
 						pts.append(pts[0])
@@ -3811,6 +3831,13 @@ func _paint_units(ci: Control) -> void:
 		hp.append(hp[0])
 		ci.draw_polyline(hp, Color(1, 0.95, 0.8, 0.8), 2.0, true)
 	var kind := String(_plan.get("kind", ""))
+	if _plan.has("blocker"):
+		# The line of sight a tall obstacle cuts: a dashed line that stops at it, and its hex ringed.
+		var cut := _cell_pos(_plan["blocker"])
+		ci.draw_dashed_line(_cell_pos(_plan["sight_from"]), cut, Color(UIKit.BAD, 0.75), 2.5, 9.0)
+		var ring := _hex_points(cut, 0.95)
+		ring.append(ring[0])
+		ci.draw_polyline(ring, Color(UIKit.BAD, 0.85), 3.0, true)
 	if kind in ["move", "attack", "shoot"]:
 		var prev: Vector2 = act.pos if act != null else Vector2.ZERO
 		for c in _plan.get("path", []):
@@ -3863,7 +3890,7 @@ func _paint_units(ci: Control) -> void:
 		_marks.paint_marks(ci)
 	for t in list:
 		_paint_plate(ci, t)
-	if kind in ["shoot", "attack", "cast", "move"] and _plan.has("text"):
+	if (kind in ["shoot", "attack", "cast", "move"] or _plan.has("blocker")) and _plan.has("text"):
 		_paint_forecast(ci, String(_plan["text"]), kind, String(_plan.get("head", "")))
 
 

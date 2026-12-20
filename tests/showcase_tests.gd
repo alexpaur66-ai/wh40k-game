@@ -284,6 +284,7 @@ func _ground(gs: GameState, me: Dictionary, tag: String) -> void:
 	t.check(said.contains("loses %d%% of its damage" % int(cfg["rules"]["cover_pct"])), "%s: the note's cover is the data's" % tag)
 	t.check(said.contains("strikes %d%% harder" % int(cfg["rules"]["hold_pct"])), "%s: and so is what the standard gives" % tag)
 	t.check(int(cfg["objectives"]["field"]) == 1 and said.contains("The hex in the middle of the field carries a standard"), "%s: one standard on a field, as the note says" % tag)
+	t.check(cfg.get("tall", []) == ["wreck", "ruin"] and said.contains("A wreck or a ruin is too tall to see past"), "%s: the note names the obstacles the data calls tall" % tag)
 	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
 	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open, where the standards are" % tag)
 	var guns := 0

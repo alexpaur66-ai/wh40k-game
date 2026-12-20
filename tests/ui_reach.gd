@@ -57,6 +57,8 @@ func run(t) -> bool:
 		var far := {}
 		var near := {}
 		for f in tb.living("defender"):
+			if not tb.sees(guns["cell"], f["cell"]):
+				continue   # behind a wreck: not a shot at all (decision 0063, tests/ui_ground.gd)
 			if tb.range_mult(guns, guns["cell"], f) < 1.0:
 				far = f
 			else:
