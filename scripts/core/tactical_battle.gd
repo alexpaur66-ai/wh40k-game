@@ -119,6 +119,7 @@ func _init(b: Dictionary) -> void:
 			u["cell"] = Vector2i(-1, -1)
 			if u["is_hero"]:
 				u["tend"] = tend_of(b[side_key].get("hero"))
+				u["aura"] = aura_of(b[side_key].get("hero"))
 				_bring_held_back(u, b[side_key].get("hero"))
 			units.append(u)
 	log_lines.append_array(Monsters.begin(sides))  # the neutral bosses' rules (decision 0023)
@@ -126,6 +127,7 @@ func _init(b: Dictionary) -> void:
 	_scatter_obstacles()
 	_deploy("attacker")
 	_deploy("defender")
+	_refresh_auras()
 	var placed: Array = []
 	for u in units:
 		placed.append({"side": u["side"], "slot": u["index"], "cell": u["cell"]})
@@ -459,6 +461,8 @@ func martyr_ready(target: Dictionary) -> bool:
 ## "hidden": bool (a shot at an enemy out of sight, which does nothing),
 ## "struck": the unit the blow lands on, "guard": the uid of a hero who steps in front,
 ## "overwatch": bool (the charged stack fires first), "ow_min", "ow_max",
+## "aura": the percent its hero's aura adds where it would strike from, "aura_lost": bool
+## (it stands in the aura now and would strike from beyond it), "aura_name",
 ## "back": bool, "back_min", "back_max"}.
 ## `from_cell` is where the attacker would stand.
 func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2i) -> Dictionary:
@@ -474,14 +478,22 @@ func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2
 	var ow := 0.0 if ranged else overwatch(u, aimed, from_cell)
 	var ow_span := {"min": 0, "max": 0}
 	var striker := u
+	var aura := aura_at(u, from_cell)
+	if aura != int(u.get("aura_pct", 0)):
+		# It would strike from where its hero's aura reaches it, or from beyond it.
+		striker = u.duplicate()
+		striker["aura_pct"] = aura
 	if ow > 0.0:
 		ow_span = _span(aimed, u, ow, true)
 		# A copy takes the middle of that fire as the charger would: a shield soaks it
 		# first and a reprieve keeps a hero standing (Powers.take).
-		striker = u.duplicate()
+		striker = striker.duplicate()
 		Powers.take(striker, (int(ow_span["min"]) + int(ow_span["max"])) / 2)
 	var out := _span(striker, target, mult, ranged) if striker["total_hp"] > 0 else {"min": 0, "max": 0, "slain_min": 0, "slain_max": 0}
 	out["mult"] = mult
+	out["aura"] = aura
+	out["aura_lost"] = aura == 0 and int(u.get("aura_pct", 0)) > 0
+	out["aura_name"] = String(aura_hero(String(u["side"])).get("aura", {}).get("name", ""))
 	out["overwatch"] = ow > 0.0
 	out["ow_min"] = int(ow_span["min"])
 	out["ow_max"] = int(ow_span["max"])
@@ -619,6 +631,49 @@ func tend_targets(u: Dictionary, cell: Vector2i) -> Array:
 		if not c["is_hero"] and c["total_hp"] > 0 and c["total_hp"] < c["start_hp"] and int(c.get("no_heal", 0)) <= 0 and Hex.distance(cell, c["cell"]) <= hexes:
 			out.append(c)
 	return out
+
+
+## The aura a hero's presence lays on its troops (decision 0066): data/tactics.json
+## "auras" by hero class. {"name", "pct": more damage in percent ("pct" and "per_level"
+## for each of the hero's levels), "reach": hexes}; {} for a hero without one.
+func aura_of(hero) -> Dictionary:
+	if hero == null:
+		return {}
+	var a: Dictionary = (cfg().get("auras", {}) as Dictionary).get(String(hero.get("class_id", "")), {})
+	if a.is_empty():
+		return {}
+	return {"name": String(a.get("name", "")), "reach": int(a.get("reach", 0)),
+		"pct": int(float(a.get("pct", 0)) + float(a.get("per_level", 0)) * int(hero.get("level", 1)))}
+
+
+## The damage in percent a stack of troops standing on `cell` would deal more for its
+## hero's aura: only troops, never the hero, within the aura's reach of the living hero.
+func aura_at(u: Dictionary, cell: Vector2i) -> int:
+	if u["is_hero"]:
+		return 0
+	var best := 0
+	for h in sides[u["side"]]:
+		if h["is_hero"] and h["total_hp"] > 0 and not (h.get("aura", {}) as Dictionary).is_empty():
+			if Hex.distance(cell, h["cell"]) <= int(h["aura"].get("reach", 0)):
+				best = maxi(best, int(h["aura"].get("pct", 0)))
+	return best
+
+
+## The living hero of `side_key` whose presence is an aura, {} if it has none.
+func aura_hero(side_key: String) -> Dictionary:
+	for h in sides[side_key]:
+		if h["is_hero"] and h["total_hp"] > 0 and not (h.get("aura", {}) as Dictionary).is_empty():
+			return h
+	return {}
+
+
+## Every stack carries what its hero's aura gives it where it stands now ("aura_pct",
+## counted by AutoResolver.special_pct); set again whenever anyone moves or falls.
+func _refresh_auras() -> void:
+	for u in units:
+		var now := aura_at(u, u["cell"]) if u["total_hp"] > 0 and in_field(u["cell"]) else 0
+		if now > 0 or u.has("aura_pct"):
+			u["aura_pct"] = now
 
 
 ## Health the hero's tending would give `target` back right now.
@@ -805,6 +860,7 @@ func act(a: Dictionary) -> String:
 			_retreat(String(u["side"]))
 			return ""
 	_demise()
+	_refresh_auras()  # a fallen hero's aura ends at once
 	Monsters.refresh(sides)  # a fallen Patriarch's Brood mind ends at once
 	AutoResolver.refresh_specials(sides)
 	log_lines.append_array(Powers.refresh(sides, events))
@@ -1090,6 +1146,7 @@ func _advance() -> void:
 				# Turned by a power (decision 0057): the turn plays itself.
 				_controlled_turn(u)
 				_demise()
+				_refresh_auras()  # a hero its own troops struck down leads nobody
 				Monsters.refresh(sides)
 				AutoResolver.refresh_specials(sides)
 				log_lines.append_array(Powers.refresh(sides, events))
@@ -1147,6 +1204,7 @@ func _end_round() -> void:
 	for u in units:
 		_bury(u)
 	_demise()
+	_refresh_auras()  # a hero the round's end took (a burn) leaves no aura for the next
 	if not _alive("attacker") or not _alive("defender"):
 		_finish(_survivor())
 
@@ -1196,6 +1254,7 @@ func _move(u: Dictionary, to: Vector2i) -> void:
 		ev["flight"] = true   # borne up by a power (Levitation), not by jump packs
 	events.append(ev)
 	_take_ground(u)
+	_refresh_auras()
 
 
 ## One attack and the blow struck back, both rolled from the strengths before either

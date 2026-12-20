@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -378,6 +378,35 @@ func _tending(gs: GameState, me: Dictionary, tag: String) -> void:
 			tended += 1
 	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
 	t.check(tended == 4, "%s: and she tends the wounded in every one of them (%d of 4)" % [tag, tended])
+
+
+## Decision 0066: a Captain whose presence is an aura, with a line to stand among.
+func _rites(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var aura: Dictionary = TacticalBattle.cfg()["auras"].get("captain", {})
+	t.check(String(me["class_id"]) == "captain" and not aura.is_empty(), "%s: the hero is a Captain, whose presence is an aura" % tag)
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	var pct := int(aura["pct"]) + int(aura["per_level"]) * int(me["level"])
+	t.check(said.contains("within %d of the Captain" % int(aura["reach"])) and said.contains("deal %d%% more damage (%d%% and %d%% more for each of his levels)" % [pct, int(aura["pct"]), int(aura["per_level"])]) and said.contains(String(aura["name"])),
+		"%s: the note's reach and strength are the data's (%d%% at level %d)" % [tag, pct, me["level"]])
+	t.check(me["army"].any(func(s): return TacticalBattle.unit_traits(String(s["unit"])).has("normal_melee")), "%s: the army has troops who fight at close quarters" % tag)
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open" % tag)
+	var opening := TacticalBattle.new(b.duplicate(true))
+	t.check(int(opening._hero("attacker")["aura"]["pct"]) == pct and (opening._hero("defender").get("aura", {}) as Dictionary).is_empty(), "%s: on the battlefield his aura is that strong, and the foe's hero has none" % tag)
+	t.check(opening.living("attacker").any(func(c): return int(c.get("aura_pct", 0)) == pct), "%s: and troops stand inside it as the battle opens" % tag)
+	var won := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		tb.auto_finish()
+		if tb.result()["winner"] == "attacker":
+			won += 1
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
 
 
 func _known_as_showcase() -> void:

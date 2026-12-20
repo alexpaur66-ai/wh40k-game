@@ -10,6 +10,7 @@ extends SceneTree
 ##                    ... -s res://tests/ui_tactical.gd -- only=ground     (tests/ui_ground.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=overwatch  (tests/ui_overwatch.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=tend       (tests/ui_tend.gd)
+##                    ... -s res://tests/ui_tactical.gd -- only=rites      (tests/ui_rites.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -62,6 +63,10 @@ func _run() -> void:
 		return
 	if only == "tend":
 		await _tend()
+		_finish()
+		return
+	if only == "rites":
+		await _rites()
 		_finish()
 		return
 	var speed := 3.0 if shots_dir != "" else 40.0
@@ -430,6 +435,7 @@ func _run() -> void:
 	await _reach()
 	await _overwatch()
 	await _tend()
+	await _rites()
 	await _ground()   # last: it leaves its battle open
 
 	_finish()
@@ -480,6 +486,16 @@ func _tend() -> void:
 	if part != null:
 		ran = await part.run(self)
 	_check(ran == true, "the tending part (tests/ui_tend.gd) ran to its end")
+
+
+## A Captain among his troops, as a person gives the orders (decision 0066).
+func _rites() -> void:
+	var part = TestEnv.part("res://tests/ui_rites.gd")
+	_check(part != null, "tests/ui_rites.gd compiles")
+	var ran = false
+	if part != null:
+		ran = await part.run(self)
+	_check(ran == true, "the Captain's part (tests/ui_rites.gd) ran to its end")
 
 
 ## Weapons' reach and firing on the move, as a person gives the orders (decision 0060).
