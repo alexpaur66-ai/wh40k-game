@@ -722,6 +722,14 @@ static func rules_text(text: String) -> String:
 		"shock_pct": int(TacticalBattle.trait_info("shock_assault").get("pct", 0)),
 		"marauder_units": _and_list(_units_with_trait("marauders")),
 		"braced_guns": _and_list(_units_with_trait("long_range")),
+		# Dark pacts (decision 0069).
+		"pact_units": _and_list(_units_with_trait("dark_pact")),
+		"pact_pct": int(TacticalBattle.trait_info("dark_pact").get("pct", 0)),
+		"pact_fail": int(TacticalBattle.trait_info("dark_pact").get("fail_pct", 0)),
+		"pact_toll": int(TacticalBattle.trait_info("dark_pact").get("toll_pct", 0)),
+		"bloodshed_units": _and_list(_units_with_trait("unholy_bloodshed")),
+		"bloodshed_pct": int(TacticalBattle.trait_info("unholy_bloodshed").get("pct", 0)),
+		"glory_pct": int(TacticalBattle.trait_info("chance_for_glory").get("pct", 0)),
 		# Cover and ground worth holding (the battlefield rebuild), from data/tactics.json.
 		"flamers": _and_list(_units_with_trait("ignores_cover")),
 		"cover_pct": int(TacticalBattle.cfg().get("rules", {}).get("cover_pct", 0)),

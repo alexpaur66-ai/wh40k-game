@@ -47,10 +47,40 @@ const HOLD_WEAR := 0.04        # this share of the enemy's health over that many
 const TEND_KEEP_UP := 1.5      # a hero who tends the wounded walks, before it casts or strikes, to a hex with this much more of its troops within its reach
 const TELEPORT_RISK := 0.2     # troops teleport only to where the enemy could take less than this share of their strength before they strike
 const TELEPORT_BITE := 0.25    # and only for a blow that takes at least this share of its target's health
+const PACT_PRICE := 1.0        # troops make a dark pact when what it adds to the blow outweighs this much of what the warp may take
 const PRESS_RATIO := 1.5       # troops locked in a fight strike at a bearable loss when their side outweighs the enemy by this much
 
 
 static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
+	return _with_pact(tb, u, _choose(tb, u))
+
+
+## Dark pacts (decision 0069): a shot or a blow is ordered with a pact when what the
+## pact adds to it outweighs what the warp may take from the stack for it.
+static func _with_pact(tb: TacticalBattle, u: Dictionary, a: Dictionary) -> Dictionary:
+	var kind := String(a.get("type", ""))
+	if not (kind in ["attack", "shoot"]) or tb.pact_pct(u) <= 0:
+		return a
+	var f: Dictionary = tb.unit(int(a["target"]))
+	var from: Vector2i = a.get("from", u["cell"])
+	var plain := tb.forecast(u, f, kind == "shoot", from)
+	var sworn := tb.forecast(u, f, kind == "shoot", from, true)
+	if int(sworn["pact"]) <= 0:
+		return a
+	var fail := float(sworn["pact_fail"]) / 100.0
+	var toll := float(sworn["pact_toll"])
+	var bare := (float(plain["min"]) + float(plain["max"])) / 2.0
+	var kept := bare * (1.0 + float(sworn["pact"]) / 100.0)                  # the warp asks nothing
+	var paid := kept if u["is_hero"] else kept * (1.0 - toll / maxf(1.0, float(u["total_hp"])))   # it took its toll first: fewer of them strike
+	var gain := (1.0 - fail) * _gain(f, kept) + fail * _gain(f, paid) - _gain(f, bare)
+	if gain <= _caution(u) * fail * _loss(u, toll) * PACT_PRICE:
+		return a
+	var b := a.duplicate()
+	b["pact"] = true
+	return b
+
+
+static func _choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 	if u.is_empty():
 		return {"type": "defend"}
 	var foes := tb.living(TacticalBattle.other(String(u["side"])))

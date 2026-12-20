@@ -38,6 +38,7 @@ func _initialize() -> void:
 		"test_shock_assault",
 		"test_chosen_marauders",
 		"test_braced_guns",
+		"test_dark_pacts",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
 		"test_bonuses_and_wards",
@@ -367,6 +368,108 @@ func test_braced_guns() -> void:
 	check(Hex.distance(havocs["cell"], boyz["cell"]) > tb.range_of(havocs), "the test's target stands beyond the heavy weapons' reach")
 	check(is_equal_approx(float(tb.forecast(havocs, boyz, true, havocs["cell"])["mult"]), 1.0), "the Havocs' shot is whole at any distance")
 	check(is_equal_approx(float(tb.forecast(line, boyz, true, line["cell"])["mult"]), tb.rule("long_range_pct", 40) / 100.0), "the line's bolters lose their share beyond their reach")
+
+
+## Dark pacts (decision 0069): the troops of Chaos strike harder at a price the warp
+## may ask first.
+func test_dark_pacts() -> void:
+	var info := TacticalBattle.trait_info("dark_pact")
+	var pct := int(info.get("pct", 0))
+	var fail := int(info.get("fail_pct", 0))
+	var toll_pct := int(info.get("toll_pct", 0))
+	check(pct > 0 and fail > 0 and fail < 100 and toll_pct > 0 and toll_pct < 50, "the data prices the pact (+%d%%, %d in 100, %d%% of the stack)" % [pct, fail, toll_pct])
+	for id in ["cultists", "chaos_marines", "possessed", "helbrute", "raptors", "havocs", "chosen", "defiler"]:
+		check(TacticalBattle.unit_traits(id).has("dark_pact"), "the troops of Chaos make pacts: %s" % id)
+	var blood := int(TacticalBattle.trait_info("unholy_bloodshed").get("pct", 0))
+	check(blood > pct and TacticalBattle.unit_traits("possessed").has("unholy_bloodshed"), "the Possessed's first pact is worth more (+%d%%)" % blood)
+	for failing in [false, true]:
+		info["fail_pct"] = 100 if failing else 0
+		var tb := TacticalBattle.new(battle_of([{"unit": "chaos_marines", "count": 30}, {"unit": "possessed", "count": 10}], [{"unit": "boyz", "count": 80}, {"unit": "nobz", "count": 12}]))
+		clear_obstacles(tb)
+		var csm := stack(tb, "attacker", "chaos_marines")
+		var pos := stack(tb, "attacker", "possessed")
+		var boyz := stack(tb, "defender", "boyz")
+		var nobz := stack(tb, "defender", "nobz")
+		put(tb, csm, Vector2i(3, 4))
+		put(tb, pos, Vector2i(7, 2))
+		put(tb, boyz, Vector2i(7, 4))
+		put(tb, nobz, Vector2i(8, 2))
+		bring_up(tb, csm)
+		var plain := tb.forecast(csm, boyz, true, csm["cell"])
+		var sworn := tb.forecast(csm, boyz, true, csm["cell"], true)
+		var toll := tb.pact_toll(csm)
+		if not failing:
+			check(int(plain["pact"]) == 0 and int(sworn["pact"]) == pct and int(sworn["pact_toll"]) == toll and toll == int(round(int(csm["total_hp"]) * toll_pct / 100.0)), "a forecast names the pact's price (%s)" % str(sworn))
+			check(absi(int(sworn["max"]) - int(round(int(plain["max"]) * (100 + pct) / 100.0))) <= 1 and int(sworn["min"]) < int(round(int(plain["min"]) * (100 + pct) / 100.0)) and int(sworn["min"]) > int(plain["min"]), "at best the whole stack strikes %d%% harder, at worst the thinned one (%d-%d against %d-%d)" % [pct, int(sworn["min"]), int(sworn["max"]), int(plain["min"]), int(plain["max"])])
+			check(tb.can({"type": "shoot", "target": boyz["uid"], "pact": true}) == "", "the order is lawful")
+		var hp := int(csm["total_hp"])
+		tb.take_events()
+		tb.act({"type": "shoot", "target": boyz["uid"], "pact": true})
+		var ev: Array = tb.take_events()
+		var due: Array = ev.filter(func(e): return e["t"] == "tick" and e.has("pact"))
+		var hit: Dictionary = ev.filter(func(e): return e["t"] == "hit")[0]
+		check(hit.get("pact", false) and int(hit["dmg"]) >= int(sworn["min"]) and int(hit["dmg"]) <= int(sworn["max"]), "the blow lands as forecast (%d in %d-%d)" % [int(hit["dmg"]), int(sworn["min"]), int(sworn["max"])])
+		if failing:
+			check(due.size() == 1 and int(due[0]["targets"][0]["dmg"]) == toll and ev.find(due[0]) < ev.find(hit), "the warp takes its due before the blow (%s)" % str(due))
+			check(int(hit["dmg"]) <= int(round(int(plain["max"]) * (100 + pct) / 100.0 * (hp - toll) / hp)) + 1, "and the thinned stack strikes (%d)" % int(hit["dmg"]))
+		else:
+			check(due.is_empty() and int(hit["dmg"]) >= int(round(int(plain["min"]) * (100 + pct) / 100.0)) - 1, "the warp asks nothing and the whole stack strikes (%d)" % int(hit["dmg"]))
+		# The Possessed: their first pact of the battle, then the ordinary one.
+		if tb.over or pos["total_hp"] <= 0 or nobz["total_hp"] <= 0:
+			check(false, "the test's armies still stand")
+			continue
+		bring_up(tb, pos)
+		var first := tb.forecast(pos, nobz, false, pos["cell"], true)
+		check(int(first["pact"]) == blood and not pos.get("bloodshed", false), "Unholy Bloodshed is forecast for the first pact (+%d%%)" % int(first["pact"]))
+		tb.act({"type": "attack", "target": nobz["uid"], "from": pos["cell"], "pact": true})
+		check(pos.get("bloodshed", false) and (pos["total_hp"] <= 0 or tb.pact_pct(pos) == pct), "and is spent by it")
+		# Others make none, and the warp never takes the last of a stack.
+		if not tb.over and boyz["total_hp"] > 0:
+			bring_up(tb, boyz)
+			check(tb.pact_pct(boyz) == 0 and tb.can({"type": "attack", "target": csm["uid"], "from": boyz["cell"], "pact": true}) != "", "Boyz make no pacts")
+		var one := csm.duplicate()
+		one["total_hp"] = 1
+		one["count"] = 1
+		check(tb.pact_toll(one) == 0, "the warp does not take the last of a stack")
+	info["fail_pct"] = fail
+	# The battle AI makes a pact for a blow that tells, not for a scratch.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "chaos_marines", "count": 30}], [{"unit": "boyz", "count": 80}, {"unit": "land_raider", "count": 4}]))
+	clear_obstacles(tb2)
+	var csm2 := stack(tb2, "attacker", "chaos_marines")
+	var boyz2 := stack(tb2, "defender", "boyz")
+	var tank := stack(tb2, "defender", "land_raider")
+	put(tb2, csm2, Vector2i(3, 4))
+	put(tb2, boyz2, Vector2i(6, 4))
+	put(tb2, tank, Vector2i(12, 8))
+	bring_up(tb2, csm2)
+	var told: Dictionary = BattleAI._with_pact(tb2, csm2, {"type": "shoot", "target": boyz2["uid"]})
+	var scratch: Dictionary = BattleAI._with_pact(tb2, csm2, {"type": "shoot", "target": tank["uid"]})
+	check(told.get("pact", false) and not scratch.get("pact", false), "the battle AI swears for a volley into the Boyz and not for a scratch on a Land Raider (%s, %s)" % [str(told), str(scratch)])
+	check(BattleAI._with_pact(tb2, csm2, {"type": "defend"}) == {"type": "defend"}, "and leaves other orders as they are")
+	# The lords of Chaos make pacts of their own, and the Chaos Lord has his Chance for Glory.
+	var glory := int(TacticalBattle.trait_info("chance_for_glory").get("pct", 0))
+	check(glory > 0 and TacticalBattle.hero_traits({"class_id": "chaos_lord"}) == ["dark_pact", "chance_for_glory"] and TacticalBattle.hero_traits({"class_id": "sorcerer"}) == ["dark_pact"] and TacticalBattle.hero_traits({"class_id": "captain"}).is_empty() and TacticalBattle.hero_traits(null).is_empty(),
+		"the data gives the lords of Chaos their pacts and the Chaos Lord his Chance for Glory (+%d%%)" % glory)
+	var tb3 := TacticalBattle.new(battle_of([{"unit": "cultists", "count": 20}], [{"unit": "boyz", "count": 30}, {"unit": "gretchin", "count": 40}], master("chaos_lord")))
+	clear_obstacles(tb3)
+	var lord := hero(tb3, "attacker")
+	var boyz3 := stack(tb3, "defender", "boyz")
+	put(tb3, lord, Vector2i(5, 4))
+	put(tb3, boyz3, Vector2i(6, 4))
+	put(tb3, stack(tb3, "defender", "gretchin"), Vector2i(12, 8))
+	bring_up(tb3, lord)
+	var blow := tb3.forecast(lord, boyz3, false, lord["cell"])
+	var sworn3 := tb3.forecast(lord, boyz3, false, lord["cell"], true)
+	check(int(blow["glory"]) == glory and int(tb3.forecast(lord, boyz3, true, lord["cell"])["glory"]) == 0, "his first blow hand to hand is forecast with it, a shot is not (%s)" % str(blow))
+	check(int(sworn3["pact"]) == pct and int(sworn3["pact_toll"]) == tb3.pact_toll(lord) and int(sworn3["pact_slain"]) == 0 and int(sworn3["max"]) > int(blow["max"]), "and he may swear a pact on top of it, at the price of his own blood (%s)" % str(sworn3))
+	tb3.take_events()
+	tb3.act({"type": "attack", "target": boyz3["uid"], "from": lord["cell"]})
+	var hit3: Dictionary = tb3.take_events().filter(func(e): return e["t"] == "hit")[0]
+	check(hit3.get("glory", false) and not hit3.get("pact", false) and int(hit3["dmg"]) >= int(blow["min"]) and int(hit3["dmg"]) <= int(blow["max"]), "the blow lands as forecast (%d in %d-%d)" % [int(hit3["dmg"]), int(blow["min"]), int(blow["max"])])
+	check(lord.get("gloried", false) and is_equal_approx(tb3.glory_mult(lord, false), 1.0), "and the chance is spent for the battle")
+	if boyz3["total_hp"] > 0 and lord["total_hp"] > 0:
+		var later := tb3.forecast(lord, boyz3, false, lord["cell"])
+		check(int(later["glory"]) == 0 and absi(int(round(int(later["max"]) * (100 + glory) / 100.0)) - int(blow["max"])) <= 2, "his next blow is an ordinary one (%d against %d)" % [int(later["max"]), int(blow["max"])])
 
 
 ## A hero who has mastered its discipline and knows every battle power of it.
