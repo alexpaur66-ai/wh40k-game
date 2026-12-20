@@ -66,6 +66,8 @@
 		"siege": {"pairs": [0, 1], "kinds": ["rubble", "crater"]}
 	},
 	"_obstacles_comment": "pairs: fewest and most mirrored pairs of blocked hexes in the middle of the field, so neither side gets the better ground. Sieges also get a broken wall in front of the defenders with two breaches.",
+	"tall": ["wreck", "ruin"],
+	"_tall_comment": "Obstacles too tall to see past: troops on either side of one, on a straight line through it, cannot shoot each other, answer each other's fire or be struck by a psyker's free warp blast (TacticalBattle.sees). The other kinds only give cover (cover_pct). A siege's wall is cover: its defenders fire from the battlements.",
 	"objectives": {"field": 1, "lair": 1, "siege": 0},
 	"_objectives_comment": "How many marked hexes a battle has down the middle column (the centre first, then one near each edge; three in the open gave the Orks 67-74% of played battles, one keeps the factions where they were). A unit that ends its move on one takes it for its side until an enemy stands there; see hold_pct.",
 	"siege_wall_rows": [0, 3, 4, 5, 8]

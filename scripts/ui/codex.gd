@@ -687,11 +687,20 @@ static func rules_text(text: String) -> String:
 		# Cover and ground worth holding (the battlefield rebuild), from data/tactics.json.
 		"flamers": _and_list(_units_with_trait("ignores_cover")),
 		"cover_pct": int(TacticalBattle.cfg().get("rules", {}).get("cover_pct", 0)),
+		"tall": _tall_words(),
 		"hold_pct": int(TacticalBattle.cfg().get("rules", {}).get("hold_pct", 0)),
 		"objectives_field": _count_word(int(TacticalBattle.cfg().get("objectives", {}).get("field", 0))),
 		"objectives_lair": _count_word(int(TacticalBattle.cfg().get("objectives", {}).get("lair", 0))),
 		"objectives_siege": _count_word(int(TacticalBattle.cfg().get("objectives", {}).get("siege", 0))),
 	})
+
+
+## "A wreck or a ruin": the obstacles too tall to see past ("tall" in data/tactics.json).
+static func _tall_words() -> String:
+	var names := {"wreck": "a wreck", "ruin": "a ruin", "wall": "a wall", "rubble": "rubble", "crater": "a crater", "bones": "a heap of bones"}
+	var words: Array = TacticalBattle.cfg().get("tall", []).map(func(k): return String(names.get(k, k)))
+	var s := _or_list(words)
+	return s.substr(0, 1).to_upper() + s.substr(1)
 
 
 static func _count_word(n: int) -> String:
