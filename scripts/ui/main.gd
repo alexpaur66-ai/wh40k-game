@@ -1858,6 +1858,10 @@ func _play_battle(battle: Dictionary, ctl: Dictionary) -> Dictionary:
 	overlay.add_child(scene)
 	scene.setup(battle, ctl, "attacker" if ctl["attacker"] == "human" else "defender")
 	scene.time_scale = battle_time_scale
+	# A card about the map that still waits to be closed would lie over the battlefield's
+	# turn order for the whole battle (decision 0076): it goes, and those not yet shown
+	# come again at their moment.
+	Hints.clear()
 	Hints.show(self, "battlefield", scene)
 	Hints.battle_opens(self, battle, ctl, scene)
 	await scene.play()
@@ -1889,6 +1893,7 @@ func _present_battle(battle: Dictionary, result: Dictionary, viewer := "") -> vo
 		if AIPlayer.is_ai(gs, int(battle["attacker"]["player"])):
 			viewer = "defender"   # a person watches the computer's attack from their own side
 	modal_count += 1
+	Hints.clear()   # no card about the map lies over the battle (decision 0076)
 	if result.get("tactical", false):
 		var replay := TacticalScene.new()
 		replay.ground = _battle_ground(battle)

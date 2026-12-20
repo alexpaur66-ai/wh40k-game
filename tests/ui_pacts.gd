@@ -67,8 +67,12 @@ func run(t) -> bool:
 	_key(scene, KEY_P)
 	await t._frames(2)
 	t._check(not scene._plan.get("pact", false) and String(scene._plan.get("text", "")) == bare, "P again takes it back")
-	_key(scene, KEY_P)
+	# A person with the mouse has a button for it (decision 0076).
+	var pact_button: Button = scene._buttons["pact"]
+	t._check(pact_button.visible and pact_button.text == "Pact  [P]", "the Pact button is offered on their turn (%s)" % pact_button.text)
+	pact_button.pressed.emit()
 	await t._frames(2)
+	t._check(scene._plan.get("pact", false) and pact_button.text == "Pact sworn  [P]" and _text_under(scene).contains("Dark Pact sworn"), "the button swears the pact and says so (%s)" % pact_button.text)
 	# The warp asks its price this time: the stack pays before the shot lands.
 	info["fail_pct"] = 100
 	var hp := int(csm["total_hp"])

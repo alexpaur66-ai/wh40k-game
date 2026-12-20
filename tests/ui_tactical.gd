@@ -393,6 +393,15 @@ func _run() -> void:
 	h["move_left"] = 10
 	main.map_view.reach = game.reachable(h)
 	main.map_view.invalidate()
+	# A hint about the map that still waits to be closed (decision 0076).
+	# (Hints is loaded by path: it names the Audio autoload, and a -s script is compiled
+	# before the autoloads exist.)
+	var hints = load("res://scripts/ui/hints.gd")
+	hints.clear()
+	hints.show(main, "new_week")
+	await _frames(2)
+	var map_card: Control = hints._card
+	_check(hints.showing() and hints._owner == null, "a hint about the map is on the screen before the attack")
 	main._move_selected([enemy["pos"]])
 	await _frames(5)
 	await _shot_as("tactical_attack_or_quick")
@@ -408,6 +417,8 @@ func _run() -> void:
 	await _until(func(): return _field() != null and _field()._awaiting, 2000)
 	scene = _field()
 	_check(scene != null and not scene._two_humans(), "the attacker commands, the defender's officers fight")
+	_check(not is_instance_valid(map_card) or map_card.is_queued_for_deletion() or not map_card.is_inside_tree(), "the map's hint does not lie over the battlefield")
+	_check(not hints.showing() or hints._owner == scene, "only a hint about the battlefield shows there")
 	if scene != null:
 		for i in 6:
 			await _until(func(): return scene._awaiting or scene.tb.over, 4000)
