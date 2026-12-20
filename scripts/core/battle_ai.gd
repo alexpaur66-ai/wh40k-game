@@ -233,9 +233,9 @@ static func _paid_power(tb: TacticalBattle, u: Dictionary, has_blow: bool) -> Di
 ## fighting strength.
 static func _exchange(fc: Dictionary, u: Dictionary, f: Dictionary, caution: float) -> float:
 	var dmg := (float(fc["min"]) + float(fc["max"])) / 2.0
-	var back := (float(fc["back_min"]) + float(fc["back_max"])) / 2.0
+	var back := (float(fc["back_min"]) + float(fc["back_max"])) / 2.0 + (float(fc.get("ow_min", 0)) + float(fc.get("ow_max", 0))) / 2.0
 	var s := _gain(f, dmg) - caution * _loss(u, back)
-	if u["is_hero"] and float(fc["back_max"]) >= float(u["total_hp"]):
+	if u["is_hero"] and float(fc["back_max"]) + float(fc.get("ow_max", 0)) >= float(u["total_hp"]):
 		s -= _threat(u) * 4.0  # never trade the hero away
 	return s
 

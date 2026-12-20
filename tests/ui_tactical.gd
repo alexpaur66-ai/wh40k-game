@@ -8,6 +8,7 @@ extends SceneTree
 ##   One part alone:  ... -s res://tests/ui_tactical.gd -- only=looks      (tests/ui_battle_looks.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=reach      (tests/ui_reach.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=ground     (tests/ui_ground.gd)
+##                    ... -s res://tests/ui_tactical.gd -- only=overwatch  (tests/ui_overwatch.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -52,6 +53,10 @@ func _run() -> void:
 		return
 	if only == "ground":
 		await _ground()
+		_finish()
+		return
+	if only == "overwatch":
+		await _overwatch()
 		_finish()
 		return
 	var speed := 3.0 if shots_dir != "" else 40.0
@@ -418,7 +423,8 @@ func _run() -> void:
 
 	await _looks()
 	await _reach()
-	await _ground()
+	await _overwatch()
+	await _ground()   # last: it leaves its battle open
 
 	_finish()
 
@@ -448,6 +454,16 @@ func _ground() -> void:
 	if ground_part != null:
 		ground = await ground_part.run(self)
 	_check(ground == true, "the cover and objectives part (tests/ui_ground.gd) ran to its end")
+
+
+## Guns that answer a charge, as a person gives the orders (decision 0064).
+func _overwatch() -> void:
+	var part = TestEnv.part("res://tests/ui_overwatch.gd")
+	_check(part != null, "tests/ui_overwatch.gd compiles")
+	var ran = false
+	if part != null:
+		ran = await part.run(self)
+	_check(ran == true, "the overwatch part (tests/ui_overwatch.gd) ran to its end")
 
 
 ## Weapons' reach and firing on the move, as a person gives the orders (decision 0060).

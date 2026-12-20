@@ -112,6 +112,7 @@ func _init(b: Dictionary) -> void:
 			u["defending"] = false
 			u["retaliated"] = false
 			u["blasted"] = false
+			u["overwatched"] = false
 			u["cell"] = Vector2i(-1, -1)
 			if u["is_hero"]:
 				_bring_held_back(u, b[side_key].get("hero"))
@@ -407,6 +408,22 @@ func cover_mult(u: Dictionary, from_cell: Vector2i, to_cell: Vector2i) -> float:
 
 ## Share of damage the unit deals hand to hand: shooters are worse at it, and a
 ## charge (a blow struck after moving at least charge_min hexes) hits harder.
+## Guns answer a charge (decision 0064): the share of its shot a stack of shooters fires
+## at `u` as it comes in from `from_cell` to strike it hand to hand, before the blow
+## lands; 0 when it does not fire. Once a round, and only troops free to shoot when the
+## charger sets off: not ones an enemy already stands next to, nor ones `u` strikes
+## without taking a step.
+func overwatch(u: Dictionary, target: Dictionary, from_cell: Vector2i) -> float:
+	var pct := rule("overwatch_pct", 0)
+	if pct <= 0.0 or from_cell == u["cell"] or target["is_hero"] or not bool(target["ranged"]):
+		return 0.0
+	if target["total_hp"] <= 0 or target.get("overwatched", false) or engaged(target) or not Powers.may_strike_back(target):
+		return 0.0
+	if has_trait(target, "ignores_cover"):
+		pct = maxf(pct, rule("overwatch_flame_pct", pct))
+	return pct / 100.0
+
+
 func melee_mult(u: Dictionary, moved := 0) -> float:
 	var m := 1.0
 	if bool(u["ranged"]) and not has_trait(u, "normal_melee"):
@@ -440,8 +457,21 @@ func martyr_ready(target: Dictionary) -> bool:
 ## `from_cell` is where the attacker would stand.
 func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector2i) -> Dictionary:
 	var mult := range_mult(u, from_cell, target) if ranged else melee_mult(u, _steps(u, from_cell))
-	var out := _span(u, target, mult, ranged)
+	# Guns answer a charge: what the charger loses on the way in strikes no blow.
+	var ow := 0.0 if ranged else overwatch(u, target, from_cell)
+	var ow_span := {"min": 0, "max": 0}
+	var striker := u
+	if ow > 0.0:
+		ow_span = _span(target, u, ow, true)
+		# A copy takes the middle of that fire as the charger would: a shield soaks it
+		# first and a reprieve keeps a hero standing (Powers.take).
+		striker = u.duplicate()
+		Powers.take(striker, (int(ow_span["min"]) + int(ow_span["max"])) / 2)
+	var out := _span(striker, target, mult, ranged) if striker["total_hp"] > 0 else {"min": 0, "max": 0, "slain_min": 0, "slain_max": 0}
 	out["mult"] = mult
+	out["overwatch"] = ow > 0.0
+	out["ow_min"] = int(ow_span["min"])
+	out["ow_max"] = int(ow_span["max"])
 	out["cover"] = ranged and cover_mult(u, from_cell, target["cell"]) < 1.0
 	out["hidden"] = ranged and not sees(from_cell, target["cell"])
 	out["back"] = will_retaliate(u, target, ranged)
@@ -700,9 +730,11 @@ func act(a: Dictionary) -> String:
 		"attack":
 			var from: Vector2i = a.get("from", u["cell"])
 			var moved := _steps(u, from)
+			# Guns answer a charge: decided before the charger sets off (decision 0064).
+			var ow := overwatch(u, units[int(a["target"])], from)
 			if from != u["cell"]:
 				_move(u, from)
-			_strike(u, units[int(a["target"])], false, moved)
+			_strike(u, units[int(a["target"])], false, moved, ow)
 		"shoot":
 			var fire_from: Vector2i = a.get("from", u["cell"])
 			if fire_from != u["cell"]:
@@ -942,6 +974,7 @@ func _begin_round() -> void:
 		u["acted"] = false
 		u["waited"] = false
 		u["blasted"] = false
+		u["overwatched"] = false
 	_hold_ground()
 	Powers.new_round(sides)
 	Monsters.refresh(sides)
@@ -1115,11 +1148,26 @@ func _move(u: Dictionary, to: Vector2i) -> void:
 ## lands. Only a target the attack leaves standing strikes back (decision 0052), so a
 ## stack it destroys strikes no blow, unless it is a Sister's stack whose side still has
 ## its Martyr's Last Blow: that one strikes back too, and then falls.
-func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0) -> void:
+func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0.0) -> void:
 	# A hero who guards a stack takes the blows meant for it.
 	var t := Powers.guard_for(aimed, sides[aimed["side"]])
 	if t != aimed:
 		log_lines.append("%s steps in front of the %s." % [t["name"], aimed["name"]])
+	if ow > 0.0:
+		# The charged stack fires as the enemy runs in, before any blow lands.
+		aimed["overwatched"] = true
+		var shot := _roll(aimed, u, ow, true)
+		var lost_ow := _auto._apply_damage(u, shot)
+		log_lines.append("  %s fire as the %s charge: %d%s" % [aimed["name"], u["name"], shot, _slain_text(lost_ow, u)])
+		var evo := _event("back", aimed, u, shot, lost_ow)
+		evo["ranged"] = true
+		evo["overwatch"] = true
+		if Powers.ignite_from_shot(aimed, u):
+			evo["burn"] = true
+		events.append(evo)
+		_bury(u)
+		if u["total_hp"] <= 0:
+			return
 	# The shot flies to the hex it was aimed at, where the guard steps in front: reach,
 	# cover and sight are the aimed stack's, as the forecast said, wherever the hero stood.
 	var mult := shot_at(u, u["cell"], aimed["cell"]) if ranged else melee_mult(u, moved)

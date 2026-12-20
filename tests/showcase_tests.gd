@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -308,6 +308,44 @@ func _ground(gs: GameState, me: Dictionary, tag: String) -> void:
 			taken += 1
 	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
 	t.check(taken == 4, "%s: and somebody takes the standard in every one of them (%d of 4)" % [tag, taken])
+
+
+## Guns answer a charge (decision 0064): the note's numbers are the data's, both armies
+## have guns to answer with and blades to charge them, and the fire is seen in every battle.
+func _overwatch(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var rules: Dictionary = TacticalBattle.cfg()["rules"]
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	t.check(said.contains("at %d%% of a shot's strength" % int(rules["overwatch_pct"])), "%s: the note's share of a shot is the data's" % tag)
+	var flamers: Array = CodexWindow._units_with_trait("ignores_cover")
+	t.check(said.contains("answer at %d%%: %s." % [int(rules["overwatch_flame_pct"]), CodexWindow._and_list(flamers)]), "%s: and so are the flame weapons and who carries them" % tag)
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open" % tag)
+	var guns := 0
+	var blades := 0
+	for st in me["army"] + foe["army"]:
+		if bool(GameData.units[String(st["unit"])].get("ranged", false)):
+			guns += 1
+		else:
+			blades += 1
+	t.check(guns >= 3 and blades >= 2, "%s: guns to answer with and blades to charge them (%d, %d)" % [tag, guns, blades])
+	var won := 0
+	var answered := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		tb.auto_finish()
+		var r := tb.result()
+		if r["winner"] == "attacker":
+			won += 1
+		if r["events"].any(func(e): return e.get("overwatch", false)):
+			answered += 1
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+	t.check(answered == 4, "%s: and guns answer a charge in every one of them (%d of 4)" % [tag, answered])
 
 
 func _known_as_showcase() -> void:
