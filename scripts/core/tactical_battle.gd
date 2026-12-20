@@ -66,6 +66,7 @@ var _martyred := {}           # side -> true once its Martyr's Last Blow is spen
 var _round_hp: Array = []     # [attacker's health, defender's] as each round began (quiet_rounds)
 var _waaagh := {"attacker": 0, "defender": 0}   # the round each side called its Waaagh! in (0: not yet; decision 0070)
 var _oath := {"attacker": 0, "defender": 0}     # the round each side last swore its Oath of Moment in (decision 0071)
+var _miracles := {"attacker": 0, "defender": 0} # the Miracle dice each side holds (decision 0072)
 
 
 static func cfg() -> Dictionary:
@@ -730,6 +731,78 @@ func _end_oaths() -> void:
 		c.erase("sworn")
 
 
+## Miracle dice (decision 0072; "miracle_dice" in data/tactics.json: the troops of the
+## Adepta Sororitas and, through "hero_traits", their heroes): how many `side_key` holds.
+func miracle_dice(side_key: String) -> int:
+	return int(_miracles.get(side_key, 0))
+
+
+## "" if the unit whose turn it is may spend one of its side's Miracle dice on its shot
+## or its blow now, else why not.
+func miracle_problem(u: Dictionary) -> String:
+	if u.is_empty() or u["total_hp"] <= 0 or not has_trait(u, "miracle_dice"):
+		return "Only the Adepta Sororitas are granted miracles."
+	if miracle_dice(String(u["side"])) <= 0:
+		return "No Miracle die is left."
+	return ""
+
+
+## The unit as it strikes with a Miracle die: no roll is made, every one of its troops
+## deals the most its weapon can, and the trait's "pct" more.
+func _blessed(u: Dictionary) -> Dictionary:
+	var sure := u.duplicate()
+	var top: float = float(u["damage"][1])
+	sure["damage"] = [top, top]
+	sure["dmg_pct"] = int(u.get("dmg_pct", 0)) + int(trait_info("miracle_dice").get("pct", 0))
+	return sure
+
+
+## A side that carries the trait gains Miracle dice ("why" says for what: "round" as a
+## round begins, "fallen" for a stack of its own that was destroyed), up to the trait's
+## "keep"; told as a "miracle" event.
+func _grant_miracles(side_key: String, n: int, why: String, slot := -2) -> void:
+	var keep := int(trait_info("miracle_dice").get("keep", 6))
+	var got := mini(n, keep - miracle_dice(side_key))
+	if got <= 0:
+		return
+	_miracles[side_key] = miracle_dice(side_key) + got
+	if why == "fallen":
+		log_lines.append("  A Miracle die for the fallen: the %s holds %d." % [side_key, miracle_dice(side_key)])
+	var e := {"t": "miracle", "side": side_key, "got": got, "dice": miracle_dice(side_key), "why": why}
+	if slot != -2:
+		e["slot"] = slot
+	events.append(e)
+
+
+## Whether a living unit of `side_key` could still spend a Miracle die.
+func _keeps_faith(side_key: String) -> bool:
+	for c in sides[side_key]:
+		if c["total_hp"] > 0 and has_trait(c, "miracle_dice"):
+			return true
+	return false
+
+
+## A round begins: each side that still has someone to be granted a miracle gains the
+## trait's "per_round" dice (none as the data stands: decision 0072 says what was measured).
+func _miracles_of_the_round() -> void:
+	var n := int(trait_info("miracle_dice").get("per_round", 0))
+	for side_key in ["attacker", "defender"]:
+		if n > 0 and _keeps_faith(side_key):
+			_grant_miracles(side_key, n, "round")
+
+
+## The fallen are counted: a stack of troops that carried the trait and was destroyed
+## leaves its side the trait's "per_fallen" dice, once, while someone lives to spend them.
+func _miracles_for_the_fallen() -> void:
+	var n := int(trait_info("miracle_dice").get("per_fallen", 0))
+	for c in units:
+		if c["total_hp"] > 0 or c["is_hero"] or c.get("mourned", false) or not has_trait(c, "miracle_dice"):
+			continue
+		c["mourned"] = true
+		if n > 0 and _keeps_faith(String(c["side"])):
+			_grant_miracles(String(c["side"]), n, "fallen", int(c["index"]))
+
+
 ## Could `target` strike back at `u` for this attack? Melee draws a blow from anyone;
 ## a shot only draws return fire from a shooter free to shoot. Once per round. Only a
 ## stack the blow leaves standing strikes back (decision 0052): one it destroys does
@@ -763,10 +836,11 @@ func martyr_ready(target: Dictionary) -> bool:
 ## fells fire as they fall, where no ordinary answer comes), "pact": the percent a dark
 ## pact adds (0 without one), "pact_fail": the chance in 100 that the warp takes its toll
 ## first, "pact_toll", "pact_slain": the health and the troops it would take; "min" is
-## then the blow of the stack the toll has thinned}.
+## then the blow of the stack the toll has thinned, "miracle": bool (a Miracle die is
+## spent on it: no roll, so "min" equals "max")}.
 ## `from_cell` is where the attacker would stand; `pact` forecasts the blow with a dark
-## pact (decision 0069).
-func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2i, pact := false) -> Dictionary:
+## pact (decision 0069), `miracle` with a Miracle die if its side holds one (decision 0072).
+func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2i, pact := false, miracle := false) -> Dictionary:
 	# A hero who guards the stack (Suffering and Sacrifice, Selfless Heroism) takes the
 	# blow and gives the answer, as `_strike` has it: the forecast is of the hero then,
 	# and says so ("guard": the hero's uid, "struck": the unit the blow lands on).
@@ -795,6 +869,10 @@ func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2
 		striker = striker.duplicate()
 		Powers.take(striker, (int(ow_span["min"]) + int(ow_span["max"])) / 2)
 	var shock := 1.0 if ranged else shock_mult(u, aimed["cell"])   # by the hex struck at, as `_strike` has it
+	# A Miracle die: the blow is forecast without a roll, at the most the weapon can deal.
+	var blessed: bool = miracle and miracle_problem(u) == "" and int(striker["total_hp"]) > 0
+	if blessed:
+		striker = _blessed(striker)
 	var sworn := pact_pct(u) if pact and striker["total_hp"] > 0 else 0
 	var glory := glory_mult(u, ranged)
 	var pm := (1.0 + sworn / 100.0) * glory
@@ -807,6 +885,7 @@ func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2
 	out["waaagh"] = 0 if ranged else int(u.get("waaagh_pct", 0))
 	out["big_game"] = int(u.get("big_game_pct", 0)) if Powers.is_big(target) else 0
 	out["oath"] = oath_pct(u, target)
+	out["miracle"] = blessed
 	if int(out["pact_toll"]) > 0:
 		# At the worst the warp takes its toll first, and the thinned stack strikes.
 		var paid := striker.duplicate()
@@ -1138,6 +1217,8 @@ func can(a: Dictionary) -> String:
 				return "It cannot get there this turn."
 			if a.get("pact", false) and pact_pct(u) <= 0:
 				return "It makes no dark pacts."
+			if a.get("miracle", false) and miracle_problem(u) != "":
+				return miracle_problem(u)
 		"shoot":
 			if not u["ranged"]:
 				return "It has no ranged weapon."
@@ -1160,6 +1241,8 @@ func can(a: Dictionary) -> String:
 					return "It cannot fire on that enemy from there."
 			if a.get("pact", false) and pact_pct(u) <= 0:
 				return "It makes no dark pacts."
+			if a.get("miracle", false) and miracle_problem(u) != "":
+				return miracle_problem(u)
 		"cast":
 			var ab := _ability(u, String(a.get("power", "")))
 			if ab.is_empty():
@@ -1243,12 +1326,12 @@ func act(a: Dictionary) -> String:
 			var ow := overwatch(u, units[int(a["target"])], from)
 			if from != u["cell"]:
 				_move(u, from)
-			_strike(u, units[int(a["target"])], false, moved, ow, bool(a.get("pact", false)))
+			_strike(u, units[int(a["target"])], false, moved, ow, bool(a.get("pact", false)), bool(a.get("miracle", false)))
 		"shoot":
 			var fire_from: Vector2i = a.get("from", u["cell"])
 			if fire_from != u["cell"]:
 				_move(u, fire_from)
-			_strike(u, units[int(a["target"])], true, 0, 0.0, bool(a.get("pact", false)))
+			_strike(u, units[int(a["target"])], true, 0, 0.0, bool(a.get("pact", false)), bool(a.get("miracle", false)))
 		"cast":
 			_cast(u, String(a["power"]), int(a.get("target", -1)))
 		"teleport":
@@ -1269,6 +1352,7 @@ func act(a: Dictionary) -> String:
 			return ""
 	_demise()
 	_refresh_auras()  # a fallen hero's aura ends at once
+	_miracles_for_the_fallen()
 	Monsters.refresh(sides)  # a fallen Patriarch's Brood mind ends at once
 	AutoResolver.refresh_specials(sides)
 	log_lines.append_array(Powers.refresh(sides, events))
@@ -1502,6 +1586,8 @@ func _begin_round() -> void:
 	_auto.round_no = round_no   # damage is rolled there, and Codex Tactics follow the round
 	_end_waaagh()
 	_end_oaths()
+	_miracles_for_the_fallen()   # whoever the last round's end took
+	_miracles_of_the_round()
 	for u in units:
 		u["acted"] = false
 		u["waited"] = false
@@ -1570,6 +1656,7 @@ func _advance() -> void:
 				_controlled_turn(u)
 				_demise()
 				_refresh_auras()  # a hero its own troops struck down leads nobody
+				_miracles_for_the_fallen()  # a stack a turned unit destroyed leaves its die at once
 				Monsters.refresh(sides)
 				AutoResolver.refresh_specials(sides)
 				log_lines.append_array(Powers.refresh(sides, events))
@@ -1698,7 +1785,7 @@ func _teleport(u: Dictionary, to: Vector2i) -> void:
 ## lands. Only a target the attack leaves standing strikes back (decision 0052), so a
 ## stack it destroys strikes no blow, unless it is a Sister's stack whose side still has
 ## its Martyr's Last Blow: that one strikes back too, and then falls.
-func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0.0, pact := false) -> void:
+func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0.0, pact := false, miracle := false) -> void:
 	# A hero who guards a stack takes the blows meant for it.
 	var t := Powers.guard_for(aimed, sides[aimed["side"]])
 	if t != aimed:
@@ -1748,7 +1835,12 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		if u["total_hp"] <= 0:
 			_carnage_back(t, u)
 			return
-	var dmg := _roll(u, t, mult * shock * pm * glory, ranged)
+	# A Miracle die (decision 0072) is spent as the blow is struck: no roll is made.
+	var blessed: bool = miracle and miracle_problem(u) == ""
+	if blessed:
+		_miracles[String(u["side"])] = miracle_dice(String(u["side"])) - 1
+		log_lines.append("A miracle guides %s." % (u["name"] if u["is_hero"] else "the %s" % u["name"]))
+	var dmg := _roll(_blessed(u) if blessed else u, t, mult * shock * pm * glory, ranged)
 	var back_mult := shot_at(t, aimed["cell"], u["cell"]) if ranged else melee_mult(t) * back_shock
 	# The blow back is rolled from the strength the target had before the attack.
 	var back_roll := _roll(t, u, back_mult, ranged) if back_ok else 0
@@ -1781,6 +1873,9 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		hit["pact"] = true
 	if glory > 1.0:
 		hit["glory"] = true
+	if blessed:
+		hit["miracle"] = true
+		hit["dice"] = miracle_dice(String(u["side"]))
 	var back := 0
 	var martyr := false
 	if back_ok:

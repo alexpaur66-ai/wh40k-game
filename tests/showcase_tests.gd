@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -586,6 +586,39 @@ func _oath(gs: GameState, me: Dictionary, tag: String) -> void:
 	t.check(sworn >= 8 and sworn <= rounds, "%s: and the officers swear the oath in most rounds, never twice in one (%d in %d rounds)" % [tag, sworn, rounds])
 	if librarian:
 		t.check(warded, "%s: the Librarian's line begins the battle inside his Mental Fortress" % tag)
+
+
+func _miracles(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var info := TacticalBattle.trait_info("miracle_dice")
+	var rules: Dictionary = TacticalBattle.cfg()["rules"]
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	t.check(int(info.get("per_fallen", 0)) == 1 and int(info.get("per_round", 0)) == 0 and said.contains("is granted a Miracle die, %d at most" % int(info.get("keep", 0)))
+		and said.contains("within %d hexes each round, for free: %d health and %d more for each of her levels" % [int(rules["tend_reach"]), int(rules["tend_base"]), int(rules["tend_per_level"])]),
+		"%s: the note's numbers are the data's (a die for a fallen stack, %d at most; tending %d and %d a level)" % [tag, int(info.get("keep", 0)), int(rules["tend_base"]), int(rules["tend_per_level"])])
+	var sisters: Array = GameData.units["battle_sisters"]["damage"]
+	t.check(said.contains("deal %d to %d each" % [int(sisters[0]), int(sisters[1])]) and absf(float(sisters[1]) / ((float(sisters[0]) + float(sisters[1])) / 2.0) - 4.0 / 3.0) < 0.01, "%s: and the Battle Sisters' bolters deal what it says" % tag)
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open" % tag)
+	t.check(TacticalBattle.hero_traits(me).has("miracle_dice") and me["army"].all(func(s): return TacticalBattle.unit_traits(String(s["unit"])).has("miracle_dice")), "%s: the hero and every stack of the army carry Miracle dice" % tag)
+	var won := 0
+	var granted := 0
+	var spent := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		tb.auto_finish()
+		if tb.result()["winner"] == "attacker":
+			won += 1
+		var events: Array = tb.take_events()
+		granted += events.filter(func(e): return e["t"] == "miracle" and e["side"] == "attacker" and String(e["why"]) == "fallen").size()
+		spent += events.filter(func(e): return e["t"] == "hit" and e["side"] == "attacker" and e.get("miracle", false)).size()
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+	t.check(granted >= 4 and spent >= 4 and spent <= granted, "%s: stacks fall, dice are granted for them and the officers spend them (%d granted, %d spent in 4 battles)" % [tag, granted, spent])
 
 
 func _known_as_showcase() -> void:

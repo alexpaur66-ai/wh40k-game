@@ -2,6 +2,39 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "miracles",
+			"build": "2026-12-21",
+			"prs": [102],
+			"title": "Miracle dice",
+			"summary": "When a stack of the Adepta Sororitas is destroyed, its side is granted a Miracle die. Spend it on a shot or a blow with E: no roll is made, and every Sister deals the most her weapon can. A Hospitaller now gives more health back from her first levels on.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "A Canoness and her Sisters against the Orks", "class": "canoness", "foe": "orks", "foe_class": "warboss", "worth": 24000,
+					"how": "The Orks come across the field in a mass and the Novitiates before your line will not hold them. When they fall, a Miracle die is yours: on the turn of the Battle Sisters or the Retributors press E, hover the stack that is about to reach you and read the one number on the plate, then fire.",
+					"army": [["novitiates", 30], ["battle_sisters", 40], ["dominions", 12], ["retributors", 8], ["seraphim", 12]],
+					"foe_army": [["gretchin", 120], ["boyz", 70], ["nobz", 12], ["meganobz", 4]]},
+				{"label": "A Hospitaller holds her line against Chaos", "class": "hospitaller", "foe": "chaos", "foe_class": "chaos_lord", "worth": 26000,
+					"how": "Chaos shoots back and its Lord comes for your line. Tend the stack that bleeds most each round: click one of the wounded ringed in green on the Hospitaller's turn. When a stack is lost all the same, spend its Miracle die with E on your largest volley.",
+					"army": [["novitiates", 30], ["battle_sisters", 40], ["dominions", 12], ["retributors", 8], ["seraphim", 12]],
+					"foe_army": [["cultists", 120], ["chaos_marines", 30], ["havocs", 10], ["possessed", 8]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"$how",
+				"Whenever one of your stacks is destroyed, your side is granted a Miracle die, 6 at most. The line under the field says how many you hold on each stack's turn.",
+				"E, or the Miracle button, spends one on the shot or the blow of the stack whose turn it is; E again keeps it. The plate over the enemy then shows one number, not a range: no roll is made, and every one of the stack deals the most its weapon can.",
+				"A die is worth most to a large stack whose weapons vary: the Battle Sisters' bolters deal 2 to 4 each, so a miracle adds a third to their volley.",
+				"A Hospitaller tends one wounded stack within 3 hexes each round, for free: 60 health and 20 more for each of her levels, where it was 10 before.",
+				"The computer's Sisters spend their dice too. The codex has the rules under Rules of war, Miracle dice."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "sororitas", "subfaction": "valorous_heart", "class": "$class"}, {"faction": "$foe", "class": "$foe_class", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 8, "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "oath",
 			"build": "2026-12-21",
 			"prs": [100],
@@ -214,7 +247,7 @@
 			],
 			"try": [
 				"Answer the battle's question with Attack! to command it on the battlefield.",
-				"On the Hospitaller's turn her wounded troops within 3 hexes are ringed in green. Click one: she gives it up to 170 health back (10 and 20 more for each of her levels), and its fallen stand up again.",
+				"On the Hospitaller's turn her wounded troops within 3 hexes are ringed in green. Click one: she gives it up to 220 health back (60 and 20 more for each of her levels), and its fallen stand up again.",
 				"Tending is free once a round and leaves her turn to her: tend first, then move, strike or cast a hymn.",
 				"Hover a wounded stack before you click: the plate says how much it gets back and how many stand up. A stack too far away says so.",
 				"$how",

@@ -33,6 +33,7 @@ const KEYS := [
 		["P", "The troops of Chaos: make a dark pact with the next blow, or take it back"],
 		["G", "The Orks: call the Waaagh!, once a battle"],
 		["O", "The Space Marines: swear the Oath of Moment against the enemy you click next, once a round"],
+		["E", "The Adepta Sororitas: spend a Miracle die on the next shot or blow, or keep it"],
 		["A", "Hand the battle to your officers, or take command again"],
 		["B", "Spellbook of your hero"],
 		["H", "How hosts stand: ranks, a large vanguard, or few and large"],

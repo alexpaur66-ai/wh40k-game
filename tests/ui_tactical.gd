@@ -16,6 +16,7 @@ extends SceneTree
 ##                    ... -s res://tests/ui_tactical.gd -- only=pacts      (tests/ui_pacts.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=waaagh     (tests/ui_waaagh.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=oath       (tests/ui_oath.gd)
+##                    ... -s res://tests/ui_tactical.gd -- only=miracles   (tests/ui_miracles.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -92,6 +93,10 @@ func _run() -> void:
 		return
 	if only == "oath":
 		await _oath()
+		_finish()
+		return
+	if only == "miracles":
+		await _miracles()
 		_finish()
 		return
 	var speed := 3.0 if shots_dir != "" else 40.0
@@ -477,6 +482,7 @@ func _run() -> void:
 	await _pacts()
 	await _waaagh()
 	await _oath()
+	await _miracles()
 	await _ground()   # last: it leaves its battle open
 
 	_finish()
@@ -537,6 +543,16 @@ func _rites() -> void:
 	if part != null:
 		ran = await part.run(self)
 	_check(ran == true, "the Captain's part (tests/ui_rites.gd) ran to its end")
+
+
+## Miracle dice, as a person spends one (decision 0072).
+func _miracles() -> void:
+	var part = TestEnv.part("res://tests/ui_miracles.gd")
+	_check(part != null, "tests/ui_miracles.gd compiles")
+	var ran = false
+	if part != null:
+		ran = await part.run(self)
+	_check(ran == true, "the miracles' part (tests/ui_miracles.gd) ran to its end")
 
 
 ## The Oath of Moment, as a person swears it, and a Librarian's Mental Fortress (decision 0071).

@@ -49,6 +49,7 @@ const TELEPORT_RISK := 0.2     # troops teleport only to where the enemy could t
 const TELEPORT_BITE := 0.25    # and only for a blow that takes at least this share of its target's health
 const PACT_PRICE := 1.0        # troops make a dark pact when what it adds to the blow outweighs this much of what the warp may take
 const WAAAGH_SHARE := 0.5      # the Waaagh! is called once this share of the side's blades can land a blow in the round
+const MIRACLE_KEEP := 0.7      # a lone Miracle die is kept for a stack still to act this round to which it is worth more than this stack's worth over this
 const PRESS_RATIO := 1.5       # troops locked in a fight strike at a bearable loss when their side outweighs the enemy by this much
 
 
@@ -58,7 +59,39 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 	var sworn := _oath_target(tb, u)
 	if not sworn.is_empty():
 		return {"type": "oath", "target": int(sworn["uid"])}   # it keeps its turn too
-	return _with_pact(tb, u, _choose(tb, u))
+	return _with_miracle(tb, u, _with_pact(tb, u, _choose(tb, u)))
+
+
+## Miracle dice (decision 0072): a shot or a blow is ordered with a die when the side
+## holds a spare one, or when no stack still to act this round would gain more from it
+## (by how far the most its weapons can deal lies above what they deal on average).
+static func _with_miracle(tb: TacticalBattle, u: Dictionary, a: Dictionary) -> Dictionary:
+	var kind := String(a.get("type", ""))
+	if not (kind in ["attack", "shoot"]) or tb.miracle_problem(u) != "":
+		return a
+	var f: Dictionary = tb.unit(int(a["target"]))
+	var from: Vector2i = a.get("from", u["cell"])
+	var pact := bool(a.get("pact", false))
+	var plain := tb.forecast(u, f, kind == "shoot", from, pact)
+	var sure := tb.forecast(u, f, kind == "shoot", from, pact, true)
+	var bare := (float(plain["min"]) + float(plain["max"])) / 2.0
+	var best := (float(sure["min"]) + float(sure["max"])) / 2.0
+	if _gain(f, best) <= _gain(f, bare):
+		return a
+	if tb.miracle_dice(String(u["side"])) < 2:
+		var mine := _die_worth(u)
+		for c in tb.living(String(u["side"])):
+			if c != u and not c["acted"] and tb.has_trait(c, "miracle_dice") and mine < _die_worth(c) * MIRACLE_KEEP:
+				return a
+	var b := a.duplicate()
+	b["miracle"] = true
+	return b
+
+
+## What a Miracle die is worth to a stack, roughly: how far the most its troops can deal
+## lies above what they deal on average, over all of them.
+static func _die_worth(c: Dictionary) -> float:
+	return float(c["count"]) * (float(c["damage"][1]) - float(c["damage"][0])) / 2.0
 
 
 ## The Oath of Moment (decision 0071) is sworn against the enemy on which it adds most:
