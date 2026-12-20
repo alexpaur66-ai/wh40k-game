@@ -9,6 +9,7 @@ extends SceneTree
 ##                    ... -s res://tests/ui_tactical.gd -- only=reach      (tests/ui_reach.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=ground     (tests/ui_ground.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=overwatch  (tests/ui_overwatch.gd)
+##                    ... -s res://tests/ui_tactical.gd -- only=tend       (tests/ui_tend.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -57,6 +58,10 @@ func _run() -> void:
 		return
 	if only == "overwatch":
 		await _overwatch()
+		_finish()
+		return
+	if only == "tend":
+		await _tend()
 		_finish()
 		return
 	var speed := 3.0 if shots_dir != "" else 40.0
@@ -424,6 +429,7 @@ func _run() -> void:
 	await _looks()
 	await _reach()
 	await _overwatch()
+	await _tend()
 	await _ground()   # last: it leaves its battle open
 
 	_finish()
@@ -464,6 +470,16 @@ func _overwatch() -> void:
 	if part != null:
 		ran = await part.run(self)
 	_check(ran == true, "the overwatch part (tests/ui_overwatch.gd) ran to its end")
+
+
+## A Hospitaller who tends the wounded, as a person gives the orders (decision 0065).
+func _tend() -> void:
+	var part = TestEnv.part("res://tests/ui_tend.gd")
+	_check(part != null, "tests/ui_tend.gd compiles")
+	var ran = false
+	if part != null:
+		ran = await part.run(self)
+	_check(ran == true, "the tending part (tests/ui_tend.gd) ran to its end")
 
 
 ## Weapons' reach and firing on the move, as a person gives the orders (decision 0060).

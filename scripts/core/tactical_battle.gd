@@ -32,6 +32,8 @@ const CFG_PATH := "res://data/tactics.json"
 ## round and does not use up the hero's turn, as in the quick battle, where the warp
 ## blast comes before the blows and the hero still casts a power or strikes.
 const WARP_BLAST := "warp_blast"
+## The free act of a hero who tends the wounded (decision 0065): data/tactics.json "tenders".
+const TEND := "tend"
 
 static var _cfg_cache: Dictionary = {}
 
@@ -113,8 +115,10 @@ func _init(b: Dictionary) -> void:
 			u["retaliated"] = false
 			u["blasted"] = false
 			u["overwatched"] = false
+			u["tended"] = false
 			u["cell"] = Vector2i(-1, -1)
 			if u["is_hero"]:
+				u["tend"] = tend_of(b[side_key].get("hero"))
 				_bring_held_back(u, b[side_key].get("hero"))
 			units.append(u)
 	log_lines.append_array(Monsters.begin(sides))  # the neutral bosses' rules (decision 0023)
@@ -555,6 +559,11 @@ func abilities(u: Dictionary) -> Array:
 		out.append({"id": WARP_BLAST, "name": "Warp blast", "kind": "blast", "target": "enemy", "cost": 0, "points": "", "held": false,
 			"why": "Already unleashed this round." if u["blasted"] else ("" if not seen_from(u, u["cell"]).is_empty() else "No enemy in sight."),
 			"text": "Unleash the warp on one enemy: %d damage that ignores armour and draws no blow in return. Heroes take half. Free once a round, and the hero still has its turn." % int(u["psy"])})
+	if int(u.get("tend", 0)) > 0:
+		var hexes := int(rule("tend_reach", 0))
+		out.append({"id": TEND, "name": "Tend the wounded", "kind": "heal", "target": "ally", "cost": 0, "points": "", "held": false,
+			"why": "Already tended this round." if u["tended"] else ("" if not tend_targets(u, u["cell"]).is_empty() else "No wounded troops within %d hexes." % hexes),
+			"text": "Tend one stack of your troops within %d hexes: up to %d health back, and its fallen stand up again as far as that reaches. Free once a round, and the hero still has its turn." % [hexes, int(u["tend"])]})
 	var own: Array = sides[u["side"]]
 	var foes: Array = sides[other(String(u["side"]))]
 	for id in u.get("powers", []):
@@ -574,9 +583,35 @@ func power_targets(u: Dictionary, power_id: String) -> Array:
 	if power_id == WARP_BLAST:
 		# The free blast flies in a straight line like a shot: only at an enemy in sight.
 		return foes.filter(func(c): return c["total_hp"] > 0 and sees(u["cell"], c["cell"]))
+	if power_id == TEND:
+		return tend_targets(u, u["cell"])
 	if not GameData.powers.has(power_id):
 		return []
 	return Powers.targets(power_id, u, sides[u["side"]], foes)
+
+
+## Health a hero gives back to one stack of its troops with its free act each round
+## (decision 0065): only the classes in data/tactics.json "tenders", more with every level.
+func tend_of(hero) -> int:
+	if hero == null or not (cfg().get("tenders", []) as Array).has(String(hero.get("class_id", ""))):
+		return 0
+	return int(rule("tend_base", 0) + rule("tend_per_level", 0) * int(hero.get("level", 1)))
+
+
+## The stacks a hero who tends the wounded could tend from `cell` right now: its own
+## living troops that carry wounds, within tend_reach hexes.
+func tend_targets(u: Dictionary, cell: Vector2i) -> Array:
+	var hexes := int(rule("tend_reach", 0))
+	var out: Array = []
+	for c in sides[u["side"]]:
+		if not c["is_hero"] and c["total_hp"] > 0 and c["total_hp"] < c["start_hp"] and int(c.get("no_heal", 0)) <= 0 and Hex.distance(cell, c["cell"]) <= hexes:
+			out.append(c)
+	return out
+
+
+## Health the hero's tending would give `target` back right now.
+func tend_amount(u: Dictionary, target: Dictionary) -> int:
+	return maxi(0, mini(int(u.get("tend", 0)), int(target["start_hp"]) - int(target["total_hp"])))
 
 
 ## Share of a warp blast that gets past the ground between the hero and `target`.
@@ -600,6 +635,11 @@ func power_damage(u: Dictionary, power_id: String, target: Dictionary) -> int:
 
 ## Health a healing power would give back in all right now (0 for other powers).
 func power_healing(u: Dictionary, power_id: String) -> int:
+	if power_id == TEND:
+		var most := 0
+		for c in tend_targets(u, u["cell"]):
+			most = maxi(most, tend_amount(u, c))
+		return most
 	if not GameData.powers.has(power_id) or GameData.powers[power_id]["effect"]["type"] != "heal":
 		return 0
 	var missing := 0
@@ -756,8 +796,9 @@ func act(a: Dictionary) -> String:
 	Monsters.refresh(sides)  # a fallen Patriarch's Brood mind ends at once
 	AutoResolver.refresh_specials(sides)
 	log_lines.append_array(Powers.refresh(sides, events))
-	# The warp blast leaves the hero its turn; so does waiting, until later in the round.
-	var keeps_turn: bool = String(a["type"]) == "cast" and String(a["power"]) == WARP_BLAST
+	# The warp blast and tending the wounded leave the hero its turn; so does waiting,
+	# until later in the round.
+	var keeps_turn: bool = String(a["type"]) == "cast" and String(a["power"]) in [WARP_BLAST, TEND]
 	if String(a["type"]) != "wait" and not keeps_turn:
 		u["acted"] = true
 		# A unit with an action to spare ("again") takes it at once.
@@ -975,6 +1016,7 @@ func _begin_round() -> void:
 		u["waited"] = false
 		u["blasted"] = false
 		u["overwatched"] = false
+		u["tended"] = false
 	_hold_ground()
 	Powers.new_round(sides)
 	Monsters.refresh(sides)
@@ -1272,6 +1314,19 @@ func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
 		events.append(_event("psy", u, t, psy, slain))
 		_bury(t)
 		u["blasted"] = true
+		return
+	if power_id == TEND:
+		var t: Dictionary = units[target_uid]
+		var amount := tend_amount(u, t)
+		var before: int = t["count"]
+		t["total_hp"] = int(t["total_hp"]) + amount
+		t["count"] = int(ceil(float(t["total_hp"]) / t["hp_each"]))
+		var raised: int = int(t["count"]) - before
+		log_lines.append("%s tends the %s: %d health back%s" % [u["name"], t["name"], amount, (", %d stand up again" % raised) if raised > 0 else ""])
+		# A "heal" event like Acts of Faith's, so every replay knows it; "tend" says who gave it to whom.
+		events.append({"t": "heal", "tend": true, "side": u["side"], "from": u["index"], "slot": t["index"], "amount": amount, "raised": raised,
+			"left": {t["index"]: t["count"]}, "hp": {t["index"]: t["total_hp"]}, "hp_max": {t["index"]: t["start_hp"]}})
+		u["tended"] = true
 		return
 	# A power from the spell rules. They change the combatants; the battlefield then
 	# clears the hexes of the fallen and finds a hex for anyone raised from the dead.

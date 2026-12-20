@@ -28,6 +28,12 @@
 			"When a round begins, every objective a side holds makes all its troops and its hero deal {hold_pct}% more damage in that round. A line that sits back and fires leaves that to the enemy.",
 			"A quick battle has no ground: no cover and nothing to hold."
 		]},
+		"tending": {"name": "Tending the wounded", "lore": "Where a Hospitaller walks, the fallen find their feet.", "paras": [
+			"On the battlefield {tenders} tends the wounded by hand. Once a round she gives one wounded stack of her own troops within {tend_reach} hexes its health back: {tend_base} health and {tend_per_level} more for each of her levels. Troops of that stack who fell stand up again as far as the health reaches.",
+			"Tending is free and leaves her turn to her, like a psyker's warp blast: tend first, then move, strike or cast. The wounded she can reach are ringed in green; click one, or press C. Her card says how much she tends.",
+			"She cannot tend a stack that is destroyed, nor a hero, and she must stand close: troops who run ahead of her fight without her hands. Keep her behind the line that takes the blows, and keep the enemy off her.",
+			"Acts of Faith still mend a little of every stack's wounds each round, wherever it stands. A quick battle has no ground and nobody is tended there."
+		]},
 		"retreat": {"name": "Retreat", "lore": "A hero who lives can raise another army.", "paras": [
 			"When a battle goes wrong, a hero may run. They escape to the nearest stronghold of their side that has no other hero in it, and live. The army they led is lost, and nothing is paid back for it.",
 			"A side may retreat when its hero is in the battle and a stronghold of its side has room. Both sides of a battle in the field may, and so may whoever storms a stronghold or a lair. The defenders of a stronghold never do: they stand or fall with its walls.",

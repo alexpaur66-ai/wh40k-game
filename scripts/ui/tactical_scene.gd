@@ -906,8 +906,12 @@ func _begin_turn(u: Dictionary) -> void:
 		_say("%s[b]%s[/b]: the enemy is too close to shoot. Fight hand to hand, or move away." % [who, u["name"]])
 	elif _free_blast(u) != "":
 		_say("%s[b]%s[/b]: click an enemy to strike with the mind. The warp blast is free once a round, and the hero still has its turn after it." % [who, u["name"]])
+	elif _may_tend(u):
+		_say("%s[b]%s[/b]: click one of your wounded stacks within %d hexes to tend it. Tending is free once a round, and the hero still has its turn after it.  [color=#9a917f]C: powers.  D: hold.[/color]" % [who, u["name"], int(tb.rule("tend_reach", 0))])
 	elif not tb.abilities(u).is_empty():
 		var spent := "the warp blast is spent for this round. Now " if bool(u.get("blasted", false)) else ""
+		if bool(u.get("tended", false)):
+			spent = "the wounded are tended for this round. Now "
 		_say("%s[b]%s[/b]: %sclick a lit hex to move, or an enemy in reach to charge.  [color=#9a917f]C: powers.  D: hold.[/color]" % [who, u["name"], spent])
 	else:
 		_say("%s[b]%s[/b]: click a lit hex to move, or an enemy in reach to charge." % [who, u["name"]])
@@ -1026,8 +1030,9 @@ func _open_power_menu(u: Dictionary, abs: Array) -> void:
 	_power_menu = p
 
 
-## The picture beside a power on the list. The free warp blast is not one of the spell
-## rules' powers, so it gets the blast picture in the warp's own colour.
+## The picture beside a power on the list. The free warp blast and the tending of the
+## wounded are not the spell rules' powers: the blast gets the blast picture in the warp's
+## own colour, the tending the healing picture in the colour of healing.
 func _power_icon(ab: Dictionary, usable: bool) -> Control:
 	if GameData.powers.has(String(ab["id"])):
 		var tile := UIKit.power_tile(String(ab["id"]), 40, usable)
@@ -1043,10 +1048,13 @@ func _power_icon(ab: Dictionary, usable: bool) -> Control:
 	box.add_theme_stylebox_override("panel", sb)
 	box.custom_minimum_size = Vector2(40, 40)
 	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var r := Art.rect(Art.icon("power_blast"), Vector2(30, 30))
+	var tend := String(ab["id"]) == TacticalBattle.TEND
+	if tend and usable:
+		sb.border_color = HEAL_COLOR.darkened(0.3)
+	var r := Art.rect(Art.icon("power_heal" if tend else "power_blast"), Vector2(30, 30))
 	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.modulate = PSY_COLOR.lightened(0.35) if usable else Color(0.45, 0.43, 0.4)
+	r.modulate = (HEAL_COLOR if tend else PSY_COLOR).lightened(0.35) if usable else Color(0.45, 0.43, 0.4)
 	box.add_child(r)
 	return box
 
@@ -1424,6 +1432,9 @@ func _work_out_plan() -> void:
 			_plan = {"kind": "", "why": "It cannot get there this turn."}
 		return
 	if target["side"] == u["side"]:
+		# A hero who tends the wounded tends the stack under the mouse (decision 0065).
+		if int(u.get("tend", 0)) > 0 and not target["is_hero"]:
+			_plan = _tend_plan(u, target)
 		return
 	if tb.can_shoot(u):
 		var stand: Vector2i = u["cell"]
@@ -1486,6 +1497,28 @@ func _hidden_plan(from: Vector2i, target: Dictionary) -> Dictionary:
 		"blocker": at, "sight_from": from, "sight_to": target["cell"]}
 
 
+## True while the hero whose turn it is may tend a wounded stack from where it stands
+## (decision 0065: free once a round, within tend_reach hexes).
+func _may_tend(u: Dictionary) -> bool:
+	var ab := tb._ability(u, TacticalBattle.TEND)
+	return not ab.is_empty() and String(ab["why"]) == ""
+
+
+## The plan for one of the hero's own stacks under the mouse: tend it, or why not ({} for
+## a stack with no wounds).
+func _tend_plan(u: Dictionary, target: Dictionary) -> Dictionary:
+	var ab := tb._ability(u, TacticalBattle.TEND)
+	if ab.is_empty() or target["total_hp"] >= target["start_hp"]:
+		return {}
+	if bool(u.get("tended", false)):
+		return {"kind": "", "why": "The hero has tended the wounded this round."}
+	if not tb.tend_targets(u, u["cell"]).has(target):
+		var hexes := int(tb.rule("tend_reach", 0))
+		var far := Hex.distance(u["cell"], target["cell"]) > hexes
+		return {"kind": "", "why": ("Too far to tend: the hero tends troops within %d hexes." % hexes) if far else "Nothing can heal it now."}
+	return {"kind": "cast", "power": TacticalBattle.TEND, "target": target["uid"], "head": "Tend the wounded", "text": _power_words(u, ab, target)}
+
+
 ## The power a hero falls back on when a click on an enemy cannot be a shot or a charge:
 ## one that costs nothing and strikes a single enemy ("" if it has none).
 func _free_blast(u: Dictionary) -> String:
@@ -1506,6 +1539,10 @@ func _power_words(u: Dictionary, ab: Dictionary, aim: Dictionary) -> String:
 				cover = "\n%d%%: the target is in cover" % int(round(tb.blast_cover(u, aim) * 100.0))
 			return "%d damage, %s%s\nNo blow in return" % [dmg, _slain_words(aim, dmg, dmg), cover]
 		"heal":
+			if id == TacticalBattle.TEND:
+				var back := tb.tend_amount(u, aim)
+				var up := int(ceil(float(int(aim["total_hp"]) + back) / float(aim["hp_each"]))) - int(aim["count"])
+				return "Restores %d health%s\nFree: the hero keeps its turn" % [back, ("\n%d of the fallen stand up again" % up) if up > 0 else ""]
 			return "Restores up to %d health" % tb.power_healing(u, id)
 	var words := _effect_words(id)
 	if words != "":
@@ -1842,6 +1879,9 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 			note_tips.append("%s: %s" % [info["name"], info["text"]])
 	if int(u.get("psy", 0)) > 0:
 		notes.append("Warp blast %d" % int(u["psy"]))
+	if int(u.get("tend", 0)) > 0:
+		notes.append("Tends %d" % int(u["tend"]))
+		note_tips.append("Tends %d: once a round, free, the hero gives one wounded stack of its troops within %d hexes up to %d health back, and its fallen stand up again as far as that reaches." % [int(u["tend"]), int(tb.rule("tend_reach", 0)), int(u["tend"])])
 	var pool := _points_text(u)
 	if pool != "":
 		notes.append(pool)
@@ -2776,6 +2816,19 @@ func _death_cue(t: Tok, c: Vector2) -> void:
 
 
 func _anim_heal(e: Dictionary) -> void:
+	if e.get("tend", false) and not _fast:
+		# A hero tends one stack (decision 0065): it turns to them and a thread of light runs over.
+		var a := _tok(e["side"], e.get("from", -1))
+		var to := _tok(e["side"], e.get("slot", -1))
+		if a != null and a.alive and to != null:
+			_active_key = a.key
+			a.defending = false
+			_float_text(a.pos + Vector2(0, -_hex * 1.35), "Tends the wounded", HEAL_COLOR.lightened(0.3), maxf(0.6, _dt(1.2)), 19, HORIZONTAL_ALIGNMENT_CENTER, 20.0)
+			a.pose = "attack"
+			_vfx.aura(_chest(a), HEAL_COLOR, 0.8, _dt(0.6))
+			_vfx.beam(_chest(a), _chest(to), HEAL_COLOR.lightened(0.15), _hex * 0.09, 0.6)
+			await _wait(0.3)
+			a.pose = "idle"
 	var hp: Dictionary = e.get("hp", {})
 	var hp_max: Dictionary = e.get("hp_max", {})
 	var any := false
@@ -3820,6 +3873,12 @@ func _paint_units(ci: Control) -> void:
 						# An enemy beyond the weapon's reach, which no walk brings into it, is ringed faintly.
 						var weak: bool = shoot and tb.range_mult(u, u["cell"], f) < 1.0 and tb.fire_cells(u, f, _reach).is_empty()
 						ci.draw_polyline(pts, Color(UIKit.BAD if by_hand else PSY_COLOR, (0.2 if weak else 0.45) + 0.3 * pulse * (0.4 if weak else 1.0)), 1.5 if weak else 2.5, true)
+				if int(u.get("tend", 0)) > 0 and not bool(u.get("tended", false)):
+					# The wounded a hero could tend from here (decision 0065).
+					for c in tb.tend_targets(u, u["cell"]):
+						var tp := _hex_points(_cell_pos(c["cell"]), 0.93)
+						tp.append(tp[0])
+						ci.draw_polyline(tp, Color(HEAL_COLOR, 0.4 + 0.3 * pulse), 2.5, true)
 	# The acting unit's hex.
 	var act: Tok = _toks.get(_active_key)
 	if act != null and act.alive and not _ended:
