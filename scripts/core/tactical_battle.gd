@@ -41,6 +41,8 @@ var rows := 9
 var units: Array = []                             # every combatant; "uid" is its index here
 var sides := {"attacker": [], "defender": []}     # the same dictionaries, per side, in AutoResolver order
 var obstacles := {}                               # Vector2i -> kind ("rubble", "wall", ...)
+var objectives := {}                              # Vector2i -> the side that holds it ("" while nobody has stood on it)
+var _hold_pct := {"attacker": 0, "defender": 0}   # the damage each side's troops now carry for the ground they hold
 var round_no := 0
 var over := false
 var winner := ""
@@ -115,6 +117,7 @@ func _init(b: Dictionary) -> void:
 				_bring_held_back(u, b[side_key].get("hero"))
 			units.append(u)
 	log_lines.append_array(Monsters.begin(sides))  # the neutral bosses' rules (decision 0023)
+	_mark_objectives()
 	_scatter_obstacles()
 	_deploy("attacker")
 	_deploy("defender")
@@ -124,7 +127,7 @@ func _init(b: Dictionary) -> void:
 	var obs: Array = []
 	for cell in obstacles:
 		obs.append({"cell": cell, "kind": obstacles[cell]})
-	events.append({"t": "deploy", "cols": cols, "rows": rows, "obstacles": obs, "units": placed})
+	events.append({"t": "deploy", "cols": cols, "rows": rows, "obstacles": obs, "objectives": objectives.keys(), "units": placed})
 	if not _alive("attacker") or not _alive("defender"):
 		_finish(_survivor())
 		return
@@ -339,9 +342,37 @@ func shot_mult(u: Dictionary, dist: int) -> float:
 	return rule("long_range_pct", 40) / 100.0
 
 
-## Share of damage a shot from `from_cell` keeps at that distance.
+## Share of damage a shot from `from_cell` keeps on its way to `target`: its weapon's
+## reach, and whatever stands in the way (shot_at).
 func range_mult(u: Dictionary, from_cell: Vector2i, target: Dictionary) -> float:
-	return shot_mult(u, Hex.distance(from_cell, target["cell"]))
+	return shot_at(u, from_cell, target["cell"])
+
+
+## Share of damage the unit's shot keeps from one hex to another: shot_mult over the
+## distance, less what the ground between them takes (cover_mult).
+func shot_at(u: Dictionary, from_cell: Vector2i, to_cell: Vector2i) -> float:
+	return shot_mult(u, Hex.distance(from_cell, to_cell)) * cover_mult(u, from_cell, to_cell)
+
+
+## Is there an obstacle on the straight line between two hexes (their own hexes left out)?
+## Troops behind it are in cover from there.
+func in_cover(from_cell: Vector2i, to_cell: Vector2i) -> bool:
+	if obstacles.is_empty() or Hex.distance(from_cell, to_cell) < 2:
+		return false
+	var cells := Hex.line(from_cell, to_cell)
+	for i in cells.size() - 1:
+		if obstacles.has(cells[i]):
+			return true
+	return false
+
+
+## Share of a shot's damage that gets past the ground between two hexes: cover_pct is
+## taken off when an obstacle stands on the line. Flame weapons ("ignores_cover" in
+## data/tactics.json) and a sure shot ignore it.
+func cover_mult(u: Dictionary, from_cell: Vector2i, to_cell: Vector2i) -> float:
+	if has_trait(u, "ignores_cover") or int(u.get("sure_shot", 0)) > 0 or not in_cover(from_cell, to_cell):
+		return 1.0
+	return 1.0 - rule("cover_pct", 0) / 100.0
 
 
 ## Share of damage the unit deals hand to hand: shooters are worse at it, and a
@@ -373,7 +404,8 @@ func martyr_ready(target: Dictionary) -> bool:
 
 
 ## What an attack is expected to do, for tooltips and the AI:
-## {"min", "max", "slain_min", "slain_max", "mult", "back": bool, "back_min", "back_max"}.
+## {"min", "max", "slain_min", "slain_max", "mult", "cover": bool (a shot through cover),
+## "back": bool, "back_min", "back_max"}.
 ## `from_cell` is where the attacker would stand.
 func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2i) -> Dictionary:
 	# A hero who guards the stack (Suffering and Sacrifice, Selfless Heroism) takes the
@@ -383,6 +415,7 @@ func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2
 	var mult := range_mult(u, from_cell, target) if ranged else melee_mult(u, _steps(u, from_cell))
 	var out := _span(u, target, mult, ranged)
 	out["mult"] = mult
+	out["cover"] = ranged and cover_mult(u, from_cell, target["cell"]) < 1.0
 	out["struck"] = target
 	if target != aimed:
 		out["guard"] = int(target["uid"])
@@ -392,7 +425,7 @@ func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2
 	if out["back"]:
 		var bm := melee_mult(target)
 		if ranged:
-			bm = shot_mult(target, Hex.distance(from_cell, target["cell"]))   # the answer flies by its own weapon's reach
+			bm = shot_at(target, target["cell"], from_cell)   # the answer flies by its own weapon's reach, through the same cover
 		var b := _span(target, u, bm, ranged)
 		# Only a stack the blow leaves standing strikes back, with its strength from before
 		# the blow; one it destroys strikes nothing, unless it strikes its martyr's last blow.
@@ -488,10 +521,16 @@ func power_targets(u: Dictionary, power_id: String) -> Array:
 	return Powers.targets(power_id, u, sides[u["side"]], foes)
 
 
+## Share of a warp blast that gets past the ground between the hero and `target`.
+func blast_cover(u: Dictionary, target: Dictionary) -> float:
+	return 1.0 - rule("cover_pct", 0) / 100.0 if in_cover(u["cell"], target["cell"]) else 1.0
+
+
 ## Damage a power would do to `target` right now (0 for powers that do no damage).
 func power_damage(u: Dictionary, power_id: String, target: Dictionary) -> int:
 	if power_id == WARP_BLAST:
-		var raw := int(int(u["psy"]) * rule("warp_blast_pct", 100) / 100.0)
+		# The free blast flies in a straight line like a shot: cover takes its share.
+		var raw := int(int(u["psy"]) * rule("warp_blast_pct", 100) / 100.0 * blast_cover(u, target))
 		return Powers.power_damage(target, raw, AutoResolver.PSY_VS_HERO_PCT)
 	if not GameData.powers.has(power_id):
 		return 0
@@ -769,7 +808,7 @@ func _scatter_obstacles() -> void:
 		tries += 1
 		var c := Vector2i(_rng.randi_range(first_col, mid), _rng.randi_range(0, rows - 1))
 		var m := Vector2i(cols - 1 - c.x, c.y)
-		if obstacles.has(c) or _touches_obstacle(c) or _touches_obstacle(m):
+		if obstacles.has(c) or objectives.has(c) or _touches_obstacle(c) or _touches_obstacle(m):
 			continue
 		var kind: String = kinds[_rng.randi_range(0, kinds.size() - 1)]
 		obstacles[c] = kind
@@ -780,6 +819,62 @@ func _scatter_obstacles() -> void:
 		for row in cfg().get("siege_wall_rows", []):
 			if int(row) < rows:
 				obstacles[Vector2i(wall_col, int(row))] = "wall"
+
+
+## Ground worth holding (the battlefield rebuild): marked hexes down the middle column,
+## as far from one line as from the other. `"objectives"` in data/tactics.json says how
+## many a battle of each context has: one stands in the centre, two more a third of the
+## way in from the top and bottom edges.
+func _mark_objectives() -> void:
+	var n := int(cfg().get("objectives", {}).get(String(battle.get("context", "field")), 0))
+	var mid := cols / 2
+	var spots := [Vector2i(mid, rows / 2), Vector2i(mid, 1), Vector2i(mid, rows - 2)]
+	for i in mini(n, spots.size()):
+		objectives[spots[i]] = ""
+
+
+## How many objectives the side holds.
+func held(side_key: String) -> int:
+	var n := 0
+	for c in objectives:
+		if objectives[c] == side_key:
+			n += 1
+	return n
+
+
+## A unit that ends its move on an objective takes it for its side, and the side keeps
+## it until an enemy stands there: one a power hurls onto it or raises from the dead
+## on it takes it as well. An event "objective" for the screen.
+func _take_ground(u: Dictionary) -> void:
+	var c: Vector2i = u["cell"]
+	if not objectives.has(c) or objectives[c] == u["side"] or u["total_hp"] <= 0:
+		return
+	objectives[c] = String(u["side"])
+	log_lines.append("  The %s takes the ground at the %s." % [u["side"], _objective_name(c)])
+	events.append({"t": "objective", "cell": c, "side": u["side"]})
+
+
+func _objective_name(c: Vector2i) -> String:
+	return "centre" if c.y == rows / 2 else ("upper flank" if c.y < rows / 2 else "lower flank")
+
+
+## At the start of a round each side's troops and hero deal hold_pct more damage for
+## every objective their side holds. Kept on the units as "dmg_pct", which both the
+## forecasts and the dice read.
+func _hold_ground() -> void:
+	if objectives.is_empty():
+		return
+	var per := int(rule("hold_pct", 0))
+	for side_key in ["attacker", "defender"]:
+		var now := per * held(side_key)
+		var delta := now - int(_hold_pct[side_key])
+		if delta == 0:
+			continue
+		_hold_pct[side_key] = now
+		for u in sides[side_key]:
+			u["dmg_pct"] = int(u.get("dmg_pct", 0)) + delta
+			u["hold_pct"] = now
+		events.append({"t": "hold", "side": side_key, "pct": now, "held": held(side_key)})
 
 
 func _touches_obstacle(c: Vector2i) -> bool:
@@ -817,6 +912,7 @@ func _begin_round() -> void:
 		u["acted"] = false
 		u["waited"] = false
 		u["blasted"] = false
+	_hold_ground()
 	Powers.new_round(sides)
 	Monsters.refresh(sides)
 	AutoResolver.refresh_specials(sides)
@@ -982,6 +1078,7 @@ func _move(u: Dictionary, to: Vector2i) -> void:
 	if ev["jump"] and not "jump" in u.get("traits", []):
 		ev["flight"] = true   # borne up by a power (Levitation), not by jump packs
 	events.append(ev)
+	_take_ground(u)
 
 
 ## One attack and the blow struck back, both rolled from the strengths before either
@@ -1108,11 +1205,13 @@ func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
 			down[c["uid"]] = true
 	var ev := Powers.apply(power_id, u, own, foes, target, _rng)
 	log_lines.append(String(ev["text"]))
+	var risen: Array = []
 	for c in units:
 		if c["total_hp"] <= 0:
 			_bury(c)
 		elif down.has(c["uid"]):
 			_stand_up(c)
+			risen.append(c)
 			for entry in ev["targets"]:
 				if entry["side"] == c["side"] and int(entry["slot"]) == int(c["index"]):
 					entry["cell"] = c["cell"]  # where it stands again, for the screen and replays
@@ -1125,6 +1224,8 @@ func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
 			_waiting.erase(c["uid"])
 			_queue.push_front(c["uid"])
 	events.append(ev)
+	for c in risen:
+		_take_ground(c)  # whoever comes to stand on an objective takes it, risen or hurled there
 	# Telekinesis hurls the struck back from the caster (decision 0057).
 	var fx: Dictionary = GameData.powers[power_id]["effect"]
 	if fx.has("push"):
@@ -1161,6 +1262,7 @@ func _push(t: Dictionary, from: Vector2i, steps: int) -> void:
 	_occ[cur] = t["uid"]
 	log_lines.append("  %s %s hurled back." % [t["name"], "is" if t["is_hero"] or int(t["count"]) == 1 else "are"])
 	events.append({"t": "move", "side": t["side"], "slot": t["index"], "from": start, "path": path, "jump": true, "pushed": true})
+	_take_ground(t)
 
 
 ## The turn of a unit a power has turned (Dominate, Hallucination): it shoots or charges
