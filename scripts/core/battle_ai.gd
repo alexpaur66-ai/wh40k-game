@@ -38,7 +38,7 @@ const ACCEPT_LOSS := 0.35      # troops still charge if the exchange costs less 
 const HERO_GUARD := 1.0        # a hero is kept out of harm while its troops alone weigh this much of the whole enemy
 const HERO_BLOW := 0.2         # such a hero declines a blow whose return costs more than this share of its health
 const HERO_SAFE := 0.5         # and does not step to where the enemy could take more than this share of it in a round
-const GROUND_RISK := 0.1      # troops step onto an objective when standing there costs at most this much more of their strength than standing where they are
+const GROUND_ROUNDS := 2.0     # the AI counts an objective as worth this many rounds of what it gives
 const STEP_RISK := 1.0         # a shooter choosing where to stand counts this much of what the enemy could do to it there
 const ANSWER_WORTH := 1.0      # and sets this much of its own answering fire against an enemy gun's shot at it
 const QUIET_ROUNDS := 2        # after this many rounds in which neither side lost anything, nobody braces or holds
@@ -320,9 +320,22 @@ static func _foes_next_to(tb: TacticalBattle, cell: Vector2i, u: Dictionary, exc
 	return n
 
 
+## What taking the objective on `cell` is worth to the unit's side, on the scale of
+## _exchange: hold_pct of its troops' strength for GROUND_ROUNDS rounds, and as much
+## again when it takes that from the enemy. 0 for a hex that is no objective, or its own.
+static func _ground_worth(tb: TacticalBattle, u: Dictionary, cell: Vector2i) -> float:
+	if not tb.objectives.has(cell) or tb.objectives[cell] == u["side"]:
+		return 0.0
+	var strength := 0.0
+	for c in tb.living(String(u["side"])):
+		strength += _threat(c)
+	var w := tb.rule("hold_pct", 0) / 100.0 * strength * GROUND_ROUNDS
+	return w * 2.0 if tb.objectives[cell] != "" else w
+
+
 ## An objective within this turn's reach that the unit's side does not hold, where
-## standing until its next turn costs it little more than standing here (GROUND_RISK of
-## its strength): the nearest such hex, or (-1, -1).
+## standing until its next turn costs it no more over standing here than the ground is
+## worth (_ground_worth): the nearest such hex, or (-1, -1).
 static func _ground_to_take(tb: TacticalBattle, u: Dictionary, foes: Array, r: Dictionary) -> Vector2i:
 	var best := Vector2i(-1, -1)
 	if tb.objectives.is_empty() or u["is_hero"]:
@@ -333,7 +346,7 @@ static func _ground_to_take(tb: TacticalBattle, u: Dictionary, foes: Array, r: D
 			continue
 		if here == INF:
 			here = _standing_risk(tb, u, u["cell"], foes)
-		if _standing_risk(tb, u, c, foes) > here + GROUND_RISK:
+		if _standing_risk(tb, u, c, foes) > here + _ground_worth(tb, u, c):
 			continue
 		if best.x < 0 or Hex.distance(u["cell"], c) < Hex.distance(u["cell"], best):
 			best = c
@@ -468,6 +481,10 @@ static func _step_to_reach(tb: TacticalBattle, u: Dictionary, foes: Array, r: Di
 			gap = mini(gap, d - reach)
 			if d <= reach:
 				shot = maxf(shot, _exchange(tb.forecast(u, f, true, cell), u, f, caution))
+		# Ground worth holding on the way into reach counts beside the shot it gives.
+		var ground := _ground_worth(tb, u, cell)
+		if ground > 0.0:
+			shot = maxf(shot, 0.0) + ground
 		var risk := STEP_RISK * _standing_risk(tb, u, cell, foes)
 		if shot > 0.0 and shot - risk > best_val:
 			best_val = shot - risk
