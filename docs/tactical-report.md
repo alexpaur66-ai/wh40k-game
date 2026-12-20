@@ -36,15 +36,15 @@ Played, by faction: Adepta Sororitas 55 (margin -4), Space Marines 49 (margin +1
 ## Apocalypse
 | class | played | margin | quick |
 |---|---|---|---|
-| canoness | 29 | -16 | 51 |
-| hospitaller | 48 | +8 | 54 |
-| captain | 43 | -6 | 50 |
+| canoness | 28 | -16 | 51 |
+| hospitaller | 49 | +7 | 54 |
+| captain | 41 | -6 | 50 |
 | librarian | 58 | +10 | 56 |
-| warboss | 51 | +1 | 41 |
+| warboss | 50 | +1 | 41 |
 | weirdboy | 65 | +15 | 71 |
-| chaos_lord | 45 | -13 | 36 |
+| chaos_lord | 44 | -13 | 36 |
 | sorcerer | 64 | +2 | 46 |
 
-Played, by faction: Adepta Sororitas 39 (margin -4), Space Marines 51 (margin +2), Orks 58 (margin +8), Chaos Space Marines 55 (margin -6). Pairings won or lost outright: 1 of 56 (each pairing is counted from both sides).
+Played, by faction: Adepta Sororitas 39 (margin -5), Space Marines 50 (margin +2), Orks 58 (margin +8), Chaos Space Marines 54 (margin -6). Pairings won or lost outright: 1 of 56 (each pairing is counted from both sides).
 
-Average length: 8.3 rounds. Average time to resolve one played battle: 178 ms.
+Average length: 8.3 rounds. Average time to resolve one played battle: 143 ms.
