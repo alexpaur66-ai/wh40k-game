@@ -223,6 +223,18 @@ POWER_GLYPH = {
     "warp_borne_foresight": "eye", "blissful_devotion": "heart", "only_in_death_does_duty_end": "skull",
     "careen": "cog", "orks_is_never_beaten": ("relic", "klaw"), "fear_of_the_darkness": "null",
     "roar_of_mork": "orks", "terrifying_phenomena": "horned_skull",
+    # Psychic schools (decision 0057)
+    "iron_arm": ("relic", "fist"), "enfeeble": "null", "warp_speed": "chevrons_up", "endurance": "heart",
+    "haemorrhage": "chain_bolt", "life_leech": "flame_heart",
+    "forewarning": "eye", "misfortune": "dice", "perfect_timing": "crosshair", "scriers_gaze": "sun_eye",
+    "foreboding": "hourglass", "precognition": "eye",
+    "flame_breath": "flame", "fire_shield": ("relic", "shield"), "fiery_form": "flame_heart",
+    "spontaneous_combustion": "burst", "sunburst": "sun", "molten_beam": "strike", "inferno": "flame",
+    "assail": "shard", "levitation": "wings", "crush": ("relic", "fist"), "telekine_dome": ("relic", "shield"),
+    "objuration_mechanicum": "cog", "shockwave": "wave", "psychic_maelstrom": "spiral",
+    "psychic_shriek": "burst", "terrify": "horned_skull", "mental_fortitude": ("relic", "hood"),
+    "shrouding": ("relic", "cloak"), "invisibility": ("relic", "cloak"), "hallucination": "threads",
+    "dominate": "crown",
 }
 
 SKILL_GLYPH = {

@@ -51,6 +51,8 @@ const MOD_KEYS := {
 	"fallen_pct": "fallen_pct", "low_ward_pct": "low_ward_pct", "cowed_pct": "cowed_pct",
 	"no_counter": "no_counter", "last_blow": "last_blow", "carnage": "carnage",
 	"power_pct": "power_pct", "fall_heal_pct": "fall_heal_pct",
+	# Psychic schools (decision 0057).
+	"flight": "flight", "steadfast": "steadfast",
 }
 ## Kinds of target that are aimed at one enemy (who may stand in an area, a line or the
 ## start of a chain).
@@ -124,17 +126,79 @@ static func map_fx(power_id: String) -> Dictionary:
 	return p.get("map_effect", p["effect"])
 
 
-## Every power this hero could ever hold: its discipline's, without other sub-factions'
-## signature powers. Sorted by level, then data order.
+# --- Psychic schools (decision 0057) -----------------------------------------
+
+## The five schools a Librarian or Sorcerer may learn one of: disciplines marked "school".
+static func school_ids() -> Array:
+	GameData.ensure_loaded()
+	return GameData.disciplines.keys().filter(func(d): return GameData.disciplines[d].get("school", false))
+
+
+## True for a hero whose class learns a psychic school.
+static func takes_school(hero: Dictionary) -> bool:
+	GameData.ensure_loaded()
+	return GameData.power_rules.get("schools", {}).get("classes", []).has(String(hero.get("class_id", "")))
+
+
+## The school the hero has picked ("" if none yet).
+static func school_of(hero: Dictionary) -> String:
+	return String(hero.get("school", ""))
+
+
+## True when the hero should pick its school now: a class that takes one, none picked
+## yet, and it studies where level 3 and 4 powers are taught (a Great Shrine).
+static func school_due(hero: Dictionary, hall_level: int) -> bool:
+	var rules: Dictionary = GameData.power_rules.get("schools", {})
+	return takes_school(hero) and school_of(hero) == "" and hall_level >= int(rules.get("at_hall", 4))
+
+
+## The school the computer (and staged battles, balance runs and tests) picks for the hero.
+static func default_school(hero: Dictionary) -> String:
+	var pick: Dictionary = GameData.power_rules.get("schools", {}).get("pick", {})
+	var sid := String(pick.get(String(hero.get("class_id", "")), ""))
+	if sid == "" or not GameData.disciplines.has(sid):
+		var ids := school_ids()
+		sid = String(ids[0]) if not ids.is_empty() else ""
+	return sid
+
+
+## The discipline whose points and backfire a power uses when `caster` works it: a
+## school's powers are paid from the caster's own pool.
+static func home_discipline(p: Dictionary, caster: Dictionary) -> String:
+	var d := String(p["discipline"])
+	if GameData.disciplines.get(d, {}).get("school", false):
+		var own := String(caster.get("discipline", ""))
+		if own == "" and caster.has("class_id"):
+			own = GameData.class_discipline(String(caster["class_id"]))
+		if GameData.disciplines.has(own):
+			return own
+	return d
+
+
+## Sets the hero's school for good. Returns "" or why not; the caller then syncs.
+static func set_school(hero: Dictionary, school_id: String) -> String:
+	if not takes_school(hero):
+		return "Only a Librarian or a Sorcerer learns a psychic school."
+	if school_of(hero) != "":
+		return "The hero has already chosen the school of %s." % GameData.disciplines[school_of(hero)]["name"]
+	if not school_ids().has(school_id):
+		return "There is no such school."
+	hero["school"] = school_id
+	return ""
+
+
+## Every power this hero could ever hold: its discipline's and its school's, without
+## other sub-factions' signature powers. Sorted by level, then data order.
 static func discipline_powers(hero: Dictionary) -> Array:
 	var d := discipline_id(hero)
 	var out: Array = []
 	if d == "":
 		return out
+	var school := school_of(hero)
 	for level in range(1, 5):
 		for id in GameData.powers:
 			var p: Dictionary = GameData.powers[id]
-			if p["discipline"] != d or int(p["level"]) != level:
+			if (p["discipline"] != d and (school == "" or p["discipline"] != school)) or int(p["level"]) != level:
 				continue
 			if p.has("subfaction") and p["subfaction"] != hero.get("subfaction", ""):
 				continue
@@ -175,6 +239,8 @@ static func sync(hero: Dictionary, hall_level := 0) -> Array:
 ## Gives the hero every power its rank allows, as if it had studied everywhere, and a
 ## full pool. For staged battles, balance runs and tests.
 static func learn_all(hero: Dictionary) -> void:
+	if school_due(hero, 4):
+		set_school(hero, default_school(hero))
 	sync(hero, 4)
 	hero["pp"] = max_points(hero)
 
@@ -267,7 +333,7 @@ static func can_cast(caster: Dictionary, power_id: String) -> String:
 	if p.get("once", false) and caster["cast"].has(power_id):
 		return "Already used in this battle."
 	if int(caster["pp"]) < cost(power_id):
-		return "Not enough %s." % GameData.disciplines[p["discipline"]]["points"]
+		return "Not enough %s." % GameData.disciplines[home_discipline(p, caster)]["points"]
 	return ""
 
 
@@ -538,6 +604,37 @@ static func damage_bonus(c: Dictionary) -> int:
 	return pct
 
 
+## After a blow in close combat at a unit wreathed in flame ("burn_back": Fire Shield,
+## Fiery Form): the attacker, if it still stands, burns. True when it caught fire.
+static func burn_back(attacker: Dictionary, struck: Dictionary, melee: bool) -> bool:
+	var dmg := int(struck.get("burn_back", 0))
+	if not melee or dmg <= 0 or attacker["total_hp"] <= 0:
+		return false
+	_set_burn(attacker, "burn_back_" + String(struck["side"]), dmg, BURN_ROUNDS, String(struck["side"]))
+	return true
+
+
+## The unit a controlled stack strikes on its turn, from `own` (its own side) and `foes`:
+## for "dominate" a stack of its own side, for "confuse" anyone near it (in a quick battle,
+## where nobody stands anywhere, anyone at all). Spends the control. {} if none is left.
+static func controlled_target(c: Dictionary, own: Array, foes: Array, rng: RandomNumberGenerator, near := Callable()) -> Dictionary:
+	if int(c.get("controlled", 0)) <= 0:
+		return {}
+	c["controlled"] = int(c["controlled"]) - 1
+	var mode := String(c.get("control_mode", "dominate"))
+	var pool: Array = own.filter(func(o): return o != c and o["total_hp"] > 0)
+	if mode == "confuse":
+		pool.append_array(foes.filter(func(o): return o["total_hp"] > 0))
+		if near.is_valid() and not pool.is_empty():
+			var best := 1 << 30
+			for o in pool:
+				best = mini(best, int(near.call(o)))
+			pool = pool.filter(func(o): return int(near.call(o)) == best)
+	if pool.is_empty():
+		return {}
+	return pool[rng.randi_range(0, pool.size() - 1)]
+
+
 ## After a blow: a close-combat unit with "carnage" that destroyed its target gets
 ## another action (once a round; Unbridled Carnage).
 static func after_kill(c: Dictionary, target: Dictionary, melee: bool) -> void:
@@ -613,7 +710,7 @@ static func apply(power_id: String, caster: Dictionary, own: Array, foes: Array,
 			total = _heal(power_id, caster, hit, event)
 		_:
 			for c in hit:
-				if type == "curse" and _denies(c, caster, rng):
+				if type == "curse" and (_denies(c, caster, rng) or _steadfast_against(fx, c)):
 					denied += 1
 					var no := _target_entry(c, 0, 0, 0, 0)
 					no["status"] = ["denied"]
@@ -642,7 +739,7 @@ static func apply(power_id: String, caster: Dictionary, own: Array, foes: Array,
 		caster["pp"] = mini(int(caster.get("pp_max", 99)), int(caster["pp"]) + int(fx["refund_pp_now"]))
 		event["pp"] = caster["pp"]
 	event["text"] = _log_line(caster, p, type, hit, total, slain_total, denied)
-	var backfire: Dictionary = GameData.disciplines[p["discipline"]].get("backfire", {})
+	var backfire: Dictionary = GameData.disciplines[home_discipline(p, caster)].get("backfire", {})
 	if not backfire.is_empty() and rng.randf() * 100.0 < float(backfire["chance_pct"]):
 		# The strain never kills: the caster is left with at least 1 health.
 		var hurt := mini(int(ceil(caster["start_hp"] * float(backfire["hp_pct"]) / 100.0)), caster["total_hp"] - 1)
@@ -707,6 +804,12 @@ static func _denies(c: Dictionary, caster: Dictionary, rng: RandomNumberGenerato
 	if deny <= 0 or c["side"] == caster["side"]:
 		return false
 	return rng.randf() * 100.0 < float(deny)
+
+
+## True when a steadfast unit (Mental Fortitude) shrugs off a curse that would frighten
+## it or turn it against its own side.
+static func _steadfast_against(fx: Dictionary, c: Dictionary) -> bool:
+	return int(c.get("steadfast", 0)) > 0 and (fx.has("no_counter") or fx.has("control"))
 
 
 ## Damage taken by `c` from any source: a shield soaks it first, and a hero kept by a
@@ -1085,6 +1188,16 @@ static func _lasting_value(power_id: String, caster: Dictionary, own: Array, foe
 			# draws one return blow at most).
 			var fighters := float(own.filter(func(o): return o["total_hp"] > 0 and not o["ranged"]).size())
 			extra += its_out * 0.5 * (1.0 - _shooter_share(own)) * minf(1.0, fighters / maxf(1.0, float(hit.size()))) * horizon
+		if fx.has("control") and not mine and not c["is_hero"] and int(c.get("steadfast", 0)) <= 0:
+			# Its next blow is lost to this side and, dominated, lands on its own.
+			extra += its_out * (2.0 if String(fx["control"]) == "dominate" else 1.4) * float(fx.get("control_pct", 100)) / 100.0
+		if fx.has("burn_back") and mine:
+			var flames := float(_scaled(float(fx["burn_back"]), float(fx.get("burn_back_per_level", 0)), caster))
+			extra += flames * BURN_ROUNDS * (1.0 - _shooter_share(foes)) * horizon * 0.5
+		if fx.has("flight") and mine:
+			extra += its_out * 0.1 * horizon
+		if fx.has("steadfast") and mine:
+			extra += its_out * 0.05 * horizon
 		if fx.has("last_blow") and mine and not c["ranged"]:
 			extra += its_out * 0.3
 		if fx.has("carnage") and mine and not c["ranged"]:
@@ -1226,6 +1339,12 @@ static func _add_effect(c: Dictionary, power_id: String, fx: Dictionary, caster:
 	if fx.has("again"):
 		c["again"] = int(c.get("again", 0)) + int(fx["again"])
 		status.append("again")
+	if fx.has("control") and not c["is_hero"] and not _steadfast_against(fx, c) and rng.randf() * 100.0 < float(fx.get("control_pct", 100)):
+		# Its next turn is not its own: it strikes at its own side (dominate) or at
+		# whoever stands nearest, friend or foe (confuse). "control_pct": the chance.
+		c["controlled"] = maxi(int(c.get("controlled", 0)), int(fx.get("control_turns", 1)))
+		c["control_mode"] = String(fx["control"])
+		status.append("controlled")
 	if c["effects"].has(power_id):
 		return status
 	c["effects"].append(power_id)
@@ -1233,6 +1352,9 @@ static func _add_effect(c: Dictionary, power_id: String, fx: Dictionary, caster:
 	if fx.has("shield_pct"):
 		c["shield"] = int(c.get("shield", 0)) + int(ceil(float(c["start_hp"]) * float(fx["shield_pct"]) / 100.0))
 		status.append("shield")
+	if fx.has("burn_back"):
+		c["burn_back"] = maxi(int(c.get("burn_back", 0)), _scaled(float(fx["burn_back"]), float(fx.get("burn_back_per_level", 0)), caster))
+		status.append("burn_back")
 	if fx.has("reprieve"):
 		c["reprieve"] = int(c.get("reprieve", 0)) + int(fx["reprieve"])
 	if fx.has("refund"):
@@ -1294,6 +1416,8 @@ static func _remove_effect(c: Dictionary, power_id: String) -> void:
 		c["shield"] = 0
 	if fx.has("refund"):
 		c["refund_pp"] = 0
+	if fx.has("burn_back"):
+		c["burn_back"] = 0
 
 
 ## Lifts every curse (`curses` true: hostile powers, burns and stuns) or every blessing
@@ -1311,6 +1435,10 @@ static func _cleanse(c: Dictionary, curses: bool) -> bool:
 			any = true
 		if int(c.get("stunned", 0)) > 0:
 			c["stunned"] = 0
+			any = true
+		# A turn still owed to Dominate or Hallucination is lifted with the curse.
+		if int(c.get("controlled", 0)) > 0:
+			c["controlled"] = 0
 			any = true
 	elif int(c.get("shield", 0)) > 0:
 		c["shield"] = 0
