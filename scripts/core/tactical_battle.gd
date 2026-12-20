@@ -404,12 +404,14 @@ func martyr_ready(target: Dictionary) -> bool:
 
 
 ## What an attack is expected to do, for tooltips and the AI:
-## {"min", "max", "slain_min", "slain_max", "mult", "back": bool, "back_min", "back_max"}.
+## {"min", "max", "slain_min", "slain_max", "mult", "cover": bool (a shot through cover),
+## "back": bool, "back_min", "back_max"}.
 ## `from_cell` is where the attacker would stand.
 func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector2i) -> Dictionary:
 	var mult := range_mult(u, from_cell, target) if ranged else melee_mult(u, _steps(u, from_cell))
 	var out := _span(u, target, mult, ranged)
 	out["mult"] = mult
+	out["cover"] = ranged and cover_mult(u, from_cell, target["cell"]) < 1.0
 	out["back"] = will_retaliate(u, target, ranged)
 	out["back_min"] = 0
 	out["back_max"] = 0
