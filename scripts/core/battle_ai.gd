@@ -109,6 +109,12 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 				best_score = s
 				best = {"type": "attack", "target": f["uid"], "from": cell}
 
+	# A hero its troops can win without first gets out of where the enemy could take
+	# most of its life before its next turn: a power can wait a round.
+	if guarded and here > HERO_SAFE * float(u["total_hp"]):
+		var away := _step_out(tb, u, foes, r, here)
+		if not away.is_empty():
+			return away
 	# A power that costs points, if the spell rules judge it worth more than the blow on
 	# offer; with no good blow to give, any power worth its points.
 	var paid := _paid_power(tb, u, best_score > 0.0)
@@ -272,6 +278,28 @@ static func _exposure(tb: TacticalBattle, u: Dictionary, cell: Vector2i, foes: A
 			var span := tb._span(f, u, mult)
 			total += (float(span["min"]) + float(span["max"])) / 2.0
 	return total
+
+
+## The hex within reach where the enemy can do the hero least harm before its next turn,
+## if that is no more than HERO_SAFE of its health: the nearest of them. {} if there is
+## no such hex.
+static func _step_out(tb: TacticalBattle, u: Dictionary, foes: Array, r: Dictionary, here: float) -> Dictionary:
+	var safe := HERO_SAFE * float(u["total_hp"])
+	var best_cell := Vector2i(-1, -1)
+	var best := here
+	var best_steps := 999
+	for cell in r:
+		if cell == u["cell"]:
+			continue
+		var e := _exposure(tb, u, cell, foes)
+		if e > safe:
+			continue
+		var steps := Hex.distance(u["cell"], cell)
+		if e < best - 0.5 or (e <= best + 0.5 and steps < best_steps):
+			best = minf(best, e)
+			best_steps = steps
+			best_cell = cell
+	return {"type": "move", "to": best_cell} if best_cell.x >= 0 else {}
 
 
 static func _caution(u: Dictionary) -> float:
