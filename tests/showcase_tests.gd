@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -477,6 +477,38 @@ func _specialists(gs: GameState, me: Dictionary, tag: String) -> void:
 		if tb.result()["winner"] == "attacker":
 			won += 1
 	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+
+
+## Dark pacts (decision 0069): the army's troops make pacts, the note's numbers are the
+## data's, and the officers of both sides fight it out with the hero winning.
+func _pacts(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var info := TacticalBattle.trait_info("dark_pact")
+	var blood := int(TacticalBattle.trait_info("unholy_bloodshed").get("pct", 0))
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	t.check(said.contains("adds %d%% to a stack's own shot or blow" % int(info.get("pct", 0))) and said.contains("%d times in 100" % int(info.get("fail_pct", 0))) and said.contains("adds %d%% instead" % blood) and int(info.get("toll_pct", 0)) == 10,
+		"%s: the note's numbers are the data's (+%d%%, %d in 100, a tenth, +%d%%)" % [tag, int(info.get("pct", 0)), int(info.get("fail_pct", 0)), blood])
+	var glory := int(TacticalBattle.trait_info("chance_for_glory").get("pct", 0))
+	t.check(said.contains("his first blow hand to hand deals %d%% more" % glory) and TacticalBattle.hero_traits({"class_id": "chaos_lord"}).has("chance_for_glory") and TacticalBattle.hero_traits(me).has("dark_pact"), "%s: the note's Chance for Glory is the data's (+%d%%), and our hero makes pacts" % [tag, glory])
+	t.check(me["army"].all(func(s): return TacticalBattle.unit_traits(String(s["unit"])).has("dark_pact")), "%s: every stack of the army makes pacts" % tag)
+	t.check(me["army"].any(func(s): return TacticalBattle.unit_traits(String(s["unit"])).has("unholy_bloodshed")), "%s: and the Possessed are among them" % tag)
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open" % tag)
+	var won := 0
+	var sworn := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		tb.auto_finish()
+		if tb.result()["winner"] == "attacker":
+			won += 1
+		sworn += tb.take_events().filter(func(e): return e["t"] == "hit" and e.get("pact", false)).size()
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+	t.check(sworn > 0, "%s: and the officers swear pacts on the way (%d blows)" % [tag, sworn])
 
 
 func _known_as_showcase() -> void:

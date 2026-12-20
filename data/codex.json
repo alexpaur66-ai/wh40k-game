@@ -57,6 +57,14 @@
 			"{braced_guns} brace their heavy weapons: their shots deal full damage at any distance, where other guns keep {beyond_pct}% beyond their reach. No dashed line is drawn for them.",
 			"A quick battle has no ground: nobody begins ahead there, no objective is fought over, and nobody walks out of a fight."
 		]},
+		"pacts": {"name": "Dark pacts", "lore": "The warp is generous to those who ask. It keeps its own accounts.", "paras": [
+			"The troops of Chaos ({pact_units}) and their lords may make a dark pact as they shoot or strike on their own turn. On the battlefield P swears it for the stack whose turn it is, and P again takes it back; a stack stays sworn until you say otherwise.",
+			"A blow struck under a pact deals {pact_pct}% more damage. The warp may ask its price first: {pact_fail} times in 100 it takes {pact_toll}% of the stack before the blow, and what is left strikes. It never takes the last of a stack.",
+			"The plate over an enemy names both: what the pact adds, and how many the warp may take. A volley that cuts deep is worth the price; a scratch is not.",
+			"{bloodshed_units} know the Unholy Bloodshed: once a battle, their first pact adds {bloodshed_pct}% to the blow instead.",
+			"The lords of Chaos make pacts with their own shots and blows as their troops do. The Chaos Lord has his Chance for Glory besides: once a battle, the first blow he strikes hand to hand on his own turn deals {glory_pct}% more damage, pact or no pact. Choose whom it falls on.",
+			"A pact is made for a stack's own shot or blow, never for the blow it strikes back or the fire it answers with. A quick battle has no pacts."
+		]},
 		"retreat": {"name": "Retreat", "lore": "A hero who lives can raise another army.", "paras": [
 			"When a battle goes wrong, a hero may run. They escape to the nearest stronghold of their side that has no other hero in it, and live. The army they led is lost, and nothing is paid back for it.",
 			"A side may retreat when its hero is in the battle and a stronghold of its side has room. Both sides of a battle in the field may, and so may whoever storms a stronghold or a lair. The defenders of a stronghold never do: they stand or fall with its walls.",
