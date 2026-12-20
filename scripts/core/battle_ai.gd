@@ -48,11 +48,57 @@ const TEND_KEEP_UP := 1.5      # a hero who tends the wounded walks, before it c
 const TELEPORT_RISK := 0.2     # troops teleport only to where the enemy could take less than this share of their strength before they strike
 const TELEPORT_BITE := 0.25    # and only for a blow that takes at least this share of its target's health
 const PACT_PRICE := 1.0        # troops make a dark pact when what it adds to the blow outweighs this much of what the warp may take
+const WAAAGH_SHARE := 0.5      # the Waaagh! is called once this share of the side's blades can land a blow in the round
 const PRESS_RATIO := 1.5       # troops locked in a fight strike at a bearable loss when their side outweighs the enemy by this much
 
 
 static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
+	if _calls_waaagh(tb, u):
+		return {"type": "waaagh"}   # the stack keeps its turn, and is asked again
 	return _with_pact(tb, u, _choose(tb, u))
+
+
+## The Waaagh! (decision 0070) is called in the round in which enough of the side's
+## blades can still land a blow worth striking with it: counted by health over its
+## stacks that fight hand to hand, the ones that have had their turn as lost to it.
+static func _calls_waaagh(tb: TacticalBattle, u: Dictionary) -> bool:
+	if u.is_empty() or tb.waaagh_problem(u) != "":
+		return false
+	var foes := tb.living(TacticalBattle.other(String(u["side"])))
+	var all := 0.0
+	var ready := 0.0
+	for c in tb.living(String(u["side"])):
+		if not tb.has_trait(c, "waaagh") or (bool(c["ranged"]) and not tb.engaged(c)):
+			continue
+		var weight := float(c["total_hp"])
+		all += weight
+		if not c["acted"] and _lands_a_blow(tb, c, foes):
+			ready += weight
+	return all > 0.0 and ready / all >= WAAAGH_SHARE
+
+
+## Would the unit have a blow hand to hand worth striking this turn if its side's
+## Waaagh! were on? Weighed as its own turn would weigh it, with the Waaagh!'s longer
+## walk, harder blow and ward.
+static func _lands_a_blow(tb: TacticalBattle, c: Dictionary, foes: Array) -> bool:
+	var gift := tb.waaagh_gift(c)
+	c["move"] = int(c["move"]) + int(gift["move"])
+	c["waaagh_pct"] = int(gift["pct"])
+	c["field_ward_pct"] = int(c.get("field_ward_pct", 0)) + int(gift["ward"])
+	var r := tb.reach(c)
+	var caution := _caution(c)
+	var good := false
+	for f in foes:
+		for cell in tb.melee_cells(c, f, r):
+			if _exchange(tb.forecast(c, f, false, cell), c, f, caution) > 0.0:
+				good = true
+				break
+		if good:
+			break
+	c["move"] = int(c["move"]) - int(gift["move"])
+	c["field_ward_pct"] = int(c["field_ward_pct"]) - int(gift["ward"])
+	c.erase("waaagh_pct")
+	return good
 
 
 ## Dark pacts (decision 0069): a shot or a blow is ordered with a pact when what the

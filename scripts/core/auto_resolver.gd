@@ -57,6 +57,9 @@ static func special_pct(c: Dictionary, rnd: int, target: Dictionary = {}) -> int
 	var bane := int(c.get("hero_bane_pct", 0))
 	if bane > 0 and bool(target.get("is_hero", false)):
 		pct += bane  # a power that hunts heroes (Bigkilla Boss)
+	# Righteous Paragons (decision 0070): set on the battlefield only.
+	if int(c.get("big_game_pct", 0)) > 0 and Powers.is_big(target):
+		pct += int(c["big_game_pct"])
 	return pct
 
 

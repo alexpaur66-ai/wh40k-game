@@ -48,11 +48,12 @@ const HEADER_H := 58.0
 const BOTTOM_H := 118.0
 const SIDE_W := 196.0
 ## The forged icon on each order button.
-const ORDER_ICONS := {"wait": "wait", "defend": "defend", "cast": "power", "auto": "automate", "finish": "end_turn", "retreat": "stronghold", "skip": "next_hero", "speed": "speed"}
+const ORDER_ICONS := {"wait": "wait", "defend": "defend", "cast": "power", "waaagh": "attack", "auto": "automate", "finish": "end_turn", "retreat": "stronghold", "skip": "next_hero", "speed": "speed"}
 
 const HIT_COLOR := Color(1.0, 0.42, 0.32)
 const BACK_COLOR := Color(0.55, 0.8, 1.0)
 const PACT_COLOR := Color(0.71, 0.55, 1.0)       # a dark pact's words and the warp's toll (decision 0069)
+const WAAAGH_COLOR := Color(0.56, 0.82, 0.42)    # the Waaagh! (decision 0070): its shout, its rings, its words
 const PSY_COLOR := Color(0.62, 0.55, 1.0)
 const HEAL_COLOR := Color(0.75, 0.95, 0.45)
 const REACH_COLOR := Color(0.83, 0.65, 0.29)
@@ -110,6 +111,7 @@ var _strike_instead := false   # [F]: the Chosen in a fight strike instead of wa
 var _turn_said := ""           # the turn's own line, before the pact's note
 var _said := ""                # what the line under the field last said, without its centring
 var _pacts := {}               # uid -> true: [P] has this stack make a dark pact with its blows (decision 0069)
+var _waaagh_keys := {}         # token key -> true while its side's Waaagh! is on: ringed until the round ends (decision 0070)
 var _tele := {}                  # hexes the acting stack may teleport to (decision 0067): cell -> true
 var _hover := Vector2i(-1, -1)
 var _mouse := Vector2.ZERO
@@ -599,6 +601,7 @@ func _build_command_column() -> void:
 		_add_button(_orders_box, "wait", "Wait  [W]", _on_wait, "Act later this round, after everyone else.")
 		_add_button(_orders_box, "defend", "Defend  [D]", _on_defend, "Hold this ground: more defence until its next turn.")
 		_add_button(_orders_box, "cast", "Power  [C]", _on_cast, "The hero's battle power.")
+		_add_button(_orders_box, "waaagh", "Waaagh!  [G]", _on_waaagh, _waaagh_words("Once a battle: until the round ends"))
 		_orders_box.add_child(UIKit.rule())
 		_add_button(_orders_box, "auto", "Automate  [A]", _on_automate, "Let your officers fight this battle for you. Press again to take command back.")
 		_add_button(_orders_box, "finish", "Finish now", _on_finish_now, "Fight the rest of the battle at once.")
@@ -630,6 +633,7 @@ func _opening_buttons() -> void:
 	for id in ["wait", "defend", "cast"]:
 		(_buttons[id] as Button).disabled = true
 	(_buttons["retreat"] as Button).visible = false
+	(_buttons["waaagh"] as Button).visible = false
 	(_buttons["auto"] as Button).visible = control["attacker"] == "human" or control["defender"] == "human"
 	(_buttons["finish"] as Button).visible = not _humans_in_command()
 
@@ -942,6 +946,11 @@ func _begin_turn(u: Dictionary) -> void:
 	if not _is_ai_turn(u) and tb.glory_mult(u, false) > 1.0:
 		# Chance for Glory (decision 0069): the Chaos Lord's first blow of the battle.
 		_say(_said + "  [color=#d9b25f][b]Chance for Glory[/b]: its first blow hand to hand in this battle deals %d%% more.[/color]" % int(round((tb.glory_mult(u, false) - 1.0) * 100.0)))
+	if not _is_ai_turn(u) and tb.waaagh_problem(u) == "":
+		# The Waaagh! (decision 0070): this stack may raise the shout.
+		_say(_said + "  [color=#8fd06a]G: call the [b]Waaagh![/b], once a battle: %s.[/color]" % _waaagh_words("until the round ends"))
+	elif not _is_ai_turn(u) and u.has("waaagh"):
+		_say(_said + "  [color=#8fd06a][b]The Waaagh! is on[/b] until the round ends: %s.[/color]" % _waaagh_gift_words(u["waaagh"]))
 	_turn_said = _said
 	if not _is_ai_turn(u) and tb.pact_pct(u) > 0:
 		_say(_turn_said + _pact_note(u))
@@ -1008,10 +1017,39 @@ func _pact_note(u: Dictionary) -> String:
 	return "  [color=#b48cff]P: make a [b]dark pact[/b] with its blow (+%d%%; %d times in 100 the warp takes a tenth of them first).[/color]" % [tb.pact_pct(u), int(info.get("fail_pct", 0))]
 
 
+## What the Waaagh! gives, in the data's numbers (decision 0070).
+func _waaagh_words(lead: String) -> String:
+	var info := TacticalBattle.trait_info("waaagh")
+	var s := "%s the Orks walk %d hexes farther and strike %d%% harder hand to hand" % [lead, int(info.get("move", 0)), int(info.get("pct", 0))]
+	if int(info.get("ward_pct", 0)) > 0:
+		s += ", and take %d%% less damage" % int(info.get("ward_pct", 0))
+	return s
+
+
+## What the Waaagh! gives one stack while it is on (TacticalBattle.waaagh_gift).
+func _waaagh_gift_words(gift: Dictionary) -> String:
+	var s := "it walks %d hexes farther and strikes %d%% harder hand to hand" % [int(gift["move"]), int(gift["pct"])]
+	if int(gift["ward"]) > 0:
+		s += ", and takes %d%% less damage" % int(gift["ward"])
+	return s
+
+
 # --- Orders from the player --------------------------------------------------------
 
 func _on_wait() -> void:
 	_pick({"type": "wait"})
+
+
+## G, or the button: the stack whose turn it is calls its side's Waaagh! and still acts.
+func _on_waaagh() -> void:
+	if not _awaiting or tb == null:
+		return
+	var why := tb.waaagh_problem(tb.active())
+	if why != "":
+		_say("[color=#d65a4a]%s[/color]" % why)
+		Audio.sfx("ui_deny")
+		return
+	_pick({"type": "waaagh"})
 
 
 func _on_defend() -> void:
@@ -1236,6 +1274,8 @@ func _refresh_buttons() -> void:
 	else:
 		cast.text = "Powers  [C]"
 		cast.tooltip_text = "The hero's powers and what they cost. %s" % _points_text(u)
+	# The Waaagh! (decision 0070): offered on the turn of a stack that may call it.
+	(_buttons["waaagh"] as Button).visible = mine and tb.waaagh_problem(u) == ""
 	var auto: Button = _buttons["auto"]
 	var side := _automate_side()
 	var handed_over: bool = _auto[side] if side != "" else not _humans_in_command()
@@ -1289,6 +1329,13 @@ func _unhandled_input(event: InputEvent) -> void:
 					Audio.sfx("pw_curse" if _pact_on(cu) else "ui_click", -10.0)
 					_work_out_plan()
 					queue_redraw()
+				else:
+					handled = false
+			KEY_G:
+				# The Orks: call the Waaagh!, once a battle (decision 0070).
+				var gu := tb.active() if tb != null and _awaiting else {}
+				if not gu.is_empty() and tb.has_trait(gu, "waaagh"):
+					_on_waaagh()
 				else:
 					handled = false
 			KEY_A:
@@ -1763,8 +1810,10 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 	var s := "%s damage, %s" % [_range_words(int(fc["min"]), int(fc["max"])), _slain_words(hit, int(fc["min"]), int(fc["max"]))]
 	if fc.has("guard"):
 		s = "%s steps in front and takes it\n%s" % [hit["name"], s]
-	var mult: float = fc["mult"]
-	if mult < 1.0:
+	# The Waaagh! is named on its own line: what is left is the charge, or a weak blow.
+	var surge := int(fc.get("waaagh", 0))
+	var mult: float = float(fc["mult"]) / (1.0 + surge / 100.0)
+	if mult < 0.999:
 		var why := "shooters fight poorly up close"
 		if ranged:
 			var far := "beyond its weapon's reach of %d hexes" % reach if reach > 0 else "long range"
@@ -1777,8 +1826,14 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 				var blind := float(TacticalBattle.trait_info("indirect").get("pct", 50)) / 100.0
 				why = "indirect fire at troops it cannot see" + (", %s" % far if mult < blind - 0.001 else "")
 		s += "\n%d%%: %s" % [int(round(mult * 100.0)), why]
-	elif mult > 1.0:
+	elif mult > 1.001:
 		s += "\nCharge: +%d%%" % int(round((mult - 1.0) * 100.0))
+	if surge > 0:
+		s += "\nWaaagh!: +%d%% hand to hand" % surge
+	if int(fc.get("big_game", 0)) > 0:
+		s += "\nRighteous Paragons: +%d%% against vehicles and monsters" % int(fc["big_game"])
+	if target.has("waaagh") and int(target["waaagh"]["ward"]) > 0:
+		s += "\nThe Waaagh! is on it: it takes %d%% less" % int(target["waaagh"]["ward"])
 	if int(fc.get("shock", 0)) > 0:
 		s += "\nShock Assault: +%d%% at the objective" % int(fc["shock"])
 	if int(fc.get("glory", 0)) > 0:
@@ -1972,7 +2027,11 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 	stats.add_child(UIKit.icon_label("damage", "%d-%d" % [int(u["damage"][0]), int(u["damage"][1])], 17, UIKit.PARCHMENT, "Damage of each one"))
 	var hp_text := "%d / %d" % [int(u["total_hp"]), int(u["start_hp"])] if u["is_hero"] else "%d each" % int(u["hp_each"])
 	stats.add_child(UIKit.icon_label("health", hp_text, 17, UIKit.PARCHMENT, "Health"))
-	stats.add_child(UIKit.icon_label("speed", str(int(u["speed"])), 17, UIKit.PARCHMENT, "Speed: acts earlier, moves this many hexes"))
+	var surge: int = int((u.get("waaagh", {}) as Dictionary).get("move", 0))   # the Waaagh!'s longer walk (decision 0070)
+	if surge > 0:
+		stats.add_child(UIKit.icon_label("speed", "%d+%d" % [int(u["speed"]), surge], 17, WAAAGH_COLOR, "Speed: acts earlier, moves this many hexes; the Waaagh! adds %d until the round ends" % surge))
+	else:
+		stats.add_child(UIKit.icon_label("speed", str(int(u["speed"])), 17, UIKit.PARCHMENT, "Speed: acts earlier, moves this many hexes"))
 	v.add_child(stats)
 	var notes: Array = []
 	var note_tips: Array = []
@@ -2002,6 +2061,10 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 		var lord: Dictionary = tb.aura_hero(String(u["side"])).get("aura", {})
 		notes.append("%s +%d%%" % [lord.get("name", "Aura"), int(u["aura_pct"])])
 		note_tips.append("%s: its hero stands within %d hexes of it, so it deals %d%% more damage." % [lord.get("name", "Aura"), int(lord.get("reach", 0)), int(u["aura_pct"])])
+	if u.has("waaagh"):
+		# The Waaagh! (decision 0070), while it is on.
+		notes.append("The Waaagh! is on")
+		note_tips.append("The Waaagh! is on until the round ends: %s." % _waaagh_gift_words(u["waaagh"]))
 	var pool := _points_text(u)
 	if pool != "":
 		notes.append(pool)
@@ -2216,6 +2279,7 @@ func _show(evs: Array) -> void:
 				await _pieces.lords_enter(lords)
 			"round":
 				_round_n = int(e["n"])
+				_waaagh_keys.clear()   # the Waaagh! ends with its round
 				if _round_n > 1:
 					_marks.round_passed()
 				_round_label.text = "Round %d" % _round_n
@@ -2252,6 +2316,8 @@ func _show(evs: Array) -> void:
 					await _wait(0.3)
 			"hold":
 				_held_words(e)
+			"waaagh":
+				await _anim_waaagh(e)
 			"rout":
 				await _anim_rout(e)
 			"retreat":
@@ -2586,6 +2652,28 @@ func _anim_teleport(t: Tok, to: Vector2) -> void:
 	await _wait(0.4)
 	t.alpha = 1.0
 	t.flash = 0.0
+
+
+## The Waaagh! (decision 0070): the shout over the field, the ground shaking, and every
+## stack it carries lit and ringed until the round ends.
+func _anim_waaagh(e: Dictionary) -> void:
+	var lit: Array = []
+	for slot in e["slots"]:
+		var t := _tok(e["side"], slot)
+		if t != null and t.alive:
+			_waaagh_keys[t.key] = true
+			lit.append(t)
+	if _fast:
+		return
+	var f := _field_rect()
+	_nums.banner(f.get_center() + Vector2(0, -f.size.y * 0.08), "WAAAGH!", WAAAGH_COLOR, minf(f.size.x * 0.7, 720.0), 56)
+	Audio.sfx("battle_start_orks", -2.0)
+	Audio.sfx("stomp", -8.0)
+	_cam.shake(0.9)
+	for t in lit:
+		_vfx.aura(_chest(t), WAAAGH_COLOR, 1.1, _dt(0.9))
+		_ground_fx.ground_ring(_foot(t), WAAAGH_COLOR, _hex * 1.2, _dt(0.6), 3.0)
+	await _wait(0.9)
 
 
 func _anim_note(e: Dictionary, text: String, col: Color) -> void:
@@ -4036,6 +4124,15 @@ func _vgrad(ci: Control, r: Rect2, top: Color, bottom: Color) -> void:
 ## tokens (back rows first), then their count plates and health bars on top.
 func _paint_units(ci: Control) -> void:
 	var pulse := 0.5 + 0.5 * sin(_t * 4.0)
+	# The Waaagh! (decision 0070): a green ring under every stack it carries, on either side's turn.
+	for key in _waaagh_keys:
+		var wt: Tok = _toks.get(key)
+		if wt == null or not wt.alive:
+			continue
+		var wp := _hex_points(wt.pos, 0.86)
+		ci.draw_colored_polygon(wp, Color(WAAAGH_COLOR, 0.16 + 0.08 * pulse))
+		wp.append(wp[0])
+		ci.draw_polyline(wp, Color(WAAAGH_COLOR, 0.75 + 0.25 * pulse), 3.4, true)
 	# Where the acting unit can go.
 	if _awaiting and _casting == "":
 		for c in _reach:

@@ -730,6 +730,15 @@ static func rules_text(text: String) -> String:
 		"bloodshed_units": _and_list(_units_with_trait("unholy_bloodshed")),
 		"bloodshed_pct": int(TacticalBattle.trait_info("unholy_bloodshed").get("pct", 0)),
 		"glory_pct": int(TacticalBattle.trait_info("chance_for_glory").get("pct", 0)),
+		# The Waaagh! and Righteous Paragons (decision 0070).
+		"waaagh_units": _and_list(_units_with_trait("waaagh")),
+		"waaagh_move": int(TacticalBattle.trait_info("waaagh").get("move", 0)),
+		"waaagh_pct": int(TacticalBattle.trait_info("waaagh").get("pct", 0)),
+		"krump_units": _and_list(_units_with_trait("krumpin_time")),
+		"krump_ward": int(TacticalBattle.trait_info("krumpin_time").get("ward_pct", 0)),
+		"biggest_pct": int(TacticalBattle.trait_info("da_biggest").get("pct", 0)),
+		"paragon_units": _and_list(_units_with_trait("righteous_paragons")),
+		"paragon_pct": int(TacticalBattle.trait_info("righteous_paragons").get("pct", 0)),
 		# Cover and ground worth holding (the battlefield rebuild), from data/tactics.json.
 		"flamers": _and_list(_units_with_trait("ignores_cover")),
 		"cover_pct": int(TacticalBattle.cfg().get("rules", {}).get("cover_pct", 0)),
