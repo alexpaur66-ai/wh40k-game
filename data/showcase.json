@@ -2,6 +2,38 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "ladz",
+			"build": "2026-12-21",
+			"prs": [107],
+			"title": "Boyz, Nobz and the Chaos Icon",
+			"summary": "Three troops that had no rule of their own have one from their datasheet. Ground the Boyz take is worth 12% to the Orks, not 8%. The Nobz take 20% less damage while their Warboss lives. The warp takes its toll for the Chaos Space Marines' dark pacts 8 times in 100, not 28.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "Orks: the Boyz and the Warboss's Nobz", "faction": "orks", "subfaction": "goffs", "class": "warboss", "foe": "space_marines", "foe_class": "captain", "worth": 34000,
+					"how": "Walk the Boyz onto the hex with the standard: Da good bitz! rises over it, and from the next round every Ork strikes 12% harder. Your Nobz' card says Warded 20% while your Warboss lives, so do not spend him early.",
+					"army": [["boyz", 80], ["nobz", 14], ["gretchin", 80], ["burna_boyz", 14]],
+					"foe_army": [["scouts", 40], ["tactical_marines", 40], ["intercessors", 20], ["dreadnought", 2]]},
+				{"label": "Chaos: the icon, against a Warboss and his Nobz", "faction": "chaos", "subfaction": "undivided", "class": "chaos_lord", "foe": "orks", "foe_class": "warboss", "worth": 26000,
+					"how": "On your Chaos Space Marines' turn press P or the button Pact: the line under the field says the warp takes its toll 8 times in 100, where your Havocs' says 28. Hover the Nobz: the plate says Da Boss' Ladz: it takes 20% less. Bring the Warboss down and hover them again.",
+					"army": [["chaos_marines", 50], ["cultists", 60], ["havocs", 12], ["possessed", 10]],
+					"foe_army": [["boyz", 80], ["nobz", 14], ["gretchin", 60], ["meganobz", 3]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"$how",
+				"Boyz (Get Da Good Bitz): ground worth holding that they take gives the Orks 12% more damage a round instead of 8%, until an enemy stands there. Ground another Ork stack took is still worth walking the Boyz onto: the plan over the standard says so.",
+				"Nobz (Da Boss' Ladz): while their Warboss lives, wherever he stands, they take 20% less damage from anything. Under a Weirdboy they have no such ward.",
+				"Chaos Space Marines (Chaos Icon): when the warp would take its toll for their dark pact, the pact is tested again, so it takes its toll 8 times in 100 instead of 28. They can swear a pact with nearly every volley.",
+				"Their cards on the battlefield name each rule. The codex has them under Rules of war, Specialists of the line."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "$faction", "subfaction": "$subfaction", "class": "$class"}, {"faction": "$foe", "class": "$foe_class", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 8, "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "rod",
 			"build": "2026-12-21",
 			"prs": [104],

@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles", "glory", "rod"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles", "glory", "rod", "ladz"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -655,6 +655,50 @@ func _glory(gs: GameState, me: Dictionary, tag: String) -> void:
 
 ## Decision 0074: a Canoness whose presence adds damage and turns the warp aside,
 ## against a psyker.
+func _ladz(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var per := int(TacticalBattle.cfg()["rules"]["hold_pct"])
+	var bitz := int(TacticalBattle.trait_info("good_bitz").get("pct", 0))
+	var ward := int(TacticalBattle.trait_info("da_boss_ladz").get("ward_pct", 0))
+	var fail := int(TacticalBattle.trait_info("dark_pact").get("fail_pct", 0))
+	var again := int(round(fail * fail / 100.0))
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	for e in Showcase.all():
+		if String(e["id"]) == "ladz":
+			said += " " + String(e.get("summary", ""))
+	t.check(said.contains("worth %d%% to the Orks, not %d%%" % [bitz, per]) and said.contains("gives the Orks %d%% more damage a round instead of %d%%" % [bitz, per]) and said.contains("every Ork strikes %d%% harder" % bitz) == (String(me["class_id"]) == "warboss")
+		and said.contains("take %d%% less damage while their Warboss lives" % ward) and said.contains("they take %d%% less damage from anything" % ward)
+		and said.contains("%d times in 100, not %d" % [again, fail]) and said.contains("%d times in 100 instead of %d" % [again, fail]),
+		"%s: the note's numbers are the data's (%d%% not %d%%, %d%%, %d in 100 not %d)" % [tag, bitz, per, ward, again, fail])
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open, with ground worth holding" % tag)
+	var opening := TacticalBattle.new(b.duplicate(true))
+	t.check(not opening.objectives.is_empty(), "%s: a standard stands on the field" % tag)
+	var orks := "attacker" if String(me["class_id"]) == "warboss" else "defender"
+	t.check(String(b[orks]["hero"]["class_id"]) == "warboss", "%s: a Warboss leads the Orks" % tag)
+	var nobz: Array = opening.sides[orks].filter(func(u): return not u["is_hero"] and u["unit"] == "nobz")
+	var boyz: Array = opening.sides[orks].filter(func(u): return not u["is_hero"] and u["unit"] == "boyz")
+	t.check(not nobz.is_empty() and int(nobz[0].get("lead_ward_pct", 0)) == ward and ward > 0, "%s: his Nobz are warded %d%% from the first round" % [tag, ward])
+	t.check(not boyz.is_empty() and opening.ground_worth(boyz[0]) == bitz and opening.ground_worth(nobz[0]) == per, "%s: ground is worth %d%% in the Boyz' hands" % [tag, bitz])
+	if orks == "defender":
+		var csm: Array = opening.sides["attacker"].filter(func(u): return not u["is_hero"] and u["unit"] == "chaos_marines")
+		var hav: Array = opening.sides["attacker"].filter(func(u): return not u["is_hero"] and u["unit"] == "havocs")
+		t.check(not csm.is_empty() and not hav.is_empty() and opening.pact_fail(csm[0]) == again and opening.pact_fail(hav[0]) == fail and said.contains("where your Havocs' says %d" % fail),
+			"%s: the Chaos Space Marines' pact fails %d times in 100, the Havocs' %d" % [tag, again, fail])
+	var won := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		tb.auto_finish()
+		if tb.result()["winner"] == "attacker":
+			won += 1
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+
+
 func _rod(gs: GameState, me: Dictionary, tag: String) -> void:
 	var foe = gs.hero_at(Showcase.target(gs))
 	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
