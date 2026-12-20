@@ -60,6 +60,10 @@ static func special_pct(c: Dictionary, rnd: int, target: Dictionary = {}) -> int
 	# Righteous Paragons (decision 0070): set on the battlefield only.
 	if int(c.get("big_game_pct", 0)) > 0 and Powers.is_big(target):
 		pct += int(c["big_game_pct"])
+	# The Oath of Moment (decision 0071): set on the battlefield only, against the one
+	# enemy the side swore it against this round.
+	if int(c.get("oath_pct", 0)) > 0 and bool(target.get("sworn", false)) and target.get("side") != c.get("side"):
+		pct += int(c["oath_pct"])
 	return pct
 
 

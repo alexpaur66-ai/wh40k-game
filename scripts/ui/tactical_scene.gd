@@ -48,12 +48,13 @@ const HEADER_H := 58.0
 const BOTTOM_H := 118.0
 const SIDE_W := 196.0
 ## The forged icon on each order button.
-const ORDER_ICONS := {"wait": "wait", "defend": "defend", "cast": "power", "waaagh": "attack", "auto": "automate", "finish": "end_turn", "retreat": "stronghold", "skip": "next_hero", "speed": "speed"}
+const ORDER_ICONS := {"wait": "wait", "defend": "defend", "cast": "power", "waaagh": "attack", "oath": "attack", "auto": "automate", "finish": "end_turn", "retreat": "stronghold", "skip": "next_hero", "speed": "speed"}
 
 const HIT_COLOR := Color(1.0, 0.42, 0.32)
 const BACK_COLOR := Color(0.55, 0.8, 1.0)
 const PACT_COLOR := Color(0.71, 0.55, 1.0)       # a dark pact's words and the warp's toll (decision 0069)
 const WAAAGH_COLOR := Color(0.56, 0.82, 0.42)    # the Waaagh! (decision 0070): its shout, its rings, its words
+const OATH_COLOR := Color(0.96, 0.9, 0.72)       # the Oath of Moment (decision 0071): parchment over the sworn enemy
 const PSY_COLOR := Color(0.62, 0.55, 1.0)
 const HEAL_COLOR := Color(0.75, 0.95, 0.45)
 const REACH_COLOR := Color(0.83, 0.65, 0.29)
@@ -112,6 +113,8 @@ var _turn_said := ""           # the turn's own line, before the pact's note
 var _said := ""                # what the line under the field last said, without its centring
 var _pacts := {}               # uid -> true: [P] has this stack make a dark pact with its blows (decision 0069)
 var _waaagh_keys := {}         # token key -> true while its side's Waaagh! is on: ringed until the round ends (decision 0070)
+var _oath_keys := {}           # token key -> true while an Oath of Moment is sworn against it: marked until the round ends (decision 0071)
+var _swearing := false         # O was pressed: the next click on an enemy swears the oath against it
 var _tele := {}                  # hexes the acting stack may teleport to (decision 0067): cell -> true
 var _hover := Vector2i(-1, -1)
 var _mouse := Vector2.ZERO
@@ -602,6 +605,7 @@ func _build_command_column() -> void:
 		_add_button(_orders_box, "defend", "Defend  [D]", _on_defend, "Hold this ground: more defence until its next turn.")
 		_add_button(_orders_box, "cast", "Power  [C]", _on_cast, "The hero's battle power.")
 		_add_button(_orders_box, "waaagh", "Waaagh!  [G]", _on_waaagh, _waaagh_words("Once a battle: until the round ends"))
+		_add_button(_orders_box, "oath", "Oath  [O]", _on_oath, "Once a round: then click an enemy, and %s. The stack still has its turn." % _oath_words())
 		_orders_box.add_child(UIKit.rule())
 		_add_button(_orders_box, "auto", "Automate  [A]", _on_automate, "Let your officers fight this battle for you. Press again to take command back.")
 		_add_button(_orders_box, "finish", "Finish now", _on_finish_now, "Fight the rest of the battle at once.")
@@ -634,6 +638,7 @@ func _opening_buttons() -> void:
 		(_buttons[id] as Button).disabled = true
 	(_buttons["retreat"] as Button).visible = false
 	(_buttons["waaagh"] as Button).visible = false
+	(_buttons["oath"] as Button).visible = false
 	(_buttons["auto"] as Button).visible = control["attacker"] == "human" or control["defender"] == "human"
 	(_buttons["finish"] as Button).visible = not _humans_in_command()
 
@@ -903,6 +908,7 @@ func _begin_turn(u: Dictionary) -> void:
 	_reach = {} if _is_ai_turn(u) else tb.reach(u)
 	_tele = {}
 	_strike_instead = false
+	_swearing = false
 	if not _is_ai_turn(u):
 		for c in tb.teleport_cells(u):
 			_tele[c] = true
@@ -934,7 +940,7 @@ func _begin_turn(u: Dictionary) -> void:
 		_say("%s[b]%s[/b]: click an enemy to strike with the mind. The warp blast is free once a round, and the hero still has its turn after it." % [who, u["name"]])
 	elif _may_tend(u):
 		_say("%s[b]%s[/b]: click one of your wounded stacks within %d hexes to tend it. Tending is free once a round, and the hero still has its turn after it.  [color=#9a917f]C: powers.  D: hold.[/color]" % [who, u["name"], int(tb.rule("tend_reach", 0))])
-	elif not (u.get("aura", {}) as Dictionary).is_empty() and tb.living(String(u["side"])).size() > 1:
+	elif int((u.get("aura", {}) as Dictionary).get("pct", 0)) > 0 and tb.living(String(u["side"])).size() > 1:
 		_say("%s[b]%s[/b]: its troops inside the gilt line, within %d hexes of it, deal %d%% more damage (%s). Click a lit hex to move, or an enemy in reach to charge.  [color=#9a917f]C: powers.  D: hold.[/color]" % [who, u["name"], int(u["aura"]["reach"]), int(u["aura"]["pct"]), u["aura"]["name"]])
 	elif not tb.abilities(u).is_empty():
 		var spent := "the warp blast is spent for this round. Now " if bool(u.get("blasted", false)) else ""
@@ -946,11 +952,19 @@ func _begin_turn(u: Dictionary) -> void:
 	if not _is_ai_turn(u) and tb.glory_mult(u, false) > 1.0:
 		# Chance for Glory (decision 0069): the Chaos Lord's first blow of the battle.
 		_say(_said + "  [color=#d9b25f][b]Chance for Glory[/b]: its first blow hand to hand in this battle deals %d%% more.[/color]" % int(round((tb.glory_mult(u, false) - 1.0) * 100.0)))
+	if not _is_ai_turn(u) and _aura_ward_words(u.get("aura", {})) != "" and tb.living(String(u["side"])).size() > 1:
+		# A hero whose presence wards its troops (decision 0071: the Librarian).
+		_say(_said + "  [color=#9db8ff][b]%s[/b]: its troops inside the blue line take %d%% less damage%s.[/color]" % [String(u["aura"]["name"]), int(u["aura"]["ward"]), ", and so does it among them" if bool(u["aura"].get("self", false)) else ""])
 	if not _is_ai_turn(u) and tb.waaagh_problem(u) == "":
 		# The Waaagh! (decision 0070): this stack may raise the shout.
 		_say(_said + "  [color=#8fd06a]G: call the [b]Waaagh![/b], once a battle: %s.[/color]" % _waaagh_words("until the round ends"))
 	elif not _is_ai_turn(u) and u.has("waaagh"):
 		_say(_said + "  [color=#8fd06a][b]The Waaagh! is on[/b] until the round ends: %s.[/color]" % _waaagh_gift_words(u["waaagh"]))
+	if not _is_ai_turn(u) and tb.oath_problem(u) == "":
+		# The Oath of Moment (decision 0071): this stack may swear it for its side.
+		_say(_said + "  [color=#efe2b4]O: swear the [b]Oath of Moment[/b] against an enemy, once a round: +%d%% damage to it until the round ends.[/color]" % int(u.get("oath_pct", 0)))
+	elif not _is_ai_turn(u) and int(u.get("oath_pct", 0)) > 0 and not tb.oath_target(String(u["side"])).is_empty():
+		_say(_said + "  [color=#efe2b4][b]Oath of Moment[/b]: sworn against %s until the round ends.[/color]" % _unit_words(tb.oath_target(String(u["side"]))))
 	_turn_said = _said
 	if not _is_ai_turn(u) and tb.pact_pct(u) > 0:
 		_say(_turn_said + _pact_note(u))
@@ -1034,6 +1048,34 @@ func _waaagh_gift_words(gift: Dictionary) -> String:
 	return s
 
 
+## What a hero's aura wards off its troops (decision 0071), in words: "take 20% less
+## damage (Mental Fortress)"; "" for an aura that wards nothing.
+func _aura_ward_words(aura: Dictionary) -> String:
+	if int(aura.get("ward", 0)) <= 0:
+		return ""
+	return "take %d%% less damage (%s)" % [int(aura["ward"]), String(aura.get("name", "Aura"))]
+
+
+## The name of the aura that wards the unit where it stands now ("" if none does).
+func _ward_name(u: Dictionary) -> String:
+	if int(u.get("aura_ward_pct", 0)) <= 0:
+		return ""
+	for h in tb.sides[u["side"]]:
+		if h["is_hero"] and h["total_hp"] > 0 and int((h.get("aura", {}) as Dictionary).get("ward", 0)) > 0:
+			return String(h["aura"].get("name", "Aura"))
+	return "Aura"
+
+
+## What the Oath of Moment gives, in the data's numbers (decision 0071).
+func _oath_words() -> String:
+	return "until the round ends the Space Marines deal %d%% more damage to it with shots and blows" % int(TacticalBattle.trait_info("oath_of_moment").get("pct", 0))
+
+
+## A unit as the lines under the field name it: "12 Boyz", or a hero's name.
+func _unit_words(u: Dictionary) -> String:
+	return String(u["name"]) if u["is_hero"] else "%d %s" % [int(u["count"]), String(u["name"])]
+
+
 # --- Orders from the player --------------------------------------------------------
 
 func _on_wait() -> void:
@@ -1052,6 +1094,29 @@ func _on_waaagh() -> void:
 	_pick({"type": "waaagh"})
 
 
+## O, or the button: the next click on an enemy swears the side's Oath of Moment against
+## it (decision 0071); O again, or Escape, takes the aim back.
+func _on_oath() -> void:
+	if not _awaiting or tb == null:
+		return
+	if _swearing:
+		_swearing = false
+		_say(_turn_said)
+	else:
+		var why := tb.oath_problem(tb.active())
+		if why != "":
+			_say("[color=#d65a4a]%s[/color]" % why)
+			Audio.sfx("ui_deny")
+			return
+		if _power_menu != null or _casting != "":
+			_on_cast()   # the power is put away first
+		_swearing = true
+		_say("[color=#efe2b4][b]Oath of Moment[/b]: click the enemy to swear it against; %s.[/color]  [color=#9a917f]O or Esc: not now.[/color]" % _oath_words())
+		Audio.sfx("ui_click", -6.0)
+	_refresh_plan()
+	queue_redraw()
+
+
 func _on_defend() -> void:
 	_pick({"type": "defend"})
 
@@ -1066,6 +1131,7 @@ func _on_cast() -> void:
 	var abs := tb.abilities(u)
 	if abs.is_empty():
 		return
+	_swearing = false   # an oath being aimed is put away first: one aim at a time
 	if _casting != "":
 		_casting = ""
 		_begin_turn(u)
@@ -1276,6 +1342,8 @@ func _refresh_buttons() -> void:
 		cast.tooltip_text = "The hero's powers and what they cost. %s" % _points_text(u)
 	# The Waaagh! (decision 0070): offered on the turn of a stack that may call it.
 	(_buttons["waaagh"] as Button).visible = mine and tb.waaagh_problem(u) == ""
+	# The Oath of Moment (decision 0071): offered while the side has not sworn it this round.
+	(_buttons["oath"] as Button).visible = mine and tb.oath_problem(u) == ""
 	var auto: Button = _buttons["auto"]
 	var side := _automate_side()
 	var handed_over: bool = _auto[side] if side != "" else not _humans_in_command()
@@ -1338,6 +1406,13 @@ func _unhandled_input(event: InputEvent) -> void:
 					_on_waaagh()
 				else:
 					handled = false
+			KEY_O:
+				# The Space Marines: swear the Oath of Moment, once a round (decision 0071).
+				var ou := tb.active() if tb != null and _awaiting else {}
+				if not ou.is_empty() and tb.has_trait(ou, "oath_of_moment"):
+					_on_oath()
+				else:
+					handled = false
 			KEY_A:
 				_on_automate()
 			KEY_B:
@@ -1345,7 +1420,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_H:
 				_next_host_style()
 			KEY_ESCAPE:
-				if _power_menu != null or _casting != "":
+				if _swearing:
+					_on_oath()
+				elif _power_menu != null or _casting != "":
 					_on_cast()
 			_:
 				handled = false
@@ -1468,6 +1545,9 @@ func click_cell(cell: Vector2i) -> void:
 			_pick(blow)
 		"cast":
 			_pick({"type": "cast", "power": _plan["power"], "target": _plan["target"]})
+		"oath":
+			_swearing = false
+			_pick({"type": "oath", "target": _plan["target"]})
 		"teleport":
 			_pick({"type": "teleport", "to": cell})
 		_:
@@ -1491,7 +1571,7 @@ func _refresh_plan() -> void:
 			kind = "attack"
 		"shoot":
 			kind = "shoot"
-		"cast", "teleport":
+		"cast", "teleport", "oath":
 			kind = "cast"
 		_:
 			if _plan.has("why"):
@@ -1509,6 +1589,13 @@ func _work_out_plan() -> void:
 	if u.is_empty():
 		return
 	var target := tb.unit_at(_hover)
+	if _swearing:
+		# The Oath of Moment (decision 0071) is being sworn: a click names the enemy.
+		if not target.is_empty() and tb.oath_problem(u, target) == "":
+			_plan = {"kind": "oath", "target": target["uid"], "head": "Oath of Moment", "text": "Sworn against them until the round ends\nThe Space Marines deal %d%% more to them\nIt does not take this stack's turn" % int(u.get("oath_pct", 0))}
+		else:
+			_plan = {"kind": "", "why": "Click an enemy to swear the oath against, or press O to keep it for later."}
+		return
 	if _casting != "":
 		var ab := tb._ability(u, _casting)
 		var valid: Array = tb.power_targets(u, _casting)
@@ -1667,6 +1754,9 @@ func _power_words(u: Dictionary, ab: Dictionary, aim: Dictionary) -> String:
 			var cover := ""
 			if id == TacticalBattle.WARP_BLAST and tb.blast_cover(u, aim) < 1.0:
 				cover = "\n%d%%: the target is in cover" % int(round(tb.blast_cover(u, aim) * 100.0))
+			if _ward_name(aim) != "":
+				# Its hero's presence wards it (decision 0071).
+				cover += "\n%s: it takes %d%% less" % [_ward_name(aim), int(aim["aura_ward_pct"])]
 			return "%d damage, %s%s\nNo blow in return" % [dmg, _slain_words(aim, dmg, dmg), cover]
 		"heal":
 			if id == TacticalBattle.TEND:
@@ -1829,8 +1919,12 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 		s += "\nWaaagh!: +%d%% hand to hand" % surge
 	if int(fc.get("big_game", 0)) > 0:
 		s += "\nRighteous Paragons: +%d%% against vehicles and monsters" % int(fc["big_game"])
+	if int(fc.get("oath", 0)) > 0:
+		s += "\nOath of Moment: +%d%% against the sworn enemy" % int(fc["oath"])
 	if target.has("waaagh") and int(target["waaagh"]["ward"]) > 0:
 		s += "\nThe Waaagh! is on it: it takes %d%% less" % int(target["waaagh"]["ward"])
+	if int(target.get("aura_ward_pct", 0)) > 0:
+		s += "\n%s: it takes %d%% less" % [_ward_name(target), int(target["aura_ward_pct"])]
 	if int(fc.get("shock", 0)) > 0:
 		s += "\nShock Assault: +%d%% at the objective" % int(fc["shock"])
 	if int(fc.get("glory", 0)) > 0:
@@ -1842,7 +1936,7 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 		s += "\n[P] to strike without it"
 	if int(fc.get("aura", 0)) > 0:
 		s += "\n%s: +%d%%" % [fc["aura_name"], int(fc["aura"])]
-	elif fc.get("aura_lost", false):
+	elif fc.get("aura_lost", false) or fc.get("ward_lost", false):
 		s += "\nBeyond its hero's reach: no %s" % fc["aura_name"]
 	if fc.get("overwatch", false):
 		s += "\nOverwatch: it fires first as they come in, %s" % _range_words(int(fc["ow_min"]), int(fc["ow_max"]))
@@ -2050,18 +2144,30 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 		notes.append("Tends %d" % int(u["tend"]))
 		note_tips.append("Tends %d: once a round, free, the hero gives one wounded stack of its troops within %d hexes up to %d health back, and its fallen stand up again as far as that reaches." % [int(u["tend"]), int(tb.rule("tend_reach", 0)), int(u["tend"])])
 	var aura: Dictionary = u.get("aura", {})
-	if not aura.is_empty():
+	if int(aura.get("pct", 0)) > 0:
 		# A hero whose presence is an aura (decision 0066).
 		notes.append("%s +%d%%" % [aura["name"], int(aura["pct"])])
 		note_tips.append("%s: its troops within %d hexes of it deal %d%% more damage." % [aura["name"], int(aura["reach"]), int(aura["pct"])])
+	elif _aura_ward_words(aura) != "":
+		# A hero whose presence wards its troops (decision 0071).
+		notes.append("%s %d%%" % [aura["name"], int(aura["ward"])])
+		note_tips.append("%s: its troops within %d hexes of it %s%s." % [aura["name"], int(aura["reach"]), _aura_ward_words(aura), "; so does it while one of them stands that near" if bool(aura.get("self", false)) else ""])
 	elif int(u.get("aura_pct", 0)) > 0:
 		var lord: Dictionary = tb.aura_hero(String(u["side"])).get("aura", {})
 		notes.append("%s +%d%%" % [lord.get("name", "Aura"), int(u["aura_pct"])])
 		note_tips.append("%s: its hero stands within %d hexes of it, so it deals %d%% more damage." % [lord.get("name", "Aura"), int(lord.get("reach", 0)), int(u["aura_pct"])])
+	if _ward_name(u) != "" and int(aura.get("ward", 0)) <= 0:
+		# What its hero's presence wards off it here (decision 0071).
+		notes.append("Warded %d%%" % int(u["aura_ward_pct"]))
+		note_tips.append("%s: %s, so it takes %d%% less damage." % [_ward_name(u), "one of its stacks stands near it" if u["is_hero"] else "its hero stands near it", int(u["aura_ward_pct"])])
 	if u.has("waaagh"):
 		# The Waaagh! (decision 0070), while it is on.
 		notes.append("The Waaagh! is on")
 		note_tips.append("The Waaagh! is on until the round ends: %s." % _waaagh_gift_words(u["waaagh"]))
+	if u.get("sworn", false):
+		# The Oath of Moment (decision 0071) is sworn against it.
+		notes.append("Sworn enemy")
+		note_tips.append("Sworn enemy: an Oath of Moment is sworn against it. Until the round ends the Space Marines deal %d%% more damage to it with shots and blows." % int(TacticalBattle.trait_info("oath_of_moment").get("pct", 0)))
 	var pool := _points_text(u)
 	if pool != "":
 		notes.append(pool)
@@ -2277,6 +2383,7 @@ func _show(evs: Array) -> void:
 			"round":
 				_round_n = int(e["n"])
 				_waaagh_keys.clear()   # the Waaagh! ends with its round
+				_oath_keys.clear()     # and so does an oath
 				if _round_n > 1:
 					_marks.round_passed()
 				_round_label.text = "Round %d" % _round_n
@@ -2315,6 +2422,8 @@ func _show(evs: Array) -> void:
 				_held_words(e)
 			"waaagh":
 				await _anim_waaagh(e)
+			"oath":
+				await _anim_oath(e)
 			"rout":
 				await _anim_rout(e)
 			"retreat":
@@ -2671,6 +2780,25 @@ func _anim_waaagh(e: Dictionary) -> void:
 		_vfx.aura(_chest(t), WAAAGH_COLOR, 1.1, _dt(0.9))
 		_ground_fx.ground_ring(_foot(t), WAAAGH_COLOR, _hex * 1.2, _dt(0.6), 3.0)
 	await _wait(0.9)
+
+
+## The Oath of Moment (decision 0071): the name is spoken, and the sworn enemy carries
+## the oath's mark until the round ends.
+func _anim_oath(e: Dictionary) -> void:
+	var t := _tok(e["to_side"], e["to"])
+	if t == null or not t.alive:
+		return
+	_oath_keys[t.key] = true
+	if _fast:
+		return
+	var a := _tok(e["side"], e["from"])
+	if a != null:
+		_active_key = a.key
+		_vfx.aura(_chest(a), OATH_COLOR, 0.8, _dt(0.5))
+	Audio.sfx("pw_bless", -8.0)
+	_ground_fx.ground_ring(_foot(t), OATH_COLOR, _hex * 1.3, _dt(0.6), 3.0)
+	_float_text(t.pos + Vector2(0, -_hex * 1.15), "Oath of Moment!", OATH_COLOR, maxf(0.45, _dt(0.9)), 20, HORIZONTAL_ALIGNMENT_CENTER, 18.0)
+	await _wait(NOTE_TIME)
 
 
 func _anim_note(e: Dictionary, text: String, col: Color) -> void:
@@ -4117,6 +4245,37 @@ func _vgrad(ci: Control, r: Rect2, top: Color, bottom: Color) -> void:
 	ci.draw_polygon(_rect_pts(r), PackedColorArray([top, top, bottom, bottom]))
 
 
+## The mark of a sworn enemy: a ring on the ground around its hex with four ticks
+## pointing in, like the reticle of a bolter's sight.
+func _paint_oath_mark(ci: Control, at: Vector2, alpha: float) -> void:
+	var rx := _hex * 0.98
+	var ry := rx * 0.62
+	var pts := PackedVector2Array()
+	for i in 37:
+		var ang := TAU * i / 36.0
+		pts.append(at + Vector2(cos(ang) * rx, sin(ang) * ry))
+	ci.draw_polyline(pts, Color(0, 0, 0, 0.45 * alpha), 5.0, true)
+	ci.draw_polyline(pts, Color(OATH_COLOR, alpha), 2.4, true)
+	for i in 4:
+		var ang := TAU * i / 4.0
+		var dir := Vector2(cos(ang) * rx, sin(ang) * ry)
+		ci.draw_line(at + dir * 0.72, at + dir * 1.16, Color(0, 0, 0, 0.45 * alpha), 5.0, true)
+		ci.draw_line(at + dir * 0.72, at + dir * 1.16, Color(OATH_COLOR, alpha), 2.4, true)
+
+
+## The same reticle small, over the sworn enemy's head, where its ranks do not hide it.
+func _paint_oath_sign(ci: Control, at: Vector2, alpha: float) -> void:
+	var r := maxf(9.0, _hex * 0.2)
+	for pass_no in 2:
+		var col := Color(0, 0, 0, 0.6 * alpha) if pass_no == 0 else Color(OATH_COLOR, alpha)
+		var w := 5.0 if pass_no == 0 else 2.2
+		ci.draw_arc(at, r, 0.0, TAU, 28, col, w, true)
+		for i in 4:
+			var dir := Vector2.RIGHT.rotated(TAU * i / 4.0)
+			ci.draw_line(at + dir * r * 0.45, at + dir * r * 1.45, col, w, true)
+	ci.draw_circle(at, 2.2, Color(OATH_COLOR, alpha))
+
+
 ## Everything that changes from frame to frame: highlights, the planned order, the
 ## tokens (back rows first), then their count plates and health bars on top.
 func _paint_units(ci: Control) -> void:
@@ -4130,6 +4289,12 @@ func _paint_units(ci: Control) -> void:
 		ci.draw_colored_polygon(wp, Color(WAAAGH_COLOR, 0.16 + 0.08 * pulse))
 		wp.append(wp[0])
 		ci.draw_polyline(wp, Color(WAAAGH_COLOR, 0.75 + 0.25 * pulse), 3.4, true)
+	# The Oath of Moment (decision 0071): the sworn enemy stands in a parchment reticle.
+	for key in _oath_keys:
+		var ot: Tok = _toks.get(key)
+		if ot == null or not ot.alive:
+			continue
+		_paint_oath_mark(ci, ot.pos, 0.7 + 0.3 * pulse)
 	# Where the acting unit can go.
 	if _awaiting and _casting == "":
 		for c in _reach:
@@ -4187,12 +4352,13 @@ func _paint_units(ci: Control) -> void:
 				var lord := tb.aura_hero(String(u["side"]))
 				if not lord.is_empty() and tb.living(String(u["side"])).size() > 1:
 					var ae := _aura_outline(lord["cell"], int(lord["aura"]["reach"]))
-					var gilt := UIKit.GOLD.lightened(0.25)
+					# Gilt where its troops fight harder; blue where they are warded (decision 0071).
+					var gilt := UIKit.GOLD.lightened(0.25) if int(lord["aura"].get("pct", 0)) > 0 else PSY_COLOR.lightened(0.2)
 					for i in range(0, ae.size(), 2):
 						ci.draw_line(ae[i], ae[i + 1], Color(gilt, 0.16 + 0.05 * pulse), 7.0, true)
 						ci.draw_line(ae[i], ae[i + 1], Color(gilt, 0.7 + 0.15 * pulse), 2.5, true)
 					for c in tb.living(String(u["side"])):
-						if int(c.get("aura_pct", 0)) > 0:
+						if int(c.get("aura_pct", 0)) > 0 or int(c.get("aura_ward_pct", 0)) > 0:
 							var ap := _hex_points(_cell_pos(c["cell"]), 0.82)
 							ci.draw_colored_polygon(ap, Color(gilt, 0.07 + 0.03 * pulse))
 							ap.append(ap[0])
@@ -4223,6 +4389,11 @@ func _paint_units(ci: Control) -> void:
 		var ring := _hex_points(cut, 0.95)
 		ring.append(ring[0])
 		ci.draw_polyline(ring, Color(UIKit.BAD, 0.85), 3.0, true)
+	if kind == "oath":
+		# The Oath of Moment (decision 0071): the mark the enemy would carry.
+		var sworn_tok: Tok = _tok_of(tb.unit(int(_plan["target"])))
+		if sworn_tok != null:
+			_paint_oath_mark(ci, sworn_tok.pos, 1.0)
 	if kind == "teleport" and act != null and _in_field(_hover):
 		# Teleport strike (decision 0067): no path is walked; the hex lights in cold blue.
 		var land := _cell_pos(_hover)
@@ -4283,7 +4454,12 @@ func _paint_units(ci: Control) -> void:
 		_marks.paint_marks(ci)
 	for t in list:
 		_paint_plate(ci, t)
-	if (kind in ["shoot", "attack", "cast", "move", "teleport"] or _plan.has("blocker")) and _plan.has("text"):
+	# The Oath of Moment (decision 0071): a reticle over the sworn enemy, above its ranks.
+	for key in _oath_keys:
+		var st: Tok = _toks.get(key)
+		if st != null and st.alive:
+			_paint_oath_sign(ci, _head(st) + Vector2(0, -_hex * 0.3), 0.75 + 0.25 * sin(_t * 4.0))
+	if (kind in ["shoot", "attack", "cast", "move", "teleport", "oath"] or _plan.has("blocker")) and _plan.has("text"):
 		_paint_forecast(ci, String(_plan["text"]), kind, String(_plan.get("head", "")))
 
 
