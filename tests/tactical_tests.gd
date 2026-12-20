@@ -31,6 +31,8 @@ func _initialize() -> void:
 		"test_overwatch",
 		"test_tending",
 		"test_a_captain_among_his_men",
+		"test_teleport_strike",
+		"test_indirect_fire",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
 		"test_bonuses_and_wards",
@@ -1151,6 +1153,130 @@ func test_a_captain_among_his_men() -> void:
 	# The quick battle has no ground and knows no aura.
 	var quick := AutoResolver.new()._build_side(tb.battle["attacker"], "attacker")
 	check(quick.all(func(c): return not c.has("aura_pct") and not c.has("aura")), "the quick battle knows no aura")
+
+
+## Teleport strike (decision 0067): Terminators vanish and appear near the enemy, once.
+func test_teleport_strike() -> void:
+	var keep := int(TacticalBattle.trait_info("teleport").get("keep", 0))
+	check(keep >= 2 and TacticalBattle.unit_traits("terminators").has("teleport"), "the data gives Terminators teleporters and says how far from the enemy they land (%d)" % keep)
+	var tb := TacticalBattle.new(battle_of([{"unit": "terminators", "count": 5}, {"unit": "scouts", "count": 10}], [{"unit": "retributors", "count": 5}, {"unit": "battle_sisters", "count": 20}]))
+	clear_obstacles(tb)
+	var term := stack(tb, "attacker", "terminators")
+	var scouts := stack(tb, "attacker", "scouts")
+	var heavy := stack(tb, "defender", "retributors")
+	var line := stack(tb, "defender", "battle_sisters")
+	put(tb, term, Vector2i(1, 4))
+	put(tb, scouts, Vector2i(1, 6))
+	put(tb, heavy, Vector2i(11, 4))
+	put(tb, line, Vector2i(11, 7))
+	tb.obstacles[Vector2i(8, 2)] = "rubble"
+	bring_up(tb, term)
+	var cells: Array = tb.teleport_cells(term)
+	check(not cells.is_empty() and cells.all(func(c): return tb.is_free(c) and Hex.distance(c, heavy["cell"]) >= keep and Hex.distance(c, line["cell"]) >= keep),
+		"they may appear on any free hex at least %d from every enemy (%d hexes)" % [keep, cells.size()])
+	check(not cells.has(Vector2i(8, 2)) and not cells.has(scouts["cell"]) and not cells.has(Vector2i(10, 4)), "never on wreckage, on troops or closer than that")
+	var land := Vector2i(11 - keep, 4)
+	check(cells.has(land) and not tb.reach(term).has(land), "a hex far beyond their walk is among them")
+	check(tb.teleport_cells(scouts).is_empty() and tb.teleport_cells(heavy).is_empty(), "troops without teleporters have none")
+	check(tb.can({"type": "teleport", "to": Vector2i(10, 4)}) != "", "the order is refused next to the enemy (%s)" % tb.can({"type": "teleport", "to": Vector2i(10, 4)}))
+	tb.take_events()
+	check(tb.act({"type": "teleport", "to": land}) == "", "the order is carried out")
+	check(term["cell"] == land and tb.unit_at(land) == term and tb.unit_at(Vector2i(1, 4)).is_empty(), "they stand on the hex they picked and have left their own")
+	check(term["teleported"] and (tb.round_no == 2 or (term["acted"] and tb.active()["uid"] != term["uid"])), "it cost them their turn")
+	var evs: Array = tb.take_events().filter(func(e): return e["t"] == "move" and e.get("teleport", false))
+	check(evs.size() == 1 and evs[0]["path"] == [land] and evs[0]["from"] == Vector2i(1, 4), "told as a move marked teleport (%s)" % str(evs))
+	# Next round they are on the enemy's guns in one walk; and they have teleported for the battle.
+	while not tb.over and tb.round_no == 1:
+		tb.act({"type": "defend"})
+	bring_up(tb, term)
+	check(not tb.melee_cells(term, heavy, tb.reach(term)).is_empty(), "next round they walk onto the guns")
+	check(tb.teleport_cells(term).is_empty() and tb.can({"type": "teleport", "to": Vector2i(5, 1)}) != "", "once a battle: no second time (%s)" % tb.can({"type": "teleport", "to": Vector2i(5, 1)}))
+	# Not out of a fight; and onto an objective takes it.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "terminators", "count": 5}], [{"unit": "boyz", "count": 20}, {"unit": "gretchin", "count": 20}]))
+	clear_obstacles(tb2)
+	var t2 := stack(tb2, "attacker", "terminators")
+	var boyz := stack(tb2, "defender", "boyz")
+	put(tb2, t2, Vector2i(1, 4))
+	put(tb2, boyz, Vector2i(2, 4))
+	put(tb2, stack(tb2, "defender", "gretchin"), Vector2i(12, 0))
+	bring_up(tb2, t2)
+	check(tb2.teleport_cells(t2).is_empty() and tb2.can({"type": "teleport", "to": Vector2i(6, 8)}) != "", "with an enemy next to them they cannot teleport away (%s)" % tb2.can({"type": "teleport", "to": Vector2i(6, 8)}))
+	put(tb2, boyz, Vector2i(12, 8))
+	tb2.objectives[Vector2i(6, 4)] = ""
+	check(tb2.act({"type": "teleport", "to": Vector2i(6, 4)}) == "" and tb2.held("attacker") == 1, "landing on an objective takes it")
+	# The battle AI: its Terminators, too far to strike anyone, teleport to where they
+	# strike next turn; the order is lawful, and they do not teleport twice.
+	var tb3 := TacticalBattle.new(battle_of([{"unit": "terminators", "count": 8}], [{"unit": "retributors", "count": 5}, {"unit": "battle_sisters", "count": 30}]))
+	clear_obstacles(tb3)
+	var t3 := stack(tb3, "attacker", "terminators")
+	var guns := stack(tb3, "defender", "retributors")
+	put(tb3, t3, Vector2i(0, 4))
+	put(tb3, guns, Vector2i(12, 2))
+	put(tb3, stack(tb3, "defender", "battle_sisters"), Vector2i(12, 7))
+	bring_up(tb3, t3)
+	var a := BattleAI.choose(tb3, t3)
+	check(tb3.can(a) == "" and a["type"] == "teleport", "the AI's Terminators teleport instead of walking under the guns (%s)" % str(a))
+	if a["type"] == "teleport":
+		var near := false
+		for f in tb3.living("defender"):
+			if Hex.distance(a["to"], f["cell"]) <= int(t3["move"]) + 1:
+				near = true
+		check(near, "to a hex from which they strike next turn (%s)" % str(a["to"]))
+		tb3.act(a)
+		while not tb3.over and tb3.round_no == 1:
+			tb3.act(BattleAI.choose(tb3, tb3.active()))
+		if not tb3.over and t3["total_hp"] > 0:
+			bring_up(tb3, t3)
+			var b := BattleAI.choose(tb3, t3)
+			check(tb3.can(b) == "" and b["type"] != "teleport", "and the round after they give a lawful order that is no second teleport (%s)" % str(b))
+
+
+## Indirect fire (decision 0067): the Exorcist's missiles fall on what a ruin hides.
+func test_indirect_fire() -> void:
+	var pct := float(TacticalBattle.trait_info("indirect").get("pct", 0)) / 100.0
+	check(pct > 0.0 and pct < 1.0 and TacticalBattle.unit_traits("exorcist").has("indirect"), "the data gives the Exorcist indirect fire at a share of its strength (%d%%)" % int(pct * 100))
+	var tb := TacticalBattle.new(battle_of([{"unit": "exorcist", "count": 2}, {"unit": "retributors", "count": 5}], [{"unit": "havocs", "count": 10}, {"unit": "boyz", "count": 20}]))
+	clear_obstacles(tb)
+	var organ := stack(tb, "attacker", "exorcist")
+	var heavy := stack(tb, "attacker", "retributors")
+	var havocs := stack(tb, "defender", "havocs")
+	var boyz := stack(tb, "defender", "boyz")
+	put(tb, organ, Vector2i(2, 4))
+	put(tb, heavy, Vector2i(2, 6))
+	put(tb, havocs, Vector2i(7, 4))
+	put(tb, boyz, Vector2i(12, 0))
+	bring_up(tb, organ)
+	var open := tb.forecast(organ, havocs, true, organ["cell"])
+	check(is_equal_approx(tb.shot_at(organ, organ["cell"], havocs["cell"]), 1.0) and not open["indirect"] and not open["hidden"] and open["back"], "in the open it fires as any gun, and the Havocs answer")
+	tb.obstacles[Vector2i(5, 4)] = "ruin"
+	check(not tb.sees(organ["cell"], havocs["cell"]) and tb.aims(organ, organ["cell"], havocs["cell"]), "behind a ruin it does not see them, and may fire all the same")
+	check(is_equal_approx(tb.shot_at(organ, organ["cell"], havocs["cell"]), pct), "its blind shot keeps %d%% of its strength" % int(pct * 100))
+	var fc := tb.forecast(organ, havocs, true, organ["cell"])
+	check(fc["indirect"] and not fc["hidden"] and int(fc["max"]) > 0 and int(fc["max"]) < int(open["max"]), "the forecast says indirect, with less harm than in the open (%d against %d)" % [int(fc["max"]), int(open["max"])])
+	check(not fc["back"] and int(fc["back_max"]) == 0, "and no answering fire: the Havocs do not see it")
+	check(tb.seen_from(organ, organ["cell"]).has(havocs) and tb.can({"type": "shoot", "target": havocs["uid"]}) == "", "the order is allowed")
+	# Other guns behind the same ruin are blind as before, and the Havocs cannot shoot back on their turn.
+	put(tb, heavy, Vector2i(3, 4))
+	check(not tb.aims(heavy, heavy["cell"], havocs["cell"]) and tb.shot_at(heavy, heavy["cell"], havocs["cell"]) == 0.0, "the Retributors beside it see nothing past the ruin")
+	check(tb.shot_at(havocs, havocs["cell"], organ["cell"]) == 0.0, "nor do the Havocs see the Exorcist")
+	var before := int(havocs["total_hp"])
+	var mine := int(organ["total_hp"])
+	tb.take_events()
+	check(tb.act({"type": "shoot", "target": havocs["uid"]}) == "", "it fires")
+	check(int(havocs["total_hp"]) < before and int(organ["total_hp"]) == mine, "the missiles land and nothing comes back (%d health taken)" % (before - int(havocs["total_hp"])))
+	var hits: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
+	check(hits.size() == 1 and hits[0].get("weak", false) and hits[0].get("indirect", false), "the hit is told as a weak, indirect one (%s)" % str(hits))
+	# The battle AI fires over the ruin rather than driving round it when the blind shot is all it has.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "exorcist", "count": 2}], [{"unit": "havocs", "count": 10}]))
+	clear_obstacles(tb2)
+	var o2 := stack(tb2, "attacker", "exorcist")
+	var h2 := stack(tb2, "defender", "havocs")
+	put(tb2, o2, Vector2i(2, 4))
+	put(tb2, h2, Vector2i(7, 4))
+	tb2.obstacles[Vector2i(5, 4)] = "ruin"
+	bring_up(tb2, o2)
+	var a := BattleAI.choose(tb2, o2)
+	check(tb2.can(a) == "" and a["type"] in ["shoot", "move"], "the AI's Exorcist gives a lawful order (%s)" % str(a))
 
 
 func test_melee_charge_and_return_blow() -> void:

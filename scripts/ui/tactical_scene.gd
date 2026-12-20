@@ -55,6 +55,7 @@ const BACK_COLOR := Color(0.55, 0.8, 1.0)
 const PSY_COLOR := Color(0.62, 0.55, 1.0)
 const HEAL_COLOR := Color(0.75, 0.95, 0.45)
 const REACH_COLOR := Color(0.83, 0.65, 0.29)
+const TELE_COLOR := Color(0.55, 0.82, 1.0)   # teleport strike (decision 0067): the cold light of a teleporter
 const WALKERS := ["dreadnought", "deff_dread", "helbrute", "paragon_warsuits", "defiler", "killa_kans"]
 ## Steel, not flesh: hits on these throw sparks instead of blood.
 const CASED := ["bolter", "shoota", "heavy"]   # guns that throw out spent cases
@@ -104,6 +105,7 @@ var _closed := false
 var _ended := false
 var _awaiting := false
 var _casting := ""               # power id while the player picks its target
+var _tele := {}                  # hexes the acting stack may teleport to (decision 0067): cell -> true
 var _hover := Vector2i(-1, -1)
 var _mouse := Vector2.ZERO
 var _reach := {}
@@ -890,6 +892,10 @@ func _begin_turn(u: Dictionary) -> void:
 	if t != null:
 		t.defending = false
 	_reach = {} if _is_ai_turn(u) else tb.reach(u)
+	_tele = {}
+	if not _is_ai_turn(u):
+		for c in tb.teleport_cells(u):
+			_tele[c] = true
 	_casting = ""
 	_close_power_menu()
 	_refresh_order()
@@ -906,6 +912,8 @@ func _begin_turn(u: Dictionary) -> void:
 		_say("%s[b]%s[/b]: click an enemy to shoot (full strength within %d hexes, the dashed line), or a lit hex to move." % [who, u["name"], tb.range_of(u)])
 	elif u["ranged"]:
 		_say("%s[b]%s[/b]: the enemy is too close to shoot. Fight hand to hand, or move away." % [who, u["name"]])
+	elif not _tele.is_empty():
+		_say("%s[b]%s[/b]: click a lit hex to move, or an enemy in reach to charge. [b]Teleport strike[/b], once a battle: click any hex with a blue mark (at least %d hexes from every enemy) and they appear there; it takes their turn." % [who, u["name"], int(TacticalBattle.trait_info("teleport").get("keep", 3))])
 	elif _free_blast(u) != "":
 		_say("%s[b]%s[/b]: click an enemy to strike with the mind. The warp blast is free once a round, and the hero still has its turn after it." % [who, u["name"]])
 	elif _may_tend(u):
@@ -942,6 +950,7 @@ func _head(t: Tok) -> Vector2:
 
 func _end_turn_ui() -> void:
 	_reach = {}
+	_tele = {}
 	_plan = {}
 	_casting = ""
 	_close_power_menu()
@@ -1358,6 +1367,8 @@ func click_cell(cell: Vector2i) -> void:
 			_pick({"type": "attack", "target": _plan["target"], "from": _plan["from"]})
 		"cast":
 			_pick({"type": "cast", "power": _plan["power"], "target": _plan["target"]})
+		"teleport":
+			_pick({"type": "teleport", "to": cell})
 		_:
 			if String(_plan.get("why", "")) != "":
 				_say("[color=#d65a4a]%s[/color]" % String(_plan["why"]))
@@ -1379,7 +1390,7 @@ func _refresh_plan() -> void:
 			kind = "attack"
 		"shoot":
 			kind = "shoot"
-		"cast":
+		"cast", "teleport":
 			kind = "cast"
 		_:
 			if _plan.has("why"):
@@ -1429,6 +1440,11 @@ func _work_out_plan() -> void:
 			if _objectives.has(_hover) and _objectives[_hover] != String(u["side"]):
 				_plan["head"] = "Ground worth holding"
 				_plan["text"] = "Take it: your side strikes %d%% harder\nfrom the next round, while it holds it" % int(tb.rule("hold_pct", 0))
+		elif _tele.has(_hover):
+			# Teleport strike (decision 0067): a free hex beyond its walk, far enough from the enemy.
+			_plan = {"kind": "teleport", "head": "Teleport strike", "text": "They vanish and appear here\nOnce a battle; it takes their turn"}
+			if _objectives.has(_hover) and _objectives[_hover] != String(u["side"]):
+				_plan["text"] = String(_plan["text"]) + "\nAnd they take this ground"
 		elif _obstacles.has(_hover):
 			var tall: bool = TacticalBattle.cfg().get("tall", []).has(String(_obstacles[_hover]))
 			_plan = {"kind": "", "why": "%s blocks the way%s." % [_obstacle_name(String(_obstacles[_hover])), " and the view: no shot flies past it" if tall else ""]}
@@ -1451,7 +1467,7 @@ func _work_out_plan() -> void:
 				if d < least:
 					least = d
 					stand = c
-		if not tb.sees(stand, target["cell"]):
+		if not tb.aims(u, stand, target["cell"]):
 			_plan = _hidden_plan(stand, target)
 			return
 		var fc := tb.forecast(u, target, true, stand)
@@ -1690,6 +1706,10 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 			# Cover alone takes exactly its share; anything less than that is distance too.
 			var both := cover and mult < 1.0 - float(TacticalBattle.cfg().get("rules", {}).get("cover_pct", 0)) / 100.0 - 0.001
 			why = ("the target is in cover and %s" % far) if both else ("the target is in cover" if cover else far)
+			if fc.get("indirect", false):
+				# Indirect fire (decision 0067): the shot falls on troops the gun cannot see.
+				var blind := float(TacticalBattle.trait_info("indirect").get("pct", 50)) / 100.0
+				why = "indirect fire at troops it cannot see" + (", %s" % far if mult < blind - 0.001 else "")
 		s += "\n%d%%: %s" % [int(round(mult * 100.0)), why]
 	elif mult > 1.0:
 		s += "\nCharge: +%d%%" % int(round((mult - 1.0) * 100.0))
@@ -1701,6 +1721,8 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 		s += "\nOverwatch: it fires first as they come in, %s" % _range_words(int(fc["ow_min"]), int(fc["ow_max"]))
 	if fc["back"]:
 		s += "\n%s: %s" % ["Fires back" if ranged else "Strikes back", _range_words(int(fc["back_min"]), int(fc["back_max"]))]
+	elif fc.get("indirect", false):
+		s += "\nNo fire in return: it does not see them"
 	else:
 		s += "\nNo blow in return"
 	return s
@@ -2366,6 +2388,13 @@ func _anim_move(e: Dictionary) -> void:
 	var path: Array = e["path"]
 	if path.is_empty():
 		return
+	if e.get("teleport", false):
+		await _anim_teleport(t, _cell_pos(path[-1]))
+		t.pos = _cell_pos(path[-1])
+		t.cell = path[-1]
+		t.lift = 0.0
+		t.pose = "idle"
+		return
 	if not _fast:
 		if e.get("jump", false):
 			var to := _cell_pos(path[-1])
@@ -2438,6 +2467,44 @@ func _anim_move(e: Dictionary) -> void:
 		stand.tween_property(t, "lean", 0.0, _dt(0.12))
 	else:
 		t.lean = 0.0
+
+
+## Teleport strike (decision 0067): the stack is gone in a crack of cold light and stands
+## on `to` as the light opens there.
+func _anim_teleport(t: Tok, to: Vector2) -> void:
+	if _fast:
+		t.alpha = 1.0
+		return
+	var from := t.pos
+	var foot := Vector2(0, _hex * 0.52)
+	Audio.sfx("pw_map_teleport", -3.0)
+	_float_text(from + Vector2(0, -_hex * 1.3), "Teleport strike", TELE_COLOR.lightened(0.3), maxf(0.45, _dt(0.9)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	_ground_fx.rune_circle(from + foot, TELE_COLOR, _hex * 0.9, _dt(0.7))
+	_vfx.gather(from, TELE_COLOR, 18, _hex * 1.2, _dt(0.3))
+	t.flash_col = TELE_COLOR.lightened(0.5)
+	var out := _tw()
+	out.tween_property(t, "flash", 1.0, _dt(0.22))
+	out.tween_property(t, "alpha", 0.0, _dt(0.12))
+	await _wait(0.36)
+	_vfx.lightning(from + Vector2(0, -_hex * 1.6), from + foot, TELE_COLOR.lightened(0.4), _dt(0.25), 3.0)
+	_vfx.aura(from, TELE_COLOR, 1.1, _dt(0.4))
+	# The far end: the light opens first, then they stand in it.
+	_ground_fx.rune_circle(to + foot, TELE_COLOR, _hex * 0.9, _dt(0.8))
+	_ground_fx.ground_ring(to + foot, TELE_COLOR, _hex * 1.3, _dt(0.45), 3.0)
+	await _wait(0.22)
+	t.pos = to
+	_vfx.lightning(to + Vector2(0, -_hex * 1.6), to + foot, TELE_COLOR.lightened(0.4), _dt(0.25), 3.0)
+	_vfx.aura(to, TELE_COLOR, 1.3, _dt(0.5))
+	_vfx.dust(to + foot, 1.4)
+	Audio.sfx("stomp", -7.0)
+	if _cam != null:
+		_cam.shake(4.0)
+	var back := _tw()
+	back.tween_property(t, "alpha", 1.0, _dt(0.1))
+	back.tween_property(t, "flash", 0.0, _dt(0.3))
+	await _wait(0.4)
+	t.alpha = 1.0
+	t.flash = 0.0
 
 
 func _anim_note(e: Dictionary, text: String, col: Color) -> void:
@@ -2623,6 +2690,9 @@ func _anim_blow(e: Dictionary) -> void:
 	_pop_number(t, "-%d" % int(e["dmg"]), BACK_COLOR if is_back else HIT_COLOR, clampf(share * 2.2, 0.05, 1.0) * (0.6 if is_back else 1.0), dir, slain)
 	if e.get("charge", false):
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Charge!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	if e.get("indirect", false):
+		# Indirect fire (decision 0067): the word rises over the gun that fired blind.
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Indirect fire", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
 	if e.get("overwatch", false):
 		# Guns answer a charge (decision 0064): the word rises over the stack that fired.
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Overwatch!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
@@ -3740,7 +3810,9 @@ func _paint_obstacle(ci: Control, c: Vector2i, kind: String) -> void:
 		ci.draw_texture_rect(blot, Rect2(at - Vector2(r.size.x * 0.36, s * 0.16), Vector2(r.size.x * 0.72, s * 0.3)), false, Color(0, 0, 0, 0.55))
 		var dr := r
 		if dressed["flip"]:
-			dr = Rect2(Vector2(r.end.x, r.position.y), Vector2(-r.size.x, r.size.y))
+			# A negative width mirrors the picture inside the rectangle that starts at the same
+			# corner (the renderer flips it and takes the size's magnitude), so the corner stays.
+			dr = Rect2(r.position, Vector2(-r.size.x, r.size.y))
 		ci.draw_texture_rect(dressed["tex"], dr, false, Color(0.94, 0.9, 0.86))
 		return
 	var rng := RandomNumberGenerator.new()
@@ -3875,6 +3947,17 @@ func _paint_units(ci: Control) -> void:
 				var rim := _hex_points(_cell_pos(c), 0.93)
 				rim.append(rim[0])
 				ci.draw_polyline(rim, Color(REACH_COLOR, 0.38 + 0.12 * pulse), 1.3, true)
+		# Teleport strike (decision 0067): a small cold mark on every hex beyond its walk
+		# where the acting stack may appear.
+		for c in _tele:
+			if _reach.has(c):
+				continue
+			var tp := _cell_pos(c)
+			var d := _hex * (0.1 + 0.015 * pulse)
+			var mark := PackedVector2Array([tp + Vector2(0, -d), tp + Vector2(d, 0), tp + Vector2(0, d), tp + Vector2(-d, 0)])
+			ci.draw_colored_polygon(mark, Color(TELE_COLOR, 0.3 + 0.15 * pulse))
+			mark.append(mark[0])
+			ci.draw_polyline(mark, Color(TELE_COLOR, 0.7), 1.2, true)
 	# Enemies the acting unit can strike this turn.
 	if _awaiting and tb != null and not tb.over:
 		var u := tb.active()
@@ -3946,6 +4029,14 @@ func _paint_units(ci: Control) -> void:
 		var ring := _hex_points(cut, 0.95)
 		ring.append(ring[0])
 		ci.draw_polyline(ring, Color(UIKit.BAD, 0.85), 3.0, true)
+	if kind == "teleport" and act != null and _in_field(_hover):
+		# Teleport strike (decision 0067): no path is walked; the hex lights in cold blue.
+		var land := _cell_pos(_hover)
+		ci.draw_colored_polygon(_hex_points(land, 0.93), Color(TELE_COLOR, 0.22 + 0.08 * pulse))
+		ci.draw_dashed_line(act.pos, land, Color(TELE_COLOR, 0.6), 2.0, 5.0)
+		var lr := _hex_points(land, 0.93)
+		lr.append(lr[0])
+		ci.draw_polyline(lr, Color(TELE_COLOR, 0.9), 2.5, true)
 	if kind in ["move", "attack", "shoot"]:
 		var prev: Vector2 = act.pos if act != null else Vector2.ZERO
 		for c in _plan.get("path", []):
@@ -3998,7 +4089,7 @@ func _paint_units(ci: Control) -> void:
 		_marks.paint_marks(ci)
 	for t in list:
 		_paint_plate(ci, t)
-	if (kind in ["shoot", "attack", "cast", "move"] or _plan.has("blocker")) and _plan.has("text"):
+	if (kind in ["shoot", "attack", "cast", "move", "teleport"] or _plan.has("blocker")) and _plan.has("text"):
 		_paint_forecast(ci, String(_plan["text"]), kind, String(_plan.get("head", "")))
 
 

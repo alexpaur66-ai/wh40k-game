@@ -45,6 +45,8 @@ const QUIET_ROUNDS := 2        # after this many rounds in which neither side lo
 const HOLD_ROUNDS := 2         # a line is held only while its guns took at least
 const HOLD_WEAR := 0.04        # this share of the enemy's health over that many rounds
 const TEND_KEEP_UP := 1.5      # a hero who tends the wounded walks, before it casts or strikes, to a hex with this much more of its troops within its reach
+const TELEPORT_RISK := 0.2     # troops teleport only to where the enemy could take less than this share of their strength before they strike
+const TELEPORT_BITE := 0.25    # and only for a blow that takes at least this share of its target's health
 const PRESS_RATIO := 1.5       # troops locked in a fight strike at a bearable loss when their side outweighs the enemy by this much
 
 
@@ -180,6 +182,12 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 				return {"type": "move", "to": ground}
 	if best_score > 0.0:
 		return best
+	# Teleport strike (decision 0067): troops with teleporters and no good blow from where
+	# they stand appear where they will strike next turn, instead of walking under the guns.
+	if not u["is_hero"] and tb.has_trait(u, "teleport") and not _holds(tb, u):
+		var land := _teleport_in(tb, u, foes, caution)
+		if land.x >= 0:
+			return {"type": "teleport", "to": land}
 	# Only losing exchanges on offer, or none at all.
 	var alone: bool = u["is_hero"] and tb.living(String(u["side"])).size() == 1
 	# A battle gone quiet is not won by bracing (decision 0060): when neither side has lost
@@ -541,6 +549,42 @@ static func _approach(tb: TacticalBattle, u: Dictionary, foes: Array, r: Diction
 	if ground.x >= 0 and ceilf(float(to_goal.get(ground, 9999)) / move) <= best_turns:
 		best_cell = ground
 	return {"type": "move", "to": best_cell} if best_cell != u["cell"] else {"type": "defend"}
+
+
+## Where troops with teleporters should appear (decision 0067), (-1, -1) if nowhere is
+## worth it: the hex from which their best blow next turn (a charge where the walk is
+## long enough, less the blow back and the fire that answers a charge) is worth most,
+## less what the enemy could do to them while they stand there, plus ground worth
+## holding. Only a hex whose blow is worth striking counts.
+static func _teleport_in(tb: TacticalBattle, u: Dictionary, foes: Array, caution: float) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var best_score := -INF
+	var ow_pct := tb.rule("overwatch_pct", 0) / 100.0
+	for cell in tb.teleport_cells(u):
+		var blow := 0.0
+		for f in foes:
+			var steps := Hex.distance(cell, f["cell"]) - 1
+			if steps > int(u["move"]):
+				continue
+			var hit := tb._span(u, f, tb.melee_mult(u, steps))
+			if (float(hit["min"]) + float(hit["max"])) / 2.0 < TELEPORT_BITE * float(f["total_hp"]):
+				continue   # a scratch is not worth the one teleport of the battle
+			var back := tb._span(f, u, tb.melee_mult(f))
+			var cost := (float(back["min"]) + float(back["max"])) / 2.0
+			if f["ranged"] and not f["is_hero"] and ow_pct > 0.0:
+				var ow := tb._span(f, u, ow_pct, true)
+				cost += (float(ow["min"]) + float(ow["max"])) / 2.0
+			blow = maxf(blow, _gain(f, (float(hit["min"]) + float(hit["max"])) / 2.0) - caution * _loss(u, cost))
+		if blow <= 0.0:
+			continue
+		var risk := _standing_risk(tb, u, cell, foes)
+		if risk > TELEPORT_RISK * _threat(u):
+			continue   # the whole enemy would have a round at them before they strike
+		var s := blow - STEP_RISK * risk + _ground_worth(tb, u, cell)
+		if s > best_score:
+			best_score = s
+			best = cell
+	return best
 
 
 ## What the enemy's free guns would do to a unit standing on `cell`, as a share of its
