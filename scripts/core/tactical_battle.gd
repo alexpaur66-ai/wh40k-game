@@ -41,6 +41,8 @@ var rows := 9
 var units: Array = []                             # every combatant; "uid" is its index here
 var sides := {"attacker": [], "defender": []}     # the same dictionaries, per side, in AutoResolver order
 var obstacles := {}                               # Vector2i -> kind ("rubble", "wall", ...)
+var objectives := {}                              # Vector2i -> the side that holds it ("" while nobody has stood on it)
+var _hold_pct := {"attacker": 0, "defender": 0}   # the damage each side's troops now carry for the ground they hold
 var round_no := 0
 var over := false
 var winner := ""
@@ -115,6 +117,7 @@ func _init(b: Dictionary) -> void:
 				_bring_held_back(u, b[side_key].get("hero"))
 			units.append(u)
 	log_lines.append_array(Monsters.begin(sides))  # the neutral bosses' rules (decision 0023)
+	_mark_objectives()
 	_scatter_obstacles()
 	_deploy("attacker")
 	_deploy("defender")
@@ -124,7 +127,7 @@ func _init(b: Dictionary) -> void:
 	var obs: Array = []
 	for cell in obstacles:
 		obs.append({"cell": cell, "kind": obstacles[cell]})
-	events.append({"t": "deploy", "cols": cols, "rows": rows, "obstacles": obs, "units": placed})
+	events.append({"t": "deploy", "cols": cols, "rows": rows, "obstacles": obs, "objectives": objectives.keys(), "units": placed})
 	if not _alive("attacker") or not _alive("defender"):
 		_finish(_survivor())
 		return
@@ -790,7 +793,7 @@ func _scatter_obstacles() -> void:
 		tries += 1
 		var c := Vector2i(_rng.randi_range(first_col, mid), _rng.randi_range(0, rows - 1))
 		var m := Vector2i(cols - 1 - c.x, c.y)
-		if obstacles.has(c) or _touches_obstacle(c) or _touches_obstacle(m):
+		if obstacles.has(c) or objectives.has(c) or _touches_obstacle(c) or _touches_obstacle(m):
 			continue
 		var kind: String = kinds[_rng.randi_range(0, kinds.size() - 1)]
 		obstacles[c] = kind
@@ -801,6 +804,61 @@ func _scatter_obstacles() -> void:
 		for row in cfg().get("siege_wall_rows", []):
 			if int(row) < rows:
 				obstacles[Vector2i(wall_col, int(row))] = "wall"
+
+
+## Ground worth holding (the battlefield rebuild): marked hexes down the middle column,
+## as far from one line as from the other. `"objectives"` in data/tactics.json says how
+## many a battle of each context has: one stands in the centre, two more a third of the
+## way in from the top and bottom edges.
+func _mark_objectives() -> void:
+	var n := int(cfg().get("objectives", {}).get(String(battle.get("context", "field")), 0))
+	var mid := cols / 2
+	var spots := [Vector2i(mid, rows / 2), Vector2i(mid, 1), Vector2i(mid, rows - 2)]
+	for i in mini(n, spots.size()):
+		objectives[spots[i]] = ""
+
+
+## How many objectives the side holds.
+func held(side_key: String) -> int:
+	var n := 0
+	for c in objectives:
+		if objectives[c] == side_key:
+			n += 1
+	return n
+
+
+## A unit that ends its move on an objective takes it for its side, and the side keeps
+## it until an enemy stands there. An event "objective" for the screen.
+func _take_ground(u: Dictionary) -> void:
+	var c: Vector2i = u["cell"]
+	if not objectives.has(c) or objectives[c] == u["side"] or u["total_hp"] <= 0:
+		return
+	objectives[c] = String(u["side"])
+	log_lines.append("  The %s takes the ground at the %s." % [u["side"], _objective_name(c)])
+	events.append({"t": "objective", "cell": c, "side": u["side"]})
+
+
+func _objective_name(c: Vector2i) -> String:
+	return "centre" if c.y == rows / 2 else ("upper flank" if c.y < rows / 2 else "lower flank")
+
+
+## At the start of a round each side's troops and hero deal hold_pct more damage for
+## every objective their side holds. Kept on the units as "dmg_pct", which both the
+## forecasts and the dice read.
+func _hold_ground() -> void:
+	if objectives.is_empty():
+		return
+	var per := int(rule("hold_pct", 0))
+	for side_key in ["attacker", "defender"]:
+		var now := per * held(side_key)
+		var delta := now - int(_hold_pct[side_key])
+		if delta == 0:
+			continue
+		_hold_pct[side_key] = now
+		for u in sides[side_key]:
+			u["dmg_pct"] = int(u.get("dmg_pct", 0)) + delta
+			u["hold_pct"] = now
+		events.append({"t": "hold", "side": side_key, "pct": now, "held": held(side_key)})
 
 
 func _touches_obstacle(c: Vector2i) -> bool:
@@ -838,6 +896,7 @@ func _begin_round() -> void:
 		u["acted"] = false
 		u["waited"] = false
 		u["blasted"] = false
+	_hold_ground()
 	Powers.new_round(sides)
 	Monsters.refresh(sides)
 	AutoResolver.refresh_specials(sides)
@@ -1003,6 +1062,7 @@ func _move(u: Dictionary, to: Vector2i) -> void:
 	if ev["jump"] and not "jump" in u.get("traits", []):
 		ev["flight"] = true   # borne up by a power (Levitation), not by jump packs
 	events.append(ev)
+	_take_ground(u)
 
 
 ## One attack and the blow struck back, both rolled from the strengths before either

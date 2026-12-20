@@ -38,6 +38,7 @@ const ACCEPT_LOSS := 0.35      # troops still charge if the exchange costs less 
 const HERO_GUARD := 1.0        # a hero is kept out of harm while its troops alone weigh this much of the whole enemy
 const HERO_BLOW := 0.2         # such a hero declines a blow whose return costs more than this share of its health
 const HERO_SAFE := 0.5         # and does not step to where the enemy could take more than this share of it in a round
+const GROUND_RISK := 0.1      # troops step onto an objective when standing there costs at most this much more of their strength than standing where they are
 const STEP_RISK := 1.0         # a shooter choosing where to stand counts this much of what the enemy could do to it there
 const ANSWER_WORTH := 1.0      # and sets this much of its own answering fire against an enemy gun's shot at it
 const QUIET_ROUNDS := 2        # after this many rounds in which neither side lost anything, nobody braces or holds
@@ -318,10 +319,34 @@ static func _foes_next_to(tb: TacticalBattle, cell: Vector2i, u: Dictionary, exc
 	return n
 
 
+## An objective within this turn's reach that the unit's side does not hold, where
+## standing until its next turn costs it little more than standing here (GROUND_RISK of
+## its strength): the nearest such hex, or (-1, -1).
+static func _ground_to_take(tb: TacticalBattle, u: Dictionary, foes: Array, r: Dictionary) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	if tb.objectives.is_empty() or u["is_hero"]:
+		return best
+	var here := INF
+	for c in tb.objectives:
+		if tb.objectives[c] == u["side"] or not r.has(c) or c == u["cell"]:
+			continue
+		if here == INF:
+			here = _standing_risk(tb, u, u["cell"], foes)
+		if _standing_risk(tb, u, c, foes) > here + GROUND_RISK:
+			continue
+		if best.x < 0 or Hex.distance(u["cell"], c) < Hex.distance(u["cell"], best):
+			best = c
+	return best
+
+
 ## No attack this turn: hold the line or close in.
 static func _approach(tb: TacticalBattle, u: Dictionary, foes: Array, r: Dictionary, quiet := false) -> Dictionary:
-	if r.is_empty() or (_holds(tb, u) and not quiet):
+	if r.is_empty():
 		return {"type": "defend"}
+	var ground := _ground_to_take(tb, u, foes, r)
+	if _holds(tb, u) and not quiet:
+		# A line that holds still sends troops onto ground worth holding beside it.
+		return {"type": "move", "to": ground} if ground.x >= 0 else {"type": "defend"}
 	var jumper := tb.has_trait(u, "jump")
 	var from_me := tb.flood(u["cell"], jumper)
 	# The hex next to an enemy that is quickest to reach, weighing the enemy's worth.
@@ -382,6 +407,9 @@ static func _approach(tb: TacticalBattle, u: Dictionary, foes: Array, r: Diction
 			best_fire = fire
 			best_near = _foes_in_reach(tb, c, u, foes)
 			best_cell = c
+	# Ground worth holding on the way costs nothing: take it if it leaves the goal as near.
+	if ground.x >= 0 and ceilf(float(to_goal.get(ground, 9999)) / move) <= best_turns:
+		best_cell = ground
 	return {"type": "move", "to": best_cell} if best_cell != u["cell"] else {"type": "defend"}
 
 

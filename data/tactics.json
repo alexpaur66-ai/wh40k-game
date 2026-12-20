@@ -5,6 +5,7 @@
 		"range_full": 5,
 		"long_range_pct": 40,
 		"cover_pct": 50,
+		"hold_pct": 8,
 		"shooter_melee_pct": 75,
 		"charge_min": 3,
 		"charge_pct": 25,
@@ -13,7 +14,7 @@
 		"max_rounds": 40,
 		"siege_wall_col_from_right": 3
 	},
-	"_rules_comment": "range_full: hexes a shot travels at full damage when the unit's weapon has no reach of its own in 'ranges'; beyond its reach a shot deals long_range_pct percent. cover_pct: share of a shot's damage lost when an obstacle stands on the straight line between shooter and target (TacticalBattle.in_cover). shooter_melee_pct: share of damage a shooter deals hand to hand. charge_pct: extra damage of a blow struck after moving at least charge_min hexes. warp_blast_pct: share of a hero's psychic damage a warp blast deals. defend_pct: extra defence while a unit holds its ground. After max_rounds the side with more health left holds the field, as in quick battles. These values were picked with tools/tactical_report.gd (docs/tactical-report.md); run it again after changing them.",
+	"_rules_comment": "range_full: hexes a shot travels at full damage when the unit's weapon has no reach of its own in 'ranges'; beyond its reach a shot deals long_range_pct percent. cover_pct: share of a shot's damage lost when an obstacle stands on the straight line between shooter and target (TacticalBattle.in_cover). hold_pct: extra damage a side's troops deal in a round for each objective the side holds when the round begins. shooter_melee_pct: share of damage a shooter deals hand to hand. charge_pct: extra damage of a blow struck after moving at least charge_min hexes. warp_blast_pct: share of a hero's psychic damage a warp blast deals. defend_pct: extra defence while a unit holds its ground. After max_rounds the side with more health left holds the field, as in quick battles. These values were picked with tools/tactical_report.gd (docs/tactical-report.md); run it again after changing them.",
 	"ranges": {
 		"seraphim": 3, "dominions": 3, "burna_boyz": 3, "gretchin": 3, "cultists": 3,
 		"termagants": 4, "necron_overlord": 4,
@@ -65,5 +66,7 @@
 		"siege": {"pairs": [0, 1], "kinds": ["rubble", "crater"]}
 	},
 	"_obstacles_comment": "pairs: fewest and most mirrored pairs of blocked hexes in the middle of the field, so neither side gets the better ground. Sieges also get a broken wall in front of the defenders with two breaches.",
+	"objectives": {"field": 3, "lair": 1, "siege": 0},
+	"_objectives_comment": "How many marked hexes a battle has down the middle column (the centre first, then one near each edge). A unit that ends its move on one takes it for its side until an enemy stands there; see hold_pct.",
 	"siege_wall_rows": [0, 3, 4, 5, 8]
 }

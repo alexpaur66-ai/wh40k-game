@@ -19,6 +19,7 @@ func _initialize() -> void:
 		"test_shooting_and_range",
 		"test_weapons_reach",
 		"test_cover",
+		"test_objectives",
 		"test_fire_on_the_move",
 		"test_ai_walks_into_its_weapons_reach",
 		"test_ai_gathers_blades_beyond_the_guns",
@@ -117,8 +118,10 @@ func bring_up(tb: TacticalBattle, u: Dictionary) -> void:
 		tb.act({"type": "defend"})
 
 
+## A bare field: no obstacles and no objectives, for tests about something else.
 func clear_obstacles(tb: TacticalBattle) -> void:
 	tb.obstacles.clear()
+	tb.objectives.clear()
 
 
 ## A hero who has mastered its discipline and knows every battle power of it.
@@ -378,6 +381,72 @@ func test_cover() -> void:
 	put(tb, twin, Vector2i(6, 4))
 	bring_up(tb, guns)
 	check(BattleAI._exposure(tb, twin, Vector2i(6, 4), [guns]) < BattleAI._exposure(tb, twin, Vector2i(6, 2), [guns]), "the AI counts on less harm behind cover than in the open")
+
+
+
+## Objectives (the battlefield rebuild): marked hexes down the middle column. A unit that
+## ends its move on one takes it for its side until an enemy stands there, and from the
+## next round each objective held gives the side's troops hold_pct more damage.
+func test_objectives() -> void:
+	var cfg: Dictionary = TacticalBattle.cfg()
+	var tb := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 20}, {"unit": "gretchin", "count": 20}], [{"unit": "tactical_marines", "count": 10}]))
+	tb.obstacles.clear()
+	var want := int(cfg["objectives"]["field"])
+	check(want >= 1 and tb.objectives.size() == want, "a field battle marks its objectives (%d)" % tb.objectives.size())
+	var mid := tb.cols / 2
+	var centre := Vector2i(mid, tb.rows / 2)
+	check(tb.objectives.has(centre), "one of them in the very centre")
+	for c in tb.objectives:
+		check(c.x == mid and tb.objectives[c] == "" and not tb.obstacles.has(c), "each on the middle column, nobody's, and free of wreckage")
+	check(tb.held("attacker") == 0 and tb.held("defender") == 0, "nobody holds any at the start")
+	var ev0: Array = tb.take_events()
+	check(ev0[0]["t"] == "deploy" and ev0[0]["objectives"].size() == want, "the deploy event names them for the screen")
+	check(TacticalBattle.new(battle_of([{"unit": "boyz", "count": 20}], [{"unit": "tactical_marines", "count": 10}], null, null, 7, "siege")).objectives.size() == int(cfg["objectives"]["siege"]), "a siege has as many as the data says")
+	var boyz := stack(tb, "attacker", "boyz")
+	var marines := stack(tb, "defender", "tactical_marines")
+	put(tb, boyz, Vector2i(mid - 2, tb.rows / 2))
+	put(tb, marines, Vector2i(11, 0))
+	bring_up(tb, boyz)
+	var before := int(boyz.get("dmg_pct", 0))
+	check(tb.act({"type": "move", "to": centre}) == "", "the boyz walk onto the centre")
+	check(tb.objectives[centre] == "attacker" and tb.held("attacker") == 1, "and hold it")
+	var kinds: Array = tb.take_events().map(func(e): return e["t"])
+	check("objective" in kinds, "an event tells the screen")
+	check(int(boyz.get("dmg_pct", 0)) == before, "nothing changes in the round they take it")
+	var round_then := tb.round_no
+	var guard := 0
+	while tb.round_no == round_then and tb.winner == "" and guard < 40:
+		guard += 1
+		tb.act({"type": "defend"})
+	var per := int(tb.rule("hold_pct", 0))
+	check(per > 0, "the data sets what holding gives")
+	check(tb.round_no == round_then + 1 and int(boyz.get("dmg_pct", 0)) == before + per, "from the next round their side strikes %d%% harder" % per)
+	var grots := stack(tb, "attacker", "gretchin")
+	check(int(grots.get("hold_pct", 0)) == per, "all of it, the gretchin too")
+	check(int(marines.get("hold_pct", 0)) == 0, "the enemy gets nothing")
+	# The enemy takes it back by standing there; the old holder loses the bonus next round.
+	put(tb, boyz, Vector2i(1, 1))
+	put(tb, marines, Vector2i(mid + 1, tb.rows / 2))
+	bring_up(tb, marines)
+	check(tb.objectives[centre] == "attacker", "it stays theirs after they walk off")
+	check(tb.act({"type": "move", "to": centre}) == "", "the Marines step onto it")
+	check(tb.objectives[centre] == "defender" and tb.held("attacker") == 0, "and it is theirs")
+	round_then = tb.round_no
+	guard = 0
+	while tb.round_no == round_then and tb.winner == "" and guard < 40:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(int(boyz.get("dmg_pct", 0)) == before and int(marines.get("hold_pct", 0)) == per, "next round the bonus has changed sides")
+	# The battle AI: troops with nothing to strike step onto free ground within reach.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 30}], [{"unit": "plague_zombies", "count": 20}]))
+	tb2.obstacles.clear()
+	var b2 := stack(tb2, "attacker", "boyz")
+	var z := stack(tb2, "defender", "plague_zombies")
+	put(tb2, b2, Vector2i(1, tb2.rows / 2))
+	put(tb2, z, Vector2i(12, tb2.rows / 2))
+	bring_up(tb2, b2)
+	var a2 := BattleAI.choose(tb2, b2)
+	check(a2["type"] == "move" and tb2.objectives.has(a2["to"]), "the AI's boyz take an objective on their way when it costs them no turn (%s)" % str(a2))
 
 
 
