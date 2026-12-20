@@ -86,7 +86,20 @@ How the numbers were chosen. `tools/dev/pairings.gd`, the Chaos Lord's own row (
 - +100% against +75% was decided on the whole table. At +100% the Librarian fell to 32 at Border clash (he lost the pairing with the Chaos Lord he used to win); at +75% he stands at 35 and the Chaos Lord at 49 / 44 / 54 instead of 53 / 46 / 54.
 - An AI that keeps the chance for the enemy's champion while that champion lives was tried: 53 / 47 / 53 against 53 / 46 / 54 without it (both at +100%). It made the Lord pass over blows that were good with the chance, and is not built.
 
-In the quick battle (`docs/skirmish-report.md`): QUICK
+In the quick battle (`docs/skirmish-report.md`, the class tables' averages, Border clash / Warzone / Apocalypse):
+
+| class | before | now |
+|---|---|---|
+| Canoness | 54 / 59 / 50 | 54 / 55 / 48 |
+| Hospitaller | 47 / 42 / 49 | 46 / 39 / 48 |
+| Captain | 49 / 38 / 50 | 47 / 37 / 47 |
+| Librarian | 46 / 42 / 51 | 44 / 40 / 51 |
+| Warboss | 47 / 47 / 49 | 46 / 45 / 48 |
+| Weirdboy | 55 / 68 / 66 | 54 / 68 / 65 |
+| **Chaos Lord** | 38 / 40 / 40 | 46 / 54 / 47 |
+| Sorcerer | 55 / 62 / 42 | 55 / 62 / 42 |
+
+The Chaos Lord was the lowest class of the quick battle at Border clash and at Apocalypse, and the second lowest at Warzone; he stands near the middle of the band now. Every other class moved by 4 points at most. The Captain stands at 37 at Warzone, two points above the band's floor (35): he was at 38. The Weirdboy at Warzone (68) is outside the band as before, and so is he with three of the new skills at Apocalypse; his typical build at Apocalypse came inside it (65, was 66). `docs/balance-report.md`: the largest army a Chaos Lord beats alone rose at levels 5 and 10 (5871 to 6591, 17395 to 20031 Requisition) and not at 15 and 20: Genestealers have attack 12, a blow deals a quarter of its damage at the least, and his defence was past four times 12 at those levels before.
 
 ## Still wrong
 
@@ -95,7 +108,7 @@ In the quick battle (`docs/skirmish-report.md`): QUICK
 - The Librarian at Border clash (35) and the Hospitaller and the Warboss at Warzone (39, 43) each stand a few points lower than before, from the pairing with the Chaos Lord they used to win. A class's share moves by about 4 from one changed pairing alone.
 - At Warzone the Chaos Lord still loses to the psykers: 5 of 20 to the Weirdboy and 2 of 20 to the Sorcerer on his own attack. The psykers stand above the blade heroes at Warzone and Apocalypse in general; that is not this decision's.
 - A hero who still has troops declines a duel he would win on health: `BattleAI._exchange` weighs what he risks by his own worth, and a Chaos Lord's is high. He defends instead. Found while writing the tests, not changed: it holds for every hero.
-- In the quick battle the Captain stands at 36 at Warzone, one point above the band's floor (35). The Weirdboy was outside the band before this decision and still is.
+- In the quick battle the Captain stands at 37 at Warzone, two points above the band's floor (35), and the Hospitaller at 39. The Weirdboy at Warzone (68) was outside the band before this decision and still is.
 - Lord of Chaos, the Legionaries' Veterans of the Long War and their Chaos Icon are not built.
 - The campaign's reports (`docs/campaign/guard-report.md`, `computer-report.md`), `docs/ai-report.md` and `docs/power-report.md` were not regenerated, though a Chaos Lord's defence counts there too: they take from twenty minutes upwards together, and the change is one point of defence a level for one class.
 - From earlier decisions, unchanged: the battle AI swears the oath by what could be dealt, not by what it then aims at; it does not keep troops inside an aura; `_standing_risk` credits blades with answering fire; the other side's AI ignores a Waaagh! not yet called; the Nobz have no rule of their own; armies of second dwellings are not in the report.
