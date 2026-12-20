@@ -31,7 +31,7 @@ const KEYS := [
 		["C", "Cast a power (Esc puts it away)"],
 		["F", "The Chosen in a fight: strike hand to hand instead of walking out to fire"],
 		["P", "The troops of Chaos: make a dark pact with the next blow, or take it back"],
-		["G", "The Orks: call the Waaagh!, once a battle"],
+		["G", "The Orks: call the Waaagh!, once a battle. A Chaos Lord: take his Chance for Glory, once a battle"],
 		["O", "The Space Marines: swear the Oath of Moment against the enemy you click next, once a round"],
 		["E", "The Adepta Sororitas: spend a Miracle die on the next shot or blow, or keep it"],
 		["A", "Hand the battle to your officers, or take command again"],

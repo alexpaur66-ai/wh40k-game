@@ -48,12 +48,13 @@ const HEADER_H := 58.0
 const BOTTOM_H := 118.0
 const SIDE_W := 196.0
 ## The forged icon on each order button.
-const ORDER_ICONS := {"wait": "wait", "defend": "defend", "cast": "power", "waaagh": "attack", "oath": "attack", "miracle": "power", "auto": "automate", "finish": "end_turn", "retreat": "stronghold", "skip": "next_hero", "speed": "speed"}
+const ORDER_ICONS := {"wait": "wait", "defend": "defend", "cast": "power", "waaagh": "attack", "glory": "attack", "oath": "attack", "miracle": "power", "auto": "automate", "finish": "end_turn", "retreat": "stronghold", "skip": "next_hero", "speed": "speed"}
 
 const HIT_COLOR := Color(1.0, 0.42, 0.32)
 const BACK_COLOR := Color(0.55, 0.8, 1.0)
 const PACT_COLOR := Color(0.71, 0.55, 1.0)       # a dark pact's words and the warp's toll (decision 0069)
 const WAAAGH_COLOR := Color(0.56, 0.82, 0.42)    # the Waaagh! (decision 0070): its shout, its rings, its words
+const GLORY_COLOR := Color(0.93, 0.74, 0.32)    # Chance for Glory (decision 0073): the Chaos Lord's ring and words
 const OATH_COLOR := Color(0.96, 0.9, 0.72)       # the Oath of Moment (decision 0071): parchment over the sworn enemy
 const MIRACLE_COLOR := Color(1.0, 0.94, 0.66)    # a Miracle die (decision 0072): candle gold over the stack it guides
 const PSY_COLOR := Color(0.62, 0.55, 1.0)
@@ -113,6 +114,7 @@ var _strike_instead := false   # [F]: the Chosen in a fight strike instead of wa
 var _turn_said := ""           # the turn's own line, before the pact's note
 var _said := ""                # what the line under the field last said, without its centring
 var _pacts := {}               # uid -> true: [P] has this stack make a dark pact with its blows (decision 0069)
+var _glory_keys := {}          # token key -> true while its Chance for Glory is on: ringed until the round ends (decision 0073)
 var _waaagh_keys := {}         # token key -> true while its side's Waaagh! is on: ringed until the round ends (decision 0070)
 var _oath_keys := {}           # token key -> true while an Oath of Moment is sworn against it: marked until the round ends (decision 0071)
 var _swearing := false         # O was pressed: the next click on an enemy swears the oath against it
@@ -607,6 +609,7 @@ func _build_command_column() -> void:
 		_add_button(_orders_box, "defend", "Defend  [D]", _on_defend, "Hold this ground: more defence until its next turn.")
 		_add_button(_orders_box, "cast", "Power  [C]", _on_cast, "The hero's battle power.")
 		_add_button(_orders_box, "waaagh", "Waaagh!  [G]", _on_waaagh, _waaagh_words("Once a battle: until the round ends"))
+		_add_button(_orders_box, "glory", "Glory  [G]", _on_glory, "Chance for Glory, once a battle: %s. He still has his turn." % _glory_words())
 		_add_button(_orders_box, "oath", "Oath  [O]", _on_oath, "Once a round: then click an enemy, and %s. The stack still has its turn." % _oath_words())
 		_add_button(_orders_box, "miracle", "Miracle  [E]", _on_miracle, "Spend a Miracle die on this stack's shot or blow: %s. Press again to keep the die. %s" % [_miracle_words(), _miracle_gain_words()])
 		_orders_box.add_child(UIKit.rule())
@@ -641,6 +644,7 @@ func _opening_buttons() -> void:
 		(_buttons[id] as Button).disabled = true
 	(_buttons["retreat"] as Button).visible = false
 	(_buttons["waaagh"] as Button).visible = false
+	(_buttons["glory"] as Button).visible = false
 	(_buttons["oath"] as Button).visible = false
 	(_buttons["miracle"] as Button).visible = false
 	(_buttons["auto"] as Button).visible = control["attacker"] == "human" or control["defender"] == "human"
@@ -955,9 +959,11 @@ func _begin_turn(u: Dictionary) -> void:
 		_say("%s[b]%s[/b]: %sclick a lit hex to move, or an enemy in reach to charge.  [color=#9a917f]C: powers.  D: hold.[/color]" % [who, u["name"], spent])
 	else:
 		_say("%s[b]%s[/b]: click a lit hex to move, or an enemy in reach to charge." % [who, u["name"]])
-	if not _is_ai_turn(u) and tb.glory_mult(u, false) > 1.0:
-		# Chance for Glory (decision 0069): the Chaos Lord's first blow of the battle.
-		_say(_said + "  [color=#d9b25f][b]Chance for Glory[/b]: its first blow hand to hand in this battle deals %d%% more.[/color]" % int(round((tb.glory_mult(u, false) - 1.0) * 100.0)))
+	if not _is_ai_turn(u) and tb.glory_problem(u) == "":
+		# Chance for Glory (decisions 0069 and 0073): the Chaos Lord's to take, once a battle.
+		_say(_said + "  [color=#d9b25f]G: take the [b]Chance for Glory[/b], once a battle: %s.[/color]" % _glory_words())
+	elif not _is_ai_turn(u) and int(u.get("glory_pct", 0)) > 0:
+		_say(_said + "  [color=#d9b25f][b]Chance for Glory[/b] is on until the round ends: his blows hand to hand, and the ones he answers with, deal %d%% more.[/color]" % int(u["glory_pct"]))
 	if not _is_ai_turn(u) and _aura_ward_words(u.get("aura", {})) != "" and tb.living(String(u["side"])).size() > 1:
 		# A hero whose presence wards its troops (decision 0071: the Librarian).
 		_say(_said + "  [color=#9db8ff][b]%s[/b]: its troops inside the blue line take %d%% less damage%s.[/color]" % [String(u["aura"]["name"]), int(u["aura"]["ward"]), ", and so does it among them" if bool(u["aura"].get("self", false)) else ""])
@@ -1100,6 +1106,11 @@ func _on_miracle() -> void:
 
 
 ## What the Waaagh! gives, in the data's numbers (decision 0070).
+## What the Chaos Lord's Chance for Glory gives, with the data's number.
+func _glory_words() -> String:
+	return "until the round ends his blows hand to hand, and the ones he answers with, deal %d%% more" % int(TacticalBattle.trait_info("chance_for_glory").get("pct", 0))
+
+
 func _waaagh_words(lead: String) -> String:
 	var info := TacticalBattle.trait_info("waaagh")
 	var s := "%s the Orks walk %d hexes farther and strike %d%% harder hand to hand" % [lead, int(info.get("move", 0)), int(info.get("pct", 0))]
@@ -1160,6 +1171,18 @@ func _on_waaagh() -> void:
 		Audio.sfx("ui_deny")
 		return
 	_pick({"type": "waaagh"})
+
+
+## G, or the button: the Chaos Lord takes his Chance for Glory and still acts.
+func _on_glory() -> void:
+	if not _awaiting or tb == null:
+		return
+	var why := tb.glory_problem(tb.active())
+	if why != "":
+		_say("[color=#d65a4a]%s[/color]" % why)
+		Audio.sfx("ui_deny")
+		return
+	_pick({"type": "glory"})
 
 
 ## O, or the button: the next click on an enemy swears the side's Oath of Moment against
@@ -1410,6 +1433,8 @@ func _refresh_buttons() -> void:
 		cast.tooltip_text = "The hero's powers and what they cost. %s" % _points_text(u)
 	# The Waaagh! (decision 0070): offered on the turn of a stack that may call it.
 	(_buttons["waaagh"] as Button).visible = mine and tb.waaagh_problem(u) == ""
+	# Chance for Glory (decision 0073): offered on the Chaos Lord's turn until he takes it.
+	(_buttons["glory"] as Button).visible = mine and tb.glory_problem(u) == ""
 	# The Oath of Moment (decision 0071): offered while the side has not sworn it this round.
 	(_buttons["oath"] as Button).visible = mine and tb.oath_problem(u) == ""
 	# A Miracle die (decision 0072): offered while the side holds one for this stack.
@@ -1470,10 +1495,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				else:
 					handled = false
 			KEY_G:
-				# The Orks: call the Waaagh!, once a battle (decision 0070).
+				# The Orks: call the Waaagh!, once a battle (decision 0070). The Chaos Lord:
+				# take the Chance for Glory, once a battle (decision 0073).
 				var gu := tb.active() if tb != null and _awaiting else {}
 				if not gu.is_empty() and tb.has_trait(gu, "waaagh"):
 					_on_waaagh()
+				elif not gu.is_empty() and tb.has_trait(gu, "chance_for_glory"):
+					_on_glory()
 				else:
 					handled = false
 			KEY_O:
@@ -1772,7 +1800,7 @@ func _work_out_plan() -> void:
 			from = c
 	var fc2 := tb.forecast(u, target, false, from, _pact_on(u), _miracle_on(u))
 	var path: Array = tb.path_to(u, from, _reach) if from != u["cell"] else []
-	var words := _forecast_words(fc2, target, false) + _pact_offer(u) + _miracle_offer(u)
+	var words := _forecast_words(fc2, target, false) + _glory_offer(u) + _pact_offer(u) + _miracle_offer(u)
 	if blast != "":
 		words += "\n[C] to use the power instead"
 	_plan = {"kind": "attack", "target": target["uid"], "from": from, "path": path, "text": words, "pact": _pact_on(u), "miracle": _miracle_on(u)}
@@ -1787,6 +1815,13 @@ func _pact_offer(u: Dictionary) -> String:
 
 ## The plate's last line for troops whose side holds a Miracle die they have not been
 ## told to spend (decision 0072).
+## The plate's offer of the Chaos Lord's Chance for Glory (decision 0073), while he may take it.
+func _glory_offer(u: Dictionary) -> String:
+	if tb.glory_problem(u) != "":
+		return ""
+	return "\n[G] to take the Chance for Glory: +%d%% until the round ends" % int(TacticalBattle.trait_info("chance_for_glory").get("pct", 0))
+
+
 func _miracle_offer(u: Dictionary) -> String:
 	if _miracle_on(u) or tb.miracle_problem(u) != "":
 		return ""
@@ -1988,7 +2023,7 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 	var s := "%s damage, %s" % [_range_words(int(fc["min"]), int(fc["max"])), _slain_words(target, int(fc["min"]), int(fc["max"]))]
 	# The Waaagh! is named on its own line: what is left is the charge, or a weak blow.
 	var surge := int(fc.get("waaagh", 0))
-	var mult: float = float(fc["mult"]) / (1.0 + surge / 100.0)
+	var mult: float = float(fc["mult"]) / (1.0 + surge / 100.0) / (1.0 + int(fc.get("glory", 0)) / 100.0)
 	if mult < 0.999:
 		var why := "shooters fight poorly up close"
 		if ranged:
@@ -2017,7 +2052,7 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 	if int(fc.get("shock", 0)) > 0:
 		s += "\nShock Assault: +%d%% at the objective" % int(fc["shock"])
 	if int(fc.get("glory", 0)) > 0:
-		s += "\nChance for Glory: +%d%%, once a battle" % int(fc["glory"])
+		s += "\nChance for Glory: +%d%% hand to hand until the round ends" % int(fc["glory"])
 	if int(fc.get("pact", 0)) > 0:
 		# A dark pact (decision 0069): what it adds, and what the warp may take first.
 		var due := ("takes %d of them first" % int(fc["pact_slain"])) if int(fc.get("pact_slain", 0)) > 0 else "wounds them first (%d)" % int(fc.get("pact_toll", 0))
@@ -2476,6 +2511,7 @@ func _show(evs: Array) -> void:
 			"round":
 				_round_n = int(e["n"])
 				_waaagh_keys.clear()   # the Waaagh! ends with its round
+				_glory_keys.clear()    # and the Chaos Lord's chance
 				_oath_keys.clear()     # and so does an oath
 				if _round_n > 1:
 					_marks.round_passed()
@@ -2515,6 +2551,8 @@ func _show(evs: Array) -> void:
 				_held_words(e)
 			"waaagh":
 				await _anim_waaagh(e)
+			"glory":
+				await _anim_glory(e)
 			"oath":
 				await _anim_oath(e)
 			"miracle":
@@ -3103,9 +3141,6 @@ func _anim_blow(e: Dictionary) -> void:
 	if e.get("shock", false):
 		# Shock Assault (decision 0068): a blow at whoever stands at an objective.
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Shock Assault!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
-	if e.get("glory", false):
-		# Chance for Glory (decision 0069): the Chaos Lord's first blow of the battle.
-		_float_text(a.pos + Vector2(0, -_hex * 1.6), "Chance for Glory!", UIKit.GOLD, maxf(0.45, _dt(0.9)), 19, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
 	if e.get("miracle", false):
 		# A Miracle die (decision 0072): the blow the Emperor guided.
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Miracle!", MIRACLE_COLOR, maxf(0.45, _dt(0.8)), 18, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
@@ -4390,10 +4425,35 @@ func _paint_oath_sign(ci: Control, at: Vector2, alpha: float) -> void:
 	ci.draw_circle(at, 2.2, Color(OATH_COLOR, alpha))
 
 
+## Chance for Glory (decision 0073): the Chaos Lord takes his chance; the words rise over
+## him and a gilt ring lies under him until the round ends.
+func _anim_glory(e: Dictionary) -> void:
+	var t := _tok(e["side"], e["from"])
+	if t == null or not t.alive:
+		return
+	_glory_keys[t.key] = true
+	if _fast:
+		return
+	_float_text(t.pos + Vector2(0, -_hex * 1.6), "Chance for Glory!", GLORY_COLOR, maxf(0.45, _dt(1.0)), 20, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	Audio.sfx("pw_cast_warp", -6.0)
+	_vfx.aura(_chest(t), GLORY_COLOR, 1.2, _dt(0.9))
+	_ground_fx.ground_ring(_foot(t), GLORY_COLOR, _hex * 1.3, _dt(0.6), 3.0)
+	await _wait(0.7)
+
+
 ## Everything that changes from frame to frame: highlights, the planned order, the
 ## tokens (back rows first), then their count plates and health bars on top.
 func _paint_units(ci: Control) -> void:
 	var pulse := 0.5 + 0.5 * sin(_t * 4.0)
+	# Chance for Glory (decision 0073): a gilt ring under the Chaos Lord while it is on.
+	for key in _glory_keys:
+		var gt: Tok = _toks.get(key)
+		if gt == null or not gt.alive:
+			continue
+		var gp := _hex_points(gt.pos, 0.86)
+		ci.draw_colored_polygon(gp, Color(GLORY_COLOR, 0.14 + 0.08 * pulse))
+		gp.append(gp[0])
+		ci.draw_polyline(gp, Color(GLORY_COLOR, 0.75 + 0.25 * pulse), 3.4, true)
 	# The Waaagh! (decision 0070): a green ring under every stack it carries, on either side's turn.
 	for key in _waaagh_keys:
 		var wt: Tok = _toks.get(key)

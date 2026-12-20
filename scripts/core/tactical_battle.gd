@@ -554,13 +554,35 @@ func pact_pct(u: Dictionary) -> int:
 	return pct
 
 
-## Chance for Glory (decision 0069): what the Chaos Lord's first blow hand to hand of a
-## battle is multiplied by ("chance_for_glory" in data/tactics.json "hero_traits"); 1.0
-## for everyone else, for a shot, and once it is spent.
-func glory_mult(u: Dictionary, ranged: bool) -> float:
-	if ranged or u.get("gloried", false) or u["total_hp"] <= 0 or not has_trait(u, "chance_for_glory"):
-		return 1.0
-	return 1.0 + float(trait_info("chance_for_glory").get("pct", 0)) / 100.0
+## Chance for Glory (decisions 0069 and 0073): once a battle the Chaos Lord may take his
+## chance on his own turn ("chance_for_glory" in data/tactics.json "hero_traits"; the
+## order {"type": "glory"}, which keeps his turn). Until the round ends every blow he
+## strikes hand to hand, the ones he answers with too, deals the trait's "pct" more (the
+## unit's "glory_pct"). "" if the unit whose turn it is may take it now, else why not.
+func glory_problem(u: Dictionary) -> String:
+	if u.is_empty() or not has_trait(u, "chance_for_glory"):
+		return "Only a Chaos Lord takes a Chance for Glory."
+	if u.get("gloried", false):
+		return "The chance has been taken in this battle."
+	return ""
+
+
+## What a blow hand to hand of this unit is multiplied by while its Chance for Glory is on.
+func glory_mult(u: Dictionary) -> float:
+	return 1.0 + int(u.get("glory_pct", 0)) / 100.0
+
+
+func _take_glory(u: Dictionary) -> void:
+	u["gloried"] = true
+	u["glory_pct"] = int(trait_info("chance_for_glory").get("pct", 0))
+	log_lines.append("%s takes the chance for glory." % u["name"])
+	events.append({"t": "glory", "side": u["side"], "from": u["index"], "pct": int(u["glory_pct"])})
+
+
+## The round is over, and the chance with it.
+func _end_glory() -> void:
+	for c in units:
+		c.erase("glory_pct")
 
 
 ## The health the warp takes from the stack when the pact's test fails: the trait's
@@ -602,7 +624,7 @@ func melee_mult(u: Dictionary, moved := 0) -> float:
 	var charge := rule("charge_pct", 0) + float(u.get("charge_pct", 0))
 	if moved >= int(rule("charge_min", 3)) and charge > 0.0:
 		m *= 1.0 + charge / 100.0
-	return m * waaagh_mult(u)
+	return m * waaagh_mult(u) * glory_mult(u)
 
 
 ## The Waaagh! (decision 0070): once a battle a side may call it on the turn of one of
@@ -865,14 +887,13 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	if blessed:
 		striker = _blessed(striker)
 	var sworn := pact_pct(u) if pact and striker["total_hp"] > 0 else 0
-	var glory := glory_mult(u, ranged)
-	var pm := (1.0 + sworn / 100.0) * glory
+	var pm := 1.0 + sworn / 100.0
 	var out := _span(striker, target, mult * shock * pm, ranged) if striker["total_hp"] > 0 else {"min": 0, "max": 0, "slain_min": 0, "slain_max": 0}
 	out["pact"] = sworn
 	out["pact_fail"] = int(trait_info("dark_pact").get("fail_pct", 0)) if sworn > 0 else 0
 	out["pact_toll"] = pact_toll(striker) if sworn > 0 else 0
 	out["pact_slain"] = 0
-	out["glory"] = int(round((glory - 1.0) * 100.0))
+	out["glory"] = 0 if ranged else int(u.get("glory_pct", 0))
 	out["waaagh"] = 0 if ranged else int(u.get("waaagh_pct", 0))
 	out["big_game"] = int(u.get("big_game_pct", 0)) if Powers.is_big(target) else 0
 	out["oath"] = oath_pct(u, target)
@@ -1259,6 +1280,8 @@ func can(a: Dictionary) -> String:
 				return "It cannot appear there."
 		"waaagh":
 			return waaagh_problem(u)
+		"glory":
+			return glory_problem(u)
 		"oath":
 			var sworn_at := int(a.get("target", -1))
 			if sworn_at < 0 or sworn_at >= units.size():
@@ -1326,6 +1349,8 @@ func act(a: Dictionary) -> String:
 			_teleport(u, a["to"])
 		"waaagh":
 			_call_waaagh(u)
+		"glory":
+			_take_glory(u)
 		"oath":
 			_swear_oath(u, units[int(a["target"])])
 		"wait":
@@ -1346,8 +1371,9 @@ func act(a: Dictionary) -> String:
 	log_lines.append_array(Powers.refresh(sides, events))
 	# The warp blast and tending the wounded leave the hero its turn; so does waiting,
 	# until later in the round.
-	# So do calling the Waaagh! and swearing the Oath of Moment: the stack still acts.
-	var keeps_turn: bool = String(a["type"]) in ["waaagh", "oath"] or (String(a["type"]) == "cast" and String(a["power"]) in [WARP_BLAST, TEND])
+	# So do calling the Waaagh!, swearing the Oath of Moment and taking the Chance for
+	# Glory: the stack still acts.
+	var keeps_turn: bool = String(a["type"]) in ["waaagh", "oath", "glory"] or (String(a["type"]) == "cast" and String(a["power"]) in [WARP_BLAST, TEND])
 	if String(a["type"]) != "wait" and not keeps_turn:
 		u["acted"] = true
 		# A unit with an action to spare ("again") takes it at once.
@@ -1574,6 +1600,7 @@ func _begin_round() -> void:
 	_auto.round_no = round_no   # damage is rolled there, and Codex Tactics follow the round
 	_end_waaagh()
 	_end_oaths()
+	_end_glory()
 	_miracles_for_the_fallen()   # whoever the last round's end took
 	_miracles_of_the_round()
 	for u in units:
@@ -1796,11 +1823,6 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 	# A dark pact (decision 0069): made as the stack is about to shoot or strike; the warp
 	# may take its toll before the blow.
 	var pm := _make_pact(u) if pact else 1.0
-	# Chance for Glory: the Chaos Lord's first blow hand to hand of the battle.
-	var glory := glory_mult(u, ranged)
-	if glory > 1.0:
-		u["gloried"] = true
-		log_lines.append("%s takes the chance for glory." % u["name"])
 	# The shot flies to the hex it was aimed at, where the guard steps in front: reach,
 	# cover and sight are the aimed stack's, as the forecast said, wherever the hero stood.
 	var mult := shot_at(u, u["cell"], aimed["cell"]) if ranged else melee_mult(u, moved)
@@ -1828,7 +1850,7 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 	if blessed:
 		_miracles[String(u["side"])] = miracle_dice(String(u["side"])) - 1
 		log_lines.append("A miracle guides %s." % (u["name"] if u["is_hero"] else "the %s" % u["name"]))
-	var dmg := _roll(_blessed(u) if blessed else u, t, mult * shock * pm * glory, ranged)
+	var dmg := _roll(_blessed(u) if blessed else u, t, mult * shock * pm, ranged)
 	var back_mult := shot_at(t, aimed["cell"], u["cell"]) if ranged else melee_mult(t) * back_shock
 	# The blow back is rolled from the strength the target had before the attack.
 	var back_roll := _roll(t, u, back_mult, ranged) if back_ok else 0
@@ -1844,12 +1866,12 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 	hit["ranged"] = ranged
 	if ranged and Powers.ignite_from_shot(u, t):
 		hit["burn"] = true
-	var surge := 1.0 if ranged else waaagh_mult(u)
+	var surge := 1.0 if ranged else waaagh_mult(u) * glory_mult(u)
 	if mult < surge:
 		hit["weak"] = true
 	elif mult > surge:
 		hit["charge"] = true
-	if surge > 1.0:
+	if not ranged and waaagh_mult(u) > 1.0:
 		hit["waaagh"] = true
 	if oath_pct(u, t) > 0:
 		hit["oath"] = true
@@ -1859,7 +1881,7 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		hit["shock"] = true
 	if pm > 1.0:
 		hit["pact"] = true
-	if glory > 1.0:
+	if not ranged and int(u.get("glory_pct", 0)) > 0:
 		hit["glory"] = true
 	if blessed:
 		hit["miracle"] = true

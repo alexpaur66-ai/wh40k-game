@@ -39,7 +39,7 @@
 			"names": ["Wazzdakka", "Zagnob", "Gitzap", "Mogrok", "Fungus-Eye", "Brainboila"]},
 		"chaos_lord": {"name": "Chaos Lord", "sfx": "chainsword", "faction": "chaos", "role": "warrior", "chaos_boons": true,
 			"base": {"attack": 9, "defense": 7, "hp": 100, "damage": [9, 14], "speed": 6},
-			"per_level": {"attack": 3, "defense": 2, "hp": 28, "damage": 2},
+			"per_level": {"attack": 3, "defense": 3, "hp": 28, "damage": 2},
 			"skills": ["close_combat", "marks_of_chaos", "fortitude", "command", "logistics", "requisition"],
 			"starting_skill": "marks_of_chaos",
 			"names": ["Vorkan the Unbound", "Malgrath", "Skarvos", "Xerath", "Draveth", "Kurnos"]},
