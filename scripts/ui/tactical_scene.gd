@@ -1655,6 +1655,8 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 		s += "\n%d%%: %s" % [int(round(mult * 100.0)), why]
 	elif mult > 1.0:
 		s += "\nCharge: +%d%%" % int(round((mult - 1.0) * 100.0))
+	if fc.get("overwatch", false):
+		s += "\nOverwatch: it fires first as they come in, %s" % _range_words(int(fc["ow_min"]), int(fc["ow_max"]))
 	if fc["back"]:
 		s += "\n%s: %s" % ["Fires back" if ranged else "Strikes back", _range_words(int(fc["back_min"]), int(fc["back_max"]))]
 	else:
@@ -2567,6 +2569,9 @@ func _anim_blow(e: Dictionary) -> void:
 	_pop_number(t, "-%d" % int(e["dmg"]), BACK_COLOR if is_back else HIT_COLOR, clampf(share * 2.2, 0.05, 1.0) * (0.6 if is_back else 1.0), dir, slain)
 	if e.get("charge", false):
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Charge!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	if e.get("overwatch", false):
+		# Guns answer a charge (decision 0064): the word rises over the stack that fired.
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Overwatch!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
 	_apply_blow(t, e, after, by)
 	await _wait(RESULT * scale)
 	if martyr:

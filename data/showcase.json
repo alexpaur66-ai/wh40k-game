@@ -2,6 +2,39 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "overwatch",
+			"build": "2026-12-21",
+			"prs": [93],
+			"title": "Guns answer a charge",
+			"summary": "Troops who shoot no longer wait to be cut down. When an enemy runs in to strike them they fire first, and the first to reach a gun line pays for those who follow.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "Sisters: let them come", "faction": "sororitas", "subfaction": "valorous_heart", "class": "canoness", "foe": "orks", "worth": 26000,
+					"how": "Your line is all guns and the Orks must cross the field to reach it. Keep each stack clear of the enemy for as long as you can: one with an enemy beside it answers nobody. Dominions and Seraphim carry flamers and answer at full strength, so stand them where the Boyz will come.",
+					"army": [["battle_sisters", 60], ["dominions", 30], ["seraphim", 20], ["retributors", 8], ["exorcist", 2]],
+					"foe_army": [["gretchin", 150], ["boyz", 70], ["stormboyz", 20], ["nobz", 8], ["deff_dread", 2]]},
+				{"label": "Orks: send the grots in first", "faction": "orks", "subfaction": "goffs", "class": "warboss", "foe": "space_marines", "worth": 26000,
+					"how": "Hover a stack of Marines before you charge it: the forecast names the fire you would run into. Send the Gretchin at it first. They draw the answer, and the Boyz and Nobz who follow in the same round are fired on by nobody.",
+					"army": [["gretchin", 150], ["boyz", 70], ["stormboyz", 20], ["nobz", 10], ["deff_dread", 2]],
+					"foe_army": [["scouts", 40], ["tactical_marines", 30], ["intercessors", 40], ["hellblasters", 6], ["dreadnought", 2]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"Overwatch: when an enemy runs in to strike troops who shoot, they fire first, at 50% of a shot's strength, and \"Overwatch!\" rises over them. Whoever falls on the way in strikes no blow.",
+				"Flame weapons answer at 100%: Seraphim, Dominions and Burna Boyz.",
+				"A stack answers one charge a round, and only while no enemy stands beside it. Once it is locked in a fight its guns are silent.",
+				"Hover an enemy before you charge it: the forecast says \"Overwatch: it fires first as they come in\" and how much.",
+				"$how",
+				"The codex has the rule under Rules of war, Weapons and their reach."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "$faction", "subfaction": "$subfaction", "class": "$class"}, {"faction": "$foe", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 8, "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "ground",
 			"build": "2026-12-21",
 			"prs": [91, 92],
