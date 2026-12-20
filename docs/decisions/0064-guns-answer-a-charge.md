@@ -32,7 +32,7 @@ The hero pass that 0063 named as the next piece would have treated a symptom. In
 
 On the tabletop a unit that is charged may fire Overwatch at the charger before the charge is made, hitting only on an unmodified 6, and a unit with an enemy in engagement range may not (Goonhammer's "Ruleshammer: The Charge Phase"). That flame weapons hit without a roll, and so are the ones to fear there, is the 8th and 9th edition weapon rule as remembered; it was not checked against a source for this decision. The numbers here are the game's own.
 
-**The forecast and the battle AI.** A forecast of a blow hand to hand says `"overwatch"`, `"ow_min"` and `"ow_max"`, and its damage is that of the charger with the middle of that fire taken off. `BattleAI._exchange` counts the fire with the blow back, and a hero will not charge where the fire and the blow back together could fell it. Nothing else in the AI changed: a charger that comes after another finds the stack already engaged, so the scale already prefers it.
+**The forecast and the battle AI.** A forecast of a blow hand to hand says `"overwatch"`, `"ow_min"` and `"ow_max"`, and its damage is that of the charger after a copy of it has taken the middle of that fire as the charger would (`Powers.take`: a shield soaks it first, a reprieve keeps a hero standing). `BattleAI._exchange` counts the fire with the blow back, and a hero will not charge where the fire and the blow back together could fell it. Nothing else in the AI changed: a charger that comes after another finds the stack already engaged, so the scale already prefers it.
 
 **The screen.** The plate over an enemy the acting unit would charge says "Overwatch: it fires first as they come in" with the damage; "Overwatch!" rises over the stack as it fires, and the log says who fired at whom. The codex page "Weapons and their reach" has a paragraph with the data's numbers and the troops that carry flame weapons; the flame weapons' trait says they answer at full strength; the battlefield's first hint mentions it; the showcase `overwatch` ("Guns answer a charge") stages a gun line against a horde from either side.
 
@@ -60,9 +60,9 @@ Played win % by faction with the margin in brackets (tactical report, 20 fights 
 | decision 0063 | 41 (-15), 36 (-3), 64 (+9), 64 (+10) | 40 (-19), 43 (-2), 64 (+14), 56 (+3) | 31 (-14), 43 (+5), 76 (+14), 58 (-4) |
 | 50%, flame weapons too | 46 (-12), 36 (-4), 64 (+8), 58 (+9) | 49 (-10), 43 (-1), 56 (+4), 51 (+5) | 39 (-14), 44 (+3), 67 (+13), 60 (-3) |
 | 75%, flame weapons too | 47 (-11), 37 (-4), 62 (+6), 58 (+9) | 54 (-8), 46 (-1), 51 (+3), 53 (+4) | 39 (-12), 42 (+3), 66 (+12), 59 (-3) |
-| as built: 50%, flame weapons 100% | 52 (-6), 33 (-7), 63 (+6), 52 (+6) | 53 (-8), 43 (-1), 53 (+3), 50 (+4) | 42 (-12), 42 (+2), 65 (+12), 59 (-4) |
+| as built: 50%, flame weapons 100% | 52 (-6), 33 (-7), 63 (+6), 52 (+6) | 53 (-8), 43 (-1), 54 (+3), 50 (+4) | 42 (-12), 42 (+2), 65 (+12), 59 (-4) |
 
-The widest gap between two factions goes from 28 / 24 / 45 points to 30 / 10 / 23. Pairings won or lost outright: 3 / 13 / 6 of 56 (8 / 16 / 6). The Hospitaller wins 27 / 19 / 30% (6 / 4 / 18%). 75% bought little over 50%, and half a shot is the easier number to tell a player. The report's time for a battle (137 ms, 112 before) was taken with tests running beside it.
+The widest gap between two factions goes from 28 / 24 / 45 points to 30 / 11 / 23. Pairings won or lost outright: 3 / 13 / 6 of 56 (8 / 16 / 6). The Hospitaller wins 27 / 19 / 30% (6 / 4 / 18%). 75% bought little over 50%, and half a shot is the easier number to tell a player. A played battle takes 148 ms to resolve where it took 112: every forecast of a charge at a free gun line now counts the fire as well.
 
 ## What is still wrong
 
@@ -75,4 +75,4 @@ The widest gap between two factions goes from 28 / 24 / 45 points to 30 / 10 / 2
 
 ## Tests
 
-`tests/tactical_tests.gd` `test_overwatch`: the data's numbers, who fires and at what share, the forecast and the AI's scale, the order of the events and the damage inside the forecast, no fire at a second charger or once engaged or at an enemy that takes no step, a new round's answer, a charger destroyed on the way in, a hero. `tests/ui_overwatch.gd` (run by `ui_tactical.gd`, alone with `-- only=overwatch`): the plate's words, one click, the guns first. `tests/showcase_tests.gd` `_overwatch`: the note's numbers are the data's and guns answer a charge in every battle the officers play.
+`tests/tactical_tests.gd` `test_overwatch`: the data's numbers, who fires and at what share, the forecast (a shielded charger too) and the AI's scale, the order of the events and the damage inside the forecast, no fire at a second charger or once engaged or at an enemy that takes no step, a new round's answer, a charger destroyed on the way in, a hero. `tests/ui_overwatch.gd` (run by `ui_tactical.gd`, alone with `-- only=overwatch`): the plate's words, one click, the guns first. `tests/showcase_tests.gd` `_overwatch`: the note's numbers are the data's and guns answer a charge in every battle the officers play.

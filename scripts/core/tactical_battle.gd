@@ -463,10 +463,10 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	var striker := u
 	if ow > 0.0:
 		ow_span = _span(target, u, ow, true)
+		# A copy takes the middle of that fire as the charger would: a shield soaks it
+		# first and a reprieve keeps a hero standing (Powers.take).
 		striker = u.duplicate()
-		var mean := (int(ow_span["min"]) + int(ow_span["max"])) / 2
-		striker["total_hp"] = maxi(0, int(u["total_hp"]) - mean)
-		striker["count"] = int(ceil(float(striker["total_hp"]) / float(u["hp_each"])))
+		Powers.take(striker, (int(ow_span["min"]) + int(ow_span["max"])) / 2)
 	var out := _span(striker, target, mult, ranged) if striker["total_hp"] > 0 else {"min": 0, "max": 0, "slain_min": 0, "slain_max": 0}
 	out["mult"] = mult
 	out["overwatch"] = ow > 0.0

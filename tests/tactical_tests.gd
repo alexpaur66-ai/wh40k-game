@@ -893,6 +893,12 @@ func test_overwatch() -> void:
 	check(not bare["overwatch"] and int(bare["ow_max"]) == 0, "a stack that has fired at a charger this round fires at no other")
 	check(int(fc["max"]) < int(bare["max"]), "those who fall on the way in strike no blow (%d against %d at most)" % [fc["max"], bare["max"]])
 	check(BattleAI._exchange(fc, boyz, sisters, 1.0) < BattleAI._exchange(bare, boyz, sisters, 1.0), "the battle AI weighs the fire a charge runs into")
+	# A shield soaks the fire before anybody falls, in the forecast as in the fight.
+	boyz["shield"] = int(fc["ow_max"])
+	var shielded := tb.forecast(boyz, sisters, false, from)
+	check(shielded["overwatch"] and int(shielded["max"]) == int(bare["max"]) and int(shielded["min"]) == int(bare["min"]), "a charger whose shield soaks the fire strikes at full strength (%d-%d)" % [shielded["min"], shielded["max"]])
+	check(int(boyz["shield"]) == int(fc["ow_max"]) and int(boyz["total_hp"]) == 750, "and asking costs it nothing")
+	boyz.erase("shield")
 	var boyz_hp := int(boyz["total_hp"])
 	var sisters_hp := int(sisters["total_hp"])
 	tb.take_events()
