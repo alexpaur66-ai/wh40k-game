@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -549,6 +549,43 @@ func _waaagh(gs: GameState, me: Dictionary, tag: String) -> void:
 	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
 	if orks:
 		t.check(called == 4, "%s: and the officers call the Waaagh! once in each battle (%d in 4)" % [tag, called])
+
+
+func _oath(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var pct := int(TacticalBattle.trait_info("oath_of_moment").get("pct", 0))
+	var fortress: Dictionary = TacticalBattle.cfg()["auras"]["librarian"]
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	t.check(said.contains("deal %d%% more damage to the sworn enemy with shots and blows" % pct)
+		and said.contains("within %d hexes of him take %d%% less damage" % [int(fortress["reach"]), int(fortress["ward"])]) and said.contains("his %s" % String(fortress["name"])),
+		"%s: the note's numbers are the data's (+%d%%; %d%% within %d hexes)" % [tag, pct, int(fortress["ward"]), int(fortress["reach"])])
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open" % tag)
+	t.check(TacticalBattle.hero_traits(me).has("oath_of_moment") and me["army"].all(func(s): return TacticalBattle.unit_traits(String(s["unit"])).has("oath_of_moment")), "%s: the hero and every stack of the army carry the Oath of Moment" % tag)
+	var librarian: bool = String(me["class_id"]) == "librarian"
+	if librarian:
+		t.check(String(foe["class_id"]) == "sorcerer", "%s: a Sorcerer leads the foe, as the note says" % tag)
+	var won := 0
+	var sworn := 0
+	var rounds := 0
+	var warded := false
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		warded = warded or tb.sides["attacker"].any(func(c): return int(c.get("aura_ward_pct", 0)) > 0)
+		tb.auto_finish()
+		if tb.result()["winner"] == "attacker":
+			won += 1
+		sworn += tb.take_events().filter(func(e): return e["t"] == "oath" and e["side"] == "attacker").size()
+		rounds += tb.round_no
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+	t.check(sworn >= 8 and sworn <= rounds, "%s: and the officers swear the oath in most rounds, never twice in one (%d in %d rounds)" % [tag, sworn, rounds])
+	if librarian:
+		t.check(warded, "%s: the Librarian's line begins the battle inside his Mental Fortress" % tag)
 
 
 func _known_as_showcase() -> void:

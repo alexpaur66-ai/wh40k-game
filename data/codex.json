@@ -66,6 +66,13 @@
 			"The lords of Chaos make pacts with their own shots and blows as their troops do. The Chaos Lord has his Chance for Glory besides: once a battle, the first blow he strikes hand to hand on his own turn deals {glory_pct}% more damage, pact or no pact. Choose whom it falls on.",
 			"A pact is made for a stack's own shot or blow, never for the blow it strikes back or the fire it answers with. A quick battle has no pacts."
 		]},
+		"oath": {"name": "The Oath of Moment", "lore": "One name is spoken before the bolters are. It is enough.", "paras": [
+			"Once a round the Space Marines may swear an Oath of Moment against one enemy. On the battlefield press O, or the Oath of Moment button, on the turn of any of their stacks or of their Captain or Librarian, then click the enemy. The stack that swore it still has its turn.",
+			"Until the round ends every Space Marine stack and hero deals {oath_pct}% more damage to that enemy, with shots and with blows, and with the fire and the blows it answers that enemy with. A pale reticle lies under the sworn enemy, its card says Sworn enemy, and the plate over it names the oath.",
+			"The oath ends with the round, and a new one may be sworn in the next, against the same enemy or another. It is lost if the sworn enemy falls early, so swear it against what the whole line can reach this round and cannot bring down without it. Stacks that had their turn before it was sworn gain nothing from it: swear it on the first turn you can.",
+			"A Librarian wards the men around him. While he lives, every stack of his own troops within {librarian_aura_reach} hexes of him takes {librarian_aura_ward}% less damage from anything, and so does he while one of them stands that near: his {librarian_aura}. A blue line runs around the hexes he reaches and a blue ring lies under each stack inside it. Alone, he is as easy to kill as he looks.",
+			"A quick battle has no ground and no rounds to swear in: neither the oath nor the ward counts there."
+		]},
 		"waaagh": {"name": "The Waaagh!", "lore": "It starts as a shout. It ends as a war.", "paras": [
 			"Once a battle the Orks may call the Waaagh!. On the battlefield G calls it, or the Waaagh! button, on the turn of any stack that carries it ({waaagh_units}, the Warboss and the Weirdboy). The stack that raised the shout still has its turn.",
 			"Until the round ends every such stack walks {waaagh_move} hexes farther and strikes {waaagh_pct}% harder hand to hand, in its own blows and in the blows it strikes back. A green ring marks each of them. The Orks' machines, the Deff Dread and the Killa Kans, stomp on at their own pace.",

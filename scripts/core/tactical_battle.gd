@@ -65,6 +65,7 @@ var _retreat_xp := 0          # experience the other side had earned when it did
 var _martyred := {}           # side -> true once its Martyr's Last Blow is spent (decision 0052)
 var _round_hp: Array = []     # [attacker's health, defender's] as each round began (quiet_rounds)
 var _waaagh := {"attacker": 0, "defender": 0}   # the round each side called its Waaagh! in (0: not yet; decision 0070)
+var _oath := {"attacker": 0, "defender": 0}     # the round each side last swore its Oath of Moment in (decision 0071)
 
 
 static func cfg() -> Dictionary:
@@ -131,6 +132,8 @@ func _init(b: Dictionary) -> void:
 			if has_trait(u, "righteous_paragons"):
 				# Read by AutoResolver.special_pct, like the other damage a unit carries.
 				u["big_game_pct"] = int(trait_info("righteous_paragons").get("pct", 0))
+			if has_trait(u, "oath_of_moment"):
+				u["oath_pct"] = int(trait_info("oath_of_moment").get("pct", 0))   # counted against a sworn enemy only
 			if u["is_hero"]:
 				u["tend"] = tend_of(b[side_key].get("hero"))
 				u["aura"] = aura_of(b[side_key].get("hero"))
@@ -674,6 +677,59 @@ func _end_waaagh() -> void:
 		c.erase("waaagh_pct")
 
 
+## The Oath of Moment (decision 0071): once a round, on the turn of one of its stacks
+## that carry the trait "oath_of_moment" (the Space Marines and their heroes), a side may
+## swear it against one living enemy unit. Until the round ends every such stack deals
+## the trait's "pct" more damage to that enemy with its shots and its blows, the ones it
+## answers with too (the unit's "oath_pct", the enemy's "sworn", AutoResolver.special_pct).
+## Has the side sworn its oath this round?
+func oath_sworn(side_key: String) -> bool:
+	return round_no > 0 and int(_oath[side_key]) == round_no
+
+
+## The living enemy the side's oath is sworn against this round, {} if none.
+func oath_target(side_key: String) -> Dictionary:
+	if not oath_sworn(side_key):
+		return {}
+	for c in sides[other(side_key)]:
+		if c["total_hp"] > 0 and c.get("sworn", false):
+			return c
+	return {}
+
+
+## "" if the unit whose turn it is may swear its side's Oath of Moment now (against
+## `target`, when one is given), else why not.
+func oath_problem(u: Dictionary, target: Dictionary = {}) -> String:
+	if u.is_empty() or not has_trait(u, "oath_of_moment"):
+		return "Only the Space Marines swear an Oath of Moment."
+	if oath_sworn(String(u["side"])):
+		return "The Oath of Moment has been sworn this round."
+	if not target.is_empty() and (target["side"] == u["side"] or target["total_hp"] <= 0):
+		return "An oath is sworn against a living enemy."
+	return ""
+
+
+## What a shot or a blow of `u` at `target` gains from its side's oath, in percent.
+func oath_pct(u: Dictionary, target: Dictionary) -> int:
+	if target.get("sworn", false) and target["side"] != u["side"]:
+		return int(u.get("oath_pct", 0))
+	return 0
+
+
+func _swear_oath(u: Dictionary, target: Dictionary) -> void:
+	var side := String(u["side"])
+	_oath[side] = round_no
+	target["sworn"] = true
+	log_lines.append("%s %s an Oath of Moment against %s." % [_label(u), "swears" if u["is_hero"] or int(u["count"]) == 1 else "swear", _label(target)])
+	events.append({"t": "oath", "side": side, "from": u["index"], "to_side": target["side"], "to": target["index"]})
+
+
+## The round is over, and its oaths with it.
+func _end_oaths() -> void:
+	for c in units:
+		c.erase("sworn")
+
+
 ## Could `target` strike back at `u` for this attack? Melee draws a blow from anyone;
 ## a shot only draws return fire from a shooter free to shoot. Once per round. Only a
 ## stack the blow leaves standing strikes back (decision 0052): one it destroys does
@@ -737,6 +793,7 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	out["glory"] = int(round((glory - 1.0) * 100.0))
 	out["waaagh"] = 0 if ranged else int(u.get("waaagh_pct", 0))
 	out["big_game"] = int(u.get("big_game_pct", 0)) if Powers.is_big(target) else 0
+	out["oath"] = oath_pct(u, target)
 	if int(out["pact_toll"]) > 0:
 		# At the worst the warp takes its toll first, and the thinned stack strikes.
 		var paid := striker.duplicate()
@@ -911,7 +968,9 @@ func tend_targets(u: Dictionary, cell: Vector2i) -> Array:
 
 ## The aura a hero's presence lays on its troops (decision 0066): data/tactics.json
 ## "auras" by hero class. {"name", "pct": more damage in percent ("pct" and "per_level"
-## for each of the hero's levels), "reach": hexes}; {} for a hero without one.
+## for each of the hero's levels), "reach": hexes, "ward": the percent of any damage it
+## wards off them (decision 0071), "self": the hero is warded too while one of its stacks
+## stands within the reach}; {} for a hero without one.
 func aura_of(hero) -> Dictionary:
 	if hero == null:
 		return {}
@@ -919,7 +978,8 @@ func aura_of(hero) -> Dictionary:
 	if a.is_empty():
 		return {}
 	return {"name": String(a.get("name", "")), "reach": int(a.get("reach", 0)),
-		"pct": int(float(a.get("pct", 0)) + float(a.get("per_level", 0)) * int(hero.get("level", 1)))}
+		"pct": int(float(a.get("pct", 0)) + float(a.get("per_level", 0)) * int(hero.get("level", 1))),
+		"ward": int(a.get("ward", 0)), "self": bool(a.get("self", false))}
 
 
 ## The damage in percent a stack of troops standing on `cell` would deal more for its
@@ -935,6 +995,28 @@ func aura_at(u: Dictionary, cell: Vector2i) -> int:
 	return best
 
 
+## The share of any damage, in percent, that a hero's aura wards off a unit of its side
+## that would stand on `cell` (decision 0071: the Librarian's Mental Fortress): for its
+## troops within the aura's reach of the living hero, and for a hero whose aura says
+## "self" while one of its own stacks stands within that reach of it.
+func aura_ward(u: Dictionary, cell: Vector2i) -> int:
+	var best := 0
+	for h in sides[u["side"]]:
+		if not h["is_hero"] or h["total_hp"] <= 0 or int((h.get("aura", {}) as Dictionary).get("ward", 0)) <= 0:
+			continue
+		var hexes := int(h["aura"].get("reach", 0))
+		if h == u:
+			if not bool(h["aura"].get("self", false)):
+				continue
+			for c in sides[u["side"]]:
+				if not c["is_hero"] and c["total_hp"] > 0 and in_field(c["cell"]) and Hex.distance(cell, c["cell"]) <= hexes:
+					best = maxi(best, int(h["aura"]["ward"]))
+					break
+		elif not u["is_hero"] and Hex.distance(cell, h["cell"]) <= hexes:
+			best = maxi(best, int(h["aura"]["ward"]))
+	return best
+
+
 ## The living hero of `side_key` whose presence is an aura, {} if it has none.
 func aura_hero(side_key: String) -> Dictionary:
 	for h in sides[side_key]:
@@ -944,12 +1026,17 @@ func aura_hero(side_key: String) -> Dictionary:
 
 
 ## Every stack carries what its hero's aura gives it where it stands now ("aura_pct",
-## counted by AutoResolver.special_pct); set again whenever anyone moves or falls.
+## counted by AutoResolver.special_pct; "aura_ward_pct", counted by
+## Powers.taken_multiplier); set again whenever anyone moves or falls.
 func _refresh_auras() -> void:
 	for u in units:
-		var now := aura_at(u, u["cell"]) if u["total_hp"] > 0 and in_field(u["cell"]) else 0
+		var stands: bool = u["total_hp"] > 0 and in_field(u["cell"])
+		var now := aura_at(u, u["cell"]) if stands else 0
 		if now > 0 or u.has("aura_pct"):
 			u["aura_pct"] = now
+		var ward := aura_ward(u, u["cell"]) if stands else 0
+		if ward > 0 or u.has("aura_ward_pct"):
+			u["aura_ward_pct"] = ward
 
 
 ## Health the hero's tending would give `target` back right now.
@@ -1083,6 +1170,11 @@ func can(a: Dictionary) -> String:
 				return "It cannot appear there."
 		"waaagh":
 			return waaagh_problem(u)
+		"oath":
+			var sworn_at := int(a.get("target", -1))
+			if sworn_at < 0 or sworn_at >= units.size():
+				return "No enemy there."
+			return oath_problem(u, units[sworn_at])
 		"wait":
 			if u["waited"]:
 				return "It has already waited this round."
@@ -1145,6 +1237,8 @@ func act(a: Dictionary) -> String:
 			_teleport(u, a["to"])
 		"waaagh":
 			_call_waaagh(u)
+		"oath":
+			_swear_oath(u, units[int(a["target"])])
 		"wait":
 			u["waited"] = true
 			_waiting.append(u["uid"])
@@ -1162,8 +1256,8 @@ func act(a: Dictionary) -> String:
 	log_lines.append_array(Powers.refresh(sides, events))
 	# The warp blast and tending the wounded leave the hero its turn; so does waiting,
 	# until later in the round.
-	# So does calling the Waaagh!: the stack that raised the shout still acts.
-	var keeps_turn: bool = String(a["type"]) == "waaagh" or (String(a["type"]) == "cast" and String(a["power"]) in [WARP_BLAST, TEND])
+	# So do calling the Waaagh! and swearing the Oath of Moment: the stack still acts.
+	var keeps_turn: bool = String(a["type"]) in ["waaagh", "oath"] or (String(a["type"]) == "cast" and String(a["power"]) in [WARP_BLAST, TEND])
 	if String(a["type"]) != "wait" and not keeps_turn:
 		u["acted"] = true
 		# A unit with an action to spare ("again") takes it at once.
@@ -1389,6 +1483,7 @@ func _begin_round() -> void:
 	_round_hp.append([_health("attacker"), _health("defender")])
 	_auto.round_no = round_no   # damage is rolled there, and Codex Tactics follow the round
 	_end_waaagh()
+	_end_oaths()
 	for u in units:
 		u["acted"] = false
 		u["waited"] = false
@@ -1658,6 +1753,8 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		hit["charge"] = true
 	if surge > 1.0:
 		hit["waaagh"] = true
+	if oath_pct(u, t) > 0:
+		hit["oath"] = true
 	if ranged and not sees(u["cell"], aimed["cell"]):
 		hit["indirect"] = true   # it fell on troops the gun could not see (decision 0067)
 	if shock > 1.0:

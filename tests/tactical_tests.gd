@@ -39,6 +39,8 @@ func _initialize() -> void:
 		"test_chosen_marauders",
 		"test_braced_guns",
 		"test_dark_pacts",
+		"test_oath_of_moment",
+		"test_mental_fortress",
 		"test_waaagh",
 		"test_righteous_paragons",
 		"test_melee_charge_and_return_blow",
@@ -108,6 +110,12 @@ func skirmish(stage := 1, seed := 11, a := "librarian", b := "warboss") -> Dicti
 ## ordinary round. Tests only.
 func spend_waaagh(tb: TacticalBattle, side_key: String) -> void:
 	tb._waaagh[side_key] = 1000
+
+
+## Marks a side's Oath of Moment (decision 0071) as sworn for the round that is on, for
+## tests that ask the battle AI for one order of Space Marines. Tests only.
+func spend_oath(tb: TacticalBattle, side_key: String) -> void:
+	tb._oath[side_key] = tb.round_no
 
 
 ## Stands a unit on a hex, whatever the rules of movement say. Tests only.
@@ -380,6 +388,124 @@ func test_braced_guns() -> void:
 
 ## The Waaagh! (decision 0070): once a battle the Orks' side calls it, and until the
 ## round ends its stacks walk farther, strike harder hand to hand and take less.
+## The Oath of Moment (decision 0071): once a round the Space Marines swear it against
+## one enemy, and deal more damage to it until the round ends.
+func test_oath_of_moment() -> void:
+	var pct := int(TacticalBattle.trait_info("oath_of_moment").get("pct", 0))
+	check(pct > 0 and pct <= 50, "the data says what the oath adds (+%d%%)" % pct)
+	for id in ["scouts", "tactical_marines", "terminators", "dreadnought", "intercessors", "assault_intercessors", "hellblasters", "land_raider"]:
+		check(TacticalBattle.unit_traits(id).has("oath_of_moment"), "the Space Marines carry it: %s" % id)
+	for id in ["battle_sisters", "boyz", "chaos_marines", "carnifex"]:
+		check(not TacticalBattle.unit_traits(id).has("oath_of_moment"), "other armies do not: %s" % id)
+	var tb := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 20}, {"unit": "terminators", "count": 5}],
+		[{"unit": "boyz", "count": 40}, {"unit": "nobz", "count": 10}], Balance.typical_hero("captain", 5), Balance.typical_hero("warboss", 5)))
+	clear_obstacles(tb)
+	spend_waaagh(tb, "defender")
+	var tacs := stack(tb, "attacker", "tactical_marines")
+	var terms := stack(tb, "attacker", "terminators")
+	var cap := hero(tb, "attacker")
+	var boyz := stack(tb, "defender", "boyz")
+	var nobz := stack(tb, "defender", "nobz")
+	check(tb.has_trait(cap, "oath_of_moment") and tb.has_trait(hero(TacticalBattle.new(skirmish(1, 11, "librarian", "warboss")), "attacker"), "oath_of_moment"), "their Captain and their Librarian carry it too")
+	put(tb, tacs, Vector2i(2, 4))
+	put(tb, terms, Vector2i(6, 5))
+	put(tb, cap, Vector2i(0, 8))   # beyond his aura's reach of both
+	put(tb, boyz, Vector2i(7, 4))
+	put(tb, nobz, Vector2i(7, 6))
+	bring_up(tb, boyz)
+	check(tb.can({"type": "oath", "target": tacs["uid"]}) != "", "Orks swear no oath")
+	bring_up(tb, tacs)
+	check(not tb.oath_sworn("attacker") and tb.oath_target("attacker").is_empty(), "no oath is sworn yet")
+	check(tb.can({"type": "oath", "target": terms["uid"]}) != "" and tb.can({"type": "oath"}) != "", "an oath needs an enemy")
+	var shot_plain := tb.forecast(tacs, boyz, true, tacs["cell"])
+	var blow_plain := tb.forecast(terms, boyz, false, terms["cell"])
+	var back_plain := tb.forecast(boyz, terms, false, boyz["cell"])
+	var other_plain := tb.forecast(tacs, nobz, true, tacs["cell"])
+	check(int(shot_plain["oath"]) == 0, "a forecast names no oath before it is sworn")
+	tb.take_events()
+	check(tb.act({"type": "oath", "target": boyz["uid"]}) == "", "the Tactical Marines swear it against the Boyz")
+	var ev: Array = tb.take_events().filter(func(e): return e["t"] == "oath")
+	check(ev.size() == 1 and ev[0]["side"] == "attacker" and ev[0]["to_side"] == "defender" and int(ev[0]["to"]) == int(boyz["index"]), "an event tells against whom (%s)" % str(ev))
+	check(tb.active()["uid"] == tacs["uid"] and not tacs["acted"], "the stack that swore it still has its turn")
+	check(tb.oath_sworn("attacker") and not tb.oath_sworn("defender") and tb.oath_target("attacker") == boyz, "it is sworn for the round, against the Boyz")
+	check(tb.can({"type": "oath", "target": nobz["uid"]}) != "", "and no second one this round")
+	var shot := tb.forecast(tacs, boyz, true, tacs["cell"])
+	check(int(shot["oath"]) == pct and absi(int(shot["max"]) - int(round(int(shot_plain["max"]) * (100 + pct) / 100.0))) <= 1, "a shot at the sworn enemy deals %d%% more (%d against %d)" % [pct, int(shot["max"]), int(shot_plain["max"])])
+	var blow := tb.forecast(terms, boyz, false, terms["cell"])
+	check(int(blow["oath"]) == pct and absi(int(blow["max"]) - int(round(int(blow_plain["max"]) * (100 + pct) / 100.0))) <= 1, "and so does a blow (%d against %d)" % [int(blow["max"]), int(blow_plain["max"])])
+	var back := tb.forecast(boyz, terms, false, boyz["cell"])
+	check(int(back["back_max"]) > int(back_plain["back_max"]) and int(back["max"]) == int(back_plain["max"]), "the Marines answer the sworn enemy harder too; the enemy's own blow is as it was")
+	var other_now := tb.forecast(tacs, nobz, true, tacs["cell"])
+	check(int(other_now["oath"]) == 0 and int(other_now["max"]) == int(other_plain["max"]), "another enemy is shot at as before")
+	tb.act({"type": "shoot", "target": boyz["uid"]})
+	var hit: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
+	check(not hit.is_empty() and hit[0].get("oath", false), "and the shot is told as one of the oath")
+	# It ends with the round, and may be sworn again in the next.
+	var r := tb.round_no
+	var guard := 0
+	while not tb.over and tb.round_no == r and guard < 100:
+		guard += 1
+		tb.act({"type": "defend"})
+	if not tb.over:
+		check(not tb.oath_sworn("attacker") and not boyz.get("sworn", false) and tb.oath_target("attacker").is_empty(), "the next round the oath is over")
+		bring_up(tb, terms)
+		check(tb.can({"type": "oath", "target": nobz["uid"]}) == "", "and a new one may be sworn")
+		# The battle AI swears it where it adds most, then acts.
+		var order := BattleAI.choose(tb, terms)
+		check(String(order.get("type", "")) == "oath" and tb.can(order) == "", "the battle AI swears it first (%s)" % str(order))
+		if String(order.get("type", "")) == "oath":
+			tb.act(order)
+			var next := BattleAI.choose(tb, terms)
+			check(String(next.get("type", "")) != "oath" and tb.active()["uid"] == terms["uid"], "and then gives the stack its order (%s)" % str(next.get("type", "")))
+	else:
+		check(false, "the test's battle lasts into the next round")
+
+
+## The Librarian's Mental Fortress (decision 0071): his troops near him take less
+## damage, and so does he while he stands among them.
+func test_mental_fortress() -> void:
+	var aura: Dictionary = TacticalBattle.cfg().get("auras", {}).get("librarian", {})
+	var ward := int(aura.get("ward", 0))
+	var hexes := int(aura.get("reach", 0))
+	check(ward > 0 and ward <= 40 and hexes >= 2 and bool(aura.get("self", false)), "the data says what the Librarian's presence wards off (%d%%, %d hexes)" % [ward, hexes])
+	var tb := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 20}, {"unit": "scouts", "count": 30}],
+		[{"unit": "boyz", "count": 40}], Balance.typical_hero("librarian", 6), Balance.typical_hero("weirdboy", 6)))
+	clear_obstacles(tb)
+	spend_waaagh(tb, "defender")
+	var lib := hero(tb, "attacker")
+	var weird := hero(tb, "defender")
+	var tacs := stack(tb, "attacker", "tactical_marines")
+	var scouts := stack(tb, "attacker", "scouts")
+	var boyz := stack(tb, "defender", "boyz")
+	check(int(lib["aura"]["ward"]) == ward and int(lib["aura"]["pct"]) == 0 and (weird.get("aura", {}) as Dictionary).is_empty(), "a Librarian's aura wards and adds no damage; a Weirdboy has none")
+	put(tb, lib, Vector2i(2, 4))
+	put(tb, tacs, Vector2i(2 + hexes, 4))
+	put(tb, scouts, Vector2i(3 + hexes, 8))
+	put(tb, boyz, Vector2i(9, 4))
+	put(tb, weird, Vector2i(12, 4))
+	check(int(tacs.get("aura_ward_pct", 0)) == ward, "troops within %d hexes of him are warded" % hexes)
+	check(int(scouts.get("aura_ward_pct", 0)) == 0, "troops beyond are not")
+	check(int(lib.get("aura_ward_pct", 0)) == ward, "he is warded himself while one of his stacks stands that near")
+	check(int(boyz.get("aura_ward_pct", 0)) == 0 and int(tacs.get("aura_pct", 0)) == 0, "the enemy is not, and nobody strikes harder for it")
+	var blow := tb._span(boyz, tacs, 1.0)
+	var blast := tb.power_damage(weird, TacticalBattle.WARP_BLAST, tacs)
+	var at_lib := tb._span(boyz, lib, 1.0)
+	put(tb, tacs, Vector2i(3 + hexes, 4))
+	check(int(tacs.get("aura_ward_pct", 0)) == 0, "one hex farther the ward is gone")
+	var blow_bare := tb._span(boyz, tacs, 1.0)
+	var blast_bare := tb.power_damage(weird, TacticalBattle.WARP_BLAST, tacs)
+	check(absi(int(blow["max"]) - int(round(int(blow_bare["max"]) * (100 - ward) / 100.0))) <= 1 and int(blow["max"]) < int(blow_bare["max"]), "a blow deals %d%% less to the warded (%d against %d)" % [ward, int(blow["max"]), int(blow_bare["max"])])
+	check(absi(blast - int(round(blast_bare * (100 - ward) / 100.0))) <= 1 and blast < blast_bare, "and so does a warp blast (%d against %d)" % [blast, blast_bare])
+	check(int(lib.get("aura_ward_pct", 0)) == 0, "with no stack near him the Librarian stands unwarded")
+	var at_lib_bare := tb._span(boyz, lib, 1.0)
+	check(int(at_lib["max"]) < int(at_lib_bare["max"]), "and takes the whole blow (%d against %d)" % [int(at_lib_bare["max"]), int(at_lib["max"])])
+	put(tb, tacs, Vector2i(2 + hexes, 4))
+	check(int(tacs.get("aura_ward_pct", 0)) == ward, "back within his reach they are warded again")
+	lib["total_hp"] = 0
+	tb._refresh_auras()
+	check(int(tacs.get("aura_ward_pct", 0)) == 0, "it ends the moment he falls")
+
+
 func test_waaagh() -> void:
 	var info := TacticalBattle.trait_info("waaagh")
 	var more := int(info.get("move", 0))
@@ -597,7 +723,7 @@ func test_dark_pacts() -> void:
 	check(BattleAI._with_pact(tb2, csm2, {"type": "defend"}) == {"type": "defend"}, "and leaves other orders as they are")
 	# The lords of Chaos make pacts of their own, and the Chaos Lord has his Chance for Glory.
 	var glory := int(TacticalBattle.trait_info("chance_for_glory").get("pct", 0))
-	check(glory > 0 and TacticalBattle.hero_traits({"class_id": "chaos_lord"}) == ["dark_pact", "chance_for_glory"] and TacticalBattle.hero_traits({"class_id": "sorcerer"}) == ["dark_pact"] and TacticalBattle.hero_traits({"class_id": "captain"}).is_empty() and TacticalBattle.hero_traits(null).is_empty(),
+	check(glory > 0 and TacticalBattle.hero_traits({"class_id": "chaos_lord"}) == ["dark_pact", "chance_for_glory"] and TacticalBattle.hero_traits({"class_id": "sorcerer"}) == ["dark_pact"] and TacticalBattle.hero_traits({"class_id": "captain"}) == ["oath_of_moment"] and TacticalBattle.hero_traits(null).is_empty(),
 		"the data gives the lords of Chaos their pacts and the Chaos Lord his Chance for Glory (+%d%%)" % glory)
 	var tb3 := TacticalBattle.new(battle_of([{"unit": "cultists", "count": 20}], [{"unit": "boyz", "count": 30}, {"unit": "gretchin", "count": 40}], master("chaos_lord")))
 	clear_obstacles(tb3)
@@ -988,6 +1114,7 @@ func test_line_of_sight() -> void:
 	var blast: Dictionary = tb3.abilities(seer)[0]
 	check(blast["id"] == TacticalBattle.WARP_BLAST and String(blast["why"]) != "", "and the power says why (%s)" % blast["why"])
 	check(tb3.can({"type": "cast", "power": TacticalBattle.WARP_BLAST, "target": mob["uid"]}) != "", "the order is refused")
+	spend_oath(tb3, "attacker")   # the order after the round's oath (decision 0071)
 	var c := BattleAI.choose(tb3, seer)
 	check(tb3.can(c) == "" and c["type"] == "move" and tb3.sees(c["to"], mob["cell"]), "the AI's psyker steps to where it sees the mob (%s)" % str(c))
 
@@ -1015,6 +1142,7 @@ func test_ai_and_the_ground() -> void:
 	# Next round they hold it and shoot from it.
 	put(tb, grots, Vector2i(mid + 4, tb.rows / 2))
 	bring_up(tb, guns)
+	spend_oath(tb, "attacker")   # the order after the round's oath (decision 0071)
 	var b := BattleAI.choose(tb, guns)
 	check(b["type"] == "shoot", "and shoot from it afterwards (%s)" % str(b))
 	# Blades with no good blow stay on held ground while an enemy could walk onto it.
@@ -1576,7 +1704,7 @@ func test_a_captain_among_his_men() -> void:
 	var boyz := stack(tb, "defender", "boyz")
 	var pct := int(cap["aura"]["pct"])
 	check(pct == int(aura["pct"]) + int(aura["per_level"]) * int(cap["level"]), "a Captain's aura grows with his level (%d%% at level %d)" % [pct, cap["level"]])
-	check((lib.get("aura", {}) as Dictionary).is_empty() and tb.aura_hero("defender").is_empty(), "a Librarian has none")
+	check(int((lib.get("aura", {}) as Dictionary).get("pct", 0)) == 0, "a Librarian's presence adds no damage (his wards: decision 0071)")
 	put(tb, cap, Vector2i(2, 4))
 	put(tb, tacs, Vector2i(2 + hexes, 4))
 	put(tb, scouts, Vector2i(3 + hexes, 5))
@@ -2461,6 +2589,7 @@ func test_ai_casts_when_the_hero_has_no_blow_to_give() -> void:
 		var tb := TacticalBattle.new(skirmish(1, 300 + i, a, b))
 		var lord := hero(tb, "attacker")
 		bring_up(tb, lord)
+		spend_oath(tb, "attacker")   # the Space Marines' orders after the round's oath (decision 0071)
 		if int(lord.get("psy", 0)) > 0:
 			tb.act(BattleAI.choose(tb, lord))  # the free warp blast comes first
 		var with_blow := BattleAI._paid_power(tb, lord, true)
@@ -2496,6 +2625,7 @@ func test_ai_keeps_a_hero_with_troops_out_of_harm() -> void:
 		put(tb, marines, Vector2i(1, 1))
 		put(tb, boyz, Vector2i(7, 4))
 		bring_up(tb, lord)
+		spend_oath(tb, "attacker")   # his order after the round's oath (decision 0071)
 		var hp := float(lord["total_hp"])
 		var reach := tb.reach(lord)
 		check(not tb.melee_cells(lord, boyz, reach).is_empty(), "the boyz are within the Captain's reach")

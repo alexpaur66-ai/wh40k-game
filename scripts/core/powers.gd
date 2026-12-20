@@ -559,7 +559,8 @@ static func power_damage(target: Dictionary, raw: int, hero_pct := 50) -> int:
 ## `shot` 1 for a shot, 0 for a blow in close combat, -1 for neither (powers).
 static func taken_multiplier(target: Dictionary, shot := -1) -> float:
 	# "field_ward_pct" is what the battlefield's own rules give (the Waaagh!, decision 0070).
-	var ward := int(target.get("ward_pct", 0)) + int(target.get("field_ward_pct", 0))
+	# "aura_ward_pct" is what its hero's presence wards off there (decision 0071).
+	var ward := int(target.get("ward_pct", 0)) + int(target.get("field_ward_pct", 0)) + int(target.get("aura_ward_pct", 0))
 	if shot == 1:
 		ward += int(target.get("shot_ward_pct", 0))
 	elif shot == 0:

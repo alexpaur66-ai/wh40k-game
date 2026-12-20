@@ -55,7 +55,48 @@ const PRESS_RATIO := 1.5       # troops locked in a fight strike at a bearable l
 static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 	if _calls_waaagh(tb, u):
 		return {"type": "waaagh"}   # the stack keeps its turn, and is asked again
+	var sworn := _oath_target(tb, u)
+	if not sworn.is_empty():
+		return {"type": "oath", "target": int(sworn["uid"])}   # it keeps its turn too
 	return _with_pact(tb, u, _choose(tb, u))
+
+
+## The Oath of Moment (decision 0071) is sworn against the enemy on which it adds most:
+## what the side's stacks that carry it and have not had their turn could deal to each
+## enemy this round (a shot from where they stand, or a blow from a hex in their reach),
+## and what the oath's share on top of that is worth on the scale of the exchanges.
+## {} while it would add nothing: a later stack's turn may find more.
+static func _oath_target(tb: TacticalBattle, u: Dictionary) -> Dictionary:
+	if u.is_empty() or tb.oath_problem(u) != "":
+		return {}
+	var mine := tb.living(String(u["side"])).filter(func(c): return not c["acted"] and tb.has_trait(c, "oath_of_moment"))
+	var reaches := {}
+	var best := {}
+	var most := 0.0
+	for f in tb.living(TacticalBattle.other(String(u["side"]))):
+		var dealt := 0.0
+		var more := 0.0
+		for c in mine:
+			var fc := {}
+			if bool(c["ranged"]) and not tb.engaged(c):
+				if tb.aims(c, c["cell"], f["cell"]):
+					fc = tb.forecast(c, f, true, c["cell"])
+			else:
+				if not reaches.has(c["uid"]):
+					reaches[c["uid"]] = tb.reach(c)
+				var cells := tb.melee_cells(c, f, reaches[c["uid"]])
+				if not cells.is_empty():
+					fc = tb.forecast(c, f, false, cells[0])
+			if fc.is_empty():
+				continue
+			var blow := (float(fc["min"]) + float(fc["max"])) / 2.0
+			dealt += blow
+			more += blow * float(c.get("oath_pct", 0)) / 100.0
+		var worth := _gain(f, dealt + more) - _gain(f, dealt)
+		if worth > most:
+			most = worth
+			best = f
+	return best
 
 
 ## The Waaagh! (decision 0070) is called in the round in which enough of the side's
