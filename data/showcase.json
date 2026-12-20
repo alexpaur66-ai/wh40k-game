@@ -2,6 +2,40 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "rod",
+			"build": "2026-12-21",
+			"prs": [104],
+			"title": "A Canoness among her Sisters",
+			"summary": "The Canoness carries her Rod of Office and her Null Rod onto the battlefield. Her troops within 3 hexes of her deal 2% more damage for each of her levels, and powers and warp blasts take 40% less from them, and from her among them.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "A Canoness against a Weirdboy", "foe": "orks", "foe_class": "weirdboy", "worth": 26000,
+					"how": "The Weirdboy's blasts and powers fall on your Sisters every round. Keep the line inside the gilt line around your Canoness and hover one of your stacks on his turn's plate: near her his blast takes far less.",
+					"army": [["battle_sisters", 60], ["retributors", 10], ["seraphim", 14], ["exorcist", 3]],
+					"foe_army": [["boyz", 80], ["nobz", 12], ["burna_boyz", 14], ["deff_dread", 2]]},
+				{"label": "A Canoness against a Librarian", "foe": "space_marines", "foe_class": "librarian", "worth": 26000,
+					"how": "The Librarian wards his Marines and strikes yours with the mind. Walk your Canoness forward with the Battle Sisters, not ahead of them: inside her gilt line their bolters deal more and his powers less.",
+					"army": [["battle_sisters", 60], ["retributors", 10], ["seraphim", 14], ["exorcist", 3]],
+					"foe_army": [["scouts", 40], ["tactical_marines", 40], ["terminators", 8], ["dreadnought", 3]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"$how",
+				"On the Canoness's turn a gilt line runs around the hexes within 3 of her, and a gilt ring lies under each of her stacks inside it. The line under the field names her Rod of Office and her Null Rod.",
+				"Rod of Office: her troops within 3 hexes of her deal 2% more damage for each of her levels, with shot and blade (16% under this Canoness of level 8). Hover an enemy with a stack inside it and the plate says so; from beyond her reach it says the blow goes without.",
+				"Null Rod: inside the same line powers and warp blasts take 40% less from her troops, and from her while one of her stacks stands that near. Their cards say so.",
+				"Seraphim fly ahead of her reach at once. See what they lose by it, and what a blast does to them out there.",
+				"It ends the moment she falls, so do not spend her in a duel she cannot win.",
+				"The computer's Canoness has both as well. The codex has the rule under Rules of war, A Captain among his men."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "sororitas", "subfaction": "martyred_lady", "class": "canoness"}, {"faction": "$foe", "class": "$foe_class", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 8, "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "glory",
 			"build": "2026-12-21",
 			"prs": [103],
@@ -13,7 +47,7 @@
 					"how": "The Captain will come for your Lord. Keep the chance until he does: on the Chaos Lord's turn hover the Captain, read the plate, press G and read it again, then strike. Whatever the Captain answers, and whatever he strikes back on his own turn that round, your Lord meets with the same heavier blow.",
 					"army": [["cultists", 80], ["chaos_marines", 40], ["possessed", 14], ["helbrute", 3]],
 					"foe_army": [["scouts", 40], ["tactical_marines", 40], ["terminators", 8], ["dreadnought", 3]]},
-				{"label": "A Chaos Lord against a Canoness", "foe": "sororitas", "foe_class": "canoness", "worth": 26000,
+				{"label": "A Chaos Lord against a Canoness", "foe": "sororitas", "foe_class": "canoness", "worth": 30000,
 					"how": "The Sisters shoot before they close, and the Canoness looks for your Lord. Walk him up behind the Possessed, and take the chance with G in the round in which he reaches her or a stack worth the heavier blow: not one his ordinary blow would fell.",
 					"army": [["cultists", 80], ["chaos_marines", 40], ["possessed", 14], ["helbrute", 3]],
 					"foe_army": [["novitiates", 30], ["battle_sisters", 40], ["dominions", 12], ["retributors", 8], ["seraphim", 12]]}

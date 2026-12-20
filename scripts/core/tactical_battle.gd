@@ -1075,7 +1075,9 @@ func tend_targets(u: Dictionary, cell: Vector2i) -> Array:
 ## The aura a hero's presence lays on its troops (decision 0066): data/tactics.json
 ## "auras" by hero class. {"name", "pct": more damage in percent ("pct" and "per_level"
 ## for each of the hero's levels), "reach": hexes, "ward": the percent of any damage it
-## wards off them (decision 0071), "self": the hero is warded too while one of its stacks
+## wards off them (decision 0071), "null": the percent of the harm of powers and warp
+## blasts it turns aside from them, and "null_name" what that is called (decision 0074:
+## the Canoness's Null Rod), "self": the hero is warded too while one of its stacks
 ## stands within the reach}; {} for a hero without one.
 func aura_of(hero) -> Dictionary:
 	if hero == null:
@@ -1085,7 +1087,8 @@ func aura_of(hero) -> Dictionary:
 		return {}
 	return {"name": String(a.get("name", "")), "reach": int(a.get("reach", 0)),
 		"pct": int(float(a.get("pct", 0)) + float(a.get("per_level", 0)) * int(hero.get("level", 1))),
-		"ward": int(a.get("ward", 0)), "self": bool(a.get("self", false))}
+		"ward": int(a.get("ward", 0)), "null": int(a.get("null", 0)), "null_name": String(a.get("null_name", a.get("name", ""))),
+		"self": bool(a.get("self", false))}
 
 
 ## The damage in percent a stack of troops standing on `cell` would deal more for its
@@ -1104,11 +1107,13 @@ func aura_at(u: Dictionary, cell: Vector2i) -> int:
 ## The share of any damage, in percent, that a hero's aura wards off a unit of its side
 ## that would stand on `cell` (decision 0071: the Librarian's Mental Fortress): for its
 ## troops within the aura's reach of the living hero, and for a hero whose aura says
-## "self" while one of its own stacks stands within that reach of it.
-func aura_ward(u: Dictionary, cell: Vector2i) -> int:
+## "self" while one of its own stacks stands within that reach of it. With the key
+## "null" it is the share of the harm of powers and warp blasts alone (decision 0074:
+## the Canoness's Null Rod).
+func aura_ward(u: Dictionary, cell: Vector2i, key := "ward") -> int:
 	var best := 0
 	for h in sides[u["side"]]:
-		if not h["is_hero"] or h["total_hp"] <= 0 or int((h.get("aura", {}) as Dictionary).get("ward", 0)) <= 0:
+		if not h["is_hero"] or h["total_hp"] <= 0 or int((h.get("aura", {}) as Dictionary).get(key, 0)) <= 0:
 			continue
 		var hexes := int(h["aura"].get("reach", 0))
 		if h == u:
@@ -1116,10 +1121,10 @@ func aura_ward(u: Dictionary, cell: Vector2i) -> int:
 				continue
 			for c in sides[u["side"]]:
 				if not c["is_hero"] and c["total_hp"] > 0 and in_field(c["cell"]) and Hex.distance(cell, c["cell"]) <= hexes:
-					best = maxi(best, int(h["aura"]["ward"]))
+					best = maxi(best, int(h["aura"][key]))
 					break
 		elif not u["is_hero"] and Hex.distance(cell, h["cell"]) <= hexes:
-			best = maxi(best, int(h["aura"]["ward"]))
+			best = maxi(best, int(h["aura"][key]))
 	return best
 
 
@@ -1133,7 +1138,8 @@ func aura_hero(side_key: String) -> Dictionary:
 
 ## Every stack carries what its hero's aura gives it where it stands now ("aura_pct",
 ## counted by AutoResolver.special_pct; "aura_ward_pct", counted by
-## Powers.taken_multiplier); set again whenever anyone moves or falls.
+## Powers.taken_multiplier; "aura_null_pct", counted by Powers.power_damage); set again
+## whenever anyone moves or falls.
 func _refresh_auras() -> void:
 	for u in units:
 		var stands: bool = u["total_hp"] > 0 and in_field(u["cell"])
@@ -1143,6 +1149,9 @@ func _refresh_auras() -> void:
 		var ward := aura_ward(u, u["cell"]) if stands else 0
 		if ward > 0 or u.has("aura_ward_pct"):
 			u["aura_ward_pct"] = ward
+		var nulled := aura_ward(u, u["cell"], "null") if stands else 0
+		if nulled > 0 or u.has("aura_null_pct"):
+			u["aura_null_pct"] = nulled
 
 
 ## Health the hero's tending would give `target` back right now.

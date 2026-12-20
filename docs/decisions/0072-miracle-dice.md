@@ -89,7 +89,7 @@ Checked besides: the rules tests of played battles, the rules tests (showcases a
 
 ## Still wrong
 
-- The Chaos Lord is at 26 at Warzone, the lowest class of any stage, and what he loses to the Canoness and the Captain there he loses by a hair (0 and 1 wins of 20 on his own attack, at margins of -1 and -3): the heroes' duel at the end, as decision 0071 found. He is the next thing to mend.
+- The Chaos Lord is at 26 at Warzone, the lowest class of any stage, and what he loses to the Canoness and the Captain there he loses by a hair (0 and 1 wins of 20, at margins of -1 and -3): the heroes' duel at the end, as decision 0071 found. He is the next thing to mend.
 - The Canoness is still the strongest class at Border clash (64) and Warzone (69) and the weakest at Apocalypse (31). With the Hospitaller in the band that makes the Sororitas the first faction at the two smaller stages. Her blows there outweigh a whole army of troops; at Apocalypse the psykers, who deal from the first round, are three of the four strongest classes (Sorcerer 64, Weirdboy 63, Librarian 56) and the heroes built for the blade strike their first blow in round three to five. Neither is a matter of the Sororitas' rules.
 - The Librarian fell to 39 at Border clash.
 - A side holds few dice: one for each stack it loses, and none in a battle it wins without losing a stack. The tabletop's die every round would make them a thing of every turn, and was too strong as measured here; a weaker die (one that does not always stand for the best roll, as on the tabletop) was not tried.
