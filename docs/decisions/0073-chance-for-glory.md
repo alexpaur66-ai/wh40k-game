@@ -6,7 +6,7 @@ Date: 2026-12-20. The Chance for Glory is of played battles only. The Chaos Lord
 
 Decision 0072 left the Chaos Lord at 26% of played battles at Warzone, the lowest any class stood at any stage (42 / 26 / 44 over the three stages). In the quick battle he was the lowest class as well, or the second lowest: 38 / 40 / 40 in `docs/skirmish-report.md`.
 
-`tools/dev/pairings.gd` showed where the 26 came from. At Warzone, on his own attack, he won 0 fights of 20 against the Canoness (margin -1), 1 against the Captain (-3), 3 against the Warboss (-19), 4 against the Weirdboy (-28) and 2 against the Sorcerer (-36). The first two are duels of the two heroes, lost by a hair every time.
+`tools/dev/pairings.gd` showed where the 26 came from. At Warzone he won 0 fights of 20 against the Canoness (margin -1), 1 against the Captain (-3), 3 against the Warboss (-19), 4 against the Weirdboy (-28) and 2 against the Sorcerer (-36). The first two are duels of the two heroes, lost by a hair every time.
 
 A scratch tool printed the heroes as the report builds them:
 
@@ -64,7 +64,7 @@ By faction:
 
 Pairings won or lost outright, of 56 a stage: 0 / 3 / 0 before, 0 / 2 / 1 now.
 
-How the numbers were chosen. `tools/dev/pairings.gd`, the Chaos Lord's own row (he attacks), Border clash / Warzone / Apocalypse:
+How the numbers were chosen. `tools/dev/pairings.gd`, the Chaos Lord's own row (20 fights a pairing, he attacks in half of them), Border clash / Warzone / Apocalypse:
 
 | variant | Chaos Lord |
 |---|---|
@@ -106,7 +106,7 @@ The Chaos Lord was the lowest class of the quick battle at Border clash and at A
 - The Canoness at Apocalypse (29) and the Captain at Apocalypse (38) lost a little more: each now loses the duel with the Chaos Lord there by a margin near 0, as he used to lose his at Warzone. The Canoness still wins 66% at Warzone. Her curve is the next thing to look at.
 - By faction, Chaos now stands highest at Apocalypse (59, the Sororitas lowest at 42), where it stood at 54: the Sorcerer was strong there already and the Chaos Lord no longer drags the pair down.
 - The Librarian at Border clash (35) and the Hospitaller and the Warboss at Warzone (39, 43) each stand a few points lower than before, from the pairing with the Chaos Lord they used to win. A class's share moves by about 4 from one changed pairing alone.
-- At Warzone the Chaos Lord still loses to the psykers: 5 of 20 to the Weirdboy and 2 of 20 to the Sorcerer on his own attack. The psykers stand above the blade heroes at Warzone and Apocalypse in general; that is not this decision's.
+- At Warzone the Chaos Lord still loses to the psykers: he wins 5 of 20 against the Weirdboy and 2 of 20 against the Sorcerer. The psykers stand above the blade heroes at Warzone and Apocalypse in general; that is not this decision's.
 - A hero who still has troops declines a duel he would win on health: `BattleAI._exchange` weighs what he risks by his own worth, and a Chaos Lord's is high. He defends instead. Found while writing the tests, not changed: it holds for every hero.
 - In the quick battle the Captain stands at 37 at Warzone, two points above the band's floor (35), and the Hospitaller at 39. The Weirdboy at Warzone (68) was outside the band before this decision and still is.
 - Lord of Chaos, the Legionaries' Veterans of the Long War and their Chaos Icon are not built.

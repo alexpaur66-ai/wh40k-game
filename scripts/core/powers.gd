@@ -544,8 +544,9 @@ static func power_damage(target: Dictionary, raw: int, hero_pct := 50) -> int:
 	var d := raw
 	if target["is_hero"]:
 		d = int(d * hero_pct / 100)
-	# Curses can strip protection away, but never below none.
-	d = int(d * (100 - clampi(int(target.get("resist_pct", 0)), 0, MAX_RESIST)) / 100)
+	# Curses can strip protection away, but never below none. "aura_null_pct" is what its
+	# hero's presence turns aside on the battlefield (decision 0074: the Null Rod).
+	d = int(d * (100 - clampi(int(target.get("resist_pct", 0)) + int(target.get("aura_null_pct", 0)), 0, MAX_RESIST)) / 100)
 	var marked := int(target.get("power_vuln_pct", 0))
 	if marked > 0:
 		d = int(d * (100 + marked) / 100)

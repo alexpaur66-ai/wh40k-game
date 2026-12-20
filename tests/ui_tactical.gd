@@ -17,6 +17,7 @@ extends SceneTree
 ##                    ... -s res://tests/ui_tactical.gd -- only=waaagh     (tests/ui_waaagh.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=oath       (tests/ui_oath.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=miracles   (tests/ui_miracles.gd)
+##                    ... -s res://tests/ui_tactical.gd -- only=rod        (tests/ui_rod.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -73,6 +74,10 @@ func _run() -> void:
 		return
 	if only == "rites":
 		await _rites()
+		_finish()
+		return
+	if only == "rod":
+		await _rod()
 		_finish()
 		return
 	if only == "teleport":
@@ -477,6 +482,7 @@ func _run() -> void:
 	await _overwatch()
 	await _tend()
 	await _rites()
+	await _rod()
 	await _teleport()
 	await _specialists()
 	await _pacts()
@@ -543,6 +549,16 @@ func _rites() -> void:
 	if part != null:
 		ran = await part.run(self)
 	_check(ran == true, "the Captain's part (tests/ui_rites.gd) ran to its end")
+
+
+## A Canoness among her Sisters, as a person gives the orders (decision 0074).
+func _rod() -> void:
+	var part = TestEnv.part("res://tests/ui_rod.gd")
+	_check(part != null, "tests/ui_rod.gd compiles")
+	var ran = false
+	if part != null:
+		ran = await part.run(self)
+	_check(ran == true, "the Canoness's part (tests/ui_rod.gd) ran to its end")
 
 
 ## Miracle dice, as a person spends one (decision 0072).

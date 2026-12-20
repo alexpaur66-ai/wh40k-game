@@ -42,6 +42,7 @@ func _initialize() -> void:
 		"test_chance_for_glory",
 		"test_oath_of_moment",
 		"test_mental_fortress",
+		"test_rod_and_null_rod",
 		"test_miracle_dice",
 		"test_waaagh",
 		"test_righteous_paragons",
@@ -523,6 +524,70 @@ func test_mental_fortress() -> void:
 	lib["total_hp"] = 0
 	tb._refresh_auras()
 	check(int(tacs.get("aura_ward_pct", 0)) == 0, "it ends the moment he falls")
+
+
+## The Canoness's Rod of Office and Null Rod (decision 0074): her troops near her deal
+## more damage, by her level, and powers and warp blasts take less from them, and from
+## her while she stands among them.
+func test_rod_and_null_rod() -> void:
+	var aura: Dictionary = TacticalBattle.cfg().get("auras", {}).get("canoness", {})
+	var per_level := int(aura.get("per_level", 0))
+	var nulled := int(aura.get("null", 0))
+	var hexes := int(aura.get("reach", 0))
+	check(per_level > 0 and per_level <= 3 and int(aura.get("pct", 0)) == 0 and nulled > 0 and nulled <= 60 and hexes >= 2 and bool(aura.get("self", false)) and String(aura.get("null_name", "")) != "" and int(aura.get("ward", 0)) == 0,
+		"the data says what the Canoness's presence does (%s: %d%% a level; %s: %d%%; %d hexes)" % [aura.get("name", ""), per_level, aura.get("null_name", ""), nulled, hexes])
+	var tb := TacticalBattle.new(battle_of([{"unit": "battle_sisters", "count": 40}, {"unit": "retributors", "count": 6}],
+		[{"unit": "boyz", "count": 40}], Balance.typical_hero("canoness", 6), Balance.typical_hero("weirdboy", 6)))
+	clear_obstacles(tb)
+	spend_waaagh(tb, "defender")
+	var can := hero(tb, "attacker")
+	var weird := hero(tb, "defender")
+	var sisters := stack(tb, "attacker", "battle_sisters")
+	var rets := stack(tb, "attacker", "retributors")
+	var boyz := stack(tb, "defender", "boyz")
+	var pct := per_level * 6
+	check(int(can["aura"]["pct"]) == pct and int(can["aura"]["null"]) == nulled and int(can["aura"]["ward"]) == 0, "a Canoness of level 6 has both (+%d%%, %d%%)" % [pct, nulled])
+	put(tb, can, Vector2i(2, 4))
+	put(tb, sisters, Vector2i(2 + hexes, 4))
+	put(tb, rets, Vector2i(3 + hexes, 8))
+	put(tb, boyz, Vector2i(9, 4))
+	put(tb, weird, Vector2i(12, 4))
+	check(int(sisters.get("aura_pct", 0)) == pct and int(sisters.get("aura_null_pct", 0)) == nulled, "troops within %d hexes of her have both" % hexes)
+	check(int(rets.get("aura_pct", 0)) == 0 and int(rets.get("aura_null_pct", 0)) == 0, "troops beyond have neither")
+	check(int(can.get("aura_pct", 0)) == 0 and int(can.get("aura_null_pct", 0)) == nulled, "she strikes no harder herself, and the warp is turned aside from her while one of her stacks stands that near")
+	check(int(boyz.get("aura_null_pct", 0)) == 0 and int(sisters.get("aura_ward_pct", 0)) == 0, "the enemy has nothing of it, and it wards off no blow")
+	var resist := int(sisters.get("resist_pct", 0))
+	var both := mini(Powers.MAX_RESIST, resist + nulled)
+	var blast := tb.power_damage(weird, TacticalBattle.WARP_BLAST, sisters)
+	var raw := Powers.power_damage(sisters, 1000)
+	var blow := tb._span(boyz, sisters, 1.0)
+	var shot := tb.forecast(sisters, boyz, true, sisters["cell"])
+	var at_can := tb.power_damage(weird, TacticalBattle.WARP_BLAST, can)
+	put(tb, sisters, Vector2i(3 + hexes, 4))
+	check(int(sisters.get("aura_pct", 0)) == 0 and int(sisters.get("aura_null_pct", 0)) == 0, "one hex farther both are gone")
+	var blast_bare := tb.power_damage(weird, TacticalBattle.WARP_BLAST, sisters)
+	var raw_bare := Powers.power_damage(sisters, 1000)
+	var blow_bare := tb._span(boyz, sisters, 1.0)
+	var shot_bare := tb.forecast(sisters, boyz, true, sisters["cell"])
+	check(raw_bare == 1000 * (100 - resist) / 100 and raw == 1000 * (100 - both) / 100 and raw < raw_bare, "a power takes %d%% less from them near her, on top of what her faith turns aside (%d against %d of 1000)" % [nulled, raw, raw_bare])
+	check(blast < blast_bare and absi(blast - int(round(blast_bare * float(100 - both) / float(100 - resist)))) <= 1, "and so does a warp blast (%d against %d)" % [blast, blast_bare])
+	check(int(blow["max"]) == int(blow_bare["max"]) and int(blow["min"]) == int(blow_bare["min"]), "a blow is not turned aside (%d and %d)" % [int(blow["max"]), int(blow_bare["max"])])
+	check(int(shot["aura"]) == pct and int(shot_bare["aura"]) == 0 and int(shot["max"]) > int(shot_bare["max"]), "their shot deals %d%% more from within her reach (%d against %d)" % [pct, int(shot["max"]), int(shot_bare["max"])])
+	check(String(shot["aura_name"]) == String(aura["name"]), "the forecast names the %s" % aura["name"])
+	check(int(can.get("aura_null_pct", 0)) == 0, "with no stack near her the Canoness stands bare")
+	var at_can_bare := tb.power_damage(weird, TacticalBattle.WARP_BLAST, can)
+	check(at_can < at_can_bare, "and takes the whole blast (%d against %d)" % [at_can_bare, at_can])
+	put(tb, sisters, Vector2i(2 + hexes, 4))
+	sisters["resist_pct"] = 60
+	check(Powers.power_damage(sisters, 1000) == 1000 * (100 - Powers.MAX_RESIST) / 100, "what is turned aside never passes the cap (%d%%)" % Powers.MAX_RESIST)
+	sisters["resist_pct"] = resist
+	can["total_hp"] = 0
+	tb._refresh_auras()
+	check(int(sisters.get("aura_pct", 0)) == 0 and int(sisters.get("aura_null_pct", 0)) == 0, "it ends the moment she falls")
+	# A higher Canoness's Rod adds more; the Null Rod stays what it is.
+	var high := hero(TacticalBattle.new(battle_of([{"unit": "battle_sisters", "count": 40}], [{"unit": "boyz", "count": 40}], Balance.typical_hero("canoness", 12), Balance.typical_hero("weirdboy", 12))), "attacker")
+	check(int(high["aura"]["pct"]) == per_level * 12 and int(high["aura"]["null"]) == nulled, "at level 12 her Rod adds %d%%, her Null Rod the same %d%%" % [per_level * 12, nulled])
+	check((hero(TacticalBattle.new(skirmish(1, 11, "hospitaller", "warboss")), "attacker").get("aura", {}) as Dictionary).is_empty(), "a Hospitaller has neither")
 
 
 ## Miracle dice (decision 0072): the Sororitas gain one as each round begins and one for

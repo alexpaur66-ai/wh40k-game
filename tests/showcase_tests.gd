@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles", "glory"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles", "glory", "rod"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -651,6 +651,39 @@ func _glory(gs: GameState, me: Dictionary, tag: String) -> void:
 		struck += events.filter(func(e): return e["t"] == "hit" and e["side"] == "attacker" and e.get("glory", false)).size()
 	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
 	t.check(taken >= 3 and taken <= 4 and struck >= taken, "%s: the officers' Chaos Lord takes his chance, once a battle, and strikes with it (%d taken, %d blows in 4 battles)" % [tag, taken, struck])
+
+
+## Decision 0074: a Canoness whose presence adds damage and turns the warp aside,
+## against a psyker.
+func _rod(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var aura: Dictionary = TacticalBattle.cfg().get("auras", {}).get("canoness", {})
+	var per_level := int(aura.get("per_level", 0))
+	var nulled := int(aura.get("null", 0))
+	var hexes := int(aura.get("reach", 0))
+	var said := String(Showcase.of(gs).get("summary", "")) + " " + " ".join(Showcase.of(gs).get("try", []))
+	t.check(said.contains("within %d hexes of her deal %d%% more damage for each of her levels" % [hexes, per_level]) and said.contains("powers and warp blasts take %d%% less" % nulled)
+		and said.contains("(%d%% under this Canoness of level %d)" % [per_level * int(me["level"]), int(me["level"])]) and said.contains(String(aura.get("name", "?"))) and said.contains(String(aura.get("null_name", "?"))),
+		"%s: the note's numbers are the data's (%d%% a level, %d%%, %d hexes)" % [tag, per_level, nulled, hexes])
+	t.check(String(me["class_id"]) == "canoness" and String(GameData.hero_classes[String(foe["class_id"])].get("role", "")) == "psyker", "%s: a Canoness against a psyker" % tag)
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open" % tag)
+	var opening := TacticalBattle.new(b.duplicate(true))
+	var can: Dictionary = opening._hero("attacker")
+	t.check(int((can.get("aura", {}) as Dictionary).get("pct", 0)) == per_level * int(me["level"]) and int(can["aura"].get("null", 0)) == nulled, "%s: on the battlefield she has both" % tag)
+	t.check(opening.sides["attacker"].any(func(u): return not u["is_hero"] and int(u.get("aura_pct", 0)) > 0 and int(u.get("aura_null_pct", 0)) > 0), "%s: and a stack of hers begins inside her reach" % tag)
+	var won := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		tb.auto_finish()
+		if tb.result()["winner"] == "attacker":
+			won += 1
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
 
 
 func _known_as_showcase() -> void:
