@@ -20,6 +20,8 @@ func _initialize() -> void:
 		"test_weapons_reach",
 		"test_cover",
 		"test_objectives",
+		"test_line_of_sight",
+		"test_ai_and_the_ground",
 		"test_fire_on_the_move",
 		"test_ai_walks_into_its_weapons_reach",
 		"test_ai_gathers_blades_beyond_the_guns",
@@ -398,6 +400,118 @@ func test_cover() -> void:
 	bring_up(tb, guns)
 	check(BattleAI._exposure(tb, twin, Vector2i(6, 4), [guns]) < BattleAI._exposure(tb, twin, Vector2i(6, 2), [guns]), "the AI counts on less harm behind cover than in the open")
 
+
+
+## Line of sight (decision 0063): a tall obstacle (a wreck, a ruin: "tall" in
+## data/tactics.json) on the straight line between two hexes hides each from the other.
+## No shot, no answering fire and no free warp blast flies past it; the other obstacles
+## still only give cover.
+func test_line_of_sight() -> void:
+	var tall: Array = TacticalBattle.cfg().get("tall", [])
+	check(tall.has("wreck") and tall.has("ruin") and not tall.has("rubble") and not tall.has("wall"), "the data says which obstacles are tall (%s)" % str(tall))
+	var tb := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 10}, {"unit": "seraphim", "count": 5}], [{"unit": "boyz", "count": 20}, {"unit": "gretchin", "count": 20}]))
+	clear_obstacles(tb)
+	var guns := stack(tb, "attacker", "tactical_marines")
+	var wings := stack(tb, "attacker", "seraphim")
+	var boyz := stack(tb, "defender", "boyz")
+	var grots := stack(tb, "defender", "gretchin")
+	put(tb, guns, Vector2i(2, 4))
+	put(tb, wings, Vector2i(0, 8))
+	put(tb, boyz, Vector2i(6, 4))
+	put(tb, grots, Vector2i(6, 1))
+	bring_up(tb, guns)
+	check(tb.sees(guns["cell"], boyz["cell"]) and tb.blocker(guns["cell"], boyz["cell"]).x < 0, "an open line: each sees the other")
+	tb.obstacles[Vector2i(4, 4)] = "rubble"
+	check(tb.sees(guns["cell"], boyz["cell"]) and tb.in_cover(guns["cell"], boyz["cell"]), "rubble is cover, not a wall to the eye")
+	tb.obstacles[Vector2i(4, 4)] = "wreck"
+	check(not tb.sees(guns["cell"], boyz["cell"]) and not tb.sees(boyz["cell"], guns["cell"]), "a wreck on the line hides each from the other")
+	check(tb.blocker(guns["cell"], boyz["cell"]) == Vector2i(4, 4), "and the rules name the hex in the way")
+	check(tb.range_mult(guns, guns["cell"], boyz) == 0.0, "a shot at the hidden does nothing")
+	var fc := tb.forecast(guns, boyz, true, guns["cell"])
+	check(fc["hidden"] and int(fc["max"]) == 0 and not fc["back"], "the forecast says so, and nothing comes back")
+	check(tb.can({"type": "shoot", "target": boyz["uid"]}) != "", "the order is refused (%s)" % tb.can({"type": "shoot", "target": boyz["uid"]}))
+	check(tb.sees(guns["cell"], grots["cell"]) and tb.can({"type": "shoot", "target": grots["uid"]}) == "", "troops off that line can be shot as before")
+	check(tb.seen_from(guns, guns["cell"]) == [grots], "seen_from lists who is in sight")
+	check(tb.sees(Vector2i(3, 4), Vector2i(4, 4)) and tb.sees(Vector2i(3, 4), Vector2i(5, 4)) == false, "hexes next to each other always see; past the wreck they do not")
+	guns["sure_shot"] = 1
+	check(tb.range_mult(guns, guns["cell"], boyz) == 0.0, "a sure shot still needs to see its mark")
+	guns["sure_shot"] = 0
+	# The battle AI gives no order the rules refuse, and walks to where it sees.
+	put(tb, boyz, Vector2i(10, 4))
+	put(tb, grots, Vector2i(11, 4))
+	check(tb.seen_from(guns, guns["cell"]).is_empty(), "with both enemies far behind the wreck the Marines see nobody")
+	var a := BattleAI.choose(tb, guns)
+	check(tb.can(a) == "" and a["type"] == "move" and not tb.seen_from(guns, a["to"]).is_empty(), "the AI's Marines step to where they see an enemy (%s)" % str(a))
+	# Troops that fire on the move find a hex with a line, or none.
+	put(tb, wings, Vector2i(1, 4))
+	bring_up(tb, wings)
+	put(tb, boyz, Vector2i(6, 4))
+	var cells: Array = tb.fire_cells(wings, boyz, tb.reach(wings))
+	check(not cells.is_empty() and cells.all(func(c): return tb.sees(c, boyz["cell"])), "flamers on the move fire only from hexes that see the target (%d hexes)" % cells.size())
+	var b := BattleAI.choose(tb, wings)
+	check(tb.can(b) == "", "the AI's Seraphim give a lawful order (%s)" % str(b))
+	# A siege's wall is cover, not a blindfold: its defenders fire from the battlements.
+	tb.obstacles[Vector2i(4, 4)] = "wall"
+	check(tb.sees(guns["cell"], boyz["cell"]) and tb.in_cover(guns["cell"], boyz["cell"]), "a wall gives cover and leaves the line open")
+	# A psyker's free blast needs the line too.
+	var tb3 := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 10}], [{"unit": "boyz", "count": 20}], Balance.typical_hero("librarian", 6)))
+	clear_obstacles(tb3)
+	var seer := hero(tb3, "attacker")
+	var mob := stack(tb3, "defender", "boyz")
+	put(tb3, seer, Vector2i(2, 4))
+	put(tb3, stack(tb3, "attacker", "tactical_marines"), Vector2i(0, 0))
+	put(tb3, mob, Vector2i(8, 4))
+	bring_up(tb3, seer)
+	check(tb3.power_targets(seer, TacticalBattle.WARP_BLAST) == [mob], "in the open the blast can be aimed at the mob")
+	tb3.obstacles[Vector2i(5, 4)] = "ruin"
+	check(tb3.power_targets(seer, TacticalBattle.WARP_BLAST).is_empty(), "behind a ruin it cannot")
+	var blast: Dictionary = tb3.abilities(seer)[0]
+	check(blast["id"] == TacticalBattle.WARP_BLAST and String(blast["why"]) != "", "and the power says why (%s)" % blast["why"])
+	check(tb3.can({"type": "cast", "power": TacticalBattle.WARP_BLAST, "target": mob["uid"]}) != "", "the order is refused")
+	var c := BattleAI.choose(tb3, seer)
+	check(tb3.can(c) == "" and c["type"] == "move" and tb3.sees(c["to"], mob["cell"]), "the AI's psyker steps to where it sees the mob (%s)" % str(c))
+
+
+## The battle AI and ground worth holding: troops give up a shot worth less than the
+## ground for it, and stay on ground they hold while an enemy could walk onto it.
+func test_ai_and_the_ground() -> void:
+	var tb := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 10}, {"unit": "tactical_marines", "count": 10}, {"unit": "tactical_marines", "count": 10}], [{"unit": "gretchin", "count": 2}, {"unit": "plague_zombies", "count": 30}]))
+	tb.obstacles.clear()
+	var mid := tb.cols / 2
+	var centre := Vector2i(mid, tb.rows / 2)
+	var guns: Dictionary = tb.sides["attacker"][0]
+	var grots := stack(tb, "defender", "gretchin")
+	var dead := stack(tb, "defender", "plague_zombies")
+	put(tb, guns, Vector2i(mid - 3, tb.rows / 2))
+	put(tb, tb.sides["attacker"][1], Vector2i(0, 0))
+	put(tb, tb.sides["attacker"][2], Vector2i(0, 8))
+	put(tb, grots, Vector2i(12, 0))
+	put(tb, dead, Vector2i(12, 8))
+	bring_up(tb, guns)
+	check(tb.can({"type": "shoot", "target": grots["uid"]}) == "", "the Marines have a shot")
+	var a := BattleAI.choose(tb, guns)
+	check(a["type"] == "move" and a["to"] == centre, "but the free ground within reach is worth more than a shot at two gretchin (%s)" % str(a))
+	check(tb.act(a) == "" and tb.objectives[centre] == "attacker", "they take it")
+	# Next round they hold it and shoot from it.
+	put(tb, grots, Vector2i(mid + 4, tb.rows / 2))
+	bring_up(tb, guns)
+	var b := BattleAI.choose(tb, guns)
+	check(b["type"] == "shoot", "and shoot from it afterwards (%s)" % str(b))
+	# Blades with no good blow stay on held ground while an enemy could walk onto it.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "gretchin", "count": 3}, {"unit": "boyz", "count": 30}], [{"unit": "plague_zombies", "count": 40}, {"unit": "plague_zombies", "count": 40}]))
+	tb2.obstacles.clear()
+	var few := stack(tb2, "attacker", "boyz")
+	var c2 := Vector2i(tb2.cols / 2, tb2.rows / 2)
+	put(tb2, few, c2)
+	tb2.objectives[c2] = "attacker"
+	check(BattleAI._ground_at_stake(tb2, few, [tb2.sides["defender"][0]]) == (Hex.distance(tb2.sides["defender"][0]["cell"], c2) <= int(tb2.sides["defender"][0]["move"])), "ground is at stake when an enemy is one walk away")
+	put(tb2, tb2.sides["defender"][0], Vector2i(c2.x + int(tb2.sides["defender"][0]["move"]), c2.y))
+	check(BattleAI._ground_at_stake(tb2, few, tb2.living("defender")), "an enemy one walk away puts it at stake")
+	put(tb2, tb2.sides["defender"][0], Vector2i(12, 0))
+	put(tb2, tb2.sides["defender"][1], Vector2i(12, 8))
+	check(not BattleAI._ground_at_stake(tb2, few, tb2.living("defender")), "enemies far off do not")
+	tb2.objectives[c2] = "defender"
+	check(not BattleAI._ground_at_stake(tb2, few, tb2.living("defender")), "nor is the enemy's ground ours to keep")
 
 
 ## Objectives (the battlefield rebuild): marked hexes down the middle column. A unit that

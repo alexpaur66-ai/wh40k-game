@@ -305,7 +305,7 @@ func fire_cells(u: Dictionary, target: Dictionary, r: Dictionary) -> Array:
 	if not fires_on_the_move(u):
 		return out
 	for c in r:
-		if Hex.distance(c, target["cell"]) <= range_of(u) and not _foe_beside(c, String(u["side"])):
+		if Hex.distance(c, target["cell"]) <= range_of(u) and not _foe_beside(c, String(u["side"])) and sees(c, target["cell"]):
 			out.append(c)
 	return out
 
@@ -349,9 +349,39 @@ func range_mult(u: Dictionary, from_cell: Vector2i, target: Dictionary) -> float
 
 
 ## Share of damage the unit's shot keeps from one hex to another: shot_mult over the
-## distance, less what the ground between them takes (cover_mult).
+## distance, less what the ground between them takes (cover_mult); nothing where it
+## cannot see the other hex (sees).
 func shot_at(u: Dictionary, from_cell: Vector2i, to_cell: Vector2i) -> float:
+	if not sees(from_cell, to_cell):
+		return 0.0
 	return shot_mult(u, Hex.distance(from_cell, to_cell)) * cover_mult(u, from_cell, to_cell)
+
+
+## Can troops on one hex see troops on another? Not past a tall obstacle ("tall" in
+## data/tactics.json: a wreck, a ruin) on the straight line between them: no shot, no
+## answering fire and no warp blast flies there. Hexes next to each other always see.
+func sees(from_cell: Vector2i, to_cell: Vector2i) -> bool:
+	return blocker(from_cell, to_cell).x < 0
+
+
+## The hex of the tall obstacle that hides one hex from the other, (-1, -1) if they see
+## each other.
+func blocker(from_cell: Vector2i, to_cell: Vector2i) -> Vector2i:
+	if obstacles.is_empty() or Hex.distance(from_cell, to_cell) < 2:
+		return Vector2i(-1, -1)
+	var tall: Array = cfg().get("tall", [])
+	if tall.is_empty():
+		return Vector2i(-1, -1)
+	var cells := Hex.line(from_cell, to_cell)
+	for i in cells.size() - 1:
+		if obstacles.has(cells[i]) and tall.has(obstacles[cells[i]]):
+			return cells[i]
+	return Vector2i(-1, -1)
+
+
+## The living enemies a unit sees from a hex.
+func seen_from(u: Dictionary, cell: Vector2i) -> Array:
+	return living(other(String(u["side"]))).filter(func(f): return sees(cell, f["cell"]))
 
 
 ## Is there an obstacle on the straight line between two hexes (their own hexes left out)?
@@ -405,6 +435,7 @@ func martyr_ready(target: Dictionary) -> bool:
 
 ## What an attack is expected to do, for tooltips and the AI:
 ## {"min", "max", "slain_min", "slain_max", "mult", "cover": bool (a shot through cover),
+## "hidden": bool (a shot at an enemy out of sight, which does nothing),
 ## "back": bool, "back_min", "back_max"}.
 ## `from_cell` is where the attacker would stand.
 func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector2i) -> Dictionary:
@@ -412,6 +443,7 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	var out := _span(u, target, mult, ranged)
 	out["mult"] = mult
 	out["cover"] = ranged and cover_mult(u, from_cell, target["cell"]) < 1.0
+	out["hidden"] = ranged and not sees(from_cell, target["cell"])
 	out["back"] = will_retaliate(u, target, ranged)
 	out["back_min"] = 0
 	out["back_max"] = 0
@@ -435,6 +467,8 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 
 
 func _span(u: Dictionary, target: Dictionary, mult: float, mult_is_shot := false) -> Dictionary:
+	if mult <= 0.0:
+		return {"min": 0, "max": 0, "slain_min": 0, "slain_max": 0}   # a shot at troops out of sight
 	# The same factors as AutoResolver._roll_damage, without the dice.
 	var ratio := AutoResolver.damage_multiplier(int(u["attack"]), AutoResolver.defense_against(u, _defense_of(target)))
 	ratio *= maxf(0.1, (100 + int(u.get("dmg_pct", 0)) + AutoResolver.special_pct(u, round_no, target)) / 100.0) * Powers.taken_multiplier(target, 1 if mult_is_shot else 0)
@@ -489,7 +523,7 @@ func abilities(u: Dictionary) -> Array:
 		return out
 	if int(u.get("psy", 0)) > 0:
 		out.append({"id": WARP_BLAST, "name": "Warp blast", "kind": "blast", "target": "enemy", "cost": 0, "points": "", "held": false,
-			"why": "Already unleashed this round." if u["blasted"] else "",
+			"why": "Already unleashed this round." if u["blasted"] else ("" if not seen_from(u, u["cell"]).is_empty() else "No enemy in sight."),
 			"text": "Unleash the warp on one enemy: %d damage that ignores armour and draws no blow in return. Heroes take half. Free once a round, and the hero still has its turn." % int(u["psy"])})
 	var own: Array = sides[u["side"]]
 	var foes: Array = sides[other(String(u["side"]))]
@@ -508,7 +542,8 @@ func abilities(u: Dictionary) -> Array:
 func power_targets(u: Dictionary, power_id: String) -> Array:
 	var foes: Array = sides[other(String(u["side"]))]
 	if power_id == WARP_BLAST:
-		return foes.filter(func(c): return c["total_hp"] > 0)
+		# The free blast flies in a straight line like a shot: only at an enemy in sight.
+		return foes.filter(func(c): return c["total_hp"] > 0 and sees(u["cell"], c["cell"]))
 	if not GameData.powers.has(power_id):
 		return []
 	return Powers.targets(power_id, u, sides[u["side"]], foes)
@@ -594,6 +629,8 @@ func can(a: Dictionary) -> String:
 			var from = a.get("from", u["cell"])
 			if typeof(from) != TYPE_VECTOR2I:
 				return "It cannot fire from there."
+			if not sees(from, t["cell"]):
+				return "It cannot see that enemy from there."
 			if from != u["cell"]:
 				# Walk, then fire (decision 0060).
 				if not fires_on_the_move(u):
@@ -1271,7 +1308,7 @@ func _controlled_turn(u: Dictionary) -> void:
 		log_lines.append("%s stand bewildered." % _label(u))
 		return
 	log_lines.append("%s turn on %s!" % [_label(u), t["name"]])
-	if u["ranged"] and not engaged(u):
+	if u["ranged"] and not engaged(u) and sees(u["cell"], t["cell"]):
 		_strike(u, t, true)
 		return
 	if Hex.distance(u["cell"], t["cell"]) == 1:

@@ -64,7 +64,7 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 	for ab in tb.abilities(u):
 		if String(ab["target"]) != "enemy" or int(ab["cost"]) > 0 or String(ab["why"]) != "":
 			continue
-		for f in foes:
+		for f in tb.power_targets(u, String(ab["id"])):
 			var s := _gain(f, float(tb.power_damage(u, String(ab["id"]), f)))
 			if s > best_score:
 				best_score = s
@@ -74,7 +74,7 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 
 	var r := tb.reach(u)
 	if tb.can_shoot(u):
-		for f in foes:
+		for f in tb.seen_from(u, u["cell"]):
 			var s := _exchange(tb.forecast(u, f, true, u["cell"]), u, f, caution)
 			if s > best_score:
 				best_score = s
@@ -88,7 +88,7 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 				for cell in tb.fire_cells(u, f, r):
 					if not risks.has(cell):
 						risks[cell] = _standing_risk(tb, u, cell, foes)
-					var s := _exchange(tb.forecast(u, f, true, cell), u, f, caution) - STEP_RISK * (float(risks[cell]) - risk_here)
+					var s := _exchange(tb.forecast(u, f, true, cell), u, f, caution) - STEP_RISK * (float(risks[cell]) - risk_here) + _ground_worth(tb, u, cell)
 					if s > best_score:
 						best_score = s
 						best = {"type": "shoot", "target": f["uid"], "from": cell}
@@ -106,6 +106,8 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 			s -= 0.02 * _threat(u) * _foes_next_to(tb, cell, u, f)
 			if cell == u["cell"]:
 				s += 0.01 * _threat(u)
+			elif not u["is_hero"]:
+				s += _ground_worth(tb, u, cell)   # a blow struck from an objective takes it as well
 			if s > best_score:
 				best_score = s
 				best = {"type": "attack", "target": f["uid"], "from": cell}
@@ -116,6 +118,18 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 		var away := _step_out(tb, u, foes, r, here)
 		if not away.is_empty():
 			return away
+	# A psyker who sees no enemy steps to where it sees one before anything else: its
+	# free blast flies in a straight line, and a tall ruin stops it.
+	if u["is_hero"] and int(u.get("psy", 0)) > 0 and not u["blasted"] and best_score <= 0.0 and tb.seen_from(u, u["cell"]).is_empty():
+		var open := r
+		if guarded:
+			open = {}
+			for cell in r:
+				if _hero_may(tb, u, cell, foes, here, 0.0):
+					open[cell] = r[cell]
+		var look := _step_to_sight(tb, u, foes, open)
+		if not look.is_empty():
+			return look
 	# A power that costs points, if the spell rules judge it worth more than the blow on
 	# offer; with no good blow to give, any power worth its points.
 	var paid := _paid_power(tb, u, best_score > 0.0)
@@ -126,8 +140,18 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 	# of their strength (decision 0060).
 	if not u["is_hero"] and tb.can_shoot(u) and String(best.get("type", "shoot")) == "shoot" and not best.has("from") and not _in_reach(tb, u, u["cell"], foes):
 		var step := _step_to_reach(tb, u, foes, r, caution, best_score if not best.is_empty() else 0.0)
+		if step.is_empty() and best.is_empty():
+			step = _step_to_sight(tb, u, foes, r)   # every enemy stands behind something tall
 		if not step.is_empty():
 			return step
+	# Ground worth holding outweighs a blow or a shot worth less than it (_ground_worth is
+	# on the scale of the exchanges): troops free to walk take it and strike next turn.
+	if not u["is_hero"] and not tb.engaged(u) and not r.is_empty():
+		var ground := _ground_to_take(tb, u, foes, r)
+		if ground.x >= 0:
+			var extra := _standing_risk(tb, u, ground, foes) - _standing_risk(tb, u, u["cell"], foes)
+			if _ground_worth(tb, u, ground) - STEP_RISK * maxf(extra, 0.0) > maxf(best_score, 0.0):
+				return {"type": "move", "to": ground}
 	if best_score > 0.0:
 		return best
 	# Only losing exchanges on offer, or none at all.
@@ -151,6 +175,10 @@ static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 		return {"type": "defend"}
 	if u["is_hero"] and int(u.get("psy", 0)) > 0:
 		return {"type": "defend"}  # a psyker fights from where it stands
+	# Troops on an objective they hold stay on it while an enemy could walk onto it
+	# behind them: nobody takes a hex somebody stands on.
+	if not u["is_hero"] and not quiet and _ground_at_stake(tb, u, foes):
+		return {"type": "defend"}
 	if guarded:
 		# Close in only as far as it is safe to stand.
 		var safe := {}
@@ -333,6 +361,17 @@ static func _ground_worth(tb: TacticalBattle, u: Dictionary, cell: Vector2i) -> 
 	return w * 2.0 if tb.objectives[cell] != "" else w
 
 
+## Does the unit stand on an objective its side holds that a living enemy could walk
+## onto next turn if it left?
+static func _ground_at_stake(tb: TacticalBattle, u: Dictionary, foes: Array) -> bool:
+	if String(tb.objectives.get(u["cell"], "")) != String(u["side"]):
+		return false
+	for f in foes:
+		if Hex.distance(f["cell"], u["cell"]) <= int(f["move"]):
+			return true
+	return false
+
+
 ## An objective within this turn's reach that the unit's side does not hold, where
 ## standing until its next turn costs it no more over standing here than the ground is
 ## worth (_ground_worth): the nearest such hex, or (-1, -1).
@@ -499,6 +538,44 @@ static func _step_to_reach(tb: TacticalBattle, u: Dictionary, foes: Array, r: Di
 	if near_cell.x >= 0 and now <= 0.0:
 		return {"type": "move", "to": near_cell}
 	return {}
+
+
+## Where a shooter or a psyker that sees no enemy goes: toward the hex it can walk to
+## soonest from which it sees one (for a shooter, within its weapon's reach if there is
+## such a hex no further off), never next to an enemy. `r` is where it may step this
+## turn. {} if no hex of the field gives it a line, or it stands on the best one.
+static func _step_to_sight(tb: TacticalBattle, u: Dictionary, foes: Array, r: Dictionary) -> Dictionary:
+	if r.is_empty():
+		return {}
+	var jumper := tb.has_trait(u, "jump")
+	var from_me := tb.flood(u["cell"], jumper)
+	var reach := tb.range_of(u) if tb.can_shoot(u) else 99
+	var goal := Vector2i(-1, -1)
+	var goal_val := INF
+	for c in from_me:
+		var cell: Vector2i = c
+		if cell == u["cell"] or float(from_me[cell]) >= goal_val or _foes_next_to(tb, cell, u, {"uid": -1}) > 0:
+			continue
+		var val := INF
+		for f in foes:
+			if tb.sees(cell, f["cell"]):
+				val = minf(val, float(from_me[cell]) + (0.0 if Hex.distance(cell, f["cell"]) <= reach else 2.0))
+		if val < goal_val:
+			goal_val = val
+			goal = cell
+	if goal.x < 0:
+		return {}
+	if r.has(goal):
+		return {"type": "move", "to": goal}
+	var to_goal := tb.flood(goal, jumper)
+	var best_cell: Vector2i = u["cell"]
+	var best_d: float = float(to_goal.get(best_cell, 9999))
+	for c in r:
+		var d: float = float(to_goal.get(c, 9999))
+		if d < best_d and _foes_next_to(tb, c, u, {"uid": -1}) == 0:
+			best_d = d
+			best_cell = c
+	return {"type": "move", "to": best_cell} if best_cell != u["cell"] else {}
 
 
 ## What standing on `cell` until its next turn costs a shooter, as a share of its strength:
