@@ -66,9 +66,9 @@ What the two gain the others lose: the Hospitaller falls out of the band at Warz
 
 ## What was found on the way
 
-**Where the heroes stand** (`tools/dev/hero_place.gd`, new): the share of a class's troops' shots and blows struck within reach of their hero (its aura's reach, 3 hexes), and the round of the hero's first blow hand to hand in the battles in which it struck one, over 28 battles a stage.
+**Where the heroes stand** (`tools/dev/hero_place.gd`, new): the share of a class's troops' shots and blows struck within reach of their hero (its aura's reach, 3 hexes), and the round in which the hero first chose to strike hand to hand on its own turn, in the battles in which it did (a blow it only answers with is not counted), over 28 battles a stage.
 
-| class | strikes near the hero | hero's first blow |
+| class | strikes near the hero | hero's first blow of its own |
 |---|---|---|
 | Canoness | 58 / 50 / 50% | round 2.6 / 2.0 / 3.6 |
 | Hospitaller | 59 / 56 / 67% | round 5.4 / 7.8 / 9.3 |
@@ -95,7 +95,7 @@ Neither Finest Hour nor Might is Right is in the game.
 ## Tools
 
 - `tools/dev/hero_place.gd`: the table above; `only=<class>`, `stage=N`, `seeds=N`.
-- `tools/dev/pairings.gd` takes `lvl.<class>.<stat>=N` (what a class gains a level), `base.<class>.<stat>=N` (what it begins with) and `nopow=<class>` (that class without its powers).
+- `tools/dev/pairings.gd` takes `lvl.<class>.<stat>=N` (what a class gains a level), `base.<class>.<stat>=N` (what it begins with; for `damage`, the low end of its range) and `nopow=<class>` (that class without its powers).
 
 ## Still wrong
 

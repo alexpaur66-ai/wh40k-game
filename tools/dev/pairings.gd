@@ -12,8 +12,8 @@ extends SceneTree
 ## tr.<trait>.<key>=<json> a number of a trait, aura.<class>.<key>=<json> a number of a
 ## hero's aura, cls.<class>.<key>=<json> a number of a hero class in data/heroes.json,
 ## lvl.<class>.<stat>=N what a class gains a level and base.<class>.<stat>=N what it
-## begins with (attack, defense, hp, damage), nopow=<class> that class without its powers:
-## decision 0075).
+## begins with (attack, defense, hp, damage; a class's damage is a range, and base.<class>.damage
+## is its low end), nopow=<class> that class without its powers: decision 0075).
 
 func _initialize() -> void:
 	GameData.ensure_loaded()
@@ -35,7 +35,12 @@ func _initialize() -> void:
 		elif key.begins_with("lvl."):
 			GameData.hero_classes[key.get_slice(".", 1)]["per_level"][key.get_slice(".", 2)] = float(value)
 		elif key.begins_with("base."):
-			GameData.hero_classes[key.get_slice(".", 1)]["base"][key.get_slice(".", 2)] = float(value)
+			var base: Dictionary = GameData.hero_classes[key.get_slice(".", 1)]["base"]
+			if key.get_slice(".", 2) == "damage":
+				# Damage is a range: N is its low end, and the range keeps its width.
+				base["damage"] = [float(value), float(value) + float(base["damage"][1]) - float(base["damage"][0])]
+			else:
+				base[key.get_slice(".", 2)] = float(value)
 		elif key.begins_with("range."):
 			TacticalBattle.cfg()["ranges"][key.substr(6)] = int(value)
 		elif key == "deploy":

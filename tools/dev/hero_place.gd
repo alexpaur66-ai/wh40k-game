@@ -2,9 +2,11 @@ extends SceneTree
 ## Where the heroes stand in played battles (decision 0075): for each hero class and
 ## Skirmish stage, with the battle AI on both sides, the share of its troops' shots and
 ## blows struck within reach of their hero (the reach of its aura, 3 hexes for a class
-## without one), the share of its troops' turns begun that near, the round of the hero's
-## first blow hand to hand and in how many battles it struck one. An aura is worth what
-## it adds times the first number: read it before giving a hero one, or a stronger one.
+## without one), the share of its troops' turns begun that near, the round in which the
+## hero first chose to strike hand to hand on its own turn, and in how many battles it
+## did (a blow it only answers with is not counted: the table says when a hero joins the
+## fight, not when the fight reaches it). An aura is worth what it adds times the first
+## number: read it before giving a hero one, or a stronger one.
 ##   godot --headless --path . -s res://tools/dev/hero_place.gd | grep -v "^Godot Engine"
 ## Options after "--": only=librarian one class, seeds=4 battles a pairing (half of them
 ## with the class attacking), stage=2 one stage. About 3 minutes whole.
@@ -27,7 +29,7 @@ func _initialize() -> void:
 	for f in GameData.faction_ids():
 		for c in GameData.factions[f]["hero_classes"]:
 			classes.append([f, c])
-	print("| class | stage | strikes near the hero | turns begun near | hero's first blow | battles with a blow |")
+	print("| class | stage | strikes near the hero | turns begun near | hero's first blow of its own | battles with one |")
 	print("|---|---|---|---|---|---|")
 	for a in classes:
 		if only != "" and a[1] != only:
