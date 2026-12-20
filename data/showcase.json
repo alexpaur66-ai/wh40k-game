@@ -2,6 +2,38 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "oath",
+			"build": "2026-12-21",
+			"prs": [100],
+			"title": "The Oath of Moment",
+			"summary": "Once a round the Space Marines swear an Oath of Moment against one enemy, and every one of them strikes it harder until the round ends: O, then click it. A Librarian now wards the men who stand around him, and himself among them.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "A Captain swears the oath against the Orks", "class": "captain", "foe": "orks", "foe_class": "warboss", "worth": 24000,
+					"how": "The Orks come across the field in a mass. Each round, on your first turn, press O and click the stack your whole line can reach and hurt most, the Nobz or the Boyz as they close, then turn every bolter on it.",
+					"army": [["scouts", 30], ["tactical_marines", 30], ["intercessors", 30], ["hellblasters", 10], ["terminators", 5]],
+					"foe_army": [["gretchin", 120], ["boyz", 70], ["nobz", 12], ["meganobz", 4]]},
+				{"label": "A Librarian wards his line against Chaos", "class": "librarian", "foe": "chaos", "foe_class": "sorcerer", "worth": 24000,
+					"how": "Chaos shoots back, and its Sorcerer's warp blast falls on your line every round. Keep your stacks inside the blue line around the Librarian, and the Librarian among them: hover one of them from the enemy's side and the plate names the Mental Fortress. Swear the oath each round against the stack that hurts you most.",
+					"army": [["scouts", 30], ["tactical_marines", 30], ["intercessors", 30], ["hellblasters", 10], ["terminators", 5]],
+					"foe_army": [["cultists", 120], ["chaos_marines", 30], ["havocs", 10], ["possessed", 8]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"$how",
+				"The Oath of Moment is sworn once a round, with O or the Oath of Moment button and then a click on an enemy, on the turn of any Space Marine stack or hero; that stack still has its turn. Until the round ends the Space Marines deal 25% more damage to the sworn enemy with shots and blows.",
+				"A pale reticle lies under the sworn enemy and its card says Sworn enemy; the plate over it names the oath and what it adds. Stacks that had their turn before it was sworn gain nothing: swear it early in a round.",
+				"A Librarian's troops within 3 hexes of him take 20% less damage, and so does he while one of them stands that near: his Mental Fortress. A blue line runs around the hexes he reaches.",
+				"The computer's Space Marines swear the oath each round against the enemy it adds most against. The codex has the rules under Rules of war, The Oath of Moment."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "space_marines", "subfaction": "ultramarines", "class": "$class"}, {"faction": "$foe", "class": "$foe_class", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 8, "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "waaagh",
 			"build": "2026-12-21",
 			"prs": [99],
@@ -9,7 +41,7 @@
 			"summary": "Once a battle the Orks call the Waaagh!: until the round ends they walk farther and strike harder hand to hand. G calls it. The Meganobz have their Krumpin' Time, the Warboss is Da Biggest and da Best, and the Sisters' Paragon Warsuits bring down engines and beasts.",
 			"art": ["screens", "battle_field"],
 			"variants": [
-				{"label": "A Warboss calls the Waaagh!", "faction": "orks", "subfaction": "goffs", "class": "warboss", "foe": "space_marines", "worth": 30000,
+				{"label": "A Warboss calls the Waaagh!", "faction": "orks", "subfaction": "goffs", "class": "warboss", "foe": "space_marines", "worth": 34000,
 					"how": "The Marines' guns wait across the field. Walk your blades up in the first round. When the Boyz, the Nobz and the Meganobz stand where two more hexes bring their charge home, press G on the turn of the first Ork stack to act, then charge with every one of them before the round ends.",
 					"army": [["gretchin", 80], ["boyz", 60], ["nobz", 12], ["meganobz", 4]],
 					"foe_army": [["scouts", 30], ["tactical_marines", 40], ["hellblasters", 10], ["dreadnought", 2]]},
@@ -46,7 +78,7 @@
 					"how": "The Boyz come fast. On your Chaos Space Marines' turn press P, then hover a stack of Orks: the plate names what the pact adds and how many the warp may take first. Fire. Send the Possessed in with P as well: their first pact is the Unholy Bloodshed. Choose well whom your Chaos Lord strikes first: that blow is his Chance for Glory.",
 					"army": [["cultists", 80], ["chaos_marines", 40], ["possessed", 14], ["helbrute", 3]],
 					"foe_army": [["gretchin", 100], ["boyz", 60], ["nobz", 10], ["deff_dread", 3]]},
-				{"label": "A Sorcerer against the Space Marines", "faction": "chaos", "subfaction": "undivided", "class": "sorcerer", "foe": "space_marines", "worth": 28000,
+				{"label": "A Sorcerer against the Space Marines", "faction": "chaos", "subfaction": "undivided", "class": "sorcerer", "foe": "space_marines", "worth": 32000,
 					"how": "Swear your Chaos Space Marines' and Havocs' volleys with P while the Marines are still far off, and weigh each time whether the blow is worth a tenth of the stack. Keep the Possessed's Unholy Bloodshed for the Terminators.",
 					"army": [["cultists", 60], ["chaos_marines", 40], ["havocs", 14], ["possessed", 12], ["helbrute", 2]],
 					"foe_army": [["scouts", 40], ["tactical_marines", 40], ["terminators", 8], ["dreadnought", 3]]}
@@ -175,7 +207,7 @@
 					"how": "The Boyz will fall on your Battle Sisters. Keep the Hospitaller two or three hexes behind them, tend the stack that took the charge at the start of each of her turns, then cast or strike as usual.",
 					"army": [["battle_sisters", 100], ["dominions", 30], ["seraphim", 20], ["retributors", 8], ["celestian_sacresants", 10]],
 					"foe_army": [["gretchin", 120], ["boyz", 70], ["stormboyz", 20], ["nobz", 8], ["deff_dread", 2]]},
-				{"label": "Against the Marines: mend what their guns pick on", "foe": "space_marines", "worth": 24000,
+				{"label": "Against the Marines: mend what their guns pick on", "foe": "space_marines", "worth": 28000,
 					"how": "The Marines' guns reach you before their blades do. Tend whichever stack they fire on, and walk the Hospitaller along behind your line as it moves: troops more than three hexes from her fight without her hands.",
 					"army": [["battle_sisters", 100], ["dominions", 30], ["seraphim", 20], ["retributors", 8], ["celestian_sacresants", 10]],
 					"foe_army": [["scouts", 40], ["tactical_marines", 30], ["intercessors", 40], ["hellblasters", 6], ["dreadnought", 2]]}

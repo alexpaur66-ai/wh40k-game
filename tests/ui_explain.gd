@@ -179,20 +179,23 @@ func run(smoke) -> bool:
 	t._check(_open(codex, String(GameData.hero_classes["canoness"]["name"])) and not _page_says(codex, "Tends the wounded"), "and the Canoness's does not")
 	var rites: Dictionary = TacticalBattle.cfg()["auras"]["captain"]
 	t._check(_open(codex, String(GameData.hero_classes["captain"]["name"])) and _page_says(codex, "%s: its own troops within %d hexes of it deal %d%% more damage" % [rites["name"], int(rites["reach"]), int(rites["pct"])]), "the Captain's page says what his presence does on the battlefield")
-	t._check(_open(codex, String(GameData.hero_classes["librarian"]["name"])) and not _page_says(codex, String(rites["name"]) + ":"), "and the Librarian's does not")
+	var ward: Dictionary = TacticalBattle.cfg()["auras"]["librarian"]
+	t._check(_open(codex, String(GameData.hero_classes["librarian"]["name"])) and not _page_says(codex, String(rites["name"]) + ":")
+		and _page_says(codex, "%s: its own troops within %d hexes of it take %d%% less of any damage" % [ward["name"], int(ward["reach"]), int(ward["ward"])]), "and the Librarian's says what his wards (decision 0071)")
 
 	# The rules of war: weapons and their reach (decision 0060), cover and objectives, tending the wounded (0065), a Captain among his men (0066), teleporters and indirect fire (0067), retreat, teams and handicaps,
 	# roaming bands, the computer's four levels, with their numbers read from the game's data.
 	codex._tabs.select(_section("rules"))
 	await t._frames(2)
 	var rules: Dictionary = CodexWindow.lore().get("rules", {})
-	t._check(rules.size() == 12, "twelve pages of rules")
+	t._check(rules.size() == 13, "thirteen pages of rules")
 	var lv := AIPlayer.level(String(AIPlayer.config()["default"]))
 	var expect := {"retreat": "level %d" % int(lv["retreat_min_level"]), "teams": "75, 100, 125 or 150 percent", "computer": "(the default)",
 		"bands": "more than %d hexes from its lair" % int(GameData.neutrals["bands"]["leash"]),
 		"ground": "loses %d%% of its damage" % int(TacticalBattle.cfg()["rules"]["cover_pct"]),
 		"tending": "within %d hexes its health back: %d health and %d more for each of her levels" % [int(TacticalBattle.cfg()["rules"]["tend_reach"]), int(TacticalBattle.cfg()["rules"]["tend_base"]), int(TacticalBattle.cfg()["rules"]["tend_per_level"])],
 		"pacts": "deals %d%% more damage. The warp may ask its price first: %d times in 100 it takes %d%% of the stack" % [int(TacticalBattle.trait_info("dark_pact").get("pct", 0)), int(TacticalBattle.trait_info("dark_pact").get("fail_pct", 0)), int(TacticalBattle.trait_info("dark_pact").get("toll_pct", 0))],
+		"oath": "deals %d%% more damage to that enemy, with shots and with blows" % int(TacticalBattle.trait_info("oath_of_moment").get("pct", 0)),
 		"waaagh": "walks %d hexes farther and strikes %d%% harder hand to hand" % [int(TacticalBattle.trait_info("waaagh").get("move", 0)), int(TacticalBattle.trait_info("waaagh").get("pct", 0))],
 		"specialists": "begin the battle %d columns before their line" % int(TacticalBattle.trait_info("infiltrate").get("ahead", 0)),
 		"signature": "appear on any free hex at least %d hexes from every enemy" % int(TacticalBattle.trait_info("teleport").get("keep", 0)),
@@ -221,6 +224,9 @@ func run(smoke) -> bool:
 		and _page_says(codex, "%s have their Krumpin' Time: while the Waaagh! is on they take %d%% less damage" % [CodexWindow._and_list(CodexWindow._units_with_trait("krumpin_time")), int(TacticalBattle.trait_info("krumpin_time").get("ward_pct", 0))])
 		and _page_says(codex, "his blows hand to hand deal %d%% more" % int(TacticalBattle.trait_info("da_biggest").get("pct", 0))),
 		"the Waaagh!'s page names the Orks' troops, the Meganobz' Krumpin' Time and the Warboss, with the data's numbers")
+	var fortress: Dictionary = TacticalBattle.cfg()["auras"]["librarian"]
+	t._check(_open(codex, String(rules["oath"]["name"])) and _page_says(codex, "within %d hexes of him takes %d%% less damage from anything" % [int(fortress["reach"]), int(fortress["ward"])]) and _page_says(codex, "his %s" % String(fortress["name"])),
+		"the oath's page has the Librarian's ward, with the data's numbers")
 	t._check(_open(codex, String(rules["specialists"]["name"])) and _page_says(codex, "%s are Righteous Paragons" % CodexWindow._and_list(CodexWindow._units_with_trait("righteous_paragons")))
 		and _page_says(codex, "deal %d%% more damage to vehicles and monsters" % int(TacticalBattle.trait_info("righteous_paragons").get("pct", 0))),
 		"the specialists' page names the Paragon Warsuits' rule")

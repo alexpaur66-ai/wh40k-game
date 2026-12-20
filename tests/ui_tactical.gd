@@ -15,6 +15,7 @@ extends SceneTree
 ##                    ... -s res://tests/ui_tactical.gd -- only=specialists (tests/ui_specialists.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=pacts      (tests/ui_pacts.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=waaagh     (tests/ui_waaagh.gd)
+##                    ... -s res://tests/ui_tactical.gd -- only=oath       (tests/ui_oath.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -87,6 +88,10 @@ func _run() -> void:
 		return
 	if only == "waaagh":
 		await _waaagh()
+		_finish()
+		return
+	if only == "oath":
+		await _oath()
 		_finish()
 		return
 	var speed := 3.0 if shots_dir != "" else 40.0
@@ -199,6 +204,17 @@ func _run() -> void:
 				casts += 1
 			"wait":
 				_check(_press("Wait"), "wait button")
+			"oath":
+				# The Space Marines' oath keeps the stack's turn: sworn as a person swears it,
+				# it is no order of the stack's own.
+				_check(_press("Oath"), "the Oath button")
+				await _frames(2)
+				scene.click_cell(scene.tb.unit(int(a["target"]))["cell"])
+				await _frames(2)
+				_check(scene.tb.oath_sworn("attacker"), "a click on an enemy swears the oath")
+				if not scene.tb.oath_sworn("attacker"):
+					break
+				continue
 			_:
 				_check(_press("Defend"), "defend button")
 		orders += 1
@@ -460,6 +476,7 @@ func _run() -> void:
 	await _specialists()
 	await _pacts()
 	await _waaagh()
+	await _oath()
 	await _ground()   # last: it leaves its battle open
 
 	_finish()
@@ -520,6 +537,16 @@ func _rites() -> void:
 	if part != null:
 		ran = await part.run(self)
 	_check(ran == true, "the Captain's part (tests/ui_rites.gd) ran to its end")
+
+
+## The Oath of Moment, as a person swears it, and a Librarian's Mental Fortress (decision 0071).
+func _oath() -> void:
+	var part = TestEnv.part("res://tests/ui_oath.gd")
+	_check(part != null, "tests/ui_oath.gd compiles")
+	var ran = false
+	if part != null:
+		ran = await part.run(self)
+	_check(ran == true, "the oath's part (tests/ui_oath.gd) ran to its end")
 
 
 ## The Waaagh!, as a person calls it, and the Paragon Warsuits before an engine (decision 0070).

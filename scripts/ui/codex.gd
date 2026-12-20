@@ -357,7 +357,11 @@ func _class_page(c: String) -> void:
 	if not aura.is_empty():
 		# A hero whose presence is an aura (decision 0066).
 		t.add_child(UIKit.heading("On the battlefield"))
-		t.add_child(_para("%s: its own troops within %d hexes of it deal %d%% more damage, and %d%% more for each of its levels, while it stands." % [aura["name"], int(aura["reach"]), int(aura["pct"]), int(aura.get("per_level", 0))]))
+		if int(aura.get("pct", 0)) > 0:
+			t.add_child(_para("%s: its own troops within %d hexes of it deal %d%% more damage, and %d%% more for each of its levels, while it stands." % [aura["name"], int(aura["reach"]), int(aura["pct"]), int(aura.get("per_level", 0))]))
+		if int(aura.get("ward", 0)) > 0:
+			# An aura that wards (decision 0071).
+			t.add_child(_para("%s: its own troops within %d hexes of it take %d%% less of any damage while it stands%s." % [aura["name"], int(aura["reach"]), int(aura["ward"]), ", and so does it while one of its stacks stands that near" if bool(aura.get("self", false)) else ""]))
 	var skills: Array = GameData.favoured_skills(c)
 	if skills.is_empty():
 		t.add_child(_para("Learns no skills, casts no powers and wears no wargear.", UIKit.DIM))
@@ -739,6 +743,11 @@ static func rules_text(text: String) -> String:
 		"biggest_pct": int(TacticalBattle.trait_info("da_biggest").get("pct", 0)),
 		"paragon_units": _and_list(_units_with_trait("righteous_paragons")),
 		"paragon_pct": int(TacticalBattle.trait_info("righteous_paragons").get("pct", 0)),
+		# The Oath of Moment and the Librarian's Mental Fortress (decision 0071).
+		"oath_pct": int(TacticalBattle.trait_info("oath_of_moment").get("pct", 0)),
+		"librarian_aura": String(_aura("librarian").get("name", "")),
+		"librarian_aura_ward": int(_aura("librarian").get("ward", 0)),
+		"librarian_aura_reach": int(_aura("librarian").get("reach", 0)),
 		# Cover and ground worth holding (the battlefield rebuild), from data/tactics.json.
 		"flamers": _and_list(_units_with_trait("ignores_cover")),
 		"cover_pct": int(TacticalBattle.cfg().get("rules", {}).get("cover_pct", 0)),
