@@ -353,6 +353,11 @@ func _class_page(c: String) -> void:
 		# What the class does on the battlefield that no other does (decision 0065).
 		t.add_child(UIKit.heading("On the battlefield"))
 		t.add_child(_para(rules_text("Tends the wounded: once a round, for free and without spending the turn, gives one wounded stack of its own troops within {tend_reach} hexes its health back, {tend_base} health and {tend_per_level} more for each level, and the stack's fallen stand up again as far as that reaches.")))
+	var aura: Dictionary = TacticalBattle.cfg().get("auras", {}).get(c, {})
+	if not aura.is_empty():
+		# A hero whose presence is an aura (decision 0066).
+		t.add_child(UIKit.heading("On the battlefield"))
+		t.add_child(_para("%s: its own troops within %d hexes of it deal %d%% more damage, and %d%% more for each of its levels, while it stands." % [aura["name"], int(aura["reach"]), int(aura["pct"]), int(aura.get("per_level", 0))]))
 	var skills: Array = GameData.favoured_skills(c)
 	if skills.is_empty():
 		t.add_child(_para("Learns no skills, casts no powers and wears no wargear.", UIKit.DIM))
@@ -696,6 +701,13 @@ static func rules_text(text: String) -> String:
 		"tend_base": int(TacticalBattle.cfg().get("rules", {}).get("tend_base", 0)),
 		"tend_per_level": int(TacticalBattle.cfg().get("rules", {}).get("tend_per_level", 0)),
 		"tend_reach": int(TacticalBattle.cfg().get("rules", {}).get("tend_reach", 0)),
+		# A hero's presence (decision 0066): the Captain's aura and the Space Marines' close quarters.
+		"captain_aura": String(_aura("captain").get("name", "")),
+		"captain_aura_pct": int(_aura("captain").get("pct", 0)),
+		"captain_aura_per_level": int(_aura("captain").get("per_level", 0)),
+		"captain_aura_reach": int(_aura("captain").get("reach", 0)),
+		"captain_aura_at_10": int(_aura("captain").get("pct", 0)) + 10 * int(_aura("captain").get("per_level", 0)),
+		"close_fighters": _and_list(_units_with_trait("normal_melee")),
 		# Cover and ground worth holding (the battlefield rebuild), from data/tactics.json.
 		"flamers": _and_list(_units_with_trait("ignores_cover")),
 		"cover_pct": int(TacticalBattle.cfg().get("rules", {}).get("cover_pct", 0)),
@@ -728,6 +740,10 @@ static func _reach_of(which: String) -> int:
 
 
 ## Names of the faction troops that have a battlefield trait, in the data's order.
+static func _aura(class_id: String) -> Dictionary:
+	return TacticalBattle.cfg().get("auras", {}).get(class_id, {})
+
+
 static func _units_with_trait(trait_id: String) -> Array:
 	var out: Array = []
 	for uid in GameData.units:

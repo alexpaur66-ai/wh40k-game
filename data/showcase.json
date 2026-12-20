@@ -2,6 +2,38 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "rites",
+			"build": "2026-12-21",
+			"prs": [95],
+			"title": "A Captain among his men",
+			"summary": "A Space Marine Captain now leads from inside his line: his troops within three hexes of him strike far harder, and the Marines' bolter infantry and Dreadnought fight hand to hand at full strength.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "Against the Orks: hold the line around him", "foe": "orks", "worth": 22000,
+					"how": "The Boyz will cross the field to you. Keep the Captain in the middle of your guns so every stack fires from inside the gilt line, and meet the charge there: your Tactical Marines, Intercessors and Dreadnought hit as hard with fists as with bolters.",
+					"army": [["scouts", 40], ["tactical_marines", 30], ["intercessors", 40], ["terminators", 6], ["dreadnought", 2]],
+					"foe_army": [["gretchin", 120], ["boyz", 70], ["stormboyz", 20], ["nobz", 8], ["deff_dread", 2]]},
+				{"label": "Against Chaos: gun line against gun line", "foe": "chaos", "worth": 22000,
+					"how": "Chaos shoots back. Walk the Captain forward with the line, not ahead of it, so that your guns stay inside the gilt line as they step into their reach; send the Terminators out only when a blow from beyond his reach is still worth it.",
+					"army": [["scouts", 40], ["tactical_marines", 30], ["intercessors", 40], ["terminators", 6], ["dreadnought", 2]],
+					"foe_army": [["cultists", 120], ["chaos_marines", 30], ["havocs", 10], ["possessed", 8], ["helbrute", 2]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"A gilt line runs around the hexes within 3 of the Captain, and a gilt ring lies under each of your stacks inside it: those deal 54% more damage (30% and 3% more for each of his levels). This is his Rites of Battle.",
+				"Hover an enemy with a stack inside the line: the plate says what Rites of Battle adds. Plan a charge that leaves the line and the plate says the blow is struck from beyond his reach.",
+				"Let an enemy close with your Tactical Marines, then strike it hand to hand: they deal their full damage, where other shooters deal three quarters. Their cards say Close quarters.",
+				"$how",
+				"The codex has the rule under Rules of war, A Captain among his men."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "space_marines", "subfaction": "ultramarines", "class": "captain"}, {"faction": "$foe", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 8, "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "tending",
 			"build": "2026-12-21",
 			"prs": [94],
@@ -45,7 +77,7 @@
 					"how": "Your line is all guns and the Orks must cross the field to reach it. Keep each stack clear of the enemy for as long as you can: one with an enemy beside it answers nobody. Dominions and Seraphim carry flamers and answer at full strength, so stand them where the Boyz will come.",
 					"army": [["battle_sisters", 60], ["dominions", 30], ["seraphim", 20], ["retributors", 8], ["exorcist", 2]],
 					"foe_army": [["gretchin", 150], ["boyz", 70], ["stormboyz", 20], ["nobz", 8], ["deff_dread", 2]]},
-				{"label": "Orks: send the grots in first", "faction": "orks", "subfaction": "goffs", "class": "warboss", "foe": "space_marines", "worth": 26000,
+				{"label": "Orks: send the grots in first", "faction": "orks", "subfaction": "goffs", "class": "warboss", "foe": "space_marines", "worth": 29000,
 					"how": "Hover a stack of Marines before you charge it: the forecast names the fire you would run into. Send the Gretchin at it first. They draw the answer, and the Boyz and Nobz who follow in the same round are fired on by nobody.",
 					"army": [["gretchin", 150], ["boyz", 70], ["stormboyz", 20], ["nobz", 10], ["deff_dread", 2]],
 					"foe_army": [["scouts", 40], ["tactical_marines", 30], ["intercessors", 40], ["hellblasters", 6], ["dreadnought", 2]]}

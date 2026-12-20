@@ -30,6 +30,7 @@ func _initialize() -> void:
 		"test_engaged_shooters",
 		"test_overwatch",
 		"test_tending",
+		"test_a_captain_among_his_men",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
 		"test_bonuses_and_wards",
@@ -98,6 +99,7 @@ func put(tb: TacticalBattle, u: Dictionary, cell: Vector2i) -> void:
 	tb._occ.erase(u["cell"])
 	u["cell"] = cell
 	tb._occ[cell] = u["uid"]
+	tb._refresh_auras()   # as the rules do whenever anyone moves (decision 0066)
 
 
 func stack(tb: TacticalBattle, side: String, unit_id: String) -> Dictionary:
@@ -1058,6 +1060,79 @@ func test_tending() -> void:
 	var lone := TacticalBattle.new(battle_of([], [{"unit": "boyz", "count": 5}], Balance.typical_hero("hospitaller", 4)))
 	var she := lone._hero("attacker")
 	check(int(she["tend"]) == tend and String(lone._ability(she, TacticalBattle.TEND)["why"]) != "" and BattleAI._tend_post(lone, she, lone.reach(she)).x < 0, "alone, she has nobody to tend or to keep with")
+
+
+## Decision 0066: a Captain's troops within his aura's reach deal more damage, and the
+## Space Marines' bolter infantry and Dreadnought fight hand to hand at full strength.
+func test_a_captain_among_his_men() -> void:
+	var aura: Dictionary = TacticalBattle.cfg()["auras"]["captain"]
+	var hexes := int(aura["reach"])
+	check(int(aura["pct"]) > 0 and int(aura["per_level"]) > 0 and hexes >= 1 and String(aura["name"]) != "",
+		"the data says whose presence is an aura, how strong and how far (%s: %d%% + %d%% a level, %d hexes)" % [aura["name"], aura["pct"], aura["per_level"], hexes])
+	var tb := TacticalBattle.new(battle_of(
+		[{"unit": "tactical_marines", "count": 20}, {"unit": "scouts", "count": 30}],
+		[{"unit": "boyz", "count": 300}],
+		Balance.typical_hero("captain", 6), Balance.typical_hero("librarian", 6)))
+	clear_obstacles(tb)
+	var cap := tb._hero("attacker")
+	var lib := tb._hero("defender")
+	var tacs := stack(tb, "attacker", "tactical_marines")
+	var scouts := stack(tb, "attacker", "scouts")
+	var boyz := stack(tb, "defender", "boyz")
+	var pct := int(cap["aura"]["pct"])
+	check(pct == int(aura["pct"]) + int(aura["per_level"]) * int(cap["level"]), "a Captain's aura grows with his level (%d%% at level %d)" % [pct, cap["level"]])
+	check((lib.get("aura", {}) as Dictionary).is_empty() and tb.aura_hero("defender").is_empty(), "a Librarian has none")
+	put(tb, cap, Vector2i(2, 4))
+	put(tb, tacs, Vector2i(2 + hexes, 4))
+	put(tb, scouts, Vector2i(3 + hexes, 5))
+	put(tb, boyz, Vector2i(2 + hexes + 4, 4))
+	put(tb, lib, Vector2i(12, 0))
+	check(Hex.distance(cap["cell"], tacs["cell"]) == hexes and Hex.distance(cap["cell"], scouts["cell"]) > hexes, "one stack stands within his reach, one beyond it")
+	check(int(tacs.get("aura_pct", 0)) == pct and int(scouts.get("aura_pct", 0)) == 0, "the stack within it carries the aura, the one beyond does not")
+	check(int(cap.get("aura_pct", 0)) == 0 and tb.aura_at(cap, cap["cell"]) == 0, "the Captain gains nothing by it himself")
+	check(tb.aura_at(boyz, tacs["cell"]) == 0, "nor does an enemy who stands there")
+	# The forecast and the blow count it.
+	bring_up(tb, tacs)
+	var fc := tb.forecast(tacs, boyz, true, tacs["cell"])
+	var bare := tacs.duplicate()
+	bare["aura_pct"] = 0
+	var plain := tb._span(bare, boyz, float(fc["mult"]), true)
+	check(int(fc["aura"]) == pct and not fc["aura_lost"] and String(fc["aura_name"]) == String(aura["name"]), "the forecast names the aura and what it adds")
+	check(absf(float(fc["min"]) - float(plain["min"]) * (100.0 + pct) / 100.0) <= 1.5 and int(fc["min"]) > int(plain["min"]),
+		"its shot deals that much more (%d-%d, %d-%d without)" % [fc["min"], fc["max"], plain["min"], plain["max"]])
+	var beyond := Vector2i(2 + hexes + 1, 4)
+	var far := tb.forecast(tacs, boyz, true, beyond)
+	check(Hex.distance(cap["cell"], beyond) > hexes and int(far["aura"]) == 0 and far["aura_lost"], "a blow struck from beyond his reach goes without it, and the forecast says so")
+	var mine := tb.forecast(scouts, boyz, true, scouts["cell"])
+	check(int(mine["aura"]) == 0 and not mine["aura_lost"], "a stack that never stood in it has nothing to lose")
+	tb.take_events()
+	check(tb.act({"type": "shoot", "target": boyz["uid"]}) == "", "the Tactical Marines fire")
+	var dealt := 0
+	for e in tb.take_events():
+		if e["t"] == "hit":
+			dealt = int(e["dmg"])
+	check(dealt >= int(fc["min"]) and dealt <= int(fc["max"]) and dealt > int(plain["max"]), "and the shot lands within the forecast, above what it would without him (%d)" % dealt)
+	# It follows him: when he walks away it ends, and where he comes to stand it begins.
+	bring_up(tb, cap)
+	var away := Vector2i(0, 4)
+	check(tb.reach(cap).has(away) and Hex.distance(away, tacs["cell"]) > hexes, "the Captain may walk out of his line's reach")
+	check(tb.act({"type": "move", "to": away}) == "" and int(tacs.get("aura_pct", 0)) == 0, "when he does, his troops fight without it")
+	put(tb, scouts, Vector2i(1, 5))
+	check(int(scouts.get("aura_pct", 0)) == pct, "troops who come to stand near him gain it")
+	# It ends with him.
+	cap["total_hp"] = 0
+	tb._bury(cap)
+	tb.act({"type": "defend"})
+	check(int(scouts.get("aura_pct", 0)) == 0 and tb.aura_hero("attacker").is_empty(), "and it ends the moment he falls")
+	# Close quarters: the Marines' bolter infantry and Dreadnought strike at full strength.
+	var shooter_pct := float(TacticalBattle.cfg()["rules"]["shooter_melee_pct"]) / 100.0
+	check(shooter_pct < 1.0 and is_equal_approx(tb.melee_mult(tacs), 1.0) and is_equal_approx(tb.melee_mult(scouts), shooter_pct),
+		"Tactical Marines fight hand to hand at full strength, Scouts like other shooters (%d%%)" % int(shooter_pct * 100.0))
+	for id in ["tactical_marines", "intercessors", "dreadnought"]:
+		check(TacticalBattle.unit_traits(id).has("normal_melee") and bool(GameData.units[id]["ranged"]), "%s: a shooter with Close quarters" % GameData.units[id]["name"])
+	# The quick battle has no ground and knows no aura.
+	var quick := AutoResolver.new()._build_side(tb.battle["attacker"], "attacker")
+	check(quick.all(func(c): return not c.has("aura_pct") and not c.has("aura")), "the quick battle knows no aura")
 
 
 func test_melee_charge_and_return_blow() -> void:

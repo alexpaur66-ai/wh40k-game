@@ -139,6 +139,8 @@ var _order_box: VBoxContainer
 var _active_card: HBoxContainer
 var _reach_edge_key := ""                      # _reach_outline: what the kept outline was made for
 var _reach_edge := PackedVector2Array()
+var _aura_edge_key := ""                       # _aura_outline: the same for a hero's aura
+var _aura_edge := PackedVector2Array()
 var _hover_card: HBoxContainer
 var _message: RichTextLabel
 var _buttons := {}
@@ -908,6 +910,8 @@ func _begin_turn(u: Dictionary) -> void:
 		_say("%s[b]%s[/b]: click an enemy to strike with the mind. The warp blast is free once a round, and the hero still has its turn after it." % [who, u["name"]])
 	elif _may_tend(u):
 		_say("%s[b]%s[/b]: click one of your wounded stacks within %d hexes to tend it. Tending is free once a round, and the hero still has its turn after it.  [color=#9a917f]C: powers.  D: hold.[/color]" % [who, u["name"], int(tb.rule("tend_reach", 0))])
+	elif not (u.get("aura", {}) as Dictionary).is_empty() and tb.living(String(u["side"])).size() > 1:
+		_say("%s[b]%s[/b]: its troops inside the gilt line, within %d hexes of it, deal %d%% more damage (%s). Click a lit hex to move, or an enemy in reach to charge.  [color=#9a917f]C: powers.  D: hold.[/color]" % [who, u["name"], int(u["aura"]["reach"]), int(u["aura"]["pct"]), u["aura"]["name"]])
 	elif not tb.abilities(u).is_empty():
 		var spent := "the warp blast is spent for this round. Now " if bool(u.get("blasted", false)) else ""
 		if bool(u.get("tended", false)):
@@ -1689,6 +1693,10 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 		s += "\n%d%%: %s" % [int(round(mult * 100.0)), why]
 	elif mult > 1.0:
 		s += "\nCharge: +%d%%" % int(round((mult - 1.0) * 100.0))
+	if int(fc.get("aura", 0)) > 0:
+		s += "\n%s: +%d%%" % [fc["aura_name"], int(fc["aura"])]
+	elif fc.get("aura_lost", false):
+		s += "\nBeyond its hero's reach: no %s" % fc["aura_name"]
 	if fc.get("overwatch", false):
 		s += "\nOverwatch: it fires first as they come in, %s" % _range_words(int(fc["ow_min"]), int(fc["ow_max"]))
 	if fc["back"]:
@@ -1882,6 +1890,15 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 	if int(u.get("tend", 0)) > 0:
 		notes.append("Tends %d" % int(u["tend"]))
 		note_tips.append("Tends %d: once a round, free, the hero gives one wounded stack of its troops within %d hexes up to %d health back, and its fallen stand up again as far as that reaches." % [int(u["tend"]), int(tb.rule("tend_reach", 0)), int(u["tend"])])
+	var aura: Dictionary = u.get("aura", {})
+	if not aura.is_empty():
+		# A hero whose presence is an aura (decision 0066).
+		notes.append("%s +%d%%" % [aura["name"], int(aura["pct"])])
+		note_tips.append("%s: its troops within %d hexes of it deal %d%% more damage." % [aura["name"], int(aura["reach"]), int(aura["pct"])])
+	elif int(u.get("aura_pct", 0)) > 0:
+		var lord: Dictionary = tb.aura_hero(String(u["side"])).get("aura", {})
+		notes.append("%s +%d%%" % [lord.get("name", "Aura"), int(u["aura_pct"])])
+		note_tips.append("%s: its hero stands within %d hexes of it, so it deals %d%% more damage." % [lord.get("name", "Aura"), int(lord.get("reach", 0)), int(u["aura_pct"])])
 	var pool := _points_text(u)
 	if pool != "":
 		notes.append(pool)
@@ -3525,7 +3542,22 @@ func _reach_outline(cell: Vector2i, ring: int) -> PackedVector2Array:
 	if key == _reach_edge_key:
 		return _reach_edge
 	_reach_edge_key = key
-	_reach_edge = PackedVector2Array()
+	_reach_edge = _outline_of(cell, ring)
+	return _reach_edge
+
+
+## The edge of a hero's aura (decision 0066), kept like the reach's until the hero moves.
+func _aura_outline(cell: Vector2i, ring: int) -> PackedVector2Array:
+	var key := "%s|%d|%s|%.2f" % [str(cell), ring, str(_origin), _hex]
+	if key != _aura_edge_key:
+		_aura_edge_key = key
+		_aura_edge = _outline_of(cell, ring)
+	return _aura_edge
+
+
+## The outer edge of the hexes within `ring` of `cell`, as pairs of points.
+func _outline_of(cell: Vector2i, ring: int) -> PackedVector2Array:
+	var edge := PackedVector2Array()
 	for x in tb.cols:
 		for y in tb.rows:
 			var c := Vector2i(x, y)
@@ -3545,9 +3577,9 @@ func _reach_outline(cell: Vector2i, ring: int) -> PackedVector2Array:
 					if d < least:
 						least = d
 						side = i
-				_reach_edge.append(pts[side])
-				_reach_edge.append(pts[(side + 1) % 6])
-	return _reach_edge
+				edge.append(pts[side])
+				edge.append(pts[(side + 1) % 6])
+	return edge
 
 
 ## The board over the painted ground: faint hexes, wreckage, and scorched marks where
@@ -3873,6 +3905,21 @@ func _paint_units(ci: Control) -> void:
 						# An enemy beyond the weapon's reach, which no walk brings into it, is ringed faintly.
 						var weak: bool = shoot and tb.range_mult(u, u["cell"], f) < 1.0 and tb.fire_cells(u, f, _reach).is_empty()
 						ci.draw_polyline(pts, Color(UIKit.BAD if by_hand else PSY_COLOR, (0.2 if weak else 0.45) + 0.3 * pulse * (0.4 if weak else 1.0)), 1.5 if weak else 2.5, true)
+				# The acting side's hero's aura (decision 0066): a gilt line around the hexes
+				# where its troops fight harder, and a gilt ring under each stack inside it.
+				var lord := tb.aura_hero(String(u["side"]))
+				if not lord.is_empty() and tb.living(String(u["side"])).size() > 1:
+					var ae := _aura_outline(lord["cell"], int(lord["aura"]["reach"]))
+					var gilt := UIKit.GOLD.lightened(0.25)
+					for i in range(0, ae.size(), 2):
+						ci.draw_line(ae[i], ae[i + 1], Color(gilt, 0.16 + 0.05 * pulse), 7.0, true)
+						ci.draw_line(ae[i], ae[i + 1], Color(gilt, 0.7 + 0.15 * pulse), 2.5, true)
+					for c in tb.living(String(u["side"])):
+						if int(c.get("aura_pct", 0)) > 0:
+							var ap := _hex_points(_cell_pos(c["cell"]), 0.82)
+							ci.draw_colored_polygon(ap, Color(gilt, 0.07 + 0.03 * pulse))
+							ap.append(ap[0])
+							ci.draw_polyline(ap, Color(gilt, 0.55 + 0.15 * pulse), 2.0, true)
 				if int(u.get("tend", 0)) > 0 and not bool(u.get("tended", false)):
 					# The wounded a hero could tend from here (decision 0065).
 					for c in tb.tend_targets(u, u["cell"]):

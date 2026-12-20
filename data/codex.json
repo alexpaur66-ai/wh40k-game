@@ -34,6 +34,13 @@
 			"She cannot tend a stack that is destroyed, nor a hero, and she must stand close: troops who run ahead of her fight without her hands. Keep her behind the line that takes the blows, and keep the enemy off her.",
 			"Acts of Faith still mend a little of every stack's wounds each round, wherever it stands. A quick battle has no ground and nobody is tended there."
 		]},
+		"presence": {"name": "A Captain among his men", "lore": "They fight as he taught them, and harder while he watches.", "paras": [
+			"On the battlefield a Space Marine Captain leads by standing among his troops. While he lives, every stack of his own troops within {captain_aura_reach} hexes of him deals more damage, with shot and blade alike: {captain_aura_pct}% more, and {captain_aura_per_level}% more for each of his levels, so {captain_aura_at_10}% under a Captain of level 10. This is his {captain_aura}.",
+			"A gilt line runs around the hexes he reaches, and a gilt ring lies under each stack inside it. The plate over an enemy says what the {captain_aura} adds to the blow, or that the blow would be struck from beyond his reach. He does not gain by it himself, and it ends the moment he falls.",
+			"So keep the line near him, and keep him alive: a Captain who runs ahead to duel leaves his guns without him. Troops who must charge far from him strike without it.",
+			"The Space Marines' {close_fighters} are as deadly with fist and blade as with the bolter: hand to hand they deal their full damage, where other shooters deal {melee_pct}% of theirs. An enemy who closes with them has not silenced them.",
+			"A quick battle has no ground: no Captain stands near or far there, and nobody fights at close quarters."
+		]},
 		"retreat": {"name": "Retreat", "lore": "A hero who lives can raise another army.", "paras": [
 			"When a battle goes wrong, a hero may run. They escape to the nearest stronghold of their side that has no other hero in it, and live. The army they led is lost, and nothing is paid back for it.",
 			"A side may retreat when its hero is in the battle and a stronghold of its side has room. Both sides of a battle in the field may, and so may whoever storms a stronghold or a lair. The defenders of a stronghold never do: they stand or fall with its walls.",
