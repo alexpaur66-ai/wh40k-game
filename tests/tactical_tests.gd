@@ -3724,3 +3724,23 @@ func test_forecast_of_a_guarded_stack() -> void:
 	if not hits.is_empty():
 		var dmg := int(hits[0]["dmg"])
 		check(dmg >= int(now["min"]) and dmg <= int(now["max"]), "within the forecast (%d in %d-%d)" % [dmg, int(now["min"]), int(now["max"])])
+	# Target Elimination and rapid fire go by the stack fired at, as `_strike` has them
+	# (decision 0078), though its hero steps in front and takes the shot.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "intercessors", "count": 6}, {"unit": "tactical_marines", "count": 6}], [{"unit": "battle_sisters", "count": 20}], null, hosp))
+	clear_obstacles(tb2)
+	var inter := stack(tb2, "attacker", "intercessors")
+	var tacs := stack(tb2, "attacker", "tactical_marines")
+	var line := stack(tb2, "defender", "battle_sisters")
+	var hh := hero(tb2, "defender")
+	put(tb2, inter, Vector2i(2, 2))
+	put(tb2, tacs, Vector2i(3, 4))
+	put(tb2, line, Vector2i(5, 4))
+	put(tb2, hh, Vector2i(5, 8))
+	line["guarded"] = 1
+	inter["focus"] = int(line["uid"])
+	var marked := tb2.forecast(inter, line, true, inter["cell"])
+	check(int(marked.get("guard", -1)) == int(hh["uid"]), "the hero steps in front of the marked stack")
+	check(int(marked["focus"]) > 0 and int(marked["focus"]) == tb2.focus_pct(inter, line), "Target Elimination counts the stack it marked (%d)" % int(marked["focus"]))
+	var close := tb2.forecast(tacs, line, true, tacs["cell"])
+	check(Hex.distance(tacs["cell"], line["cell"]) <= 2 and Hex.distance(tacs["cell"], hh["cell"]) > 2, "the stack stands close and its hero far")
+	check(int(close["rapid"]) > 0 and int(close["rapid"]) == tb2.rapid_pct(tacs, Hex.distance(tacs["cell"], line["cell"])), "rapid fire counts the hex fired at, not the hero's (%d)" % int(close["rapid"]))

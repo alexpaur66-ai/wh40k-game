@@ -946,11 +946,11 @@ func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2
 		striker = _blessed(striker)
 	var sworn := pact_pct(u) if pact and striker["total_hp"] > 0 else 0
 	var pm := 1.0 + sworn / 100.0
-	var focus := focus_pct(u, target, ranged)
+	var focus := focus_pct(u, aimed, ranged)   # the stack fired at, guarded or not, as `_strike` has it
 	pm *= 1.0 + focus / 100.0
 	var out := _span(striker, target, mult * shock * pm, ranged) if striker["total_hp"] > 0 else {"min": 0, "max": 0, "slain_min": 0, "slain_max": 0}
 	out["focus"] = focus
-	out["rapid"] = rapid_pct(u, Hex.distance(from_cell, target["cell"])) if ranged and mult > 0.0 else 0
+	out["rapid"] = rapid_pct(u, Hex.distance(from_cell, aimed["cell"])) if ranged and mult > 0.0 else 0   # by the hex fired at
 	out["pact"] = sworn
 	out["pact_fail"] = pact_fail(u) if sworn > 0 else 0
 	out["pact_toll"] = pact_toll(striker) if sworn > 0 else 0
