@@ -629,6 +629,8 @@ static func _ground_worth(tb: TacticalBattle, u: Dictionary, cell: Vector2i) -> 
 	if not tb.objectives.has(cell):
 		return 0.0
 	var mine: bool = tb.objectives[cell] == u["side"]
+	if not mine and not tb.can_take(u, cell):
+		return 0.0   # Defenders of the Faith stand beside it (decision 0080): standing there takes nothing
 	# What this unit would make the ground worth (the Boyz more: Get Da Good Bitz), less
 	# what its side has from it already.
 	var pct := tb.ground_worth(u) - (int(tb.ground_pct.get(cell, 0)) if mine else 0)

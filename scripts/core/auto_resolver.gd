@@ -64,6 +64,10 @@ static func special_pct(c: Dictionary, rnd: int, target: Dictionary = {}) -> int
 	# enemy the side swore it against this round.
 	if int(c.get("oath_pct", 0)) > 0 and bool(target.get("sworn", false)) and target.get("side") != c.get("side"):
 		pct += int(c["oath_pct"])
+	# Storm of Retribution (decision 0080): set on the battlefield only, against an enemy
+	# that has destroyed a stack or the hero of this unit's faction ("felled").
+	if int(c.get("storm_pct", 0)) > 0 and target.get("side") != c.get("side") and (target.get("felled", []) as Array).has(String(c.get("faction", ""))):
+		pct += int(c["storm_pct"])
 	return pct
 
 

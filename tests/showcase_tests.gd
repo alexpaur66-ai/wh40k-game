@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles", "glory", "rod", "ladz", "squads", "runts"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles", "glory", "rod", "ladz", "squads", "runts", "sisters"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -732,6 +732,47 @@ func _runts(gs: GameState, me: Dictionary, tag: String) -> void:
 		t.check(not got.is_empty() and opening.has_trait(got[0], String(pair[1])), "%s: the army has %s with %s" % [tag, pair[0], pair[1]])
 	var boss: Array = mine.filter(func(u): return u["is_hero"])
 	t.check(not boss.is_empty() and int(boss[0].get("pp_max", 0)) > 0 and not opening.objectives.is_empty(), "%s: a hero with a pool of points, and ground worth holding on the field" % tag)
+	var won := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		tb.auto_finish()
+		if tb.result()["winner"] == "attacker":
+			won += 1
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+
+
+func _sisters(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var zeal := TacticalBattle.trait_info("impetuous_fervour")
+	var storm := int(TacticalBattle.trait_info("storm_of_retribution").get("pct", 0))
+	var ward := int(TacticalBattle.trait_info("sworn_protectors").get("ward_pct", 0))
+	var ahead := int(TacticalBattle.trait_info("infiltrate").get("ahead", 0))
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	for e in Showcase.all():
+		if String(e["id"]) == "sisters":
+			said += " " + String(e.get("summary", ""))
+	t.check(said.contains("stays theirs while Battle Sisters stand next to it") and said.contains("stays theirs while they stand next to it") and int(TacticalBattle.trait_info("defenders_of_the_faith").get("reach", 0)) == 1,
+		"%s: the note's words for the Battle Sisters are the data's (next to the ground)" % tag)
+	t.check(said.contains("deal %d%% more with every attack and %d%% more to an enemy on or next to an objective" % [int(zeal.get("pct", 0)), int(zeal.get("near_pct", 0))]) and said.contains("every attack deals %d%% more damage, and %d%% more to an enemy" % [int(zeal.get("pct", 0)), int(zeal.get("near_pct", 0))]) and said.contains("they begin %d columns ahead" % ahead),
+		"%s: and for the Novitiates (+%d%%, +%d%%, %d columns)" % [tag, int(zeal.get("pct", 0)), int(zeal.get("near_pct", 0)), ahead])
+	t.check(said.contains("Retributors deal %d%% more to an enemy that has destroyed" % storm) and said.contains("they deal %d%% more damage to an enemy that has destroyed" % storm),
+		"%s: and for the Retributors (+%d%%)" % [tag, storm])
+	t.check(said.contains("Celestian Sacresants take %d%% less damage while" % ward) and said.contains("they take %d%% less damage from anything" % ward),
+		"%s: and for the Celestian Sacresants (%d%%)" % [tag, ward])
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open" % tag)
+	var opening := TacticalBattle.new(b.duplicate(true))
+	var mine: Array = opening.sides["attacker"]
+	for pair in [["battle_sisters", "defenders_of_the_faith"], ["novitiates", "impetuous_fervour"], ["novitiates", "infiltrate"], ["retributors", "storm_of_retribution"], ["celestian_sacresants", "sworn_protectors"]]:
+		var got: Array = mine.filter(func(u): return not u["is_hero"] and u["unit"] == pair[0])
+		t.check(not got.is_empty() and opening.has_trait(got[0], String(pair[1])), "%s: the army has %s with %s" % [tag, pair[0], pair[1]])
+	var sac: Array = mine.filter(func(u): return not u["is_hero"] and u["unit"] == "celestian_sacresants")
+	t.check(not sac.is_empty() and int(sac[0].get("lead_ward_pct", 0)) == ward and not opening.objectives.is_empty(), "%s: the Sacresants are warded as the battle opens, and the field has ground worth holding" % tag)
 	var won := 0
 	for seed in 4:
 		var played: Dictionary = b.duplicate(true)

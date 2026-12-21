@@ -1196,9 +1196,19 @@ func _null_name(u: Dictionary) -> String:
 
 
 ## The name of the aura that wards the unit where it stands now ("" if none does).
-## What the ward a leader's life gives a stack is called (decision 0077: Da Boss' Ladz).
-func _lead_name(_u: Dictionary) -> String:
-	return String(TacticalBattle.trait_info("da_boss_ladz").get("name", "Ward"))
+## What the ward a leader's life gives a stack is called (decision 0077: Da Boss' Ladz;
+## decision 0080: Sworn Protectors).
+func _lead_name(u: Dictionary) -> String:
+	var t := tb.lead_trait(u)
+	return String(TacticalBattle.trait_info(t if t != "" else "da_boss_ladz").get("name", "Ward"))
+
+
+## The name of the living hero of the unit's side ("their hero" if it has none).
+func _leader_name(u: Dictionary) -> String:
+	for h in tb.sides[String(u["side"])]:
+		if h["is_hero"] and h["total_hp"] > 0:
+			return String(h["name"])
+	return "their hero"
 
 
 func _ward_name(u: Dictionary) -> String:
@@ -1798,7 +1808,12 @@ func _work_out_plan() -> void:
 	if target.is_empty():
 		if _reach.has(_hover):
 			_plan = {"kind": "move", "path": tb.path_to(u, _hover, _reach)}
-			if _objectives.has(_hover) and _objectives[_hover] != String(u["side"]):
+			if _objectives.has(_hover) and _objectives[_hover] != String(u["side"]) and not tb.can_take(u, _hover):
+				# Defenders of the Faith (decision 0080): the enemy's Battle Sisters stand beside it.
+				var guards: Array = tb.defenders_at(_hover, String(_objectives[_hover]))
+				_plan["head"] = String(TacticalBattle.trait_info("defenders_of_the_faith").get("name", "Defended"))
+				_plan["text"] = "The %s stand beside this ground:\nit stays theirs while they do" % (guards[0]["name"] if not guards.is_empty() else "enemy")
+			elif _objectives.has(_hover) and _objectives[_hover] != String(u["side"]):
 				_plan["head"] = "Ground worth holding"
 				_plan["text"] = "Take it: your side strikes %d%% harder\nfrom the next round, while it holds it" % tb.ground_worth(u)
 				if tb.ground_worth(u) > int(tb.rule("hold_pct", 0)):
@@ -1810,7 +1825,7 @@ func _work_out_plan() -> void:
 		elif _tele.has(_hover):
 			# Teleport strike (decision 0067): a free hex beyond its walk, far enough from the enemy.
 			_plan = {"kind": "teleport", "head": "Teleport strike", "text": "They vanish and appear here\nOnce a battle; it takes their turn"}
-			if _objectives.has(_hover) and _objectives[_hover] != String(u["side"]):
+			if _objectives.has(_hover) and tb.can_take(u, _hover):
 				_plan["text"] = String(_plan["text"]) + "\nAnd they take this ground"
 		elif _obstacles.has(_hover):
 			var tall: bool = TacticalBattle.cfg().get("tall", []).has(String(_obstacles[_hover]))
@@ -2136,6 +2151,12 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 		s += "\nRapid fire: +%d%% within %d hexes" % [rapid, int(TacticalBattle.trait_info("rapid_fire").get("within", 0))]
 	if int(fc.get("focus", 0)) > 0:
 		s += "\nTarget Elimination: +%d%% at the enemy they fired at last" % int(fc["focus"])
+	if int(fc.get("fervour", 0)) > 0:
+		# Impetuous Fervour (decision 0080): the Novitiates' every attack.
+		s += "\nImpetuous Fervour: +%d%%%s" % [int(fc["fervour"]), " at the objective" if fc.get("fervour_near", false) else ""]
+	if int(fc.get("storm", 0)) > 0:
+		# Storm of Retribution (decision 0080): at an enemy that destroyed Sisters.
+		s += "\nStorm of Retribution: +%d%% at those who destroyed Sisters" % int(fc["storm"])
 	if int(fc.get("big_game", 0)) > 0:
 		s += "\nRighteous Paragons: +%d%% against vehicles and monsters" % int(fc["big_game"])
 	if int(fc.get("oath", 0)) > 0:
@@ -2424,9 +2445,9 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 		notes.append("Warded %d%%" % int(u["aura_ward_pct"]))
 		note_tips.append("%s: %s, so it takes %d%% less damage." % [_ward_name(u), "one of its stacks stands near it" if u["is_hero"] else "its hero stands near it", int(u["aura_ward_pct"])])
 	if int(u.get("lead_ward_pct", 0)) > 0:
-		# Da Boss' Ladz (decision 0077), while their Warboss lives.
+		# Da Boss' Ladz (decision 0077) and Sworn Protectors (decision 0080), while their leader lives.
 		notes.append("Warded %d%%" % int(u["lead_ward_pct"]))
-		note_tips.append("%s: their Warboss lives, so they take %d%% less damage." % [_lead_name(u), int(u["lead_ward_pct"])])
+		note_tips.append("%s: %s lives, so they take %d%% less damage." % [_lead_name(u), _leader_name(u), int(u["lead_ward_pct"])])
 	if u.has("waaagh"):
 		# The Waaagh! (decision 0070), while it is on.
 		notes.append("The Waaagh! is on")
@@ -2445,6 +2466,14 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 		var loot := TacticalBattle.trait_info("thievin_scavengers")
 		notes.append("Scavenging")
 		note_tips.append("Scavenging: they stand on or next to ground their side holds. When the next round begins, %d times in 100 their hero gets %d points for its powers back." % [int(loot.get("chance", 0)), int(loot.get("points", 0))])
+	if not u["is_hero"] and tb.has_trait(u, "defenders_of_the_faith") and tb.defending_ground(u):
+		# Defenders of the Faith (decision 0080): beside ground their side holds.
+		notes.append("Defends the ground")
+		note_tips.append("Defends the ground: they stand next to ground their side holds. While they do, an enemy that steps onto it does not take it.")
+	if tb.marked_for_retribution(u):
+		# Storm of Retribution (decision 0080): it destroyed a stack of Sisters.
+		notes.append("Marked for retribution")
+		note_tips.append("Marked for retribution: it destroyed Sisters in this battle, so the %s deal %d%% more damage to it." % [_and_units("storm_of_retribution", TacticalBattle.other(String(u["side"]))), int(TacticalBattle.trait_info("storm_of_retribution").get("pct", 0))])
 	var marked := _marked_by(u)
 	if not marked.is_empty():
 		# Target Elimination (decision 0078): the enemy its last shot was fired at.
@@ -2703,6 +2732,8 @@ func _show(evs: Array) -> void:
 					_nums.stamp(_cell_pos(e["cell"]) + Vector2(0, -_hex * 0.9), "Da good bitz!" if e.get("bitz", false) else "Ground taken", _side_color(String(e["side"])), 24)
 					Audio.sfx("stomp", -16.0)
 					await _wait(0.3)
+			"defended":
+				await _anim_defended(e)
 			"hold":
 				_held_words(e)
 			"scavenge":
@@ -3309,6 +3340,12 @@ func _anim_blow(e: Dictionary) -> void:
 	if e.get("focus", false):
 		# Target Elimination (decision 0078): a shot at the enemy the stack fired at last.
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Target Elimination!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	if e.get("fervour", false) and not is_back:
+		# Impetuous Fervour (decision 0080): the Novitiates' blow at whoever stands at an objective.
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Impetuous Fervour!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	if e.get("storm", false) and not is_back:
+		# Storm of Retribution (decision 0080): fire at the enemy that destroyed Sisters.
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Storm of Retribution!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
 	if e.get("shock", false):
 		# Shock Assault (decision 0068): a blow at whoever stands at an objective.
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Shock Assault!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
@@ -3752,6 +3789,30 @@ func _anim_power(e: Dictionary) -> void:
 			_round_label.text = "%s has fallen!" % t.name
 			await _pieces.hero_fall(t)
 			_round_label.text = "Round %d" % _round_n
+
+
+## Defenders of the Faith (decision 0080): an enemy stepped onto ground the Battle
+## Sisters stand beside, and it stays theirs: the words rise over them and over the ground.
+func _anim_defended(e: Dictionary) -> void:
+	_refresh_cards()
+	if _fast:
+		return
+	var guards := _tok(e["side"], e["slot"])
+	if guards != null and guards.alive:
+		_float_text(guards.pos + Vector2(0, -_hex * 1.3), "Defenders of the Faith!", _side_color(String(e["side"])), maxf(0.45, _dt(0.9)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+		_vfx.aura(_chest(guards), _side_color(String(e["side"])), 0.7, _dt(0.5))
+	_nums.stamp(_cell_pos(e["cell"]) + Vector2(0, -_hex * 0.9), "Ground defended", _side_color(String(e["side"])), 22)
+	Audio.sfx("stomp", -18.0)
+	await _wait(0.45)
+
+
+## The living stacks of `side_key` that carry `trait_id`, by name ("Retributors").
+func _and_units(trait_id: String, side_key: String) -> String:
+	var names: Array = []
+	for c in tb.sides[side_key]:
+		if c["total_hp"] > 0 and not c["is_hero"] and tb.has_trait(c, trait_id) and not names.has(String(c["name"])):
+			names.append(String(c["name"]))
+	return " and ".join(names) if not names.is_empty() else "enemy"
 
 
 ## Thievin' Scavengers (decision 0079): the Gretchin bring their hero what they stole by
