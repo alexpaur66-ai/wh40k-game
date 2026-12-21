@@ -1669,6 +1669,14 @@ func test_storm_of_retribution() -> void:
 	check(tb.act({"type": "shoot", "target": nobz["uid"]}) == "", "the Retributors fire")
 	var hits: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
 	check(hits.size() == 1 and hits[0].get("storm", false) and int(hits[0]["dmg"]) >= int(after["min"]) and int(hits[0]["dmg"]) <= int(after["max"]), "the shot lands as forecast and says so (%s)" % str(hits))
+	# A stack raised from the dead and destroyed again marks its new destroyer.
+	sisters["total_hp"] = int(sisters["hp_each"])
+	sisters["count"] = 1
+	sisters["cell"] = Vector2i(6, 7)
+	tb._stand_up(sisters)
+	bring_up(tb, boyz)
+	check(tb.act({"type": "attack", "target": sisters["uid"], "from": boyz["cell"]}) == "" and sisters["total_hp"] <= 0, "the Battle Sisters are raised and the Boyz destroy them")
+	check((boyz.get("felled", []) as Array).has("sororitas") and tb.marked_for_retribution(boyz), "whoever destroys them the second time is marked as well")
 	# A hero who destroys Sisters with a power is marked as well.
 	var tb2 := TacticalBattle.new(battle_of([{"unit": "retributors", "count": 10}, {"unit": "battle_sisters", "count": 1}], [{"unit": "boyz", "count": 30}], null, Balance.typical_hero("weirdboy", 8)))
 	clear_obstacles(tb2)

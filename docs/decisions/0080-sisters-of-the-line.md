@@ -44,22 +44,22 @@ Played win % of each class at Border clash / Warzone / Apocalypse, 20 fights a p
 | class | before | after |
 |---|---|---|
 | Canoness | 59 (-9) / 62 (-7) / 51 (-8) | 59 (-9) / 64 (-6) / 50 (-8) |
-| Hospitaller | 46 (+8) / 36 (+0) / 53 (+14) | 46 (+10) / 41 (+3) / 52 (+13) |
+| Hospitaller | 46 (+8) / 36 (+0) / 53 (+14) | 46 (+10) / 40 (+3) / 52 (+13) |
 | Captain | 57 (+7) / 50 (-6) / 36 (-5) | 57 (+7) / 50 (-6) / 33 (-7) |
 | Librarian | 36 (-4) / 32 (-3) / 57 (+10) | 36 (-4) / 33 (-3) / 56 (+9) |
 | Warboss | 48 (-7) / 53 (-3) / 43 (-1) | 48 (-7) / 51 (-4) / 43 (+0) |
 | Weirdboy | 46 (+0) / 56 (+10) / 54 (+9) | 46 (+0) / 56 (+10) / 54 (+9) |
 | Chaos Lord | 50 (-5) / 41 (-7) / 55 (-10) | 50 (-5) / 41 (-8) / 54 (-9) |
-| Sorcerer | 56 (+9) / 52 (+9) / 55 (-2) | 56 (+9) / 52 (+9) / 56 (-1) |
+| Sorcerer | 56 (+9) / 52 (+9) / 55 (-2) | 56 (+9) / 51 (+9) / 56 (-1) |
 
 By faction:
 
 | faction | before | after |
 |---|---|---|
-| Adepta Sororitas | 53 (-1) / 49 (-4) / 52 (+3) | 53 (+1) / 53 (-2) / 51 (+3) |
+| Adepta Sororitas | 53 (-1) / 49 (-4) / 52 (+3) | 53 (+1) / 52 (-2) / 51 (+3) |
 | Space Marines | 47 (+2) / 41 (-5) / 47 (+3) | 47 (+2) / 42 (-5) / 45 (+1) |
 | Orks | 47 (-4) / 55 (+4) / 49 (+4) | 47 (-4) / 54 (+3) / 49 (+5) |
-| Chaos Space Marines | 53 (+2) / 47 (+1) / 55 (-6) | 53 (+2) / 47 (+1) / 55 (-5) |
+| Chaos Space Marines | 53 (+2) / 47 (+1) / 55 (-6) | 53 (+2) / 46 (+1) / 55 (-5) |
 
 Pairings won or lost outright, of 56 at each stage: 0 / 3 / 0 before, 0 / 2 / 0 after.
 
@@ -69,13 +69,15 @@ What moved, and why (whole tables of `tools/dev/pairings.gd`, main after decisio
 
 - No pairing without a Canoness or a Hospitaller in it moved at any stage.
 - Border clash, where no Retributors stand: one fight in the whole table (Hospitaller against the Canoness 9 to 10 of 20). Defenders of the Faith alone moves next to nothing when two battle AIs play: their Battle Sisters stand where their guns reach, not beside the ground.
-- Hospitaller, Warzone 36 to 41, the table's lowest row but one: against the Warboss 6 to 9, against the Chaos Lord 1 to 4, against the Captain 1 to 2. Her armies lose stacks before they win, and the Retributors then turn on whoever destroyed them.
+- Hospitaller, Warzone 36 to 40, the table's lowest row but one: against the Warboss 6 to 9, against the Chaos Lord 1 to 3, against the Captain 1 to 2. Her armies lose stacks before they win, and the Retributors then turn on whoever destroyed them.
 - Canoness, Warzone 62 to 64 (where she stood before decision 0079): against the Warboss 6 to 9, the Weirdboy 8 to 9, the Hospitaller 11 to 10.
 - Apocalypse: Canoness 51 to 50 (Hospitaller 8 to 6, Librarian 7 to 8, Weirdboy 15 to 14), Hospitaller 53 to 52 (Captain 13 to 12).
 - Captain, Apocalypse 36 to 33: his row against the Hospitaller 12 to 9 and against the Canoness 4 to 3. With the storm at 20% the row is 33 as well; with no storm, or with no Defenders of the Faith, it is 34. It is the same close pairings tipping by a fight or two, not the size of a number.
-- Warboss, Warzone 53 to 51 (Hospitaller 16 to 14); Chaos Lord, Apocalypse 55 to 54 (Hospitaller 12 to 10); Librarian 32 to 33 and 57 to 56; Sorcerer, Apocalypse 55 to 56.
+- Warboss, Warzone 53 to 51 (Hospitaller 16 to 14); Chaos Lord, Apocalypse 55 to 54 (Hospitaller 12 to 10); Librarian 32 to 33 and 57 to 56; Sorcerer, Warzone 52 to 51 (Hospitaller 12 to 11) and Apocalypse 55 to 56.
 
-The storm at 20% instead of 30%: the Hospitaller's Warzone row is 39 instead of 41. The number stays at 30.
+The storm at 20% instead of 30%: the Hospitaller's Warzone row was 39 instead of 41. The number stays at 30.
+
+The review of the pull request found that a stack raised from the dead and destroyed a second time did not mark its new destroyer; `_stand_up` now clears the stack's record. The single rows above (the storm at 20%, at none, without Defenders of the Faith) were measured before that; the tables and the pairings in the list are from after it. It moved two fights at Warzone: the Hospitaller against the Chaos Lord 4 to 3 (her row 41 to 40) and the Sorcerer against the Hospitaller 12 to 11 (his row 52 to 51).
 
 Armies without heroes, 40 fights each (20 from each side of the field), wins with the margin in brackets:
 
@@ -91,7 +93,7 @@ The fervour can turn a fight. Beginning ahead of the line is no gift in the batt
 
 ## Tests
 
-`tests/tactical_tests.gd` `test_defenders_of_the_faith` (free ground is anyone's; ground the Seraphim took and the Battle Sisters stand beside is refused to the Nobz who step onto it, with the event; a new round changes nothing; the Sisters walk off and the next round gives it to the Nobz; the fallen defend nothing; the battle AI weighs such ground at nothing), `test_impetuous_fervour` (they begin ahead; the lesser and the greater fervour against the same blow without the trait; the blow as forecast; their blow back at a striker on the ground), `test_storm_of_retribution` (no storm before anyone falls; the Nobz who destroy Battle Sisters are marked and the Boyz who destroy Scouts in the same army are not; the shot as forecast; a Weirdboy whose warp blast destroys a Sister is marked; no mark once no Retributors live) and `test_sworn_protectors` (warded under a Canoness and under a Hospitaller, the shot and the power; not the Battle Sisters, the hero or Nobz in the same army; the ward falls with her; none under a Warboss, where the Nobz have theirs). `tests/ui_sisters.gd`, run by `ui_tactical.gd` (alone: `-- only=sisters`): the Sacresants' card, the plate over defended ground and the Nobz' step onto it, the Battle Sisters' card, the Novitiates' plate and blow, the Boyz marked after they destroy the Seraphim, the Retributors' plate and shot. `tests/showcase_tests.gd` `_sisters`, and `tests/ui_explain.gd` for the codex page.
+`tests/tactical_tests.gd` `test_defenders_of_the_faith` (free ground is anyone's; ground the Seraphim took and the Battle Sisters stand beside is refused to the Nobz who step onto it, with the event; a new round changes nothing; the Sisters walk off and the next round gives it to the Nobz; the fallen defend nothing; the battle AI weighs such ground at nothing), `test_impetuous_fervour` (they begin ahead; the lesser and the greater fervour against the same blow without the trait; the blow as forecast; their blow back at a striker on the ground), `test_storm_of_retribution` (no storm before anyone falls; the Nobz who destroy Battle Sisters are marked and the Boyz who destroy Scouts in the same army are not; the shot as forecast; a stack raised from the dead and destroyed again marks its new destroyer; a Weirdboy whose warp blast destroys a Sister is marked; no mark once no Retributors live) and `test_sworn_protectors` (warded under a Canoness and under a Hospitaller, the shot and the power; not the Battle Sisters, the hero or Nobz in the same army; the ward falls with her; none under a Warboss, where the Nobz have theirs). `tests/ui_sisters.gd`, run by `ui_tactical.gd` (alone: `-- only=sisters`): the Sacresants' card, the plate over defended ground and the Nobz' step onto it, the Battle Sisters' card, the Novitiates' plate and blow, the Boyz marked after they destroy the Seraphim, the Retributors' plate and shot. `tests/showcase_tests.gd` `_sisters`, and `tests/ui_explain.gd` for the codex page.
 
 ## Still wrong
 

@@ -2543,6 +2543,7 @@ func _stand_up(u: Dictionary) -> void:
 		_occ[at] = u["uid"]
 	u["acted"] = true  # it gathers itself this round and acts from the next
 	u["retaliated"] = false
+	u.erase("avenged")  # whoever destroys it again is its destroyer too (decision 0080)
 	u["defending"] = false
 
 
