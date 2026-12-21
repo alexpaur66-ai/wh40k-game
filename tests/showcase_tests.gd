@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles", "glory", "rod", "ladz"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles", "glory", "rod", "ladz", "squads"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -688,6 +688,48 @@ func _ladz(gs: GameState, me: Dictionary, tag: String) -> void:
 		var hav: Array = opening.sides["attacker"].filter(func(u): return not u["is_hero"] and u["unit"] == "havocs")
 		t.check(not csm.is_empty() and not hav.is_empty() and opening.pact_fail(csm[0]) == again and opening.pact_fail(hav[0]) == fail and said.contains("where your Havocs' says %d" % fail),
 			"%s: the Chaos Space Marines' pact fails %d times in 100, the Havocs' %d" % [tag, again, fail])
+	var won := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		tb.auto_finish()
+		if tb.result()["winner"] == "attacker":
+			won += 1
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+
+
+func _squads(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var rapid := TacticalBattle.trait_info("rapid_fire")
+	var pct := int(rapid.get("pct", 0))
+	var within := int(rapid.get("within", 0))
+	var focus := int(TacticalBattle.trait_info("target_elimination").get("pct", 0))
+	var more := int(TacticalBattle.trait_info("assault_ramp").get("move", 0))
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	for e in Showcase.all():
+		if String(e["id"]) == "squads":
+			said += " " + String(e.get("summary", ""))
+	t.check(said.contains("their boltguns deal %d%% more within %d hexes" % [pct, within]) and said.contains("Rapid fire: +%d%% within %d hexes" % [pct, within]) and said.contains("within %d hexes deals %d%% more" % [within, pct])
+		and said.contains("Intercessors deal %d%% more to the enemy they fired at last" % focus) and said.contains("Target Elimination: +%d%%" % focus) and said.contains("their last shot deals %d%% more" % focus)
+		and said.contains("next to a Land Raider walk %d hexes farther" % more) and said.contains("next to it walk %d hexes farther" % more) and said.contains("answer two attacks"),
+		"%s: the note's numbers are the data's (%d%% within %d, %d%%, %d hexes)" % [tag, pct, within, focus, more])
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open" % tag)
+	var opening := TacticalBattle.new(b.duplicate(true))
+	var mine: Array = opening.sides["attacker"]
+	var tac: Array = mine.filter(func(u): return not u["is_hero"] and u["unit"] == "tactical_marines")
+	var ints: Array = mine.filter(func(u): return not u["is_hero"] and u["unit"] == "intercessors")
+	var term: Array = mine.filter(func(u): return not u["is_hero"] and u["unit"] == "terminators")
+	var raider: Array = mine.filter(func(u): return not u["is_hero"] and u["unit"] == "land_raider")
+	t.check(not tac.is_empty() and int(tac[0].get("counters", 0)) == 1 and opening.rapid_pct(tac[0], within) == pct and opening.rapid_pct(tac[0], within + 1) == 0, "%s: the Tactical Marines answer twice and fire rapidly within %d hexes" % [tag, within])
+	t.check(not ints.is_empty() and opening.has_trait(ints[0], "target_elimination"), "%s: the Intercessors carry Target Elimination" % tag)
+	t.check(not term.is_empty() and not raider.is_empty() and opening.has_trait(raider[0], "assault_ramp"), "%s: Terminators and a Land Raider with its ramp are in the army" % tag)
+	if not term.is_empty():
+		t.check(said.contains("their card says %d+%d" % [int(term[0]["speed"]), more]), "%s: the note names what the Terminators' card will say (%d+%d)" % [tag, int(term[0]["speed"]), more])
 	var won := 0
 	for seed in 4:
 		var played: Dictionary = b.duplicate(true)
