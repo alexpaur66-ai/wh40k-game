@@ -19,6 +19,7 @@ extends SceneTree
 ##                    ... -s res://tests/ui_tactical.gd -- only=miracles   (tests/ui_miracles.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=rod        (tests/ui_rod.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=ladz       (tests/ui_ladz.gd)
+##                    ... -s res://tests/ui_tactical.gd -- only=squads     (tests/ui_squads.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -83,6 +84,10 @@ func _run() -> void:
 		return
 	if only == "ladz":
 		await _ladz()
+		_finish()
+		return
+	if only == "squads":
+		await _squads()
 		_finish()
 		return
 	if only == "teleport":
@@ -500,6 +505,7 @@ func _run() -> void:
 	await _rites()
 	await _rod()
 	await _ladz()
+	await _squads()
 	await _teleport()
 	await _specialists()
 	await _pacts()
@@ -586,6 +592,17 @@ func _ladz() -> void:
 	if part != null:
 		ran = await part.run(self)
 	_check(ran == true, "the part for the Boyz, the Nobz and the Chaos Icon (tests/ui_ladz.gd) ran to its end")
+
+
+## The Space Marines' line: Combat Squads, rapid fire, Target Elimination and the Assault
+## Ramp (decision 0078).
+func _squads() -> void:
+	var part = TestEnv.part("res://tests/ui_squads.gd")
+	_check(part != null, "tests/ui_squads.gd compiles")
+	var ran = false
+	if part != null:
+		ran = await part.run(self)
+	_check(ran == true, "the part for the Space Marines' line (tests/ui_squads.gd) ran to its end")
 
 
 ## Miracle dice, as a person spends one (decision 0072).

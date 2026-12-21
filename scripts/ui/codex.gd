@@ -745,6 +745,15 @@ static func rules_text(text: String) -> String:
 		"ladz_ward": int(TacticalBattle.trait_info("da_boss_ladz").get("ward_pct", 0)),
 		"icon_units": _and_list(_units_with_trait("chaos_icon")),
 		"icon_fail": int(round(pow(float(TacticalBattle.trait_info("dark_pact").get("fail_pct", 0)), 2.0) / 100.0)),
+		# The Space Marines' line (decision 0078).
+		"squad_units": _and_list(_units_with_trait("combat_squads")),
+		"rapid_units": _and_list(_units_with_trait("rapid_fire")),
+		"rapid_pct": int(TacticalBattle.trait_info("rapid_fire").get("pct", 0)),
+		"rapid_within": int(TacticalBattle.trait_info("rapid_fire").get("within", 0)),
+		"focus_units": _and_list(_units_with_trait("target_elimination")),
+		"focus_pct": int(TacticalBattle.trait_info("target_elimination").get("pct", 0)),
+		"ramp_units": _and_list(_units_with_trait("assault_ramp")),
+		"ramp_move": int(TacticalBattle.trait_info("assault_ramp").get("move", 0)),
 		# Dark pacts (decision 0069).
 		"pact_units": _and_list(_units_with_trait("dark_pact")),
 		"pact_pct": int(TacticalBattle.trait_info("dark_pact").get("pct", 0)),

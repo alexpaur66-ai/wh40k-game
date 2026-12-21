@@ -136,6 +136,9 @@ func _init(b: Dictionary) -> void:
 				u["big_game_pct"] = int(trait_info("righteous_paragons").get("pct", 0))
 			if has_trait(u, "oath_of_moment"):
 				u["oath_pct"] = int(trait_info("oath_of_moment").get("pct", 0))   # counted against a sworn enemy only
+			if has_trait(u, "combat_squads"):
+				# Combat Squads (decision 0078): its two squads each answer an attack in a round.
+				u["counters"] = int(u.get("counters", 0)) + int(trait_info("combat_squads").get("answers", 1))
 			if u["is_hero"]:
 				u["tend"] = tend_of(b[side_key].get("hero"))
 				u["aura"] = aura_of(b[side_key].get("hero"))
@@ -205,7 +208,7 @@ func has_trait(u: Dictionary, trait_id: String) -> bool:
 func reach(u: Dictionary) -> Dictionary:
 	var out := {}
 	var start: Vector2i = u["cell"]
-	var mv: int = u["move"]
+	var mv: int = int(u["move"]) + ramp_move(u)
 	if has_trait(u, "jump"):
 		for x in cols:
 			for y in rows:
@@ -409,8 +412,40 @@ func range_of(u: Dictionary) -> int:
 ## reach, long_range_pct beyond.
 func shot_mult(u: Dictionary, dist: int) -> float:
 	if has_trait(u, "long_range") or int(u.get("sure_shot", 0)) > 0 or dist <= range_of(u):
-		return 1.0
+		return 1.0 + rapid_pct(u, dist) / 100.0
 	return rule("long_range_pct", 40) / 100.0
+
+
+## Assault Ramp (decision 0078): hexes a stack on foot walks farther in a turn it begins
+## next to a living machine of its side that carries the trait (the Land Raider): the
+## trait's "move". Vehicles and monsters ride in nothing, and neither do troops of another
+## faction who march in the same army.
+func ramp_move(u: Dictionary) -> int:
+	if Powers.is_big(u) or has_trait(u, "assault_ramp"):
+		return 0
+	for c in sides[String(u["side"])]:
+		if int(c["total_hp"]) > 0 and has_trait(c, "assault_ramp") and Hex.distance(c["cell"], u["cell"]) == 1 \
+				and String(u.get("faction", "")) == String(c.get("faction", "")):
+			return int(trait_info("assault_ramp").get("move", 0))
+	return 0
+
+
+## Target Elimination (decision 0078): what a shot of the stack's own turn gains, in
+## percent, at the enemy it fired at with its last shot (the unit's "focus", that enemy's
+## uid): the trait's "pct". Its answering fire and its fire at a charge neither gain it
+## nor change whom it has marked.
+func focus_pct(u: Dictionary, target: Dictionary, ranged := true) -> int:
+	if not ranged or not has_trait(u, "target_elimination") or int(u.get("focus", -1)) != int(target["uid"]):
+		return 0
+	return int(trait_info("target_elimination").get("pct", 0))
+
+
+## Rapid fire (decision 0078): what a boltgun's shot gains at close range, in percent: the
+## trait's "pct" at an enemy no farther than its "within" hexes, 0 beyond.
+func rapid_pct(u: Dictionary, dist: int) -> int:
+	if not has_trait(u, "rapid_fire") or dist > int(trait_info("rapid_fire").get("within", 2)):
+		return 0
+	return int(trait_info("rapid_fire").get("pct", 0))
 
 
 ## Share of damage a shot from `from_cell` keeps on its way to `target`: its weapon's
@@ -867,7 +902,9 @@ func martyr_ready(target: Dictionary) -> bool:
 ## (it stands in the aura now and would strike from beyond it), "aura_name",
 ## "back": bool, "back_min", "back_max", "shock": the percent Shock Assault adds to the blow,
 ## "fallen": bool, "fallen_min", "fallen_max" (For the Chapter!: what the troops the shot
-## fells fire as they fall, where no ordinary answer comes), "pact": the percent a dark
+## fells fire as they fall, where no ordinary answer comes), "rapid": the percent Rapid
+## fire adds to a shot at close range (it is inside "mult"), "focus": the percent Target
+## Elimination adds at the enemy the stack fired at last, "pact": the percent a dark
 ## pact adds (0 without one), "pact_fail": the chance in 100 that the warp takes its toll
 ## first, "pact_toll", "pact_slain": the health and the troops it would take; "min" is
 ## then the blow of the stack the toll has thinned, "miracle": bool (a Miracle die is
@@ -909,7 +946,11 @@ func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2
 		striker = _blessed(striker)
 	var sworn := pact_pct(u) if pact and striker["total_hp"] > 0 else 0
 	var pm := 1.0 + sworn / 100.0
+	var focus := focus_pct(u, target, ranged)
+	pm *= 1.0 + focus / 100.0
 	var out := _span(striker, target, mult * shock * pm, ranged) if striker["total_hp"] > 0 else {"min": 0, "max": 0, "slain_min": 0, "slain_max": 0}
+	out["focus"] = focus
+	out["rapid"] = rapid_pct(u, Hex.distance(from_cell, target["cell"])) if ranged and mult > 0.0 else 0
 	out["pact"] = sworn
 	out["pact_fail"] = pact_fail(u) if sworn > 0 else 0
 	out["pact_toll"] = pact_toll(striker) if sworn > 0 else 0
@@ -1932,7 +1973,11 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 	if blessed:
 		_miracles[String(u["side"])] = miracle_dice(String(u["side"])) - 1
 		log_lines.append("A miracle guides %s." % (u["name"] if u["is_hero"] else "the %s" % u["name"]))
-	var dmg := _roll(_blessed(u) if blessed else u, t, mult * shock * pm, ranged)
+	# Target Elimination (decision 0078): a shot at the enemy the stack fired at last.
+	var focus := 1.0 + focus_pct(u, aimed, ranged) / 100.0
+	if ranged and has_trait(u, "target_elimination"):
+		u["focus"] = int(aimed["uid"])
+	var dmg := _roll(_blessed(u) if blessed else u, t, mult * shock * pm * focus, ranged)
 	var back_mult := shot_at(t, aimed["cell"], u["cell"]) if ranged else melee_mult(t) * back_shock
 	# The blow back is rolled from the strength the target had before the attack.
 	var back_roll := _roll(t, u, back_mult, ranged) if back_ok else 0
@@ -1948,11 +1993,15 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 	hit["ranged"] = ranged
 	if ranged and Powers.ignite_from_shot(u, t):
 		hit["burn"] = true
-	var surge := 1.0 if ranged else waaagh_mult(u) * glory_mult(u)
-	if mult < surge:
+	# Rapid fire (decision 0078) is named by itself: it is neither a charge nor a weak shot.
+	var rapid := rapid_pct(u, Hex.distance(u["cell"], aimed["cell"])) if ranged and mult > 0.0 else 0
+	var surge := 1.0 + rapid / 100.0 if ranged else waaagh_mult(u) * glory_mult(u)
+	if mult < surge - 0.0001:
 		hit["weak"] = true
-	elif mult > surge:
+	elif mult > surge + 0.0001:
 		hit["charge"] = true
+	if rapid > 0:
+		hit["rapid"] = true
 	if not ranged and waaagh_mult(u) > 1.0:
 		hit["waaagh"] = true
 	if oath_pct(u, t) > 0:
@@ -1961,6 +2010,8 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		hit["indirect"] = true   # it fell on troops the gun could not see (decision 0067)
 	if shock > 1.0:
 		hit["shock"] = true
+	if focus > 1.0:
+		hit["focus"] = true
 	if pm > 1.0:
 		hit["pact"] = true
 	if not ranged and int(u.get("glory_pct", 0)) > 0:

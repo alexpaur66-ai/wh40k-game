@@ -2,6 +2,35 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "squads",
+			"build": "2026-12-21",
+			"prs": [108],
+			"title": "The Space Marines' line",
+			"summary": "The Space Marines' troops of the line have rules of their own. Tactical Marines fight as two Combat Squads, so they answer two attacks a round, and their boltguns deal 50% more within 2 hexes. Intercessors deal 30% more to the enemy they fired at last. Marines who begin their turn next to a Land Raider walk 2 hexes farther.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "A Captain's line against a Warboss", "faction": "space_marines", "subfaction": "ultramarines", "class": "captain", "foe": "orks", "foe_class": "warboss", "worth": 30000,
+					"how": "Let the Orks come. When they are within 2 hexes of your Tactical Marines, hover them: the plate says Rapid fire: +50% within 2 hexes. Fire your Intercessors at one enemy twice: the second plate says Target Elimination: +30%. Begin your Terminators' turn beside the Land Raider and their card says 4+2.",
+					"army": [["tactical_marines", 40], ["intercessors", 40], ["terminators", 5], ["land_raider", 1]],
+					"foe_army": [["boyz", 80], ["nobz", 14], ["gretchin", 60], ["stormboyz", 20]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"$how",
+				"Tactical Marines (Combat Squads): in a round they answer two attacks, not one. Their card says Struck back once after the first.",
+				"Tactical Marines (Rapid fire): a boltgun's shot at an enemy within 2 hexes deals 50% more, and so does the fire they answer with from that near.",
+				"Intercessors (Target Elimination): a shot at the enemy they fired at with their last shot deals 30% more. Their card names the enemy they have marked.",
+				"Land Raider (Assault Ramp): Space Marines on foot, and their hero, who begin their turn next to it walk 2 hexes farther that turn.",
+				"Their cards on the battlefield name each rule. The codex has them under Rules of war, Specialists of the line."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "$faction", "subfaction": "$subfaction", "class": "$class"}, {"faction": "$foe", "class": "$foe_class", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 8, "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "ladz",
 			"build": "2026-12-21",
 			"prs": [107],
@@ -45,7 +74,7 @@
 					"how": "The Weirdboy's blasts and powers fall on your Sisters every round. Keep the line inside the gilt line around your Canoness and hover one of your stacks on his turn's plate: near her his blast takes far less.",
 					"army": [["battle_sisters", 60], ["retributors", 10], ["seraphim", 14], ["exorcist", 3]],
 					"foe_army": [["boyz", 80], ["nobz", 12], ["burna_boyz", 14], ["deff_dread", 2]]},
-				{"label": "A Canoness against a Librarian", "foe": "space_marines", "foe_class": "librarian", "worth": 26000,
+				{"label": "A Canoness against a Librarian", "foe": "space_marines", "foe_class": "librarian", "worth": 32000,
 					"how": "The Librarian wards his Marines and strikes yours with the mind. Walk your Canoness forward with the Battle Sisters, not ahead of them: inside her gilt line their bolters deal more and his powers less.",
 					"army": [["battle_sisters", 60], ["retributors", 10], ["seraphim", 14], ["exorcist", 3]],
 					"foe_army": [["scouts", 40], ["tactical_marines", 40], ["terminators", 8], ["dreadnought", 3]]}

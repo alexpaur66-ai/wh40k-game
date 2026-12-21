@@ -2102,7 +2102,9 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 		s = "%s steps in front and takes it\n%s" % [hit["name"], s]
 	# The Waaagh! is named on its own line: what is left is the charge, or a weak blow.
 	var surge := int(fc.get("waaagh", 0))
-	var mult: float = float(fc["mult"]) / (1.0 + surge / 100.0) / (1.0 + int(fc.get("glory", 0)) / 100.0)
+	# Rapid fire (decision 0078) too: it is the boltgun's own, not a charge.
+	var rapid := int(fc.get("rapid", 0))
+	var mult: float = float(fc["mult"]) / (1.0 + surge / 100.0) / (1.0 + int(fc.get("glory", 0)) / 100.0) / (1.0 + rapid / 100.0)
 	if mult < 0.999:
 		var why := "shooters fight poorly up close"
 		if ranged:
@@ -2120,6 +2122,10 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 		s += "\nCharge: +%d%%" % int(round((mult - 1.0) * 100.0))
 	if surge > 0:
 		s += "\nWaaagh!: +%d%% hand to hand" % surge
+	if rapid > 0:
+		s += "\nRapid fire: +%d%% within %d hexes" % [rapid, int(TacticalBattle.trait_info("rapid_fire").get("within", 0))]
+	if int(fc.get("focus", 0)) > 0:
+		s += "\nTarget Elimination: +%d%% at the enemy they fired at last" % int(fc["focus"])
 	if int(fc.get("big_game", 0)) > 0:
 		s += "\nRighteous Paragons: +%d%% against vehicles and monsters" % int(fc["big_game"])
 	if int(fc.get("oath", 0)) > 0:
@@ -2158,6 +2164,17 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 	if fc.get("fallen", false):
 		s += "\nFor the Chapter!: its fallen fire as they drop, %s" % _range_words(int(fc["fallen_min"]), int(fc["fallen_max"]))
 	return s
+
+
+## The living enemy a stack with Target Elimination fired at with its last shot
+## (decision 0078), or {}.
+func _marked_by(u: Dictionary) -> Dictionary:
+	if not tb.has_trait(u, "target_elimination") or int(u.get("focus", -1)) < 0:
+		return {}
+	for c in tb.sides[TacticalBattle.other(String(u["side"]))]:
+		if int(c["uid"]) == int(u["focus"]) and int(c["total_hp"]) > 0:
+			return c
+	return {}
 
 
 func _range_words(lo: int, hi: int) -> String:
@@ -2345,8 +2362,11 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 	var hp_text := "%d / %d" % [int(u["total_hp"]), int(u["start_hp"])] if u["is_hero"] else "%d each" % int(u["hp_each"])
 	stats.add_child(UIKit.icon_label("health", hp_text, 17, UIKit.PARCHMENT, "Health"))
 	var surge: int = int((u.get("waaagh", {}) as Dictionary).get("move", 0))   # the Waaagh!'s longer walk (decision 0070)
+	var ramp := tb.ramp_move(u)   # the Land Raider's Assault Ramp (decision 0078)
 	if surge > 0:
 		stats.add_child(UIKit.icon_label("speed", "%d+%d" % [int(u["speed"]), surge], 17, WAAAGH_COLOR, "Speed: acts earlier, moves this many hexes; the Waaagh! adds %d until the round ends" % surge))
+	elif ramp > 0:
+		stats.add_child(UIKit.icon_label("speed", "%d+%d" % [int(u["speed"]), ramp], 17, UIKit.GOLD, "Speed: acts earlier, moves this many hexes; the Assault Ramp adds %d in a turn it begins next to the Land Raider" % ramp))
 	else:
 		stats.add_child(UIKit.icon_label("speed", str(int(u["speed"])), 17, UIKit.PARCHMENT, "Speed: acts earlier, moves this many hexes"))
 	v.add_child(stats)
@@ -2410,11 +2430,20 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 		notes.append(pool)
 	if u["defending"]:
 		notes.append("Defending")
+	var marked := _marked_by(u)
+	if not marked.is_empty():
+		# Target Elimination (decision 0078): the enemy its last shot was fired at.
+		notes.append("Marked: %s" % marked["name"])
+		note_tips.append("Marked: its last shot was fired at the %s, so its next shot at them deals %d%% more." % [marked["name"], int(TacticalBattle.trait_info("target_elimination").get("pct", 0))])
 	if u["retaliated"]:
 		notes.append("Struck back")
+	elif int(u.get("back_used", 0)) > 0:
+		notes.append("Struck back once")
 	if not notes.is_empty():
 		if u["retaliated"]:
 			note_tips.append("Struck back: it has answered a blow this round and will not answer another.")
+		elif int(u.get("back_used", 0)) > 0:
+			note_tips.append("Struck back once: it has answered a blow this round and will answer another.")
 		# Many rules now speak on a card (decision 0074): the notes that do not fit one row
 		# go on a second, and what a second cannot hold is in the tooltip.
 		for row in _note_rows(notes):
@@ -3250,6 +3279,12 @@ func _anim_blow(e: Dictionary) -> void:
 	if e.get("overwatch", false):
 		# Guns answer a charge (decision 0064): the word rises over the stack that fired.
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Overwatch!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	if e.get("rapid", false) and not is_back:
+		# Rapid fire (decision 0078): boltguns at close range.
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Rapid fire!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	if e.get("focus", false):
+		# Target Elimination (decision 0078): a shot at the enemy the stack fired at last.
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Target Elimination!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
 	if e.get("shock", false):
 		# Shock Assault (decision 0068): a blow at whoever stands at an objective.
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Shock Assault!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
