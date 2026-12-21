@@ -90,6 +90,7 @@ func _initialize() -> void:
 		"test_retreat",
 		"test_new_power_kinds",
 		"test_power_aims_and_extra_turns",
+		"test_forecast_of_a_guarded_stack",
 	]
 	for t in tests:
 		_current = t
@@ -4425,3 +4426,78 @@ func test_power_aims_and_extra_turns() -> void:
 	check(tb.active()["uid"] == marines["uid"] and marines["waited"], "and come up again at the end of the round")
 	marines["again"] = 1
 	check(tb.act({"type": "defend"}) == "" and not tb.over and tb.active()["uid"] == marines["uid"], "an extra action after waiting is taken at once, not lost")
+
+
+## A hero who guards a stack (Suffering and Sacrifice) takes the blows meant for it and
+## gives the answer: the forecast the battle AI and the player read says the same.
+func test_forecast_of_a_guarded_stack() -> void:
+	var hosp := Balance.typical_hero("hospitaller", 8)
+	var tb := TacticalBattle.new(battle_of([{"unit": "retributors", "count": 6}], [{"unit": "battle_sisters", "count": 20}], null, hosp))
+	clear_obstacles(tb)
+	var guns := stack(tb, "attacker", "retributors")
+	var sisters := stack(tb, "defender", "battle_sisters")
+	var h := hero(tb, "defender")
+	put(tb, guns, Vector2i(2, 4))
+	put(tb, sisters, Vector2i(5, 4))
+	put(tb, h, Vector2i(5, 6))
+	var plain := tb.forecast(guns, sisters, true, guns["cell"])
+	check(not plain.has("guard") and plain["struck"] == sisters, "an unguarded stack takes the blow itself")
+	sisters["guarded"] = 1
+	var fc := tb.forecast(guns, sisters, true, guns["cell"])
+	check(int(fc.get("guard", -1)) == int(h["uid"]) and fc["struck"] == h, "the forecast names the hero who steps in")
+	# The shot flies to the aimed hex (reach, cover and sight are the stack's) and lands on the hero.
+	var on_hero: Dictionary = tb._span(guns, h, float(fc["mult"]), true)
+	check(is_equal_approx(float(fc["mult"]), tb.shot_at(guns, guns["cell"], sisters["cell"])), "the shot is weighed at the aimed stack's hex")
+	check(int(fc["min"]) == int(on_hero["min"]) and int(fc["max"]) == int(on_hero["max"]), "its damage is the blow on the hero (%d-%d, on the hero %d-%d)" % [int(fc["min"]), int(fc["max"]), int(on_hero["min"]), int(on_hero["max"])])
+	check(bool(fc["back"]) == tb.will_retaliate(guns, h, true), "and the answer is the hero's")
+	var hp := int(h["total_hp"])
+	var sisters_hp := int(sisters["total_hp"])
+	bring_up(tb, guns)
+	# The others braced while the guns were brought up (the hero's defence is higher now),
+	# so the shot is weighed against the forecast made at the moment it is fired.
+	var now := tb.forecast(guns, sisters, true, guns["cell"])
+	check(int(now.get("guard", -1)) == int(h["uid"]), "the hero still steps in after bracing")
+	check(tb.act({"type": "shoot", "target": sisters["uid"]}) == "", "the shot is allowed")
+	check(int(sisters["total_hp"]) == sisters_hp and int(h["total_hp"]) < hp, "and lands on the hero, as forecast")
+	var hits: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
+	check(not hits.is_empty(), "the shot is told as a hit")
+	if not hits.is_empty():
+		var dmg := int(hits[0]["dmg"])
+		check(dmg >= int(now["min"]) and dmg <= int(now["max"]), "within the forecast (%d in %d-%d)" % [dmg, int(now["min"]), int(now["max"])])
+	# Target Elimination and rapid fire go by the stack fired at, as `_strike` has them
+	# (decision 0078), though its hero steps in front and takes the shot.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "intercessors", "count": 6}, {"unit": "tactical_marines", "count": 6}], [{"unit": "battle_sisters", "count": 20}], null, hosp))
+	clear_obstacles(tb2)
+	var inter := stack(tb2, "attacker", "intercessors")
+	var tacs := stack(tb2, "attacker", "tactical_marines")
+	var line := stack(tb2, "defender", "battle_sisters")
+	var hh := hero(tb2, "defender")
+	put(tb2, inter, Vector2i(2, 2))
+	put(tb2, tacs, Vector2i(3, 4))
+	put(tb2, line, Vector2i(5, 4))
+	put(tb2, hh, Vector2i(5, 8))
+	line["guarded"] = 1
+	inter["focus"] = int(line["uid"])
+	var marked := tb2.forecast(inter, line, true, inter["cell"])
+	check(int(marked.get("guard", -1)) == int(hh["uid"]), "the hero steps in front of the marked stack")
+	check(int(marked["focus"]) > 0 and int(marked["focus"]) == tb2.focus_pct(inter, line), "Target Elimination counts the stack it marked (%d)" % int(marked["focus"]))
+	var close := tb2.forecast(tacs, line, true, tacs["cell"])
+	check(Hex.distance(tacs["cell"], line["cell"]) <= 2 and Hex.distance(tacs["cell"], hh["cell"]) > 2, "the stack stands close and its hero far")
+	check(int(close["rapid"]) > 0 and int(close["rapid"]) == tb2.rapid_pct(tacs, Hex.distance(tacs["cell"], line["cell"])), "rapid fire counts the hex fired at, not the hero's (%d)" % int(close["rapid"]))
+	# Impetuous Fervour goes by the hex struck at (decision 0080), as `_strike` has it:
+	# the greater fervour at a stack beside an objective, though its hero stands far off.
+	var tb3 := TacticalBattle.new(battle_of([{"unit": "novitiates", "count": 20}], [{"unit": "battle_sisters", "count": 20}], null, hosp))
+	clear_obstacles(tb3)
+	var novs := stack(tb3, "attacker", "novitiates")
+	var held := stack(tb3, "defender", "battle_sisters")
+	var hh3 := hero(tb3, "defender")
+	put(tb3, novs, Vector2i(5, 4))
+	put(tb3, held, Vector2i(6, 4))
+	put(tb3, hh3, Vector2i(6, 8))
+	tb3.objectives[Vector2i(7, 4)] = ""
+	held["guarded"] = 1
+	bring_up(tb3, novs)
+	var near_pct := int(TacticalBattle.trait_info("impetuous_fervour").get("near_pct", 0))
+	var zeal := tb3.forecast(novs, held, false, novs["cell"])
+	check(int(zeal.get("guard", -1)) == int(hh3["uid"]) and not tb3.near_objective(hh3["cell"]), "the hero, far from the ground, steps in front of the stack beside it")
+	check(int(zeal["fervour"]) == near_pct and zeal["fervour_near"], "Impetuous Fervour counts the hex struck at, not the hero's (%d)" % int(zeal["fervour"]))

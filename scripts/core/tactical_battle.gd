@@ -1057,6 +1057,8 @@ func martyr_ready(target: Dictionary) -> bool:
 ## What an attack is expected to do, for tooltips and the AI:
 ## {"min", "max", "slain_min", "slain_max", "mult", "cover": bool (a shot through cover),
 ## "hidden": bool (a shot at an enemy out of sight, which does nothing),
+## "struck": the unit the blow lands on, "guard": the uid of a hero who steps in front,
+## "overwatch": bool (the charged stack fires first), "ow_min", "ow_max",
 ## "aura": the percent its hero's aura adds where it would strike from, "aura_lost": bool
 ## (it stands in the aura now and would strike from beyond it), "aura_name",
 ## "back": bool, "back_min", "back_max", "shock": the percent Shock Assault adds to the blow,
@@ -1074,10 +1076,17 @@ func martyr_ready(target: Dictionary) -> bool:
 ## "min" and "max"), "throttle": bool (the blow is a charge only by Full Throttle)}.
 ## `from_cell` is where the attacker would stand; `pact` forecasts the blow with a dark
 ## pact (decision 0069), `miracle` with a Miracle die if its side holds one (decision 0072).
-func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector2i, pact := false, miracle := false) -> Dictionary:
-	var mult := range_mult(u, from_cell, target) if ranged else melee_mult(u, _steps(u, from_cell))
-	# Guns answer a charge: what the charger loses on the way in strikes no blow.
-	var ow := 0.0 if ranged else overwatch(u, target, from_cell)
+func forecast(u: Dictionary, aimed: Dictionary, ranged: bool, from_cell: Vector2i, pact := false, miracle := false) -> Dictionary:
+	# A hero who guards the stack (Suffering and Sacrifice, Selfless Heroism) takes the
+	# blow and gives the answer, as `_strike` has it: the forecast is of the hero then,
+	# and says so ("guard": the hero's uid, "struck": the unit the blow lands on).
+	# The shot flies to the hex it is aimed at: reach, cover and sight are the aimed
+	# stack's, wherever the hero who steps in front stands (as `_strike` has it).
+	var target := Powers.guard_for(aimed, sides[aimed["side"]])
+	var mult := shot_at(u, from_cell, aimed["cell"]) if ranged else melee_mult(u, _steps(u, from_cell))
+	# Guns answer a charge: what the charger loses on the way in strikes no blow. The
+	# charged stack fires, before a guard steps in front (as `_strike` has it).
+	var ow := 0.0 if ranged else overwatch(u, aimed, from_cell)
 	var ow_span := {"min": 0, "max": 0}
 	var striker := u
 	var aura := aura_at(u, from_cell)
@@ -1090,30 +1099,30 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 		striker["aura_pct"] = aura
 		striker["aura_ward_pct"] = ward
 		striker["wisdom_pct"] = wisdom
-	var struck := striker   # the unit as it would stand on from_cell, for what it takes there
+	var struck := striker   # the unit as it would stand on from_cell, for what it takes there (out["struck"] is the unit its blow lands on)
 	if ow > 0.0:
-		ow_span = _span(target, struck, ow, true)
+		ow_span = _span(aimed, struck, ow, true)   # the charged stack fires, before a guard steps in front
 		# A copy takes the middle of that fire as the charger would: a shield soaks it
 		# first and a reprieve keeps a hero standing (Powers.take).
 		striker = striker.duplicate()
 		Powers.take(striker, (int(ow_span["min"]) + int(ow_span["max"])) / 2)
-	var shock := 1.0 if ranged else shock_mult(u, target["cell"])
+	var shock := 1.0 if ranged else shock_mult(u, aimed["cell"])   # by the hex struck at, as `_strike` has it
 	# A Miracle die: the blow is forecast without a roll, at the most the weapon can deal.
 	var blessed: bool = miracle and miracle_problem(u) == "" and int(striker["total_hp"]) > 0
 	if blessed:
 		striker = _blessed(striker)
 	var sworn := pact_pct(u, from_cell) if pact and striker["total_hp"] > 0 else 0
 	var pm := 1.0 + sworn / 100.0
-	var focus := focus_pct(u, target, ranged)
+	var focus := focus_pct(u, aimed, ranged)   # the stack fired at, guarded or not, as `_strike` has it
 	pm *= 1.0 + focus / 100.0
-	var fervour := fervour_pct(u, target["cell"])
+	var fervour := fervour_pct(u, aimed["cell"])   # by the hex struck at, as `_strike` has it
 	pm *= 1.0 + fervour / 100.0
 	var out := _span(striker, target, mult * shock * pm, ranged) if striker["total_hp"] > 0 else {"min": 0, "max": 0, "slain_min": 0, "slain_max": 0}
 	out["focus"] = focus
 	out["fervour"] = fervour
-	out["fervour_near"] = fervour > 0 and near_objective(target["cell"])
+	out["fervour_near"] = fervour > 0 and near_objective(aimed["cell"])
 	out["storm"] = storm_pct(u, target)
-	out["rapid"] = rapid_pct(u, Hex.distance(from_cell, target["cell"])) if ranged and mult > 0.0 else 0
+	out["rapid"] = rapid_pct(u, Hex.distance(from_cell, aimed["cell"])) if ranged and mult > 0.0 else 0   # by the hex fired at
 	out["pact"] = sworn
 	out["ascension"] = ascension_pct(u, from_cell) if sworn > 0 else 0
 	out["pact_fail"] = pact_fail(u) if sworn > 0 else 0
@@ -1179,16 +1188,19 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	out["overwatch"] = ow > 0.0
 	out["ow_min"] = int(ow_span["min"])
 	out["ow_max"] = int(ow_span["max"])
-	out["cover"] = ranged and cover_mult(u, from_cell, target["cell"]) < 1.0
-	out["hidden"] = ranged and not aims(u, from_cell, target["cell"])
-	out["indirect"] = ranged and not out["hidden"] and not sees(from_cell, target["cell"])
+	out["cover"] = ranged and cover_mult(u, from_cell, aimed["cell"]) < 1.0
+	out["hidden"] = ranged and not aims(u, from_cell, aimed["cell"])
+	out["indirect"] = ranged and not out["hidden"] and not sees(from_cell, aimed["cell"])
+	out["struck"] = target
+	if target != aimed:
+		out["guard"] = int(target["uid"])
 	out["back"] = will_retaliate(u, target, ranged, from_cell)
 	out["back_min"] = 0
 	out["back_max"] = 0
 	if out["back"]:
 		var bm := melee_mult(target) * shock_mult(target, from_cell)
 		if ranged:
-			bm = shot_at(target, target["cell"], from_cell)   # the answer flies by its own weapon's reach, through the same cover
+			bm = shot_at(target, aimed["cell"], from_cell)   # the answer flies by its own weapon's reach, through the same cover, from the aimed hex
 		bm *= fervour_mult(target, from_cell)
 		var terror := terror_mult(u, ranged)
 		bm *= terror
@@ -1209,7 +1221,7 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	out["fallen_min"] = 0
 	out["fallen_max"] = 0
 	if ranged and not out["hidden"]:
-		var fm := fallen_shot(target, target["cell"], from_cell)
+		var fm := fallen_shot(target, aimed["cell"], from_cell)   # from the aimed hex, as `_strike` has it
 		if fm > 0.0:
 			var answers := will_retaliate(u, target, true, from_cell)
 			if not answers or _fells(target, int(out["max"])):

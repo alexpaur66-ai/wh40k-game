@@ -2117,7 +2117,10 @@ func _held_words(e: Dictionary) -> void:
 
 
 func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 0) -> String:
-	var s := "%s damage, %s" % [_range_words(int(fc["min"]), int(fc["max"])), _slain_words(target, int(fc["min"]), int(fc["max"]))]
+	var hit: Dictionary = fc.get("struck", target)
+	var s := "%s damage, %s" % [_range_words(int(fc["min"]), int(fc["max"])), _slain_words(hit, int(fc["min"]), int(fc["max"]))]
+	if fc.has("guard"):
+		s = "%s steps in front and takes it\n%s" % [hit["name"], s]
 	# The Waaagh! is named on its own line: what is left is the charge, or a weak blow.
 	var surge := int(fc.get("waaagh", 0))
 	# Rapid fire (decision 0078) too: it is the boltgun's own, not a charge.
