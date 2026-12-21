@@ -418,12 +418,14 @@ func shot_mult(u: Dictionary, dist: int) -> float:
 
 ## Assault Ramp (decision 0078): hexes a stack on foot walks farther in a turn it begins
 ## next to a living machine of its side that carries the trait (the Land Raider): the
-## trait's "move". Vehicles and monsters ride in nothing.
+## trait's "move". Vehicles and monsters ride in nothing, and neither do troops of another
+## faction who march in the same army.
 func ramp_move(u: Dictionary) -> int:
 	if Powers.is_big(u) or has_trait(u, "assault_ramp"):
 		return 0
 	for c in sides[String(u["side"])]:
-		if int(c["total_hp"]) > 0 and has_trait(c, "assault_ramp") and Hex.distance(c["cell"], u["cell"]) == 1:
+		if int(c["total_hp"]) > 0 and has_trait(c, "assault_ramp") and Hex.distance(c["cell"], u["cell"]) == 1 \
+				and String(u.get("faction", "")) == String(c.get("faction", "")):
 			return int(trait_info("assault_ramp").get("move", 0))
 	return 0
 

@@ -1165,6 +1165,17 @@ func test_assault_ramp() -> void:
 	put(orks, stack(orks, "defender", "boyz"), Vector2i(5, 4))
 	put(orks, stack(orks, "attacker", "land_raider"), Vector2i(4, 4))
 	check(orks.ramp_move(stack(orks, "defender", "boyz")) == 0, "an enemy beside it gains nothing")
+	# Troops of another faction in the same army (recruited in a taken stronghold) ride in nothing.
+	var mixed := TacticalBattle.new(battle_of(
+		[{"unit": "land_raider", "count": 1}, {"unit": "battle_sisters", "count": 10}, {"unit": "tactical_marines", "count": 10}],
+		[{"unit": "boyz", "count": 30}]))
+	clear_obstacles(mixed)
+	put(mixed, stack(mixed, "attacker", "land_raider"), Vector2i(3, 4))
+	put(mixed, stack(mixed, "attacker", "battle_sisters"), Vector2i(2, 4))
+	put(mixed, stack(mixed, "attacker", "tactical_marines"), Vector2i(4, 4))
+	put(mixed, stack(mixed, "defender", "boyz"), Vector2i(mixed.cols - 1, 9))
+	check(mixed.ramp_move(stack(mixed, "attacker", "battle_sisters")) == 0, "Battle Sisters in a Captain's army beside it walk as ever")
+	check(mixed.ramp_move(stack(mixed, "attacker", "tactical_marines")) == more, "the Tactical Marines on its other side gain it")
 
 
 ## The Chaos Space Marines: their Chaos Icon.
