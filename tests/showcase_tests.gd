@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles", "glory", "rod", "ladz", "squads"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles", "glory", "rod", "ladz", "squads", "runts"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -688,6 +688,50 @@ func _ladz(gs: GameState, me: Dictionary, tag: String) -> void:
 		var hav: Array = opening.sides["attacker"].filter(func(u): return not u["is_hero"] and u["unit"] == "havocs")
 		t.check(not csm.is_empty() and not hav.is_empty() and opening.pact_fail(csm[0]) == again and opening.pact_fail(hav[0]) == fail and said.contains("where your Havocs' says %d" % fail),
 			"%s: the Chaos Space Marines' pact fails %d times in 100, the Havocs' %d" % [tag, again, fail])
+	var won := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		tb.auto_finish()
+		if tb.result()["winner"] == "attacker":
+			won += 1
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+
+
+## Four more Ork troops with a rule of their own (decision 0079): the note's numbers are
+## the data's, the army carries all four, and the hero wins the staged battle.
+func _runts(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var loot := TacticalBattle.trait_info("thievin_scavengers")
+	var die := TacticalBattle.trait_info("shooty_power_trip")
+	var ram: Array = TacticalBattle.trait_info("piston_brutality").get("damage", [0, 0])
+	var run := int(TacticalBattle.trait_info("full_throttle").get("run", 0))
+	var need := int(TacticalBattle.cfg()["rules"]["charge_min"])
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	for e in Showcase.all():
+		if String(e["id"]) == "runts":
+			said += " " + String(e.get("summary", ""))
+	t.check(said.contains("bring their hero %d points for its powers" % int(loot.get("points", 0))) and said.contains("their hero gets %d points for its powers back" % int(loot.get("points", 0))) and int(loot.get("chance", 0)) == 50 and said.contains("1 time in 2") and said.contains("1 round in 2"),
+		"%s: the note's numbers for the Gretchin are the data's (%d points, %d in 100)" % [tag, int(loot.get("points", 0)), int(loot.get("chance", 0))])
+	t.check(said.contains("a move of %d hex or more is a charge, where others need %d" % [run, need]) and said.contains("from %d hexes or more" % need),
+		"%s: and for the Stormboyz (%d hex, others %d)" % [tag, run, need])
+	t.check(said.contains("rams home %d to %d more a machine" % [int(ram[0]), int(ram[1])]) and said.contains("rams its klaws home for %d to %d more" % [int(ram[0]), int(ram[1])]),
+		"%s: and for the Deff Dread (%d to %d)" % [tag, int(ram[0]), int(ram[1])])
+	t.check(said.contains("+%d%%, +%d%%, or their own guns take %d%% of their health" % [int(die.get("pct", 0)), int(die.get("more_pct", 0)), int(die.get("toll_pct", 0))]) and said.contains("(%d%% of their health)" % int(die.get("toll_pct", 0))) and said.contains("it deals %d%% more" % int(die.get("pct", 0))) and said.contains("it deals %d%% more" % int(die.get("more_pct", 0))) and int(die.get("harm", 0)) == 2 and int(die.get("more", 0)) == 2,
+		"%s: and for the Killa Kans (+%d%%, +%d%%, %d%%)" % [tag, int(die.get("pct", 0)), int(die.get("more_pct", 0)), int(die.get("toll_pct", 0))])
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open" % tag)
+	var opening := TacticalBattle.new(b.duplicate(true))
+	var mine: Array = opening.sides["attacker"]
+	for pair in [["gretchin", "thievin_scavengers"], ["stormboyz", "full_throttle"], ["deff_dread", "piston_brutality"], ["killa_kans", "shooty_power_trip"]]:
+		var got: Array = mine.filter(func(u): return not u["is_hero"] and u["unit"] == pair[0])
+		t.check(not got.is_empty() and opening.has_trait(got[0], String(pair[1])), "%s: the army has %s with %s" % [tag, pair[0], pair[1]])
+	var boss: Array = mine.filter(func(u): return u["is_hero"])
+	t.check(not boss.is_empty() and int(boss[0].get("pp_max", 0)) > 0 and not opening.objectives.is_empty(), "%s: a hero with a pool of points, and ground worth holding on the field" % tag)
 	var won := 0
 	for seed in 4:
 		var played: Dictionary = b.duplicate(true)

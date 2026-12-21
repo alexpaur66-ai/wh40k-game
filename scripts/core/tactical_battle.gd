@@ -664,12 +664,68 @@ func _make_pact(u: Dictionary) -> float:
 	return 1.0 + pct / 100.0
 
 
+## Hexes a stack has to cover before its blow is a charge: the rule "charge_min", or the
+## trait's "run" for troops with "full_throttle" (decision 0079: the Stormboyz, whose
+## every leap ends in one).
+func charge_run(u: Dictionary) -> int:
+	var need := int(rule("charge_min", 3))
+	if has_trait(u, "full_throttle"):
+		need = mini(need, int(trait_info("full_throttle").get("run", need)))
+	return need
+
+
+## Is a blow after `moved` hexes a charge only because the stack goes full throttle: too
+## short a run for anyone else?
+func throttle(u: Dictionary, moved: int) -> bool:
+	return has_trait(u, "full_throttle") and moved >= charge_run(u) and moved < int(rule("charge_min", 3))
+
+
+## Piston-driven Brutality (decision 0079): what the machines of a stack with the trait
+## "piston_brutality" (the Deff Dread) ram home on a charge, before the blow and whatever
+## the armour: [least, most], the trait's "damage" for each machine. [0, 0] without a
+## charge of `moved` hexes.
+func pistons(u: Dictionary, moved: int) -> Array:
+	if not has_trait(u, "piston_brutality") or moved < charge_run(u) or int(u["total_hp"]) <= 0:
+		return [0, 0]
+	var d: Array = trait_info("piston_brutality").get("damage", [0, 0])
+	return [int(d[0]) * int(u["count"]), int(d[1]) * int(u["count"])]
+
+
+## Shooty Power Trip (decision 0079): the health the Killa Kans' own guns take from the
+## stack when the die falls badly: the trait's "toll_pct" of what it has, never the
+## last of it.
+func trip_toll(u: Dictionary) -> int:
+	var hp := int(u["total_hp"])
+	var toll := int(round(hp * float(trait_info("shooty_power_trip").get("toll_pct", 0)) / 100.0))
+	return clampi(toll, mini(1, maxi(0, hp - 1)), maxi(0, hp - 1))
+
+
+## The die of a Shooty Power Trip, rolled as the stack fires on its own turn: of six
+## faces the trait's "harm" wound the stack (a "tick" event marked "trip"), its "more"
+## give the shot "more_pct" and the rest "pct". Returns what the shot is multiplied by.
+func _power_trip(u: Dictionary) -> float:
+	var info := trait_info("shooty_power_trip")
+	var face := _rng.randi_range(1, 6)
+	if face <= int(info.get("harm", 0)):
+		var toll := trip_toll(u)
+		var slain := _auto._apply_damage(u, toll) if toll > 0 else 0
+		var text := "The %s' guns kick back at them: %d%s" % [u["name"], toll, _slain_text(slain, u)]
+		log_lines.append(text)
+		events.append({"t": "tick", "text": text, "trip": {"side": u["side"], "slot": u["index"]}, "targets": [
+			{"side": u["side"], "slot": u["index"], "dmg": toll, "healed": 0, "slain": slain, "raised": 0,
+			"left": u["count"] if u["total_hp"] > 0 else 0, "hp": maxi(0, u["total_hp"]), "hp_max": u["start_hp"], "why": "trip"}]})
+		return 1.0
+	if face > 6 - int(info.get("more", 0)):
+		return 1.0 + int(info.get("more_pct", 0)) / 100.0
+	return 1.0 + int(info.get("pct", 0)) / 100.0
+
+
 func melee_mult(u: Dictionary, moved := 0) -> float:
 	var m := 1.0
 	if bool(u["ranged"]) and not has_trait(u, "normal_melee"):
 		m = rule("shooter_melee_pct", 50) / 100.0
 	var charge := rule("charge_pct", 0) + float(u.get("charge_pct", 0))
-	if moved >= int(rule("charge_min", 3)) and charge > 0.0:
+	if moved >= charge_run(u) and charge > 0.0:
 		m *= 1.0 + charge / 100.0
 	return m * waaagh_mult(u) * glory_mult(u)
 
@@ -906,7 +962,11 @@ func martyr_ready(target: Dictionary) -> bool:
 ## pact adds (0 without one), "pact_fail": the chance in 100 that the warp takes its toll
 ## first, "pact_toll", "pact_slain": the health and the troops it would take; "min" is
 ## then the blow of the stack the toll has thinned, "miracle": bool (a Miracle die is
-## spent on it: no roll, so "min" equals "max")}.
+## spent on it: no roll, so "min" equals "max"), "trip", "trip_more", "trip_toll" (a
+## Shooty Power Trip: what the die may add to the shot in percent and the health it may
+## take first; "min" is the shot of the stack it wounded, "max" the luckiest die),
+## "pistons": [least, most] that Piston-driven Brutality rams home on a charge (inside
+## "min" and "max"), "throttle": bool (the blow is a charge only by Full Throttle)}.
 ## `from_cell` is where the attacker would stand; `pact` forecasts the blow with a dark
 ## pact (decision 0069), `miracle` with a Miracle die if its side holds one (decision 0072).
 func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector2i, pact := false, miracle := false) -> Dictionary:
@@ -958,6 +1018,41 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 		var low := _span(paid, target, mult * shock * pm, ranged)
 		out["min"] = low["min"]
 		out["slain_min"] = low["slain_min"]
+	# A Shooty Power Trip (decision 0079): at the worst the guns wound the stack first and
+	# the shot gains nothing, at the best it gains the trait's "more_pct".
+	out["trip"] = 0
+	out["trip_more"] = 0
+	out["trip_toll"] = 0
+	if ranged and has_trait(u, "shooty_power_trip") and striker["total_hp"] > 0 and mult > 0.0:
+		var ti := trait_info("shooty_power_trip")
+		out["trip"] = int(ti.get("pct", 0))
+		out["trip_more"] = int(ti.get("more_pct", 0))
+		if int(ti.get("more", 0)) > 0 or int(ti.get("harm", 0)) < 6:
+			var top := maxi(int(out["trip_more"]) if int(ti.get("more", 0)) > 0 else 0, int(out["trip"]) if int(ti.get("harm", 0)) + int(ti.get("more", 0)) < 6 else 0)
+			var high := _span(striker, target, mult * shock * pm * (1.0 + top / 100.0), true)
+			out["max"] = high["max"]
+			out["slain_max"] = high["slain_max"]
+		if int(ti.get("harm", 0)) > 0:
+			out["trip_toll"] = trip_toll(striker)
+			var hurt := striker.duplicate()
+			Powers.take(hurt, int(out["trip_toll"]))
+			var least := _span(hurt, target, mult * shock * pm, true)
+			out["min"] = least["min"]
+			out["slain_min"] = least["slain_min"]
+		else:
+			var base_pct := int(out["trip"]) if int(ti.get("harm", 0)) + int(ti.get("more", 0)) < 6 else int(out["trip_more"])
+			var least2 := _span(striker, target, mult * shock * pm * (1.0 + base_pct / 100.0), true)
+			out["min"] = least2["min"]
+			out["slain_min"] = least2["slain_min"]
+	# Piston-driven Brutality (decision 0079): what the machines ram home on a charge.
+	var ram: Array = [0, 0] if ranged or striker["total_hp"] <= 0 else pistons(striker, _steps(u, from_cell))
+	out["pistons"] = ram
+	out["throttle"] = not ranged and throttle(u, _steps(u, from_cell))
+	if int(ram[1]) > 0:
+		out["min"] = int(out["min"]) + int(ram[0])
+		out["max"] = int(out["max"]) + int(ram[1])
+		out["slain_min"] = _slain_by(target, int(out["min"]))
+		out["slain_max"] = _slain_by(target, int(out["max"]))
 	out["mult"] = mult
 	out["shock"] = int(round((shock - 1.0) * 100.0))
 	out["aura"] = aura
@@ -1678,6 +1773,47 @@ func _hold_ground() -> void:
 		events.append({"t": "hold", "side": side_key, "pct": now, "held": held(side_key)})
 
 
+## Thievin' Scavengers (decision 0079): the living stacks of `side_key` with the trait
+## (the Gretchin) that stand on or next to the objective at `c`.
+func scavengers_at(c: Vector2i, side_key: String) -> Array:
+	var out: Array = []
+	for u in sides[side_key]:
+		if u["total_hp"] > 0 and not u["is_hero"] and has_trait(u, "thievin_scavengers") and Hex.distance(u["cell"], c) <= 1:
+			out.append(u)
+	return out
+
+
+## Is this stack scavenging now: on or next to ground its side holds?
+func scavenging(u: Dictionary) -> bool:
+	for c in objectives:
+		if objectives[c] == u["side"] and scavengers_at(c, String(u["side"])).has(u):
+			return true
+	return false
+
+
+## When a round begins, for each objective a side holds with its scavengers on or next
+## to it, the trait's "chance" in 100 gives the side's living hero "points" of its
+## powers' points back, never past its pool. An event "scavenge" for the screen.
+func _scavenge() -> void:
+	var info := trait_info("thievin_scavengers")
+	for c in objectives:
+		var side_key := String(objectives[c])
+		if side_key == "":
+			continue
+		var grots := scavengers_at(c, side_key)
+		var boss := _hero(side_key)
+		if grots.is_empty() or boss.is_empty() or boss["total_hp"] <= 0 or int(boss.get("pp", 0)) >= int(boss.get("pp_max", 0)):
+			continue
+		if _rng.randi_range(1, 100) > int(info.get("chance", 0)):
+			continue
+		var got := mini(int(info.get("points", 0)), int(boss["pp_max"]) - int(boss["pp"]))
+		if got <= 0:
+			continue
+		boss["pp"] = int(boss["pp"]) + got
+		log_lines.append("  The %s bring %s what they stole at the %s: %d points for its powers." % [grots[0]["name"], boss["name"], _objective_name(c), got])
+		events.append({"t": "scavenge", "side": side_key, "slot": grots[0]["index"], "cell": c, "points": got, "pp": int(boss["pp"])})
+
+
 func _touches_obstacle(c: Vector2i) -> bool:
 	for nb in Hex.neighbors(c):
 		if obstacles.has(nb):
@@ -1721,6 +1857,7 @@ func _begin_round() -> void:
 		u["overwatched"] = false
 		u["tended"] = false
 	_hold_ground()
+	_scavenge()
 	Powers.new_round(sides)
 	Monsters.refresh(sides)
 	AutoResolver.refresh_specials(sides)
@@ -1934,6 +2071,8 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 	# A dark pact (decision 0069): made as the stack is about to shoot or strike; the warp
 	# may take its toll before the blow.
 	var pm := _make_pact(u) if pact else 1.0
+	# A Shooty Power Trip (decision 0079): the Killa Kans' die, rolled as they fire.
+	var trip := _power_trip(u) if ranged and has_trait(u, "shooty_power_trip") else 1.0
 	# The shot flies to the hex it was aimed at, where the guard steps in front: reach,
 	# cover and sight are the aimed stack's, as the forecast said, wherever the hero stood.
 	var mult := shot_at(u, u["cell"], aimed["cell"]) if ranged else melee_mult(u, moved)
@@ -1965,7 +2104,12 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 	var focus := 1.0 + focus_pct(u, aimed, ranged) / 100.0
 	if ranged and has_trait(u, "target_elimination"):
 		u["focus"] = int(aimed["uid"])
-	var dmg := _roll(_blessed(u) if blessed else u, t, mult * shock * pm * focus, ranged)
+	var dmg := _roll(_blessed(u) if blessed else u, t, mult * shock * pm * focus * trip, ranged)
+	# Piston-driven Brutality (decision 0079): on a charge the machines ram their klaws
+	# home first, whatever the armour.
+	var ram: Array = [0, 0] if ranged else pistons(u, moved)
+	var rammed := _rng.randi_range(int(ram[0]), int(ram[1])) if int(ram[1]) > 0 else 0
+	dmg += rammed
 	var back_mult := shot_at(t, aimed["cell"], u["cell"]) if ranged else melee_mult(t) * back_shock
 	# The blow back is rolled from the strength the target had before the attack.
 	var back_roll := _roll(t, u, back_mult, ranged) if back_ok else 0
@@ -2000,6 +2144,12 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		hit["shock"] = true
 	if focus > 1.0:
 		hit["focus"] = true
+	if trip > 1.0:
+		hit["trip"] = int(round((trip - 1.0) * 100.0))
+	if rammed > 0:
+		hit["pistons"] = rammed
+	if not ranged and throttle(u, moved):
+		hit["throttle"] = true   # a charge after a leap too short for anyone else
 	if pm > 1.0:
 		hit["pact"] = true
 	if not ranged and int(u.get("glory_pct", 0)) > 0:

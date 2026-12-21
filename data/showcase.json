@@ -2,6 +2,35 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "runts",
+			"build": "2026-12-21",
+			"prs": [109],
+			"title": "Runts, rokkits and machines",
+			"summary": "Four more Ork troops have rules of their own. Gretchin on or next to ground their side holds bring their hero 3 points for its powers, 1 round in 2. Every leap of the Stormboyz ends in a charge. A Deff Dread that charges rams home 6 to 12 more a machine, which no armour turns. Killa Kans roll a die with every shot: +15%, +30%, or their own guns take 6% of their health.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "A Warboss's whole mob against a Canoness", "faction": "orks", "subfaction": "goffs", "class": "warboss", "foe": "sororitas", "foe_class": "canoness", "worth": 34000,
+					"how": "Walk your Boyz onto the hex with the standard and keep the Gretchin beside it: their card says Scavenging, and when a round begins Thievin' Scavengers! may rise over them. Hop your Stormboyz from one hex beside an enemy to another: the plate says Full Throttle: a charge after any leap. Charge with the Deff Dread from 3 hexes or more: the plate says Piston-driven Brutality. Hover an enemy on the Killa Kans' turn: the plate names their die.",
+					"army": [["gretchin", 80], ["boyz", 60], ["stormboyz", 40], ["killa_kans", 6], ["deff_dread", 2]],
+					"foe_army": [["battle_sisters", 60], ["seraphim", 14], ["retributors", 6], ["celestian_sacresants", 10]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"$how",
+				"Gretchin (Thievin' Scavengers): when a round begins with them on or next to ground their side holds, 1 time in 2 their hero gets 3 points for its powers back. What they bring goes home with the hero.",
+				"Stormboyz (Full Throttle): a blow after a move of 1 hex or more is a charge, where others need 3. Beside an enemy, a hop to another hex next to it is a charge again.",
+				"Deff Dread (Piston-driven Brutality): on a charge each machine first rams its klaws home for 6 to 12 more, which no armour turns.",
+				"Killa Kans (Shooty Power Trip): every shot of their own turn rolls a die. On 1 or 2 they wound themselves (6% of their health), on 3 or 4 it deals 15% more, on 5 or 6 it deals 30% more.",
+				"Their cards on the battlefield name each rule. The codex has them under Rules of war, Specialists of the line."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "$faction", "subfaction": "$subfaction", "class": "$class"}, {"faction": "$foe", "class": "$foe_class", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 8, "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "squads",
 			"build": "2026-12-21",
 			"prs": [108],

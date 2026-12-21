@@ -20,6 +20,7 @@ extends SceneTree
 ##                    ... -s res://tests/ui_tactical.gd -- only=rod        (tests/ui_rod.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=ladz       (tests/ui_ladz.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=squads     (tests/ui_squads.gd)
+##                    ... -s res://tests/ui_tactical.gd -- only=runts      (tests/ui_runts.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -88,6 +89,10 @@ func _run() -> void:
 		return
 	if only == "squads":
 		await _squads()
+		_finish()
+		return
+	if only == "runts":
+		await _runts()
 		_finish()
 		return
 	if only == "teleport":
@@ -506,6 +511,7 @@ func _run() -> void:
 	await _rod()
 	await _ladz()
 	await _squads()
+	await _runts()
 	await _teleport()
 	await _specialists()
 	await _pacts()
@@ -603,6 +609,17 @@ func _squads() -> void:
 	if part != null:
 		ran = await part.run(self)
 	_check(ran == true, "the part for the Space Marines' line (tests/ui_squads.gd) ran to its end")
+
+
+## Four more Ork troops with a rule of their own: Thievin' Scavengers, Full Throttle,
+## Piston-driven Brutality and the Shooty Power Trip (decision 0079).
+func _runts() -> void:
+	var part = TestEnv.part("res://tests/ui_runts.gd")
+	_check(part != null, "tests/ui_runts.gd compiles")
+	var ran = false
+	if part != null:
+		ran = await part.run(self)
+	_check(ran == true, "the part for the Gretchin, the Stormboyz, the Deff Dread and the Killa Kans (tests/ui_runts.gd) ran to its end")
 
 
 ## Miracle dice, as a person spends one (decision 0072).

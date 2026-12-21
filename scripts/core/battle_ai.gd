@@ -53,6 +53,7 @@ const MIRACLE_KEEP := 0.7      # a lone Miracle die is kept for a stack still to
 const GLORY_USE := 0.6         # a Chaos Lord takes his Chance for Glory with a blow on which this share of what it adds is not wasted
 const GLORY_LAST := 0.4        # or with any blow that uses some of it once he has this share of his health or less
 const PRESS_RATIO := 1.5       # troops locked in a fight strike at a bearable loss when their side outweighs the enemy by this much
+const LOOT := 0.1              # Gretchin who would scavenge from a hex count this much of their hero's threat, by the chance of a find
 
 
 static func choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
@@ -275,7 +276,7 @@ static func _choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 	var r := tb.reach(u)
 	if tb.can_shoot(u):
 		for f in tb.seen_from(u, u["cell"]):
-			var s := _exchange(tb.forecast(u, f, true, u["cell"]), u, f, caution)
+			var s := _exchange(tb.forecast(u, f, true, u["cell"]), u, f, caution) + _loot_worth(tb, u, u["cell"])
 			if s > best_score:
 				best_score = s
 				best = {"type": "shoot", "target": f["uid"]}
@@ -289,7 +290,7 @@ static func _choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 			for cell in tb.fire_cells(u, f, r):
 				if not risks.has(cell):
 					risks[cell] = _standing_risk(tb, u, cell, foes)
-				var s := _exchange(tb.forecast(u, f, true, cell), u, f, caution) - STEP_RISK * (float(risks[cell]) - risk_here) + _ground_worth(tb, u, cell)
+				var s := _exchange(tb.forecast(u, f, true, cell), u, f, caution) - STEP_RISK * (float(risks[cell]) - risk_here) + _ground_worth(tb, u, cell) + _loot_worth(tb, u, cell)
 				if s > best_score:
 					best_score = s
 					best = {"type": "shoot", "target": f["uid"], "from": cell}
@@ -640,6 +641,27 @@ static func _ground_worth(tb: TacticalBattle, u: Dictionary, cell: Vector2i) -> 
 		# Taken from the enemy, who loses what it had from it.
 		w += int(tb.ground_pct.get(cell, tb.rule("hold_pct", 0))) / 100.0 * strength * GROUND_ROUNDS
 	return w
+
+
+## Thievin' Scavengers (decision 0079): what firing from `cell` is worth beyond the shot
+## to a stack that scavenges, on the scale of _exchange: on or next to ground its side
+## holds (or takes by standing there) it may bring its hero points when the next round
+## begins, so LOOT of the hero's threat by the trait's chance, while the hero lives and
+## its pool is not full. Between two shots worth much the same, the Gretchin fire from
+## beside the ground.
+static func _loot_worth(tb: TacticalBattle, u: Dictionary, cell: Vector2i) -> float:
+	if u["is_hero"] or not tb.has_trait(u, "thievin_scavengers"):
+		return 0.0
+	var boss := {}
+	for c in tb.sides[String(u["side"])]:
+		if c["is_hero"]:
+			boss = c
+	if boss.is_empty() or boss["total_hp"] <= 0 or int(boss.get("pp", 0)) >= int(boss.get("pp_max", 0)):
+		return 0.0
+	for c in tb.objectives:
+		if Hex.distance(cell, c) <= 1 and (tb.objectives[c] == u["side"] or c == cell):
+			return LOOT * _threat(boss) * float(TacticalBattle.trait_info("thievin_scavengers").get("chance", 0)) / 100.0
+	return 0.0
 
 
 ## Does the unit stand on an objective its side holds that a living enemy could walk
