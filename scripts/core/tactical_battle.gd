@@ -49,6 +49,7 @@ var obstacles := {}                               # Vector2i -> kind ("rubble", 
 var objectives := {}                              # Vector2i -> the side that holds it ("" while nobody has stood on it)
 var _hold_pct := {"attacker": 0, "defender": 0}   # the damage each side's troops now carry for the ground they hold
 var ground_pct := {}                              # Vector2i -> the damage in percent that objective gives the side that holds it
+var ground_sworn := {}                            # Vector2i -> the side whose Cultists swore that objective to the Dark Gods (decision 0081)
 var round_no := 0
 var over := false
 var winner := ""
@@ -207,7 +208,8 @@ func is_free(c: Vector2i) -> bool:
 
 func has_trait(u: Dictionary, trait_id: String) -> bool:
 	# Levitation (decision 0057) lets any unit leap like jump troops while it lasts.
-	return trait_id in u.get("traits", []) or (trait_id == "jump" and int(u.get("flight", 0)) > 0)
+	# The Defiler (decision 0081, "scuttling_walker") walks over troops and wreckage the same way.
+	return trait_id in u.get("traits", []) or (trait_id == "jump" and (int(u.get("flight", 0)) > 0 or "scuttling_walker" in u.get("traits", [])))
 
 
 ## Hexes the unit can end a move on this turn: cell -> the hex it steps from.
@@ -636,13 +638,61 @@ func _fallen_span(t: Dictionary, u: Dictionary, slain: int, mult: float) -> Dict
 ## Dark pacts (decision 0069): the percent a pact adds to a blow of the stack's own turn
 ## ("dark_pact" in data/tactics.json: the troops of Chaos); 0 for everyone else. The
 ## Possessed's first pact of a battle is worth their "unholy_bloodshed" instead.
-func pact_pct(u: Dictionary) -> int:
+## A Defiler's is worth its "daemonforge" (decision 0081), and a pact made within reach
+## of a Helbrute adds its Dark Ascension on top (ascension_pct); `cell` is the hex the
+## blow is struck from, the unit's own when none is given.
+func pact_pct(u: Dictionary, cell := NOWHERE) -> int:
 	if u["total_hp"] <= 0 or not has_trait(u, "dark_pact"):
 		return 0
 	var pct := int(trait_info("dark_pact").get("pct", 0))
 	if has_trait(u, "unholy_bloodshed") and not u.get("bloodshed", false):
 		pct = maxi(pct, int(trait_info("unholy_bloodshed").get("pct", 0)))
-	return pct
+	if has_trait(u, "daemonforge"):
+		pct = maxi(pct, int(trait_info("daemonforge").get("pct", 0)))
+	return pct + ascension_pct(u, cell)
+
+
+## Dark Ascension (decision 0081): the percent a dark pact adds on top when it is made
+## within the trait's "reach" hexes of a living stack of the same side with the trait
+## "dark_ascension" (the Helbrute, its own pacts too); `cell` is where the pact's maker
+## would stand, its own hex when none is given. 0 for a unit that makes no pacts.
+func ascension_pct(u: Dictionary, cell := NOWHERE) -> int:
+	if u["total_hp"] <= 0 or not has_trait(u, "dark_pact"):
+		return 0
+	var at: Vector2i = u["cell"] if cell == NOWHERE else cell
+	var info := trait_info("dark_ascension")
+	for h in sides[u["side"]]:
+		if h["total_hp"] <= 0 or h["is_hero"] or not has_trait(h, "dark_ascension"):
+			continue
+		if h == u or Hex.distance(at, h["cell"]) <= int(info.get("reach", 0)):
+			return int(info.get("pct", 0))
+	return 0
+
+
+## Terrifying Assault (decision 0081): what the blow back of an enemy is multiplied by
+## when a stack with the trait (the Raptors) strikes it hand to hand: the trait's "pct"
+## less. 1 for a shot and for everyone else.
+func terror_mult(u: Dictionary, ranged: bool) -> float:
+	if ranged or u["is_hero"] or not has_trait(u, "terrifying_assault"):
+		return 1.0
+	return maxf(0.0, 1.0 - float(trait_info("terrifying_assault").get("pct", 0)) / 100.0)
+
+
+## Wisdom of the Ancients (decision 0081): the damage in percent a unit standing on
+## `cell` would deal more for a living stack of its side and its faction with the trait
+## "wisdom_of_the_ancients" (the Dreadnought) within the trait's "reach" hexes: troops on
+## foot and their hero, never a vehicle or a monster. Kept on the unit as "wisdom_pct"
+## (_refresh_auras), which AutoResolver.special_pct counts.
+func wisdom_at(u: Dictionary, cell: Vector2i) -> int:
+	if Powers.is_big(u):
+		return 0
+	var info := trait_info("wisdom_of_the_ancients")
+	for h in sides[u["side"]]:
+		if h == u or h["total_hp"] <= 0 or h["is_hero"] or not has_trait(h, "wisdom_of_the_ancients"):
+			continue
+		if String(h.get("faction", "")) == String(u.get("faction", "")) and Hex.distance(cell, h["cell"]) <= int(info.get("reach", 0)):
+			return int(info.get("pct", 0))
+	return 0
 
 
 ## Chance for Glory (decisions 0069 and 0073): once a battle the Chaos Lord may take his
@@ -1032,12 +1082,14 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	var striker := u
 	var aura := aura_at(u, from_cell)
 	var ward := aura_ward(u, from_cell)
-	if aura != int(u.get("aura_pct", 0)) or ward != int(u.get("aura_ward_pct", 0)):
+	var wisdom := wisdom_at(u, from_cell)
+	if aura != int(u.get("aura_pct", 0)) or ward != int(u.get("aura_ward_pct", 0)) or wisdom != int(u.get("wisdom_pct", 0)):
 		# It would strike from where its hero's aura reaches it, or from beyond it, and
 		# takes what comes back there: with the aura's ward or without it.
 		striker = u.duplicate()
 		striker["aura_pct"] = aura
 		striker["aura_ward_pct"] = ward
+		striker["wisdom_pct"] = wisdom
 	var struck := striker   # the unit as it would stand on from_cell, for what it takes there
 	if ow > 0.0:
 		ow_span = _span(target, struck, ow, true)
@@ -1050,7 +1102,7 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	var blessed: bool = miracle and miracle_problem(u) == "" and int(striker["total_hp"]) > 0
 	if blessed:
 		striker = _blessed(striker)
-	var sworn := pact_pct(u) if pact and striker["total_hp"] > 0 else 0
+	var sworn := pact_pct(u, from_cell) if pact and striker["total_hp"] > 0 else 0
 	var pm := 1.0 + sworn / 100.0
 	var focus := focus_pct(u, target, ranged)
 	pm *= 1.0 + focus / 100.0
@@ -1063,6 +1115,7 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	out["storm"] = storm_pct(u, target)
 	out["rapid"] = rapid_pct(u, Hex.distance(from_cell, target["cell"])) if ranged and mult > 0.0 else 0
 	out["pact"] = sworn
+	out["ascension"] = ascension_pct(u, from_cell) if sworn > 0 else 0
 	out["pact_fail"] = pact_fail(u) if sworn > 0 else 0
 	out["pact_toll"] = pact_toll(striker) if sworn > 0 else 0
 	out["pact_slain"] = 0
@@ -1119,6 +1172,9 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	out["aura_lost"] = aura == 0 and int(u.get("aura_pct", 0)) > 0
 	out["ward"] = ward
 	out["ward_lost"] = ward == 0 and int(u.get("aura_ward_pct", 0)) > 0
+	out["wisdom"] = wisdom
+	out["wisdom_lost"] = wisdom == 0 and int(u.get("wisdom_pct", 0)) > 0
+	out["terror"] = 0
 	out["aura_name"] = String(aura_hero(String(u["side"])).get("aura", {}).get("name", ""))
 	out["overwatch"] = ow > 0.0
 	out["ow_min"] = int(ow_span["min"])
@@ -1134,6 +1190,9 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 		if ranged:
 			bm = shot_at(target, target["cell"], from_cell)   # the answer flies by its own weapon's reach, through the same cover
 		bm *= fervour_mult(target, from_cell)
+		var terror := terror_mult(u, ranged)
+		bm *= terror
+		out["terror"] = int(round((1.0 - terror) * 100.0))
 		var b := _span(target, struck, bm, ranged)
 		# Only a stack the blow leaves standing strikes back, with its strength from before
 		# the blow; one it destroys strikes nothing, unless it strikes its martyr's last blow.
@@ -1392,6 +1451,9 @@ func _refresh_auras() -> void:
 		var lead := lead_ward(u) if stands else 0
 		if lead > 0 or u.has("lead_ward_pct"):
 			u["lead_ward_pct"] = lead
+		var wisdom := wisdom_at(u, u["cell"]) if stands else 0
+		if wisdom > 0 or u.has("wisdom_pct"):
+			u["wisdom_pct"] = wisdom
 
 
 ## Health the hero's tending would give `target` back right now.
@@ -1796,10 +1858,18 @@ func _take_ground(u: Dictionary, again := false) -> void:
 				log_lines.append("  The %s defend the ground at the %s: it stays the %s's." % [guards[0]["name"], _objective_name(c), objectives[c]])
 				events.append({"t": "defended", "cell": c, "side": String(objectives[c]), "slot": guards[0]["index"], "by_side": u["side"], "by": u["index"]})
 			return
+		if not again and sworn_ground(c):
+			# For the Dark Gods (decision 0081): sworn ground falls only to whoever still
+			# stands on it when a round begins.
+			log_lines.append("  The ground at the %s is sworn to the Dark Gods: it stays the %s's until a round begins with the %s on it." % [_objective_name(c), objectives[c], u["name"]])
+			events.append({"t": "defended", "cell": c, "side": String(objectives[c]), "slot": -2, "sworn": true, "by_side": u["side"], "by": u["index"]})
+			return
 	var worth := ground_worth(u)
 	if objectives[c] == u["side"] and worth <= int(ground_pct.get(c, 0)):
 		return
 	var theirs: bool = objectives[c] == u["side"]   # its side's already: the Boyz come for the good bitz
+	if not theirs:
+		ground_sworn.erase(c)   # whatever it was sworn to, it is taken
 	objectives[c] = String(u["side"])
 	ground_pct[c] = worth
 	var bitz := worth > int(rule("hold_pct", 0))
@@ -1832,11 +1902,53 @@ func defending_ground(u: Dictionary) -> bool:
 
 
 ## Could `u` take the objective at `c` by standing on it now? Not ground its own side
-## holds, and not ground the enemy's Defenders of the Faith stand beside.
+## holds, not ground the enemy's Defenders of the Faith stand beside, and not ground
+## sworn to the Dark Gods (takes_later).
 func can_take(u: Dictionary, c: Vector2i) -> bool:
 	if not objectives.has(c) or objectives[c] == u["side"]:
 		return false
-	return objectives[c] == "" or defenders_at(c, String(objectives[c])).is_empty()
+	return objectives[c] == "" or (defenders_at(c, String(objectives[c])).is_empty() and not sworn_ground(c))
+
+
+## Would `u` take the enemy's objective at `c` when the next round begins, if it stood
+## there until then? Ground sworn to the Dark Gods that nobody defends (decision 0081).
+func takes_later(u: Dictionary, c: Vector2i) -> bool:
+	if not objectives.has(c) or objectives[c] == "" or objectives[c] == u["side"]:
+		return false
+	return sworn_ground(c) and defenders_at(c, String(objectives[c])).is_empty()
+
+
+## For the Dark Gods (decision 0081): is the objective at `c` sworn to the Dark Gods by
+## the side that holds it? An enemy that ends its move on such ground does not take it
+## at once: it takes it when a round begins with it still standing there.
+func sworn_ground(c: Vector2i) -> bool:
+	return objectives.has(c) and objectives[c] != "" and ground_sworn.get(c, "") == objectives[c]
+
+
+## The living stacks of `side_key` with the trait "for_the_dark_gods" (the Cultists) that
+## stand on the objective at `c` or within the trait's "reach" hexes of it.
+func zealots_at(c: Vector2i, side_key: String) -> Array:
+	var out: Array = []
+	var near := int(trait_info("for_the_dark_gods").get("reach", 1))
+	for u in sides[side_key]:
+		if u["total_hp"] > 0 and not u["is_hero"] and has_trait(u, "for_the_dark_gods") and Hex.distance(u["cell"], c) <= near:
+			out.append(u)
+	return out
+
+
+## When a round begins, ground a side holds with its Cultists on it or next to it is
+## sworn to the Dark Gods, and stays sworn until an enemy takes it. An event "sworn".
+func _swear_ground() -> void:
+	for c in objectives:
+		var side_key := String(objectives[c])
+		if side_key == "" or ground_sworn.get(c, "") == side_key:
+			continue
+		var zealots := zealots_at(c, side_key)
+		if zealots.is_empty():
+			continue
+		ground_sworn[c] = side_key
+		log_lines.append("  For the Dark Gods! The %s swear the ground at the %s to them." % [zealots[0]["name"], _objective_name(c)])
+		events.append({"t": "sworn", "cell": c, "side": side_key, "slot": zealots[0]["index"]})
 
 
 ## When a round begins, whoever stands on ground the enemy holds takes it once nobody
@@ -1974,6 +2086,7 @@ func _begin_round() -> void:
 		u["overwatched"] = false
 		u["tended"] = false
 	_contest_ground()
+	_swear_ground()
 	_hold_ground()
 	_scavenge()
 	Powers.new_round(sides)
@@ -2142,7 +2255,10 @@ func _move(u: Dictionary, to: Vector2i) -> void:
 	_occ[to] = u["uid"]
 	var ev := {"t": "move", "side": u["side"], "slot": u["index"], "from": from, "path": path, "jump": has_trait(u, "jump")}
 	if ev["jump"] and not "jump" in u.get("traits", []):
-		ev["flight"] = true   # borne up by a power (Levitation), not by jump packs
+		if int(u.get("flight", 0)) > 0:
+			ev["flight"] = true   # borne up by a power (Levitation), not by jump packs
+		else:
+			ev["scuttle"] = true  # a Scuttling Walker (decision 0081): over them on its own legs
 	events.append(ev)
 	_take_ground(u)
 	_refresh_auras()
@@ -2201,6 +2317,9 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 	# Impetuous Fervour (decision 0080): the Novitiates' every attack, the ones they answer with too.
 	var fervour := fervour_mult(u, aimed["cell"])
 	back_shock *= fervour_mult(t, u["cell"])
+	# Terrifying Assault (decision 0081): whoever the Raptors fall upon answers weaker.
+	var terror := terror_mult(u, ranged)
+	back_shock *= terror
 	var back_ok := will_retaliate(u, t, ranged)
 	if back_ok and not ranged and int(t.get("first_strike", 0)) > 0:
 		# It strikes first: its blow lands before the attacker's is rolled.
@@ -2279,6 +2398,12 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		hit["throttle"] = true   # a charge after a leap too short for anyone else
 	if pm > 1.0:
 		hit["pact"] = true
+		if ascension_pct(u) > 0:
+			hit["ascension"] = true
+	if terror < 1.0:
+		hit["terror"] = true
+	if int(u.get("wisdom_pct", 0)) > 0:
+		hit["wisdom"] = true
 	if not ranged and int(u.get("glory_pct", 0)) > 0:
 		hit["glory"] = true
 	if blessed:
@@ -2316,6 +2441,8 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 			log_lines.append("  %s %s back for %d%s" % [t["name"], "fire" if ranged else "strike", back, _slain_text(lost, u)])
 		var ev := _event("back", t, u, back, lost)
 		ev["ranged"] = ranged
+		if terror < 1.0:
+			ev["terror"] = true
 		if martyr:
 			ev["martyr"] = true
 		events.append(ev)

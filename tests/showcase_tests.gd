@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles", "glory", "rod", "ladz", "squads", "runts", "sisters"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles", "glory", "rod", "ladz", "squads", "runts", "sisters", "walkers"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -773,6 +773,50 @@ func _sisters(gs: GameState, me: Dictionary, tag: String) -> void:
 		t.check(not got.is_empty() and opening.has_trait(got[0], String(pair[1])), "%s: the army has %s with %s" % [tag, pair[0], pair[1]])
 	var sac: Array = mine.filter(func(u): return not u["is_hero"] and u["unit"] == "celestian_sacresants")
 	t.check(not sac.is_empty() and int(sac[0].get("lead_ward_pct", 0)) == ward and not opening.objectives.is_empty(), "%s: the Sacresants are warded as the battle opens, and the field has ground worth holding" % tag)
+	var won := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		tb.auto_finish()
+		if tb.result()["winner"] == "attacker":
+			won += 1
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+
+
+func _walkers(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var wis := TacticalBattle.trait_info("wisdom_of_the_ancients")
+	var asc := TacticalBattle.trait_info("dark_ascension")
+	var terror := int(TacticalBattle.trait_info("terrifying_assault").get("pct", 0))
+	var forge := int(TacticalBattle.trait_info("daemonforge").get("pct", 0))
+	var pact := int(TacticalBattle.trait_info("dark_pact").get("pct", 0))
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	for e in Showcase.all():
+		if String(e["id"]) == "walkers":
+			said += " " + String(e.get("summary", ""))
+	t.check(said.contains("within %d hexes of a Dreadnought deal %d%% more" % [int(wis.get("reach", 0)), int(wis.get("pct", 0))]) and said.contains("their hero within %d hexes of it deal %d%% more damage" % [int(wis.get("reach", 0)), int(wis.get("pct", 0))]),
+		"%s: the note's numbers for the Dreadnought are the data's (+%d%% within %d)" % [tag, int(wis.get("pct", 0)), int(wis.get("reach", 0))])
+	t.check(said.contains("sworn to the Dark Gods") and said.contains("takes it only when a round begins with it still standing there") and int(TacticalBattle.trait_info("for_the_dark_gods").get("reach", 0)) == 1,
+		"%s: and its words for the Cultists (on or next to the ground)" % tag)
+	t.check(said.contains("strikes back %d%% weaker" % terror), "%s: and for the Raptors (%d%%)" % [tag, terror])
+	t.check(said.contains("within %d hexes of a Helbrute adds %d%% more on top" % [int(asc.get("reach", 0)), int(asc.get("pct", 0))]) and said.contains("within %d hexes of it, its own too, adds %d%% more damage on top" % [int(asc.get("reach", 0)), int(asc.get("pct", 0))]),
+		"%s: and for the Helbrute (+%d%% within %d)" % [tag, int(asc.get("pct", 0)), int(asc.get("reach", 0))])
+	t.check(said.contains("its dark pacts add %d%%" % forge) and said.contains("its dark pacts add %d%% damage where others' add %d%%" % [forge, pact]), "%s: and for the Defiler (%d%% against %d%%)" % [tag, forge, pact])
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open" % tag)
+	var opening := TacticalBattle.new(b.duplicate(true))
+	var all: Array = (opening.sides["attacker"] as Array) + (opening.sides["defender"] as Array)
+	var pairs: Array = [["dreadnought", "wisdom_of_the_ancients"], ["cultists", "for_the_dark_gods"], ["raptors", "terrifying_assault"], ["helbrute", "dark_ascension"]]
+	if String(me.get("class_id", "")) == "chaos_lord":
+		pairs.append_array([["defiler", "scuttling_walker"], ["defiler", "daemonforge"]])
+	for pair in pairs:
+		var got: Array = all.filter(func(u): return not u["is_hero"] and u["unit"] == pair[0])
+		t.check(not got.is_empty() and opening.has_trait(got[0], String(pair[1])), "%s: the field has %s with %s" % [tag, pair[0], pair[1]])
+	t.check(not opening.objectives.is_empty(), "%s: the field has ground worth holding" % tag)
 	var won := 0
 	for seed in 4:
 		var played: Dictionary = b.duplicate(true)

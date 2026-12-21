@@ -42,6 +42,7 @@ var _martyred := {}
 ## stack's size up to its limit, Veterans of the Long War strike the Imperium harder.
 static func special_pct(c: Dictionary, rnd: int, target: Dictionary = {}) -> int:
 	var pct := int(c.get("martyr_now", 0)) + Powers.damage_bonus(c) + int(c.get("aura_pct", 0))
+	pct += int(c.get("wisdom_pct", 0))   # Wisdom of the Ancients (decision 0081): set on the battlefield only
 	var hate := int(c.get("long_war_pct", 0))
 	if hate > 0 and bool(GameData.factions.get(String(target.get("faction", "")), {}).get("imperium", false)):
 		pct += hate
