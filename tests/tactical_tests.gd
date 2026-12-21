@@ -49,6 +49,10 @@ func _initialize() -> void:
 		"test_get_da_good_bitz",
 		"test_da_boss_ladz",
 		"test_chaos_icon",
+		"test_combat_squads",
+		"test_rapid_fire",
+		"test_target_elimination",
+		"test_assault_ramp",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
 		"test_bonuses_and_wards",
@@ -957,6 +961,212 @@ func test_da_boss_ladz() -> void:
 	check(int(after["max"]) > int(led["max"]), "the same shot now deals more (%d against %d)" % [int(after["max"]), int(led["max"])])
 
 
+## Combat Squads (decision 0078): the Tactical Marines answer two attacks in a round.
+func test_combat_squads() -> void:
+	var answers := int(TacticalBattle.trait_info("combat_squads").get("answers", 0))
+	check(answers == 1 and TacticalBattle.unit_traits("tactical_marines").has("combat_squads"), "the Tactical Marines fight as two Combat Squads (%d more answer a round)" % answers)
+	check(String(TacticalBattle.trait_info("combat_squads")["text"]).contains("two attacks"), "the trait's words say so")
+	for id in ["intercessors", "scouts", "terminators", "battle_sisters"]:
+		check(not TacticalBattle.unit_traits(id).has("combat_squads"), "one answer as ever: %s" % id)
+	var tb := TacticalBattle.new(battle_of(
+		[{"unit": "boyz", "count": 20}, {"unit": "nobz", "count": 5}, {"unit": "gretchin", "count": 20}],
+		[{"unit": "tactical_marines", "count": 40}, {"unit": "intercessors", "count": 60}]))
+	clear_obstacles(tb)
+	spend_waaagh(tb, "attacker")
+	var boyz := stack(tb, "attacker", "boyz")
+	var nobz := stack(tb, "attacker", "nobz")
+	var grots := stack(tb, "attacker", "gretchin")
+	var tac := stack(tb, "defender", "tactical_marines")
+	var ints := stack(tb, "defender", "intercessors")
+	put(tb, tac, Vector2i(7, 4))
+	put(tb, ints, Vector2i(7, 8))
+	put(tb, boyz, Vector2i(6, 4))
+	put(tb, nobz, Vector2i(8, 4))
+	put(tb, grots, Vector2i(7, 3) if Hex.distance(Vector2i(7, 3), Vector2i(7, 4)) == 1 else Vector2i(7, 5))
+	check(int(tac.get("counters", 0)) == answers and int(ints.get("counters", 0)) == 0, "the stack carries its second answer from the battle's first moment")
+	# The three Ork stacks strike in the order the battle gives them, within one round.
+	var began := tb.round_no
+	var struck := 0
+	var guard0 := 0
+	while struck < 3 and guard0 < 20 and not tb.over:
+		guard0 += 1
+		var striker: Dictionary = tb.active()
+		if striker["side"] != "attacker":
+			tb.act({"type": "defend"})
+			continue
+		var third := struck == 2
+		var fc := tb.forecast(striker, tac, false, striker["cell"])
+		var hp := int(striker["total_hp"])
+		check(bool(fc["back"]) != third, "attack %d (%s): the forecast names %s in return" % [struck + 1, striker["name"], "no blow" if third else "a blow"])
+		tb.act({"type": "attack", "target": tac["uid"], "from": striker["cell"]})
+		check((int(striker["total_hp"]) < hp) != third, "attack %d: %s" % [struck + 1, "no third answer comes" if third else "the Marines strike back"])
+		check(bool(tac["retaliated"]) == (struck >= 1), "after it the Marines %s" % ("have an answer left" if struck == 0 else "have none left"))
+		struck += 1
+	check(struck == 3 and tb.round_no == began, "all three blows fell in one round")
+	# A new round gives both answers back.
+	var guard := 0
+	var was := tb.round_no
+	while not tb.over and tb.round_no == was and guard < 40:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(not tac["retaliated"] and int(tac.get("back_used", 0)) == 0, "a new round gives both answers back")
+
+
+## Rapid fire (decision 0078): the Tactical Marines' boltguns at close range.
+func test_rapid_fire() -> void:
+	var info := TacticalBattle.trait_info("rapid_fire")
+	var pct := int(info.get("pct", 0))
+	var within := int(info.get("within", 0))
+	check(pct > 0 and pct <= 100 and within >= 1 and within < int(TacticalBattle.cfg()["rules"]["range_full"]) and TacticalBattle.unit_traits("tactical_marines").has("rapid_fire"), "the Tactical Marines' boltguns fire rapidly (%d%% more within %d hexes)" % [pct, within])
+	check(String(info["text"]).contains("within %d hexes deals %d%% more" % [within, pct]), "the trait's words carry the data's numbers")
+	var tb := TacticalBattle.new(battle_of(
+		[{"unit": "tactical_marines", "count": 20}, {"unit": "intercessors", "count": 20}],
+		[{"unit": "boyz", "count": 200}, {"unit": "gretchin", "count": 30}]))
+	clear_obstacles(tb)
+	var tac := stack(tb, "attacker", "tactical_marines")
+	var ints := stack(tb, "attacker", "intercessors")
+	var boyz := stack(tb, "defender", "boyz")
+	var grots := stack(tb, "defender", "gretchin")
+	for d in range(1, 9):
+		var want := 1.0 + pct / 100.0 if d <= within else (1.0 if d <= tb.range_of(tac) else tb.rule("long_range_pct", 40) / 100.0)
+		check(is_equal_approx(tb.shot_mult(tac, d), want) and tb.rapid_pct(tac, d) == (pct if d <= within else 0), "boltguns at %d hexes: %d%%" % [d, int(round(want * 100.0))])
+		check(tb.rapid_pct(ints, d) == 0, "bolt rifles at %d hexes gain nothing" % d)
+	put(tb, tac, Vector2i(3, 4))
+	put(tb, ints, Vector2i(3, 8))
+	put(tb, boyz, Vector2i(3 + within + 1, 4))
+	put(tb, grots, Vector2i(tb.cols - 1, 0))
+	bring_up(tb, tac)
+	var far := tb.forecast(tac, boyz, true, tac["cell"])
+	put(tb, boyz, Vector2i(3 + within, 4))
+	var near := tb.forecast(tac, boyz, true, tac["cell"])
+	check(int(far["rapid"]) == 0 and int(near["rapid"]) == pct, "the forecast names it at %d hexes and not at %d" % [within, within + 1])
+	check(absi(int(near["max"]) - int(round(int(far["max"]) * (100 + pct) / 100.0))) <= 1, "the shot deals %d%% more (%d against %d)" % [pct, int(near["max"]), int(far["max"])])
+	tb.take_events()
+	tb.act({"type": "shoot", "target": boyz["uid"]})
+	var hits: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
+	check(hits.size() == 1 and hits[0].get("rapid", false) and not hits[0].get("charge", false) and not hits[0].get("weak", false), "the hit is told as rapid fire, neither a charge nor a weak shot")
+	check(int(hits[0]["dmg"]) >= int(near["min"]) and int(hits[0]["dmg"]) <= int(near["max"]), "and deals what the forecast said (%d in %d-%d)" % [int(hits[0]["dmg"]), int(near["min"]), int(near["max"])])
+	# The fire they answer with gains it too: it is the same boltgun.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "battle_sisters", "count": 30}], [{"unit": "tactical_marines", "count": 20}]))
+	clear_obstacles(tb2)
+	var sis := stack(tb2, "attacker", "battle_sisters")
+	var tac2 := stack(tb2, "defender", "tactical_marines")
+	put(tb2, sis, Vector2i(3, 4))
+	put(tb2, tac2, Vector2i(3 + within + 1, 4))
+	bring_up(tb2, sis)
+	var back_far := tb2.forecast(sis, tac2, true, sis["cell"])
+	put(tb2, tac2, Vector2i(3 + within, 4))
+	var back_near := tb2.forecast(sis, tac2, true, sis["cell"])
+	check(int(back_near["back_max"]) > int(back_far["back_max"]) and int(back_near["rapid"]) == 0, "their answering fire is heavier at %d hexes (%d against %d)" % [within, int(back_near["back_max"]), int(back_far["back_max"])])
+
+
+## Target Elimination (decision 0078): the Intercessors' shots at the enemy they fired at last.
+func test_target_elimination() -> void:
+	var pct := int(TacticalBattle.trait_info("target_elimination").get("pct", 0))
+	check(pct > 0 and pct <= 100 and TacticalBattle.unit_traits("intercessors").has("target_elimination"), "the Intercessors carry Target Elimination (%d%% more at the enemy they fired at last)" % pct)
+	check(String(TacticalBattle.trait_info("target_elimination")["text"]).contains("%d%% more" % pct), "the trait's words carry the data's number")
+	var tb := TacticalBattle.new(battle_of(
+		[{"unit": "intercessors", "count": 20}, {"unit": "tactical_marines", "count": 20}],
+		[{"unit": "boyz", "count": 400}, {"unit": "nobz", "count": 60}, {"unit": "battle_sisters", "count": 200}]))
+	clear_obstacles(tb)
+	spend_oath(tb, "attacker")
+	var ints := stack(tb, "attacker", "intercessors")
+	var tac := stack(tb, "attacker", "tactical_marines")
+	var boyz := stack(tb, "defender", "boyz")
+	var nobz := stack(tb, "defender", "nobz")
+	var sis := stack(tb, "defender", "battle_sisters")
+	put(tb, ints, Vector2i(2, 4))
+	put(tb, tac, Vector2i(2, 8))
+	put(tb, boyz, Vector2i(6, 3))
+	put(tb, nobz, Vector2i(6, 5))
+	put(tb, sis, Vector2i(tb.cols - 1, 9))
+	bring_up(tb, ints)
+	var first := tb.forecast(ints, boyz, true, ints["cell"])
+	check(int(first["focus"]) == 0 and tb.focus_pct(ints, boyz) == 0, "their first shot at an enemy gains nothing")
+	tb.take_events()
+	tb.act({"type": "shoot", "target": boyz["uid"]})
+	var hit1: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
+	check(hit1.size() == 1 and not hit1[0].get("focus", false) and int(ints.get("focus", -1)) == int(boyz["uid"]), "the shot marks the Boyz")
+	spend_oath(tb, "attacker")
+	bring_up(tb, ints)
+	spend_oath(tb, "attacker")
+	var again := tb.forecast(ints, boyz, true, ints["cell"])
+	var other := tb.forecast(ints, nobz, true, ints["cell"])
+	check(int(again["focus"]) == pct and int(other["focus"]) == 0, "the next shot at the Boyz is forecast with it, a shot at the Nobz without")
+	ints_same(tb, ints, boyz, first, again, pct)
+	check(tb.forecast(ints, boyz, false, ints["cell"]).get("focus", 0) == 0, "a blow hand to hand gains nothing")
+	check(tb.focus_pct(tac, boyz) == 0, "the Tactical Marines beside them have no such rule")
+	tb.take_events()
+	tb.act({"type": "shoot", "target": boyz["uid"]})
+	var hit2: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
+	check(hit2.size() == 1 and hit2[0].get("focus", false) and int(hit2[0]["dmg"]) >= int(again["min"]) and int(hit2[0]["dmg"]) <= int(again["max"]), "the hit is told as Target Elimination and deals what the forecast said")
+	# Another target is a new mark; fire they answer with marks nobody.
+	spend_oath(tb, "attacker")
+	bring_up(tb, ints)
+	tb.act({"type": "shoot", "target": nobz["uid"]})
+	check(int(ints["focus"]) == int(nobz["uid"]) and tb.focus_pct(ints, boyz) == 0 and tb.focus_pct(ints, nobz) == pct, "a shot at the Nobz marks them instead")
+	bring_up(tb, sis)
+	put(tb, sis, Vector2i(6, 4))
+	tb.act({"type": "shoot", "target": ints["uid"]})
+	check(int(ints["focus"]) == int(nobz["uid"]), "the fire they answer with changes no mark")
+
+
+func ints_same(tb: TacticalBattle, ints: Dictionary, boyz: Dictionary, first: Dictionary, again: Dictionary, pct: int) -> void:
+	# The stack may have lost troops to the answering fire: compare a shot of one count.
+	var bare := ints.duplicate()
+	bare.erase("focus")
+	var plain := tb.forecast(bare, boyz, true, ints["cell"])
+	check(absi(int(again["max"]) - int(round(int(plain["max"]) * (100 + pct) / 100.0))) <= 1 and int(again["max"]) > int(plain["max"]), "it deals %d%% more (%d against %d; the first shot %d)" % [pct, int(again["max"]), int(plain["max"]), int(first["max"])])
+
+
+## Assault Ramp (decision 0078): Marines on foot beside a Land Raider walk farther.
+func test_assault_ramp() -> void:
+	var more := int(TacticalBattle.trait_info("assault_ramp").get("move", 0))
+	check(more > 0 and TacticalBattle.unit_traits("land_raider").has("assault_ramp"), "the Land Raider has its Assault Ramp (%d hexes farther)" % more)
+	check(String(TacticalBattle.trait_info("assault_ramp")["text"]).contains("%d hexes farther" % more), "the trait's words carry the data's number")
+	var tb := TacticalBattle.new(battle_of(
+		[{"unit": "land_raider", "count": 1}, {"unit": "terminators", "count": 5}, {"unit": "dreadnought", "count": 1}, {"unit": "scouts", "count": 10}],
+		[{"unit": "boyz", "count": 30}], Balance.typical_hero("captain", 5)))
+	clear_obstacles(tb)
+	var raider := stack(tb, "attacker", "land_raider")
+	var term := stack(tb, "attacker", "terminators")
+	var dread := stack(tb, "attacker", "dreadnought")
+	var scouts := stack(tb, "attacker", "scouts")
+	var cap := hero(tb, "attacker")
+	var boyz := stack(tb, "defender", "boyz")
+	put(tb, raider, Vector2i(3, 4))
+	put(tb, term, Vector2i(2, 4))
+	put(tb, dread, Vector2i(4, 4))
+	put(tb, cap, Vector2i(3, 5) if Hex.distance(Vector2i(3, 5), Vector2i(3, 4)) == 1 else Vector2i(3, 3))
+	put(tb, scouts, Vector2i(1, 8))
+	put(tb, boyz, Vector2i(tb.cols - 1, 9))
+	check(Hex.distance(term["cell"], raider["cell"]) == 1 and Hex.distance(dread["cell"], raider["cell"]) == 1 and Hex.distance(cap["cell"], raider["cell"]) == 1, "the test stands three units next to the Land Raider")
+	check(tb.ramp_move(term) == more and tb.ramp_move(cap) == more, "Terminators and the Captain beside it walk %d hexes farther" % more)
+	check(tb.ramp_move(dread) == 0 and tb.ramp_move(raider) == 0, "a Dreadnought rides in nothing, and the Land Raider gains nothing itself")
+	check(tb.ramp_move(scouts) == 0, "Scouts far from it walk as ever")
+	var farthest := 0
+	for c in tb.reach(term):
+		farthest = maxi(farthest, Hex.distance(term["cell"], c))
+	check(farthest == int(term["move"]) + more, "their reach this turn is %d hexes (%d and %d)" % [farthest, int(term["move"]), more])
+	bring_up(tb, term)
+	var goal := Vector2i(2 + int(term["move"]) + more, 4)
+	if Hex.distance(term["cell"], goal) == int(term["move"]) + more and tb.reach(term).has(goal):
+		check(tb.can({"type": "move", "to": goal}) == "", "the walk is a lawful order")
+		tb.act({"type": "move", "to": goal})
+		check(term["cell"] == goal and tb.ramp_move(term) == 0, "they walk it, and away from the ramp they walk as ever")
+	# The ramp is gone with the Land Raider.
+	put(tb, scouts, Vector2i(3, 3) if Hex.distance(Vector2i(3, 3), Vector2i(3, 4)) == 1 and tb.unit_at(Vector2i(3, 3)).is_empty() else Vector2i(2, 5))
+	if Hex.distance(scouts["cell"], raider["cell"]) == 1:
+		check(tb.ramp_move(scouts) == more, "Scouts brought beside it gain it")
+		tb._auto._apply_damage(raider, int(raider["total_hp"]))
+		check(tb.ramp_move(scouts) == 0, "a wrecked Land Raider carries nobody")
+	var orks := TacticalBattle.new(battle_of([{"unit": "land_raider", "count": 1}], [{"unit": "boyz", "count": 30}]))
+	clear_obstacles(orks)
+	put(orks, stack(orks, "defender", "boyz"), Vector2i(5, 4))
+	put(orks, stack(orks, "attacker", "land_raider"), Vector2i(4, 4))
+	check(orks.ramp_move(stack(orks, "defender", "boyz")) == 0, "an enemy beside it gains nothing")
+
+
 ## The Chaos Space Marines: their Chaos Icon.
 func test_chaos_icon() -> void:
 	var info := TacticalBattle.trait_info("dark_pact")
@@ -1372,11 +1582,11 @@ func test_weapons_reach() -> void:
 	for id in TacticalBattle.cfg()["units"]:
 		if "assault" in TacticalBattle.unit_traits(id):
 			check(bool(GameData.units[id].get("ranged", false)) and TacticalBattle.unit_range(id) < line, "%s fires on the move, so it shoots, and short" % id)
-	var tb := TacticalBattle.new(battle_of([{"unit": "retributors", "count": 4}, {"unit": "boyz", "count": 5}], [{"unit": "seraphim", "count": 10}, {"unit": "tactical_marines", "count": 10}]))
+	var tb := TacticalBattle.new(battle_of([{"unit": "retributors", "count": 4}, {"unit": "boyz", "count": 5}], [{"unit": "seraphim", "count": 10}, {"unit": "battle_sisters", "count": 10}]))
 	clear_obstacles(tb)
 	var heavy := stack(tb, "attacker", "retributors")
 	var pistols := stack(tb, "defender", "seraphim")
-	var bolters := stack(tb, "defender", "tactical_marines")
+	var bolters := stack(tb, "defender", "battle_sisters")
 	var beyond: float = tb.rule("long_range_pct", 40) / 100.0
 	check(tb.range_of(heavy) == 7 and tb.range_of(pistols) == 3 and tb.range_of(bolters) == 5, "each stack carries its weapon's reach (7, 3, 5)")
 	check(not stack(tb, "attacker", "boyz").has("range"), "troops without guns have none")

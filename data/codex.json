@@ -60,7 +60,11 @@
 			"{bitz_units} Get Da Good Bitz. Ground worth holding that they take gives the Orks {bitz_pct}% more damage a round instead of {hold_pct}%, and it stays worth that after they walk on, until an enemy stands there. Ground the Orks hold already is still worth walking the Boyz onto.",
 			"{ladz_units} are Da Boss' Ladz. While their Warboss lives, wherever he stands, they take {ladz_ward}% less damage from anything. Under a Weirdboy, or once the Warboss has fallen, they are as easy to kill as they look.",
 			"{icon_units} march under a Chaos Icon. When the warp would take its toll for their dark pact, the pact is tested again, so it takes its toll {icon_fail} times in 100 instead of {pact_fail}. Of all the troops of Chaos they can swear a pact with nearly every volley.",
-			"A quick battle has no ground: nobody begins ahead there, no objective is fought over and nobody walks out of a fight, and neither the Nobz' ward nor the icon counts there."
+			"{squad_units} fight as two Combat Squads: in a round they answer two attacks, not one, so the second enemy to set on them takes a blow or a volley back as well. Their card says Struck back once after the first.",
+			"Boltguns fire rapidly up close ({rapid_units}): a shot at an enemy within {rapid_within} hexes deals {rapid_pct}% more damage, and so does the fire they answer with from that near. The plate names it.",
+			"{focus_units} are drilled in Target Elimination: a shot at the enemy they fired at with their last shot deals {focus_pct}% more. Their card names the enemy they have marked. A shot at another enemy marks that one instead; the fire they answer with marks nobody.",
+			"Troops with an Assault Ramp ({ramp_units}) carry their brothers into the fight: Space Marines on foot, and their hero, who begin their turn next to one walk {ramp_move} hexes farther that turn. Vehicles ride in nothing.",
+			"A quick battle has no ground: nobody begins ahead there, no objective is fought over and nobody walks out of a fight, and neither the Nobz' ward, the icon, rapid fire, a marked enemy nor the ramp counts there; the Tactical Marines' second answer does not either."
 		]},
 		"pacts": {"name": "Dark pacts", "lore": "The warp is generous to those who ask. It keeps its own accounts.", "paras": [
 			"The troops of Chaos ({pact_units}) and their lords may make a dark pact as they shoot or strike on their own turn. On the battlefield P or the button Pact swears it for the stack whose turn it is, and the same again takes it back; a stack stays sworn until you say otherwise.",

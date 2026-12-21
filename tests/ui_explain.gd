@@ -240,6 +240,12 @@ func run(smoke) -> bool:
 		and _page_says(codex, "%s are Da Boss' Ladz. While their Warboss lives, wherever he stands, they take %d%% less damage" % [CodexWindow._and_list(CodexWindow._units_with_trait("da_boss_ladz")), int(TacticalBattle.trait_info("da_boss_ladz").get("ward_pct", 0))])
 		and _page_says(codex, "%s march under a Chaos Icon" % CodexWindow._and_list(CodexWindow._units_with_trait("chaos_icon"))) and _page_says(codex, "it takes its toll %d times in 100 instead of %d" % [int(round(pact_fails * pact_fails / 100.0)), pact_fails]) and not _page_says(codex, "{"),
 		"and the Boyz', the Nobz' and the Chaos Space Marines' rules with the data's numbers (decision 0077)")
+	var rapid := TacticalBattle.trait_info("rapid_fire")
+	t._check(_page_says(codex, "%s fight as two Combat Squads: in a round they answer two attacks" % CodexWindow._and_list(CodexWindow._units_with_trait("combat_squads")))
+		and _page_says(codex, "(%s): a shot at an enemy within %d hexes deals %d%% more damage" % [CodexWindow._and_list(CodexWindow._units_with_trait("rapid_fire")), int(rapid.get("within", 0)), int(rapid.get("pct", 0))])
+		and _page_says(codex, "%s are drilled in Target Elimination: a shot at the enemy they fired at with their last shot deals %d%% more" % [CodexWindow._and_list(CodexWindow._units_with_trait("target_elimination")), int(TacticalBattle.trait_info("target_elimination").get("pct", 0))])
+		and _page_says(codex, "Troops with an Assault Ramp (%s)" % CodexWindow._and_list(CodexWindow._units_with_trait("assault_ramp"))) and _page_says(codex, "walk %d hexes farther that turn" % int(TacticalBattle.trait_info("assault_ramp").get("move", 0))) and not _page_says(codex, "{"),
+		"and the Space Marines' Combat Squads, rapid fire, Target Elimination and Assault Ramp (decision 0078)")
 	t._check(_open(codex, String(rules["presence"]["name"])) and _page_says(codex, "The Space Marines' %s are as deadly" % CodexWindow._and_list(CodexWindow._units_with_trait("normal_melee"))), "the Captain's page names the troops that fight at close quarters")
 	t._check(_open(codex, String(rules["presence"]["name"])) and _page_says(codex, "deals %d%% more damage for each of her levels, so %d%% under a Canoness of level 10" % [int(rod["per_level"]), 10 * int(rod["per_level"])])
 		and _page_says(codex, "her troops take %d%% less harm from powers and warp blasts" % int(rod["null"])) and not _page_says(codex, "{"), "and the Canoness's Rod of Office and Null Rod (decision 0074)")
