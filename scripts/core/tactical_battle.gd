@@ -34,6 +34,8 @@ const CFG_PATH := "res://data/tactics.json"
 const WARP_BLAST := "warp_blast"
 ## The free act of a hero who tends the wounded (decision 0065): data/tactics.json "tenders".
 const TEND := "tend"
+## Traits that ward a stack while a hero among their "leaders" lives on its side (lead_trait).
+const LEAD_WARDS := ["da_boss_ladz", "sworn_protectors"]
 const NOWHERE := Vector2i(-999, -999)             # "no hex given", for a cell that is optional
 
 static var _cfg_cache: Dictionary = {}
@@ -136,6 +138,10 @@ func _init(b: Dictionary) -> void:
 				u["big_game_pct"] = int(trait_info("righteous_paragons").get("pct", 0))
 			if has_trait(u, "oath_of_moment"):
 				u["oath_pct"] = int(trait_info("oath_of_moment").get("pct", 0))   # counted against a sworn enemy only
+			if has_trait(u, "storm_of_retribution"):
+				# Storm of Retribution (decision 0080): counted by AutoResolver.special_pct
+				# against an enemy that has destroyed a stack of this unit's faction.
+				u["storm_pct"] = int(trait_info("storm_of_retribution").get("pct", 0))
 			if has_trait(u, "combat_squads"):
 				# Combat Squads (decision 0078): its two squads each answer an attack in a round.
 				u["counters"] = int(u.get("counters", 0)) + int(trait_info("combat_squads").get("answers", 1))
@@ -554,6 +560,55 @@ func near_objective(cell: Vector2i) -> bool:
 		if objectives.has(nb):
 			return true
 	return false
+
+
+## Impetuous Fervour (decision 0080): what every attack of troops with the trait (the
+## Novitiates) gains, in percent: the trait's "pct" always, its "near_pct" instead
+## against an enemy that stands on an objective or next to one. Their blows back too.
+func fervour_pct(u: Dictionary, struck_cell: Vector2i) -> int:
+	if u["is_hero"] or not has_trait(u, "impetuous_fervour"):
+		return 0
+	var info := trait_info("impetuous_fervour")
+	return int(info.get("near_pct", 0)) if near_objective(struck_cell) else int(info.get("pct", 0))
+
+
+func fervour_mult(u: Dictionary, struck_cell: Vector2i) -> float:
+	return 1.0 + fervour_pct(u, struck_cell) / 100.0
+
+
+## Storm of Retribution (decision 0080): what the stack's shots and blows gain, in
+## percent, against `target`: the unit's "storm_pct" where the target has destroyed a
+## stack or the hero of this unit's faction in this battle (the target's "felled").
+func storm_pct(u: Dictionary, target: Dictionary) -> int:
+	if int(u.get("storm_pct", 0)) <= 0 or target["side"] == u["side"]:
+		return 0
+	return int(u["storm_pct"]) if (target.get("felled", []) as Array).has(String(u.get("faction", ""))) else 0
+
+
+## Has `c` destroyed a stack that living troops of the other side would avenge with a
+## Storm of Retribution? For the screen's mark.
+func marked_for_retribution(c: Dictionary) -> bool:
+	if c["total_hp"] <= 0 or (c.get("felled", []) as Array).is_empty():
+		return false
+	for u in sides[other(String(c["side"]))]:
+		if u["total_hp"] > 0 and storm_pct(u, c) > 0:
+			return true
+	return false
+
+
+## Who destroyed whom: a stack or a hero that falls to an enemy's shot, blow or power
+## leaves its faction on its destroyer's "felled" list, once.
+func _note_kill(killer: Dictionary, victim: Dictionary) -> void:
+	if victim["total_hp"] > 0 or killer["side"] == victim["side"] or victim.get("avenged", false):
+		return
+	victim["avenged"] = true
+	var who := String(victim.get("faction", ""))
+	if who == "":
+		return
+	var list: Array = killer.get("felled", [])
+	if not list.has(who):
+		list.append(who)
+	killer["felled"] = list
 
 
 ## For the Chapter! (decision 0068): the share of a shot that the troops of `t` felled
@@ -999,8 +1054,13 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 	var pm := 1.0 + sworn / 100.0
 	var focus := focus_pct(u, target, ranged)
 	pm *= 1.0 + focus / 100.0
+	var fervour := fervour_pct(u, target["cell"])
+	pm *= 1.0 + fervour / 100.0
 	var out := _span(striker, target, mult * shock * pm, ranged) if striker["total_hp"] > 0 else {"min": 0, "max": 0, "slain_min": 0, "slain_max": 0}
 	out["focus"] = focus
+	out["fervour"] = fervour
+	out["fervour_near"] = fervour > 0 and near_objective(target["cell"])
+	out["storm"] = storm_pct(u, target)
 	out["rapid"] = rapid_pct(u, Hex.distance(from_cell, target["cell"])) if ranged and mult > 0.0 else 0
 	out["pact"] = sworn
 	out["pact_fail"] = pact_fail(u) if sworn > 0 else 0
@@ -1073,6 +1133,7 @@ func forecast(u: Dictionary, target: Dictionary, ranged: bool, from_cell: Vector
 		var bm := melee_mult(target) * shock_mult(target, from_cell)
 		if ranged:
 			bm = shot_at(target, target["cell"], from_cell)   # the answer flies by its own weapon's reach, through the same cover
+		bm *= fervour_mult(target, from_cell)
 		var b := _span(target, struck, bm, ranged)
 		# Only a stack the blow leaves standing strikes back, with its strength from before
 		# the blow; one it destroys strikes nothing, unless it strikes its martyr's last blow.
@@ -1276,21 +1337,31 @@ func aura_ward(u: Dictionary, cell: Vector2i, key := "ward") -> int:
 	return best
 
 
-## Da Boss' Ladz (decision 0077): the share of any damage, in percent, that troops with
-## the trait "da_boss_ladz" (the Nobz) take less while a hero whose class is among the
-## trait's "leaders" (the Warboss) lives on their side, wherever he stands. 0 for
-## everyone else, and once he has fallen.
+## Da Boss' Ladz (decision 0077) and Sworn Protectors (decision 0080): the share of any
+## damage, in percent, that troops with such a trait take less while a hero whose class
+## is among the trait's "leaders" lives on their side, wherever the hero stands. 0 for
+## everyone else, and once the hero has fallen.
 func lead_ward(u: Dictionary) -> int:
-	if u["is_hero"] or not has_trait(u, "da_boss_ladz"):
-		return 0
-	var info := trait_info("da_boss_ladz")
+	var t := lead_trait(u)
+	return int(trait_info(t).get("ward_pct", 0)) if t != "" else 0
+
+
+## The trait that wards the stack while its leader lives (LEAD_WARDS: Da Boss' Ladz for
+## the Nobz, decision 0077; Sworn Protectors for the Celestian Sacresants, decision
+## 0080), "" when it has none or no hero among the trait's "leaders" lives on its side.
+func lead_trait(u: Dictionary) -> String:
+	if u["is_hero"]:
+		return ""
 	var leader = battle[String(u["side"])].get("hero")
-	if leader == null or not (info.get("leaders", []) as Array).has(String(leader.get("class_id", ""))):
-		return 0
-	for h in sides[u["side"]]:
-		if h["is_hero"] and h["total_hp"] > 0:
-			return int(info.get("ward_pct", 0))
-	return 0
+	if leader == null:
+		return ""
+	for t in LEAD_WARDS:
+		if not has_trait(u, t) or not (trait_info(t).get("leaders", []) as Array).has(String(leader.get("class_id", ""))):
+			continue
+		for h in sides[u["side"]]:
+			if h["is_hero"] and h["total_hp"] > 0:
+				return t
+	return ""
 
 
 ## The living hero of `side_key` whose presence is an aura, {} if it has none.
@@ -1713,10 +1784,18 @@ func held(side_key: String) -> int:
 ## A unit that ends its move on an objective takes it for its side, and the side keeps
 ## it until an enemy stands there: one a power hurls onto it or raises from the dead
 ## on it takes it as well. An event "objective" for the screen.
-func _take_ground(u: Dictionary) -> void:
+func _take_ground(u: Dictionary, again := false) -> void:
 	var c: Vector2i = u["cell"]
 	if not objectives.has(c) or u["total_hp"] <= 0:
 		return
+	if objectives[c] != "" and objectives[c] != u["side"]:
+		var guards := defenders_at(c, String(objectives[c]))
+		if not guards.is_empty():
+			# Defenders of the Faith: the ground stays theirs while they stand beside it.
+			if not again:
+				log_lines.append("  The %s defend the ground at the %s: it stays the %s's." % [guards[0]["name"], _objective_name(c), objectives[c]])
+				events.append({"t": "defended", "cell": c, "side": String(objectives[c]), "slot": guards[0]["index"], "by_side": u["side"], "by": u["index"]})
+			return
 	var worth := ground_worth(u)
 	if objectives[c] == u["side"] and worth <= int(ground_pct.get(c, 0)):
 		return
@@ -1729,6 +1808,44 @@ func _take_ground(u: Dictionary) -> void:
 	else:
 		log_lines.append("  The %s takes the ground at the %s." % [u["side"], _objective_name(c)])
 	events.append({"t": "objective", "cell": c, "side": u["side"], "pct": worth, "bitz": bitz, "again": theirs})
+
+
+## Defenders of the Faith (decision 0080): the living stacks of `side_key` with the trait
+## (the Battle Sisters) that stand next to the objective at `c`, within the trait's
+## "reach" hexes. While one does, an enemy that steps onto ground their side holds does
+## not take it.
+func defenders_at(c: Vector2i, side_key: String) -> Array:
+	var out: Array = []
+	var near := int(trait_info("defenders_of_the_faith").get("reach", 1))
+	for u in sides[side_key]:
+		if u["total_hp"] > 0 and not u["is_hero"] and has_trait(u, "defenders_of_the_faith") and Hex.distance(u["cell"], c) <= near:
+			out.append(u)
+	return out
+
+
+## Is this stack defending ground now: next to an objective its side holds?
+func defending_ground(u: Dictionary) -> bool:
+	for c in objectives:
+		if objectives[c] == u["side"] and defenders_at(c, String(u["side"])).has(u):
+			return true
+	return false
+
+
+## Could `u` take the objective at `c` by standing on it now? Not ground its own side
+## holds, and not ground the enemy's Defenders of the Faith stand beside.
+func can_take(u: Dictionary, c: Vector2i) -> bool:
+	if not objectives.has(c) or objectives[c] == u["side"]:
+		return false
+	return objectives[c] == "" or defenders_at(c, String(objectives[c])).is_empty()
+
+
+## When a round begins, whoever stands on ground the enemy holds takes it once nobody
+## defends it any longer.
+func _contest_ground() -> void:
+	for c in objectives:
+		var u: Dictionary = unit(int(_occ.get(c, -1)))
+		if not u.is_empty() and u["total_hp"] > 0 and objectives[c] != "" and objectives[c] != u["side"]:
+			_take_ground(u, true)
 
 
 ## What an objective this unit takes gives its side, in percent of damage: the rule
@@ -1856,6 +1973,7 @@ func _begin_round() -> void:
 		u["blasted"] = false
 		u["overwatched"] = false
 		u["tended"] = false
+	_contest_ground()
 	_hold_ground()
 	_scavenge()
 	Powers.new_round(sides)
@@ -2067,6 +2185,7 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		events.append(evo)
 		_bury(u)
 		if u["total_hp"] <= 0:
+			_note_kill(aimed, u)
 			return
 	# A dark pact (decision 0069): made as the stack is about to shoot or strike; the warp
 	# may take its toll before the blow.
@@ -2079,6 +2198,9 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 	# Shock Assault: a blow at whoever stands at an objective, and the blow back from there.
 	var shock := 1.0 if ranged else shock_mult(u, aimed["cell"])
 	var back_shock := 1.0 if ranged else shock_mult(t, u["cell"])
+	# Impetuous Fervour (decision 0080): the Novitiates' every attack, the ones they answer with too.
+	var fervour := fervour_mult(u, aimed["cell"])
+	back_shock *= fervour_mult(t, u["cell"])
 	var back_ok := will_retaliate(u, t, ranged)
 	if back_ok and not ranged and int(t.get("first_strike", 0)) > 0:
 		# It strikes first: its blow lands before the attacker's is rolled.
@@ -2093,6 +2215,7 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		events.append(ev0)
 		_bury(u)
 		if u["total_hp"] <= 0:
+			_note_kill(t, u)
 			_carnage_back(t, u)
 			return
 	# A Miracle die (decision 0072) is spent as the blow is struck: no roll is made.
@@ -2104,13 +2227,13 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 	var focus := 1.0 + focus_pct(u, aimed, ranged) / 100.0
 	if ranged and has_trait(u, "target_elimination"):
 		u["focus"] = int(aimed["uid"])
-	var dmg := _roll(_blessed(u) if blessed else u, t, mult * shock * pm * focus * trip, ranged)
+	var dmg := _roll(_blessed(u) if blessed else u, t, mult * shock * pm * focus * trip * fervour, ranged)
 	# Piston-driven Brutality (decision 0079): on a charge the machines ram their klaws
 	# home first, whatever the armour.
 	var ram: Array = [0, 0] if ranged else pistons(u, moved)
 	var rammed := _rng.randi_range(int(ram[0]), int(ram[1])) if int(ram[1]) > 0 else 0
 	dmg += rammed
-	var back_mult := shot_at(t, aimed["cell"], u["cell"]) if ranged else melee_mult(t) * back_shock
+	var back_mult := shot_at(t, aimed["cell"], u["cell"]) * back_shock if ranged else melee_mult(t) * back_shock
 	# The blow back is rolled from the strength the target had before the attack.
 	var back_roll := _roll(t, u, back_mult, ranged) if back_ok else 0
 	# A unit that strikes as it falls ("last_blow", decision 0047) answers a blow in close
@@ -2144,6 +2267,10 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 		hit["shock"] = true
 	if focus > 1.0:
 		hit["focus"] = true
+	if fervour > 1.0:
+		hit["fervour"] = near_objective(aimed["cell"])   # true where the ground makes it the greater one
+	if storm_pct(u, t) > 0:
+		hit["storm"] = true
 	if trip > 1.0:
 		hit["trip"] = int(round((trip - 1.0) * 100.0))
 	if rammed > 0:
@@ -2213,6 +2340,8 @@ func _strike(u: Dictionary, aimed: Dictionary, ranged: bool, moved := 0, ow := 0
 	Powers.after_kill(u, t, not ranged)
 	if back > 0 and t["total_hp"] > 0 and not ranged:
 		_carnage_back(t, u)
+	_note_kill(u, t)
+	_note_kill(t, u)
 	_bury(t)
 	_bury(u)
 
@@ -2236,6 +2365,7 @@ func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
 		var slain := _auto._apply_damage(t, psy)
 		log_lines.append("%s unleashes the warp on %s: %d damage%s" % [u["name"], t["name"], psy, _slain_text(slain, t)])
 		events.append(_event("psy", u, t, psy, slain))
+		_note_kill(u, t)
 		_bury(t)
 		u["blasted"] = true
 		return
@@ -2267,6 +2397,8 @@ func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
 	var risen: Array = []
 	for c in units:
 		if c["total_hp"] <= 0:
+			if not down.has(c["uid"]):
+				_note_kill(u, c)   # the power destroyed it: its caster did
 			_bury(c)
 		elif down.has(c["uid"]):
 			_stand_up(c)
@@ -2411,6 +2543,7 @@ func _stand_up(u: Dictionary) -> void:
 		_occ[at] = u["uid"]
 	u["acted"] = true  # it gathers itself this round and acts from the next
 	u["retaliated"] = false
+	u.erase("avenged")  # whoever destroys it again is its destroyer too (decision 0080)
 	u["defending"] = false
 
 

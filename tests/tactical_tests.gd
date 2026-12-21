@@ -57,6 +57,10 @@ func _initialize() -> void:
 		"test_piston_brutality",
 		"test_shooty_power_trip",
 		"test_thievin_scavengers",
+		"test_defenders_of_the_faith",
+		"test_impetuous_fervour",
+		"test_storm_of_retribution",
+		"test_sworn_protectors",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
 		"test_bonuses_and_wards",
@@ -1503,6 +1507,228 @@ func test_thievin_scavengers() -> void:
 	bare._scavenge()
 	check(not bare.take_events().any(func(e): return e["t"] == "scavenge"), "with no hero there is nobody to bring it to")
 	info["chance"] = chance
+
+
+## Defenders of the Faith (decision 0080): ground the Sororitas hold stays theirs while
+## Battle Sisters stand next to it.
+func test_defenders_of_the_faith() -> void:
+	var info := TacticalBattle.trait_info("defenders_of_the_faith")
+	var near := int(info.get("reach", 0))
+	check(near == 1 and TacticalBattle.unit_traits("battle_sisters").has("defenders_of_the_faith"), "the Battle Sisters carry Defenders of the Faith (next to the ground: %d hex)" % near)
+	var tb := TacticalBattle.new(battle_of([{"unit": "battle_sisters", "count": 30}, {"unit": "seraphim", "count": 10}], [{"unit": "nobz", "count": 20}, {"unit": "boyz", "count": 30}], Balance.typical_hero("canoness", 5)))
+	tb.obstacles.clear()
+	var centre := Vector2i(tb.cols / 2, tb.rows / 2)
+	var sisters := stack(tb, "attacker", "battle_sisters")
+	var seraphim := stack(tb, "attacker", "seraphim")
+	var lady := hero(tb, "attacker")
+	var nobz := stack(tb, "defender", "nobz")
+	var boyz := stack(tb, "defender", "boyz")
+	put(tb, sisters, centre + Vector2i(-1, 0))
+	put(tb, seraphim, centre + Vector2i(-2, 1))
+	put(tb, lady, Vector2i(0, 0))
+	put(tb, nobz, centre + Vector2i(2, 0))
+	put(tb, boyz, Vector2i(tb.cols - 1, tb.rows - 1))
+	check(tb.can_take(nobz, centre) and tb.can_take(seraphim, centre) and not tb.defending_ground(sisters), "free ground is anyone's, whoever stands beside it")
+	bring_up(tb, seraphim)
+	check(tb.act({"type": "move", "to": centre}) == "" and tb.objectives[centre] == "attacker", "the Seraphim take the ground")
+	put(tb, seraphim, centre + Vector2i(-3, 2))
+	check(tb.defenders_at(centre, "attacker") == [sisters] and tb.defending_ground(sisters) and not tb.defending_ground(seraphim), "the Battle Sisters beside it defend it; the Seraphim who took it do not")
+	check(not tb.can_take(nobz, centre) and not tb.can_take(sisters, centre), "an enemy cannot take it now (and nobody takes what is theirs)")
+	check(BattleAI._ground_worth(tb, nobz, centre) == 0.0, "the battle AI sees nothing to gain by standing there")
+	bring_up(tb, nobz)
+	tb.take_events()
+	check(tb.act({"type": "move", "to": centre}) == "" and nobz["cell"] == centre and tb.objectives[centre] == "attacker" and tb.held("attacker") == 1 and tb.held("defender") == 0, "the Nobz step onto it and it stays the Sisters'")
+	var told: Array = tb.take_events().filter(func(e): return e["t"] == "defended")
+	check(told.size() == 1 and told[0]["cell"] == centre and told[0]["side"] == "attacker" and int(told[0]["slot"]) == int(sisters["index"]) and int(told[0]["by"]) == int(nobz["index"]), "the screen is told who defended it against whom (%s)" % str(told))
+	# A round begins with the Nobz still on it: nothing changes while the Sisters stand there.
+	var round_then := tb.round_no
+	var guard := 0
+	while tb.round_no == round_then and tb.winner == "" and guard < 40:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(tb.round_no == round_then + 1 and tb.objectives[centre] == "attacker" and not tb.take_events().any(func(e): return e["t"] == "defended" or e["t"] == "objective"), "a new round begins and the ground is still theirs, without another word")
+	# The Sisters walk off: when the next round begins the Nobz have it.
+	put(tb, sisters, centre + Vector2i(-3, 0))
+	check(tb.can_take(nobz, centre) and BattleAI._ground_worth(tb, boyz, centre) > 0.0, "once the Sisters leave its side it can be taken")
+	round_then = tb.round_no
+	guard = 0
+	while tb.round_no == round_then and tb.winner == "" and guard < 40:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(tb.objectives[centre] == "defender" and tb.take_events().any(func(e): return e["t"] == "objective" and e["side"] == "defender"), "the next round begins and the Nobz standing on it take it")
+	# Ground the Orks hold is not defended by Sisters, and the fallen defend nothing.
+	check(tb.defenders_at(centre, "attacker").is_empty() and tb.defenders_at(centre, "defender").is_empty(), "nobody defends ground their side does not hold")
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "battle_sisters", "count": 30}, {"unit": "seraphim", "count": 10}], [{"unit": "nobz", "count": 20}]))
+	tb2.obstacles.clear()
+	var s2 := stack(tb2, "attacker", "battle_sisters")
+	var n2 := stack(tb2, "defender", "nobz")
+	put(tb2, stack(tb2, "attacker", "seraphim"), Vector2i(0, 0))
+	put(tb2, s2, centre + Vector2i(-1, 0))
+	put(tb2, n2, centre + Vector2i(2, 0))
+	tb2.objectives[centre] = "attacker"
+	check(not tb2.can_take(n2, centre), "ground the Sisters hold and stand beside")
+	tb2._auto._apply_damage(s2, int(s2["total_hp"]))
+	tb2._bury(s2)
+	check(tb2.can_take(n2, centre) and tb2.defenders_at(centre, "attacker").is_empty(), "is anyone's again once they have fallen")
+	bring_up(tb2, n2)
+	check(tb2.act({"type": "move", "to": centre}) == "" and tb2.objectives[centre] == "defender", "and the Nobz take it")
+
+
+## Impetuous Fervour (decision 0080): the Novitiates' every attack deals a little more,
+## and much more at an enemy on or next to an objective; they begin before their line.
+func test_impetuous_fervour() -> void:
+	var info := TacticalBattle.trait_info("impetuous_fervour")
+	var pct := int(info.get("pct", 0))
+	var near_pct := int(info.get("near_pct", 0))
+	check(pct > 0 and near_pct > pct and TacticalBattle.unit_traits("novitiates").has("impetuous_fervour"), "the Novitiates carry Impetuous Fervour (+%d%%, +%d%% at the ground)" % [pct, near_pct])
+	check(String(info["text"]).contains("%d%% more damage" % pct) and String(info["text"]).contains("%d%% more to an enemy" % near_pct), "the trait's words carry the data's numbers")
+	var army := [{"unit": "novitiates", "count": 30}, {"unit": "battle_sisters", "count": 10}]
+	var tb := TacticalBattle.new(battle_of(army, [{"unit": "boyz", "count": 40}, {"unit": "nobz", "count": 10}], Balance.typical_hero("canoness", 5)))
+	var ahead := int(TacticalBattle.trait_info("infiltrate").get("ahead", 0))
+	check(TacticalBattle.unit_traits("novitiates").has("infiltrate") and stack(tb, "attacker", "novitiates")["cell"].x == tb.deploy_in() + 1 + ahead, "they are Infiltrators: they begin %d columns before their front rank" % ahead)
+	clear_obstacles(tb)
+	var nov := stack(tb, "attacker", "novitiates")
+	var sisters := stack(tb, "attacker", "battle_sisters")
+	var boyz := stack(tb, "defender", "boyz")
+	var nobz := stack(tb, "defender", "nobz")
+	put(tb, nov, Vector2i(5, 4))
+	put(tb, sisters, Vector2i(1, 1))
+	put(tb, boyz, Vector2i(6, 4))
+	put(tb, nobz, Vector2i(12, 0))
+	check(tb.fervour_pct(nov, boyz["cell"]) == pct and tb.fervour_pct(sisters, boyz["cell"]) == 0 and tb.fervour_pct(hero(tb, "attacker"), boyz["cell"]) == 0 and tb.fervour_pct(boyz, nov["cell"]) == 0, "away from any ground their attacks gain %d%%; nobody else's gain anything" % pct)
+	bring_up(tb, nov)
+	var plain := tb.forecast(nov, boyz, false, nov["cell"])
+	check(int(plain["fervour"]) == pct and not plain["fervour_near"], "the forecast names the lesser fervour")
+	# The same blow without the trait, for the size of it.
+	nov["traits"] = (nov["traits"] as Array).filter(func(t): return t != "impetuous_fervour")
+	var bare := tb.forecast(nov, boyz, false, nov["cell"])
+	nov["traits"] = TacticalBattle.unit_traits("novitiates")
+	check(int(bare["fervour"]) == 0 and absf(float(plain["max"]) / float(bare["max"]) - (1.0 + pct / 100.0)) < 0.03, "a blow deals %d%% more than it would without (%d against %d)" % [pct, int(plain["max"]), int(bare["max"])])
+	tb.objectives[Vector2i(7, 4)] = ""
+	var on := tb.forecast(nov, boyz, false, nov["cell"])
+	check(int(on["fervour"]) == near_pct and on["fervour_near"] and absf(float(on["max"]) / float(bare["max"]) - (1.0 + near_pct / 100.0)) < 0.03, "at an enemy next to an objective it deals %d%% more (%d against %d)" % [near_pct, int(on["max"]), int(bare["max"])])
+	tb.take_events()
+	check(tb.act({"type": "attack", "target": boyz["uid"], "from": nov["cell"]}) == "", "they strike")
+	var hits: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
+	check(hits.size() == 1 and hits[0].get("fervour", false) == true and int(hits[0]["dmg"]) >= int(on["min"]) and int(hits[0]["dmg"]) <= int(on["max"]), "the blow lands as forecast and says so (%s)" % str(hits))
+	# Their blow back at whoever strikes them from the ground carries it too.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 10}], [{"unit": "novitiates", "count": 40}]))
+	clear_obstacles(tb2)
+	var b2 := stack(tb2, "attacker", "boyz")
+	var n2 := stack(tb2, "defender", "novitiates")
+	put(tb2, b2, Vector2i(6, 4))
+	put(tb2, n2, Vector2i(7, 4))
+	bring_up(tb2, b2)
+	var back_plain := int(tb2.forecast(b2, n2, false, b2["cell"])["back_max"])
+	tb2.objectives[b2["cell"]] = "attacker"
+	var back_on := int(tb2.forecast(b2, n2, false, b2["cell"])["back_max"])
+	check(back_on > back_plain and absf(float(back_on) / float(back_plain) - (100.0 + near_pct) / (100.0 + pct)) < 0.05, "their blow back at a striker who stands on an objective is the greater one (%d against %d)" % [back_on, back_plain])
+	tb2.take_events()
+	tb2.act({"type": "attack", "target": n2["uid"], "from": b2["cell"]})
+	var backs: Array = tb2.take_events().filter(func(e): return e["t"] == "back")
+	check(backs.size() == 1 and int(backs[0]["dmg"]) <= back_on and int(backs[0]["dmg"]) > 0, "and it is struck within what the forecast said (%s)" % str(backs))
+
+
+## Storm of Retribution (decision 0080): the Retributors deal more to an enemy that has
+## destroyed a stack of Sisters.
+func test_storm_of_retribution() -> void:
+	var pct := int(TacticalBattle.trait_info("storm_of_retribution").get("pct", 0))
+	check(pct > 0 and TacticalBattle.unit_traits("retributors").has("storm_of_retribution"), "the Retributors carry Storm of Retribution (+%d%%)" % pct)
+	check(String(TacticalBattle.trait_info("storm_of_retribution")["text"]).contains("%d%% more damage" % pct), "the trait's words carry the data's number")
+	var tb := TacticalBattle.new(battle_of([{"unit": "retributors", "count": 10}, {"unit": "battle_sisters", "count": 4}, {"unit": "scouts", "count": 2}], [{"unit": "nobz", "count": 40}, {"unit": "boyz", "count": 60}, {"unit": "meganobz", "count": 6}]))
+	clear_obstacles(tb)
+	tb._martyred["attacker"] = true   # no martyr's last blow in this test
+	var ret := stack(tb, "attacker", "retributors")
+	var sisters := stack(tb, "attacker", "battle_sisters")
+	var scouts := stack(tb, "attacker", "scouts")
+	var nobz := stack(tb, "defender", "nobz")
+	var boyz := stack(tb, "defender", "boyz")
+	var mega := stack(tb, "defender", "meganobz")
+	put(tb, ret, Vector2i(2, 4))
+	put(tb, sisters, Vector2i(6, 4))
+	put(tb, scouts, Vector2i(6, 7))
+	put(tb, nobz, Vector2i(7, 4))
+	put(tb, boyz, Vector2i(7, 7))
+	put(tb, mega, Vector2i(7, 1))
+	check(int(ret.get("storm_pct", 0)) == pct and not sisters.has("storm_pct"), "the Retributors carry the percent, other Sisters do not")
+	var before := tb.forecast(ret, nobz, true, ret["cell"])
+	check(int(before["storm"]) == 0 and not tb.marked_for_retribution(nobz), "nobody has fallen: a shot is an ordinary shot")
+	# The Nobz destroy the Battle Sisters, the Boyz the Scouts.
+	bring_up(tb, nobz)
+	check(tb.act({"type": "attack", "target": sisters["uid"], "from": nobz["cell"]}) == "" and sisters["total_hp"] <= 0, "the Nobz destroy the Battle Sisters")
+	bring_up(tb, boyz)
+	check(tb.act({"type": "attack", "target": scouts["uid"], "from": boyz["cell"]}) == "" and scouts["total_hp"] <= 0, "the Boyz destroy the Scouts who march with them")
+	check((nobz.get("felled", []) as Array) == ["sororitas"] and (boyz.get("felled", []) as Array) == ["space_marines"] and not mega.has("felled"), "each is remembered for whom it destroyed")
+	check(tb.marked_for_retribution(nobz) and not tb.marked_for_retribution(boyz) and not tb.marked_for_retribution(mega), "the Nobz are marked for retribution; whoever felled other troops is not")
+	check(tb.storm_pct(ret, nobz) == pct and tb.storm_pct(ret, boyz) == 0 and tb.storm_pct(ret, mega) == 0, "the storm is for the Nobz alone")
+	var after := tb.forecast(ret, nobz, true, ret["cell"])
+	check(int(after["storm"]) == pct and absf(float(after["max"]) / float(before["max"]) - (1.0 + pct / 100.0)) < 0.03, "a shot at them deals %d%% more (%d against %d)" % [pct, int(after["max"]), int(before["max"])])
+	check(int(tb.forecast(ret, boyz, true, ret["cell"])["storm"]) == 0, "a shot at the Boyz gains nothing")
+	bring_up(tb, ret)
+	tb.take_events()
+	check(tb.act({"type": "shoot", "target": nobz["uid"]}) == "", "the Retributors fire")
+	var hits: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
+	check(hits.size() == 1 and hits[0].get("storm", false) and int(hits[0]["dmg"]) >= int(after["min"]) and int(hits[0]["dmg"]) <= int(after["max"]), "the shot lands as forecast and says so (%s)" % str(hits))
+	# A stack raised from the dead and destroyed again marks its new destroyer.
+	sisters["total_hp"] = int(sisters["hp_each"])
+	sisters["count"] = 1
+	sisters["cell"] = Vector2i(6, 7)
+	tb._stand_up(sisters)
+	bring_up(tb, boyz)
+	check(tb.act({"type": "attack", "target": sisters["uid"], "from": boyz["cell"]}) == "" and sisters["total_hp"] <= 0, "the Battle Sisters are raised and the Boyz destroy them")
+	check((boyz.get("felled", []) as Array).has("sororitas") and tb.marked_for_retribution(boyz), "whoever destroys them the second time is marked as well")
+	# A hero who destroys Sisters with a power is marked as well.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "retributors", "count": 10}, {"unit": "battle_sisters", "count": 1}], [{"unit": "boyz", "count": 30}], null, Balance.typical_hero("weirdboy", 8)))
+	clear_obstacles(tb2)
+	tb2._martyred["attacker"] = true
+	var s2 := stack(tb2, "attacker", "battle_sisters")
+	var weird := hero(tb2, "defender")
+	put(tb2, s2, Vector2i(6, 4))
+	put(tb2, weird, Vector2i(9, 4))
+	bring_up(tb2, weird)
+	check(tb2.act({"type": "cast", "power": TacticalBattle.WARP_BLAST, "target": s2["uid"]}) == "" and s2["total_hp"] <= 0, "a Weirdboy's warp blast destroys a lone Sister")
+	check(tb2.marked_for_retribution(weird) and tb2.storm_pct(stack(tb2, "attacker", "retributors"), weird) == pct, "and the Retributors' storm is for him")
+	# The mark is nothing once no Retributors live.
+	tb2._auto._apply_damage(stack(tb2, "attacker", "retributors"), 100000)
+	check(not tb2.marked_for_retribution(weird), "with no Retributors left nobody is marked")
+
+
+## Sworn Protectors (decision 0080): the Celestian Sacresants take less while their
+## Canoness or Hospitaller lives.
+func test_sworn_protectors() -> void:
+	var info := TacticalBattle.trait_info("sworn_protectors")
+	var ward := int(info.get("ward_pct", 0))
+	check(ward > 0 and ward < 50 and TacticalBattle.unit_traits("celestian_sacresants").has("sworn_protectors") and (info.get("leaders", []) as Array).has("canoness") and (info.get("leaders", []) as Array).has("hospitaller"), "the Celestian Sacresants carry Sworn Protectors (%d%% less damage while a Canoness or a Hospitaller leads them)" % ward)
+	check(String(info["text"]).contains("%d%% less damage" % ward), "the trait's words carry the data's number")
+	var sisters := [{"unit": "celestian_sacresants", "count": 10}, {"unit": "battle_sisters", "count": 20}, {"unit": "nobz", "count": 5}]
+	var marines := [{"unit": "tactical_marines", "count": 30}]
+	var led := {}
+	for cls in ["canoness", "hospitaller"]:
+		var tb := TacticalBattle.new(battle_of(marines, sisters, null, Balance.typical_hero(cls, 5)))
+		clear_obstacles(tb)
+		var tac := stack(tb, "attacker", "tactical_marines")
+		var sac := stack(tb, "defender", "celestian_sacresants")
+		var bs := stack(tb, "defender", "battle_sisters")
+		var nobz := stack(tb, "defender", "nobz")
+		var lady := hero(tb, "defender")
+		put(tb, tac, Vector2i(3, 4))
+		put(tb, sac, Vector2i(7, 4))
+		put(tb, bs, Vector2i(7, 6))
+		put(tb, nobz, Vector2i(7, 2))
+		put(tb, lady, Vector2i(tb.cols - 1, 0))
+		check(tb.lead_ward(sac) == ward and int(sac.get("lead_ward_pct", 0)) == ward and tb.lead_trait(sac) == "sworn_protectors", "with their %s alive, wherever she stands, the Sacresants are warded %d%%" % [cls, ward])
+		check(tb.lead_ward(bs) == 0 and tb.lead_ward(lady) == 0 and tb.lead_ward(nobz) == 0 and tb.lead_trait(nobz) == "", "the Battle Sisters and she herself are not, nor Nobz who march under her")
+		bring_up(tb, tac)
+		led = tb.forecast(tac, sac, true, tac["cell"])
+		check(absf(Powers.taken_multiplier(sac) - (100 - ward) / 100.0) < 0.001, "powers harm them %d%% less too" % ward)
+		tb._auto._apply_damage(lady, int(lady["total_hp"]))
+		tb._refresh_auras()
+		check(int(sac.get("lead_ward_pct", 0)) == 0 and tb.lead_ward(sac) == 0, "the %s falls, and the ward with her" % cls)
+		var after := tb.forecast(tac, sac, true, tac["cell"])
+		check(int(after["max"]) > int(led["max"]) and absi(int(led["max"]) - int(round(int(after["max"]) * (100 - ward) / 100.0))) <= 1, "the same shot now deals more (%d against %d)" % [int(after["max"]), int(led["max"])])
+	var tb3 := TacticalBattle.new(battle_of(marines, sisters, null, Balance.typical_hero("warboss", 5)))
+	clear_obstacles(tb3)
+	check(tb3.lead_ward(stack(tb3, "defender", "celestian_sacresants")) == 0 and tb3.lead_trait(stack(tb3, "defender", "nobz")) == "da_boss_ladz", "under a Warboss the Sacresants have no ward, and the Nobz have theirs")
 
 
 ## Dark pacts (decision 0069): the troops of Chaos strike harder at a price the warp
