@@ -53,6 +53,10 @@ func _initialize() -> void:
 		"test_rapid_fire",
 		"test_target_elimination",
 		"test_assault_ramp",
+		"test_full_throttle",
+		"test_piston_brutality",
+		"test_shooty_power_trip",
+		"test_thievin_scavengers",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
 		"test_bonuses_and_wards",
@@ -1220,6 +1224,286 @@ func test_chaos_icon() -> void:
 	info["fail_pct"] = 0
 	check(tb.pact_fail(csm) == 0, "and one that cannot be failed is not")
 	info["fail_pct"] = fail
+
+
+## Full Throttle (decision 0079): every leap of the Stormboyz ends in a charge.
+func test_full_throttle() -> void:
+	var run := int(TacticalBattle.trait_info("full_throttle").get("run", 0))
+	var need := int(TacticalBattle.cfg()["rules"]["charge_min"])
+	var charge := float(TacticalBattle.cfg()["rules"]["charge_pct"])
+	check(run >= 1 and run < need and TacticalBattle.unit_traits("stormboyz").has("full_throttle"), "the Stormboyz charge after %d hex, others after %d" % [run, need])
+	check(String(TacticalBattle.trait_info("full_throttle")["text"]).contains("%d hex or more" % run) and String(TacticalBattle.trait_info("full_throttle")["text"]).contains("others need %d" % need), "the trait's words carry the data's numbers")
+	for id in ["boyz", "nobz", "seraphim", "raptors"]:
+		check(not TacticalBattle.unit_traits(id).has("full_throttle"), "no full throttle: %s" % id)
+	var tb := TacticalBattle.new(battle_of([{"unit": "stormboyz", "count": 60}, {"unit": "boyz", "count": 20}], [{"unit": "nobz", "count": 10}]))
+	clear_obstacles(tb)
+	spend_waaagh(tb, "attacker")
+	var storm := stack(tb, "attacker", "stormboyz")
+	var boyz := stack(tb, "attacker", "boyz")
+	var foe := stack(tb, "defender", "nobz")
+	put(tb, storm, Vector2i(3, 4))
+	put(tb, boyz, Vector2i(3, 7))
+	put(tb, foe, Vector2i(5, 4))
+	check(tb.charge_run(storm) == run and tb.charge_run(boyz) == need, "the battle knows each stack's run")
+	check(is_equal_approx(tb.melee_mult(storm, 0), 1.0) and is_equal_approx(tb.melee_mult(storm, run), 1.0 + charge / 100.0), "a leap of %d hex is a charge (+%d%%), a blow from where they stand is not" % [run, int(charge)])
+	check(is_equal_approx(tb.melee_mult(boyz, need - 1), 1.0) and is_equal_approx(tb.melee_mult(boyz, need), 1.0 + charge / 100.0), "Boyz still need their %d hexes" % need)
+	bring_up(tb, storm)
+	var from := Vector2i(4, 4)
+	check(Hex.distance(storm["cell"], from) == 1 and Hex.distance(from, foe["cell"]) == 1, "the test leaps one hex to strike")
+	var fc: Dictionary = tb.forecast(storm, foe, false, from)
+	check(is_equal_approx(float(fc["mult"]), 1.0 + charge / 100.0), "the forecast of a blow after one hex is a charge (x%.2f)" % float(fc["mult"]))
+	check(is_equal_approx(float(tb.forecast(storm, foe, false, storm["cell"])["mult"]), 1.0) or Hex.distance(storm["cell"], foe["cell"]) != 1, "and from where they stand there is none")
+	tb.take_events()
+	tb.act({"type": "attack", "target": foe["uid"], "from": from})
+	var hits: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
+	check(hits.size() == 1 and hits[0].get("charge", false) and int(hits[0]["dmg"]) >= int(fc["min"]) and int(hits[0]["dmg"]) <= int(fc["max"]), "the blow is told as a charge and deals what was forecast")
+	# Beside the enemy, a hop to another hex next to it is a charge again; a blow from
+	# where they stand is not.
+	bring_up(tb, storm)
+	if not tb.over and storm["total_hp"] > 0 and foe["total_hp"] > 0 and Hex.distance(storm["cell"], foe["cell"]) == 1:
+		check(is_equal_approx(float(tb.forecast(storm, foe, false, storm["cell"])["mult"]), 1.0), "next round a blow from where they stand is no charge")
+		var hop := Vector2i(-1, -1)
+		for nb in Hex.neighbors(foe["cell"]):
+			if nb != storm["cell"] and tb.is_free(nb) and tb.reach(storm).has(nb):
+				hop = nb
+				break
+		check(hop.x >= 0, "there is a free hex beside the enemy to hop to")
+		if hop.x >= 0:
+			check(is_equal_approx(float(tb.forecast(storm, foe, false, hop)["mult"]), 1.0 + charge / 100.0), "a hop to another hex beside it is a charge again")
+			tb.take_events()
+			tb.act({"type": "attack", "target": foe["uid"], "from": hop})
+			check(tb.take_events().any(func(e): return e["t"] == "hit" and e.get("charge", false)), "and is told as one")
+
+
+## Piston-driven Brutality (decision 0079): on a charge the Deff Dread rams its klaws
+## home first, whatever the armour.
+func test_piston_brutality() -> void:
+	var d: Array = TacticalBattle.trait_info("piston_brutality").get("damage", [0, 0])
+	var lo := int(d[0])
+	var hi := int(d[1])
+	check(lo > 0 and hi >= lo and TacticalBattle.unit_traits("deff_dread").has("piston_brutality"), "the Deff Dread has its pistons (%d to %d a machine)" % [lo, hi])
+	check(String(TacticalBattle.trait_info("piston_brutality")["text"]).contains("%d to %d more" % [lo, hi]), "the trait's words carry the data's numbers")
+	check(not TacticalBattle.unit_traits("killa_kans").has("piston_brutality") and not TacticalBattle.unit_traits("dreadnought").has("piston_brutality"), "Killa Kans and a Dreadnought have none")
+	var tb := TacticalBattle.new(battle_of([{"unit": "deff_dread", "count": 2}], [{"unit": "nobz", "count": 30}]))
+	clear_obstacles(tb)
+	var dread := stack(tb, "attacker", "deff_dread")
+	var foe := stack(tb, "defender", "nobz")
+	put(tb, dread, Vector2i(3, 4))
+	put(tb, foe, Vector2i(3 + int(dread["move"]) + 1, 4))
+	var from := Vector2i(3 + int(dread["move"]), 4)
+	var need := tb.charge_run(dread)
+	check(int(dread["move"]) >= need, "the test's walk is long enough for a charge")
+	check(tb.pistons(dread, need) == [2 * lo, 2 * hi] and tb.pistons(dread, need - 1) == [0, 0], "two machines ram home %d to %d on a charge, nothing without one" % [2 * lo, 2 * hi])
+	bring_up(tb, dread)
+	check(tb.reach(dread).has(from) and tb._steps(dread, from) >= need, "they can charge from %s" % str(from))
+	var plain: Dictionary = tb._span(dread, foe, tb.melee_mult(dread, tb._steps(dread, from)))
+	var fc: Dictionary = tb.forecast(dread, foe, false, from)
+	check(fc["pistons"] == [2 * lo, 2 * hi], "the forecast names what the pistons add")
+	check(int(fc["min"]) == int(plain["min"]) + 2 * lo and int(fc["max"]) == int(plain["max"]) + 2 * hi, "and counts it in the blow (%d to %d, of which the blow %d to %d)" % [int(fc["min"]), int(fc["max"]), int(plain["min"]), int(plain["max"])])
+	# No armour turns it.
+	var armour := int(foe["defense"])
+	foe["defense"] = 500
+	var hard: Dictionary = tb.forecast(dread, foe, false, from)
+	var hard_plain: Dictionary = tb._span(dread, foe, tb.melee_mult(dread, tb._steps(dread, from)))
+	check(int(hard_plain["max"]) < int(plain["min"]) and int(hard["min"]) - int(hard_plain["min"]) == 2 * lo and int(hard["max"]) - int(hard_plain["max"]) == 2 * hi, "against armour that turns most of the blow the pistons deal the same")
+	foe["defense"] = armour
+	tb.take_events()
+	tb.act({"type": "attack", "target": foe["uid"], "from": from})
+	var hits: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
+	check(hits.size() == 1 and int(hits[0].get("pistons", 0)) >= 2 * lo and int(hits[0].get("pistons", 0)) <= 2 * hi, "the hit says what the pistons dealt (%d)" % (int(hits[0].get("pistons", 0)) if hits.size() == 1 else -1))
+	check(hits.size() == 1 and hits[0].get("charge", false) and int(hits[0]["dmg"]) >= int(fc["min"]) and int(hits[0]["dmg"]) <= int(fc["max"]), "and the whole blow is what was forecast")
+	# Beside the enemy there is no charge and no ramming.
+	bring_up(tb, dread)
+	if not tb.over and dread["total_hp"] > 0 and foe["total_hp"] > 0:
+		var still: Dictionary = tb.forecast(dread, foe, false, dread["cell"])
+		check(still["pistons"] == [0, 0], "a blow from where it stands rams nothing home")
+		tb.take_events()
+		tb.act({"type": "attack", "target": foe["uid"]})
+		check(tb.take_events().any(func(e): return e["t"] == "hit" and not e.has("pistons")), "and the hit says nothing of pistons")
+
+
+## Shooty Power Trip (decision 0079): the Killa Kans' die, rolled with every shot of
+## their own turn.
+func test_shooty_power_trip() -> void:
+	var info := TacticalBattle.trait_info("shooty_power_trip")
+	var harm := int(info.get("harm", 0))
+	var more := int(info.get("more", 0))
+	var pct := int(info.get("pct", 0))
+	var more_pct := int(info.get("more_pct", 0))
+	var toll_pct := int(info.get("toll_pct", 0))
+	check(harm > 0 and more > 0 and harm + more < 6 and pct > 0 and more_pct > pct and toll_pct > 0 and TacticalBattle.unit_traits("killa_kans").has("shooty_power_trip"), "the Killa Kans roll their die: %d faces wound them (%d%%), %d give +%d%%, the rest +%d%%" % [harm, toll_pct, more, more_pct, pct])
+	var words := String(info["text"])
+	check(words.contains("%d%% of their health" % toll_pct) and words.contains("%d%% more" % pct) and words.contains("%d%% more" % more_pct), "the trait's words carry the data's numbers")
+	check(not TacticalBattle.unit_traits("deff_dread").has("shooty_power_trip") and not TacticalBattle.unit_traits("gretchin").has("shooty_power_trip"), "the Deff Dread and the Gretchin roll none")
+	var tb := TacticalBattle.new(battle_of([{"unit": "killa_kans", "count": 6}], [{"unit": "nobz", "count": 100}]))
+	clear_obstacles(tb)
+	var kans := stack(tb, "attacker", "killa_kans")
+	var foe := stack(tb, "defender", "nobz")
+	put(tb, kans, Vector2i(2, 4))
+	put(tb, foe, Vector2i(tb.cols - 2, 4))
+	bring_up(tb, kans)
+	var toll := tb.trip_toll(kans)
+	check(toll == int(round(int(kans["total_hp"]) * toll_pct / 100.0)) and toll > 0, "a bad die takes %d of their %d health" % [toll, int(kans["total_hp"])])
+	var mult := tb.range_mult(kans, kans["cell"], foe)
+	var fc: Dictionary = tb.forecast(kans, foe, true, kans["cell"])
+	var best: Dictionary = tb._span(kans, foe, mult * (1.0 + more_pct / 100.0), true)
+	var hurt := kans.duplicate()
+	Powers.take(hurt, toll)
+	var worst: Dictionary = tb._span(hurt, foe, mult, true)
+	check(int(fc["trip"]) == pct and int(fc["trip_more"]) == more_pct and int(fc["trip_toll"]) == toll, "the forecast names the die: +%d%% or +%d%%, or %d of their own health" % [pct, more_pct, toll])
+	check(int(fc["max"]) == int(best["max"]) and int(fc["min"]) == int(worst["min"]), "it runs from the wounded stack's plain shot to the luckiest die (%d to %d)" % [int(fc["min"]), int(fc["max"])])
+	# The three faces, one after another.
+	info["harm"] = 6
+	info["more"] = 0
+	var hp := int(kans["total_hp"])
+	tb.take_events()
+	tb.act({"type": "shoot", "target": foe["uid"]})
+	var evs: Array = tb.take_events()
+	var ticks: Array = evs.filter(func(e): return e["t"] == "tick" and e.has("trip"))
+	var hits: Array = evs.filter(func(e): return e["t"] == "hit")
+	check(ticks.size() == 1 and int(ticks[0]["targets"][0]["dmg"]) == toll and String(ticks[0]["targets"][0]["why"]) == "trip", "a bad die: the guns kick back for %d before the shot" % toll)
+	check(hits.size() == 1 and not hits[0].has("trip") and int(hits[0]["dmg"]) >= int(worst["min"]) and int(hits[0]["dmg"]) <= int(worst["max"]), "and the shot gains nothing")
+	check(int(kans["total_hp"]) <= hp - toll, "the stack is that much the poorer")
+	info["harm"] = 0
+	info["more"] = 6
+	bring_up(tb, kans)
+	var top: Dictionary = tb._span(kans, foe, tb.range_mult(kans, kans["cell"], foe) * (1.0 + more_pct / 100.0), true)
+	var sure: Dictionary = tb.forecast(kans, foe, true, kans["cell"])
+	check(int(sure["trip_toll"]) == 0 and int(sure["min"]) == int(top["min"]) and int(sure["max"]) == int(top["max"]), "with only lucky faces the forecast is the lucky shot")
+	hp = int(kans["total_hp"])
+	tb.take_events()
+	tb.act({"type": "shoot", "target": foe["uid"]})
+	evs = tb.take_events()
+	hits = evs.filter(func(e): return e["t"] == "hit")
+	check(hits.size() == 1 and int(hits[0].get("trip", 0)) == more_pct and int(hits[0]["dmg"]) >= int(top["min"]) and int(hits[0]["dmg"]) <= int(top["max"]), "the luckiest die: +%d%%" % more_pct)
+	check(not evs.any(func(e): return e["t"] == "tick" and e.has("trip")) and int(kans["total_hp"]) == hp, "and nothing kicks back")
+	info["more"] = 0
+	bring_up(tb, kans)
+	var mid: Dictionary = tb._span(kans, foe, tb.range_mult(kans, kans["cell"], foe) * (1.0 + pct / 100.0), true)
+	tb.take_events()
+	tb.act({"type": "shoot", "target": foe["uid"]})
+	hits = tb.take_events().filter(func(e): return e["t"] == "hit")
+	check(hits.size() == 1 and int(hits[0].get("trip", 0)) == pct and int(hits[0]["dmg"]) >= int(mid["min"]) and int(hits[0]["dmg"]) <= int(mid["max"]), "the middle faces: +%d%%" % pct)
+	info["harm"] = harm
+	info["more"] = more
+	# Over many dice each face comes as often as the data says.
+	var bad := 0
+	var good := 0
+	var n := 3000
+	for i in n:
+		var c := kans.duplicate()
+		var before := int(c["total_hp"])
+		var m := tb._power_trip(c)
+		if int(c["total_hp"]) < before:
+			bad += 1
+		elif m > 1.0 + pct / 100.0 + 0.001:
+			good += 1
+	tb.take_events()
+	check(absf(bad * 6.0 / n - harm) < 0.2 and absf(good * 6.0 / n - more) < 0.2, "of %d dice %d wounded them and %d were the luckiest (%d and %d faces of six)" % [n, bad, good, harm, more])
+	# The fire they answer with rolls no die.
+	info["harm"] = 6
+	var other := TacticalBattle.new(battle_of([{"unit": "retributors", "count": 4}], [{"unit": "killa_kans", "count": 6}]))
+	clear_obstacles(other)
+	spend_miracles(other, "attacker")
+	var guns := stack(other, "attacker", "retributors")
+	var theirs := stack(other, "defender", "killa_kans")
+	put(other, guns, Vector2i(3, 4))
+	put(other, theirs, Vector2i(6, 4))
+	bring_up(other, guns)
+	other.take_events()
+	other.act({"type": "shoot", "target": theirs["uid"]})
+	evs = other.take_events()
+	check(evs.any(func(e): return e["t"] == "back") and not evs.any(func(e): return e["t"] == "tick" and e.has("trip")), "Killa Kans who fire back roll no die")
+	info["harm"] = harm
+
+
+## Thievin' Scavengers (decision 0079): Gretchin by ground their side holds bring their
+## hero points for its powers.
+func test_thievin_scavengers() -> void:
+	var info := TacticalBattle.trait_info("thievin_scavengers")
+	var chance := int(info.get("chance", 0))
+	var points := int(info.get("points", 0))
+	check(chance > 0 and chance < 100 and points > 0 and TacticalBattle.unit_traits("gretchin").has("thievin_scavengers"), "the Gretchin scavenge: %d in 100 for %d points" % [chance, points])
+	check(String(info["text"]).contains("%d points" % points), "the trait's words carry the data's number")
+	check(not TacticalBattle.unit_traits("boyz").has("thievin_scavengers"), "Boyz do not")
+	var tb := TacticalBattle.new(battle_of([{"unit": "gretchin", "count": 40}, {"unit": "boyz", "count": 30}], [{"unit": "chaos_marines", "count": 30}], Balance.typical_hero("warboss", 5)))
+	tb.obstacles.clear()
+	var grots := stack(tb, "attacker", "gretchin")
+	var boyz := stack(tb, "attacker", "boyz")
+	var boss := hero(tb, "attacker")
+	var foe := stack(tb, "defender", "chaos_marines")
+	var mid := Vector2i(tb.cols / 2, tb.rows / 2)
+	check(tb.objectives.has(mid) and int(boss.get("pp_max", 0)) > points * 3, "the field has its objective and the Warboss a pool of %d" % int(boss.get("pp_max", 0)))
+	var beside: Vector2i = Hex.neighbors(mid)[0]
+	put(tb, foe, Vector2i(tb.cols - 1, 0))
+	put(tb, boyz, mid)
+	tb._take_ground(boyz)
+	put(tb, grots, beside)
+	tb.take_events()
+	check(tb.objectives[mid] == "attacker" and tb.scavengers_at(mid, "attacker") == [grots] and tb.scavenging(grots) and not tb.scavenging(boyz), "Gretchin beside ground the Boyz hold are scavenging")
+	info["chance"] = 100
+	var top := int(boss["pp_max"])
+	boss["pp"] = top - 2 * points - 1
+	tb._scavenge()
+	var evs: Array = tb.take_events().filter(func(e): return e["t"] == "scavenge")
+	check(int(boss["pp"]) == top - points - 1 and evs.size() == 1 and int(evs[0]["points"]) == points and int(evs[0]["pp"]) == int(boss["pp"]) and evs[0]["cell"] == mid and int(evs[0]["slot"]) == int(grots["index"]), "the Warboss gets %d points back, and the battle tells it" % points)
+	tb._scavenge()
+	tb._scavenge()
+	evs = tb.take_events().filter(func(e): return e["t"] == "scavenge")
+	check(int(boss["pp"]) == top and evs.size() == 2 and int(evs[1]["points"]) == 1, "never past its pool: the last find is worth 1")
+	tb._scavenge()
+	check(tb.take_events().filter(func(e): return e["t"] == "scavenge").is_empty() and int(boss["pp"]) == top, "a full pool takes nothing")
+	# Who does not scavenge.
+	boss["pp"] = 0
+	put(tb, grots, Vector2i(1, 0))
+	tb._scavenge()
+	check(int(boss["pp"]) == 0 and not tb.scavenging(grots), "Gretchin far from the ground bring nothing")
+	put(tb, grots, beside)
+	tb.objectives[mid] = "defender"
+	tb._scavenge()
+	check(int(boss["pp"]) == 0 and not tb.scavenging(grots), "nor by ground the enemy holds")
+	tb.objectives[mid] = "attacker"
+	info["chance"] = 0
+	tb._scavenge()
+	check(int(boss["pp"]) == 0, "nor when the die says no")
+	info["chance"] = 100
+	var hp := int(boss["total_hp"])
+	boss["total_hp"] = 0
+	tb._scavenge()
+	check(int(boss["pp"]) == 0, "a fallen Warboss gets nothing")
+	boss["total_hp"] = hp
+	# Standing on the ground themselves counts too, and the round's beginning does it.
+	put(tb, boyz, Vector2i(1, 2))
+	put(tb, grots, mid)
+	tb._take_ground(grots)
+	tb.take_events()
+	var round_now := tb.round_no
+	var guard := 0
+	while not tb.over and tb.round_no == round_now and guard < 50:
+		guard += 1
+		tb.act({"type": "defend"})
+	evs = tb.take_events().filter(func(e): return e["t"] == "scavenge")
+	check(tb.round_no == round_now + 1 and int(boss["pp"]) == points and evs.size() == 1, "when the next round begins the Gretchin on the ground bring %d points" % points)
+	# Over many rounds it comes as often as the data says.
+	info["chance"] = chance
+	var found := 0
+	var n := 2000
+	for i in n:
+		boss["pp"] = 0
+		tb._scavenge()
+		if int(boss["pp"]) > 0:
+			found += 1
+	tb.take_events()
+	check(absf(found * 100.0 / n - chance) < 3.5, "of %d rounds they found something in %d (%d in 100 expected)" % [n, found, chance])
+	# A side without a hero loses nothing by it.
+	var bare := TacticalBattle.new(battle_of([{"unit": "gretchin", "count": 40}], [{"unit": "chaos_marines", "count": 30}]))
+	bare.obstacles.clear()
+	put(bare, stack(bare, "attacker", "gretchin"), mid)
+	bare._take_ground(stack(bare, "attacker", "gretchin"))
+	info["chance"] = 100
+	bare._scavenge()
+	check(not bare.take_events().any(func(e): return e["t"] == "scavenge"), "with no hero there is nobody to bring it to")
+	info["chance"] = chance
 
 
 ## Dark pacts (decision 0069): the troops of Chaos strike harder at a price the warp

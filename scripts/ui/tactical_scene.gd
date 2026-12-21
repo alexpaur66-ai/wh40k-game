@@ -2119,7 +2119,17 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 				why = "indirect fire at troops it cannot see" + (", %s" % far if mult < blind - 0.001 else "")
 		s += "\n%d%%: %s" % [int(round(mult * 100.0)), why]
 	elif mult > 1.001:
-		s += "\nCharge: +%d%%" % int(round((mult - 1.0) * 100.0))
+		# Full Throttle (decision 0079): the Stormboyz' charge after any leap.
+		s += "\n%s: +%d%%" % ["Full Throttle: a charge after any leap" if fc.get("throttle", false) else "Charge", int(round((mult - 1.0) * 100.0))]
+	var ram: Array = fc.get("pistons", [0, 0])
+	if int(ram[1]) > 0:
+		# Piston-driven Brutality (decision 0079): the Deff Dread's klaws on a charge.
+		s += "\nPiston-driven Brutality: %s of it no armour turns" % _range_words(int(ram[0]), int(ram[1]))
+	if int(fc.get("trip_more", 0)) > 0 or int(fc.get("trip", 0)) > 0:
+		# Shooty Power Trip (decision 0079): the Killa Kans' die.
+		s += "\nShooty Power Trip: a die adds %d%% or %d%%" % [int(fc.get("trip", 0)), int(fc.get("trip_more", 0))]
+		if int(fc.get("trip_toll", 0)) > 0:
+			s += ", or their guns kick back (%d)" % int(fc["trip_toll"])
 	if surge > 0:
 		s += "\nWaaagh!: +%d%% hand to hand" % surge
 	if rapid > 0:
@@ -2430,6 +2440,11 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 		notes.append(pool)
 	if u["defending"]:
 		notes.append("Defending")
+	if not u["is_hero"] and tb.has_trait(u, "thievin_scavengers") and tb.scavenging(u):
+		# Thievin' Scavengers (decision 0079): by ground their side holds.
+		var loot := TacticalBattle.trait_info("thievin_scavengers")
+		notes.append("Scavenging")
+		note_tips.append("Scavenging: they stand on or next to ground their side holds. When the next round begins, %d times in 100 their hero gets %d points for its powers back." % [int(loot.get("chance", 0)), int(loot.get("points", 0))])
 	var marked := _marked_by(u)
 	if not marked.is_empty():
 		# Target Elimination (decision 0078): the enemy its last shot was fired at.
@@ -2690,6 +2705,8 @@ func _show(evs: Array) -> void:
 					await _wait(0.3)
 			"hold":
 				_held_words(e)
+			"scavenge":
+				await _anim_scavenge(e)
 			"waaagh":
 				await _anim_waaagh(e)
 			"glory":
@@ -3271,8 +3288,15 @@ func _anim_blow(e: Dictionary) -> void:
 	# Result: the number rises, the count ticks down, the bar drops.
 	var slain := ("%d slain" % int(e["slain"])) if int(e["slain"]) > 0 and not t.is_hero else ""
 	_pop_number(t, "-%d" % int(e["dmg"]), BACK_COLOR if is_back else HIT_COLOR, clampf(share * 2.2, 0.05, 1.0) * (0.6 if is_back else 1.0), dir, slain)
-	if e.get("charge", false):
-		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Charge!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	if int(e.get("pistons", 0)) > 0:
+		# Piston-driven Brutality (decision 0079): the charge that rams the klaws home.
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Piston-driven Brutality!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	elif e.get("charge", false):
+		# Full Throttle (decision 0079): a charge after a leap too short for anyone else.
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Full Throttle!" if e.get("throttle", false) else "Charge!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	if int(e.get("trip", 0)) > 0:
+		# Shooty Power Trip (decision 0079): what the Killa Kans' die added.
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Power trip: +%d%%" % int(e["trip"]), UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
 	if e.get("indirect", false):
 		# Indirect fire (decision 0067): the word rises over the gun that fired blind.
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Indirect fire", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
@@ -3730,6 +3754,28 @@ func _anim_power(e: Dictionary) -> void:
 			_round_label.text = "Round %d" % _round_n
 
 
+## Thievin' Scavengers (decision 0079): the Gretchin bring their hero what they stole by
+## the ground their side holds: the words rise over them, and the points over the hero.
+func _anim_scavenge(e: Dictionary) -> void:
+	_refresh_cards()
+	if _fast:
+		return
+	var grots := _tok(e["side"], e["slot"])
+	var boss: Tok = null
+	var points := "points"
+	for u in tb.sides[String(e["side"])]:
+		if u["is_hero"]:
+			boss = _tok(e["side"], u["index"])
+			points = String(GameData.disciplines.get(String(u.get("discipline", "")), {}).get("points", "points"))
+	if grots != null and grots.alive:
+		_float_text(grots.pos + Vector2(0, -_hex * 1.3), "Thievin' Scavengers!", _side_color(String(e["side"])), maxf(0.45, _dt(0.9)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	if boss != null and boss.alive:
+		_float_text(boss.pos + Vector2(0, -_hex * 1.3), "+%d %s" % [int(e["points"]), points], UIKit.GOLD, maxf(0.45, _dt(0.9)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+		_vfx.aura(_chest(boss), UIKit.GOLD, 0.7, _dt(0.5))
+	Audio.sfx("stomp", -18.0)
+	await _wait(0.45)
+
+
 ## What else a power did to one unit, in a few words for the floating text.
 func _status_words(status: Array) -> String:
 	var names := {"stun": "Stunned", "burn": "Burning", "shield": "Shielded", "cleansed": "Cleansed", "stripped": "Stripped",
@@ -3760,6 +3806,10 @@ func _anim_tick(e: Dictionary) -> void:
 				_float_text(t.pos + Vector2(0, -_hex * 1.3), "The warp takes its due", PACT_COLOR, maxf(0.45, _dt(0.9)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
 				_vfx.gather(_chest(t), PACT_COLOR, 22, _hex * 1.6, 0.4)
 				Audio.sfx("pw_curse", -8.0)
+			elif why == "trip":
+				# Shooty Power Trip (decision 0079): the Killa Kans' own guns kick back.
+				_float_text(t.pos + Vector2(0, -_hex * 1.3), "The guns kick back!", UIKit.GOLD, maxf(0.45, _dt(0.9)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+				Audio.sfx("stomp", -12.0)
 			if int(tg.get("dmg", 0)) > 0:
 				var slain := ("%d slain" % int(tg["slain"])) if int(tg.get("slain", 0)) > 0 and not t.is_hero else ""
 				_pop_number(t, "-%d" % int(tg["dmg"]), HIT_COLOR if why == "burn" else (PACT_COLOR if why == "pact" else BACK_COLOR), 0.3, Vector2.ZERO, slain)
