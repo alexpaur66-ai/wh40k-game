@@ -770,6 +770,15 @@ static func rules_text(text: String) -> String:
 		"trip_toll": int(TacticalBattle.trait_info("shooty_power_trip").get("toll_pct", 0)),
 		"trip_pct": int(TacticalBattle.trait_info("shooty_power_trip").get("pct", 0)),
 		"trip_more_pct": int(TacticalBattle.trait_info("shooty_power_trip").get("more_pct", 0)),
+		# Four troops of the Sororitas (decision 0080).
+		"faith_units": _and_list(_units_with_trait("defenders_of_the_faith")),
+		"fervour_units": _and_list(_units_with_trait("impetuous_fervour")),
+		"fervour_pct": int(TacticalBattle.trait_info("impetuous_fervour").get("pct", 0)),
+		"fervour_near": int(TacticalBattle.trait_info("impetuous_fervour").get("near_pct", 0)),
+		"storm_units": _and_list(_units_with_trait("storm_of_retribution")),
+		"storm_pct": int(TacticalBattle.trait_info("storm_of_retribution").get("pct", 0)),
+		"sworn_units": _and_list(_units_with_trait("sworn_protectors")),
+		"sworn_ward": int(TacticalBattle.trait_info("sworn_protectors").get("ward_pct", 0)),
 		# Dark pacts (decision 0069).
 		"pact_units": _and_list(_units_with_trait("dark_pact")),
 		"pact_pct": int(TacticalBattle.trait_info("dark_pact").get("pct", 0)),

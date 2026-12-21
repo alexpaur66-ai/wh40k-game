@@ -21,6 +21,7 @@ extends SceneTree
 ##                    ... -s res://tests/ui_tactical.gd -- only=ladz       (tests/ui_ladz.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=squads     (tests/ui_squads.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=runts      (tests/ui_runts.gd)
+##                    ... -s res://tests/ui_tactical.gd -- only=sisters    (tests/ui_sisters.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -93,6 +94,10 @@ func _run() -> void:
 		return
 	if only == "runts":
 		await _runts()
+		_finish()
+		return
+	if only == "sisters":
+		await _sisters()
 		_finish()
 		return
 	if only == "teleport":
@@ -512,6 +517,7 @@ func _run() -> void:
 	await _ladz()
 	await _squads()
 	await _runts()
+	await _sisters()
 	await _teleport()
 	await _specialists()
 	await _pacts()
@@ -620,6 +626,17 @@ func _runts() -> void:
 	if part != null:
 		ran = await part.run(self)
 	_check(ran == true, "the part for the Gretchin, the Stormboyz, the Deff Dread and the Killa Kans (tests/ui_runts.gd) ran to its end")
+
+
+## Four troops of the Sororitas with a rule of their own: Defenders of the Faith,
+## Impetuous Fervour, Storm of Retribution and Sworn Protectors (decision 0080).
+func _sisters() -> void:
+	var part = TestEnv.part("res://tests/ui_sisters.gd")
+	_check(part != null, "tests/ui_sisters.gd compiles")
+	var ran = false
+	if part != null:
+		ran = await part.run(self)
+	_check(ran == true, "the part for the Battle Sisters, the Novitiates, the Retributors and the Celestian Sacresants (tests/ui_sisters.gd) ran to its end")
 
 
 ## Miracle dice, as a person spends one (decision 0072).
