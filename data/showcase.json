@@ -2,6 +2,40 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "walkers",
+			"build": "2026-12-21",
+			"prs": [111],
+			"title": "Ancients, zealots and daemon engines",
+			"summary": "The last troops without a rule of their own have one. Space Marines on foot within 2 hexes of a Dreadnought deal 10% more. Ground the Cultists stand by when a round begins is sworn to the Dark Gods: an enemy takes it only by standing on it when a round begins. An enemy the Raptors strike hand to hand strikes back 30% weaker. A dark pact made within 2 hexes of a Helbrute adds 15% more on top. The Defiler walks over troops and wreckage, and its dark pacts add 30%.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "A Chaos Lord and his engines against a Captain", "faction": "chaos", "subfaction": "undivided", "class": "chaos_lord", "foe": "space_marines", "foe_class": "captain", "worth": 34000,
+					"how": "Walk the Cultists onto the hex with the standard, or next to it once your side holds it: when the next round begins the ground is sworn and ringed in violet, and a Marine who steps onto it takes nothing until a round begins with him there. Keep the Chaos Space Marines within 2 hexes of the Helbrute and press P before they fire: the plate says Dark Ascension. Send the Raptors at a stack whose answer would hurt them: the plate says Terrifying Assault. The Defiler walks over your own line, and its pact adds 30%.",
+					"army": [["cultists", 80], ["raptors", 30], ["chaos_marines", 30], ["helbrute", 2], ["defiler", 2]],
+					"foe_army": [["scouts", 40], ["tactical_marines", 40], ["terminators", 6], ["dreadnought", 2]]},
+				{"label": "A Captain beside his Dreadnoughts against a Chaos Lord", "faction": "space_marines", "subfaction": "ultramarines", "class": "captain", "foe": "chaos", "foe_class": "chaos_lord", "worth": 34000,
+					"how": "Keep the Tactical Marines and the Intercessors within 2 hexes of the Dreadnoughts: their cards say Wisdom +10% and the plate names it. Hover a shot from farther off and the plate says what they would lose. The Cultists come for the hex with the standard and swear it: step onto it and hold it until the next round begins.",
+					"army": [["scouts", 40], ["tactical_marines", 40], ["intercessors", 30], ["dreadnought", 3]],
+					"foe_army": [["cultists", 80], ["chaos_marines", 30], ["raptors", 30], ["helbrute", 2]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"$how",
+				"Dreadnought (Wisdom of the Ancients): Space Marines on foot and their hero within 2 hexes of it deal 10% more damage.",
+				"Cultists (For the Dark Gods): when a round begins with them on or next to ground their side holds, that ground is sworn. An enemy that steps onto it takes it only when a round begins with it still standing there.",
+				"Raptors (Terrifying Assault): an enemy they strike hand to hand strikes back 30% weaker.",
+				"Helbrute (Dark Ascension): a dark pact made within 2 hexes of it, its own too, adds 15% more damage on top.",
+				"Defiler (Scuttling Walker, Daemonforge): it walks over troops and wreckage, and its dark pacts add 30% damage where others' add 15%.",
+				"Their cards on the battlefield name each rule. The codex has them under Rules of war, Specialists of the line."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "$faction", "subfaction": "$subfaction", "class": "$class"}, {"faction": "$foe", "class": "$foe_class", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 8, "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "sisters",
 			"build": "2026-12-21",
 			"prs": [110],

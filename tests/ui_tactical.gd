@@ -22,6 +22,7 @@ extends SceneTree
 ##                    ... -s res://tests/ui_tactical.gd -- only=squads     (tests/ui_squads.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=runts      (tests/ui_runts.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=sisters    (tests/ui_sisters.gd)
+##                    ... -s res://tests/ui_tactical.gd -- only=walkers    (tests/ui_walkers.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -98,6 +99,10 @@ func _run() -> void:
 		return
 	if only == "sisters":
 		await _sisters()
+		_finish()
+		return
+	if only == "walkers":
+		await _walkers()
 		_finish()
 		return
 	if only == "teleport":
@@ -518,6 +523,7 @@ func _run() -> void:
 	await _squads()
 	await _runts()
 	await _sisters()
+	await _walkers()
 	await _teleport()
 	await _specialists()
 	await _pacts()
@@ -637,6 +643,17 @@ func _sisters() -> void:
 	if part != null:
 		ran = await part.run(self)
 	_check(ran == true, "the part for the Battle Sisters, the Novitiates, the Retributors and the Celestian Sacresants (tests/ui_sisters.gd) ran to its end")
+
+
+## The last troops without a rule of their own: Wisdom of the Ancients, For the Dark
+## Gods, Terrifying Assault, Dark Ascension, Scuttling Walker and Daemonforge (decision 0081).
+func _walkers() -> void:
+	var part = TestEnv.part("res://tests/ui_walkers.gd")
+	_check(part != null, "tests/ui_walkers.gd compiles")
+	var ran = false
+	if part != null:
+		ran = await part.run(self)
+	_check(ran == true, "the part for the Dreadnought, the Cultists, the Raptors, the Helbrute and the Defiler (tests/ui_walkers.gd) ran to its end")
 
 
 ## Miracle dice, as a person spends one (decision 0072).

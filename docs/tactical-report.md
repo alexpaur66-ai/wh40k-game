@@ -9,15 +9,15 @@ Read "margin" beside "played". Two battle AIs play the same armies nearly the sa
 | class | played | margin | quick |
 |---|---|---|---|
 | canoness | 59 | -9 | 56 |
-| hospitaller | 46 | +10 | 48 |
-| captain | 57 | +7 | 44 |
+| hospitaller | 46 | +9 | 48 |
+| captain | 58 | +7 | 44 |
 | librarian | 36 | -4 | 53 |
-| warboss | 48 | -7 | 36 |
+| warboss | 47 | -7 | 36 |
 | weirdboy | 46 | +0 | 56 |
-| chaos_lord | 50 | -5 | 46 |
-| sorcerer | 56 | +9 | 62 |
+| chaos_lord | 51 | -5 | 46 |
+| sorcerer | 55 | +9 | 62 |
 
-Played, by faction: Adepta Sororitas 53 (margin +1), Space Marines 47 (margin +2), Orks 47 (margin -4), Chaos Space Marines 53 (margin +2). Pairings won or lost outright: 0 of 56 (each pairing is counted from both sides).
+Played, by faction: Adepta Sororitas 53 (margin +0), Space Marines 47 (margin +2), Orks 47 (margin -4), Chaos Space Marines 53 (margin +2). Pairings won or lost outright: 2 of 56 (each pairing is counted from both sides).
 
 ## Warzone
 | class | played | margin | quick |
@@ -29,22 +29,22 @@ Played, by faction: Adepta Sororitas 53 (margin +1), Space Marines 47 (margin +2
 | warboss | 51 | -4 | 46 |
 | weirdboy | 56 | +10 | 69 |
 | chaos_lord | 41 | -8 | 55 |
-| sorcerer | 51 | +9 | 65 |
+| sorcerer | 51 | +8 | 65 |
 
-Played, by faction: Adepta Sororitas 52 (margin -2), Space Marines 42 (margin -5), Orks 54 (margin +3), Chaos Space Marines 46 (margin +1). Pairings won or lost outright: 2 of 56 (each pairing is counted from both sides).
+Played, by faction: Adepta Sororitas 52 (margin -2), Space Marines 42 (margin -5), Orks 54 (margin +3), Chaos Space Marines 46 (margin +0). Pairings won or lost outright: 2 of 56 (each pairing is counted from both sides).
 
 ## Apocalypse
 | class | played | margin | quick |
 |---|---|---|---|
-| canoness | 50 | -7 | 49 |
-| hospitaller | 55 | +12 | 50 |
-| captain | 31 | -8 | 47 |
-| librarian | 55 | +9 | 56 |
-| warboss | 42 | +0 | 41 |
-| weirdboy | 54 | +9 | 70 |
-| chaos_lord | 54 | -9 | 46 |
-| sorcerer | 56 | -1 | 44 |
+| canoness | 51 | -8 | 49 |
+| hospitaller | 54 | +14 | 50 |
+| captain | 37 | -6 | 47 |
+| librarian | 55 | +8 | 56 |
+| warboss | 41 | -1 | 41 |
+| weirdboy | 52 | +9 | 70 |
+| chaos_lord | 55 | -10 | 46 |
+| sorcerer | 57 | -1 | 44 |
 
-Played, by faction: Adepta Sororitas 53 (margin +3), Space Marines 43 (margin +1), Orks 48 (margin +5), Chaos Space Marines 55 (margin -5). Pairings won or lost outright: 0 of 56 (each pairing is counted from both sides).
+Played, by faction: Adepta Sororitas 53 (margin +3), Space Marines 46 (margin +1), Orks 47 (margin +4), Chaos Space Marines 56 (margin -6). Pairings won or lost outright: 1 of 56 (each pairing is counted from both sides).
 
-Average length: 8.3 rounds. Average time to resolve one played battle: 233 ms.
+Average length: 8.3 rounds. Average time to resolve one played battle: 225 ms.

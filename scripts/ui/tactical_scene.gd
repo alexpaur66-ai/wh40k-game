@@ -94,6 +94,7 @@ var _auto := {"attacker": false, "defender": false}
 var _toks := {}                  # "side:slot" -> Tok
 var _obstacles := {}             # Vector2i -> kind
 var _objectives := {}            # Vector2i -> the side that holds it ("" for nobody): ground worth holding
+var _sworn := {}                 # Vector2i -> true: objectives sworn to the Dark Gods (decision 0081), ringed in violet
 var _held := {}                  # side -> [objectives held, the damage they give it this round]
 var _stains: Array = []          # where stacks fell
 var _cols := 13
@@ -722,6 +723,7 @@ func _make_tokens(deploy: Dictionary) -> void:
 	for o in deploy.get("obstacles", []):
 		_obstacles[o["cell"]] = String(o["kind"])
 	_objectives.clear()
+	_sworn.clear()
 	for c in deploy.get("objectives", []):
 		_objectives[c] = ""
 	for d in deploy["units"]:
@@ -1813,6 +1815,10 @@ func _work_out_plan() -> void:
 				var guards: Array = tb.defenders_at(_hover, String(_objectives[_hover]))
 				_plan["head"] = String(TacticalBattle.trait_info("defenders_of_the_faith").get("name", "Defended"))
 				_plan["text"] = "The %s stand beside this ground:\nit stays theirs while they do" % (guards[0]["name"] if not guards.is_empty() else "enemy")
+				if guards.is_empty() and tb.takes_later(u, _hover):
+					# For the Dark Gods (decision 0081): sworn ground falls a round late.
+					_plan["head"] = String(TacticalBattle.trait_info("for_the_dark_gods").get("name", "Sworn ground"))
+					_plan["text"] = "This ground is sworn to the Dark Gods:\nit is yours when a round begins with them on it"
 			elif _objectives.has(_hover) and _objectives[_hover] != String(u["side"]):
 				_plan["head"] = "Ground worth holding"
 				_plan["text"] = "Take it: your side strikes %d%% harder\nfrom the next round, while it holds it" % tb.ground_worth(u)
@@ -2157,6 +2163,11 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 	if int(fc.get("storm", 0)) > 0:
 		# Storm of Retribution (decision 0080): at an enemy that destroyed Sisters.
 		s += "\nStorm of Retribution: +%d%% at those who destroyed Sisters" % int(fc["storm"])
+	if int(fc.get("wisdom", 0)) > 0:
+		# Wisdom of the Ancients (decision 0081): within reach of a Dreadnought.
+		s += "\nWisdom of the Ancients: +%d%% beside the Dreadnought" % int(fc["wisdom"])
+	elif fc.get("wisdom_lost", false):
+		s += "\nBeyond the Dreadnought's reach: no Wisdom of the Ancients"
 	if int(fc.get("big_game", 0)) > 0:
 		s += "\nRighteous Paragons: +%d%% against vehicles and monsters" % int(fc["big_game"])
 	if int(fc.get("oath", 0)) > 0:
@@ -2175,6 +2186,9 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 		# A dark pact (decision 0069): what it adds, and what the warp may take first.
 		var due := ("takes %d of them first" % int(fc["pact_slain"])) if int(fc.get("pact_slain", 0)) > 0 else "wounds them first (%d)" % int(fc.get("pact_toll", 0))
 		s += "\nDark Pact: +%d%%; %d in 100 the warp %s" % [int(fc["pact"]), int(fc.get("pact_fail", 0)), due]
+		if int(fc.get("ascension", 0)) > 0:
+			# Dark Ascension (decision 0081): made within reach of a Helbrute.
+			s += "\nDark Ascension: %d%% of that beside the Helbrute" % int(fc["ascension"])
 		s += "\n[P] to strike without it"
 	if fc.get("miracle", false):
 		# A Miracle die (decision 0072): the blow is not rolled.
@@ -2188,6 +2202,9 @@ func _forecast_words(fc: Dictionary, target: Dictionary, ranged: bool, reach := 
 		s += "\nOverwatch: it fires first as they come in, %s" % _range_words(int(fc["ow_min"]), int(fc["ow_max"]))
 	if fc["back"]:
 		s += "\n%s: %s" % ["Fires back" if ranged else "Strikes back", _range_words(int(fc["back_min"]), int(fc["back_max"]))]
+		if int(fc.get("terror", 0)) > 0:
+			# Terrifying Assault (decision 0081): the Raptors' enemy answers weaker.
+			s += "\nTerrifying Assault: its blow back is %d%% weaker" % int(fc["terror"])
 	elif fc.get("indirect", false):
 		s += "\nNo fire in return: it does not see them"
 	elif not fc.get("fallen", false):
@@ -2470,6 +2487,20 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 		# Defenders of the Faith (decision 0080): beside ground their side holds.
 		notes.append("Defends the ground")
 		note_tips.append("Defends the ground: they stand next to ground their side holds. While they do, an enemy that steps onto it does not take it.")
+	if int(u.get("wisdom_pct", 0)) > 0:
+		# Wisdom of the Ancients (decision 0081): within reach of a Dreadnought.
+		var wis := TacticalBattle.trait_info("wisdom_of_the_ancients")
+		notes.append("Wisdom +%d%%" % int(u["wisdom_pct"]))
+		note_tips.append("%s: a Dreadnought stands within %d hexes of it, so it deals %d%% more damage." % [String(wis.get("name", "Wisdom")), int(wis.get("reach", 0)), int(u["wisdom_pct"])])
+	if tb.pact_pct(u) > 0 and tb.ascension_pct(u) > 0:
+		# Dark Ascension (decision 0081): within reach of a Helbrute.
+		var asc := TacticalBattle.trait_info("dark_ascension")
+		notes.append("Ascension +%d%%" % tb.ascension_pct(u))
+		note_tips.append("%s: %s, so a dark pact it makes adds %d%% more damage on top." % [String(asc.get("name", "Dark Ascension")), "its own pacts carry it" if tb.has_trait(u, "dark_ascension") else "a Helbrute stands within %d hexes of it" % int(asc.get("reach", 0)), tb.ascension_pct(u)])
+	if not u["is_hero"] and tb.has_trait(u, "for_the_dark_gods") and _swears_ground(u):
+		# For the Dark Gods (decision 0081): on or next to ground their side holds.
+		notes.append("For the Dark Gods")
+		note_tips.append("For the Dark Gods: they stand on or next to ground their side holds. When a round begins with them there the ground is sworn: an enemy that steps onto it takes it only when a round begins with it still standing there.")
 	if tb.marked_for_retribution(u):
 		# Storm of Retribution (decision 0080): it destroyed a stack of Sisters.
 		notes.append("Marked for retribution")
@@ -2727,6 +2758,8 @@ func _show(evs: Array) -> void:
 				_marks.turned(String(e["side"]), int(e["slot"]))
 			"objective":
 				_objectives[e["cell"]] = String(e["side"])
+				if not e.get("again", false):
+					_sworn.erase(e["cell"])   # taken: whatever it was sworn to is over
 				_grid.queue_redraw()
 				if not _fast:
 					_nums.stamp(_cell_pos(e["cell"]) + Vector2(0, -_hex * 0.9), "Da good bitz!" if e.get("bitz", false) else "Ground taken", _side_color(String(e["side"])), 24)
@@ -2734,6 +2767,8 @@ func _show(evs: Array) -> void:
 					await _wait(0.3)
 			"defended":
 				await _anim_defended(e)
+			"sworn":
+				await _anim_sworn(e)
 			"hold":
 				_held_words(e)
 			"scavenge":
@@ -2975,7 +3010,8 @@ func _anim_move(e: Dictionary) -> void:
 			var to := _cell_pos(path[-1])
 			var dur := clampf(t.pos.distance_to(to) / 900.0, 0.28, 0.6)
 			var pushed: bool = e.get("pushed", false)
-			var borne: bool = e.get("flight", false)
+			var scuttle: bool = e.get("scuttle", false)   # a Scuttling Walker (decision 0081): on its own legs, no jets
+			var borne: bool = e.get("flight", false) or scuttle
 			Audio.sfx("hit_armour" if pushed else "march", -4.0, 0.2)
 			_vfx.dust(_foot(t), 1.5)
 			if not pushed and not borne:
@@ -2997,7 +3033,7 @@ func _anim_move(e: Dictionary) -> void:
 			var tw := _tw()
 			tw.tween_property(t, "pos", to, _dt(dur)).set_trans(Tween.TRANS_QUAD if pushed else Tween.TRANS_SINE).set_ease(Tween.EASE_OUT if pushed else Tween.EASE_IN_OUT)
 			var up := _tw()
-			up.tween_property(t, "lift", _hex * (0.45 if pushed else 1.3), _dt(dur * 0.5)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			up.tween_property(t, "lift", _hex * (0.45 if pushed else (0.3 if scuttle else 1.3)), _dt(dur * 0.5)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			up.tween_property(t, "lift", 0.0, _dt(dur * 0.5)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			await _wait(dur)
 			if not _fast:
@@ -3343,6 +3379,12 @@ func _anim_blow(e: Dictionary) -> void:
 	if e.get("fervour", false) and not is_back:
 		# Impetuous Fervour (decision 0080): the Novitiates' blow at whoever stands at an objective.
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Impetuous Fervour!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	if e.get("terror", false) and not is_back:
+		# Terrifying Assault (decision 0081): the Raptors fall upon them, and the answer is weaker.
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Terrifying Assault!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	if e.get("ascension", false) and not is_back:
+		# Dark Ascension (decision 0081): a pact made beside a Helbrute.
+		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Dark Ascension!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
 	if e.get("storm", false) and not is_back:
 		# Storm of Retribution (decision 0080): fire at the enemy that destroyed Sisters.
 		_float_text(a.pos + Vector2(0, -_hex * 1.3), "Storm of Retribution!", UIKit.GOLD, maxf(0.45, _dt(0.8)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
@@ -3797,6 +3839,12 @@ func _anim_defended(e: Dictionary) -> void:
 	_refresh_cards()
 	if _fast:
 		return
+	if e.get("sworn", false):
+		# For the Dark Gods (decision 0081): the ground is sworn, and falls a round late.
+		_nums.stamp(_cell_pos(e["cell"]) + Vector2(0, -_hex * 0.9), "Sworn to the Dark Gods", _side_color(String(e["side"])), 22)
+		Audio.sfx("stomp", -18.0)
+		await _wait(0.45)
+		return
 	var guards := _tok(e["side"], e["slot"])
 	if guards != null and guards.alive:
 		_float_text(guards.pos + Vector2(0, -_hex * 1.3), "Defenders of the Faith!", _side_color(String(e["side"])), maxf(0.45, _dt(0.9)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
@@ -3804,6 +3852,31 @@ func _anim_defended(e: Dictionary) -> void:
 	_nums.stamp(_cell_pos(e["cell"]) + Vector2(0, -_hex * 0.9), "Ground defended", _side_color(String(e["side"])), 22)
 	Audio.sfx("stomp", -18.0)
 	await _wait(0.45)
+
+
+## For the Dark Gods (decision 0081): a round begins with the Cultists on or next to
+## ground their side holds, and they swear it to the Dark Gods.
+func _anim_sworn(e: Dictionary) -> void:
+	_sworn[e["cell"]] = true
+	_refresh_cards()
+	_grid.queue_redraw()
+	if _fast:
+		return
+	var zealots := _tok(e["side"], e["slot"])
+	if zealots != null and zealots.alive:
+		_float_text(zealots.pos + Vector2(0, -_hex * 1.3), "For the Dark Gods!", _side_color(String(e["side"])), maxf(0.45, _dt(0.9)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+		_vfx.aura(_chest(zealots), _side_color(String(e["side"])), 0.7, _dt(0.5))
+	_nums.stamp(_cell_pos(e["cell"]) + Vector2(0, -_hex * 0.9), "Ground sworn", _side_color(String(e["side"])), 22)
+	Audio.sfx("stomp", -18.0)
+	await _wait(0.45)
+
+
+## Do these Cultists stand on or next to ground their side holds (decision 0081)?
+func _swears_ground(u: Dictionary) -> bool:
+	for c in tb.objectives:
+		if tb.objectives[c] == u["side"] and tb.zealots_at(c, String(u["side"])).has(u):
+			return true
+	return false
 
 
 ## The living stacks of `side_key` that carry `trait_id`, by name ("Retributors").
@@ -4424,6 +4497,11 @@ func _paint_objective(ci: Control, c: Vector2i, holder: String) -> void:
 	var inner := _hex_points(p, 0.72)
 	inner.append(inner[0])
 	ci.draw_polyline(inner, Color(col, 0.4), 1.0, true)
+	if _sworn.has(c) and holder != "":
+		# Sworn to the Dark Gods (decision 0081): a violet ring outside the holder's.
+		var outer := _hex_points(p, 1.02)
+		outer.append(outer[0])
+		ci.draw_polyline(outer, Color(PACT_COLOR, 0.9), 2.0, true)
 	# The standard: a pole and a pennant.
 	var foot := p + Vector2(0, _hex * 0.28)
 	var top := p + Vector2(0, -_hex * 0.62)
