@@ -61,6 +61,11 @@ func _initialize() -> void:
 		"test_impetuous_fervour",
 		"test_storm_of_retribution",
 		"test_sworn_protectors",
+		"test_wisdom_of_the_ancients",
+		"test_for_the_dark_gods",
+		"test_terrifying_assault",
+		"test_dark_ascension",
+		"test_the_defiler",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
 		"test_bonuses_and_wards",
@@ -1729,6 +1734,231 @@ func test_sworn_protectors() -> void:
 	var tb3 := TacticalBattle.new(battle_of(marines, sisters, null, Balance.typical_hero("warboss", 5)))
 	clear_obstacles(tb3)
 	check(tb3.lead_ward(stack(tb3, "defender", "celestian_sacresants")) == 0 and tb3.lead_trait(stack(tb3, "defender", "nobz")) == "da_boss_ladz", "under a Warboss the Sacresants have no ward, and the Nobz have theirs")
+
+
+## Wisdom of the Ancients (decision 0081): Space Marines on foot near a Dreadnought deal more.
+func test_wisdom_of_the_ancients() -> void:
+	var info := TacticalBattle.trait_info("wisdom_of_the_ancients")
+	var pct := int(info.get("pct", 0))
+	var near := int(info.get("reach", 0))
+	check(pct > 0 and near > 0 and TacticalBattle.unit_traits("dreadnought").has("wisdom_of_the_ancients"), "the Dreadnought carries Wisdom of the Ancients (+%d%% within %d hexes)" % [pct, near])
+	check(String(info["text"]).contains("%d hexes" % near) and String(info["text"]).contains("%d%% more damage" % pct), "the trait's words carry the data's numbers")
+	var tb := TacticalBattle.new(battle_of([{"unit": "dreadnought", "count": 1}, {"unit": "tactical_marines", "count": 20}, {"unit": "land_raider", "count": 1}, {"unit": "battle_sisters", "count": 10}], [{"unit": "boyz", "count": 200}], Balance.typical_hero("captain", 1)))
+	clear_obstacles(tb)
+	spend_oath(tb, "attacker")
+	var dread := stack(tb, "attacker", "dreadnought")
+	var tac := stack(tb, "attacker", "tactical_marines")
+	var raider := stack(tb, "attacker", "land_raider")
+	var sisters := stack(tb, "attacker", "battle_sisters")
+	var captain := hero(tb, "attacker")
+	var boyz := stack(tb, "defender", "boyz")
+	put(tb, captain, Vector2i(0, 0))
+	put(tb, dread, Vector2i(3, 4))
+	put(tb, tac, Vector2i(3 + near, 4))
+	put(tb, raider, Vector2i(2, 4))
+	put(tb, sisters, Vector2i(3, 5))
+	put(tb, boyz, Vector2i(9, 4))
+	check(tb.wisdom_at(tac, tac["cell"]) == pct and int(tac.get("wisdom_pct", 0)) == pct, "Tactical Marines %d hexes from it have its wisdom" % near)
+	check(tb.wisdom_at(tac, Vector2i(4 + near, 4)) == 0, "and not one hex farther")
+	check(int(raider.get("wisdom_pct", 0)) == 0 and int(sisters.get("wisdom_pct", 0)) == 0 and int(dread.get("wisdom_pct", 0)) == 0 and int(captain.get("wisdom_pct", 0)) == 0, "a Land Raider beside it, Sisters who march with it, the Dreadnought itself and a Captain far off have none")
+	check(tb.wisdom_at(captain, Vector2i(3, 3)) == pct, "the Captain would have it next to the Dreadnought")
+	var with := tb.forecast(tac, boyz, true, tac["cell"])
+	check(int(with["wisdom"]) == pct and not with["wisdom_lost"], "the forecast names it")
+	var beyond := tb.forecast(tac, boyz, true, Vector2i(4 + near, 4))
+	check(int(beyond["wisdom"]) == 0 and beyond["wisdom_lost"], "a shot from beyond its reach goes without it, and the forecast says so")
+	bring_up(tb, tac)
+	with = tb.forecast(tac, boyz, true, tac["cell"])
+	tb.take_events()
+	check(tb.act({"type": "shoot", "target": boyz["uid"]}) == "", "the Tactical Marines fire")
+	var hits: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
+	check(hits.size() == 1 and hits[0].get("wisdom", false) and int(hits[0]["dmg"]) >= int(with["min"]) and int(hits[0]["dmg"]) <= int(with["max"]), "the shot lands as forecast and says so (%s)" % str(hits))
+	# The Dreadnought walks away, then falls.
+	put(tb, dread, Vector2i(0, 8))
+	var without := tb.forecast(tac, boyz, true, tac["cell"])
+	check(int(tac.get("wisdom_pct", 0)) == 0 and int(without["wisdom"]) == 0 and absf(float(with["max"]) / float(without["max"]) - (1.0 + pct / 100.0)) < 0.03, "without it the same shot deals %d%% less (%d against %d)" % [pct, int(without["max"]), int(with["max"])])
+	put(tb, dread, Vector2i(3, 4))
+	check(int(tac.get("wisdom_pct", 0)) == pct, "it comes back with the Dreadnought")
+	tb._auto._apply_damage(dread, int(dread["total_hp"]))
+	tb._bury(dread)
+	tb._refresh_auras()
+	check(int(tac.get("wisdom_pct", 0)) == 0 and tb.wisdom_at(tac, tac["cell"]) == 0, "and is gone when it is destroyed")
+
+
+## For the Dark Gods (decision 0081): ground the Cultists stand by when a round begins is
+## sworn, and falls to an enemy only when a round begins with it standing there.
+func test_for_the_dark_gods() -> void:
+	var info := TacticalBattle.trait_info("for_the_dark_gods")
+	check(int(info.get("reach", 0)) == 1 and TacticalBattle.unit_traits("cultists").has("for_the_dark_gods"), "the Cultists carry For the Dark Gods")
+	var tb := TacticalBattle.new(battle_of([{"unit": "cultists", "count": 40}, {"unit": "raptors", "count": 10}], [{"unit": "nobz", "count": 20}, {"unit": "boyz", "count": 30}]))
+	tb.obstacles.clear()
+	var centre := Vector2i(tb.cols / 2, tb.rows / 2)
+	var cultists := stack(tb, "attacker", "cultists")
+	var raptors := stack(tb, "attacker", "raptors")
+	var nobz := stack(tb, "defender", "nobz")
+	var boyz := stack(tb, "defender", "boyz")   # faster than the Nobz: the round does not end with their step
+	put(tb, cultists, centre + Vector2i(-1, 0))
+	put(tb, raptors, centre + Vector2i(-2, 1))
+	put(tb, boyz, centre + Vector2i(3, 0))
+	put(tb, nobz, Vector2i(tb.cols - 1, tb.rows - 1))
+	bring_up(tb, raptors)
+	check(tb.act({"type": "move", "to": centre}) == "" and tb.objectives[centre] == "attacker" and not tb.sworn_ground(centre), "the Raptors take the ground; nothing is sworn yet")
+	put(tb, raptors, Vector2i(0, 0))
+	check(tb.can_take(boyz, centre), "until a round begins it can be taken like any ground")
+	tb.take_events()
+	var round_then := tb.round_no
+	var guard := 0
+	while tb.round_no == round_then and tb.winner == "" and guard < 40:
+		guard += 1
+		tb.act({"type": "defend"})
+	var told: Array = tb.take_events().filter(func(e): return e["t"] == "sworn")
+	check(tb.sworn_ground(centre) and told.size() == 1 and told[0]["cell"] == centre and told[0]["side"] == "attacker" and int(told[0]["slot"]) == int(cultists["index"]), "a round begins with the Cultists next to it: the ground is sworn to the Dark Gods (%s)" % str(told))
+	check(not tb.can_take(boyz, centre) and tb.takes_later(boyz, centre) and not tb.takes_later(cultists, centre), "an enemy cannot take it by stepping onto it, only by standing there when a round begins")
+	var later := BattleAI._ground_worth(tb, boyz, centre)
+	tb.ground_sworn.erase(centre)
+	var at_once := BattleAI._ground_worth(tb, boyz, centre)
+	tb.ground_sworn[centre] = "attacker"
+	check(later > 0.0 and absf(later - at_once * BattleAI.SWORN_LATER) < 0.001, "the battle AI still sees something to gain by standing there, less than by taking it at once (%.1f against %.1f)" % [later, at_once])
+	# The Cultists walk off and fall: the ground stays sworn.
+	put(tb, cultists, Vector2i(0, 4))
+	tb._auto._apply_damage(cultists, int(cultists["total_hp"]))
+	tb._bury(cultists)
+	check(tb.sworn_ground(centre) and not tb.can_take(boyz, centre), "it stays sworn when they have left it and fallen")
+	bring_up(tb, boyz)
+	tb.take_events()
+	var why := tb.act({"type": "move", "to": centre})
+	check(why == "" and boyz["cell"] == centre and tb.objectives[centre] == "attacker" and tb.held("defender") == 0, "the Boyz step onto it and it stays with Chaos (%s, at %s, held by %s, round %d)" % [why, str(boyz["cell"]), str(tb.objectives[centre]), tb.round_no])
+	var refused: Array = tb.take_events().filter(func(e): return e["t"] == "defended")
+	check(refused.size() == 1 and refused[0].get("sworn", false) and refused[0]["side"] == "attacker" and int(refused[0]["by"]) == int(boyz["index"]), "the screen is told the ground is sworn (%s)" % str(refused))
+	round_then = tb.round_no
+	guard = 0
+	while tb.round_no == round_then and tb.winner == "" and guard < 40:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(tb.objectives[centre] == "defender" and not tb.sworn_ground(centre) and tb.take_events().any(func(e): return e["t"] == "objective" and e["side"] == "defender"), "the next round begins with the Boyz on it: they take it, and the oath is over")
+	# Ground nobody holds is not sworn, and Cultists do not swear the enemy's.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "cultists", "count": 40}], [{"unit": "nobz", "count": 20}]))
+	tb2.obstacles.clear()
+	put(tb2, stack(tb2, "attacker", "cultists"), centre + Vector2i(-1, 0))
+	tb2._swear_ground()
+	check(not tb2.sworn_ground(centre), "free ground is not sworn")
+	tb2.objectives[centre] = "defender"
+	tb2._swear_ground()
+	check(not tb2.sworn_ground(centre) and tb2.can_take(stack(tb2, "attacker", "cultists"), centre), "nor the enemy's")
+
+
+## Terrifying Assault (decision 0081): whoever the Raptors strike hand to hand strikes back weaker.
+func test_terrifying_assault() -> void:
+	var pct := int(TacticalBattle.trait_info("terrifying_assault").get("pct", 0))
+	check(pct > 0 and pct < 100 and TacticalBattle.unit_traits("raptors").has("terrifying_assault"), "the Raptors carry Terrifying Assault (%d%%)" % pct)
+	check(String(TacticalBattle.trait_info("terrifying_assault")["text"]).contains("%d%% weaker" % pct), "the trait's words carry the data's number")
+	var tb := TacticalBattle.new(battle_of([{"unit": "raptors", "count": 20}, {"unit": "possessed", "count": 4}], [{"unit": "nobz", "count": 40}, {"unit": "boyz", "count": 60}]))
+	clear_obstacles(tb)
+	var raptors := stack(tb, "attacker", "raptors")
+	var possessed := stack(tb, "attacker", "possessed")
+	var nobz := stack(tb, "defender", "nobz")
+	var boyz := stack(tb, "defender", "boyz")
+	put(tb, raptors, Vector2i(5, 4))
+	put(tb, possessed, Vector2i(5, 7))
+	put(tb, nobz, Vector2i(6, 4))
+	put(tb, boyz, Vector2i(6, 7))
+	check(tb.terror_mult(raptors, false) == (100 - pct) / 100.0 and tb.terror_mult(raptors, true) == 1.0 and tb.terror_mult(possessed, false) == 1.0, "their blows hand to hand carry it; nobody else's")
+	bring_up(tb, raptors)
+	var f := tb.forecast(raptors, nobz, false, raptors["cell"])
+	raptors["traits"] = (raptors["traits"] as Array).filter(func(t): return t != "terrifying_assault")
+	var plain := tb.forecast(raptors, nobz, false, raptors["cell"])
+	raptors["traits"].append("terrifying_assault")
+	check(int(f["terror"]) == pct and int(plain["terror"]) == 0 and int(f["max"]) == int(plain["max"]), "the forecast names it; the blow itself is no heavier")
+	check(absi(int(f["back_max"]) - int(round(int(plain["back_max"]) * (100 - pct) / 100.0))) <= 1 and int(f["back_max"]) < int(plain["back_max"]), "the Nobz would strike back %d%% weaker (%d against %d)" % [pct, int(f["back_max"]), int(plain["back_max"])])
+	tb.take_events()
+	check(tb.act({"type": "attack", "target": nobz["uid"], "from": raptors["cell"]}) == "", "the Raptors strike")
+	var ev: Array = tb.take_events()
+	var hits: Array = ev.filter(func(e): return e["t"] == "hit")
+	var backs: Array = ev.filter(func(e): return e["t"] == "back")
+	check(hits.size() == 1 and hits[0].get("terror", false) and backs.size() == 1 and backs[0].get("terror", false) and int(backs[0]["dmg"]) >= int(f["back_min"]) and int(backs[0]["dmg"]) <= int(f["back_max"]), "the blow back lands as forecast and both say so (%s)" % str(backs))
+	# When the Nobz strike the Raptors on their own turn, nothing is taken from the Raptors' answer or the Nobz' blow.
+	var theirs := tb.forecast(nobz, raptors, false, nobz["cell"])
+	check(int(theirs["terror"]) == 0, "the Nobz' own blow at them is an ordinary blow")
+	bring_up(tb, possessed)
+	check(int(tb.forecast(possessed, boyz, false, possessed["cell"])["terror"]) == 0, "the Possessed terrify nobody by this rule")
+
+
+## Dark Ascension (decision 0081): a dark pact made near a Helbrute adds more.
+func test_dark_ascension() -> void:
+	var info := TacticalBattle.trait_info("dark_ascension")
+	var pct := int(info.get("pct", 0))
+	var near := int(info.get("reach", 0))
+	var base := int(TacticalBattle.trait_info("dark_pact").get("pct", 0))
+	check(pct > 0 and near > 0 and TacticalBattle.unit_traits("helbrute").has("dark_ascension"), "the Helbrute carries Dark Ascension (+%d%% within %d hexes)" % [pct, near])
+	check(String(info["text"]).contains("%d hexes" % near) and String(info["text"]).contains("%d%% more damage" % pct), "the trait's words carry the data's numbers")
+	var tb := TacticalBattle.new(battle_of([{"unit": "helbrute", "count": 1}, {"unit": "chaos_marines", "count": 20}, {"unit": "boyz", "count": 10}], [{"unit": "nobz", "count": 60}], Balance.typical_hero("chaos_lord", 3)))
+	clear_obstacles(tb)
+	var brute := stack(tb, "attacker", "helbrute")
+	var csm := stack(tb, "attacker", "chaos_marines")
+	var boyz := stack(tb, "attacker", "boyz")
+	var lord := hero(tb, "attacker")
+	var nobz := stack(tb, "defender", "nobz")
+	put(tb, lord, Vector2i(3, 3))
+	put(tb, brute, Vector2i(3, 4))
+	put(tb, csm, Vector2i(3 + near, 4))
+	put(tb, boyz, Vector2i(3, 5))
+	put(tb, nobz, Vector2i(9, 4))
+	check(tb.ascension_pct(csm) == pct and tb.pact_pct(csm) == base + pct, "Chaos Space Marines %d hexes from it: a pact adds %d%% and %d%% more" % [near, base, pct])
+	check(tb.ascension_pct(csm, Vector2i(4 + near, 4)) == 0 and tb.pact_pct(csm, Vector2i(4 + near, 4)) == base, "one hex farther it adds the plain %d%%" % base)
+	check(tb.ascension_pct(brute) == pct and tb.pact_pct(brute, Vector2i(12, 8)) == base + pct, "the Helbrute's own pacts carry it wherever it strikes from")
+	check(tb.ascension_pct(lord) == pct and tb.ascension_pct(boyz) == 0 and tb.pact_pct(boyz) == 0, "the Chaos Lord beside it gains it too; Boyz make no pacts")
+	bring_up(tb, csm)
+	var plain := tb.forecast(csm, nobz, true, csm["cell"])
+	var sworn := tb.forecast(csm, nobz, true, csm["cell"], true)
+	check(int(sworn["pact"]) == base + pct and int(sworn["ascension"]) == pct and int(plain["ascension"]) == 0 and absf(float(sworn["max"]) / float(plain["max"]) - (1.0 + (base + pct) / 100.0)) < 0.03, "the forecast names it (%d against %d)" % [int(sworn["max"]), int(plain["max"])])
+	var far := tb.forecast(csm, nobz, true, Vector2i(4 + near, 4), true)
+	check(int(far["pact"]) == base and int(far["ascension"]) == 0, "a pact made after walking out of its reach is a plain pact")
+	tb.take_events()
+	check(tb.act({"type": "shoot", "target": nobz["uid"], "pact": true}) == "", "they fire with a pact")
+	var hits: Array = tb.take_events().filter(func(e): return e["t"] == "hit")
+	check(hits.size() == 1 and hits[0].get("pact", false) and hits[0].get("ascension", false), "the hit says so (%s)" % str(hits))
+	tb._auto._apply_damage(brute, int(brute["total_hp"]))
+	tb._bury(brute)
+	check(tb.ascension_pct(csm) == 0 and tb.pact_pct(csm) == base and tb.ascension_pct(lord) == 0, "with the Helbrute destroyed a pact is a plain pact again")
+
+
+## Scuttling Walker and Daemonforge (decision 0081): the Defiler walks over troops and
+## wreckage, and its dark pacts are worth more.
+func test_the_defiler() -> void:
+	var forge := int(TacticalBattle.trait_info("daemonforge").get("pct", 0))
+	var base := int(TacticalBattle.trait_info("dark_pact").get("pct", 0))
+	check(forge > base and TacticalBattle.unit_traits("defiler").has("daemonforge") and TacticalBattle.unit_traits("defiler").has("scuttling_walker"), "the Defiler carries Scuttling Walker and Daemonforge (%d%%)" % forge)
+	check(String(TacticalBattle.trait_info("daemonforge")["text"]).contains("%d%% damage" % forge) and String(TacticalBattle.trait_info("daemonforge")["text"]).contains("%d%%" % base), "the trait's words carry the data's numbers")
+	var tb := TacticalBattle.new(battle_of([{"unit": "defiler", "count": 1}, {"unit": "helbrute", "count": 1}, {"unit": "cultists", "count": 30}], [{"unit": "nobz", "count": 60}]))
+	tb.objectives.clear()
+	tb.obstacles.clear()
+	var defiler := stack(tb, "attacker", "defiler")
+	var brute := stack(tb, "attacker", "helbrute")
+	var cultists := stack(tb, "attacker", "cultists")
+	var nobz := stack(tb, "defender", "nobz")
+	put(tb, defiler, Vector2i(2, 4))
+	put(tb, brute, Vector2i(0, 8))
+	put(tb, nobz, Vector2i(10, 4))
+	# A wall of wreckage and its own Cultists stand before it.
+	for y in tb.rows:
+		if y != 4:
+			tb.obstacles[Vector2i(3, y)] = "wreck"
+	put(tb, cultists, Vector2i(3, 4))
+	check(tb.has_trait(defiler, "jump") and not tb.has_trait(brute, "jump"), "it moves as jump troops do; a Helbrute walks")
+	check(tb.reach(defiler).has(Vector2i(4, 4)) and not tb.reach(defiler).has(Vector2i(3, 4)) and not tb.reach(defiler).has(Vector2i(3, 3)), "it may end its move beyond the wreckage and its own troops, never on them")
+	put(tb, brute, Vector2i(2, 5))
+	check(not tb.reach(brute).has(Vector2i(4, 5)), "the Helbrute beside it is shut in")
+	put(tb, brute, Vector2i(0, 8))
+	bring_up(tb, defiler)
+	tb.take_events()
+	check(tb.act({"type": "move", "to": Vector2i(4, 4)}) == "" and defiler["cell"] == Vector2i(4, 4), "the Defiler walks over them")
+	var moves: Array = tb.take_events().filter(func(e): return e["t"] == "move")
+	check(moves.size() == 1 and moves[0].get("jump", false) and moves[0].get("scuttle", false) and not moves[0].get("flight", false), "the move event says it scuttled over (%s)" % str(moves))
+	check(tb.pact_pct(defiler) == forge and tb.pact_pct(cultists) == base, "its dark pact adds %d%%, the Cultists' %d%%" % [forge, base])
+	var plain := tb.forecast(defiler, nobz, true, defiler["cell"])
+	var sworn := tb.forecast(defiler, nobz, true, defiler["cell"], true)
+	check(int(sworn["pact"]) == forge and absf(float(sworn["max"]) / float(plain["max"]) - (1.0 + forge / 100.0)) < 0.03, "the forecast shows it (%d against %d)" % [int(sworn["max"]), int(plain["max"])])
+	put(tb, brute, Vector2i(4, 5))
+	check(tb.pact_pct(defiler) == forge + int(TacticalBattle.trait_info("dark_ascension").get("pct", 0)), "and a Helbrute beside it adds its Dark Ascension on top")
 
 
 ## Dark pacts (decision 0069): the troops of Chaos strike harder at a price the warp

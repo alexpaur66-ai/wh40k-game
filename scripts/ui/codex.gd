@@ -779,6 +779,18 @@ static func rules_text(text: String) -> String:
 		"storm_pct": int(TacticalBattle.trait_info("storm_of_retribution").get("pct", 0)),
 		"sworn_units": _and_list(_units_with_trait("sworn_protectors")),
 		"sworn_ward": int(TacticalBattle.trait_info("sworn_protectors").get("ward_pct", 0)),
+		# The last troops without a rule of their own (decision 0081).
+		"wisdom_units": _and_list(_units_with_trait("wisdom_of_the_ancients")),
+		"wisdom_reach": int(TacticalBattle.trait_info("wisdom_of_the_ancients").get("reach", 0)),
+		"wisdom_pct": int(TacticalBattle.trait_info("wisdom_of_the_ancients").get("pct", 0)),
+		"gods_units": _and_list(_units_with_trait("for_the_dark_gods")),
+		"terror_units": _and_list(_units_with_trait("terrifying_assault")),
+		"terror_pct": int(TacticalBattle.trait_info("terrifying_assault").get("pct", 0)),
+		"ascension_units": _and_list(_units_with_trait("dark_ascension")),
+		"ascension_reach": int(TacticalBattle.trait_info("dark_ascension").get("reach", 0)),
+		"ascension_pct": int(TacticalBattle.trait_info("dark_ascension").get("pct", 0)),
+		"defiler_units": _and_list(_units_with_trait("daemonforge")),
+		"forge_pct": int(TacticalBattle.trait_info("daemonforge").get("pct", 0)),
 		# Dark pacts (decision 0069).
 		"pact_units": _and_list(_units_with_trait("dark_pact")),
 		"pact_pct": int(TacticalBattle.trait_info("dark_pact").get("pct", 0)),

@@ -53,6 +53,7 @@ const MIRACLE_KEEP := 0.7      # a lone Miracle die is kept for a stack still to
 const GLORY_USE := 0.6         # a Chaos Lord takes his Chance for Glory with a blow on which this share of what it adds is not wasted
 const GLORY_LAST := 0.4        # or with any blow that uses some of it once he has this share of his health or less
 const PRESS_RATIO := 1.5       # troops locked in a fight strike at a bearable loss when their side outweighs the enemy by this much
+const SWORN_LATER := 0.5       # ground sworn to the Dark Gods falls a round late: standing on it counts this much of taking it (decision 0081)
 const LOOT := 0.1              # Gretchin who would scavenge from a hex count this much of their hero's threat, by the chance of a find
 
 
@@ -628,8 +629,11 @@ static func _ground_worth(tb: TacticalBattle, u: Dictionary, cell: Vector2i) -> 
 	if not tb.objectives.has(cell):
 		return 0.0
 	var mine: bool = tb.objectives[cell] == u["side"]
+	var later := 1.0
 	if not mine and not tb.can_take(u, cell):
-		return 0.0   # Defenders of the Faith stand beside it (decision 0080): standing there takes nothing
+		if not tb.takes_later(u, cell):
+			return 0.0   # Defenders of the Faith stand beside it (decision 0080): standing there takes nothing
+		later = SWORN_LATER   # sworn to the Dark Gods (decision 0081): it falls when the next round begins
 	# What this unit would make the ground worth (the Boyz more: Get Da Good Bitz), less
 	# what its side has from it already.
 	var pct := tb.ground_worth(u) - (int(tb.ground_pct.get(cell, 0)) if mine else 0)
@@ -642,7 +646,7 @@ static func _ground_worth(tb: TacticalBattle, u: Dictionary, cell: Vector2i) -> 
 	if not mine and tb.objectives[cell] != "":
 		# Taken from the enemy, who loses what it had from it.
 		w += int(tb.ground_pct.get(cell, tb.rule("hold_pct", 0))) / 100.0 * strength * GROUND_ROUNDS
-	return w
+	return w * later
 
 
 ## Thievin' Scavengers (decision 0079): what firing from `cell` is worth beyond the shot
