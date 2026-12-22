@@ -292,14 +292,14 @@ func _send_feedback() -> void:
 	if zip == "":
 		await dialog("Send feedback", "[center]There is nothing to pack. Press F8 on any screen to keep a note.[/center]", ["OK"])
 		return
-	await dialog("Feedback packed", "[center]%d note%s and report%s packed in one file:\n[b]%s[/b]\n\n[color=#9a917f]Its folder has opened. Drag the file into the project chat.[/color][/center]" % [
+	await dialog("Feedback packed", "[center]%d note%s and report%s packed in one file:\n[b]%s[/b]\n\n[color=#8f8a7e]Its folder has opened. Drag the file into the project chat.[/color][/center]" % [
 		count, "" if count == 1 else "s", "" if count == 1 else "s", zip.get_file()], ["OK"], 600)
 
 
 func _ask_self_test() -> void:
 	if modal_count > 0:
 		return
-	var pick := await dialog("Self-test", "[center]The game plays by itself for about two minutes: a skirmish of four, each stronghold, two battles, a victory and a campaign card. It switches to full screen and back once.\n\n[color=#9a917f]Leave the mouse and keyboard alone until it is done. Your saves and settings stay as they are.[/color][/center]", ["Start", "Not now"], 620)
+	var pick := await dialog("Self-test", "[center]The game plays by itself for about two minutes: a skirmish of four, each stronghold, two battles, a victory and a campaign card. It switches to full screen and back once.\n\n[color=#8f8a7e]Leave the mouse and keyboard alone until it is done. Your saves and settings stay as they are.[/color][/center]", ["Start", "Not now"], 620)
 	if pick == 0:
 		SelfTest.start(self)
 
@@ -662,7 +662,7 @@ func _roster_hero(hero: Dictionary) -> Control:
 		b.get_node("Glow").visible = true
 		b.mouse_exited.connect(func(): b.get_node("Glow").visible = true)
 	v.add_child(b)
-	v.add_child(UIKit.mini_bar(float(hero["move_left"]) / maxf(1.0, hs["move"]), UIKit.GOLD, Vector2(56, 5)))
+	v.add_child(UIKit.mini_bar(float(hero["move_left"]) / maxf(1.0, hs["move"]), UIKit.MARCH, Vector2(56, 5)))
 	var disc := Powers.discipline(hero)
 	if not disc.is_empty():
 		v.add_child(UIKit.mini_bar(float(Powers.points(hero)) / maxf(1.0, Powers.max_points(hero)), Color(String(disc["color"])), Vector2(56, 5)))
@@ -718,7 +718,7 @@ func _hero_details(h: Dictionary) -> void:
 	# The side panel's gauges are drawn smaller, so the hero's numbers and bonuses stay in
 	# sight above the panel's fade at 1600 x 900 (play-test F35).
 	hero_body.add_child(UIKit.bar(float(h["xp"] - prev_xp) / maxf(1.0, next_xp - prev_xp), UIKit.accent(), "XP %d / %d" % [h["xp"], next_xp], SIDE_GAUGE))
-	var mv := UIKit.bar(float(h["move_left"]) / maxf(1.0, hs["move"]), UIKit.GOLD.darkened(0.25), "Move %d / %d" % [h["move_left"], hs["move"]], SIDE_GAUGE)
+	var mv := UIKit.bar(float(h["move_left"]) / maxf(1.0, hs["move"]), UIKit.MARCH, "Move %d / %d" % [h["move_left"], hs["move"]], SIDE_GAUGE)
 	mv.tooltip_text = "Movement left today"
 	hero_body.add_child(mv)
 	var disc := Powers.discipline(h)
@@ -1023,7 +1023,7 @@ func _ambushes() -> void:
 		if can_run:
 			opts.append("Retreat")
 			how += " Or retreat: %s escapes to the %s, and the army is lost." % [h["name"], battle["attacker"]["retreat"]]
-		var text := "[center]A band that roams out of its lair has marched up in the night and falls upon %s.\n[font_size=24]Threat: [b][color=%s]%s[/color][/b][/font_size]\n[color=#9a917f]%s[/color][/center]" % [
+		var text := "[center]A band that roams out of its lair has marched up in the night and falls upon %s.\n[font_size=24]Threat: [b][color=%s]%s[/color][/b][/font_size]\n[color=#8f8a7e]%s[/color][/center]" % [
 			h["name"], UIKit.hex_color(col), word, how]
 		Audio.sfx("battle_horn")
 		Hints.show(self, "band_ambush", row)
@@ -1342,7 +1342,7 @@ func _on_hex_clicked(c: Vector2i) -> void:
 	var p := gs.find_path(sel, c)
 	if p.is_empty():
 		_clear_path()
-		hover_label.text = "[color=#d65a4a]No route there.[/color]"
+		hover_label.text = "[color=#cf4f40]No route there.[/color]"
 		return
 	map_view.path_preview = p["path"]
 	map_view.path_costs = p["costs"]
@@ -1355,7 +1355,7 @@ func _on_hex_hovered(c: Vector2i) -> void:
 		return
 	if not aiming.is_empty():
 		var ok: bool = map_view.reach.has(c)
-		hover_label.text = "[color=#d4a64a]%s[/color]: %s   ·   Right-click or Esc to cancel." % [GameData.powers[aiming["power"]]["name"], "click to arrive here" if ok else "pick a marked hex"]
+		hover_label.text = "[color=#c9ae78]%s[/color]: %s   ·   Right-click or Esc to cancel." % [GameData.powers[aiming["power"]]["name"], "click to arrive here" if ok else "pick a marked hex"]
 		_update_cursor()
 		return
 	hover_label.text = _describe(c)
@@ -1493,7 +1493,7 @@ static func guard_words(stacks: Array) -> String:
 func band_words(band: Dictionary, hero) -> String:
 	var lair = gs.object_by_id(int(band.get("home", -1)))
 	var home := ("the " + String(GameData.object_def(lair["type"])["name"])) if lair != null else "its lair"
-	var s := "[color=#d4a64a]%s[/color] of the %s: %s. It roams within %d hexes of %s." % [Bands.title_of(band), Bands.family_name(band),
+	var s := "[color=#c9ae78]%s[/color] of the %s: %s. It roams within %d hexes of %s." % [Bands.title_of(band), Bands.family_name(band),
 		guard_words(band["guards"]), int(Bands.cfg().get("leash", 4)), home]
 	if hero != null and hero["alive"] and int(hero["owner"]) == gs.current_index():
 		match Bands.offer_kind(gs, hero, band):
@@ -1517,14 +1517,14 @@ func _describe(c: Vector2i) -> String:
 	if town != null:
 		if int(town["owner"]) < 0:
 			var g := guard_words(town["garrison"])
-			parts.append("[color=#d4a64a]%s[/color], held by no one. %s" % [town["name"], ("Garrison: " + g + ". Storm it to make it yours.") if g != "" else "Walk in to take it."])
+			parts.append("[color=#c9ae78]%s[/color], held by no one. %s" % [town["name"], ("Garrison: " + g + ". Storm it to make it yours.") if g != "" else "Walk in to take it."])
 		else:
 			var ally := " (your ally)" if int(town["owner"]) != pi and gs.allied(int(town["owner"]), pi) else ""
-			parts.append("[color=#d4a64a]%s[/color] of %s%s" % [town["name"], gs.player(town["owner"])["name"], ally])
+			parts.append("[color=#c9ae78]%s[/color] of %s%s" % [town["name"], gs.player(town["owner"])["name"], ally])
 	var obj = gs.object_at(c)
 	if obj != null:
 		var def := GameData.object_def(obj["type"])
-		var s := "[color=#d4a64a]%s[/color]: %s" % [def["name"], UIKit.res_rich(String(def["text"]), String(gs.player(pi)["faction"]), 16)]
+		var s := "[color=#c9ae78]%s[/color]: %s" % [def["name"], UIKit.res_rich(String(def["text"]), String(gs.player(pi)["faction"]), 16)]
 		if def["kind"] == "site":
 			s += " Owner: %s." % ("nobody" if obj["owner"] < 0 else gs.player(obj["owner"])["name"] + (" (your ally)" if int(obj["owner"]) != pi and gs.allied(int(obj["owner"]), pi) else ""))
 		if def["kind"] != "lair" and GameState.is_guarded(obj):
@@ -1532,10 +1532,10 @@ func _describe(c: Vector2i) -> String:
 		if def["kind"] == "lair":
 			var relic := GameState.relic_words(obj)
 			if obj["cleared"]:
-				s = "[color=#d4a64a]%s[/color] (purged)" % def["name"]
+				s = "[color=#c9ae78]%s[/color] (purged)" % def["name"]
 				if relic != "":
 					# Its victor fell in the fight: the relic waits for the next hero to enter.
-					s += ". [color=#d4a64a]%s still lies here.[/color]" % (relic.left(1).to_upper() + relic.substr(1))
+					s += ". [color=#c9ae78]%s still lies here.[/color]" % (relic.left(1).to_upper() + relic.substr(1))
 				if obj.has("rises_week"):
 					s += "%s Its master rises again in week %d." % ["" if relic != "" else ".", int(obj["rises_week"])]
 			else:
@@ -1547,7 +1547,7 @@ func _describe(c: Vector2i) -> String:
 					s += " Its master is %d%% %s than at full strength." % [absi(strength), "stronger" if strength > 0 else "weaker"]
 				# A relic that this place alone holds (a campaign map's): its definition does not tell of it.
 				if relic != "" and not def.has("artifact") and not def.has("pool"):
-					s += " [color=#d4a64a]They hold %s.[/color]" % relic
+					s += " [color=#c9ae78]They hold %s.[/color]" % relic
 		parts.append(s)
 	var band = gs.band_at(c)
 	if band != null and map_view.visible_now().has(c):
@@ -1558,7 +1558,7 @@ func _describe(c: Vector2i) -> String:
 		for st in h["army"]:
 			army_n += st["count"]
 		var whose: String = gs.player(h["owner"])["name"] + (", your ally" if int(h["owner"]) != pi and gs.allied(int(h["owner"]), pi) else "")
-		parts.append("[color=#d4a64a]%s[/color], level %d (%s), %s" % [h["name"], h["level"], whose, "%s troops" % UIKit.size_word(army_n).to_lower() if army_n > 0 else "alone"])
+		parts.append("[color=#c9ae78]%s[/color], level %d (%s), %s" % [h["name"], h["level"], whose, "%s troops" % UIKit.size_word(army_n).to_lower() if army_n > 0 else "alone"])
 	var path := map_view.path_preview
 	if not path.is_empty() and path[-1] == c:
 		var sel = gs.hero_by_id(map_view.selected_hero_id)
@@ -1696,7 +1696,7 @@ func _cast_map_power(hero_id: int, power_id: String) -> void:
 			for c in cells:
 				marked[c] = 0
 			map_view.reach = marked
-			hover_label.text = "[color=#d4a64a]%s[/color]: pick a marked hex.   ·   Right-click or Esc to cancel." % GameData.powers[power_id]["name"]
+			hover_label.text = "[color=#c9ae78]%s[/color]: pick a marked hex.   ·   Right-click or Esc to cancel." % GameData.powers[power_id]["name"]
 			return
 	if err == "":
 		err = gs.cast_map_power(h, power_id)
@@ -1721,11 +1721,11 @@ func _aim_at(c: Vector2i) -> void:
 func _after_map_power(h: Dictionary, power_id: String, err: String, from: Vector2) -> void:
 	if err != "":
 		Audio.sfx("ui_deny")
-		hover_label.text = "[color=#d65a4a]%s[/color]" % err
+		hover_label.text = "[color=#cf4f40]%s[/color]" % err
 	else:
 		Audio.sfx(String(FxRecipes.map_power(power_id).get("sfx", "shrine")), -4.0)
 		map_view.power_fx(h, power_id, from)
-		hover_label.text = "[color=#d4a64a]%s[/color] casts %s." % [h["name"], GameData.powers[power_id]["name"]]
+		hover_label.text = "[color=#c9ae78]%s[/color] casts %s." % [h["name"], GameData.powers[power_id]["name"]]
 	_clear_path()
 	map_view.reach = gs.reachable(h)
 	refresh_hud()
@@ -1837,7 +1837,7 @@ func _battle_commanders(battle: Dictionary, choice: String) -> Dictionary:
 		if def_flees:
 			how += " Or retreat: %s escapes to the %s, and the army is lost." % [battle["defender"]["hero"]["name"], battle["defender"]["retreat"]]
 			opts.append("Retreat")
-		var text := "[center]%s attacks %s.\n[color=#9a917f]%s[/color][/center]" % [foe, what, how]
+		var text := "[center]%s attacks %s.\n[color=#8f8a7e]%s[/color][/center]" % [foe, what, how]
 		Audio.sfx("battle_horn")
 		if def_flees: Hints.show_to(self, "retreat_question", int(battle["defender"]["player"]))
 		var pick := await dialog("%s: to arms!" % who, text, opts, 620)
@@ -1925,7 +1925,7 @@ func _confirm_battle(h: Dictionary, battle: Dictionary) -> bool:
 	if fc["win"] > 0.0:
 		notes.append("Expected losses: about %d%% of your troops." % int(round(fc["losses"] * 100.0)))
 	if fc["hero_falls"] >= 0.3:
-		notes.append("[color=#d65a4a]%s will likely fall.[/color]" % h["name"])
+		notes.append("[color=#cf4f40]%s will likely fall.[/color]" % h["name"])
 	var row := UIKit.hbox(24)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(_army_column("Your army", battle["attacker"], true))
@@ -1935,7 +1935,7 @@ func _confirm_battle(h: Dictionary, battle: Dictionary) -> bool:
 	row.add_child(_army_column("Enemy", battle["defender"], false))
 	Audio.sfx("battle_horn")
 	Hints.battle_question(self, battle, row)
-	var text := "[center][font_size=24]Threat: [b][color=%s]%s[/color][/b][/font_size]\n%s\n[color=#9a917f]Attack to command the battle yourself, or let your officers fight a quick battle. Withdraw to keep your movement.[/color][/center]" % [UIKit.hex_color(col), word, "  ".join(notes)]
+	var text := "[center][font_size=24]Threat: [b][color=%s]%s[/color][/b][/font_size]\n%s\n[color=#8f8a7e]Attack to command the battle yourself, or let your officers fight a quick battle. Withdraw to keep your movement.[/color][/center]" % [UIKit.hex_color(col), word, "  ".join(notes)]
 	var cry := Flavour.cry(String(gs.player(int(h["owner"]))["faction"]), int(gs.data["day"]) + int(h["id"]))
 	if cry != "":
 		text = "[center][i][font_size=20][color=%s]“%s”[/color][/font_size][/i][/center]\n" % [UIKit.hex_color(Flavour.COLOUR), cry] + text
@@ -2149,7 +2149,7 @@ func _battle_report(e: Dictionary) -> void:
 		var won: bool = result["winner"] == side
 		cols.add_child(_report_side(b, r, won, String(result.get("retreat", "")) == side))
 		if won and r["kills_xp"] > 0 and b["hero"] != null and r["hero_alive"]:
-			xp_line = "[color=#d4a64a]%s gains %d experience.[/color]  " % [b["hero"]["name"], r["kills_xp"]]
+			xp_line = "[color=#c9ae78]%s gains %d experience.[/color]  " % [b["hero"]["name"], r["kills_xp"]]
 	var text := "[center]%sBattle lasted %d round%s.[/center]" % [xp_line, result["rounds"], "" if int(result["rounds"]) == 1 else "s"]
 	var fled := String(result.get("retreat", ""))
 	if fled != "" and battle[fled]["hero"] != null:
@@ -2224,17 +2224,17 @@ func _resolve_level_ups(h: Dictionary) -> void:
 			var sk: Dictionary = GameData.skills[sid]
 			var next_rank: int = h["skills"].get(sid, 0) + 1
 			var rank_name: String = GameData.skill_ranks[next_rank - 1]
-			var text := "[color=#d4a64a][font_size=19]%s[/font_size] · %s[/color]  [i](%s)[/i]\n%s" % [sk["name"], rank_name, sk["family"], sk["text"]]
+			var text := "[color=#c9ae78][font_size=19]%s[/font_size] · %s[/color]  [i](%s)[/i]\n%s" % [sk["name"], rank_name, sk["family"], sk["text"]]
 			if Flavour.skill(String(sid)) != "":
 				text += "\n[i][color=%s]%s[/color][/i]" % [UIKit.hex_color(Flavour.COLOUR), Flavour.skill(String(sid))]
 			var trial := h.duplicate(true)
 			trial["skills"][sid] = next_rank
 			var tt := HeroStats.title(trial)
 			if not tt.is_empty() and tt["id"] != HeroStats.title(h).get("id", ""):
-				text += "\n[color=#8fc26a]Earns the title %s: %s.[/color]" % [tt["name"], tt["bonus"]]
+				text += "\n[color=#8cb86a]Earns the title %s: %s.[/color]" % [tt["name"], tt["bonus"]]
 			var disc := Powers.discipline(h)
 			if not disc.is_empty() and disc["skill"] == sid:
-				text += "\n[color=#8fc26a]Opens level %d powers of %s and holds %d %s (now %d).[/color]" % [next_rank, disc["name"], Powers.max_points(trial), disc["points"], Powers.max_points(h)]
+				text += "\n[color=#8cb86a]Opens level %d powers of %s and holds %d %s (now %d).[/color]" % [next_rank, disc["name"], Powers.max_points(trial), disc["points"], Powers.max_points(h)]
 			offers.append({"id": String(sid), "rank": next_rank, "text": text})
 		Audio.sting("level_up")
 		var pick := await _level_up_ceremony(h, offers)
@@ -2244,7 +2244,7 @@ func _resolve_level_ups(h: Dictionary) -> void:
 		refresh_hud()
 		var t := HeroStats.title(h)
 		if not t.is_empty() and t["id"] != old_title:
-			await dialog("A new title", "[b]%s[/b] is now hailed as [color=#d4a64a]%s[/color].\n\n%s." % [h["name"], t["name"], t["bonus"]], ["Continue"], 520, false, 0, null, Art.hero_of(h), "victory")
+			await dialog("A new title", "[b]%s[/b] is now hailed as [color=#c9ae78]%s[/color].\n\n%s." % [h["name"], t["name"], t["bonus"]], ["Continue"], 520, false, 0, null, Art.hero_of(h), "victory")
 
 
 ## The level-up ceremony (decision 0028): the hero's painting steps forward under a shaft of

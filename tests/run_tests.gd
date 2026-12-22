@@ -33,6 +33,7 @@ func _initialize() -> void:
 		"test_core_assets_load",
 		"test_art_library_complete",
 		"test_music_credits",
+		"test_interface_credits",
 		"test_siege_capture_wins_game",
 		"test_capture_empty_town",
 		"test_fallen_commander_still_wins",
@@ -657,7 +658,7 @@ func test_art_library_complete() -> void:
 
 
 func test_core_assets_load() -> void:
-	for path in ["res://assets/fonts/Cinzel-Variable.ttf", "res://assets/fonts/EBGaramond-Variable.ttf"]:
+	for path in ["res://assets/fonts/Texturina-Variable.ttf", "res://assets/fonts/NewRocker-Regular.ttf", "res://assets/fonts/EBGaramond-Variable.ttf", "res://assets/fonts/EBGaramond-Italic-Variable.ttf"]:
 		var f = load(path) if ResourceLoader.exists(path) else null
 		check(f is Font, "font loads: %s" % path)
 	var music := {}
@@ -692,6 +693,33 @@ func test_core_assets_load() -> void:
 		if not ResourceLoader.exists(path):
 			path = "res://assets/audio/sfx/%s_01.ogg" % id   # the power sounds are OGG (decision 0048), as Audio._variants looks for them
 		check(ResourceLoader.exists(path) and load(path) is AudioStream, "sound '%s' (used in %s) loads" % [id, sfx[id]])
+
+
+## Everyone whose outlines the interface is forged from (tools/ui/glyphs.json, CC BY 3.0)
+## is named on the credits screen with the licence, and so are the fonts, whose licence
+## texts ship beside them (decision 0083).
+func test_interface_credits() -> void:
+	var credits: GDScript = load("res://scripts/ui/credits.gd")
+	var text: String = credits.call("bbcode")
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tools/ui/glyphs.json"))
+	check(parsed is Dictionary and parsed.has("glyphs"), "tools/ui/glyphs.json reads")
+	if not (parsed is Dictionary and parsed.has("glyphs")):
+		return
+	var artists := {}
+	for name in parsed["glyphs"]:
+		var by: String = parsed["glyphs"][name].get("by", "")
+		check(by != "", "glyph %s names its artist (rerun tools/ui/pick_glyphs.py)" % name)
+		artists[by] = true
+	check(artists.size() >= 2, "the glyphs name their artists (%d)" % artists.size())
+	for a in artists:
+		if a != "":
+			check(text.contains(a), "the credits name %s, whose outlines the interface uses" % a)
+	check(text.contains("game-icons.net") and text.contains("CC BY 3.0"), "the credits name game-icons.net and its licence")
+	for font in ["Texturina", "New Rocker", "EB Garamond"]:
+		check(text.contains(font), "the credits name the font %s" % font)
+	for f in ["Texturina-OFL.txt", "NewRocker-OFL.txt", "EBGaramond-OFL.txt"]:
+		check(FileAccess.file_exists("res://assets/fonts/" + f), "a shipped font's licence is beside it: %s" % f)
+	check(FileAccess.get_file_as_string("res://export_presets.cfg").contains("assets/fonts/*.txt"), "the Windows build ships the fonts' licences")
 
 
 ## Every track listed in tools/audio/music_sources.json (music by other people) is

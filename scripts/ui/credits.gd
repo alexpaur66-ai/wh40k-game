@@ -2,9 +2,15 @@ extends Control
 ## Credits panel, opened from the title screen. Lists every music track that comes
 ## from someone else, read from assets/audio/music_credits.json (written by
 ## tools/audio/import_music.py from tools/audio/music_sources.json), so the in-game
-## attribution always matches what ships. Esc, Close or a click outside shuts it.
+## attribution always matches what ships, then the artists whose outlines the interface's
+## icons and ornaments are forged from and the makers of its lettering (decision 0083).
+## Esc, Close or a click outside shuts it.
 
 const MUSIC_CREDITS := "res://assets/audio/music_credits.json"
+## The artists of game-icons.net whose outlines tools/ui/glyphs.json holds, the busiest first
+## (docs/credits-icons.md says which outline is whose; tests/run_tests.gd checks this list
+## against that file, so a glyph by someone new fails until they are named here).
+const ICON_ARTISTS := ["Lorc", "Delapouite", "Sbed", "Skoll", "Lucas", "DarkZaitzev"]
 
 
 ## Credited music tracks: [{id, title, author, licence, licence_url, source, changes}].
@@ -18,7 +24,7 @@ static func music_rows() -> Array:
 
 ## Credits as BBCode, links as [url] tags.
 static func bbcode() -> String:
-	var gold := "#d4a64a"
+	var gold := "#" + UIKit.GOLD.to_html(false)
 	var t := "[center][font_size=30][color=%s]Crusade of Embers[/color][/font_size]\n" % gold
 	t += "A private, non-commercial fan game made for two players.[/center]\n\n"
 	t += "[color=%s]Music[/color]\n" % gold
@@ -44,17 +50,20 @@ static func bbcode() -> String:
 		t += "\"%s\" by %s" % [_link(title, src), author]
 		t += _origin(src)
 		t += ", licensed under %s." % _link(lic, lic_url)
-		t += " [color=#9a917f](%s) %s[/color]\n" % [", ".join(seen[key]), r.get("changes", "")]
+		t += " [color=#8f8a7e](%s) %s[/color]\n" % [", ".join(seen[key]), r.get("changes", "")]
 	if not order.is_empty():
 		t += "Music marked (from Warzone 2100) or (from Battle for Wesnoth) comes from those free, open-source games (wz2100.net, wesnoth.org); music marked (from OpenGameArt) was given to the public domain on OpenGameArt.org. Our thanks to their composers. "
 		t += "The GNU GPL v2 text ships with this game in assets/audio/licenses/GPL-2.0.txt. "
 		t += "Other music was synthesised for this game.\n"
 	t += "\n[color=%s]Sound[/color]\n" % gold
 	t += "Sound effects and ambience were synthesised for this game.\n"
+	t += "\n[color=%s]Interface[/color]\n" % gold
+	t += "Icons made by %s of %s, licensed under %s. The interface's icons, the skulls, wings and signs on its frames, the mouse cursors and the signs of many powers are forged from their outlines: the game's forge raises, wears and lights them, so they are changed from the originals. " % [_names(ICON_ARTISTS), _link("game-icons.net", "https://game-icons.net"), _link("CC BY 3.0", "https://creativecommons.org/licenses/by/3.0/")]
+	t += "Lettering: Texturina by the Texturina Project Authors (Omnibus-Type), New Rocker by Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida, and EB Garamond by the EB Garamond Project Authors, each under the %s (its text ships beside each font in assets/fonts).\n" % _link("SIL Open Font License 1.1", "https://openfontlicense.org")
 	t += "\n[color=%s]Visual effects[/color]\n" % gold
 	t += "Many battle and map effects are baked from %s by Patch, which adapts parts of Hugo Duprez's Sprite Fusion effects, under the MIT licence (its text ships in assets/fx/NOTICE.md). " % _link("pixelfx", "https://github.com/patch-gg/pixelfx")
 	t += "Other effects were drawn in code for this game.\n"
-	t += "\n[color=#9a917f]Warhammer 40,000 and its names are trademarks of Games Workshop Limited. "
+	t += "\n[color=#8f8a7e]Warhammer 40,000 and its names are trademarks of Games Workshop Limited. "
 	t += "This fan game is not affiliated with or endorsed by Games Workshop.[/color]"
 	return t
 
@@ -68,6 +77,13 @@ static func _origin(src: String) -> String:
 	if src.contains("opengameart.org"):
 		return " (from OpenGameArt)"
 	return ""
+
+
+## "A, B and C".
+static func _names(names: Array) -> String:
+	if names.size() < 2:
+		return ", ".join(names)
+	return "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]
 
 
 static func _link(text: String, url: String) -> String:

@@ -885,7 +885,7 @@ func play() -> void:
 			_end_turn_ui()
 			var why := tb.act(action)
 			if why != "":
-				_say("[color=#d65a4a]%s[/color]" % why)
+				_say("[color=#cf4f40]%s[/color]" % why)
 				Audio.sfx("ui_deny")
 				continue
 			await _show(tb.take_events())
@@ -947,7 +947,7 @@ func _begin_turn(u: Dictionary) -> void:
 	if _two_humans() and not _is_ai_turn(u):
 		who = "%s commands. " % _side_name(String(u["side"]))
 	if _is_ai_turn(u):
-		_say("[color=#9a917f]%s: %s acts…[/color]" % [_side_name(String(u["side"])), u["name"]])
+		_say("[color=#8f8a7e]%s: %s acts…[/color]" % [_side_name(String(u["side"])), u["name"]])
 	elif u["ranged"] and tb.fires_on_the_move(u) and tb.engaged(u):
 		# The Chosen in a fight (decision 0068).
 		_say("%s[b]%s[/b]: [b]Chosen Marauders[/b]: click an enemy and they walk out of the fight and fire (F has them strike hand to hand instead), or a lit hex to move." % [who, u["name"]])
@@ -965,18 +965,18 @@ func _begin_turn(u: Dictionary) -> void:
 	elif _free_blast(u) != "":
 		_say("%s[b]%s[/b]: click an enemy to strike with the mind. The warp blast is free once a round, and the hero still has its turn after it." % [who, u["name"]])
 	elif _may_tend(u):
-		_say("%s[b]%s[/b]: click one of your wounded stacks within %d hexes to tend it. Tending is free once a round, and the hero still has its turn after it.  [color=#9a917f]C: powers.  D: hold.[/color]" % [who, u["name"], int(tb.rule("tend_reach", 0))])
+		_say("%s[b]%s[/b]: click one of your wounded stacks within %d hexes to tend it. Tending is free once a round, and the hero still has its turn after it.  [color=#8f8a7e]C: powers.  D: hold.[/color]" % [who, u["name"], int(tb.rule("tend_reach", 0))])
 	elif int((u.get("aura", {}) as Dictionary).get("pct", 0)) > 0 and tb.living(String(u["side"])).size() > 1:
 		var turned := ""
 		if _aura_null_words(u["aura"]) != "":
 			# The Canoness's Null Rod (decision 0074), in the same reach.
 			turned = " and %s (%s)%s" % [_aura_null_words(u["aura"]), String(u["aura"]["null_name"]), ", as does it among them" if bool(u["aura"].get("self", false)) else ""]
-		_say("%s[b]%s[/b]: its troops inside the gilt line, within %d hexes of it, deal %d%% more damage (%s)%s. Click a lit hex to move, or an enemy in reach to charge.  [color=#9a917f]C: powers.  D: hold.[/color]" % [who, u["name"], int(u["aura"]["reach"]), int(u["aura"]["pct"]), u["aura"]["name"], turned])
+		_say("%s[b]%s[/b]: its troops inside the gilt line, within %d hexes of it, deal %d%% more damage (%s)%s. Click a lit hex to move, or an enemy in reach to charge.  [color=#8f8a7e]C: powers.  D: hold.[/color]" % [who, u["name"], int(u["aura"]["reach"]), int(u["aura"]["pct"]), u["aura"]["name"], turned])
 	elif not tb.abilities(u).is_empty():
 		var spent := "the warp blast is spent for this round. Now " if bool(u.get("blasted", false)) else ""
 		if bool(u.get("tended", false)):
 			spent = "the wounded are tended for this round. Now "
-		_say("%s[b]%s[/b]: %sclick a lit hex to move, or an enemy in reach to charge.  [color=#9a917f]C: powers.  D: hold.[/color]" % [who, u["name"], spent])
+		_say("%s[b]%s[/b]: %sclick a lit hex to move, or an enemy in reach to charge.  [color=#8f8a7e]C: powers.  D: hold.[/color]" % [who, u["name"], spent])
 	else:
 		_say("%s[b]%s[/b]: click a lit hex to move, or an enemy in reach to charge." % [who, u["name"]])
 	if not _is_ai_turn(u) and tb.glory_problem(u) == "":
@@ -1045,7 +1045,7 @@ func _refresh_log() -> void:
 		var line := String(lines[_log_shown])
 		_log_shown += 1
 		if line.begins_with("—"):
-			_log_box.append_text("[center][color=#d4a64a]%s[/color][/center]\n" % line.replace("—", "").strip_edges())
+			_log_box.append_text("[center][color=#c9ae78]%s[/color][/center]\n" % line.replace("—", "").strip_edges())
 		else:
 			_log_box.append_text(line.strip_edges() + "\n")
 
@@ -1150,7 +1150,7 @@ func _on_miracle() -> void:
 	else:
 		var why := tb.miracle_problem(u)
 		if why != "":
-			_say("[color=#d65a4a]%s[/color]" % why)
+			_say("[color=#cf4f40]%s[/color]" % why)
 			Audio.sfx("ui_deny")
 			return
 		_miracle_for = int(u["uid"])
@@ -1256,7 +1256,7 @@ func _on_waaagh() -> void:
 		return
 	var why := tb.waaagh_problem(tb.active())
 	if why != "":
-		_say("[color=#d65a4a]%s[/color]" % why)
+		_say("[color=#cf4f40]%s[/color]" % why)
 		Audio.sfx("ui_deny")
 		return
 	_pick({"type": "waaagh"})
@@ -1268,7 +1268,7 @@ func _on_glory() -> void:
 		return
 	var why := tb.glory_problem(tb.active())
 	if why != "":
-		_say("[color=#d65a4a]%s[/color]" % why)
+		_say("[color=#cf4f40]%s[/color]" % why)
 		Audio.sfx("ui_deny")
 		return
 	_pick({"type": "glory"})
@@ -1285,13 +1285,13 @@ func _on_oath() -> void:
 	else:
 		var why := tb.oath_problem(tb.active())
 		if why != "":
-			_say("[color=#d65a4a]%s[/color]" % why)
+			_say("[color=#cf4f40]%s[/color]" % why)
 			Audio.sfx("ui_deny")
 			return
 		if _power_menu != null or _casting != "":
 			_on_cast()   # the power is put away first
 		_swearing = true
-		_say("[color=#efe2b4][b]Oath of Moment[/b]: click the enemy to swear it against; %s.[/color]  [color=#9a917f]O or Esc: not now.[/color]" % _oath_words())
+		_say("[color=#efe2b4][b]Oath of Moment[/b]: click the enemy to swear it against; %s.[/color]  [color=#8f8a7e]O or Esc: not now.[/color]" % _oath_words())
 		Audio.sfx("ui_click", -6.0)
 	_refresh_plan()
 	queue_redraw()
@@ -1402,7 +1402,7 @@ func _choose_power(ab: Dictionary) -> void:
 	if not _awaiting:
 		return
 	if String(ab["why"]) != "":
-		_say("[color=#d65a4a]%s[/color]" % String(ab["why"]))
+		_say("[color=#cf4f40]%s[/color]" % String(ab["why"]))
 		Audio.sfx("ui_deny")
 		return
 	var aim := String(ab["target"])
@@ -1420,7 +1420,7 @@ func _choose_power(ab: Dictionary) -> void:
 				whom = "an enemy: the power leaps on from it"
 		if not TacticalBattle.gate_of(_casting).is_empty():
 			whom = "one of your stacks on foot, then the hex to set it down on"
-		_say("[color=#b9a6ff][b]%s[/b][/color]: click %s. %s  [color=#9a917f](C or Esc to cancel)[/color]" % [ab["name"], whom, ab["text"]])
+		_say("[color=#b9a6ff][b]%s[/b][/color]: click %s. %s  [color=#8f8a7e](C or Esc to cancel)[/color]" % [ab["name"], whom, ab["text"]])
 		_refresh_plan()
 	else:
 		_pick({"type": "cast", "power": String(ab["id"])})
@@ -1479,13 +1479,13 @@ func _on_retreat() -> void:
 	var side := String(u["side"])
 	var why := tb.retreat_problem(side)
 	if why != "":
-		_say("[color=#d65a4a]%s[/color]" % why)
+		_say("[color=#cf4f40]%s[/color]" % why)
 		Audio.sfx("ui_deny")
 		return
 	if not _retreat_armed:
 		_retreat_armed = true
 		var b: Dictionary = battle[side]
-		_say("[color=#d65a4a]Retreat?[/color] %s escapes to the %s and lives to fight again, but the army is lost. Press Retreat again to sound it." % [b["hero"]["name"], b["retreat"]])
+		_say("[color=#cf4f40]Retreat?[/color] %s escapes to the %s and lives to fight again, but the army is lost. Press Retreat again to sound it." % [b["hero"]["name"], b["retreat"]])
 		(_buttons["retreat"] as Button).text = "Sound retreat!"
 		return
 	_pick({"type": "retreat"})
@@ -1756,7 +1756,7 @@ func click_cell(cell: Vector2i) -> void:
 			_pick({"type": "teleport", "to": cell})
 		_:
 			if String(_plan.get("why", "")) != "":
-				_say("[color=#d65a4a]%s[/color]" % String(_plan["why"]))
+				_say("[color=#cf4f40]%s[/color]" % String(_plan["why"]))
 				Audio.sfx("ui_deny")
 
 
@@ -1818,7 +1818,7 @@ func _work_out_plan() -> void:
 				_plan["text"] = String(_plan["text"]) + "\nAnd they take this ground"
 			var harm := tb.hazard_at(tb.unit(_gating), _hover)
 			if harm > 0:
-				_plan["text"] = String(_plan["text"]) + "\n[color=#d65a4a]%s[/color]" % _hazard_words(tb.unit(_gating), _hover)
+				_plan["text"] = String(_plan["text"]) + "\n[color=#cf4f40]%s[/color]" % _hazard_words(tb.unit(_gating), _hover)
 		elif not gate.is_empty() and not aim.is_empty() and valid.has(aim):
 			_plan = {"kind": "gate_pick", "target": aim["uid"], "head": String(ab.get("name", "Power")),
 				"text": "Click them, then a hex with a blue mark\nAt least %d hexes from every enemy" % int(gate.get("keep", 2))}
@@ -2049,7 +2049,7 @@ func _area_words(u: Dictionary, ab: Dictionary, struck: Array) -> String:
 		dmg += tb.power_damage(u, id, c)
 	var s := "Strikes %d %s" % [foes, "enemy" if foes == 1 else "enemies"]
 	if friends > 0:
-		s += " [color=#d65a4a]and %d of your own[/color]" % friends
+		s += " [color=#cf4f40]and %d of your own[/color]" % friends
 	if String(ab.get("kind", "")) == "blast":
 		s += "\n%d damage in all" % dmg
 	var more := _effect_words(id)
@@ -3929,7 +3929,7 @@ func _pick_for_gate(uid: int) -> void:
 	for cell in tb.gate_cells(u, _casting, c):
 		_gate[cell] = true
 	Audio.sfx("ui_click")
-	_say("[color=#b9a6ff][b]%s[/b][/color]: now click a hex with a blue mark to set the %s down on (at least %d hexes from every enemy), or another of your stacks.  [color=#9a917f](C or Esc to cancel)[/color]" % [
+	_say("[color=#b9a6ff][b]%s[/b][/color]: now click a hex with a blue mark to set the %s down on (at least %d hexes from every enemy), or another of your stacks.  [color=#8f8a7e](C or Esc to cancel)[/color]" % [
 		String(GameData.powers[_casting]["name"]), c["name"], int(TacticalBattle.gate_of(_casting).get("keep", 2))])
 	_refresh_plan()
 
@@ -4559,7 +4559,7 @@ func _losses_line() -> String:
 				lost += int(b["stacks"][i]["count"]) - int(r["stacks"][i]["count"])
 		var hero_note := ""
 		if b["hero"] != null and r.has("hero_alive") and not r["hero_alive"]:
-			hero_note = ", and [color=#d65a4a]%s has fallen[/color]" % String(b["hero"]["name"])
+			hero_note = ", and [color=#cf4f40]%s has fallen[/color]" % String(b["hero"]["name"])
 		parts.append("%s lost %d of %d%s" % [_side_name(side), lost, had, hero_note])
 	return ".   ".join(parts) + "."
 

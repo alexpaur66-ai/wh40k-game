@@ -29,7 +29,7 @@ func setup(state: GameState, winner_seat: int) -> void:
 	var p := gs.player(winner)
 	var lines: Array = CodexWindow.lore().get("victory", {}).get(String(p["faction"]), [])
 	var voice := String(lines[absi(hash([gs.data.get("seed", 0), gs.data["day"]])) % lines.size()]) if not lines.is_empty() else ""
-	var head := UIKit.rich("[center][font_size=22][i]%s[/i][/font_size]\n[color=#9a917f]%s[/color][/center]" % [voice, won_line(gs, winner)])
+	var head := UIKit.rich("[center][font_size=22][i]%s[/i][/font_size]\n[color=#8f8a7e]%s[/color][/center]" % [voice, won_line(gs, winner)])
 	head.custom_minimum_size = Vector2(CHART.x, 0)
 	v.add_child(head)
 	var cols := UIKit.hbox(14)

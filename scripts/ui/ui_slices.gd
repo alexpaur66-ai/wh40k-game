@@ -18,7 +18,7 @@ const SLICES := {
 	"frame_portrait": {"margin": [14, 14, 14, 14], "expand": [0, 0, 0, 0], "content": [6, 6, 6, 6]},
 	"frame_unit": {"margin": [7, 7, 7, 7], "expand": [0, 0, 0, 0], "content": [4, 4, 4, 4]},
 	"frame_well": {"margin": [10, 10, 10, 10], "expand": [0, 0, 0, 0], "content": [8, 4, 8, 4]},
-	"frame_window": {"margin": [56, 56, 56, 56], "expand": [6, 6, 6, 6], "content": [34, 30, 34, 30]},
+	"frame_window": {"margin": [62, 62, 62, 62], "expand": [12, 12, 12, 12], "content": [34, 30, 34, 30]},
 	"gauge_fill": {"margin": [8, 5, 8, 5], "expand": [0, 0, 0, 0], "content": [0, 0, 0, 0]},
 	"gauge_glass": {"margin": [18, 11, 18, 11], "expand": [0, 0, 0, 0], "content": [0, 0, 0, 0]},
 	"gauge_track": {"margin": [18, 11, 18, 11], "expand": [0, 0, 0, 0], "content": [12, 6, 12, 6]},
@@ -36,5 +36,6 @@ const SLICES := {
 	"scroll_grabber_hover": {"margin": [6, 14, 6, 14], "expand": [0, 0, 0, 0], "content": [2, 2, 2, 2]},
 	"scroll_grabber_normal": {"margin": [6, 14, 6, 14], "expand": [0, 0, 0, 0], "content": [2, 2, 2, 2]},
 	"scroll_track": {"margin": [6, 12, 6, 12], "expand": [0, 0, 0, 0], "content": [2, 2, 2, 2]},
+	"title_crown": {"margin": [99, 26, 99, 26], "expand": [79, 13, 79, 13], "content": [40, 8, 40, 8]},
 	"title_plaque": {"margin": [24, 20, 24, 20], "expand": [4, 4, 4, 4], "content": [40, 8, 40, 8]},
 }

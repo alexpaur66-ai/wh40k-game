@@ -73,7 +73,7 @@ static func _hero_part(gs: GameState, viewer: int, h: Dictionary, sel, cell: Vec
 			said.append("Relics: %s" % ", ".join(names))
 		for b in h.get("blessings", []):
 			if int(b["until"]) >= int(gs.data["day"]):
-				said.append("Under the [color=#d4a64a]%s[/color] until day %d" % [b["name"], int(b["until"])])
+				said.append("Under the [color=#c9ae78]%s[/color] until day %d" % [b["name"], int(b["until"])])
 	else:
 		sub += " · %s%s" % [gs.player(owner)["name"], ", your ally" if gs.allied(owner, viewer) else ""]
 		said.append("A hero of the [color=%s]%s[/color]" % [UIKit.hex_color(UIKit.faction_text(faction)), GameData.factions[faction]["name"]])
@@ -200,7 +200,7 @@ static func _place_part(gs: GameState, viewer: int, obj: Dictionary, sel, cell: 
 		if obj["cleared"]:
 			if relic != "":
 				# Its victor fell in the fight: the relic waits for the next hero to enter.
-				lines.append("[color=#d4a64a]%s still lies here.[/color]" % (relic.left(1).to_upper() + relic.substr(1)))
+				lines.append("[color=#c9ae78]%s still lies here.[/color]" % (relic.left(1).to_upper() + relic.substr(1)))
 			if obj.has("rises_week"):
 				lines.append("Its master rises again in week %d." % int(obj["rises_week"]))
 		else:
@@ -211,7 +211,7 @@ static func _place_part(gs: GameState, viewer: int, obj: Dictionary, sel, cell: 
 				lines.append("Its master is %d%% %s than at full strength." % [absi(strength), "stronger" if strength > 0 else "weaker"])
 			# A relic that this place alone holds (a campaign map's): its definition does not tell of it.
 			if relic != "" and not def.has("artifact") and not def.has("pool"):
-				lines.append("[color=#d4a64a]They hold %s.[/color]" % relic)
+				lines.append("[color=#c9ae78]They hold %s.[/color]" % relic)
 	if GameState.is_guarded(obj):
 		part["army"] = {"hero": null, "stacks": obj["guards"], "exact": false, "caption": "Guards" if kind == "lair" else "Guarded by"}
 		if kind != "lair":

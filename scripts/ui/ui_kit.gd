@@ -1,22 +1,29 @@
 class_name UIKit
 ## Small helpers so UI can be built in code with one consistent grimdark look: frames,
-## buttons, bars and ornaments forged as lit metal by the UI forge (assets/ui,
-## tools/ui/make_ui.py), Cinzel for titles and EB Garamond for text. docs/ui-design.md
-## says which piece goes where (decision 0017).
+## buttons, bars and ornaments forged as worn black iron, bone and tarnished brass by the
+## UI forge (assets/ui, tools/ui/make_ui.py), New Rocker for the great titles, Texturina for
+## names and headings and EB Garamond for text. docs/ui-design.md says which piece goes
+## where (decisions 0017 and 0083).
 
-const GOLD := Color("#d4a64a")
-const GOLD_HI := Color("#f2d184")
-const PARCHMENT := Color("#e8dcc0")
-const DIM := Color("#9a917f")
-const DISABLED := Color("#5d564a")
-const BAD := Color("#d65a4a")
-const GOOD := Color("#8fc26a")
+## Old brass, for names and headings; its light, for the words on plaques and lit buttons.
+const GOLD := Color("#c9ae78")
+const GOLD_HI := Color("#eee0b6")
+## Bone, for what is read.
+const PARCHMENT := Color("#dcd4c2")
+const DIM := Color("#8f8a7e")
+const DISABLED := Color("#55524b")
+const BAD := Color("#cf4f40")
+const GOOD := Color("#8cb86a")
+## What a gauge fills with where the side has no colour of its own: amber, as a live coal.
+const AMBER := Color("#c8862c")
+## The march gauge: worn steel.
+const MARCH := Color("#8d9daa")
 ## The darkest ground, behind pictures.
 const INK := Color("#050403")
 ## Ink on parchment (the handover card).
 const PARCHMENT_INK := Color("#2a1a0c")
-const PANEL_BG := Color(0.09, 0.08, 0.07, 0.96)
-const PANEL_EDGE := Color("#6b5530")
+const PANEL_BG := Color(0.05, 0.05, 0.055, 0.96)
+const PANEL_EDGE := Color("#5a5142")
 
 ## Edge colours for relics by rarity.
 const RARITY := {"common": Color("#a89f8a"), "rare": Color("#6ea0e0"), "legendary": Color("#e8a23a")}
@@ -30,7 +37,7 @@ static var _theme: Theme
 static var _fonts := {}
 static var _ui := {}
 ## Whose livery the interface wears: the faction of the person at the keyboard ("" on the
-## title, the shared gilt and iron). Set by set_side (decision 0053).
+## title, the shared iron and bone). Set by set_side (decision 0053).
 static var _side := ""
 ## The side's sub-faction, whose colours its livery wears (Saša's pick B).
 static var _sub := ""
@@ -47,15 +54,22 @@ const SUB_COLOUR := {
 }
 
 
-## Cinzel (SIL Open Font License, assets/fonts) for titles and banners. Words only: its
-## 1 reads as an I, so numbers go in the text font.
+## Texturina (SIL Open Font License, assets/fonts) for names and headings: a roman letter cut
+## like a black letter, heavy and still read at a glance (decision 0083).
 static func display_font() -> Font:
-	return _font("display", "res://assets/fonts/Cinzel-Variable.ttf", 700, 0)
+	return _font("display", "res://assets/fonts/Texturina-Variable.ttf", 800, 0)
 
 
-## Cinzel with a little air between the letters, for plaques and the big buttons.
+## The same with a little air between the letters, for headings and the big buttons.
 static func display_spaced(spacing := 1) -> Font:
-	return _font("display_%d" % spacing, "res://assets/fonts/Cinzel-Variable.ttf", 700, spacing)
+	return _font("display_%d" % spacing, "res://assets/fonts/Texturina-Variable.ttf", 800, spacing)
+
+
+## New Rocker (SIL Open Font License, assets/fonts), a black letter whose capitals still read
+## at a glance, for the few great words: a window's title, the game's name, VICTORY. Not
+## under 20 px. (Pirata One was tried first: its V reads as U and its G as C.)
+static func gothic_font(spacing := 0) -> Font:
+	return _font("gothic_%d" % spacing, "res://assets/fonts/NewRocker-Regular.ttf", 400, spacing)
 
 
 ## EB Garamond (SIL Open Font License, assets/fonts) for body text, with lining figures.
@@ -106,12 +120,12 @@ static func sub_side() -> String:
 	return _sub
 
 
-## The side's own colour: its sub-faction's (gold with none), for the gauges it fills.
+## The side's own colour: its sub-faction's (amber with none), for the gauges it fills.
 static func accent() -> Color:
-	return SUB_COLOUR.get(_sub, GOLD)
+	return SUB_COLOUR.get(_sub, AMBER)
 
 
-## Dresses the whole interface in `faction`'s livery ("" for the shared gilt and iron), in
+## Dresses the whole interface in `faction`'s livery ("" for the shared iron and bone), in
 ## the colours of its sub-faction `sub` where the forge made them. Every forged frame, bar,
 ## button and ornament drawn after this takes the side's pieces; those on screen redraw at
 ## once through the theme.
@@ -333,14 +347,14 @@ static func _fill_theme(t: Theme) -> void:
 	t.set_icon("grabber_highlight", "HSlider", ui_small("knob"))
 	t.set_icon("grabber_disabled", "HSlider", ui_small("knob"))
 
-	# Scroll bars: a sunken iron track and a gilt grip.
+	# Scroll bars: a sunken iron track and a bone grip.
 	# (their padding sets the bar's width: 12 px, as forged)
 	t.set_stylebox("scroll", "VScrollBar", piece("scroll_track", Color.WHITE, [6, 12, 6, 12]))
 	t.set_stylebox("scroll_focus", "VScrollBar", piece("scroll_track", Color.WHITE, [6, 12, 6, 12]))
 	t.set_stylebox("grabber", "VScrollBar", piece("scroll_grabber_normal", Color.WHITE, [6, 14, 6, 14]))
 	t.set_stylebox("grabber_highlight", "VScrollBar", piece("scroll_grabber_hover", Color.WHITE, [6, 14, 6, 14]))
 	t.set_stylebox("grabber_pressed", "VScrollBar", piece("scroll_grabber_hover", Color.WHITE, [6, 14, 6, 14]))
-	var htrack := _box(Color("#16120f"), Color("#3a2f22"), 1, 3)
+	var htrack := _box(Color("#0b0c0e"), Color("#262a2f"), 1, 3)
 	htrack.set_content_margin_all(3)
 	t.set_stylebox("scroll", "HScrollBar", htrack)
 	t.set_stylebox("scroll_focus", "HScrollBar", htrack)
@@ -402,13 +416,13 @@ static func label(text: String, size := 16, color := PARCHMENT) -> Label:
 
 static func title(text: String, size := 24) -> Label:
 	var l := label(text, size, GOLD)
-	l.add_theme_font_override("font", display_font())
+	l.add_theme_font_override("font", gothic_font() if size >= 22 else display_font())
 	return l
 
 
 ## A label in spaced capitals (the text stays as written, only its look changes): for short
-## labels such as PLAYER 1 or DAY 1 · WEEK 1. Not small caps and not Cinzel, whose 1 reads
-## as an I.
+## labels such as PLAYER 1 or DAY 1 · WEEK 1. Not small caps, whose 1 reads as a dotless i,
+## and not a display face.
 static func caps(text: String, size := 16, color := PARCHMENT) -> Label:
 	var l := label(text, size, color)
 	l.uppercase = true
@@ -423,8 +437,8 @@ static func outline(l: Label, size := 5) -> Label:
 	return l
 
 
-## A section heading: Cinzel in gold after the side's sign (decision 0053), with a gold line
-## running on from the words.
+## A section heading: Texturina in old brass after the side's sign (decision 0053), with a
+## thin line running on from the words.
 static func heading(text: String, size := 15) -> Control:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
@@ -507,7 +521,8 @@ static func icon_button(text: String, icon_id: String, on_press: Callable, toolt
 	return b
 
 
-## Primary action: the red-lacquered button with Cinzel in bright gold. One per screen.
+## Primary action: the enamelled plaque (oxblood, or the side's colour) with Texturina in
+## pale brass. One per screen.
 static func make_primary(b: Button) -> Button:
 	for s in ["normal", "hover", "pressed", "disabled"]:
 		b.add_theme_stylebox_override(s, piece("primary_" + s))
@@ -539,7 +554,7 @@ static func menu_button(b: Button) -> Button:
 	return b
 
 
-## A round gilt button with only an icon (Save, Load, Sound and music, Main menu); the
+## A round iron button with only an icon (Save, Load, Sound and music, Main menu); the
 ## tooltip names it.
 static func round_button(icon_id: String, tooltip: String, on_press: Callable) -> Button:
 	var b := button("", on_press, tooltip)
@@ -578,14 +593,14 @@ static func dress_window(p: PanelContainer, title_text := "") -> void:
 		crown(p, title_text)
 
 
-## A gilt name plate, for a window's title.
-static func plaque(text: String, size := 20) -> PanelContainer:
+## An iron name plate with a brass fillet, for a window's title.
+static func plaque(text: String, size := 20, piece_id := "title_plaque") -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", piece("title_plaque"))
+	p.add_theme_stylebox_override("panel", piece(piece_id))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.custom_minimum_size.x = 340
 	var l := label(text, size, GOLD_HI)
-	l.add_theme_font_override("font", display_spaced(1))
+	l.add_theme_font_override("font", gothic_font(1) if size >= 20 else display_spaced(1))
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	l.add_theme_constant_override("shadow_offset_y", 1)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -599,7 +614,7 @@ static func crown(p: PanelContainer, text: String) -> PanelContainer:
 	var holder := Control.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(holder)
-	var pl := plaque(text)
+	var pl := plaque(text, 25, "title_crown")
 	pl.anchor_left = 0.5
 	pl.anchor_right = 0.5
 	pl.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -633,7 +648,7 @@ static func parchment() -> PanelContainer:
 	return p
 
 
-## A faction's emblem on a gilt medallion.
+## A faction's emblem on an iron medallion.
 static func medallion(emblem: Texture2D, size := 70.0) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(size, size)
@@ -768,7 +783,7 @@ static func bar(frac: float, col: Color, caption := "", height := 26.0) -> Contr
 	var b := Bar.new()
 	b.frac = clampf(frac, 0.0, 1.0)
 	b.track = piece("gauge_track")
-	b.fill = piece("gauge_fill", col.lightened(0.08))
+	b.fill = piece("gauge_fill", col.darkened(0.3))   # deep, so that the pale caption reads on it
 	b.glass = piece("gauge_glass")
 	b.tip = col.lightened(0.55)
 	b.custom_minimum_size = Vector2(0, height)
@@ -960,7 +975,7 @@ class EmberLayer:
 
 
 ## A framed picture with a caption in the corner (a count or a level), for army lists:
-## heroes in the gilt portrait frame, units in the slimmer unit frame. Falls back to a
+## heroes in the brass portrait frame, units in the slimmer unit frame. Falls back to a
 ## dark plate with the first letters of the name when there is no art. A card under Art.SMALL_CARD
 ## pixels wide shows the unit's or hero's token (painted to be read small) when it has one.
 static func portrait_card(tex: Texture2D, caption: String, tooltip: String, size: Vector2, hero := false, placeholder := true) -> Control:
@@ -1078,7 +1093,7 @@ static func unit_card(unit_id: String, caption: String, tooltip: String, size: V
 	return c
 
 
-## An army laid out as in Heroes (decision 0021): the hero's portrait in the gilt frame,
+## An army laid out as in Heroes (decision 0021): the hero's portrait in the brass frame,
 ## then one slot for each place in the army (GameData.world "max_stacks"), the empty ones
 ## dark under a dim frame, so a glance tells how many places are free. `hero` may be
 ## null (a garrison). `columns` 0 puts everything in one row; with `hero_slot` set the
@@ -1187,7 +1202,7 @@ static func empty_slot(size: Vector2) -> Control:
 	return c
 
 
-## A gilt light that comes up round `c` while the mouse is over it: what can be looked at
+## A pale light that comes up round `c` while the mouse is over it: what can be looked at
 ## or clicked answers the mouse.
 static func hover_glow(c: Control) -> Control:
 	var ring := Panel.new()

@@ -11,7 +11,7 @@ Written 3 Dec 2026. Companion to [all-art-prompt.txt](all-art-prompt.txt), which
 - Building pictures (`B-`) are cut out like map sites and stand on their plots in the town screen: `tools/art/import_painted.py` (kind `buildings`) makes them.
 - `H-canoness-01` is already done (uploads/art/H-canoness-01.png) and is the style anchor, so it is not in the prompt.
 - Sources: *main* = on main (d25fa16); *PR #12* tactical battles; *PR #14* campaign chapters 1 to 5; *PR #15* powers, relics, sub-factions, dwelling choice; *GUI* = interface art the game does not use yet; *planned* = campaign chapters 6 and 7 (not built yet; chapter 6 sites from design/campaign/chapter-6-black-hour.md).
-- Text-free: every button, banner and frame is blank. The game writes the words with its own fonts (Cinzel, EB Garamond).
+- Text-free: every button, banner and frame is blank. The game writes the words with its own fonts.
 
 ## Part 1. Game interface (frames, bars, buttons, cursors)
 

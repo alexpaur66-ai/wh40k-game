@@ -2,6 +2,32 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "black_iron",
+			"build": "2026-12-22",
+			"prs": [113],
+			"title": "The interface forged again, in black iron",
+			"summary": "Every frame, button, gauge, icon, cursor and title is new and dark: pitted black iron, bone and tarnished brass, black-letter titles, and a carved sign for each power nobody has painted. A level 12 hero's window opens at once, in its side's own livery.",
+			"art": ["screens", "hero"],
+			"variants": [
+				{"label": "Adepta Sororitas: jet, bone and gold", "faction": "sororitas", "subfaction": "martyred_lady", "class": "canoness", "foe": "chaos"},
+				{"label": "Space Marines: ceramite, steel and cobalt", "faction": "space_marines", "subfaction": "ultramarines", "class": "captain", "foe": "orks"},
+				{"label": "Orks: scrap, teeth and hazard stripes", "faction": "orks", "subfaction": "goffs", "class": "warboss", "foe": "space_marines"},
+				{"label": "Chaos: hell-forged iron, brass and bat wings", "faction": "chaos", "subfaction": "khorne", "class": "chaos_lord", "foe": "sororitas"}
+			],
+			"try": [
+				"The hero's window opens at once: black iron with your side's own sign on every corner, the name in black letter on a winged plate, bone text, brass headings.",
+				"The dark tiles with a carved sign are the powers nobody has painted yet, each lit in its discipline's colour. The Spellbook (B) shows them all.",
+				"Close the window (Esc) and look at the map's bars, the side panel and the mouse cursors; open the stronghold (T) and the codex (F1).",
+				"Try another side from What's new: each wears its own metals and signs."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "$faction", "subfaction": "$subfaction", "class": "$class"}, {"faction": "$foe", "ai": "normal"}]},
+				{"do": "day", "day": 2},
+				{"do": "hero", "level": 12, "powers": "all", "relics": 3}
+			],
+			"then": "hero"
+		},
+		{
 			"id": "groundwork",
 			"build": "2026-12-22",
 			"prs": [112],

@@ -1,15 +1,22 @@
-"""Engraved-gold badges: one icon for every hero power, relic, skill, Chaos boon and
-campaign Legend (decision 0028). make_art.py draws them with `python3 tools/art/make_art.py badges`
-into assets/gen/icons/badges/<kind>_<id>.png; scripts/ui/ui_kit.gd finds them with UIKit.badge().
+"""Carved badges: one icon for every hero power, relic, skill, Chaos boon and campaign Legend
+(decisions 0028 and 0083). make_art.py draws them with `python3 tools/art/make_art.py badges`
+into assets/gen/icons/badges/<kind>_<id>.png; scripts/ui/ui_kit.gd finds them with UIKit.badge(),
+which takes Saša's painting of the same thing first where there is one.
 
-A badge is a plate (round for powers and Legends, an octagon for relics, a shield for skills,
-a spiked ring for boons), its field enamelled in the colour of the power's discipline, the
-relic's faction or the skill's family, a bevelled gold rim, and a gold glyph raised on it.
-Glyphs are short lists of shapes in a 100 x 100 box, the same little language as
-relic_icons.py ("p" polygon, "e" ellipse, "r" rectangle, "l" line; a leading "-" cuts).
+A badge is one sign carved by the UI forge (tools/ui/forge.py) from bone, steel, gold or dark
+brass, by its discipline, faction or family, worn at its edges, with the colour of its
+discipline (data/powers.json), the relic's faction or the skill's family as the light behind
+it. It stands free on the dark slot, as the paintings do. The signs of the powers nobody has
+painted yet are outlines by the artists of game-icons.net (CARVED below; CC BY 3.0, kept in
+tools/ui/glyphs.json, credited in docs/credits-icons.md and in the game's Credits). The rest
+are short lists of shapes in a 100 x 100 box, the same little language as relic_icons.py
+("p" polygon, "e" ellipse, "r" rectangle, "l" line; a leading "-" cuts): nobody sees those
+while their paintings are in the game, and a new power gets one until it is given a sign.
 """
 import json
 import math
+import os
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -17,13 +24,11 @@ from scipy import ndimage
 
 import relic_icons as R
 
-S = 512          # drawing size; saved at OUT_SIZE
-OUT_SIZE = 128
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ui"))
+import forge as F      # noqa: E402  the UI forge: materials, height fields, light
+import glyphs as GL    # noqa: E402  the outlines in tools/ui/glyphs.json
 
-
-def _hex(s):
-    s = s.lstrip("#")
-    return np.array([int(s[i:i + 2], 16) for i in (0, 2, 4)], np.float32) / 255.0
+OUT_SIZE = 128   # saved size; the forge draws at F.SS times that
 
 
 # --- glyphs -------------------------------------------------------------------
@@ -258,6 +263,55 @@ LEGEND_COL = "#a8641e"
 FACTION_COL = {"sororitas": "#b0222a", "space_marines": "#2f5fb8", "orks": "#5c9a2a", "chaos": "#7a2fa0", "any": "#7a6a58"}
 
 
+# The sign of each power nobody has painted yet: an outline in tools/ui/glyphs.json, picked to
+# say what the power does. Add a power here and its glyph to WANTED in tools/ui/pick_glyphs.py.
+CARVED = {
+    # Acts of Faith; Hymns and Rites
+    "honour_the_martyrs": "candle-skull", "inviolate_shieldwall": "shield-echoes", "holy_rage": "angry-eyes",
+    "deeds_not_words": "sword-brandish", "holy_trinity": "bolter-gun", "terrible_knowledge": "evil-book",
+    "martyred": "angel-wings", "stoic_endurance": "layered-armor", "quick_to_anger": "fire-dash",
+    "selfless_heroism": "arrows-shield", "devout_serenity": "prayer-beads", "suffer_not_the_witch": "pyre",
+    # Rites of Battle; Librarius
+    "scions_of_guilliman": "laurel-crown", "smokescreen": "smoke-bomb", "tactical_flexibility": "switch-weapon", "born_in_the_saddle": "cavalry",
+    "wings_of_sanguinius": "winged-sword", "jaws_of_the_world_wolf": "wolf-head", "the_howling_wind": "whirlwind",
+    # Power of the Waaagh!; Da Boss's Orders
+    "eadbutt_wave": "charging-bull", "zoomin_jump": "rocket-flight", "shiny_zzap": "focused-lightning",
+    "kunnin_fog": "fog", "lucky_glow": "ball-glow", "roar_of_mork": "shouting",
+    "unbridled_carnage": "crossed-axes", "speedwaaagh": "tire-tracks", "showin_off": "crossed-pistols",
+    "ded_sneaky": "cloak-dagger", "tough_as_squig_hide": "animal-hide", "careen": "cogsplosion",
+    "orks_is_never_beaten": "fist",
+    # Dark Hereticus; Dark Pacts
+    "infernal_power": "skull-staff", "excessive_cruelty": "nailed-head", "fury_of_khorne": "battle-axe",
+    "wrathful_entreaty": "diablo-skull", "cloud_of_flies": "fly", "warp_borne_foresight": "eye-shield",
+    "blissful_devotion": "evil-love", "terrifying_phenomena": "haunting",
+    # Biomancy
+    "iron_arm": "mailed-fist", "enfeeble": "broken-bone", "warp_speed": "sprint", "endurance": "heart-organ",
+    "haemorrhage": "bleeding-eye", "life_leech": "neck-bite",
+    # Divination
+    "forewarning": "crystal-ball", "misfortune": "cursed-star", "perfect_timing": "eye-target",
+    "foreboding": "time-trap", "precognition": "third-eye",
+    # Pyromancy
+    "flame_breath": "fire-breath", "fire_shield": "fire-shield", "fiery_form": "fire-silhouette",
+    "spontaneous_combustion": "wildfires", "sunburst": "barbed-sun", "molten_beam": "laser-blast", "inferno": "fire-ring",
+    # Telekinesis
+    "assail": "punch-blast", "levitation": "wingfoot", "crush": "grasping-claws", "telekine_dome": "lightning-dome",
+    "objuration_mechanicum": "cog-lock", "shockwave": "sonic-boom", "psychic_maelstrom": "vortex",
+    # Telepathy
+    "psychic_shriek": "screaming", "terrify": "terror", "mental_fortitude": "brain", "shrouding": "cloak",
+    "invisibility": "invisible", "hallucination": "six-eyes", "dominate": "puppet",
+}
+
+# What a badge is carved from (a material of tools/ui/forge.py): by the power's discipline, the
+# relic's faction and the skill's family. A list this does not name is carved from bone.
+DISCIPLINE_MAT = {
+    "acts_of_faith": "gold", "hymns_and_rites": "bone", "librarius": "steel", "rites_of_battle": "brass_bare",
+    "power_of_the_waaagh": "bone", "waaagh": "steel", "dark_hereticus": "darkbrass", "dark_pacts": "darkbrass",
+    "biomancy": "bone", "divination": "steel", "pyromancy": "gold", "telekinesis": "steel", "telepathy": "bone",
+}
+FACTION_MAT = {"sororitas": "gold", "space_marines": "steel", "orks": "bone", "chaos": "darkbrass", "any": "brass_bare"}
+FAMILY_MAT = {"Faith": "gold", "Psyker": "steel", "Waaagh!": "bone", "Dark Gods": "darkbrass", "Combat": "steel"}
+
+
 def glyph_fn(spec, emblems):
     """A draw function fn(d, W) for a glyph name, ("relic"|"power", shape), or an emblem/icon name."""
     if isinstance(spec, tuple):
@@ -270,97 +324,53 @@ def glyph_fn(spec, emblems):
 
 # --- rendering ----------------------------------------------------------------
 
-def _mask(draw_fn, size):
-    img = Image.new("L", (size, size), 0)
-    draw_fn(ImageDraw.Draw(img), size)
-    return np.asarray(img, np.float32) / 255.0
+def _drawn(draw_fn, p, size):
+    """The mask of a sign in the little shape language, `size` saved px square in the middle
+    of the piece `p`."""
+    s = int(round(size * F.SS))
+    img = Image.new("L", (s * 2, s * 2), 0)
+    draw_fn(ImageDraw.Draw(img), s * 2)
+    small = np.asarray(img.resize((s, s), Image.BOX), np.float32) / 255.0
+    m = np.zeros((p.H, p.W), np.float32)
+    o = (p.W - s) // 2
+    m[o:o + s, o:o + s] = small
+    return m
 
 
-def _plate(shape, W):
-    """The plate's mask at W x W."""
-    img = Image.new("L", (W, W), 0)
-    d = ImageDraw.Draw(img)
-    c = W / 2
-    r = W * 0.47
-    if shape == "round":
-        d.ellipse([c - r, c - r, c + r, c + r], fill=255)
-    elif shape == "octagon":
-        pts = [(c + math.cos(math.pi / 8 + k * math.pi / 4) * r * 1.04, c + math.sin(math.pi / 8 + k * math.pi / 4) * r * 1.04) for k in range(8)]
-        d.polygon(pts, fill=255)
-    elif shape == "shield":
-        d.polygon([(c - r * 0.88, c - r * 0.92), (c + r * 0.88, c - r * 0.92), (c + r * 0.9, c + r * 0.05),
-                   (c + r * 0.55, c + r * 0.65), (c, c + r * 1.0), (c - r * 0.55, c + r * 0.65), (c - r * 0.9, c + r * 0.05)], fill=255)
-        d.ellipse([c - r * 0.25, c - r * 1.02, c + r * 0.25, c - r * 0.62], fill=255)
-    elif shape == "spiked":
-        d.polygon(_star(c, c, r * 1.02, r * 0.84, 8, rot=-math.pi / 2), fill=255)
-        d.ellipse([c - r * 0.88, c - r * 0.88, c + r * 0.88, c + r * 0.88], fill=255)
-    return np.asarray(img.filter(__import__("PIL.ImageFilter", fromlist=["x"]).GaussianBlur(W / 400)), np.float32) / 255.0
+def _lit_from_behind(img, colour, radius=9.0, strength=0.85, rim=2.2):
+    """Puts a black rim round a carved sign and its power's light behind it."""
+    top = np.asarray(img, np.float32) / 255.0
+    a = top[..., 3]
+    k = max(3, int(rim * 2) | 1)
+    edge = np.clip(ndimage.gaussian_filter(ndimage.grey_dilation(a, size=(k, k)), 0.7) * 1.5, 0, 1) * 0.92
+    halo = np.clip(ndimage.gaussian_filter(a, radius) * 1.9, 0, 1) ** 1.3 * strength
+    ink = np.array([0.012, 0.012, 0.014], np.float32)
+    rgb = np.zeros(top.shape[:2] + (3,), np.float32) + F.hexc(colour)
+    rgb = rgb * (1 - edge[..., None]) + ink * edge[..., None]
+    alpha = halo + edge * (1 - halo)
+    rgb = rgb * (1 - top[..., 3:4]) + top[..., :3] * top[..., 3:4]
+    alpha = alpha + a * (1 - alpha)
+    return Image.fromarray((np.clip(np.dstack([rgb, alpha]), 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
 
 
-def _bevel(mask, width, light=(-0.6, -0.75)):
-    """Light on a raised shape: 0.5 flat, more facing the light, less away from it."""
-    dist = ndimage.distance_transform_edt(mask > 0.5)
-    h = np.clip(dist / width, 0, 1)
-    h = np.sin(h * math.pi / 2)
-    gy, gx = np.gradient(ndimage.gaussian_filter(h, 1.2))
-    return np.clip(0.5 - (gx * light[0] + gy * light[1]) * width * 0.9, 0, 1), h
-
-
-def _gold(shade, base="#d9ab4f"):
-    g = _hex(base)
-    lo = np.array([0.22, 0.12, 0.04], np.float32)
-    hi = np.array([1.0, 0.95, 0.78], np.float32)
-    s = shade[..., None]
-    return np.where(s < 0.5, lo + (g - lo) * (s / 0.5), g + (hi - g) * ((s - 0.5) / 0.5)).astype(np.float32)
-
-
-def render(glyph, field_col, shape="round", glyph_scale=0.56, seed=0):
-    W = S
-    rng = np.random.default_rng(seed)
-    plate = _plate(shape, W)
-    rim_w = W * 0.055
-    inner = ndimage.binary_erosion(plate > 0.5, iterations=int(rim_w)).astype(np.float32)
-    inner = ndimage.gaussian_filter(inner, 1.0)
-    # The enamel field: the colour deep in the middle, nearly black at the rim, with a cloudy grain.
-    yy, xx = np.mgrid[0:W, 0:W].astype(np.float32) / W
-    rad = np.sqrt((xx - 0.44) ** 2 + (yy - 0.40) ** 2)
-    col = _hex(field_col)
-    lum = float(col @ np.array([0.3, 0.59, 0.11], np.float32))
-    if lum > 0.5:   # gold on a pale field would vanish: deepen the enamel
-        col = col * (0.5 / lum) * 0.85
-    t = np.clip(1.0 - rad / 0.62, 0, 1)[..., None]
-    cloud = ndimage.gaussian_filter(rng.random((W // 8, W // 8)).astype(np.float32), 2.0)
-    cloud = np.kron(cloud, np.ones((8, 8), np.float32))[:W, :W]
-    cloud = (cloud - cloud.mean()) / (cloud.std() + 1e-6)
-    field = col * (0.16 + 0.78 * t ** 1.4) * (1.0 + 0.10 * cloud[..., None])
-    field = np.clip(field, 0, 1)
-    # The glyph, centred, with a soft glow of the field's colour behind it and a cast shadow.
-    gs = int(W * glyph_scale)
-    gm_small = _mask(glyph, gs)
-    gm = np.zeros((W, W), np.float32)
-    o = (W - gs) // 2
-    gm[o:o + gs, o:o + gs] = gm_small
-    gm *= inner
-    glow = ndimage.gaussian_filter(gm, W * 0.035)
-    field = field + col[None, None, :] * 0.0 + (np.clip(col * 1.6, 0, 1) * glow[..., None] * 0.9)
-    shadow = ndimage.shift(ndimage.gaussian_filter(gm, W * 0.006), (W * 0.014, W * 0.010), order=1)
-    field = field * (1 - 0.65 * np.clip(shadow - gm, 0, 1)[..., None])
-    gshade, _ = _bevel(gm, W * 0.018)
-    gold_glyph = _gold(gshade * 0.85 + 0.15 * (1 - yy))
-    # The rim: gold, bevelled, with a dark line where it meets the field.
-    rim = np.clip(plate - inner, 0, 1)
-    rshade, _ = _bevel(plate, rim_w)
-    rim_rgb = _gold(rshade, "#c79a44")
-    line = np.clip(ndimage.gaussian_filter(inner, 2.0) - inner, 0, 1) + np.clip(inner - ndimage.binary_erosion(inner > 0.5, iterations=3), 0, 1) * 0.6
-    rgb = field * inner[..., None] + rim_rgb * rim[..., None]
-    rgb = rgb * (1 - 0.6 * np.clip(line, 0, 1)[..., None])
-    rgb = rgb * (1 - gm[..., None]) + gold_glyph * gm[..., None]
-    # A glint on the upper left of the rim.
-    glint = np.exp(-(((xx - 0.24) ** 2 + (yy - 0.2) ** 2) / 0.004)) * rim
-    rgb = np.clip(rgb + glint[..., None] * 0.5, 0, 1)
-    alpha = np.clip(plate, 0, 1)
-    out = Image.fromarray(np.dstack([rgb * 255, alpha * 255]).astype(np.uint8), "RGBA")
-    return out.resize((OUT_SIZE, OUT_SIZE), Image.LANCZOS)
+def render(glyph, colour, material="bone", glyph_scale=0.83, seed=0):
+    """One badge, OUT_SIZE square. `glyph` is the name of an outline in tools/ui/glyphs.json or
+    a draw function fn(d, W); it is carved from `material`, and `colour` is its light."""
+    p = F.Piece(OUT_SIZE, OUT_SIZE, seed=seed % 9973 + 1)
+    c = OUT_SIZE / 2.0
+    size = OUT_SIZE * glyph_scale
+    if isinstance(glyph, str):
+        if not GL.has(glyph):
+            sys.exit("tools/ui/glyphs.json has no glyph named %s: add it to WANTED in tools/ui/pick_glyphs.py and run that" % glyph)
+        m = p.glyph(glyph, c, c, size)
+    else:
+        m = _drawn(glyph, p, size)
+    p.add(material, m, p.bevel(m, 5.0, 5.0) + p.dome(m, 2.5), wear=0.9)
+    # the sign's own light catches the edges that face down and to the right, away from the lamp
+    gy, gx = np.gradient(ndimage.gaussian_filter(m, 1.2 * F.SS))
+    low = np.clip((-gx * 0.5 - gy * 0.85) * 3.0 * F.SS, 0, 1) * m
+    p.add_glow(low, colour, radius=0.8, strength=0.55)
+    return _lit_from_behind(p.render(shadow=None), colour)
 
 
 def all_badges(emblems, icons):
@@ -372,8 +382,8 @@ def all_badges(emblems, icons):
     powers = json.load(open("data/powers.json"))
     for pid, p in powers["powers"].items():
         disc = powers["disciplines"][p["discipline"]]
-        spec = POWER_GLYPH.get(pid, ("power", p["effect"]["type"]))
-        out.append(("power_" + pid, render(glyph_fn(spec, em), disc["color"], "round", 0.56, hash_seed(pid)), "power badge"))
+        glyph = CARVED[pid] if pid in CARVED else glyph_fn(POWER_GLYPH.get(pid, ("power", p["effect"]["type"])), em)
+        out.append(("power_" + pid, render(glyph, disc["color"], DISCIPLINE_MAT.get(p["discipline"], "bone"), seed=hash_seed(pid)), "power badge"))
     arts = json.load(open("data/artifacts.json"))["artifacts"]
     for aid, a in arts.items():
         who = a.get("who", ["any"])
@@ -382,18 +392,19 @@ def all_badges(emblems, icons):
         if a.get("rarity") == "legendary":
             col = "#c8781e" if fac == "any" else col
         spec = ("relic", a["icon"]) if a.get("icon") in R.RELICS else "skull"
-        out.append(("relic_" + aid, render(glyph_fn(spec, em), col, "octagon", 0.6, hash_seed(aid)), "relic badge"))
+        out.append(("relic_" + aid, render(glyph_fn(spec, em), col, FACTION_MAT.get(fac, "brass_bare"), seed=hash_seed(aid)), "relic badge"))
     skills = json.load(open("data/skills.json"))["skills"]
     for sid, sk in skills.items():
         spec = SKILL_GLYPH.get(sid, "crossed")
         spec = "space_marines" if spec == "aquila" else spec
-        out.append(("skill_" + sid, render(glyph_fn(spec, em), SKILL_FAMILY_COL.get(sk.get("family", ""), "#8a7a5a"), "shield", 0.52, hash_seed(sid)), "skill badge"))
+        fam = sk.get("family", "")
+        out.append(("skill_" + sid, render(glyph_fn(spec, em), SKILL_FAMILY_COL.get(fam, "#8a7a5a"), FAMILY_MAT.get(fam, "brass_bare"), seed=hash_seed(sid)), "skill badge"))
     boons = json.load(open("data/heroes.json"))["chaos_boons"]["boons"]
     for bid in boons:
-        out.append(("boon_" + bid, render(glyph_fn(BOON_GLYPH.get(bid, "chaos"), em), BOON_COL, "spiked", 0.5, hash_seed(bid)), "Chaos boon badge"))
+        out.append(("boon_" + bid, render(glyph_fn(BOON_GLYPH.get(bid, "chaos"), em), BOON_COL, "darkbrass", seed=hash_seed(bid)), "Chaos boon badge"))
     legends = json.load(open("data/campaign.json"))["legends"]
     for lid in legends:
-        out.append(("legend_" + lid, render(glyph_fn(LEGEND_GLYPH.get(lid, "laurel"), em), LEGEND_COL, "round", 0.5, hash_seed(lid)), "campaign Legend badge"))
+        out.append(("legend_" + lid, render(glyph_fn(LEGEND_GLYPH.get(lid, "laurel"), em), LEGEND_COL, "gold", seed=hash_seed(lid)), "campaign Legend badge"))
     return out
 
 

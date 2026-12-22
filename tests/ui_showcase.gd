@@ -20,6 +20,7 @@ func run(smoke) -> bool:
 	await ShowcaseWindow.start(main, "films", 0)   # under a script no film plays: it returns at once
 	t._check(main.gs == null and main.setup_root != null and main.modal_count == 0, "a film's showcase leaves the title as it was")
 	var autos := _autosaves()
+	await _play("black_iron", "hero")
 	await _play("liveries", "map")
 	t._check(_autosaves() == autos, "a showcase is not autosaved when a turn begins (%d autosaves, %d before)" % [_autosaves(), autos])
 	await _play("hosts", "Battle in the field?")
@@ -71,8 +72,8 @@ func _window() -> void:
 
 
 ## Starts showcase `id` (its first variant) and waits for what it opens: "map" (the turn on an
-## idle map), "town" (the stronghold), "ambush" (a band falling upon the hero), or the title of
-## the battle question its hero's march asks.
+## idle map), "town" (the stronghold), "hero" (the hero's window), "ambush" (a band falling upon
+## the hero), or the title of the battle question its hero's march asks.
 func _play(id: String, opens: String) -> void:
 	ShowcaseWindow.start(main, id, 0)
 	# The title is freed at the end of this frame: its buttons ("Continue saved game") must not
@@ -102,6 +103,17 @@ func _play(id: String, opens: String) -> void:
 			t._check(main.town_window != null, "%s: the stronghold opens" % id)
 			if main.town_window != null:
 				main._close_town()
+				await t._frames(3)
+		"hero":
+			await _wait_for(func(): return main.hero_window != null and is_instance_valid(main.hero_window), 45)
+			t._check(main.hero_window != null and is_instance_valid(main.hero_window), "%s: the hero's window opens" % id)
+			# The window wears the side's livery: its winged title plate is that faction's (decision 0083).
+			var faction := String(gs.player(0)["faction"])
+			var crown: Texture2D = UIKit.ui_tex("title_crown")
+			t._check(UIKit.side() == faction and crown != null and crown.resource_path.contains("/liveries/%s/" % faction),
+				"%s: the window wears its side's livery (%s, %s)" % [id, UIKit.side(), crown.resource_path if crown != null else "no plate"])
+			if main.hero_window != null and is_instance_valid(main.hero_window):
+				main._close_hero()
 				await t._frames(3)
 		"ambush":
 			await _wait_for(func(): return t._has_button("Take command") and _shows("falls upon"), 45)
