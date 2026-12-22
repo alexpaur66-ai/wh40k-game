@@ -2,6 +2,47 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "holy_ground",
+			"build": "2026-12-22",
+			"prs": [114],
+			"title": "Holy fire, hallowed ground, the Tellyporta and darkness",
+			"summary": "The four heroes who had no power that works the ground have one now. The Canoness's Purge the Unclean leaves the ground burning for 2 rounds: an enemy that ends its move there catches fire. The Hospitaller's Divine Ministration leaves hallowed ground for 2 rounds that mends her troops standing on it when each round ends. The Warboss's Tellyporta sets a mob or a machine down on any free hex at least 3 hexes from every enemy. The Chaos Lord's Dark Obscuration lays darkness for 2 rounds: troops in it are shot at only from 2 hexes or nearer.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "A Canoness: holy fire that stays", "faction": "sororitas", "subfaction": "martyred_lady", "class": "canoness", "foe": "orks", "foe_class": "warboss", "worth": 34000,
+					"how": "Let the Orks come. On the Canoness's turn press C, pick Purge the Unclean and click a mob in the middle of their line: it and everyone beside it burn, and the hexes burn on for two rounds. Hover a burning hex on an Ork's turn to read what waits there; a mob that ends its move on one catches fire.",
+					"army": [["battle_sisters", 60], ["retributors", 12], ["dominions", 12], ["seraphim", 12]],
+					"foe_army": [["boyz", 120], ["nobz", 16], ["stormboyz", 30], ["gretchin", 80]]},
+				{"label": "A Hospitaller: hallowed ground", "faction": "sororitas", "subfaction": "valorous_heart", "class": "hospitaller", "foe": "chaos", "foe_class": "chaos_lord", "worth": 34000,
+					"how": "Hold the line and let the Battle Sisters take a volley. On the Hospitaller's turn press C, pick Divine Ministration and click them: they are healed at once, and the gold hexes under and around them stay hallowed for two rounds. Keep wounded Sisters on those hexes: when each round ends the ground mends them again.",
+					"army": [["battle_sisters", 60], ["retributors", 12], ["celestian_sacresants", 10], ["dominions", 12]],
+					"foe_army": [["chaos_marines", 30], ["havocs", 10], ["cultists", 80], ["chosen", 10]]},
+				{"label": "A Warboss: the Tellyporta", "faction": "orks", "subfaction": "bad_moons", "class": "warboss", "foe": "space_marines", "foe_class": "captain", "worth": 34000,
+					"how": "On the Warboss's turn press C and pick Tellyporta, click the Deff Dreads, then a hex with a blue mark three hexes from the Hellblasters: the machines step out of the green light behind the Marines' line and charge in the same round. Da Jump never took machines; the Tellyporta does.",
+					"army": [["deff_dread", 3], ["killa_kans", 6], ["boyz", 100], ["nobz", 20]],
+					"foe_army": [["tactical_marines", 40], ["hellblasters", 8], ["intercessors", 30], ["scouts", 30]]},
+				{"label": "A Chaos Lord: Dark Obscuration", "faction": "chaos", "subfaction": "undivided", "class": "chaos_lord", "foe": "sororitas", "foe_class": "canoness", "worth": 34000,
+					"how": "On the Chaos Lord's turn press C, pick Dark Obscuration and click the Havocs: night lies over them and the hexes around them for two rounds. Hover them on the Retributors' turn and the plate says Out of sight, while the Havocs fire out of the dark as ever. Troops that come within two hexes see them again.",
+					"army": [["havocs", 12], ["chaos_marines", 40], ["cultists", 80], ["chosen", 10]],
+					"foe_army": [["battle_sisters", 60], ["retributors", 12], ["dominions", 12], ["exorcist", 1]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"$how",
+				"Purge the Unclean: the ground burns on for 2 rounds, and an enemy that ends its move on it catches fire.",
+				"Divine Ministration: the ground stays hallowed for 2 rounds; when a round ends each of the Hospitaller's units standing there is healed for 50% as much and cleansed.",
+				"Tellyporta: pick the power, click a mob or a machine, then a hex with a blue mark, at least 3 hexes from every enemy. It takes the Warboss's turn, not theirs.",
+				"Dark Obscuration: for 2 rounds troops in the darkness are shot at only from 2 hexes or nearer, and they fire out of it as ever.",
+				"The codex has them under Rules of war, Powers that work the ground."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "$faction", "subfaction": "$subfaction", "class": "$class"}, {"faction": "$foe", "class": "$foe_class", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 12, "powers": "all", "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "black_iron",
 			"build": "2026-12-22",
 			"prs": [113],

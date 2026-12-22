@@ -62,6 +62,10 @@ const HEAL_COLOR := Color(0.75, 0.95, 0.45)
 const REACH_COLOR := Color(0.83, 0.65, 0.29)
 const TELE_COLOR := Color(0.55, 0.82, 1.0)   # teleport strike (decision 0067): the cold light of a teleporter
 const SMOKE_COLOR := Color(0.66, 0.66, 0.63)  # smoke on the ground (decision 0082)
+const FIRE_COLOR := Color(1.0, 0.56, 0.16)    # burning ground (decision 0084)
+const HALLOW_COLOR := Color(0.98, 0.86, 0.5)  # hallowed ground (decision 0084)
+const DARK_COLOR := Color(0.36, 0.22, 0.52)   # a power's darkness (decision 0084)
+const ZONE_NAMES := {"smoke": "Smoke", "cursed": "Cursed earth", "vortex": "Vortex", "fire": "Holy fire", "hallowed": "Hallowed ground", "dark": "Darkness"}
 const WALKERS := ["dreadnought", "deff_dread", "helbrute", "paragon_warsuits", "defiler", "killa_kans"]
 ## Steel, not flesh: hits on these throw sparks instead of blood.
 const CASED := ["bolter", "shoota", "heavy"]   # guns that throw out spent cases
@@ -1827,8 +1831,11 @@ func _work_out_plan() -> void:
 		elif not aim.is_empty() and valid.has(aim):
 			_plan = {"kind": "cast", "power": _casting, "target": aim["uid"], "head": String(ab.get("name", "Power")), "text": _power_words(u, ab, aim)}
 			var ground := TacticalBattle.ground_of(_casting)
-			if String(ground.get("kind", "")) == "smoke":
+			if String(ground.get("kind", "")) in ["smoke", "hallowed", "dark"]:
 				_plan["cells"] = Hex.within(aim["cell"], int(ground.get("radius", 1)))
+			if String(ground.get("kind", "")) == "hallowed":
+				_plan["text"] = String(_plan["text"]) + "\nThe ground stays hallowed for %d rounds:\nyours on it mend %d as each round ends" % [
+					int(ground.get("rounds", 2)), int(Powers.strength(_casting, u) * float(ground.get("pct", 50)) / 100.0)]
 			if String(ab.get("target", "")) in ["area", "line", "chain"]:
 				# What the power would cover and whom it would strike, for the highlight.
 				var own: Array = tb.sides[u["side"]]
@@ -1964,6 +1971,12 @@ func _miracle_offer(u: Dictionary) -> String:
 ## hex in the way for the picture.
 func _hidden_plan(from: Vector2i, target: Dictionary) -> Dictionary:
 	var at := tb.blocker(from, target["cell"])
+	if not tb.smoke_at(at) and at == target["cell"] and tb.dark_at(at) > 0:
+		# A power's darkness (decision 0084): seen only from near.
+		var near := tb.dark_at(at)
+		return {"kind": "", "why": "Darkness hides that enemy: it is shot at only from %d hexes or nearer." % near,
+			"head": "Out of sight", "text": "Darkness hides it from here\nOnly from %d hexes or nearer" % near,
+			"blocker": at, "sight_from": from, "sight_to": target["cell"]}
 	var what := "Smoke" if tb.smoke_at(at) else _obstacle_name(String(_obstacles.get(at, "")))
 	return {"kind": "", "why": "%s hides that enemy: no shot or warp blast flies past it." % what,
 		"head": "Out of sight", "text": "%s hides it from here\nNo shot or warp blast flies past" % what,
@@ -2007,6 +2020,8 @@ func _power_words(u: Dictionary, ab: Dictionary, aim: Dictionary) -> String:
 	var ground := TacticalBattle.ground_of(id)
 	if String(ground.get("kind", "")) == "smoke":
 		return "Smoke over these hexes for %d rounds\nNobody in it shoots or is shot at\nNo shot or warp blast flies through it" % int(ground.get("rounds", 2))
+	if String(ground.get("kind", "")) == "dark":
+		return "Darkness over these hexes for %d rounds\nTroops in it are shot at only from\n%d hexes or nearer, and fire out as ever" % [int(ground.get("rounds", 2)), int(ground.get("within", 2))]
 	match String(ab.get("kind", "blast")):
 		"blast":
 			var dmg := tb.power_damage(u, id, aim)
@@ -2061,6 +2076,8 @@ func _area_words(u: Dictionary, ab: Dictionary, struck: Array) -> String:
 			s += "\nThe vortex stays %d rounds: it strikes all\nbeside it as each ends, then drifts" % int(ground.get("rounds", 2))
 		"cursed":
 			s += "\nThe ground stays cursed for %d rounds" % int(ground.get("rounds", 3))
+		"fire":
+			s += "\nThe ground burns on for %d rounds:\nan enemy that ends its move there burns" % int(ground.get("rounds", 2))
 	return s
 
 
@@ -2538,6 +2555,15 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 		# Smoke on its hex (decision 0082).
 		notes.append("In smoke")
 		note_tips.append("In smoke: nobody on a hex under smoke shoots or is shot at, and no shot or warp blast flies through it. An enemy next to it still sees it, and blows are struck as ever.")
+	if tb.dark_at(u["cell"]) > 0:
+		# A power's darkness on its hex (decision 0084).
+		notes.append("In darkness")
+		note_tips.append("In darkness: it is shot at only from %d hexes or nearer, and fires out as ever. Blows are struck as ever." % tb.dark_at(u["cell"]))
+	if not tb.hallowed_for(u, u["cell"]).is_empty():
+		# Hallowed ground of its own side under it (decision 0084).
+		var hz := tb.hallowed_for(u, u["cell"])
+		notes.append("Hallowed ground")
+		note_tips.append("On hallowed ground: when the round ends it is cleansed and gets back up to %d health." % int(Powers.strength(String(hz["power"]), tb.units[int(hz["caster"])]) * float(TacticalBattle.ground_of(String(hz["power"])).get("pct", 50)) / 100.0))
 	if int(u.get("wisdom_pct", 0)) > 0:
 		# Wisdom of the Ancients (decision 0081): within reach of a Dreadnought.
 		var wis := TacticalBattle.trait_info("wisdom_of_the_ancients")
@@ -3938,6 +3964,8 @@ func _pick_for_gate(uid: int) -> void:
 func _hazard_head(u: Dictionary, cell: Vector2i) -> String:
 	if not tb.cursed_for(u, cell).is_empty():
 		return "Cursed earth"
+	if not tb.fire_for(u, cell).is_empty():
+		return "Burning ground"
 	return "The vortex"
 
 
@@ -3945,6 +3973,8 @@ func _hazard_words(u: Dictionary, cell: Vector2i) -> String:
 	var z := tb.cursed_for(u, cell)
 	if not z.is_empty():
 		return "Ending their move here curses them:\n%s" % String(GameData.powers[String(z["power"])]["name"])
+	if not tb.fire_for(u, cell).is_empty():
+		return "Ending their move here sets them alight:\nabout %d damage over the rounds it burns" % tb.hazard_at(u, cell)
 	return "It strikes here when the round ends:\nabout %d damage, friend or foe" % tb.hazard_at(u, cell)
 
 
@@ -3953,7 +3983,7 @@ func _hazard_words(u: Dictionary, cell: Vector2i) -> String:
 func _anim_ground(e: Dictionary) -> void:
 	var id := int(e.get("id", -1))
 	var kind := String(e.get("kind", ""))
-	var col := SMOKE_COLOR if kind == "smoke" else (PACT_COLOR if kind == "cursed" else PSY_COLOR)
+	var col := _zone_color(kind)
 	match String(e["what"]):
 		"laid":
 			_zones[id] = {"kind": kind, "side": String(e["side"]), "centre": e["centre"], "cells": e["cells"], "rounds": int(e["rounds"])}
@@ -3970,6 +4000,20 @@ func _anim_ground(e: Dictionary) -> void:
 			elif kind == "cursed":
 				_ground_fx.ground_ring(at + Vector2(0, _hex * 0.3), col, _hex * 2.2, _dt(0.6), 3.0)
 				_nums.stamp(at + Vector2(0, -_hex * 0.9), "The earth is cursed", col.lightened(0.3), 22)
+			elif kind == "fire":
+				_ground_fx.ground_ring(at + Vector2(0, _hex * 0.3), col, _hex * 2.2, _dt(0.6), 3.0)
+				_nums.stamp(at + Vector2(0, -_hex * 0.9), "The ground burns on", col.lightened(0.3), 22)
+				Audio.sfx("pw_burn", -8.0)
+			elif kind == "hallowed":
+				_ground_fx.ground_ring(at + Vector2(0, _hex * 0.3), col, _hex * 2.2, _dt(0.6), 3.0)
+				_nums.stamp(at + Vector2(0, -_hex * 0.9), "Hallowed ground", col.lightened(0.2), 22)
+				Audio.sfx("pw_bless", -8.0)
+			elif kind == "dark":
+				for c in e["cells"]:
+					if _in_field(c):
+						_vfx.smoke(_cell_pos(c) + Vector2(0, -_hex * 0.2), 1.5, Color(0.1, 0.05, 0.16), _dt(1.4))
+				_nums.stamp(at + Vector2(0, -_hex * 0.9), "Darkness gathers", col.lightened(0.45), 24)
+				Audio.sfx("pw_curse", -8.0)
 			else:
 				_ground_fx.ground_ring(at + Vector2(0, _hex * 0.3), col, _hex * 2.2, _dt(0.6), 3.0)
 				_nums.stamp(at + Vector2(0, -_hex * 0.9), "The vortex stays", col.lightened(0.3), 22)
@@ -3981,8 +4025,11 @@ func _anim_ground(e: Dictionary) -> void:
 			if _fast or t == null:
 				return
 			var turned: bool = (e.get("status", []) as Array).has("denied")
-			_float_text(t.pos + Vector2(0, -_hex * 1.3), "Turned aside" if turned else String(e.get("name", "Cursed earth")), col.lightened(0.3), maxf(0.45, _dt(0.9)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
-			if not turned:
+			_float_text(t.pos + Vector2(0, -_hex * 1.3), "Turned aside" if turned else ("Catches fire!" if kind == "fire" else String(e.get("name", "Cursed earth"))), col.lightened(0.3), maxf(0.45, _dt(0.9)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+			if kind == "fire":
+				_sheet("flamer", t, {"size": 0.6})
+				Audio.sfx("pw_burn", -8.0)
+			elif not turned:
 				_vfx.gather(_chest(t), col, 22, _hex * 1.6, 0.4)
 				Audio.sfx("pw_curse", -8.0)
 			await _wait(0.4)
@@ -3995,6 +4042,16 @@ func _anim_ground(e: Dictionary) -> void:
 				Audio.sfx("pw_nova", -6.0)
 				_cam.shake(5.0)
 			await _anim_tick({"targets": e.get("targets", [])})
+		"mends":
+			# Hallowed ground (decision 0084): the round ends and it mends who stands on it.
+			if not _fast:
+				var at := _cell_pos(e["cell"])
+				_ground_fx.ground_ring(at + Vector2(0, _hex * 0.3), col, _hex * 2.2, _dt(0.5), 3.0)
+				_nums.stamp(at + Vector2(0, -_hex * 1.1), "Hallowed ground", col.lightened(0.2), 22)
+				Audio.sfx("pw_regen", -8.0)
+			_marks.from_rules(tb.units)
+			await _anim_tick({"targets": e.get("targets", [])})
+			_refresh_cards()
 		"drifts":
 			if _zones.has(id):
 				_zones[id]["centre"] = e["to"]
@@ -4011,6 +4068,22 @@ func _anim_ground(e: Dictionary) -> void:
 				await _wait(0.3)
 
 
+## The colour of a zone a power left on the ground, by its kind.
+func _zone_color(kind: String) -> Color:
+	match kind:
+		"smoke":
+			return SMOKE_COLOR
+		"cursed":
+			return PACT_COLOR
+		"fire":
+			return FIRE_COLOR
+		"hallowed":
+			return HALLOW_COLOR
+		"dark":
+			return DARK_COLOR
+	return PSY_COLOR
+
+
 ## What powers left on the ground. Under the troops: cursed earth, the vortex's shadow
 ## and the smoke's bed; over them (`veil`): the smoke that drifts across the stacks in
 ## it, the vortex's turning arms, and how many rounds each stays.
@@ -4022,7 +4095,7 @@ func _paint_zones(ci: Control, veil: bool) -> void:
 	for id in _zones:
 		var z: Dictionary = _zones[id]
 		var kind := String(z["kind"])
-		var col := SMOKE_COLOR if kind == "smoke" else (PACT_COLOR if kind == "cursed" else PSY_COLOR)
+		var col := _zone_color(kind)
 		for c in z["cells"]:
 			if not _in_field(c):
 				continue
@@ -4049,6 +4122,41 @@ func _paint_zones(ci: Control, veil: bool) -> void:
 				"vortex":
 					if not veil:
 						ci.draw_colored_polygon(_hex_points(p, 0.95), Color(0.05, 0.03, 0.12, 0.26 + 0.06 * pulse))
+				"fire":
+					# Embers on the earth, and tongues of flame that lick up over whoever stands there.
+					if not veil:
+						ci.draw_colored_polygon(_hex_points(p, 0.95), Color(0.5, 0.14, 0.02, 0.3 + 0.08 * pulse))
+					for k in (3 if veil else 5):
+						var ph := rng.randf() * TAU
+						var flick := 0.75 + 0.25 * sin(_t * (6.0 + rng.randf() * 4.0) + ph)
+						var base := p + Vector2(rng.randf_range(-0.55, 0.55) * _hex, (rng.randf_range(-0.05, 0.3) if veil else rng.randf_range(-0.25, 0.35)) * _hex)
+						var w := _hex * rng.randf_range(0.14, 0.24)
+						var h := _hex * rng.randf_range(0.45, 0.8) * flick * (0.8 if veil else 1.0)
+						var lean := sin(_t * 2.3 + ph) * w * 0.6
+						ci.draw_colored_polygon(PackedVector2Array([base + Vector2(-w, 0), base + Vector2(lean, -h), base + Vector2(w, 0)]), Color(1.0, 0.42, 0.08, 0.5 if veil else 0.7))
+						ci.draw_colored_polygon(PackedVector2Array([base + Vector2(-w * 0.5, 0), base + Vector2(lean * 0.6, -h * 0.6), base + Vector2(w * 0.5, 0)]), Color(1.0, 0.86, 0.4, 0.55 if veil else 0.8))
+					if not veil:
+						ci.draw_texture_rect(soft, Rect2(p - Vector2(_hex, _hex * 0.6), Vector2(_hex * 2.0, _hex * 1.2)), false, Color(1.0, 0.5, 0.12, 0.16 + 0.06 * pulse))
+				"hallowed":
+					# Pale gold on the earth and motes that rise from it.
+					if veil:
+						for k in 3:
+							var ph := rng.randf() * TAU
+							var rise := fposmod(_t * 0.22 + rng.randf(), 1.0)
+							var m := p + Vector2(rng.randf_range(-0.5, 0.5) * _hex + sin(_t + ph) * _hex * 0.05, _hex * (0.3 - rise * 1.1))
+							ci.draw_circle(m, 1.8, Color(HALLOW_COLOR.lightened(0.3), 0.75 * (1.0 - rise)))
+					else:
+						ci.draw_colored_polygon(_hex_points(p, 0.95), Color(HALLOW_COLOR, 0.14 + 0.05 * pulse))
+						ci.draw_texture_rect(soft, Rect2(p - Vector2(_hex, _hex * 0.6), Vector2(_hex * 2.0, _hex * 1.2)), false, Color(HALLOW_COLOR, 0.2 + 0.08 * pulse))
+				"dark":
+					# A pool of night on the earth and a veil of it over whoever stands there.
+					if not veil:
+						ci.draw_colored_polygon(_hex_points(p, 0.97), Color(0.04, 0.01, 0.08, 0.5))
+					for k in (3 if veil else 4):
+						var ph := rng.randf() * TAU
+						var q := p + Vector2(sin(_t * 0.3 + ph) * _hex * 0.18 + rng.randf_range(-0.4, 0.4) * _hex, (rng.randf_range(-0.9, -0.2) if veil else rng.randf_range(-0.2, 0.3)) * _hex + cos(_t * 0.22 + ph) * _hex * 0.06)
+						var r := _hex * rng.randf_range(0.65, 1.0)
+						ci.draw_texture_rect(soft, Rect2(q - Vector2(r, r * 0.7), Vector2(r * 2.0, r * 1.4)), false, Color(0.05, 0.01, 0.1, 0.4 if veil else 0.62))
 		var mid := _cell_pos(z["centre"])
 		if not veil:
 			var edge := _outline_of(z["centre"], 1)
@@ -4073,7 +4181,7 @@ func _paint_zones(ci: Control, veil: bool) -> void:
 		# How long it stays, under its middle hex.
 		var rounds := int(z["rounds"])
 		if rounds > 0:
-			var words := "%s: %d round%s" % [{"smoke": "Smoke", "cursed": "Cursed earth", "vortex": "Vortex"}.get(kind, "Ground"), rounds, "" if rounds == 1 else "s"]
+			var words := "%s: %d round%s" % [String(ZONE_NAMES.get(kind, "Ground")), rounds, "" if rounds == 1 else "s"]
 			var at := mid + Vector2(-_hex * 1.5, _hex * 1.08)
 			ci.draw_string_outline(UIKit.body_font(), at, words, HORIZONTAL_ALIGNMENT_CENTER, _hex * 3.0, 13, 4, Color(0.04, 0.03, 0.03, 0.85))
 			ci.draw_string(UIKit.body_font(), at, words, HORIZONTAL_ALIGNMENT_CENTER, _hex * 3.0, 13, Color(col.lightened(0.45), 0.95))

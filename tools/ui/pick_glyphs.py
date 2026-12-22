@@ -65,6 +65,7 @@ crystal-ball cursed-star eye-target time-trap third-eye
 fire-breath fire-shield fire-silhouette wildfires barbed-sun laser-blast fire-ring
 punch-blast grasping-claws lightning-dome cog-lock sonic-boom vortex
 screaming terror brain cloak invisible six-eyes puppet
+teleport eclipse
 """
 
 

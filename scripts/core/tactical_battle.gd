@@ -52,6 +52,7 @@ var _hold_pct := {"attacker": 0, "defender": 0}   # the damage each side's troop
 var ground_pct := {}                              # Vector2i -> the damage in percent that objective gives the side that holds it
 var ground_sworn := {}                            # Vector2i -> the side whose Cultists swore that objective to the Dark Gods (decision 0081)
 var zones: Array = []                             # what powers have left on the ground (decision 0082): see _lay_ground
+var _dark := {}                                   # Vector2i -> how near a shooter must be, for every hex under a power's darkness
 var _smoke := {}                                  # Vector2i -> true for every hex under a power's smoke
 var _zone_seq := 0
 var round_no := 0
@@ -387,8 +388,13 @@ func _foe_beside(c: Vector2i, side_key: String) -> bool:
 # "smoke": nobody in it shoots or is shot at and nothing is seen through it (blocker).
 # "cursed": an enemy of the caster's side that ends its move there catches the power's
 # curse. "vortex": when a round ends it strikes everyone on its hex and beside it for
-# "pct" of the power's damage, then drifts one hex. The quick battle has no ground: there
-# these powers do what their other numbers say, or are never cast (Powers.field_only).
+# "pct" of the power's damage, then drifts one hex. Decision 0084 adds "fire" (an enemy
+# of the caster that ends its move there catches the power's burn), "hallowed" (when a
+# round ends every unit of the caster's side standing there is healed for "pct" of the
+# power's heal and cleansed) and "dark" (troops standing there are shot at only from
+# "within" hexes or nearer, and fire out freely), and a gate that says "big" takes
+# vehicles and monsters too. The quick battle has no ground: there these powers do what
+# their other numbers say, or are never cast (Powers.field_only).
 
 static func gate_of(power_id: String) -> Dictionary:
 	if not GameData.powers.has(power_id):
@@ -404,12 +410,14 @@ static func ground_of(power_id: String) -> Dictionary:
 
 ## The hexes a power with a gate may set the stack `c` down on: any free hex at least the
 ## gate's "keep" hexes from every living enemy. Only the caster's own troops on foot (no
-## vehicle, no monster), the caster himself where the gate says "hero", and nobody with an
-## enemy next to it.
+## vehicle, no monster, unless the gate says "big": the Tellyporta), the caster himself
+## where the gate says "hero", and nobody with an enemy next to it.
 func gate_cells(u: Dictionary, power_id: String, c: Dictionary) -> Array:
 	var out: Array = []
 	var gate := gate_of(power_id)
-	if gate.is_empty() or c.is_empty() or c["total_hp"] <= 0 or c["side"] != u["side"] or Powers.is_big(c) or engaged(c):
+	if gate.is_empty() or c.is_empty() or c["total_hp"] <= 0 or c["side"] != u["side"] or engaged(c):
+		return out
+	if Powers.is_big(c) and not gate.get("big", false):
 		return out
 	if c["is_hero"] and (c != u or not gate.get("hero", false)):
 		return out
@@ -451,9 +459,43 @@ func cursed_for(u: Dictionary, cell: Vector2i) -> Dictionary:
 	return {}
 
 
+## The burning ground on `cell` that would set `u` alight if it ended its move there ({}
+## if none): an enemy's, and only while the unit does not burn with that fire already.
+func fire_for(u: Dictionary, cell: Vector2i) -> Dictionary:
+	for z in zones:
+		if String(z["kind"]) == "fire" and String(z["side"]) != String(u["side"]) and (z["cells"] as Array).has(cell) and not (u.get("burns", {}) as Dictionary).has(String(z["power"])):
+			return z
+	return {}
+
+
+## The hallowed ground on `cell` that would mend `u` when the round ends ({} if none):
+## its own side's.
+func hallowed_for(u: Dictionary, cell: Vector2i) -> Dictionary:
+	for z in zones:
+		if String(z["kind"]) == "hallowed" and String(z["side"]) == String(u["side"]) and (z["cells"] as Array).has(cell):
+			return z
+	return {}
+
+
+## What hallowed ground gives `c` back when a round ends: the zone's "pct" of the power's
+## heal, no more than it lacks; nothing for a unit that cannot be healed.
+func hallow_amount(z: Dictionary, c: Dictionary) -> int:
+	if int(c["total_hp"]) <= 0 or int(c.get("no_heal", 0)) > 0:
+		return 0
+	var pct := float(ground_of(String(z["power"])).get("pct", 50))
+	return mini(int(c["start_hp"]) - int(c["total_hp"]), int(Powers.strength(String(z["power"]), units[int(z["caster"])]) * pct / 100.0))
+
+
+## How near a shooter must stand to fire at troops on this hex: the "within" of the
+## darkness a power laid there, 0 where none lies.
+func dark_at(c: Vector2i) -> int:
+	return int(_dark.get(c, 0))
+
+
 ## What ending its turn on `cell` would cost `u` in health, as far as the ground tells:
-## the burn of cursed earth that would take hold of it, over its rounds, and what a
-## vortex beside that hex strikes for when the round ends. For the battle AI and the screen.
+## the burn of cursed earth or of burning ground that would take hold of it, over its
+## rounds, and what a vortex beside that hex strikes for when the round ends. For the
+## battle AI and the screen.
 func hazard_at(u: Dictionary, cell: Vector2i) -> int:
 	var total := 0
 	for z in zones:
@@ -462,6 +504,9 @@ func hazard_at(u: Dictionary, cell: Vector2i) -> int:
 		match String(z["kind"]):
 			"cursed":
 				if not cursed_for(u, cell).is_empty() and (z["cells"] as Array).has(cell):
+					total += Powers.burn_strength(String(z["power"]), caster) * int(fx.get("burn_rounds", Powers.BURN_ROUNDS))
+			"fire":
+				if not fire_for(u, cell).is_empty() and (z["cells"] as Array).has(cell):
 					total += Powers.burn_strength(String(z["power"]), caster) * int(fx.get("burn_rounds", Powers.BURN_ROUNDS))
 			"vortex":
 				if Hex.distance(cell, z["centre"]) <= 1:
@@ -497,9 +542,9 @@ func _lay_ground(u: Dictionary, power_id: String, centre: Vector2i) -> void:
 	var kind := String(g.get("kind", ""))
 	var cells: Array = [centre]
 	match kind:
-		"cursed":
+		"cursed", "fire":
 			cells = Powers.area_cells(power_id, u, centre)
-		"smoke":
+		"smoke", "hallowed", "dark":
 			cells = Hex.within(centre, int(g.get("radius", 1)))
 	cells = cells.filter(func(c): return in_field(c))
 	_zone_seq += 1
@@ -514,22 +559,41 @@ func _lay_ground(u: Dictionary, power_id: String, centre: Vector2i) -> void:
 			log_lines.append("  The ground stays cursed for %d rounds." % int(z["rounds"]))
 		"vortex":
 			log_lines.append("  The %s stays on the field." % name)
+		"fire":
+			log_lines.append("  The ground burns on for %d rounds." % int(z["rounds"]))
+		"hallowed":
+			log_lines.append("  The ground stays hallowed for %d rounds." % int(z["rounds"]))
+		"dark":
+			log_lines.append("  Darkness gathers over %d hexes for %d rounds: troops in it are shot at only from %d hexes or nearer." % [cells.size(), int(z["rounds"]), int(g.get("within", 2))])
 	events.append({"t": "ground", "what": "laid", "id": z["id"], "kind": kind, "power": power_id, "name": name, "side": z["side"], "centre": centre, "cells": zone_cells(z), "rounds": z["rounds"]})
 
 
 func _refresh_smoke() -> void:
 	_smoke = {}
+	_dark = {}
 	for z in zones:
 		if String(z["kind"]) == "smoke":
 			for c in z["cells"]:
 				_smoke[c] = true
+		elif String(z["kind"]) == "dark":
+			var within := int(ground_of(String(z["power"])).get("within", 2))
+			for c in z["cells"]:
+				_dark[c] = mini(within, int(_dark.get(c, within)))
 
 
-## A unit has come to stand on a hex: cursed earth an enemy laid there takes hold of it,
-## unless it turns the power aside as it would have when it was cast.
+## A unit has come to stand on a hex: burning ground an enemy laid there sets it alight,
+## and cursed earth takes hold of it, unless it turns the power aside as it would have
+## when it was cast.
 func _step_on_ground(u: Dictionary) -> void:
 	if zones.is_empty() or u["total_hp"] <= 0:
 		return
+	var f := fire_for(u, u["cell"])
+	if not f.is_empty():
+		var fire_id := String(f["power"])
+		var lit: Dictionary = units[int(f["caster"])]
+		Powers._set_burn(u, fire_id, Powers.burn_strength(fire_id, lit), int(GameData.powers[fire_id]["effect"].get("burn_rounds", Powers.BURN_ROUNDS)), String(lit["side"]))
+		log_lines.append("  %s catch%s fire on the burning ground." % [_label(u), "es" if u["is_hero"] or int(u["count"]) == 1 else ""])
+		events.append({"t": "ground", "what": "takes", "id": f["id"], "kind": "fire", "power": fire_id, "name": String(GameData.powers[fire_id]["name"]), "side": u["side"], "slot": u["index"], "cell": u["cell"], "status": ["burn"]})
 	var z := cursed_for(u, u["cell"])
 	if z.is_empty():
 		return
@@ -567,6 +631,27 @@ func _ground_round_end() -> void:
 				log_lines.append("  The vortex tears at %s: %d damage%s" % [_label(c), dmg, _slain_text(slain, c)])
 				_note_kill(caster, c)
 			events.append({"t": "ground", "what": "strikes", "id": z["id"], "kind": "vortex", "power": z["power"], "cell": z["centre"], "targets": entries})
+		elif String(z["kind"]) == "hallowed":
+			var mended: Array = []
+			for c in sides[String(z["side"])]:
+				if c["total_hp"] <= 0 or not (z["cells"] as Array).has(c["cell"]):
+					continue
+				var status: Array = []
+				if Powers._cleanse(c, true):
+					status.append("cleansed")
+				var amount := hallow_amount(z, c)
+				if amount <= 0 and status.is_empty():
+					continue
+				if amount > 0:
+					c["total_hp"] = int(c["total_hp"]) + amount
+					c["count"] = int(ceil(float(c["total_hp"]) / c["hp_each"]))
+				var entry := Powers._target_entry(c, 0, amount, 0, 0)
+				if not status.is_empty():
+					entry["status"] = status
+				mended.append(entry)
+				log_lines.append("  The hallowed ground mends %s: %d health." % [_label(c), amount])
+			if not mended.is_empty():
+				events.append({"t": "ground", "what": "mends", "id": z["id"], "kind": "hallowed", "power": z["power"], "cell": z["centre"], "targets": mended})
 		z["rounds"] = int(z["rounds"]) - 1
 		if int(z["rounds"]) <= 0:
 			zones.erase(z)
@@ -704,6 +789,9 @@ func blocker(from_cell: Vector2i, to_cell: Vector2i) -> Vector2i:
 		for c in Hex.line(from_cell, to_cell):
 			if _smoke.has(c):
 				return c
+	# A power's darkness (decision 0084): troops in it are shot at only from near.
+	if not _dark.is_empty() and _dark.has(to_cell) and Hex.distance(from_cell, to_cell) > int(_dark[to_cell]):
+		return to_cell
 	if obstacles.is_empty():
 		return Vector2i(-1, -1)
 	var tall: Array = cfg().get("tall", [])

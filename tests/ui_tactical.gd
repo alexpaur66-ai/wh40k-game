@@ -25,6 +25,7 @@ extends SceneTree
 ##                    ... -s res://tests/ui_tactical.gd -- only=sisters    (tests/ui_sisters.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=walkers    (tests/ui_walkers.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=groundwork (tests/ui_groundwork.gd)
+##                    ... -s res://tests/ui_tactical.gd -- only=hallowed   (tests/ui_hallowed.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -112,6 +113,10 @@ func _run() -> void:
 		return
 	if only == "groundwork":
 		await _groundwork()
+		_finish()
+		return
+	if only == "hallowed":
+		await _hallowed()
 		_finish()
 		return
 	if only == "teleport":
@@ -548,6 +553,7 @@ func _run() -> void:
 	await _sisters()
 	await _walkers()
 	await _groundwork()
+	await _hallowed()
 	await _teleport()
 	await _specialists()
 	await _pacts()
@@ -689,6 +695,17 @@ func _groundwork() -> void:
 	if part != null:
 		ran = await part.run(self)
 	_check(ran == true, "the part for powers that work the ground (tests/ui_groundwork.gd) ran to its end")
+
+
+## More powers that work the ground: holy fire, hallowed ground, the Tellyporta and Dark
+## Obscuration (decision 0084).
+func _hallowed() -> void:
+	var part = TestEnv.part("res://tests/ui_hallowed.gd")
+	_check(part != null, "tests/ui_hallowed.gd compiles")
+	var ran = false
+	if part != null:
+		ran = await part.run(self)
+	_check(ran == true, "the part for holy fire, hallowed ground, the Tellyporta and the darkness (tests/ui_hallowed.gd) ran to its end")
 
 
 ## Miracle dice, as a person spends one (decision 0072).

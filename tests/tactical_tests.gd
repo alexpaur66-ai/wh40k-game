@@ -70,6 +70,10 @@ func _initialize() -> void:
 		"test_smokescreen",
 		"test_cursed_earth_stays",
 		"test_vortex_stays_and_drifts",
+		"test_holy_fire_stays",
+		"test_hallowed_ground",
+		"test_tellyporta",
+		"test_dark_obscuration",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
 		"test_bonuses_and_wards",
@@ -3598,6 +3602,226 @@ func test_cursed_earth_stays() -> void:
 		guard += 1
 		tb.act({"type": "defend"})
 	check(tb.over or (tb.zones.is_empty() and tb.hazard_at(foes[2], Vector2i(7, 4)) == 0), "after %d rounds the ground is clean again" % int(g["rounds"]))
+
+
+## More powers that work the ground (decision 0084): Purge the Unclean leaves burning ground.
+func test_holy_fire_stays() -> void:
+	var g: Dictionary = TacticalBattle.ground_of("purge_the_unclean")
+	check(String(g.get("kind", "")) == "fire" and int(g.get("rounds", 0)) >= 2, "the data says how long the ground burns (%s)" % str(g))
+	var tb := TacticalBattle.new(battle_of([{"unit": "battle_sisters", "count": 20}], [{"unit": "boyz", "count": 60}, {"unit": "boyz", "count": 60}, {"unit": "nobz", "count": 8}], master("canoness", 12)))
+	clear_obstacles(tb)
+	spend_waaagh(tb, "defender")
+	spend_miracles(tb, "attacker")
+	var can := hero(tb, "attacker")
+	var sis := stack(tb, "attacker", "battle_sisters")
+	var foes: Array = tb.sides["defender"].filter(func(u): return not u["is_hero"])
+	put(tb, can, Vector2i(0, 4))
+	put(tb, sis, Vector2i(4, 4))
+	put(tb, foes[0], Vector2i(8, 4))
+	put(tb, foes[1], Vector2i(10, 1))
+	put(tb, foes[2], Vector2i(12, 8))
+	bring_up(tb, can)
+	tb.take_events()
+	check(tb.act({"type": "cast", "power": "purge_the_unclean", "target": foes[0]["uid"]}) == "", "Purge the Unclean is aimed at an enemy")
+	check((foes[0].get("burns", {}) as Dictionary).has("purge_the_unclean") and (foes[1].get("burns", {}) as Dictionary).is_empty(), "the enemy under it burns as before, one far off does not")
+	check(tb.zones.size() == 1 and String(tb.zones[0]["kind"]) == "fire" and (tb.zones[0]["cells"] as Array).size() == 7 and (tb.zones[0]["cells"] as Array).has(Vector2i(7, 4)), "and the ground under it and around it burns on")
+	check(tb.take_events().any(func(e): return e["t"] == "ground" and e["what"] == "laid" and String(e["kind"]) == "fire"), "the event says so")
+	var burn := Powers.burn_strength("purge_the_unclean", can) * int(GameData.powers["purge_the_unclean"]["effect"]["burn_rounds"])
+	check(tb.hazard_at(foes[1], Vector2i(7, 4)) == burn and burn > 0, "an enemy that would end its move there has that to fear (%d)" % tb.hazard_at(foes[1], Vector2i(7, 4)))
+	check(tb.hazard_at(foes[0], Vector2i(7, 4)) == 0 and tb.hazard_at(sis, Vector2i(7, 4)) == 0 and tb.hazard_at(foes[1], Vector2i(5, 4)) == 0, "not one that burns already, not the Canoness's own, not beside it")
+	put(tb, foes[1], Vector2i(9, 2))
+	bring_up(tb, foes[1])
+	var r := tb.reach(foes[1])
+	check(r.has(Vector2i(8, 3)) and not BattleAI._safe_reach(tb, foes[1], r).has(Vector2i(8, 3)), "the AI counts the burning hexes out of its walks")
+	tb.take_events()
+	check(tb.act({"type": "move", "to": Vector2i(8, 3)}) == "", "the Boyz walk onto it")
+	check((foes[1].get("burns", {}) as Dictionary).has("purge_the_unclean"), "and catch fire")
+	var took: Array = tb.take_events().filter(func(e): return e["t"] == "ground" and e["what"] == "takes")
+	check(took.size() == 1 and String(took[0]["kind"]) == "fire" and int(took[0]["slot"]) == int(foes[1]["index"]) and (took[0]["status"] as Array).has("burn"), "told as the ground setting them alight (%s)" % str(took))
+	put(tb, sis, Vector2i(6, 3))
+	bring_up(tb, sis)
+	if not tb.over and tb.active()["uid"] == sis["uid"]:
+		tb.act({"type": "move", "to": Vector2i(7, 3)})
+		check((sis.get("burns", {}) as Dictionary).is_empty(), "her own Sisters walk through it unharmed")
+	var began := tb.round_no
+	var guard := 0
+	while not tb.over and tb.round_no < began + int(g["rounds"]) and guard < 300:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(tb.over or (tb.zones.is_empty() and tb.hazard_at(foes[2], Vector2i(7, 4)) == 0), "after %d rounds the fire is out" % int(g["rounds"]))
+
+
+## Decision 0084: Divine Ministration leaves hallowed ground.
+func test_hallowed_ground() -> void:
+	var g: Dictionary = TacticalBattle.ground_of("divine_ministration")
+	check(String(g.get("kind", "")) == "hallowed" and int(g.get("rounds", 0)) >= 2 and int(g.get("pct", 0)) > 0 and int(g.get("pct", 0)) <= 100, "the data says how long the ground stays hallowed and what it gives back (%s)" % str(g))
+	var tb := TacticalBattle.new(battle_of([{"unit": "battle_sisters", "count": 40}, {"unit": "retributors", "count": 10}, {"unit": "seraphim", "count": 10}], [{"unit": "boyz", "count": 30}], master("hospitaller", 12)))
+	clear_obstacles(tb)
+	spend_waaagh(tb, "defender")
+	spend_miracles(tb, "attacker")
+	var hos := hero(tb, "attacker")
+	var sis := stack(tb, "attacker", "battle_sisters")
+	var ret := stack(tb, "attacker", "retributors")
+	var ser := stack(tb, "attacker", "seraphim")
+	var boyz := stack(tb, "defender", "boyz")
+	put(tb, hos, Vector2i(0, 4))
+	put(tb, sis, Vector2i(3, 4))
+	put(tb, ret, Vector2i(3, 3))
+	put(tb, ser, Vector2i(3, 7))
+	put(tb, boyz, Vector2i(12, 4))
+	for c in [sis, ret, ser, boyz]:
+		c["total_hp"] = int(c["start_hp"]) / 2
+		c["count"] = int(ceil(float(c["total_hp"]) / c["hp_each"]))
+	bring_up(tb, hos)
+	hos["tended"] = true
+	tb.take_events()
+	var was := int(sis["total_hp"])
+	check(tb.act({"type": "cast", "power": "divine_ministration", "target": sis["uid"]}) == "" and int(sis["total_hp"]) > was, "Divine Ministration heals a stack as before")
+	check(tb.zones.size() == 1 and String(tb.zones[0]["kind"]) == "hallowed" and (tb.zones[0]["cells"] as Array).size() == 7 and (tb.zones[0]["cells"] as Array).has(ret["cell"]) and not (tb.zones[0]["cells"] as Array).has(ser["cell"]),
+		"and the ground under it and beside it stays hallowed")
+	check(not tb.hallowed_for(ret, ret["cell"]).is_empty() and tb.hallowed_for(ser, ser["cell"]).is_empty() and tb.hallowed_for(boyz, ret["cell"]).is_empty(), "for her own troops who stand on it, nobody else")
+	var z: Dictionary = tb.zones[0]
+	var give := tb.hallow_amount(z, ret)
+	check(give > 0 and give == mini(int(ret["start_hp"]) - int(ret["total_hp"]), int(Powers.strength("divine_ministration", hos) * int(g["pct"]) / 100.0)), "it gives back %d%% of the heal (%d)" % [int(g["pct"]), give])
+	# A burn on the Retributors is lifted with it, before it bites.
+	Powers._set_burn(ret, "test_fire", 5, 2, "defender")
+	var ret_hp := int(ret["total_hp"])
+	var ser_hp := int(ser["total_hp"])
+	var began := tb.round_no
+	var guard := 0
+	tb.take_events()
+	while not tb.over and tb.round_no == began and guard < 100:
+		guard += 1
+		tb.act({"type": "defend"})
+	var mends: Array = tb.take_events().filter(func(e): return e["t"] == "ground" and e["what"] == "mends")
+	# (Her skill Acts of Faith heals the whole army a little first, on the ground or off it.)
+	var full := int(Powers.strength("divine_ministration", hos) * int(g["pct"]) / 100.0)
+	var got: Array = []
+	if mends.size() == 1:
+		got = (mends[0]["targets"] as Array).filter(func(t): return int(t["slot"]) == int(ret["index"]))
+	check(got.size() == 1 and int(got[0]["healed"]) == full and (got[0].get("status", []) as Array).has("cleansed"), "when the round ends the ground mends the Retributors on it by %d and cleanses them (%s)" % [full, str(mends)])
+	check(int(ret["total_hp"]) >= ret_hp + full and (ret.get("burns", {}) as Dictionary).is_empty(), "their health is back and the burn is gone before it bites (%d -> %d)" % [ret_hp, int(ret["total_hp"])])
+	check(mends.size() == 1 and not (mends[0]["targets"] as Array).any(func(t): return int(t["slot"]) == int(ser["index"])) and int(ser["total_hp"]) - ser_hp < full, "the Seraphim off it get nothing from it")
+	guard = 0
+	while not tb.over and tb.round_no < began + int(g["rounds"]) and guard < 300:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(tb.over or tb.zones.is_empty(), "after %d rounds the ground is plain earth again" % int(g["rounds"]))
+
+
+## Decision 0084: the Warboss's Tellyporta takes machines too.
+func test_tellyporta() -> void:
+	var gate: Dictionary = TacticalBattle.gate_of("tellyporta")
+	check(int(gate.get("keep", 0)) >= 2 and bool(gate.get("big", false)) and not gate.get("hero", false) and Powers.field_only("tellyporta"), "the data says the Tellyporta takes machines and never the Warboss (%s)" % str(gate))
+	var tb := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 30}, {"unit": "deff_dread", "count": 2}], [{"unit": "retributors", "count": 6}, {"unit": "battle_sisters", "count": 30}], master("warboss", 12)))
+	clear_obstacles(tb)
+	spend_waaagh(tb, "attacker")
+	spend_miracles(tb, "defender")
+	var boss := hero(tb, "attacker")
+	var mob := stack(tb, "attacker", "boyz")
+	var dread := stack(tb, "attacker", "deff_dread")
+	var guns := stack(tb, "defender", "retributors")
+	put(tb, boss, Vector2i(0, 4))
+	put(tb, mob, Vector2i(0, 2))
+	put(tb, dread, Vector2i(0, 6))
+	put(tb, guns, Vector2i(12, 2))
+	put(tb, stack(tb, "defender", "battle_sisters"), Vector2i(12, 7))
+	bring_up(tb, boss)
+	var far := int(gate["keep"])
+	var cells: Array = tb.gate_cells(boss, "tellyporta", dread)
+	check(not cells.is_empty() and cells.all(func(c): return Hex.distance(c, guns["cell"]) >= far), "the Tellyporta sets a Deff Dread down at least %d hexes from every enemy" % far)
+	var who: Array = tb.power_targets(boss, "tellyporta")
+	check(who.has(dread) and who.has(mob) and not who.has(boss), "machines and mobs, never the Warboss")
+	check(tb.gate_cells(boss, "da_jump", dread).is_empty(), "Da Jump still takes no machine")
+	tb.take_events()
+	check(tb.act({"type": "cast", "power": "tellyporta", "target": dread["uid"], "to": Vector2i(9, 3)}) == "" and dread["cell"] == Vector2i(9, 3), "the Deff Dreads go through")
+	check(tb.take_events().any(func(e): return e["t"] == "move" and e.get("teleport", false) and String(e.get("gate", "")) == "tellyporta"), "told as a move through the Tellyporta")
+	# The battle AI: Deff Dreads too far to land a blow are sent through, to a hex they
+	# strike from.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "deff_dread", "count": 3}], [{"unit": "retributors", "count": 8}, {"unit": "battle_sisters", "count": 30}], master("warboss", 12)))
+	clear_obstacles(tb2)
+	spend_waaagh(tb2, "attacker")
+	spend_miracles(tb2, "defender")
+	var boss2 := hero(tb2, "attacker")
+	var dread2 := stack(tb2, "attacker", "deff_dread")
+	put(tb2, boss2, Vector2i(0, 4))
+	put(tb2, dread2, Vector2i(0, 2))
+	put(tb2, stack(tb2, "defender", "retributors"), Vector2i(12, 2))
+	put(tb2, stack(tb2, "defender", "battle_sisters"), Vector2i(12, 7))
+	bring_up(tb2, boss2)
+	var a := BattleAI.choose(tb2, boss2)
+	check(tb2.can(a) == "" and a["type"] == "cast" and String(a.get("power", "")) == "tellyporta" and a.get("target", -1) == dread2["uid"], "the AI's Warboss sends his Deff Dreads through (%s)" % str(a))
+	# In a quick battle it has nothing to work on.
+	var own_q := [{"total_hp": 50, "start_hp": 50, "is_hero": false, "ranged": false, "effects": [], "side": "attacker", "unit": "deff_dread", "count": 1, "hp_each": 50}]
+	var caster_q := {"total_hp": 10, "is_hero": true, "ranged": false, "effects": [], "side": "attacker", "powers": ["tellyporta"], "pp": 20, "cast": {}}
+	check(Powers.targets("tellyporta", caster_q, own_q, []).is_empty() and Powers.targets("dark_obscuration", caster_q, own_q, []).is_empty(), "in a quick battle the Tellyporta and the darkness have nothing to work on")
+
+
+## Decision 0084: the Chaos Lord's Dark Obscuration.
+func test_dark_obscuration() -> void:
+	var g: Dictionary = TacticalBattle.ground_of("dark_obscuration")
+	check(String(g.get("kind", "")) == "dark" and int(g.get("rounds", 0)) >= 1 and int(g.get("within", 0)) >= 1 and Powers.field_only("dark_obscuration"), "the data says how long the darkness stays and from how near troops in it are seen (%s)" % str(g))
+	var near := int(g["within"])
+	var tb := TacticalBattle.new(battle_of([{"unit": "havocs", "count": 6}, {"unit": "cultists", "count": 30}], [{"unit": "retributors", "count": 6}, {"unit": "battle_sisters", "count": 20}, {"unit": "exorcist", "count": 1}], master("chaos_lord", 12)))
+	clear_obstacles(tb)
+	spend_miracles(tb, "defender")
+	var lord := hero(tb, "attacker")
+	var hav := stack(tb, "attacker", "havocs")
+	var cult := stack(tb, "attacker", "cultists")
+	var ret := stack(tb, "defender", "retributors")
+	var sis := stack(tb, "defender", "battle_sisters")
+	var exo := stack(tb, "defender", "exorcist")
+	put(tb, lord, Vector2i(0, 4))
+	put(tb, hav, Vector2i(3, 4))
+	put(tb, cult, Vector2i(3, 7))
+	put(tb, ret, Vector2i(10, 4))
+	put(tb, sis, Vector2i(3 + near, 4))
+	put(tb, exo, Vector2i(12, 8))
+	bring_up(tb, lord)
+	check(tb.sees(ret["cell"], hav["cell"]) and tb.shot_at(ret, ret["cell"], hav["cell"]) > 0.0, "before it the Retributors see the Havocs across the field")
+	tb.take_events()
+	check(tb.act({"type": "cast", "power": "dark_obscuration", "target": hav["uid"]}) == "", "Dark Obscuration is laid over the Havocs")
+	check(tb.zones.size() == 1 and String(tb.zones[0]["kind"]) == "dark" and (tb.zones[0]["cells"] as Array).size() == 7 and tb.dark_at(hav["cell"]) == near and tb.dark_at(cult["cell"]) == 0, "darkness lies on their hex and the six around it")
+	check(tb.take_events().any(func(e): return e["t"] == "ground" and e["what"] == "laid" and String(e["kind"]) == "dark"), "the event says so")
+	check(not tb.sees(ret["cell"], hav["cell"]) and tb.shot_at(ret, ret["cell"], hav["cell"]) == 0.0 and tb.blocker(ret["cell"], hav["cell"]) == hav["cell"], "the Retributors far off no longer see them")
+	check(tb.sees(hav["cell"], ret["cell"]) and tb.shot_at(hav, hav["cell"], ret["cell"]) > 0.0, "the Havocs fire out of it as ever")
+	check(tb.sees(sis["cell"], hav["cell"]), "Sisters %d hexes away still see them" % near)
+	check(tb.sees(ret["cell"], cult["cell"]), "and troops beside the darkness are seen as ever")
+	var fc := tb.forecast(ret, hav, true, ret["cell"])
+	check(fc["hidden"], "a shot at them from afar is a shot at nothing")
+	check(tb.aims(exo, exo["cell"], hav["cell"]) and tb.shot_at(exo, exo["cell"], hav["cell"]) > 0.0, "the Exorcist's missiles fall into it blind")
+	var back := tb.forecast(hav, ret, true, hav["cell"])
+	check(not back["hidden"] and not back["back"], "and the Retributors do not answer fire they cannot see (%s)" % str(back.get("back")))
+	bring_up(tb, ret)
+	if not tb.over and tb.active()["uid"] == ret["uid"]:
+		check(tb.can({"type": "shoot", "target": hav["uid"]}) != "", "the order to fire at them is refused")
+	# The battle AI: its Chaos Lord lays the darkness over Havocs the enemy's guns reach,
+	# and not where nobody is shot at.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "havocs", "count": 6}], [{"unit": "retributors", "count": 10}, {"unit": "retributors", "count": 10}], master("chaos_lord", 12)))
+	clear_obstacles(tb2)
+	spend_miracles(tb2, "defender")
+	var lord2 := hero(tb2, "attacker")
+	var hav2 := stack(tb2, "attacker", "havocs")
+	var guns: Array = tb2.sides["defender"].filter(func(u): return not u["is_hero"])
+	put(tb2, lord2, Vector2i(0, 7))
+	put(tb2, hav2, Vector2i(2, 2))
+	put(tb2, guns[0], Vector2i(8, 2))
+	put(tb2, guns[1], Vector2i(8, 4))
+	bring_up(tb2, lord2)
+	for f in guns:
+		f["acted"] = false
+	var a := BattleAI.choose(tb2, lord2)
+	check(tb2.can(a) == "" and a["type"] == "cast" and String(a.get("power", "")) == "dark_obscuration" and a.get("target", -1) == hav2["uid"], "the AI's Chaos Lord lays the darkness over Havocs under the guns (%s)" % str(a))
+	for f in guns:
+		f["acted"] = true
+	var b := BattleAI.choose(tb2, lord2)
+	check(String(b.get("power", "")) != "dark_obscuration", "and keeps his points when the guns have fired (%s)" % str(b))
+	var began := tb.round_no
+	var guard := 0
+	while not tb.over and tb.round_no < began + int(g["rounds"]) and guard < 300:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(tb.over or (tb.zones.is_empty() and tb.sees(ret["cell"], hav["cell"])), "after %d rounds the darkness lifts" % int(g["rounds"]))
 
 
 ## Powers that work the ground (decision 0082): a vortex that stays and drifts.
