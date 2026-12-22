@@ -20,6 +20,17 @@ const KINDS := {"blast": "Strike", "buff": "Blessing", "curse": "Curse", "heal":
 const FLAVOUR := Color("#6a5236")
 
 
+## What kind of power it is, in a word. One that works the ground (decision 0082) is
+## named by what it does there, not by its effect's type.
+static func kind_name(p: Dictionary) -> String:
+	var fx: Dictionary = p["effect"]
+	if fx.has("gate"):
+		return "Teleport"
+	if String((fx.get("ground", {}) as Dictionary).get("kind", "")) == "smoke":
+		return "Smoke"
+	return String(KINDS.get(String(fx["type"]), "Power"))
+
+
 ## Where a power works: "in battle", "on the map", or both.
 static func where_words(power_id: String) -> String:
 	var use := String(GameData.powers[power_id].get("use", "battle"))
@@ -215,7 +226,7 @@ func _power_entry(id: String) -> Control:
 	var mid := UIKit.vbox(0)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(mid)
-	var kind := String(KINDS.get(String(p["effect"]["type"]), "Power"))
+	var kind := kind_name(p)
 	var where := where_words(id)
 	var name := UIKit.label("%s  ·  %s %s" % [p["name"], kind, where], 16, INK if known else FADED)
 	name.add_theme_font_override("font", UIKit.caps_font(0))

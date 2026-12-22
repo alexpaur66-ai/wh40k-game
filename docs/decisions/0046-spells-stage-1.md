@@ -82,6 +82,7 @@ Each power's `"source"`. All names in stage 1 are tabletop names (`"lore": "cano
 - **SoB9**: [Goonhammer, Codex Adepta Sororitas 9th edition](https://goonhammer.com/codex-adepta-sororitas-9th-edition-the-goonhammer-review).
 - **O9**: [Goonhammer, Codex Orks 9th edition](https://www.goonhammer.com/codex-orks-9th-edition-the-goonhammer-review).
 - **CSM9**: [Goonhammer, Codex Chaos Space Marines 9th edition](https://goonhammer.com/codex-chaos-space-marines-9th-edition-review-part-1-overview-and-army-rules).
+- **C10** (added by decision 0082): [Wargamer, the 10th edition's core stratagems](https://www.wargamer.com/warhammer-40k/stratagems), for Smokescreen.
 
 ## Tools
 - `tools/dev/power_probe.gd -- class=weirdboy stage=1 n=20 worth`: a class's win rate, casts per battle, and with `worth` each power held back. `set=<power>.<key>=<json>` tries another number without editing the data (several can run side by side), `knob=blow_weight=1.0` tries the caster's weights, `take=fire_discipline` has the hero take a skill as decision 0041's tests do, `off=all` shows the class without powers.

@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles", "glory", "rod", "ladz", "squads", "runts", "sisters", "walkers"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles", "glory", "rod", "ladz", "squads", "runts", "sisters", "walkers", "groundwork"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -817,6 +817,52 @@ func _walkers(gs: GameState, me: Dictionary, tag: String) -> void:
 		var got: Array = all.filter(func(u): return not u["is_hero"] and u["unit"] == pair[0])
 		t.check(not got.is_empty() and opening.has_trait(got[0], String(pair[1])), "%s: the field has %s with %s" % [tag, pair[0], pair[1]])
 	t.check(not opening.objectives.is_empty(), "%s: the field has ground worth holding" % tag)
+	var won := 0
+	for seed in 4:
+		var played: Dictionary = b.duplicate(true)
+		played["seed"] = seed + 1
+		var tb := TacticalBattle.new(played)
+		tb.auto_finish()
+		if tb.result()["winner"] == "attacker":
+			won += 1
+	t.check(won >= 3, "%s: played on the battlefield by the officers of both sides, the hero wins (%d of 4)" % [tag, won])
+
+
+## Powers that work the ground (decision 0082): each variant's hero knows its power, the
+## note's numbers are the data's, and the battle is one the hero wins.
+func _groundwork(gs: GameState, me: Dictionary, tag: String) -> void:
+	var foe = gs.hero_at(Showcase.target(gs))
+	t.check(foe != null and int(foe["owner"]) == 1, "%s: the foe's hero stands beside ours" % tag)
+	if foe == null:
+		return
+	var gate := TacticalBattle.gate_of("gate_of_infinity")
+	var jump := TacticalBattle.gate_of("da_jump")
+	var smoke := TacticalBattle.ground_of("smokescreen")
+	var cursed := TacticalBattle.ground_of("cursed_earth")
+	var vortex := TacticalBattle.ground_of("vortex_of_doom")
+	var said := " ".join(Showcase.of(gs).get("try", []))
+	for e in Showcase.all():
+		if String(e["id"]) == "groundwork":
+			said += " " + String(e.get("summary", ""))
+	t.check(said.contains("at least %d or %d hexes from every enemy" % [int(gate.get("keep", 0)), int(jump.get("keep", 0))]), "%s: the note's numbers for the gates are the data's (%d and %d)" % [tag, int(gate.get("keep", 0)), int(jump.get("keep", 0))])
+	t.check(said.contains("lays smoke for %d rounds" % int(smoke.get("rounds", 0))) and said.contains("for %d rounds nobody on a hex under smoke shoots" % int(smoke.get("rounds", 0))), "%s: and for the smoke (%d rounds)" % [tag, int(smoke.get("rounds", 0))])
+	t.check(said.contains("leaves the ground cursed for %d rounds" % int(cursed.get("rounds", 0))) and said.contains("the ground stays cursed for %d rounds" % int(cursed.get("rounds", 0))), "%s: and for the cursed earth (%d rounds)" % [tag, int(cursed.get("rounds", 0))])
+	t.check(said.contains("stays for %d rounds, strikes everyone beside it for %d%%" % [int(vortex.get("rounds", 0)), int(vortex.get("pct", 0))]) and said.contains("it stays for %d rounds, strikes everyone on its hex and beside it for %d%%" % [int(vortex.get("rounds", 0)), int(vortex.get("pct", 0))]),
+		"%s: and for the vortex (%d rounds, %d%%)" % [tag, int(vortex.get("rounds", 0)), int(vortex.get("pct", 0))])
+	var theirs: Array = {"librarian": ["gate_of_infinity", "vortex_of_doom"], "captain": ["smokescreen"], "weirdboy": ["da_jump"], "sorcerer": ["cursed_earth"]}.get(String(me.get("class_id", "")), [])
+	t.check(not theirs.is_empty() and theirs.all(func(id): return (me["powers"] as Array).has(id)), "%s: the hero knows %s" % [tag, ", ".join(theirs)])
+	var b: Dictionary = gs.battle_preview(me, Showcase.target(gs))
+	t.check(String(b.get("context", "field")) == "field", "%s: a battle in the open" % tag)
+	var opening := TacticalBattle.new(b.duplicate(true))
+	var lord: Dictionary = {}
+	for u in opening.sides["attacker"]:
+		if u["is_hero"]:
+			lord = u
+	t.check(not lord.is_empty() and theirs.all(func(id): return (lord["powers"] as Array).has(id) and int(lord["pp"]) >= Powers.cost(id)), "%s: on the battlefield the hero has the power and the points for it" % tag)
+	if not lord.is_empty() and theirs.has("gate_of_infinity"):
+		t.check(not opening.power_targets(lord, "gate_of_infinity").is_empty(), "%s: and troops on foot to send through the gate" % tag)
+	if not lord.is_empty() and theirs.has("da_jump"):
+		t.check(not opening.power_targets(lord, "da_jump").is_empty(), "%s: and a mob on foot for Da Jump" % tag)
 	var won := 0
 	for seed in 4:
 		var played: Dictionary = b.duplicate(true)

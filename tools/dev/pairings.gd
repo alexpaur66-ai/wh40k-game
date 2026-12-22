@@ -13,7 +13,9 @@ extends SceneTree
 ## hero's aura, cls.<class>.<key>=<json> a number of a hero class in data/heroes.json,
 ## lvl.<class>.<stat>=N what a class gains a level and base.<class>.<stat>=N what it
 ## begins with (attack, defense, hp, damage; a class's damage is a range, and base.<class>.damage
-## is its low end), nopow=<class> that class without its powers: decision 0075).
+## is its low end), nopow=<class> that class without its powers: decision 0075;
+## hold=<power>,<power> no hero casts those powers, and count=<power>,<power> prints
+## after each row how often they were cast in its fights: decision 0082).
 
 func _initialize() -> void:
 	GameData.ensure_loaded()
@@ -21,6 +23,8 @@ func _initialize() -> void:
 	var stages: Array = range(Balance.SKIRMISH_STAGES.size())
 	var only := ""
 	var nopow := ""
+	var hold: Array = []
+	var count: Array = []
 	for a in OS.get_cmdline_user_args():
 		var key := a.get_slice("=", 0)
 		var value := a.get_slice("=", 1)
@@ -32,6 +36,10 @@ func _initialize() -> void:
 			only = value
 		elif key == "nopow":
 			nopow = value
+		elif key == "hold":
+			hold = Array(value.split(",", false))
+		elif key == "count":
+			count = Array(value.split(",", false))
 		elif key.begins_with("lvl."):
 			GameData.hero_classes[key.get_slice(".", 1)]["per_level"][key.get_slice(".", 2)] = float(value)
 		elif key.begins_with("base."):
@@ -81,6 +89,7 @@ func _initialize() -> void:
 			var fights := 0
 			var fell := 0
 			var rounds := 0
+			var casts := {}
 			for b in classes:
 				if a == b:
 					line += " %-10s" % "."
@@ -97,7 +106,12 @@ func _initialize() -> void:
 						var hero = tb.battle[side_key].get("hero")
 						if nopow != "" and hero != null and String(hero.get("class_id", "")) == nopow:
 							tb._hero(side_key)["powers"] = []
+						if hero != null and not hold.is_empty():
+							tb._hero(side_key)["powers"] = (tb._hero(side_key)["powers"] as Array).filter(func(id): return not hold.has(id))
 					tb.auto_finish()
+					for id in count:
+						var words := " casts %s" % String(GameData.powers[id]["name"])
+						casts[id] = int(casts.get(id, 0)) + tb.log_lines.filter(func(l): return String(l).contains(words)).size()
 					var r := tb.result()
 					if r["winner"] == mine:
 						won += 1
@@ -110,6 +124,8 @@ func _initialize() -> void:
 				won_all += won
 				fights += n
 			print(line, "  %3d%%  %3d%%       %.1f" % [roundi(100.0 * won_all / fights), roundi(100.0 * fell / fights), float(rounds) / fights])
+			for id in count:
+				print("    %s: cast %d times in %d fights" % [GameData.powers[id]["name"], int(casts.get(id, 0)), fights])
 	quit(0)
 
 

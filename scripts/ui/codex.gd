@@ -480,7 +480,7 @@ func _discipline_page(d: String) -> void:
 			var p: Dictionary = GameData.powers[pid]
 			var row := UIKit.hbox(10)
 			row.add_child(UIKit.power_tile(pid, 48))
-			var kind := String(Spellbook.KINDS.get(String(p["effect"]["type"]), "Power"))
+			var kind := Spellbook.kind_name(p)
 			var flav := String(p.get("flavour", ""))
 			row.add_child(_para("[b]%s[/b]  [color=#%s]%s %s, %d %s[/color]\n%s%s" % [p["name"], UIKit.DIM.to_html(false), kind,
 				Spellbook.where_words(pid), Powers.cost(pid), disc["points"], p["text"],
@@ -497,7 +497,7 @@ func _power_page(pid: String) -> void:
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
 	t.add_child(_title(String(p["name"])))
-	var kind := String(Spellbook.KINDS.get(String(p["effect"]["type"]), "Power"))
+	var kind := Spellbook.kind_name(p)
 	t.add_child(UIKit.label("%s, level %s  ·  %s %s  ·  %d %s" % [disc.get("name", ""), ["I", "II", "III", "IV"][int(p["level"]) - 1], kind,
 		Spellbook.where_words(pid), Powers.cost(pid), disc.get("points", "points")], 16, UIKit.GOLD))
 	if p.has("subfaction"):
@@ -738,6 +738,18 @@ static func rules_text(text: String) -> String:
 		"shock_pct": int(TacticalBattle.trait_info("shock_assault").get("pct", 0)),
 		"marauder_units": _and_list(_units_with_trait("marauders")),
 		"braced_guns": _and_list(_units_with_trait("long_range")),
+		# Powers that work the ground (decision 0082).
+		"gate_name": String(GameData.powers["gate_of_infinity"]["name"]),
+		"jump_name": String(GameData.powers["da_jump"]["name"]),
+		"smoke_name": String(GameData.powers["smokescreen"]["name"]),
+		"cursed_name": String(GameData.powers["cursed_earth"]["name"]),
+		"vortex_name": String(GameData.powers["vortex_of_doom"]["name"]),
+		"gate_keep": int(TacticalBattle.gate_of("gate_of_infinity").get("keep", 0)),
+		"jump_keep": int(TacticalBattle.gate_of("da_jump").get("keep", 0)),
+		"smoke_rounds": int(TacticalBattle.ground_of("smokescreen").get("rounds", 0)),
+		"cursed_rounds": int(TacticalBattle.ground_of("cursed_earth").get("rounds", 0)),
+		"vortex_rounds": int(TacticalBattle.ground_of("vortex_of_doom").get("rounds", 0)),
+		"vortex_pct": int(TacticalBattle.ground_of("vortex_of_doom").get("pct", 0)),
 		# Three troops with a rule of their own (decision 0077).
 		"bitz_units": _and_list(_units_with_trait("good_bitz")),
 		"bitz_pct": int(TacticalBattle.trait_info("good_bitz").get("pct", 0)),

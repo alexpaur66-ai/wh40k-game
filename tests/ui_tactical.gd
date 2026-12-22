@@ -23,6 +23,7 @@ extends SceneTree
 ##                    ... -s res://tests/ui_tactical.gd -- only=runts      (tests/ui_runts.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=sisters    (tests/ui_sisters.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=walkers    (tests/ui_walkers.gd)
+##                    ... -s res://tests/ui_tactical.gd -- only=groundwork (tests/ui_groundwork.gd)
 
 ## Loaded at run time: the scene uses the Audio autoload, which does not exist yet
 ## when a -s script is compiled.
@@ -103,6 +104,10 @@ func _run() -> void:
 		return
 	if only == "walkers":
 		await _walkers()
+		_finish()
+		return
+	if only == "groundwork":
+		await _groundwork()
 		_finish()
 		return
 	if only == "teleport":
@@ -524,6 +529,7 @@ func _run() -> void:
 	await _runts()
 	await _sisters()
 	await _walkers()
+	await _groundwork()
 	await _teleport()
 	await _specialists()
 	await _pacts()
@@ -654,6 +660,17 @@ func _walkers() -> void:
 	if part != null:
 		ran = await part.run(self)
 	_check(ran == true, "the part for the Dreadnought, the Cultists, the Raptors, the Helbrute and the Defiler (tests/ui_walkers.gd) ran to its end")
+
+
+## Powers that work the ground: the Gate of Infinity, Vortex of Doom, Smokescreen and
+## Cursed Earth (decision 0082).
+func _groundwork() -> void:
+	var part = TestEnv.part("res://tests/ui_groundwork.gd")
+	_check(part != null, "tests/ui_groundwork.gd compiles")
+	var ran = false
+	if part != null:
+		ran = await part.run(self)
+	_check(ran == true, "the part for powers that work the ground (tests/ui_groundwork.gd) ran to its end")
 
 
 ## Miracle dice, as a person spends one (decision 0072).
