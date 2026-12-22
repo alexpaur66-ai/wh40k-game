@@ -193,7 +193,7 @@ POWER_GLYPH = {
     "psalm_of_righteous_smiting": ("relic", "mace"), "litany_of_enduring_faith": "heart", "pure_faith": ("relic", "amulet"),
     "blessings_of_the_faithful": ("power", "bless"), "suffering_and_sacrifice": ("relic", "nails"), "final_redemption": "laurel",
     # Stratagems
-    "armour_of_contempt": ("relic", "armour"), "honour_the_chapter": ("relic", "sword"), "hellfire_shells": "shard",
+    "armour_of_contempt": ("relic", "armour"), "smokescreen": "wave", "honour_the_chapter": ("relic", "sword"), "hellfire_shells": "shard",
     "transhuman_physiology": "helm", "steady_advance": "boot", "linebreaker_bombardment": "comet", "combat_revival": ("relic", "device"),
     # Librarius
     "quickening": "wings", "the_avenger": "flame", "machine_curse": "cog", "temporal_corridor": "hourglass",

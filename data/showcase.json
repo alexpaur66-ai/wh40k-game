@@ -2,6 +2,47 @@
 	"_comment": "Showcases (decision 0056): ready-made games the title's What's new window starts at once, so what a build added can be tried in a few minutes. scripts/core/showcase.gd builds them and explains every key; tests/showcase_tests.gd checks each one. 'build' is the morning build that first carries the feature (the day after a merge made after 05:17 UTC). A pull request that adds something a player can see adds an entry here.",
 	"showcases": [
 		{
+			"id": "groundwork",
+			"build": "2026-12-22",
+			"prs": [112],
+			"title": "Powers that work the ground",
+			"summary": "Five powers now do on the battlefield what no blast does. The Librarian's Gate of Infinity and the Weirdboy's Da Jump set a stack of their troops down on any free hex at least 2 or 3 hexes from every enemy. The Captain's Smokescreen lays smoke for 2 rounds that nobody shoots into, out of or through. The Sorcerer's Cursed Earth leaves the ground cursed for 3 rounds. The Librarian's Vortex of Doom stays for 2 rounds, strikes everyone beside it for 50% when each round ends, and drifts.",
+			"art": ["screens", "battle_field"],
+			"variants": [
+				{"label": "A Librarian: the Gate of Infinity and a Vortex of Doom", "faction": "space_marines", "subfaction": "ultramarines", "class": "librarian", "foe": "sororitas", "foe_class": "canoness", "worth": 34000,
+					"how": "On the Librarian's turn press C and pick Gate of Infinity, click the Assault Intercessors, then a hex with a blue mark beside the Retributors at the back: they strike from there in the same round. In a later round open a Vortex of Doom on a knot of Sisters and keep your own troops a hex away from it: it strikes when each round ends, then drifts.",
+					"army": [["assault_intercessors", 40], ["terminators", 6], ["tactical_marines", 40], ["intercessors", 30]],
+					"foe_army": [["battle_sisters", 60], ["retributors", 12], ["dominions", 12], ["exorcist", 1]]},
+				{"label": "A Captain: smoke over the blades", "faction": "space_marines", "subfaction": "ultramarines", "class": "captain", "foe": "chaos", "foe_class": "chaos_lord", "worth": 34000,
+					"how": "Walk the Assault Intercessors toward the Havocs. On the Captain's turn press C, pick Smokescreen and click them: hover them on the Havocs' turn and the plate says Out of sight. The smoke stays two rounds; charge out of it. Keep it off your own Tactical Marines: nobody in smoke shoots.",
+					"army": [["assault_intercessors", 40], ["scouts", 40], ["tactical_marines", 30], ["dreadnought", 2]],
+					"foe_army": [["havocs", 10], ["chaos_marines", 30], ["cultists", 80], ["chosen", 10]]},
+				{"label": "A Weirdboy: Da Jump", "faction": "orks", "subfaction": "goffs", "class": "weirdboy", "foe": "space_marines", "foe_class": "captain", "worth": 34000,
+					"how": "On the Weirdboy's turn press C and pick Da Jump, click the Boyz, then a hex with a blue mark three hexes from the Hellblasters: the mob lands behind the Marines' line and charges in the same round. Call the Waaagh! (G) first and they walk farther from where they land.",
+					"army": [["boyz", 120], ["nobz", 20], ["meganobz", 6], ["gretchin", 100]],
+					"foe_army": [["tactical_marines", 40], ["hellblasters", 8], ["intercessors", 30], ["scouts", 30]]},
+				{"label": "A Sorcerer: Cursed Earth", "faction": "chaos", "subfaction": "tzeentch", "class": "sorcerer", "foe": "orks", "foe_class": "warboss", "worth": 34000,
+					"how": "Let the Orks come. On the Sorcerer's turn press C, pick Cursed Earth and click a mob in the middle of their line: the violet hexes stay cursed for three rounds, and every mob that ends its move on them is cursed as well. Hover such a hex on an Ork's turn to read what waits there.",
+					"army": [["chaos_marines", 40], ["havocs", 10], ["cultists", 80], ["helbrute", 2]],
+					"foe_army": [["boyz", 120], ["nobz", 16], ["stormboyz", 30], ["gretchin", 80]]}
+			],
+			"try": [
+				"Answer the battle's question with Attack! to command it on the battlefield.",
+				"$how",
+				"Gate of Infinity and Da Jump: pick the power, click a stack on foot, then a hex with a blue mark. It takes the hero's turn, not theirs.",
+				"Smokescreen: for 2 rounds nobody on a hex under smoke shoots or is shot at, and no shot or warp blast flies through it. Blows are struck as ever.",
+				"Cursed Earth: the ground stays cursed for 3 rounds, and an enemy that ends its move on it is cursed as well.",
+				"Vortex of Doom: it stays for 2 rounds, strikes everyone on its hex and beside it for 50% when each round ends, friend and foe, then drifts one hex.",
+				"The codex has them under Rules of war, Powers that work the ground."
+			],
+			"steps": [
+				{"do": "game", "map": "ember_reach", "seats": [{"faction": "$faction", "subfaction": "$subfaction", "class": "$class"}, {"faction": "$foe", "class": "$foe_class", "ai": "normal"}]},
+				{"do": "day", "day": 3},
+				{"do": "hero", "level": 12, "powers": "all", "army": "$army", "worth": "$worth", "out": 3},
+				{"do": "foe_hero", "level": 8, "army": "$foe_army", "worth": 20000}
+			]
+		},
+		{
 			"id": "walkers",
 			"build": "2026-12-21",
 			"prs": [111],

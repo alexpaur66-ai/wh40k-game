@@ -1250,7 +1250,7 @@ func test_powers_learned_and_points() -> void:
 	lib["skills"]["psychic_mastery"] = 4
 	Powers.sync(lib)
 	check(lib["powers"].has("vortex_of_doom") and lib["powers"].has("gate_of_infinity"), "a Master who studied knows the level 4 powers")
-	check(Powers.battle_powers(lib).has("vortex_of_doom") and not Powers.battle_powers(lib).has("gate_of_infinity") and Powers.map_powers(lib) == ["temporal_corridor", "gate_of_infinity"], "battle and map powers are told apart")
+	check(Powers.battle_powers(lib).has("vortex_of_doom") and Powers.battle_powers(lib).has("gate_of_infinity") and not Powers.battle_powers(lib).has("temporal_corridor") and Powers.map_powers(lib) == ["temporal_corridor", "gate_of_infinity"], "battle and map powers are told apart")
 	check(gs.set_power_enabled(lib, "smite", false) == "" and not Powers.battle_powers(lib).has("smite"), "a power can be held back")
 	check(gs.set_power_enabled(lib, "smite", true) == "" and Powers.battle_powers(lib).has("smite"), "and released again")
 	check(gs.set_power_enabled(lib, "frazzle", false) != "", "unknown powers are refused")
@@ -1288,7 +1288,7 @@ func test_powers_in_battle() -> void:
 	foe_hero["powers"] = []
 	var foes := _side(gs, foe_hero, [{"unit": "boyz", "count": 40}, {"unit": "gretchin", "count": 30}], "defender")
 	var me: Dictionary = own[0]
-	check(me["pp"] == Powers.max_points(lib) and me["powers"].has("smite") and not me["powers"].has("gate_of_infinity"), "the hero combatant carries points and battle powers")
+	check(me["pp"] == Powers.max_points(lib) and me["powers"].has("smite") and me["powers"].has("gate_of_infinity") and not me["powers"].has("temporal_corridor"), "the hero combatant carries points and battle powers")
 	check(Powers.target_kind("smite") == "enemy" and Powers.target_kind("storm_of_the_emperors_wrath") == "enemies" and Powers.target_kind("fury_of_the_ancients") == "line" and Powers.target_kind("vortex_of_doom") == "area" and Powers.target_kind("might_of_heroes") == "ally" and Powers.target_kind("veil_of_time") == "allies", "target kinds")
 	# Blast: full strength on troops, half on a hero.
 	var raw := Powers.strength("smite", me)
@@ -1415,7 +1415,7 @@ func test_map_powers() -> void:
 	lib["skills"]["psychic_mastery"] = 3
 	Powers.learn_all(lib)
 	var cells := gs.map_power_cells(lib, "gate_of_infinity")
-	var reach := int(GameData.powers["gate_of_infinity"]["effect"]["range"])
+	var reach := int(Powers.map_fx("gate_of_infinity")["range"])
 	check(not cells.is_empty(), "Gate of Infinity has somewhere to go")
 	var ok := true
 	for c in cells:

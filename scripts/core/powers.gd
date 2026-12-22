@@ -314,6 +314,15 @@ static func aims_at_enemy(power_id: String) -> bool:
 	return AIM_ENEMY.has(target_kind(power_id))
 
 
+## True for a power that only works the battlefield itself (decision 0082): it moves a
+## stack through the warp ("gate") or lays something on the ground ("ground") and gives
+## the unit it is aimed at nothing else. A quick battle has no ground, so there it finds
+## nothing to work on and is never cast.
+static func field_only(power_id: String) -> bool:
+	var fx: Dictionary = GameData.powers[power_id]["effect"]
+	return String(fx["type"]) == "buff" and (fx.has("gate") or fx.has("ground"))
+
+
 ## True for powers that harm whoever they reach (blasts and curses).
 static func hostile(power_id: String) -> bool:
 	return String(GameData.powers[power_id]["effect"]["type"]) in ["blast", "curse"]
@@ -378,6 +387,13 @@ static func targets(power_id: String, caster: Dictionary, own: Array, foes: Arra
 	var type: String = fx["type"]
 	var kind := target_kind(power_id)
 	var out: Array = []
+	if field_only(power_id):
+		if not caster.has("cell"):
+			return out   # a quick battle: no ground to work
+		for c in own:
+			if c["total_hp"] > 0 and _fits(fx, c):
+				out.append(c)
+		return out
 	match kind:
 		"enemy", "enemies", "area", "line", "chain":
 			for c in foes:
@@ -723,6 +739,9 @@ static func apply(power_id: String, caster: Dictionary, own: Array, foes: Array,
 			total = _heal(power_id, caster, hit, event)
 		_:
 			for c in hit:
+				if field_only(power_id):
+					event["targets"].append(_target_entry(c, 0, 0, 0, 0))   # the battlefield does the rest
+					continue
 				if type == "curse" and (_denies(c, caster, rng) or _steadfast_against(fx, c)):
 					denied += 1
 					var no := _target_entry(c, 0, 0, 0, 0)
@@ -1064,8 +1083,8 @@ static func auto_pick(caster: Dictionary, own: Array, foes: Array, rng: RandomNu
 	var best := {}
 	var best_value := blow
 	for id in known:
-		if can_cast(caster, id) != "":
-			continue
+		if can_cast(caster, id) != "" or field_only(id):
+			continue   # what works the ground is the battle AI's to weigh (BattleAI._field_power)
 		var pool: Array = targets(id, caster, own, foes)
 		if pool.is_empty():
 			continue

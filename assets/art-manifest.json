@@ -1469,6 +1469,15 @@
    "note": "power badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/power_smokescreen.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/power_soultearer_portent.png",
    "prompt_id": null,
    "size": [

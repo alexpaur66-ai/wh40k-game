@@ -66,6 +66,10 @@ func _initialize() -> void:
 		"test_terrifying_assault",
 		"test_dark_ascension",
 		"test_the_defiler",
+		"test_gates_through_the_warp",
+		"test_smokescreen",
+		"test_cursed_earth_stays",
+		"test_vortex_stays_and_drifts",
 		"test_melee_charge_and_return_blow",
 		"test_hero_power",
 		"test_bonuses_and_wards",
@@ -3308,6 +3312,372 @@ func test_indirect_fire() -> void:
 	check(tb2.can(a) == "" and a["type"] in ["shoot", "move"], "the AI's Exorcist gives a lawful order (%s)" % str(a))
 
 
+## Powers that work the ground (decision 0082): a gate sets a stack down elsewhere.
+func test_gates_through_the_warp() -> void:
+	var gate: Dictionary = TacticalBattle.gate_of("gate_of_infinity")
+	var jump: Dictionary = TacticalBattle.gate_of("da_jump")
+	check(int(gate.get("keep", 0)) >= 2 and bool(gate.get("hero", false)) and int(jump.get("keep", 0)) >= 2 and not jump.get("hero", false),
+		"the data says how far from the enemy a gate sets troops down, and that a Librarian may go himself (%s, %s)" % [str(gate), str(jump)])
+	check(Powers.field_only("gate_of_infinity") and Powers.field_only("da_jump") and Powers.field_only("smokescreen") and not Powers.field_only("vortex_of_doom") and not Powers.field_only("smite"),
+		"gates and smoke work the battlefield alone; a blast that leaves a vortex is still a blast")
+	check(Powers.works_in("gate_of_infinity", "battle") and Powers.works_in("gate_of_infinity", "map") and String(Powers.map_fx("da_jump")["type"]) == "teleport", "both still carry the army across the map")
+	var tb := TacticalBattle.new(battle_of([{"unit": "assault_intercessors", "count": 12}, {"unit": "tactical_marines", "count": 10}, {"unit": "dreadnought", "count": 1}],
+		[{"unit": "retributors", "count": 6}, {"unit": "battle_sisters", "count": 20}], master("librarian", 12)))
+	clear_obstacles(tb)
+	var lib := hero(tb, "attacker")
+	var blades := stack(tb, "attacker", "assault_intercessors")
+	var tacs := stack(tb, "attacker", "tactical_marines")
+	var dread := stack(tb, "attacker", "dreadnought")
+	var heavy := stack(tb, "defender", "retributors")
+	var line := stack(tb, "defender", "battle_sisters")
+	put(tb, lib, Vector2i(0, 4))
+	put(tb, blades, Vector2i(1, 2))
+	put(tb, tacs, Vector2i(1, 6))
+	put(tb, dread, Vector2i(1, 8))
+	put(tb, heavy, Vector2i(11, 2))
+	put(tb, line, Vector2i(11, 7))
+	tb.obstacles[Vector2i(8, 0)] = "rubble"
+	bring_up(tb, lib)
+	lib["blasted"] = true   # the free warp blast is not this test's business
+	var keep := int(gate["keep"])
+	var cells: Array = tb.gate_cells(lib, "gate_of_infinity", blades)
+	check(not cells.is_empty() and cells.all(func(c): return tb.is_free(c) and Hex.distance(c, heavy["cell"]) >= keep and Hex.distance(c, line["cell"]) >= keep),
+		"a gate may set them down on any free hex at least %d from every enemy (%d hexes)" % [keep, cells.size()])
+	check(not cells.has(Vector2i(8, 0)) and not cells.has(tacs["cell"]) and not cells.has(Vector2i(10, 2)), "never on wreckage, on troops or closer than that")
+	check(tb.gate_cells(lib, "gate_of_infinity", dread).is_empty() and tb.gate_cells(lib, "gate_of_infinity", heavy).is_empty(), "not a Dreadnought, and never an enemy")
+	check(not tb.gate_cells(lib, "gate_of_infinity", lib).is_empty(), "the Librarian may step through himself")
+	var pool: Array = tb.power_targets(lib, "gate_of_infinity")
+	check(pool.has(blades) and pool.has(tacs) and pool.has(lib) and not pool.has(dread), "the power may be aimed at his troops on foot and at himself")
+	var land := Vector2i(11 - keep, 2)
+	check(cells.has(land) and not tb.reach(blades).has(land), "a hex far beyond their walk is among them")
+	check(tb.can({"type": "cast", "power": "gate_of_infinity", "target": blades["uid"]}) != "", "the order needs the hex (%s)" % tb.can({"type": "cast", "power": "gate_of_infinity", "target": blades["uid"]}))
+	check(tb.can({"type": "cast", "power": "gate_of_infinity", "target": blades["uid"], "to": Vector2i(10, 2)}) != "", "and is refused next to the enemy")
+	var points := int(lib["pp"])
+	tb.take_events()
+	check(tb.act({"type": "cast", "power": "gate_of_infinity", "target": blades["uid"], "to": land}) == "", "the order is carried out")
+	check(blades["cell"] == land and tb.unit_at(land) == blades and tb.unit_at(Vector2i(1, 2)).is_empty(), "they stand on the hex he picked and have left their own")
+	check(int(lib["pp"]) == points - Powers.cost("gate_of_infinity") and lib["acted"], "it cost him his points and his turn")
+	check(not blades["effects"].has("gate_of_infinity") and not blades["acted"], "it leaves no mark on them, and their own turn is still theirs")
+	var evs: Array = tb.take_events()
+	var cast_at := -1
+	var moved_at := -1
+	for i in evs.size():
+		if evs[i]["t"] == "power" and evs[i]["power"] == "gate_of_infinity":
+			cast_at = i
+		if evs[i]["t"] == "move" and evs[i].get("teleport", false) and String(evs[i].get("gate", "")) == "gate_of_infinity":
+			moved_at = i
+	check(cast_at >= 0 and moved_at > cast_at and evs[moved_at]["path"] == [land] and evs[moved_at]["from"] == Vector2i(1, 2), "told as the power, then a move marked teleport and gate")
+	bring_up(tb, blades)
+	check(not tb.over and tb.active()["uid"] == blades["uid"] and not tb.melee_cells(blades, heavy, tb.reach(blades)).is_empty(), "on their own turn of the same round they walk onto the guns")
+	# Nobody leaves a fight through a gate; an objective they land on is taken.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "assault_intercessors", "count": 12}], [{"unit": "boyz", "count": 20}, {"unit": "gretchin", "count": 20}], master("librarian", 12)))
+	clear_obstacles(tb2)
+	var lib2 := hero(tb2, "attacker")
+	var b2 := stack(tb2, "attacker", "assault_intercessors")
+	var boyz := stack(tb2, "defender", "boyz")
+	put(tb2, lib2, Vector2i(0, 0))
+	put(tb2, b2, Vector2i(1, 4))
+	put(tb2, boyz, Vector2i(2, 4))
+	put(tb2, stack(tb2, "defender", "gretchin"), Vector2i(12, 0))
+	bring_up(tb2, lib2)
+	check(tb2.gate_cells(lib2, "gate_of_infinity", b2).is_empty() and not tb2.power_targets(lib2, "gate_of_infinity").has(b2), "with an enemy next to them they cannot be taken away")
+	put(tb2, boyz, Vector2i(12, 8))
+	tb2.objectives[Vector2i(6, 4)] = ""
+	check(tb2.act({"type": "cast", "power": "gate_of_infinity", "target": b2["uid"], "to": Vector2i(6, 4)}) == "" and tb2.held("attacker") == 1, "troops set down on an objective take it")
+	# Da Jump: the Weirdboy's mobs on foot, never himself, never a machine.
+	var tb3 := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 30}, {"unit": "deff_dread", "count": 1}], [{"unit": "retributors", "count": 6}, {"unit": "battle_sisters", "count": 30}], master("weirdboy", 12)))
+	clear_obstacles(tb3)
+	spend_waaagh(tb3, "attacker")
+	var weird := hero(tb3, "attacker")
+	var mob := stack(tb3, "attacker", "boyz")
+	var guns := stack(tb3, "defender", "retributors")
+	put(tb3, weird, Vector2i(0, 4))
+	put(tb3, mob, Vector2i(0, 2))
+	put(tb3, stack(tb3, "attacker", "deff_dread"), Vector2i(0, 7))
+	put(tb3, guns, Vector2i(12, 2))
+	put(tb3, stack(tb3, "defender", "battle_sisters"), Vector2i(12, 7))
+	bring_up(tb3, weird)
+	weird["blasted"] = true
+	var far := int(jump["keep"])
+	var jumps: Array = tb3.gate_cells(weird, "da_jump", mob)
+	check(not jumps.is_empty() and jumps.all(func(c): return Hex.distance(c, guns["cell"]) >= far), "Da Jump sets a mob down at least %d hexes from every enemy" % far)
+	check(tb3.power_targets(weird, "da_jump") == [mob], "only a mob on foot: not the Weirdboy, not the Deff Dread")
+	# The battle AI: a mob too far to land a blow is sent across the field, to a hex it
+	# strikes from; the order is lawful.
+	var a := BattleAI.choose(tb3, weird)
+	check(tb3.can(a) == "" and a["type"] == "cast" and String(a.get("power", "")) == "da_jump" and a.get("target", -1) == mob["uid"], "the AI's Weirdboy sends his Boyz through (%s)" % str(a))
+	if a.has("to"):
+		var near := false
+		for f in tb3.living("defender"):
+			if Hex.distance(a["to"], f["cell"]) <= int(mob["move"]) + 1:
+				near = true
+		check(near, "to a hex from which they strike with their next walk (%s)" % str(a["to"]))
+	# With the mob already in reach of a blow, he keeps his points for something else.
+	put(tb3, mob, Vector2i(8, 2))
+	var b := BattleAI.choose(tb3, weird)
+	check(String(b.get("power", "")) != "da_jump", "not when they get there on foot (%s)" % str(b))
+	# Weighing a gate changes nothing on the troops: with the Waaagh! on, the Boyz keep it.
+	var tb5 := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 30}], [{"unit": "retributors", "count": 6}, {"unit": "battle_sisters", "count": 30}], master("weirdboy", 12)))
+	clear_obstacles(tb5)
+	var weird5 := hero(tb5, "attacker")
+	var mob5 := stack(tb5, "attacker", "boyz")
+	put(tb5, weird5, Vector2i(0, 4))
+	put(tb5, mob5, Vector2i(0, 2))
+	put(tb5, stack(tb5, "defender", "retributors"), Vector2i(12, 2))
+	put(tb5, stack(tb5, "defender", "battle_sisters"), Vector2i(12, 7))
+	bring_up(tb5, weird5)
+	weird5["blasted"] = true
+	check(tb5.act({"type": "waaagh"}) == "" and int(mob5.get("waaagh_pct", 0)) > 0, "the Weirdboy calls the Waaagh!")
+	var on_pct := int(mob5["waaagh_pct"])
+	var on_move := int(mob5["move"])
+	var c5 := BattleAI.choose(tb5, weird5)
+	check(int(mob5.get("waaagh_pct", 0)) == on_pct and int(mob5["move"]) == on_move, "and the Boyz still have it after he has weighed Da Jump (%s)" % str(c5))
+	# Terminators have teleporters of their own: the Librarian keeps his points.
+	var tb4 := TacticalBattle.new(battle_of([{"unit": "terminators", "count": 6}], [{"unit": "retributors", "count": 8}, {"unit": "battle_sisters", "count": 30}], master("librarian", 12)))
+	clear_obstacles(tb4)
+	spend_oath(tb4, "attacker")
+	var lib4 := hero(tb4, "attacker")
+	var termis := stack(tb4, "attacker", "terminators")
+	put(tb4, lib4, Vector2i(0, 4))
+	put(tb4, termis, Vector2i(0, 2))
+	put(tb4, stack(tb4, "defender", "retributors"), Vector2i(12, 2))
+	put(tb4, stack(tb4, "defender", "battle_sisters"), Vector2i(12, 7))
+	bring_up(tb4, lib4)
+	check(not tb4.teleport_cells(termis).is_empty() and tb4.power_targets(lib4, "gate_of_infinity").has(termis) and BattleAI._field_power(tb4, lib4, tb4.living("defender")).is_empty(),
+		"the AI's Librarian opens no gate for Terminators who have teleporters of their own")
+	# A quick battle has no ground: there the power finds nothing to work on.
+	var own_q := [{"total_hp": 10, "is_hero": false, "ranged": false, "effects": [], "unit": "boyz", "side": "attacker"}]
+	var caster_q := {"total_hp": 10, "is_hero": true, "ranged": false, "effects": [], "side": "attacker", "powers": ["da_jump"], "pp": 20, "cast": {}}
+	check(Powers.targets("da_jump", caster_q, own_q, []).is_empty() and Powers.targets("smokescreen", caster_q, own_q, []).is_empty(), "in a quick battle a gate and smoke have nothing to work on")
+
+
+## Powers that work the ground (decision 0082): smoke nothing is seen through.
+func test_smokescreen() -> void:
+	var g: Dictionary = TacticalBattle.ground_of("smokescreen")
+	check(String(g.get("kind", "")) == "smoke" and int(g.get("radius", 0)) == 1 and int(g.get("rounds", 0)) >= 2, "the data says how wide the smoke lies and how long (%s)" % str(g))
+	var tb := TacticalBattle.new(battle_of([{"unit": "assault_intercessors", "count": 12}, {"unit": "tactical_marines", "count": 10}, {"unit": "scouts", "count": 10}],
+		[{"unit": "retributors", "count": 6}, {"unit": "battle_sisters", "count": 30}, {"unit": "exorcist", "count": 1}], master("captain", 12), Balance.typical_hero("canoness", 3)))
+	check(not Powers.works_in("smokescreen", "map") and int(GameData.powers["smokescreen"]["level"]) == 1, "Smokescreen is a first Rite of Battle, for the battlefield")
+	clear_obstacles(tb)
+	spend_oath(tb, "attacker")
+	spend_miracles(tb, "defender")
+	var cap := hero(tb, "attacker")
+	var blades := stack(tb, "attacker", "assault_intercessors")
+	var tacs := stack(tb, "attacker", "tactical_marines")
+	var scouts := stack(tb, "attacker", "scouts")
+	var heavy := stack(tb, "defender", "retributors")
+	var line := stack(tb, "defender", "battle_sisters")
+	put(tb, cap, Vector2i(0, 8))
+	put(tb, blades, Vector2i(6, 4))
+	put(tb, tacs, Vector2i(2, 4))
+	put(tb, scouts, Vector2i(6, 8))
+	put(tb, heavy, Vector2i(11, 4))
+	put(tb, line, Vector2i(11, 8))
+	put(tb, hero(tb, "defender"), Vector2i(12, 0))
+	var exo := stack(tb, "defender", "exorcist")
+	put(tb, exo, Vector2i(12, 2))
+	bring_up(tb, cap)
+	# Smoke over the blades would lie between his own Tactical Marines and the guns they
+	# fire at: the battle AI does not blind its own guns.
+	check(BattleAI._smoke_worth(tb, cap, "smokescreen", blades, tb.living("defender")) == 0.0 and BattleAI._field_power(tb, cap, tb.living("defender")).is_empty(), "the AI's Captain pops no smoke that would cost his own guns a shot")
+	check(tb.sees(heavy["cell"], blades["cell"]) and tb.shot_at(heavy, heavy["cell"], blades["cell"]) > 0.0 and tb.sees(tacs["cell"], heavy["cell"]), "before the smoke the guns see them")
+	var points := int(cap["pp"])
+	tb.take_events()
+	check(tb.act({"type": "cast", "power": "smokescreen", "target": blades["uid"]}) == "", "the order is carried out")
+	check(tb.zones.size() == 1 and String(tb.zones[0]["kind"]) == "smoke" and (tb.zones[0]["cells"] as Array).size() == 7 and int(cap["pp"]) == points - Powers.cost("smokescreen"), "smoke lies on their hex and the six around it")
+	check(not blades["effects"].has("smokescreen"), "it is on the ground, not on them")
+	var laid: Array = tb.take_events().filter(func(e): return e["t"] == "ground" and e["what"] == "laid")
+	check(laid.size() == 1 and String(laid[0]["kind"]) == "smoke" and (laid[0]["cells"] as Array).has(Vector2i(6, 4)) and int(laid[0]["rounds"]) == int(g["rounds"]), "the event names the hexes and the rounds")
+	check(tb.smoke_at(Vector2i(6, 4)) and tb.smoke_at(Vector2i(7, 4)) and not tb.smoke_at(Vector2i(8, 4)), "the field knows which hexes are under it")
+	check(not tb.sees(heavy["cell"], blades["cell"]) and tb.shot_at(heavy, heavy["cell"], blades["cell"]) == 0.0 and tb.blocker(heavy["cell"], blades["cell"]) != Vector2i(-1, -1), "the guns no longer see the stack in the smoke")
+	check(not tb.sees(tacs["cell"], heavy["cell"]) and not tb.sees(heavy["cell"], tacs["cell"]), "nor each other through it")
+	check(tb.sees(line["cell"], scouts["cell"]), "a line that crosses no smoke is as clear as before")
+	check(tb.reach(blades).has(Vector2i(7, 4)) or blades["acted"], "troops walk through it freely")
+	var fc := tb.forecast(heavy, blades, true, heavy["cell"])
+	check(fc.get("hidden", false), "a forecast says the target is hidden")
+	# Indirect fire falls into the smoke as it falls behind a ruin.
+	var arc := tb.forecast(exo, blades, true, exo["cell"])
+	check(tb.aims(exo, exo["cell"], blades["cell"]) and not tb.sees(exo["cell"], blades["cell"]) and arc.get("indirect", false) and not arc.get("hidden", false) and int(arc["max"]) > 0, "the Exorcist's missiles still fall into it, as indirect fire")
+	bring_up(tb, heavy)
+	if not tb.over and tb.active()["uid"] == heavy["uid"]:
+		check(tb.can({"type": "shoot", "target": blades["uid"]}) != "", "a shot at them is refused (%s)" % tb.can({"type": "shoot", "target": blades["uid"]}))
+	# An enemy one hex from a stack in the smoke sees it; a blow goes in as ever.
+	put(tb, line, Vector2i(6, 5))
+	check(Hex.distance(line["cell"], blades["cell"]) == 1 and tb.sees(line["cell"], blades["cell"]), "at one hex they see each other")
+	put(tb, line, Vector2i(11, 8))
+	# Guns in the smoke still answer a charge: that fire is at one hex.
+	put(tb, scouts, Vector2i(5, 4))
+	check(tb.smoke_at(scouts["cell"]) and tb.shot_at(scouts, scouts["cell"], heavy["cell"]) == 0.0 and tb.overwatch(line, scouts, Vector2i(4, 4)) > 0.0, "Scouts in the smoke fire at nobody far off, and still fire at whoever runs in at them")
+	put(tb, scouts, Vector2i(6, 8))
+	# The battle AI: blades alone under the guns, and the Captain behind them.
+	var tb3 := TacticalBattle.new(battle_of([{"unit": "assault_intercessors", "count": 12}], [{"unit": "retributors", "count": 8}, {"unit": "celestian_sacresants", "count": 4}], master("captain", 12)))
+	clear_obstacles(tb3)
+	spend_oath(tb3, "attacker")
+	spend_miracles(tb3, "defender")
+	var cap3 := hero(tb3, "attacker")
+	var blades3 := stack(tb3, "attacker", "assault_intercessors")
+	put(tb3, cap3, Vector2i(0, 4))
+	put(tb3, blades3, Vector2i(6, 4))
+	put(tb3, stack(tb3, "defender", "retributors"), Vector2i(12, 4))
+	put(tb3, stack(tb3, "defender", "celestian_sacresants"), Vector2i(12, 8))
+	bring_up(tb3, cap3)
+	var a := BattleAI.choose(tb3, cap3)
+	check(tb3.can(a) == "" and a["type"] == "cast" and String(a.get("power", "")) == "smokescreen" and a.get("target", -1) == blades3["uid"], "the AI's Captain pops smoke over his blades under the guns (%s)" % str(a))
+	check(BattleAI._smoke_worth(tb3, cap3, "smokescreen", blades3, tb3.living("defender")) > 0.0, "it spares them fire")
+	tb3.act({"type": "cast", "power": "smokescreen", "target": blades3["uid"]})
+	check(BattleAI._smoke_worth(tb3, cap3, "smokescreen", blades3, tb3.living("defender")) <= 0.0, "and a second smoke over the first would spare nothing")
+	# With no gun to hide from, none at all.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "assault_intercessors", "count": 12}], [{"unit": "boyz", "count": 30}], master("captain", 12)))
+	clear_obstacles(tb2)
+	spend_oath(tb2, "attacker")
+	spend_waaagh(tb2, "defender")
+	var cap2 := hero(tb2, "attacker")
+	put(tb2, cap2, Vector2i(0, 8))
+	put(tb2, stack(tb2, "attacker", "assault_intercessors"), Vector2i(5, 4))
+	put(tb2, stack(tb2, "defender", "boyz"), Vector2i(11, 4))
+	bring_up(tb2, cap2)
+	var b := BattleAI.choose(tb2, cap2)
+	check(String(b.get("power", "")) != "smokescreen", "the AI pops no smoke where no gun fires (%s)" % str(b))
+	# It thins when its rounds are over.
+	var began := tb.round_no
+	var guard := 0
+	while not tb.over and tb.round_no < began + int(g["rounds"]) and guard < 200:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(tb.zones.is_empty() and not tb.smoke_at(Vector2i(6, 4)) and (tb.over or tb.sees(heavy["cell"], blades["cell"])), "after %d rounds the smoke is gone" % int(g["rounds"]))
+	check(tb.take_events().any(func(e): return e["t"] == "ground" and e["what"] == "ends" and String(e["kind"]) == "smoke"), "and the event says so")
+
+
+## Powers that work the ground (decision 0082): cursed earth that stays.
+func test_cursed_earth_stays() -> void:
+	var g: Dictionary = TacticalBattle.ground_of("cursed_earth")
+	check(String(g.get("kind", "")) == "cursed" and int(g.get("rounds", 0)) >= 2, "the data says how long the earth stays cursed (%s)" % str(g))
+	var tb := TacticalBattle.new(battle_of([{"unit": "cultists", "count": 30}], [{"unit": "boyz", "count": 60}, {"unit": "boyz", "count": 60}, {"unit": "nobz", "count": 8}], master("sorcerer", 12)))
+	clear_obstacles(tb)
+	spend_waaagh(tb, "defender")
+	var sorc := hero(tb, "attacker")
+	var cult := stack(tb, "attacker", "cultists")
+	var foes: Array = tb.sides["defender"].filter(func(u): return not u["is_hero"])
+	put(tb, sorc, Vector2i(0, 4))
+	put(tb, cult, Vector2i(4, 4))
+	put(tb, foes[0], Vector2i(8, 4))
+	put(tb, foes[1], Vector2i(10, 1))
+	put(tb, foes[2], Vector2i(12, 8))
+	bring_up(tb, sorc)
+	tb.take_events()
+	check(tb.act({"type": "cast", "power": "cursed_earth", "target": foes[0]["uid"]}) == "", "Cursed Earth is aimed at an enemy")
+	check(foes[0]["effects"].has("cursed_earth") and not foes[1]["effects"].has("cursed_earth"), "the enemy on it is cursed as before, one far off is not")
+	check(tb.zones.size() == 1 and String(tb.zones[0]["kind"]) == "cursed" and String(tb.zones[0]["side"]) == "attacker" and (tb.zones[0]["cells"] as Array).size() == 7 and (tb.zones[0]["cells"] as Array).has(Vector2i(7, 4)),
+		"and the ground under it and around it stays cursed")
+	check(tb.take_events().any(func(e): return e["t"] == "ground" and e["what"] == "laid" and String(e["kind"]) == "cursed"), "the event says so")
+	var burn := Powers.burn_strength("cursed_earth", sorc) * int(GameData.powers["cursed_earth"]["effect"]["burn_rounds"])
+	check(tb.hazard_at(foes[1], Vector2i(7, 4)) == burn and burn > 0, "an enemy that would end its move there has that to fear (%d)" % tb.hazard_at(foes[1], Vector2i(7, 4)))
+	check(tb.hazard_at(foes[0], Vector2i(7, 4)) == 0 and tb.hazard_at(cult, Vector2i(7, 4)) == 0 and tb.hazard_at(foes[1], Vector2i(5, 4)) == 0, "not one cursed already, not the Sorcerer's own, not beside it")
+	# The battle AI walks nobody onto it while other ground is in reach.
+	put(tb, foes[1], Vector2i(9, 2))
+	bring_up(tb, foes[1])
+	var r := tb.reach(foes[1])
+	var safe := BattleAI._safe_reach(tb, foes[1], r)
+	check(r.has(Vector2i(8, 3)) and not safe.has(Vector2i(8, 3)) and safe.size() < r.size() and BattleAI._hazard(tb, foes[1], Vector2i(8, 3)) > 0.0, "the AI counts the cursed hexes out of its walks")
+	# The Boyz walk onto it all the same: the curse takes hold of them.
+	tb.take_events()
+	check(tb.act({"type": "move", "to": Vector2i(8, 3)}) == "", "the Boyz walk onto it")
+	check(foes[1]["effects"].has("cursed_earth") and not (foes[1].get("burns", {}) as Dictionary).is_empty(), "the curse takes hold of them")
+	var took: Array = tb.take_events().filter(func(e): return e["t"] == "ground" and e["what"] == "takes")
+	check(took.size() == 1 and int(took[0]["slot"]) == int(foes[1]["index"]) and took[0]["cell"] == Vector2i(8, 3) and (took[0]["status"] as Array).has("burn"), "told as the ground taking hold of them (%s)" % str(took))
+	# The Sorcerer's own troops walk over it unharmed.
+	put(tb, cult, Vector2i(6, 3))
+	bring_up(tb, cult)
+	if not tb.over and tb.active()["uid"] == cult["uid"]:
+		tb.act({"type": "move", "to": Vector2i(7, 3)})
+		check(not cult["effects"].has("cursed_earth"), "his own Cultists stand on it unharmed")
+	# It wears off.
+	var began := tb.round_no
+	var guard := 0
+	while not tb.over and tb.round_no < began + int(g["rounds"]) and guard < 300:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(tb.over or (tb.zones.is_empty() and tb.hazard_at(foes[2], Vector2i(7, 4)) == 0), "after %d rounds the ground is clean again" % int(g["rounds"]))
+
+
+## Powers that work the ground (decision 0082): a vortex that stays and drifts.
+func test_vortex_stays_and_drifts() -> void:
+	var g: Dictionary = TacticalBattle.ground_of("vortex_of_doom")
+	check(String(g.get("kind", "")) == "vortex" and int(g.get("rounds", 0)) >= 2 and int(g.get("pct", 0)) > 0 and int(g.get("pct", 0)) < 100, "the data says how long the vortex stays and how hard it strikes (%s)" % str(g))
+	var tb := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 20}], [{"unit": "boyz", "count": 80}, {"unit": "boyz", "count": 80}, {"unit": "nobz", "count": 8}], master("librarian", 12)))
+	clear_obstacles(tb)
+	spend_oath(tb, "attacker")
+	spend_waaagh(tb, "defender")
+	var lib := hero(tb, "attacker")
+	var tacs := stack(tb, "attacker", "tactical_marines")
+	var foes: Array = tb.sides["defender"].filter(func(u): return not u["is_hero"])
+	put(tb, lib, Vector2i(0, 4))
+	put(tb, tacs, Vector2i(7, 4))
+	put(tb, foes[0], Vector2i(8, 4))
+	put(tb, foes[1], Vector2i(9, 4))
+	put(tb, foes[2], Vector2i(12, 8))
+	bring_up(tb, lib)
+	lib["blasted"] = true
+	tb.take_events()
+	check(tb.act({"type": "cast", "power": "vortex_of_doom", "target": foes[0]["uid"]}) == "", "Vortex of Doom is aimed at an enemy")
+	check(tb.zones.size() == 1 and String(tb.zones[0]["kind"]) == "vortex" and tb.zones[0]["centre"] == Vector2i(8, 4) and int(tb.zones[0]["rounds"]) == int(g["rounds"]), "the vortex stays on the hex it opened on")
+	check(tb.zone_cells(tb.zones[0]).size() == 7 and tb.zones_at(Vector2i(9, 4)).size() == 1 and tb.zones_at(Vector2i(11, 4)).is_empty(), "it reaches its own hex and the six around it")
+	var z: Dictionary = tb.zones[0]
+	var due := tb.vortex_damage(z, foes[1])
+	var whole := Powers.blast_damage("vortex_of_doom", lib, foes[1])
+	check(due == int(whole * int(g["pct"]) / 100.0) and due > 0, "when the round ends it strikes for %d%% of the blast (%d of %d)" % [int(g["pct"]), due, whole])
+	check(tb.hazard_at(foes[1], Vector2i(9, 4)) == due and tb.hazard_at(tacs, Vector2i(7, 4)) == tb.vortex_damage(z, tacs) and tb.hazard_at(foes[2], Vector2i(12, 8)) == 0, "friend and foe beside it have that to fear, troops far off nothing")
+	check(BattleAI._hazard(tb, tacs, Vector2i(7, 4)) > 0.0 and BattleAI._hazard(tb, tacs, Vector2i(3, 4)) == 0.0, "the battle AI weighs it")
+	# The battle AI takes the Librarian's own troops out of it when they have nothing better to do there.
+	bring_up(tb, foes[2])
+	var before := {}
+	for c in [tacs, foes[0], foes[1], foes[2]]:
+		before[c["uid"]] = int(c["total_hp"])
+	var began := tb.round_no
+	var guard := 0
+	tb.take_events()
+	while not tb.over and tb.round_no == began and guard < 100:
+		guard += 1
+		tb.act({"type": "defend"})
+	var evs: Array = tb.take_events()
+	var struck: Array = evs.filter(func(e): return e["t"] == "ground" and e["what"] == "strikes")
+	check(struck.size() == 1 and struck[0]["cell"] == Vector2i(8, 4), "the round's end has the vortex strike")
+	if struck.size() == 1:
+		var slots: Array = struck[0]["targets"].map(func(t): return "%s%d" % [t["side"], int(t["slot"])])
+		check(slots.has("attacker%d" % int(tacs["index"])) and slots.has("defender%d" % int(foes[0]["index"])) and slots.has("defender%d" % int(foes[1]["index"])) and not slots.has("defender%d" % int(foes[2]["index"])),
+			"everyone on its hex and beside it, friend and foe, and nobody further off (%s)" % str(slots))
+	check(int(tacs["total_hp"]) < int(before[tacs["uid"]]) and int(foes[1]["total_hp"]) < int(before[foes[1]["uid"]]) and int(foes[2]["total_hp"]) == int(before[foes[2]["uid"]]), "their health shows it")
+	var drift: Array = evs.filter(func(e): return e["t"] == "ground" and e["what"] == "drifts")
+	check(drift.size() == 1 and not tb.zones.is_empty() and Hex.distance(tb.zones[0]["centre"], Vector2i(8, 4)) == 1 and tb.in_field(tb.zones[0]["centre"]) and drift[0]["to"] == tb.zones[0]["centre"], "then it drifts one hex (%s)" % str(drift))
+	check(not tb.zones.is_empty() and int(tb.zones[0]["rounds"]) == int(g["rounds"]) - 1, "and has a round less")
+	began = tb.round_no
+	guard = 0
+	while not tb.over and tb.round_no < began + int(g["rounds"]) - 1 and guard < 300:
+		guard += 1
+		tb.act({"type": "defend"})
+	check(tb.over or tb.zones.is_empty(), "after %d rounds it closes" % int(g["rounds"]))
+	# A unit with nothing better to do beside a vortex walks out of it.
+	var tb2 := TacticalBattle.new(battle_of([{"unit": "tactical_marines", "count": 20}], [{"unit": "boyz", "count": 80}, {"unit": "gretchin", "count": 30}], master("librarian", 12)))
+	clear_obstacles(tb2)
+	spend_oath(tb2, "attacker")
+	spend_waaagh(tb2, "defender")
+	var lib2 := hero(tb2, "attacker")
+	var boyz := stack(tb2, "defender", "boyz")
+	var grots := stack(tb2, "defender", "gretchin")
+	put(tb2, lib2, Vector2i(0, 4))
+	put(tb2, stack(tb2, "attacker", "tactical_marines"), Vector2i(0, 0))
+	put(tb2, boyz, Vector2i(10, 4))
+	put(tb2, grots, Vector2i(11, 4))
+	bring_up(tb2, lib2)
+	lib2["blasted"] = true
+	tb2.act({"type": "cast", "power": "vortex_of_doom", "target": boyz["uid"]})
+	if not tb2.over and grots["total_hp"] > 0:
+		bring_up(tb2, grots)
+		var a := BattleAI.choose(tb2, grots)
+		check(tb2.can(a) == "" and (a["type"] != "defend") and (not a.has("to") or tb2.hazard_at(grots, a["to"]) == 0) and (a.has("to") or a.has("from") or a["type"] == "shoot"),
+			"the AI's Gretchin do not brace beside the vortex (%s)" % str(a))
+
+
 func test_melee_charge_and_return_blow() -> void:
 	var tb := TacticalBattle.new(battle_of(
 		[{"unit": "boyz", "count": 20}, {"unit": "nobz", "count": 6}],
@@ -3989,7 +4359,8 @@ func test_ai_casts_when_the_hero_has_no_blow_to_give() -> void:
 		var in_reach := tb.living("defender").any(func(f): return not tb.melee_cells(lord, f, reach).is_empty())
 		if not in_reach and not tb.over:
 			var order := BattleAI.choose(tb, lord)
-			check(order["type"] == "cast" and order["power"] == without["power"], "%s has nobody to strike and casts %s: %s" % [a, without["power"], str(order)])
+			# A power that works the ground is weighed by the battle AI itself (decision 0082).
+			check(order["type"] == "cast" and (order["power"] == without["power"] or Powers.field_only(String(order["power"]))), "%s has nobody to strike and casts %s: %s" % [a, without["power"], str(order)])
 	check(casts >= 4, "at the opening most heroes have a power worth its points (%d of %d)" % [casts, classes.size()])
 	check(only_idle >= 1, "and some cast it only because they have no blow to give (%d)" % only_idle)
 

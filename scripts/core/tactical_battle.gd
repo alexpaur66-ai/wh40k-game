@@ -21,7 +21,8 @@ extends RefCounted
 ##   {"type": "move", "to": Vector2i}
 ##   {"type": "attack", "target": uid, "from": Vector2i}   melee from that hex (own hex or one in reach)
 ##   {"type": "shoot", "target": uid}                       add "from": Vector2i for a unit that fires on the move: walk there, then fire
-##   {"type": "cast", "power": String, "target": uid}      a hero power; "target" only for powers aimed at one unit
+##   {"type": "cast", "power": String, "target": uid}      a hero power; "target" only for powers aimed at one unit;
+##                                                          "to": Vector2i for a power that sets a stack down elsewhere (decision 0082)
 ##   {"type": "wait"}      act later this round, after everyone else
 ##   {"type": "defend"}    hold: extra defence until its next turn
 ##   {"type": "retreat"}   the side of the unit whose turn it is quits the field: its hero
@@ -50,6 +51,9 @@ var objectives := {}                              # Vector2i -> the side that ho
 var _hold_pct := {"attacker": 0, "defender": 0}   # the damage each side's troops now carry for the ground they hold
 var ground_pct := {}                              # Vector2i -> the damage in percent that objective gives the side that holds it
 var ground_sworn := {}                            # Vector2i -> the side whose Cultists swore that objective to the Dark Gods (decision 0081)
+var zones: Array = []                             # what powers have left on the ground (decision 0082): see _lay_ground
+var _smoke := {}                                  # Vector2i -> true for every hex under a power's smoke
+var _zone_seq := 0
 var round_no := 0
 var over := false
 var winner := ""
@@ -376,6 +380,205 @@ func _foe_beside(c: Vector2i, side_key: String) -> bool:
 	return false
 
 
+# --- Powers that work the ground (decision 0082) ----------------------------------------
+# A power's effect may carry "gate" ({"keep": hexes from every enemy, "hero": the caster
+# may go himself}): the stack it is aimed at is set down on a hex of the player's choice.
+# Or "ground" ({"kind", "rounds", ...}): something stays on the hexes it was aimed at.
+# "smoke": nobody in it shoots or is shot at and nothing is seen through it (blocker).
+# "cursed": an enemy of the caster's side that ends its move there catches the power's
+# curse. "vortex": when a round ends it strikes everyone on its hex and beside it for
+# "pct" of the power's damage, then drifts one hex. The quick battle has no ground: there
+# these powers do what their other numbers say, or are never cast (Powers.field_only).
+
+static func gate_of(power_id: String) -> Dictionary:
+	if not GameData.powers.has(power_id):
+		return {}
+	return GameData.powers[power_id]["effect"].get("gate", {})
+
+
+static func ground_of(power_id: String) -> Dictionary:
+	if not GameData.powers.has(power_id):
+		return {}
+	return GameData.powers[power_id]["effect"].get("ground", {})
+
+
+## The hexes a power with a gate may set the stack `c` down on: any free hex at least the
+## gate's "keep" hexes from every living enemy. Only the caster's own troops on foot (no
+## vehicle, no monster), the caster himself where the gate says "hero", and nobody with an
+## enemy next to it.
+func gate_cells(u: Dictionary, power_id: String, c: Dictionary) -> Array:
+	var out: Array = []
+	var gate := gate_of(power_id)
+	if gate.is_empty() or c.is_empty() or c["total_hp"] <= 0 or c["side"] != u["side"] or Powers.is_big(c) or engaged(c):
+		return out
+	if c["is_hero"] and (c != u or not gate.get("hero", false)):
+		return out
+	var keep := int(gate.get("keep", 3))
+	var foes := living(other(String(u["side"])))
+	for x in cols:
+		for y in rows:
+			var cell := Vector2i(x, y)
+			if not is_free(cell):
+				continue
+			var ok := true
+			for f in foes:
+				if Hex.distance(cell, f["cell"]) < keep:
+					ok = false
+					break
+			if ok:
+				out.append(cell)
+	return out
+
+
+## The hexes a zone lies on now: a vortex its own hex and the six around it.
+func zone_cells(z: Dictionary) -> Array:
+	if String(z["kind"]) == "vortex":
+		return Hex.within(z["centre"], 1).filter(func(c): return in_field(c))
+	return z["cells"]
+
+
+## The zones that lie on a hex.
+func zones_at(c: Vector2i) -> Array:
+	return zones.filter(func(z): return zone_cells(z).has(c))
+
+
+## The cursed ground on `cell` that would take hold of `u` if it ended its move there ({}
+## if none): an enemy's, and only while the unit does not carry that curse already.
+func cursed_for(u: Dictionary, cell: Vector2i) -> Dictionary:
+	for z in zones:
+		if String(z["kind"]) == "cursed" and String(z["side"]) != String(u["side"]) and (z["cells"] as Array).has(cell) and not u["effects"].has(String(z["power"])):
+			return z
+	return {}
+
+
+## What ending its turn on `cell` would cost `u` in health, as far as the ground tells:
+## the burn of cursed earth that would take hold of it, over its rounds, and what a
+## vortex beside that hex strikes for when the round ends. For the battle AI and the screen.
+func hazard_at(u: Dictionary, cell: Vector2i) -> int:
+	var total := 0
+	for z in zones:
+		var caster: Dictionary = units[int(z["caster"])]
+		var fx: Dictionary = GameData.powers[String(z["power"])]["effect"]
+		match String(z["kind"]):
+			"cursed":
+				if not cursed_for(u, cell).is_empty() and (z["cells"] as Array).has(cell):
+					total += Powers.burn_strength(String(z["power"]), caster) * int(fx.get("burn_rounds", Powers.BURN_ROUNDS))
+			"vortex":
+				if Hex.distance(cell, z["centre"]) <= 1:
+					total += vortex_damage(z, u)
+	return total
+
+
+## What a vortex strikes `c` for when a round ends: the zone's "pct" of the power's blast.
+func vortex_damage(z: Dictionary, c: Dictionary) -> int:
+	var pct := float(ground_of(String(z["power"])).get("pct", 50))
+	return int(Powers.blast_damage(String(z["power"]), units[int(z["caster"])], c) * pct / 100.0)
+
+
+## A power's gate sets the stack down on `to`: told as a "move" marked "teleport", with
+## the power's id under "gate" and no path walked.
+func _gate(c: Dictionary, to: Vector2i, power_id: String) -> void:
+	_occ.erase(c["cell"])
+	var from: Vector2i = c["cell"]
+	c["cell"] = to
+	_occ[to] = c["uid"]
+	log_lines.append("  %s step%s out of the warp across the field." % [_label(c), "s" if c["is_hero"] or int(c["count"]) == 1 else ""])
+	events.append({"t": "move", "side": c["side"], "slot": c["index"], "from": from, "path": [to], "jump": false, "teleport": true, "gate": power_id})
+	_take_ground(c)
+	_refresh_auras()
+
+
+## A power leaves something on the ground around `centre`: a zone {"id", "kind", "power",
+## "side" and "caster" (uid) of whoever cast it, "centre", "cells", "rounds" left}. The
+## event "ground" says "what": "laid" here, "takes" (cursed earth takes hold of a unit),
+## "strikes" and "drifts" (a vortex), "ends".
+func _lay_ground(u: Dictionary, power_id: String, centre: Vector2i) -> void:
+	var g := ground_of(power_id)
+	var kind := String(g.get("kind", ""))
+	var cells: Array = [centre]
+	match kind:
+		"cursed":
+			cells = Powers.area_cells(power_id, u, centre)
+		"smoke":
+			cells = Hex.within(centre, int(g.get("radius", 1)))
+	cells = cells.filter(func(c): return in_field(c))
+	_zone_seq += 1
+	var z := {"id": _zone_seq, "kind": kind, "power": power_id, "side": String(u["side"]), "caster": int(u["uid"]), "centre": centre, "cells": cells, "rounds": int(g.get("rounds", 2))}
+	zones.append(z)
+	_refresh_smoke()
+	var name := String(GameData.powers[power_id]["name"])
+	match kind:
+		"smoke":
+			log_lines.append("  Smoke rolls over %d hexes: nothing is seen through it for %d rounds." % [cells.size(), int(z["rounds"])])
+		"cursed":
+			log_lines.append("  The ground stays cursed for %d rounds." % int(z["rounds"]))
+		"vortex":
+			log_lines.append("  The %s stays on the field." % name)
+	events.append({"t": "ground", "what": "laid", "id": z["id"], "kind": kind, "power": power_id, "name": name, "side": z["side"], "centre": centre, "cells": zone_cells(z), "rounds": z["rounds"]})
+
+
+func _refresh_smoke() -> void:
+	_smoke = {}
+	for z in zones:
+		if String(z["kind"]) == "smoke":
+			for c in z["cells"]:
+				_smoke[c] = true
+
+
+## A unit has come to stand on a hex: cursed earth an enemy laid there takes hold of it,
+## unless it turns the power aside as it would have when it was cast.
+func _step_on_ground(u: Dictionary) -> void:
+	if zones.is_empty() or u["total_hp"] <= 0:
+		return
+	var z := cursed_for(u, u["cell"])
+	if z.is_empty():
+		return
+	var power_id := String(z["power"])
+	var caster: Dictionary = units[int(z["caster"])]
+	var fx: Dictionary = GameData.powers[power_id]["effect"]
+	var ev := {"t": "ground", "what": "takes", "id": z["id"], "kind": "cursed", "power": power_id, "name": String(GameData.powers[power_id]["name"]), "side": u["side"], "slot": u["index"], "cell": u["cell"]}
+	if Powers._denies(u, caster, _rng) or Powers._steadfast_against(fx, u):
+		log_lines.append("  %s turn%s the cursed earth aside." % [_label(u), "s" if u["is_hero"] or int(u["count"]) == 1 else ""])
+		ev["status"] = ["denied"]
+		events.append(ev)
+		return
+	ev["status"] = Powers._add_effect(u, power_id, fx, caster, _rng, false)
+	u["move"] = maxi(1, int(u["speed"])) + int((u.get("waaagh", {}) as Dictionary).get("move", 0))
+	log_lines.append("  The cursed earth takes hold of %s." % _label(u))
+	events.append(ev)
+
+
+## The round ends for what lies on the ground: a vortex strikes everyone on its hex and
+## beside it, friend and foe, and drifts one hex; every zone has a round less, and goes
+## when it has none.
+func _ground_round_end() -> void:
+	if zones.is_empty():
+		return
+	for z in zones.duplicate():
+		if String(z["kind"]) == "vortex":
+			var caster: Dictionary = units[int(z["caster"])]
+			var entries: Array = []
+			for c in units:
+				if c["total_hp"] <= 0 or Hex.distance(c["cell"], z["centre"]) > 1:
+					continue
+				var dmg := vortex_damage(z, c)
+				var slain := Powers.take(c, dmg)
+				entries.append(Powers._target_entry(c, dmg, 0, slain, 0))
+				log_lines.append("  The vortex tears at %s: %d damage%s" % [_label(c), dmg, _slain_text(slain, c)])
+				_note_kill(caster, c)
+			events.append({"t": "ground", "what": "strikes", "id": z["id"], "kind": "vortex", "power": z["power"], "cell": z["centre"], "targets": entries})
+		z["rounds"] = int(z["rounds"]) - 1
+		if int(z["rounds"]) <= 0:
+			zones.erase(z)
+			events.append({"t": "ground", "what": "ends", "id": z["id"], "kind": z["kind"], "cells": zone_cells(z)})
+		elif String(z["kind"]) == "vortex":
+			var around: Array = Hex.neighbors(z["centre"]).filter(func(c): return in_field(c))
+			var from: Vector2i = z["centre"]
+			z["centre"] = around[_rng.randi_range(0, around.size() - 1)]
+			events.append({"t": "ground", "what": "drifts", "id": z["id"], "kind": "vortex", "from": from, "to": z["centre"], "cells": zone_cells(z)})
+	_refresh_smoke()
+
+
 ## Teleport strike (decision 0067): the hexes a stack with teleporters ("teleport" in
 ## data/tactics.json: Terminators) may appear on instead of walking, once a battle: any
 ## free hex at least the trait's "keep" hexes from every living enemy. Empty once it has
@@ -491,7 +694,17 @@ func sees(from_cell: Vector2i, to_cell: Vector2i) -> bool:
 ## The hex of the tall obstacle that hides one hex from the other, (-1, -1) if they see
 ## each other.
 func blocker(from_cell: Vector2i, to_cell: Vector2i) -> Vector2i:
-	if obstacles.is_empty() or Hex.distance(from_cell, to_cell) < 2:
+	if Hex.distance(from_cell, to_cell) < 2:
+		return Vector2i(-1, -1)
+	if not _smoke.is_empty():
+		# A power's smoke (decision 0082): nobody in it shoots or is shot at, and nothing
+		# is seen through it.
+		if _smoke.has(from_cell):
+			return from_cell
+		for c in Hex.line(from_cell, to_cell):
+			if _smoke.has(c):
+				return c
+	if obstacles.is_empty():
 		return Vector2i(-1, -1)
 	var tall: Array = cfg().get("tall", [])
 	if tall.is_empty():
@@ -501,6 +714,11 @@ func blocker(from_cell: Vector2i, to_cell: Vector2i) -> Vector2i:
 		if obstacles.has(cells[i]) and tall.has(obstacles[cells[i]]):
 			return cells[i]
 	return Vector2i(-1, -1)
+
+
+## Is this hex under a power's smoke (decision 0082)?
+func smoke_at(c: Vector2i) -> bool:
+	return _smoke.has(c)
 
 
 ## The living enemies a unit sees from a hex (for one that fires indirectly: every one).
@@ -1300,7 +1518,7 @@ func abilities(u: Dictionary) -> Array:
 	for id in u.get("powers", []):
 		var p: Dictionary = GameData.powers[id]
 		var why := Powers.can_cast(u, id)
-		if why == "" and Powers.targets(id, u, own, foes).is_empty():
+		if why == "" and (power_targets(u, id) if Powers.field_only(id) else Powers.targets(id, u, own, foes)).is_empty():
 			why = "Nothing here for it to work on."
 		out.append({"id": id, "name": p["name"], "kind": p["effect"]["type"], "target": Powers.target_kind(id), "cost": Powers.cost(id),
 			"points": String(GameData.disciplines[Powers.home_discipline(p, u)]["points"]), "why": why, "held": u.get("held_back", []).has(id),
@@ -1318,7 +1536,11 @@ func power_targets(u: Dictionary, power_id: String) -> Array:
 		return tend_targets(u, u["cell"])
 	if not GameData.powers.has(power_id):
 		return []
-	return Powers.targets(power_id, u, sides[u["side"]], foes)
+	var pool := Powers.targets(power_id, u, sides[u["side"]], foes)
+	if not gate_of(power_id).is_empty():
+		# A power that sets a stack down elsewhere (decision 0082): only one it can move.
+		return pool.filter(func(c): return not gate_cells(u, power_id, c).is_empty())
+	return pool
 
 
 ## Health a hero gives back to one stack of its troops with its free act each round
@@ -1580,6 +1802,8 @@ func can(a: Dictionary) -> String:
 				var id := int(a.get("target", -1))
 				if id < 0 or id >= units.size() or not power_targets(u, String(ab["id"])).has(units[id]):
 					return "Pick one of your own units the power can help."
+				if not gate_of(String(ab["id"])).is_empty() and not gate_cells(u, String(ab["id"]), units[id]).has(a.get("to")):
+					return "The power cannot set them down there."
 		"teleport":
 			if not has_trait(u, "teleport"):
 				return "It has no teleporters."
@@ -1655,7 +1879,7 @@ func act(a: Dictionary) -> String:
 				_move(u, fire_from)
 			_strike(u, units[int(a["target"])], true, 0, 0.0, bool(a.get("pact", false)), bool(a.get("miracle", false)))
 		"cast":
-			_cast(u, String(a["power"]), int(a.get("target", -1)))
+			_cast(u, String(a["power"]), int(a.get("target", -1)), a.get("to", NOWHERE))
 		"teleport":
 			_teleport(u, a["to"])
 		"waaagh":
@@ -1847,6 +2071,8 @@ func held(side_key: String) -> int:
 ## it until an enemy stands there: one a power hurls onto it or raises from the dead
 ## on it takes it as well. An event "objective" for the screen.
 func _take_ground(u: Dictionary, again := false) -> void:
+	if not again:
+		_step_on_ground(u)   # whoever arrives anywhere arrives on whatever a power left there
 	var c: Vector2i = u["cell"]
 	if not objectives.has(c) or u["total_hp"] <= 0:
 		return
@@ -2200,6 +2426,7 @@ func _end_round() -> void:
 				hp[c["index"]] = maxi(0, c["total_hp"])
 				hp_max[c["index"]] = c["start_hp"]
 			events.append({"t": "heal", "side": side_key, "amount": healed, "left": left, "hp": hp, "hp_max": hp_max})
+	_ground_round_end()   # a vortex strikes and drifts, smoke thins, cursed earth wears off (decision 0082)
 	# Burns, regeneration and effects that run out, as in a quick battle.
 	events.append_array(Powers.round_end(sides, log_lines))
 	log_lines.append_array(Powers.refresh(sides, events))
@@ -2485,7 +2712,7 @@ func _carnage_back(t: Dictionary, u: Dictionary) -> void:
 		_queue.push_front(t["uid"])
 
 
-func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
+func _cast(u: Dictionary, power_id: String, target_uid: int, to := NOWHERE) -> void:
 	if power_id == WARP_BLAST:
 		var t: Dictionary = units[target_uid]
 		var psy := power_damage(u, power_id, t)
@@ -2554,6 +2781,19 @@ func _cast(u: Dictionary, power_id: String, target_uid: int) -> void:
 			for c in sides[String(entry["side"])]:
 				if int(c["index"]) == int(entry["slot"]) and c["total_hp"] > 0:
 					_push(c, u["cell"], int(fx["push"]))
+	# Powers that work the ground (decision 0082): one sets a stack down elsewhere, one
+	# leaves something on the hexes it was aimed at.
+	if fx.has("gate") and target != null and target["total_hp"] > 0 and to != NOWHERE:
+		_gate(target, to, power_id)
+	if fx.has("ground"):
+		var centre: Vector2i = u["cell"]
+		if target != null:
+			centre = target["cell"]
+		if ev.has("anchor"):
+			for c in sides[String(ev["anchor"]["side"])]:
+				if int(c["index"]) == int(ev["anchor"]["slot"]):
+					centre = c["cell"]   # the enemy the spell rules aimed it at
+		_lay_ground(u, power_id, centre)
 
 
 ## Moves `t` up to `steps` hexes straight away from `from`, one free hex at a time; stops

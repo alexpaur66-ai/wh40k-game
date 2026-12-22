@@ -54,6 +54,9 @@ const GLORY_USE := 0.6         # a Chaos Lord takes his Chance for Glory with a 
 const GLORY_LAST := 0.4        # or with any blow that uses some of it once he has this share of his health or less
 const PRESS_RATIO := 1.5       # troops locked in a fight strike at a bearable loss when their side outweighs the enemy by this much
 const SWORN_LATER := 0.5       # ground sworn to the Dark Gods falls a round late: standing on it counts this much of taking it (decision 0081)
+const SMOKE_WORTH := 0.1       # smoke is popped over a stack of blades when it spares them this share of their strength in fire this round, and costs their side's guns nothing (decision 0082)
+const GATE_SOON := 0.5         # a stack a power sets down before its own turn of the round counts this much of the fire it would stand under there
+const GATE_WORTH := 0.1        # a hero spends its turn and its points on a gate when the blow it sets up is worth this share of the whole enemy's strength
 const LOOT := 0.1              # Gretchin who would scavenge from a hex count this much of their hero's threat, by the chance of a find
 
 
@@ -165,20 +168,23 @@ static func _lands_a_blow(tb: TacticalBattle, c: Dictionary, foes: Array) -> boo
 	c["move"] = int(c["move"]) + int(gift["move"])
 	c["waaagh_pct"] = int(gift["pct"])
 	c["field_ward_pct"] = int(c.get("field_ward_pct", 0)) + int(gift["ward"])
-	var r := tb.reach(c)
-	var caution := _caution(c)
-	var good := false
-	for f in foes:
-		for cell in tb.melee_cells(c, f, r):
-			if _exchange(tb.forecast(c, f, false, cell), c, f, caution) > 0.0:
-				good = true
-				break
-		if good:
-			break
+	var good := _blow_on_foot(tb, c, foes)
 	c["move"] = int(c["move"]) - int(gift["move"])
 	c["field_ward_pct"] = int(c["field_ward_pct"]) - int(gift["ward"])
 	c.erase("waaagh_pct")
 	return good
+
+
+## Whether this stack, as it stands, can walk to an enemy this turn and strike a blow worth
+## striking. It changes nothing on the stack.
+static func _blow_on_foot(tb: TacticalBattle, c: Dictionary, foes: Array) -> bool:
+	var r := tb.reach(c)
+	var caution := _caution(c)
+	for f in foes:
+		for cell in tb.melee_cells(c, f, r):
+			if _exchange(tb.forecast(c, f, false, cell), c, f, caution) > 0.0:
+				return true
+	return false
 
 
 ## Chance for Glory (decision 0073): the Chaos Lord takes his chance on the turn on which
@@ -275,9 +281,12 @@ static func _choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 		return best
 
 	var r := tb.reach(u)
+	# What a power left on the ground (decision 0082) counts against whatever would end
+	# the turn on it: cursed earth that would take hold, a vortex beside the hex.
+	var haz_here := _hazard(tb, u, u["cell"])
 	if tb.can_shoot(u):
 		for f in tb.seen_from(u, u["cell"]):
-			var s := _exchange(tb.forecast(u, f, true, u["cell"]), u, f, caution) + _loot_worth(tb, u, u["cell"])
+			var s := _exchange(tb.forecast(u, f, true, u["cell"]), u, f, caution) + _loot_worth(tb, u, u["cell"]) - haz_here
 			if s > best_score:
 				best_score = s
 				best = {"type": "shoot", "target": f["uid"]}
@@ -291,7 +300,7 @@ static func _choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 			for cell in tb.fire_cells(u, f, r):
 				if not risks.has(cell):
 					risks[cell] = _standing_risk(tb, u, cell, foes)
-				var s := _exchange(tb.forecast(u, f, true, cell), u, f, caution) - STEP_RISK * (float(risks[cell]) - risk_here) + _ground_worth(tb, u, cell) + _loot_worth(tb, u, cell)
+				var s := _exchange(tb.forecast(u, f, true, cell), u, f, caution) - STEP_RISK * (float(risks[cell]) - risk_here) + _ground_worth(tb, u, cell) + _loot_worth(tb, u, cell) - _hazard(tb, u, cell)
 				if s > best_score:
 					best_score = s
 					best = {"type": "shoot", "target": f["uid"], "from": cell}
@@ -304,7 +313,7 @@ static func _choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 			var fc := tb.forecast(u, f, false, cell)
 			if guarded and not _hero_may(tb, u, cell, foes, here, (float(fc["back_min"]) + float(fc["back_max"])) / 2.0):
 				continue
-			var s := _exchange(fc, u, f, caution)
+			var s := _exchange(fc, u, f, caution) - _hazard(tb, u, cell)
 			# Between equal blows, strike from where fewer enemies can reach back.
 			s -= 0.02 * _threat(u) * _foes_next_to(tb, cell, u, f)
 			if cell == u["cell"]:
@@ -315,6 +324,9 @@ static func _choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 				best_score = s
 				best = {"type": "attack", "target": f["uid"], "from": cell}
 
+	# From here on only walks are weighed: none ends on ground that would harm the unit
+	# while a hex that would not is in its reach.
+	r = _safe_reach(tb, u, r)
 	# A hero its troops can win without first gets out of where the enemy could take
 	# most of its life before its next turn: a power can wait a round.
 	if guarded and here > HERO_SAFE * float(u["total_hp"]):
@@ -348,6 +360,12 @@ static func _choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 			return look
 	# A power that costs points, if the spell rules judge it worth more than the blow on
 	# offer; with no good blow to give, any power worth its points.
+	# A power that works the ground (decision 0082): a stack set down where it strikes,
+	# or smoke where it spares more fire than it costs, when that is worth more than the
+	# hero's own blow. The spell rules cannot weigh a hex.
+	var field := _field_power(tb, u, foes, maxf(best_score, 0.0))
+	if not field.is_empty():
+		return field
 	var paid := _paid_power(tb, u, best_score > 0.0)
 	if not paid.is_empty():
 		return paid
@@ -370,6 +388,11 @@ static func _choose(tb: TacticalBattle, u: Dictionary) -> Dictionary:
 				return {"type": "move", "to": ground}
 	if best_score > 0.0:
 		return best
+	# Nothing worth doing from ground that will harm it: it walks off.
+	if haz_here > 0.0 and not tb.engaged(u):
+		var off := _leave_ground(tb, u, foes, r, haz_here)
+		if not off.is_empty():
+			return off
 	# Teleport strike (decision 0067): troops with teleporters and no good blow from where
 	# they stand appear where they will strike next turn, instead of walking under the guns.
 	if not u["is_hero"] and tb.has_trait(u, "teleport") and not _holds(tb, u):
@@ -781,10 +804,17 @@ static func _approach(tb: TacticalBattle, u: Dictionary, foes: Array, r: Diction
 ## less what the enemy could do to them while they stand there, plus ground worth
 ## holding. Only a hex whose blow is worth striking counts.
 static func _teleport_in(tb: TacticalBattle, u: Dictionary, foes: Array, caution: float) -> Vector2i:
+	return _landing(tb, u, tb.teleport_cells(u), foes, caution)["cell"]
+
+
+## The best of `cells` for a stack that appears there instead of walking, and what it is
+## worth: the blow it could strike from there with its next walk, less the fire it would
+## stand under first (times `risk_weight`). {"cell": (-1, -1)} if none is worth it.
+static func _landing(tb: TacticalBattle, u: Dictionary, cells: Array, foes: Array, caution: float, risk_weight := 1.0) -> Dictionary:
 	var best := Vector2i(-1, -1)
 	var best_score := -INF
 	var ow_pct := tb.rule("overwatch_pct", 0) / 100.0
-	for cell in tb.teleport_cells(u):
+	for cell in cells:
 		var blow := 0.0
 		for f in foes:
 			var steps := Hex.distance(cell, f["cell"]) - 1
@@ -801,14 +831,136 @@ static func _teleport_in(tb: TacticalBattle, u: Dictionary, foes: Array, caution
 			blow = maxf(blow, _gain(f, (float(hit["min"]) + float(hit["max"])) / 2.0) - caution * _loss(u, cost))
 		if blow <= 0.0:
 			continue
-		var risk := _standing_risk(tb, u, cell, foes, bool(u["ranged"]))
+		var risk := risk_weight * _standing_risk(tb, u, cell, foes, bool(u["ranged"])) + _hazard(tb, u, cell)
 		if risk > TELEPORT_RISK * _threat(u):
 			continue   # the whole enemy would have a round at them before they strike
 		var s := blow - STEP_RISK * risk + _ground_worth(tb, u, cell)
 		if s > best_score:
 			best_score = s
 			best = cell
-	return best
+	return {"cell": best, "score": best_score}
+
+
+## A hero's power that works the ground (decision 0082), as a cast order, or {}. A gate
+## (Gate of Infinity, Da Jump) sets down a stack of blades that cannot land a blow on
+## foot this turn where its next blow is worth most, as a teleport strike is weighed.
+## The blow it sets up must be worth GATE_WORTH of the whole enemy's strength: the
+## gate costs the hero's turn and points that a blast or a blessing would have had.
+## Smoke is popped over a stack of blades where it spares them SMOKE_WORTH of their
+## strength in fire this round and costs the side's own guns nothing.
+static func _field_power(tb: TacticalBattle, u: Dictionary, foes: Array, least := 0.0) -> Dictionary:
+	if not u["is_hero"] or u.get("powers", []).is_empty():
+		return {}
+	var held: Array = u.get("held_back", [])
+	var best := {}
+	var best_score := least
+	for ab in tb.abilities(u):
+		var id := String(ab["id"])
+		if String(ab["why"]) != "" or held.has(id) or not GameData.powers.has(id) or not Powers.field_only(id):
+			continue
+		if not TacticalBattle.gate_of(id).is_empty():
+			var enough := GATE_WORTH * _weight(foes)
+			for c in tb.power_targets(u, id):
+				if c["is_hero"] or bool(c["ranged"]):
+					continue   # blades only: guns and the hero walk
+				if not c["acted"] and _blow_on_foot(tb, c, foes):
+					continue   # they get there on foot this turn
+				if not tb.teleport_cells(c).is_empty():
+					continue   # they have teleporters of their own
+				var land := _landing(tb, c, tb.gate_cells(u, id, c), foes, _caution(c), 1.0 if c["acted"] else GATE_SOON)
+				if land["cell"].x >= 0 and float(land["score"]) >= enough and float(land["score"]) > best_score:
+					best_score = float(land["score"])
+					best = {"type": "cast", "power": id, "target": c["uid"], "to": land["cell"]}
+		elif String(TacticalBattle.ground_of(id).get("kind", "")) == "smoke":
+			for c in tb.power_targets(u, id):
+				if tb.smoke_at(c["cell"]) or bool(c["ranged"]) or int(c.get("psy", 0)) > 0:
+					continue   # never over its own guns or its psyker: nobody in smoke shoots
+				var worth := _smoke_worth(tb, u, id, c, foes)
+				if worth >= SMOKE_WORTH * _threat(c) and worth > best_score:
+					best_score = worth
+					best = {"type": "cast", "power": id, "target": c["uid"]}
+	return best if not best.is_empty() and tb.can(best) == "" else {}
+
+
+## What smoke over the stack `c` would be worth to its side this round: the fire it
+## spares the side from the enemy's guns and psykers still to act this round, each
+## counted by its best shot. 0 where it would cost any of the side's own guns a shot:
+## smoke hides both sides alike, and it stays for the next round too.
+static func _smoke_worth(tb: TacticalBattle, u: Dictionary, power_id: String, c: Dictionary, foes: Array) -> float:
+	var own := tb.living(String(u["side"]))
+	var waiting := foes.filter(func(f): return not f["acted"])
+	var theirs_before := _fire_of(tb, waiting, own)
+	if theirs_before <= 0.0:
+		return 0.0
+	var ours_before := _fire_of(tb, own, foes)
+	var added: Array = []
+	for cell in Hex.within(c["cell"], int(TacticalBattle.ground_of(power_id).get("radius", 1))):
+		if not tb._smoke.has(cell):
+			tb._smoke[cell] = true
+			added.append(cell)
+	var theirs_after := _fire_of(tb, waiting, own)
+	var ours_after := _fire_of(tb, own, foes)
+	for cell in added:
+		tb._smoke.erase(cell)
+	if ours_after < ours_before:
+		return 0.0
+	return theirs_before - theirs_after
+
+
+## What the free guns and the psykers of `shooters` could do to `targets` this round, each
+## by its best shot from where it stands, as the share of the target's strength it takes.
+static func _fire_of(tb: TacticalBattle, shooters: Array, targets: Array) -> float:
+	var total := 0.0
+	for s in shooters:
+		var best := 0.0
+		for t in targets:
+			var dmg := 0.0
+			if s["is_hero"]:
+				if int(s.get("psy", 0)) > 0 and tb.sees(s["cell"], t["cell"]):
+					dmg = float(tb.power_damage(s, TacticalBattle.WARP_BLAST, t))
+			elif s["ranged"] and not tb.engaged(s) and Hex.distance(s["cell"], t["cell"]) > 1:
+				var span := tb._span(s, t, tb.shot_at(s, s["cell"], t["cell"]), true)
+				dmg = (float(span["min"]) + float(span["max"])) / 2.0
+			best = maxf(best, _loss(t, dmg))
+		total += best
+	return total
+
+
+## What ending its turn on `cell` would cost the unit, on the scale of the exchanges: what
+## a power left on the ground would do to it there (TacticalBattle.hazard_at).
+static func _hazard(tb: TacticalBattle, u: Dictionary, cell: Vector2i) -> float:
+	if tb.zones.is_empty():
+		return 0.0
+	var harm := tb.hazard_at(u, cell)
+	return _loss(u, float(harm)) if harm > 0 else 0.0
+
+
+## The hexes of a unit's reach that no power has made harmful to it; all of them when
+## none is safe (or nothing lies on the field).
+static func _safe_reach(tb: TacticalBattle, u: Dictionary, r: Dictionary) -> Dictionary:
+	if tb.zones.is_empty():
+		return r
+	var safe := {}
+	for cell in r:
+		if tb.hazard_at(u, cell) <= 0:
+			safe[cell] = r[cell]
+	return safe if not safe.is_empty() else r
+
+
+## A walk off ground that will harm the unit, to the hex of its reach where the ground
+## harms it least and the enemy can do least to it; {} if no hex is better than its own.
+static func _leave_ground(tb: TacticalBattle, u: Dictionary, foes: Array, r: Dictionary, here: float) -> Dictionary:
+	var best := Vector2i(-1, -1)
+	var best_score := -INF
+	for cell in r:
+		var harm := _hazard(tb, u, cell)
+		if harm >= here:
+			continue
+		var s := -harm - STEP_RISK * _standing_risk(tb, u, cell, foes) - 0.001 * _threat(u) * Hex.distance(u["cell"], cell)
+		if s > best_score:
+			best_score = s
+			best = cell
+	return {"type": "move", "to": best} if best.x >= 0 else {}
 
 
 ## What the enemy's free guns would do to a unit standing on `cell`, as a share of its

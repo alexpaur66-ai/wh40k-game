@@ -61,6 +61,7 @@ const PSY_COLOR := Color(0.62, 0.55, 1.0)
 const HEAL_COLOR := Color(0.75, 0.95, 0.45)
 const REACH_COLOR := Color(0.83, 0.65, 0.29)
 const TELE_COLOR := Color(0.55, 0.82, 1.0)   # teleport strike (decision 0067): the cold light of a teleporter
+const SMOKE_COLOR := Color(0.66, 0.66, 0.63)  # smoke on the ground (decision 0082)
 const WALKERS := ["dreadnought", "deff_dread", "helbrute", "paragon_warsuits", "defiler", "killa_kans"]
 ## Steel, not flesh: hits on these throw sparks instead of blood.
 const CASED := ["bolter", "shoota", "heavy"]   # guns that throw out spent cases
@@ -121,6 +122,9 @@ var _oath_keys := {}           # token key -> true while an Oath of Moment is sw
 var _swearing := false         # O was pressed: the next click on an enemy swears the oath against it
 var _miracle_for := -1         # uid of the stack told with [E] to spend a Miracle die on its shot or blow (decision 0072)
 var _tele := {}                  # hexes the acting stack may teleport to (decision 0067): cell -> true
+var _zones := {}                 # what powers left on the ground (decision 0082): id -> {"kind", "side", "centre", "cells", "rounds"}
+var _gating := -1                # the stack picked for a gate power, while the player picks its hex
+var _gate := {}                  # the hexes that stack may be set down on: cell -> true
 var _hover := Vector2i(-1, -1)
 var _mouse := Vector2.ZERO
 var _reach := {}
@@ -724,6 +728,7 @@ func _make_tokens(deploy: Dictionary) -> void:
 		_obstacles[o["cell"]] = String(o["kind"])
 	_objectives.clear()
 	_sworn.clear()
+	_zones.clear()
 	for c in deploy.get("objectives", []):
 		_objectives[c] = ""
 	for d in deploy["units"]:
@@ -905,6 +910,8 @@ func _player_action() -> Dictionary:
 	var a: Dictionary = await _picked
 	_awaiting = false
 	_casting = ""
+	_gating = -1
+	_gate = {}
 	return a
 
 
@@ -921,6 +928,9 @@ func _begin_turn(u: Dictionary) -> void:
 		t.defending = false
 	_reach = {} if _is_ai_turn(u) else tb.reach(u)
 	_tele = {}
+	_gating = -1
+	_gate = {}
+	_sync_zones()
 	_strike_instead = false
 	_swearing = false
 	if _miracle_for != int(u["uid"]):
@@ -1021,6 +1031,8 @@ func _end_turn_ui() -> void:
 	_tele = {}
 	_plan = {}
 	_casting = ""
+	_gating = -1
+	_gate = {}
 	_close_power_menu()
 
 
@@ -1406,6 +1418,8 @@ func _choose_power(ab: Dictionary) -> void:
 				whom = "an enemy up to %d hexes away: the line runs from the hero through it" % int(GameData.powers[String(ab["id"])]["effect"].get("length", 6))
 			"chain":
 				whom = "an enemy: the power leaps on from it"
+		if not TacticalBattle.gate_of(_casting).is_empty():
+			whom = "one of your stacks on foot, then the hex to set it down on"
 		_say("[color=#b9a6ff][b]%s[/b][/color]: click %s. %s  [color=#9a917f](C or Esc to cancel)[/color]" % [ab["name"], whom, ab["text"]])
 		_refresh_plan()
 	else:
@@ -1729,7 +1743,12 @@ func click_cell(cell: Vector2i) -> void:
 				blow["miracle"] = true
 			_pick(blow)
 		"cast":
-			_pick({"type": "cast", "power": _plan["power"], "target": _plan["target"]})
+			var cast := {"type": "cast", "power": _plan["power"], "target": _plan["target"]}
+			if _plan.has("to"):
+				cast["to"] = _plan["to"]   # a gate's hex (decision 0082)
+			_pick(cast)
+		"gate_pick":
+			_pick_for_gate(int(_plan["target"]))
 		"oath":
 			_swearing = false
 			_pick({"type": "oath", "target": _plan["target"]})
@@ -1756,7 +1775,7 @@ func _refresh_plan() -> void:
 			kind = "attack"
 		"shoot":
 			kind = "shoot"
-		"cast", "teleport", "oath":
+		"cast", "teleport", "oath", "gate_pick":
 			kind = "cast"
 		_:
 			if _plan.has("why"):
@@ -1790,8 +1809,26 @@ func _work_out_plan() -> void:
 			for c in valid:
 				if c["total_hp"] <= 0 and c["cell"] == _hover:
 					aim = c
-		if not aim.is_empty() and valid.has(aim):
+		var gate := TacticalBattle.gate_of(_casting)
+		if not gate.is_empty() and _gating >= 0 and _gate.has(_hover):
+			# A gate (decision 0082): the stack is picked, this is the hex it is set down on.
+			_plan = {"kind": "cast", "power": _casting, "target": _gating, "to": _hover, "head": String(ab.get("name", "Power")),
+				"text": "%s step out of the warp here\nIt takes the hero's turn, not theirs" % String(tb.unit(_gating)["name"])}
+			if _objectives.has(_hover) and _objectives[_hover] != String(u["side"]) and tb.can_take(tb.unit(_gating), _hover):
+				_plan["text"] = String(_plan["text"]) + "\nAnd they take this ground"
+			var harm := tb.hazard_at(tb.unit(_gating), _hover)
+			if harm > 0:
+				_plan["text"] = String(_plan["text"]) + "\n[color=#d65a4a]%s[/color]" % _hazard_words(tb.unit(_gating), _hover)
+		elif not gate.is_empty() and not aim.is_empty() and valid.has(aim):
+			_plan = {"kind": "gate_pick", "target": aim["uid"], "head": String(ab.get("name", "Power")),
+				"text": "Click them, then a hex with a blue mark\nAt least %d hexes from every enemy" % int(gate.get("keep", 2))}
+		elif not gate.is_empty() and _gating >= 0:
+			_plan = {"kind": "", "why": "Click a hex with a blue mark to set them down on, or another of your stacks."}
+		elif not aim.is_empty() and valid.has(aim):
 			_plan = {"kind": "cast", "power": _casting, "target": aim["uid"], "head": String(ab.get("name", "Power")), "text": _power_words(u, ab, aim)}
+			var ground := TacticalBattle.ground_of(_casting)
+			if String(ground.get("kind", "")) == "smoke":
+				_plan["cells"] = Hex.within(aim["cell"], int(ground.get("radius", 1)))
 			if String(ab.get("target", "")) in ["area", "line", "chain"]:
 				# What the power would cover and whom it would strike, for the highlight.
 				var own: Array = tb.sides[u["side"]]
@@ -1810,6 +1847,10 @@ func _work_out_plan() -> void:
 	if target.is_empty():
 		if _reach.has(_hover):
 			_plan = {"kind": "move", "path": tb.path_to(u, _hover, _reach)}
+			if tb.hazard_at(u, _hover) > 0:
+				# What a power left on the ground would do to them there (decision 0082).
+				_plan["head"] = _hazard_head(u, _hover)
+				_plan["text"] = _hazard_words(u, _hover)
 			if _objectives.has(_hover) and _objectives[_hover] != String(u["side"]) and not tb.can_take(u, _hover):
 				# Defenders of the Faith (decision 0080): the enemy's Battle Sisters stand beside it.
 				var guards: Array = tb.defenders_at(_hover, String(_objectives[_hover]))
@@ -1923,7 +1964,7 @@ func _miracle_offer(u: Dictionary) -> String:
 ## hex in the way for the picture.
 func _hidden_plan(from: Vector2i, target: Dictionary) -> Dictionary:
 	var at := tb.blocker(from, target["cell"])
-	var what := _obstacle_name(String(_obstacles.get(at, "")))
+	var what := "Smoke" if tb.smoke_at(at) else _obstacle_name(String(_obstacles.get(at, "")))
 	return {"kind": "", "why": "%s hides that enemy: no shot or warp blast flies past it." % what,
 		"head": "Out of sight", "text": "%s hides it from here\nNo shot or warp blast flies past" % what,
 		"blocker": at, "sight_from": from, "sight_to": target["cell"]}
@@ -1963,6 +2004,9 @@ func _free_blast(u: Dictionary) -> String:
 ## What the forecast plate says about a power aimed at `aim`.
 func _power_words(u: Dictionary, ab: Dictionary, aim: Dictionary) -> String:
 	var id := String(ab.get("id", ""))
+	var ground := TacticalBattle.ground_of(id)
+	if String(ground.get("kind", "")) == "smoke":
+		return "Smoke over these hexes for %d rounds\nNobody in it shoots or is shot at\nNo shot or warp blast flies through it" % int(ground.get("rounds", 2))
 	match String(ab.get("kind", "blast")):
 		"blast":
 			var dmg := tb.power_damage(u, id, aim)
@@ -2011,6 +2055,12 @@ func _area_words(u: Dictionary, ab: Dictionary, struck: Array) -> String:
 	var more := _effect_words(id)
 	if more != "":
 		s += "\n" + more.split("\n")[0]
+	var ground := TacticalBattle.ground_of(id)
+	match String(ground.get("kind", "")):
+		"vortex":
+			s += "\nThe vortex stays %d rounds: it strikes all\nbeside it as each ends, then drifts" % int(ground.get("rounds", 2))
+		"cursed":
+			s += "\nThe ground stays cursed for %d rounds" % int(ground.get("rounds", 3))
 	return s
 
 
@@ -2484,6 +2534,10 @@ func _fill_card(box: HBoxContainer, u: Dictionary, acting: bool) -> void:
 		# Defenders of the Faith (decision 0080): beside ground their side holds.
 		notes.append("Defends the ground")
 		note_tips.append("Defends the ground: they stand next to ground their side holds. While they do, an enemy that steps onto it does not take it.")
+	if tb.smoke_at(u["cell"]):
+		# Smoke on its hex (decision 0082).
+		notes.append("In smoke")
+		note_tips.append("In smoke: nobody on a hex under smoke shoots or is shot at, and no shot or warp blast flies through it. An enemy next to it still sees it, and blows are struck as ever.")
 	if int(u.get("wisdom_pct", 0)) > 0:
 		# Wisdom of the Ancients (decision 0081): within reach of a Dreadnought.
 		var wis := TacticalBattle.trait_info("wisdom_of_the_ancients")
@@ -2766,6 +2820,8 @@ func _show(evs: Array) -> void:
 				await _anim_defended(e)
 			"sworn":
 				await _anim_sworn(e)
+			"ground":
+				await _anim_ground(e)
 			"hold":
 				_held_words(e)
 			"scavenge":
@@ -2996,7 +3052,8 @@ func _anim_move(e: Dictionary) -> void:
 	if path.is_empty():
 		return
 	if e.get("teleport", false):
-		await _anim_teleport(t, _cell_pos(path[-1]))
+		var gate_id := String(e.get("gate", ""))
+		await _anim_teleport(t, _cell_pos(path[-1]), String(GameData.powers[gate_id]["name"]) if GameData.powers.has(gate_id) else "Teleport strike")
 		t.pos = _cell_pos(path[-1])
 		t.cell = path[-1]
 		t.lift = 0.0
@@ -3079,14 +3136,14 @@ func _anim_move(e: Dictionary) -> void:
 
 ## Teleport strike (decision 0067): the stack is gone in a crack of cold light and stands
 ## on `to` as the light opens there.
-func _anim_teleport(t: Tok, to: Vector2) -> void:
+func _anim_teleport(t: Tok, to: Vector2, words := "Teleport strike") -> void:
 	if _fast:
 		t.alpha = 1.0
 		return
 	var from := t.pos
 	var foot := Vector2(0, _hex * 0.52)
 	Audio.sfx("pw_map_teleport", -3.0)
-	_float_text(from + Vector2(0, -_hex * 1.3), "Teleport strike", TELE_COLOR.lightened(0.3), maxf(0.45, _dt(0.9)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+	_float_text(from + Vector2(0, -_hex * 1.3), words, TELE_COLOR.lightened(0.3), maxf(0.45, _dt(0.9)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
 	_ground_fx.rune_circle(from + foot, TELE_COLOR, _hex * 0.9, _dt(0.7))
 	_vfx.gather(from, TELE_COLOR, 18, _hex * 1.2, _dt(0.3))
 	t.flash_col = TELE_COLOR.lightened(0.5)
@@ -3849,6 +3906,177 @@ func _anim_defended(e: Dictionary) -> void:
 	_nums.stamp(_cell_pos(e["cell"]) + Vector2(0, -_hex * 0.9), "Ground defended", _side_color(String(e["side"])), 22)
 	Audio.sfx("stomp", -18.0)
 	await _wait(0.45)
+
+
+## --- Powers that work the ground (decision 0082) -----------------------------------
+
+## The screen's picture of what lies on the ground, from the rules (events keep it in
+## step while a round's end is being told).
+func _sync_zones() -> void:
+	_zones.clear()
+	if tb == null:
+		return
+	for z in tb.zones:
+		_zones[int(z["id"])] = {"kind": String(z["kind"]), "side": String(z["side"]), "centre": z["centre"], "cells": tb.zone_cells(z), "rounds": int(z["rounds"])}
+
+
+## A gate: the stack is picked; its hexes light up and the next click sets it down.
+func _pick_for_gate(uid: int) -> void:
+	var u := tb.active()
+	var c := tb.unit(uid)
+	_gating = uid
+	_gate = {}
+	for cell in tb.gate_cells(u, _casting, c):
+		_gate[cell] = true
+	Audio.sfx("ui_click")
+	_say("[color=#b9a6ff][b]%s[/b][/color]: now click a hex with a blue mark to set the %s down on (at least %d hexes from every enemy), or another of your stacks.  [color=#9a917f](C or Esc to cancel)[/color]" % [
+		String(GameData.powers[_casting]["name"]), c["name"], int(TacticalBattle.gate_of(_casting).get("keep", 2))])
+	_refresh_plan()
+
+
+## "Cursed earth" or "Vortex of Doom": what lies on the hex that would harm the unit.
+func _hazard_head(u: Dictionary, cell: Vector2i) -> String:
+	if not tb.cursed_for(u, cell).is_empty():
+		return "Cursed earth"
+	return "The vortex"
+
+
+func _hazard_words(u: Dictionary, cell: Vector2i) -> String:
+	var z := tb.cursed_for(u, cell)
+	if not z.is_empty():
+		return "Ending their move here curses them:\n%s" % String(GameData.powers[String(z["power"])]["name"])
+	return "It strikes here when the round ends:\nabout %d damage, friend or foe" % tb.hazard_at(u, cell)
+
+
+## A power lays something on the ground, the ground takes hold of a unit, a vortex
+## strikes and drifts, and it all ends.
+func _anim_ground(e: Dictionary) -> void:
+	var id := int(e.get("id", -1))
+	var kind := String(e.get("kind", ""))
+	var col := SMOKE_COLOR if kind == "smoke" else (PACT_COLOR if kind == "cursed" else PSY_COLOR)
+	match String(e["what"]):
+		"laid":
+			_zones[id] = {"kind": kind, "side": String(e["side"]), "centre": e["centre"], "cells": e["cells"], "rounds": int(e["rounds"])}
+			_refresh_cards()
+			if _fast:
+				return
+			var at := _cell_pos(e["centre"])
+			if kind == "smoke":
+				for c in e["cells"]:
+					if _in_field(c):
+						_vfx.smoke(_cell_pos(c) + Vector2(0, -_hex * 0.2), 1.5, Color(0.5, 0.5, 0.48), _dt(1.4))
+				_nums.stamp(at + Vector2(0, -_hex * 0.9), "Smoke!", SMOKE_COLOR.lightened(0.25), 24)
+				Audio.sfx("pw_wave", -8.0)
+			elif kind == "cursed":
+				_ground_fx.ground_ring(at + Vector2(0, _hex * 0.3), col, _hex * 2.2, _dt(0.6), 3.0)
+				_nums.stamp(at + Vector2(0, -_hex * 0.9), "The earth is cursed", col.lightened(0.3), 22)
+			else:
+				_ground_fx.ground_ring(at + Vector2(0, _hex * 0.3), col, _hex * 2.2, _dt(0.6), 3.0)
+				_nums.stamp(at + Vector2(0, -_hex * 0.9), "The vortex stays", col.lightened(0.3), 22)
+			await _wait(0.45)
+		"takes":
+			var t := _tok(e["side"], e["slot"])
+			_marks.from_rules(tb.units)
+			_refresh_cards()
+			if _fast or t == null:
+				return
+			var turned: bool = (e.get("status", []) as Array).has("denied")
+			_float_text(t.pos + Vector2(0, -_hex * 1.3), "Turned aside" if turned else String(e.get("name", "Cursed earth")), col.lightened(0.3), maxf(0.45, _dt(0.9)), 17, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
+			if not turned:
+				_vfx.gather(_chest(t), col, 22, _hex * 1.6, 0.4)
+				Audio.sfx("pw_curse", -8.0)
+			await _wait(0.4)
+		"strikes":
+			if not _fast:
+				var at := _cell_pos(e["cell"])
+				_ground_fx.ground_ring(at + Vector2(0, _hex * 0.3), col, _hex * 2.4, _dt(0.5), 4.0)
+				_vfx.gather(at, col.lightened(0.2), 30, _hex * 2.2, 0.45)
+				_nums.stamp(at + Vector2(0, -_hex * 1.1), "The vortex feeds", col.lightened(0.3), 22)
+				Audio.sfx("pw_nova", -6.0)
+				_cam.shake(5.0)
+			await _anim_tick({"targets": e.get("targets", [])})
+		"drifts":
+			if _zones.has(id):
+				_zones[id]["centre"] = e["to"]
+				_zones[id]["cells"] = e["cells"]
+				_zones[id]["rounds"] = int(_zones[id]["rounds"]) - 1
+			if not _fast:
+				_vfx.lightning(_cell_pos(e["from"]), _cell_pos(e["to"]), col.lightened(0.3), _dt(0.3), 2.5)
+				await _wait(0.3)
+		"ends":
+			_zones.erase(id)
+			_refresh_cards()
+			if not _fast and kind == "vortex" and e.has("cells") and not (e["cells"] as Array).is_empty():
+				_nums.stamp(_cell_pos(e["cells"][0]) + Vector2(0, -_hex * 0.9), "The vortex closes", col.lightened(0.3), 20)
+				await _wait(0.3)
+
+
+## What powers left on the ground. Under the troops: cursed earth, the vortex's shadow
+## and the smoke's bed; over them (`veil`): the smoke that drifts across the stacks in
+## it, the vortex's turning arms, and how many rounds each stays.
+func _paint_zones(ci: Control, veil: bool) -> void:
+	if _zones.is_empty():
+		return
+	var soft := FxLayer.soft_tex()
+	var pulse := 0.5 + 0.5 * sin(_t * 2.0)
+	for id in _zones:
+		var z: Dictionary = _zones[id]
+		var kind := String(z["kind"])
+		var col := SMOKE_COLOR if kind == "smoke" else (PACT_COLOR if kind == "cursed" else PSY_COLOR)
+		for c in z["cells"]:
+			if not _in_field(c):
+				continue
+			var p := _cell_pos(c)
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash([c, kind, veil])
+			match kind:
+				"smoke":
+					if not veil:
+						ci.draw_colored_polygon(_hex_points(p, 0.97), Color(SMOKE_COLOR.darkened(0.35), 0.34))
+					for k in (3 if veil else 5):
+						var ph := rng.randf() * TAU
+						var q := p + Vector2(sin(_t * 0.35 + ph) * _hex * 0.2 + rng.randf_range(-0.42, 0.42) * _hex, (rng.randf_range(-0.85, -0.25) if veil else rng.randf_range(-0.2, 0.3)) * _hex + cos(_t * 0.27 + ph) * _hex * 0.07)
+						var r := _hex * rng.randf_range(0.6, 0.95)
+						ci.draw_texture_rect(soft, Rect2(q - Vector2(r, r * 0.7), Vector2(r * 2.0, r * 1.4)), false, Color(SMOKE_COLOR.lightened(0.2), 0.34 if veil else 0.6))
+				"cursed":
+					if veil:
+						continue
+					ci.draw_colored_polygon(_hex_points(p, 0.95), Color(0.16, 0.03, 0.2, 0.3 + 0.06 * pulse))
+					for k in 3:
+						var a := p + Vector2(rng.randf_range(-0.45, 0.45) * _hex, rng.randf_range(-0.25, 0.3) * _hex)
+						var b := a + Vector2(rng.randf_range(-0.3, 0.3) * _hex, rng.randf_range(-0.14, 0.14) * _hex)
+						ci.draw_line(a, b, Color(PACT_COLOR.lightened(0.15), 0.5 + 0.3 * pulse), 1.5, true)
+				"vortex":
+					if not veil:
+						ci.draw_colored_polygon(_hex_points(p, 0.95), Color(0.05, 0.03, 0.12, 0.26 + 0.06 * pulse))
+		var mid := _cell_pos(z["centre"])
+		if not veil:
+			var edge := _outline_of(z["centre"], 1)
+			for i in range(0, edge.size() - 1, 2):
+				ci.draw_line(edge[i], edge[i + 1], Color(col, 0.55 + 0.2 * pulse), 2.0, true)
+			if kind == "vortex":
+				var r0 := _hex * 1.15
+				ci.draw_texture_rect(soft, Rect2(mid - Vector2(r0, r0 * 0.62), Vector2(r0 * 2.0, r0 * 1.24)), false, Color(0.02, 0.0, 0.06, 0.95))
+			continue
+		if kind == "vortex":
+			# The tear itself: arms that turn about its heart, over whoever stands in it.
+			var r := _hex * 1.25
+			var heart := mid + Vector2(0, -_hex * 0.25)
+			for arm in 4:
+				var a0 := _t * 2.2 + arm * TAU / 4.0
+				var pts := PackedVector2Array()
+				for k in 16:
+					var f := float(k) / 15.0
+					pts.append(heart + Vector2(cos(a0 + f * 3.4), sin(a0 + f * 3.4) * 0.55) * r * (0.1 + 0.9 * f))
+				ci.draw_polyline(pts, Color(PSY_COLOR.lightened(0.4), 0.8), 3.0, true)
+				ci.draw_polyline(pts, Color(1.0, 1.0, 1.0, 0.35), 1.0, true)
+		# How long it stays, under its middle hex.
+		var rounds := int(z["rounds"])
+		if rounds > 0:
+			var words := "%s: %d round%s" % [{"smoke": "Smoke", "cursed": "Cursed earth", "vortex": "Vortex"}.get(kind, "Ground"), rounds, "" if rounds == 1 else "s"]
+			var at := mid + Vector2(-_hex * 1.5, _hex * 1.08)
+			ci.draw_string_outline(UIKit.body_font(), at, words, HORIZONTAL_ALIGNMENT_CENTER, _hex * 3.0, 13, 4, Color(0.04, 0.03, 0.03, 0.85))
+			ci.draw_string(UIKit.body_font(), at, words, HORIZONTAL_ALIGNMENT_CENTER, _hex * 3.0, 13, Color(col.lightened(0.45), 0.95))
 
 
 ## For the Dark Gods (decision 0081): a round begins with the Cultists on or next to
@@ -4823,6 +5051,20 @@ func _paint_units(ci: Control) -> void:
 			ci.draw_colored_polygon(mark, Color(TELE_COLOR, 0.3 + 0.15 * pulse))
 			mark.append(mark[0])
 			ci.draw_polyline(mark, Color(TELE_COLOR, 0.7), 1.2, true)
+	# A gate (decision 0082): the same cold mark on every hex the picked stack may be set down on.
+	if _awaiting and _casting != "" and _gating >= 0:
+		for c in _gate:
+			var gp := _cell_pos(c)
+			var gd := _hex * (0.1 + 0.015 * pulse)
+			var gmark := PackedVector2Array([gp + Vector2(0, -gd), gp + Vector2(gd, 0), gp + Vector2(0, gd), gp + Vector2(-gd, 0)])
+			ci.draw_colored_polygon(gmark, Color(TELE_COLOR, 0.3 + 0.15 * pulse))
+			gmark.append(gmark[0])
+			ci.draw_polyline(gmark, Color(TELE_COLOR, 0.7), 1.2, true)
+		var picked: Tok = _tok_of(tb.unit(_gating))
+		if picked != null:
+			var pr := _hex_points(picked.pos, 0.93)
+			pr.append(pr[0])
+			ci.draw_polyline(pr, Color(TELE_COLOR, 0.95), 3.0, true)
 	# Enemies the acting unit can strike this turn.
 	if _awaiting and tb != null and not tb.over:
 		var u := tb.active()
@@ -4896,6 +5138,10 @@ func _paint_units(ci: Control) -> void:
 		var ring := _hex_points(cut, 0.95)
 		ring.append(ring[0])
 		ci.draw_polyline(ring, Color(UIKit.BAD, 0.85), 3.0, true)
+	if kind == "gate_pick":
+		var pick_tok: Tok = _tok_of(tb.unit(int(_plan["target"])))
+		if pick_tok != null:
+			ci.draw_arc(pick_tok.pos + Vector2(0, -_hex * 0.4), _hex * 0.46, 0.0, TAU, 24, Color(TELE_COLOR, 0.95), 2.5, true)
 	if kind == "oath":
 		# The Oath of Moment (decision 0071): the mark the enemy would carry.
 		var sworn_tok: Tok = _tok_of(tb.unit(int(_plan["target"])))
@@ -4944,9 +5190,18 @@ func _paint_units(ci: Control) -> void:
 				if hit != null:
 					ci.draw_arc(hit.pos + Vector2(0, -_hex * 0.4), _hex * 0.42, 0.0, TAU, 24, Color(PSY_COLOR if hit.side != act.side else UIKit.BAD, 0.85), 2.0, true)
 		var target: Tok = _tok_of(tb.unit(int(_plan["target"])))
-		if target != null:
+		if target != null and _plan.has("to"):
+			# A gate (decision 0082): the hex they are set down on lights in cold blue.
+			var set_down := _cell_pos(_plan["to"])
+			ci.draw_colored_polygon(_hex_points(set_down, 0.93), Color(TELE_COLOR, 0.22 + 0.08 * pulse))
+			ci.draw_dashed_line(target.pos, set_down, Color(TELE_COLOR, 0.6), 2.0, 5.0)
+			var sr := _hex_points(set_down, 0.93)
+			sr.append(sr[0])
+			ci.draw_polyline(sr, Color(TELE_COLOR, 0.9), 2.5, true)
+		elif target != null:
 			ci.draw_arc(target.pos + Vector2(0, -_hex * 0.4), _hex * 0.46, 0.0, TAU, 24, Color(PSY_COLOR if target.side != act.side else HEAL_COLOR, 0.95), 2.5, true)
 
+	_paint_zones(ci, false)
 	if _marks != null:
 		_marks.paint_ground(ci)
 	var list: Array = _toks.values()
@@ -4959,6 +5214,7 @@ func _paint_units(ci: Control) -> void:
 		_paint_token(ci, t, t.key == _active_key and not _ended)
 	if _marks != null:
 		_marks.paint_marks(ci)
+	_paint_zones(ci, true)   # smoke drifts over the troops in it, under their plates
 	for t in list:
 		_paint_plate(ci, t)
 	# The Oath of Moment (decision 0071): a reticle over the sworn enemy, above its ranks.

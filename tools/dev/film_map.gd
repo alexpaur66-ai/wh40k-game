@@ -95,7 +95,7 @@ func _run() -> void:
 				await _frames(60)
 	# A march power: the hero glows in its faction's colour.
 	for p in Powers.map_powers(h):
-		if String(GameData.powers[p]["effect"]["type"]) != "teleport":
+		if String(Powers.map_fx(p)["type"]) != "teleport":
 			h["pp"] = Powers.max_points(h)
 			main._select_hero(h["id"], true)
 			await _frames(5)
