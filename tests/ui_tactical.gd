@@ -5,6 +5,7 @@ extends SceneTree
 ## a hero's fall, a monster lord's entrance). Fails on script errors.
 ##   Headless (CI):   godot --headless --path . -s res://tests/ui_tactical.gd
 ##   Screenshots:     xvfb-run -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 -s res://tests/ui_tactical.gd -- shots=/some/dir
+##   One game's dice: ... -s res://tests/ui_tactical.gd -- seed=1200       (the game started through the title, with that seed)
 ##   One part alone:  ... -s res://tests/ui_tactical.gd -- only=looks      (tests/ui_battle_looks.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=reach      (tests/ui_reach.gd)
 ##                    ... -s res://tests/ui_tactical.gd -- only=ground     (tests/ui_ground.gd)
@@ -35,6 +36,7 @@ var main: Node
 var env
 var shots_dir := ""
 var only := ""                    # "-- only=looks" runs the battle looks' part alone, "only=reach" the weapons' reach
+var game_seed := 0                # "-- seed=N" gives the game started through the title that seed (a failure names its game's)
 var _shot := 0
 var _ok := true
 
@@ -49,6 +51,8 @@ func _initialize() -> void:
 			shots_dir = a.substr(6)
 		elif a.begins_with("only="):
 			only = a.substr(5)
+		elif a.begins_with("seed="):
+			game_seed = int(a.substr(5))
 	if DisplayServer.get_name() == "headless":
 		shots_dir = ""
 	main = load("res://scenes/main.tscn").instantiate()
@@ -413,6 +417,8 @@ func _run() -> void:
 	_check(_press("Begin turn"), "begin the first turn")
 	await _frames(5)
 	var game: GameState = main.gs
+	if game_seed != 0:
+		game.data["seed"] = game_seed   # the battle below takes its dice from the game's seed
 	var h: Dictionary = game.heroes_of(0)[0]
 	var enemy: Dictionary = game.heroes_of(1)[0]
 	main._select_hero(h["id"], true)
@@ -465,6 +471,15 @@ func _run() -> void:
 			await _frames(3)
 		_press("Finish now")
 		await _until(func(): return _has_button("Continue  [Space]"), 6000)
+		# What the battle itself decided. The map must tell the same of both heroes below: the
+		# loser's falls with its army, and now and then (about one game in 1,400 with these
+		# armies) the victor's falls too, to the Canoness's charges, while his troops win.
+		var decided: Dictionary = scene.result.duplicate(true) if is_instance_valid(scene) else {}
+		var fought := "no result"
+		if not decided.is_empty():
+			fought = "%s won in round %d, the attacker's hero %s, the defender's %s%s" % [decided["winner"], int(decided["rounds"]),
+				"lives" if decided["attacker"]["hero_alive"] else "fell", "lives" if decided["defender"]["hero_alive"] else "fell",
+				", the %s retreated" % decided["retreat"] if decided.has("retreat") else ""]
 		_check(_press("Continue  [Space]"), "the map battle ends with Continue")
 		await _until(func(): return _has_button("Show battle log"), 600)
 		_check(_has_button("Show battle log"), "the battle report follows a played battle")
@@ -480,7 +495,10 @@ func _run() -> void:
 			await _frames(4)
 		await _until(func(): return not main.busy, 600)
 		_check(not main.busy and main.modal_count == 0, "the game carries on after the battle")
-		_check(h["alive"] != enemy["alive"], "the played battle decided who lives (%s, %s)" % [h["alive"], enemy["alive"]])
+		var as_fought: bool = not decided.is_empty() \
+			and h["alive"] == bool(decided["attacker"]["hero_alive"]) and enemy["alive"] == bool(decided["defender"]["hero_alive"]) \
+			and (decided.has("retreat") or not (h["alive"] and enemy["alive"]))
+		_check(as_fought, "the played battle decided who lives: the heroes on the map are as it left them (attacker's %s, defender's %s; game seed %d; %s)" % [h["alive"], enemy["alive"], int(game.data["seed"]), fought])
 		_check(_field() == null, "the battlefield is gone")
 		# The defender's turn: the news offers the battle again, on the battlefield.
 		if game.current_index() == 0 and not main.gs.is_game_over():
