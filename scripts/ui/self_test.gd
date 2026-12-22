@@ -128,7 +128,7 @@ func run() -> void:
 		get_tree().quit(0 if reached_end and script_errors().is_empty() else 1)
 		return
 	FeedbackFiles.show_in_folder(zip_path)
-	var lines := "[center]%s\n\n%s\n\n[color=#9a917f]The report and its pictures are packed in one file in the folder that has opened:[/color]\n%s[/center]" % [
+	var lines := "[center]%s\n\n%s\n\n[color=#8f8a7e]The report and its pictures are packed in one file in the folder that has opened:[/color]\n%s[/center]" % [
 		"The tour reached its end." if reached_end else "The tour did not reach its end: the report says where it stopped.",
 		summary_line(), zip_path.get_file()]
 	main.dialog("Self-test done", lines, ["Close"], 640)

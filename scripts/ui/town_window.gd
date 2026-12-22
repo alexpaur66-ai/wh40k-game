@@ -943,7 +943,7 @@ func _choice_text(bid: String) -> String:
 	var other: String = GameData.building(bid)["blocks"]
 	var mine: Array = GameData.dwelling_units(town["faction"], bid).map(func(u): return String(GameData.unit(u)["name"]))
 	var theirs: Array = GameData.dwelling_units(town["faction"], other).map(func(u): return String(GameData.unit(u)["name"]))
-	return "[center]This stronghold will muster [color=#d4a64a]%s[/color].\n\nThe [b]%s[/b] can then never be built here, and %s will never serve this stronghold.[/center]" % [
+	return "[center]This stronghold will muster [color=#c9ae78]%s[/color].\n\nThe [b]%s[/b] can then never be built here, and %s will never serve this stronghold.[/center]" % [
 		" and ".join(mine), GameData.building_name(other, town["faction"]), " and ".join(theirs)]
 
 

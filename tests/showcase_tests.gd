@@ -26,7 +26,7 @@ func run(runner) -> void:
 		for vi in Showcase.variants(e).size():
 			_entry(e, id, vi)
 	_known_as_showcase()
-	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles", "glory", "rod", "ladz", "squads", "runts", "sisters", "walkers", "groundwork"]:
+	for id in ["hosts", "bands", "powers", "stronghold", "places", "triumph", "lords", "liveries", "battle_looks", "weapons_reach", "ground", "overwatch", "tending", "rites", "teleport", "specialists", "pacts", "waaagh", "oath", "miracles", "glory", "rod", "ladz", "squads", "runts", "sisters", "walkers", "groundwork", "black_iron"]:
 		t.check(checked.has(id), "%s's own checks ran" % id)
 	for k in san.fails:
 		t.check(false, "sanity: %s x%d, first: %s" % [k, san.fails[k]["n"], san.fails[k]["first"]])
@@ -180,6 +180,39 @@ func _lords(gs: GameState, me: Dictionary, tag: String) -> void:
 	var o = gs.object_at(Showcase.target(gs))
 	t.check(o != null and bool(GameData.object_def(o["type"]).get("boss", false)) and o["guards"].any(func(s): return GameData.is_boss(String(s["unit"]))),
 		"%s: the target is a lord's lair with its lord" % tag)
+
+
+## Decision 0083: the interface forged again, dark. Every faction has its variant; the side and
+## its hero are the variant's, the hero's window opens at once on a hero with powers and relics
+## enough to show the signs, every power it knows has its picture, and the forge has made the
+## look's pieces for that side.
+func _black_iron(gs: GameState, me: Dictionary, tag: String) -> void:
+	var e := Showcase.by_id("black_iron")
+	var vi := int(Showcase.of(gs).get("variant", 0))
+	var v: Dictionary = Showcase.variants(e)[vi]
+	var faction := String(gs.player(0)["faction"])
+	t.check(faction == String(v["faction"]) and String(gs.player(0)["subfaction"]) == String(v["subfaction"]) and String(me["class_id"]) == String(v["class"]),
+		"%s: the side and its hero are the variant's" % tag)
+	var sides := {}
+	for x in Showcase.variants(e):
+		sides[String(x["faction"])] = true
+	t.check(sides.size() == GameData.factions.size(), "%s: every faction has its variant (%d of %d)" % [tag, sides.size(), GameData.factions.size()])
+	t.check(Showcase.then_of(e, vi)["do"] == "hero", "%s: the hero's window opens at once" % tag)
+	t.check(int(me["level"]) == 12 and me["powers"].size() >= 10 and me.get("artifacts", {}).size() >= 2,
+		"%s: a level 12 hero with powers and relics to show (%d powers, %d relics)" % [tag, me["powers"].size(), me.get("artifacts", {}).size()])
+	var bare: Array = []
+	for pid in me["powers"]:
+		var found := ResourceLoader.exists("res://assets/gen/icons/badges/power_%s.png" % pid)
+		for ext in [".png", ".webp", ".jpg"]:
+			found = found or ResourceLoader.exists("res://assets/art/icons/power_%s%s" % [pid, ext])
+		if not found:
+			bare.append(pid)
+	t.check(bare.is_empty(), "%s: every power the hero knows has its sign or its painting (without: %s)" % [tag, str(bare)])
+	var lacking: Array = []
+	for piece in ["frame_window", "frame_panel", "title_plaque", "title_crown", "crest", "button_normal", "primary_normal", "gauge_fill"]:
+		if not ResourceLoader.exists("res://assets/ui/%s.png" % piece) or not ResourceLoader.exists("res://assets/ui/liveries/%s/%s.png" % [faction, piece]):
+			lacking.append(piece)
+	t.check(lacking.is_empty(), "%s: the forge made the look's pieces, shared and in the side's livery (lacking: %s)" % [tag, str(lacking)])
 
 
 func _liveries(gs: GameState, _me: Dictionary, tag: String) -> void:

@@ -208,7 +208,7 @@ static func _between_chapters(main: Node, c: Dictionary) -> void:
 		var won_by := int(c["results"][-1]["winner"])
 		var w: Dictionary = c["players"][won_by]
 		# A winner with fewer chapters than the loser is told why the count did not decide it.
-		var why := "\n[color=#9a917f]The last chapter decides the campaign, whatever the count of chapters before it.[/color]" if int(w["wins"]) < int(c["players"][1 - won_by]["wins"]) else ""
+		var why := "\n[color=#8f8a7e]The last chapter decides the campaign, whatever the count of chapters before it.[/color]" if int(w["wins"]) < int(c["players"][1 - won_by]["wins"]) else ""
 		var text := "[center][font_size=28]%s[/font_size]\nleading the %s, has won the campaign.%s\n\n%s[/center]" % [w["name"], GameData.factions[w["faction"]]["name"], why, summary_bbcode(c)]
 		var end_art: Texture2D = main.victory_art(String(w["faction"]), Campaign.is_computer(c, won_by))
 		await main.dialog("The %s is over" % Campaign.data["title"], text, ["Main menu"], 720, true, 0, null, end_art if end_art != null else Art.tex("screens", TITLE_ART), "defeat" if Campaign.is_computer(c, won_by) else "victory")
@@ -218,7 +218,7 @@ static func _between_chapters(main: Node, c: Dictionary) -> void:
 		# so the next chapter starts once that is done.
 		begin_chapter.call_deferred(main, Campaign.next_chapter(c))
 	else:
-		var text := "[center]%s\n\nThe next chapter, [color=#d4a64a]%s[/color], is not in this build of the game yet.\n\nYour campaign is saved. When the chapter is there, choose \"Continue the campaign\" and it carries on from here with both heroes as they are now.[/center]" % [
+		var text := "[center]%s\n\nThe next chapter, [color=#c9ae78]%s[/color], is not in this build of the game yet.\n\nYour campaign is saved. When the chapter is there, choose \"Continue the campaign\" and it carries on from here with both heroes as they are now.[/center]" % [
 			summary_bbcode(c), next_title(c)]
 		await main.dialog("To be continued", text, ["Main menu"], 720, true, 0, null, Art.tex("screens", TITLE_ART), "pan")
 		_to_menu(main)
@@ -242,25 +242,25 @@ static func chapter_bbcode(gs: GameState) -> String:
 	var card := Campaign.chapter_card(gs)
 	var parts: Array = []
 	if card["epigraph"] != "":
-		parts.append("[center][i]\"%s\"[/i]\n[color=#9a917f]%s[/color][/center]" % [card["epigraph"], card["epigraph_source"]])
+		parts.append("[center][i]\"%s\"[/i]\n[color=#8f8a7e]%s[/color][/center]" % [card["epigraph"], card["epigraph_source"]])
 	if card["situation"] != "":
 		parts.append(String(card["situation"]))
-	var rules: Array = ["[color=#d4a64a]To win the chapter:[/color] take the enemy's last stronghold."]
+	var rules: Array = ["[color=#c9ae78]To win the chapter:[/color] take the enemy's last stronghold."]
 	if card["last"]:
-		rules = ["[color=#d4a64a]To win the campaign:[/color] take the enemy's last stronghold. This is the last chapter. Whoever wins it has won the %s, whatever the count of chapters before it, and how both players came through the campaign decides what is told of them at the end." % Campaign.data["title"]]
+		rules = ["[color=#c9ae78]To win the campaign:[/color] take the enemy's last stronghold. This is the last chapter. Whoever wins it has won the %s, whatever the count of chapters before it, and how both players came through the campaign decides what is told of them at the end." % Campaign.data["title"]]
 	if card["objective_title"] != "":
-		var line := "[color=#d4a64a]Story objective: %s.[/color] %s" % [card["objective_title"], card["objective_text"]]
+		var line := "[color=#c9ae78]Story objective: %s.[/color] %s" % [card["objective_title"], card["objective_text"]]
 		if card["legend"] != "":
-			line += " The first to do it wins this chapter's Legend, [color=#d4a64a]%s[/color], which their hero keeps for the rest of the campaign. If nobody does, the Legend goes to the chapter's winner." % card["legend"]
+			line += " The first to do it wins this chapter's Legend, [color=#c9ae78]%s[/color], which their hero keeps for the rest of the campaign. If nobody does, the Legend goes to the chapter's winner." % card["legend"]
 		rules.append(line)
 	if card["rule_text"] != "":
-		rules.append("[color=#d4a64a]Special rule: %s.[/color] %s" % [card["rule_name"], card["rule_text"]])
+		rules.append("[color=#c9ae78]Special rule: %s.[/color] %s" % [card["rule_name"], card["rule_text"]])
 	parts.append_array(rules)
 	# A campaign begun at a later chapter: what the players said of the chapters before it.
 	var c: Dictionary = gs.data["campaign"]
 	var told := Campaign.history_lines(c)
 	if not told.is_empty():
-		parts.append("[color=#d4a64a]The campaign begins here.[/color] Both heroes come ready-made, at level %d. The chapters before went as you told them:\n%s" % [Campaign.ready_level(int(c["chapter"])), "\n".join(told)])
+		parts.append("[color=#c9ae78]The campaign begins here.[/color] Both heroes come ready-made, at level %d. The chapters before went as you told them:\n%s" % [Campaign.ready_level(int(c["chapter"])), "\n".join(told)])
 	var last := "%s moves first." % card["first"]
 	if int(card["level_cap"]) > 0:
 		last = "Heroes can rise to level %d in this chapter. %s" % [card["level_cap"], last]
@@ -275,7 +275,7 @@ static func chapter_bbcode(gs: GameState) -> String:
 	var carried := Campaign.carried_keys()
 	if not card["last"] and carried.has("artifacts") and not carried.has("pack"):
 		last += " When the chapter ends, a hero keeps the relics worn and leaves the pack behind."
-	parts.append("[color=#9a917f]%s[/color]" % last)
+	parts.append("[color=#8f8a7e]%s[/color]" % last)
 	return "[font_size=18]%s[/font_size]" % "\n\n".join(parts)
 
 
@@ -311,14 +311,14 @@ static func result_bbcode(gs: GameState, result: Dictionary) -> String:
 		var legend := Campaign.legend_name(String(result["legend"]), String(holder["faction"]))
 		var ob: Dictionary = Campaign.chapter_def(c).get("objective", {})
 		if result["by_default"]:
-			lines.append("Nobody completed the story objective (%s), so the chapter's Legend goes to the victor: [color=#d4a64a]%s[/color]." % [String(ob.get("title", "")).to_lower(), legend])
+			lines.append("Nobody completed the story objective (%s), so the chapter's Legend goes to the victor: [color=#c9ae78]%s[/color]." % [String(ob.get("title", "")).to_lower(), legend])
 		else:
-			lines.append("%s completed the story objective and keeps the chapter's Legend: [color=#d4a64a]%s[/color]." % [holder["name"], legend])
+			lines.append("%s completed the story objective and keeps the chapter's Legend: [color=#c9ae78]%s[/color]." % [holder["name"], legend])
 	var heroes: Array = []
 	for cp in 2:
 		var p: Dictionary = c["players"][cp]
 		heroes.append("%s: level %d" % [p["hero"].get("name", p["hero_name"]), int(p["hero"].get("level", 1))])
-	lines.append("[color=#9a917f]%s[/color]" % "   ·   ".join(heroes))
+	lines.append("[color=#8f8a7e]%s[/color]" % "   ·   ".join(heroes))
 	if not Campaign.is_last_chapter(c) and Campaign.has_next_chapter(c):
 		lines.append("Next: %s. %s" % [Campaign.heading_of(int(c["chapter"]) + 1), carry_text()])
 	return "[center]%s[/center]" % "\n\n".join(lines)
@@ -441,10 +441,10 @@ static func show_chronicle(main: Node) -> void:
 	for entry in Campaign.journal_of(gs, seat):
 		if int(entry["chapter"]) != chapter:
 			chapter = int(entry["chapter"])
-			parts.append("[center][font_size=22][color=#d4a64a]%s[/color][/font_size][/center]" % Campaign.heading_of(chapter))
-		var by := "[color=#9a917f][i]%s[/i][/color]\n" % entry["by"] if String(entry["by"]) != "" else ""
+			parts.append("[center][font_size=22][color=#c9ae78]%s[/color][/font_size][/center]" % Campaign.heading_of(chapter))
+		var by := "[color=#8f8a7e][i]%s[/i][/color]\n" % entry["by"] if String(entry["by"]) != "" else ""
 		# The opening carries the chapter's own heading, which is already above it.
-		var title := "[color=#d4a64a]%s[/color]\n" % entry["title"] if String(entry["title"]) != Campaign.heading_of(chapter) else ""
+		var title := "[color=#c9ae78]%s[/color]\n" % entry["title"] if String(entry["title"]) != Campaign.heading_of(chapter) else ""
 		parts.append("%s%s%s" % [title, by, entry["text"]])
 	if parts.is_empty():
 		parts.append("Nothing has been written yet.")

@@ -223,8 +223,8 @@ func _summary(battle: Dictionary, result: Dictionary) -> String:
 	for side in ["attacker", "defender"]:
 		var b: Dictionary = battle[side]
 		var r: Dictionary = result[side]
-		text += "[b]%s[/b]%s\n" % [b["name"], "  [color=#8fc26a](victorious)[/color]" if result["winner"] == side else "  [color=#d65a4a](defeated)[/color]"]
-		text += "  %s, level %d: %s\n" % [b["hero"]["name"], b["hero"]["level"], "stands" if r["hero_alive"] else "[color=#d65a4a]has fallen[/color]"]
+		text += "[b]%s[/b]%s\n" % [b["name"], "  [color=#8cb86a](victorious)[/color]" if result["winner"] == side else "  [color=#cf4f40](defeated)[/color]"]
+		text += "  %s, level %d: %s\n" % [b["hero"]["name"], b["hero"]["level"], "stands" if r["hero_alive"] else "[color=#cf4f40]has fallen[/color]"]
 		for i in b["stacks"].size():
 			var before: int = b["stacks"][i]["count"]
 			var after: int = r["stacks"][i]["count"]

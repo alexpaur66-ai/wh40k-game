@@ -1228,7 +1228,7 @@ func the_sleeping_ancient() -> bool:
 	t.check(not varn["alive"] and c["players"][0]["deaths"] == 1 and not stair["cleared"], "the Captain falls on the stair, and it stands")
 	t.check(str(stair["guards"]) == str(full), "after a failed assault the stair's guard is whole again (%s)" % str(stair["guards"]))
 	t.check(told.size() == 1 and told[0]["title"] == "The Stair of the Sanctum" and told[0]["text"].contains("No brother fired on the sarcophagus"), "the first failed assault is told in the player's own voice")
-	t.check(told.size() == 1 and told[0]["text"].ends_with("[color=#d4a64a]The guard of the Sanctum Stair is whole again.[/color]") and _plain(ev, "Sanctum Stair").is_empty(), "with what it means under it, said once")
+	t.check(told.size() == 1 and told[0]["text"].ends_with("[color=#c9ae78]The guard of the Sanctum Stair is whole again.[/color]") and _plain(ev, "Sanctum Stair").is_empty(), "with what it means under it, said once")
 	t.check(Campaign.journal_of(gs, 0)[-1]["title"] == "The Stair of the Sanctum" and not c["objective"]["done"], "it is kept in the chronicle, and the objective is still open")
 	# His second: the story is not told twice, but the player is still told that the guard mended.
 	ev = _assault(gs, varn, stair, _thrown_back)

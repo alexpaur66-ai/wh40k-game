@@ -1465,10 +1465,10 @@ static func ending_cards(c: Dictionary) -> Array:
 static func card_bbcode(card: Dictionary) -> String:
 	var parts: Array = []
 	if String(card.get("by", "")) != "":
-		parts.append("[color=#9a917f][i]%s[/i][/color]" % card["by"])
+		parts.append("[color=#8f8a7e][i]%s[/i][/color]" % card["by"])
 	parts.append(String(card["text"]))
 	if String(card.get("footer", "")) != "":
-		parts.append("[color=#d4a64a]%s[/color]" % card["footer"])
+		parts.append("[color=#c9ae78]%s[/color]" % card["footer"])
 	return "\n\n".join(parts)
 
 

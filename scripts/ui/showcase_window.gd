@@ -191,7 +191,7 @@ static func start(main_node: Node, id: String, variant := 0) -> void:
 	var gs := Showcase.build(id, variant)
 	if gs == null:
 		push_warning("Showcase %s could not be set up: %s" % [id, Showcase.last_error])
-		await main_node.dialog("Showcase", "[center]This showcase could not be set up.\n[color=#9a917f]%s[/color][/center]" % Showcase.last_error, ["OK"])
+		await main_node.dialog("Showcase", "[center]This showcase could not be set up.\n[color=#8f8a7e]%s[/color][/center]" % Showcase.last_error, ["OK"])
 		return
 	main_node.gs = null
 	main_node._teardown_game()
