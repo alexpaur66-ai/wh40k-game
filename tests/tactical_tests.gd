@@ -3416,6 +3416,22 @@ func test_gates_through_the_warp() -> void:
 	put(tb3, mob, Vector2i(8, 2))
 	var b := BattleAI.choose(tb3, weird)
 	check(String(b.get("power", "")) != "da_jump", "not when they get there on foot (%s)" % str(b))
+	# Weighing a gate changes nothing on the troops: with the Waaagh! on, the Boyz keep it.
+	var tb5 := TacticalBattle.new(battle_of([{"unit": "boyz", "count": 30}], [{"unit": "retributors", "count": 6}, {"unit": "battle_sisters", "count": 30}], master("weirdboy", 12)))
+	clear_obstacles(tb5)
+	var weird5 := hero(tb5, "attacker")
+	var mob5 := stack(tb5, "attacker", "boyz")
+	put(tb5, weird5, Vector2i(0, 4))
+	put(tb5, mob5, Vector2i(0, 2))
+	put(tb5, stack(tb5, "defender", "retributors"), Vector2i(12, 2))
+	put(tb5, stack(tb5, "defender", "battle_sisters"), Vector2i(12, 7))
+	bring_up(tb5, weird5)
+	weird5["blasted"] = true
+	check(tb5.act({"type": "waaagh"}) == "" and int(mob5.get("waaagh_pct", 0)) > 0, "the Weirdboy calls the Waaagh!")
+	var on_pct := int(mob5["waaagh_pct"])
+	var on_move := int(mob5["move"])
+	var c5 := BattleAI.choose(tb5, weird5)
+	check(int(mob5.get("waaagh_pct", 0)) == on_pct and int(mob5["move"]) == on_move, "and the Boyz still have it after he has weighed Da Jump (%s)" % str(c5))
 	# Terminators have teleporters of their own: the Librarian keeps his points.
 	var tb4 := TacticalBattle.new(battle_of([{"unit": "terminators", "count": 6}], [{"unit": "retributors", "count": 8}, {"unit": "battle_sisters", "count": 30}], master("librarian", 12)))
 	clear_obstacles(tb4)

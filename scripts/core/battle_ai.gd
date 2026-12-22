@@ -168,20 +168,23 @@ static func _lands_a_blow(tb: TacticalBattle, c: Dictionary, foes: Array) -> boo
 	c["move"] = int(c["move"]) + int(gift["move"])
 	c["waaagh_pct"] = int(gift["pct"])
 	c["field_ward_pct"] = int(c.get("field_ward_pct", 0)) + int(gift["ward"])
-	var r := tb.reach(c)
-	var caution := _caution(c)
-	var good := false
-	for f in foes:
-		for cell in tb.melee_cells(c, f, r):
-			if _exchange(tb.forecast(c, f, false, cell), c, f, caution) > 0.0:
-				good = true
-				break
-		if good:
-			break
+	var good := _blow_on_foot(tb, c, foes)
 	c["move"] = int(c["move"]) - int(gift["move"])
 	c["field_ward_pct"] = int(c["field_ward_pct"]) - int(gift["ward"])
 	c.erase("waaagh_pct")
 	return good
+
+
+## Whether this stack, as it stands, can walk to an enemy this turn and strike a blow worth
+## striking. It changes nothing on the stack.
+static func _blow_on_foot(tb: TacticalBattle, c: Dictionary, foes: Array) -> bool:
+	var r := tb.reach(c)
+	var caution := _caution(c)
+	for f in foes:
+		for cell in tb.melee_cells(c, f, r):
+			if _exchange(tb.forecast(c, f, false, cell), c, f, caution) > 0.0:
+				return true
+	return false
 
 
 ## Chance for Glory (decision 0073): the Chaos Lord takes his chance on the turn on which
@@ -860,7 +863,7 @@ static func _field_power(tb: TacticalBattle, u: Dictionary, foes: Array, least :
 			for c in tb.power_targets(u, id):
 				if c["is_hero"] or bool(c["ranged"]):
 					continue   # blades only: guns and the hero walk
-				if not c["acted"] and _lands_a_blow(tb, c, foes):
+				if not c["acted"] and _blow_on_foot(tb, c, foes):
 					continue   # they get there on foot this turn
 				if not tb.teleport_cells(c).is_empty():
 					continue   # they have teleporters of their own

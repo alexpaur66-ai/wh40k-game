@@ -50,22 +50,22 @@ The tactical report, played win % of each class at Border clash / Warzone / Apoc
 | class | before | after |
 |---|---|---|
 | Canoness | 59 (-9) / 64 (-6) / 51 (-8) | 59 (-10) / 64 (-7) / 51 (-7) |
-| Hospitaller | 46 (+9) / 40 (+3) / 54 (+14) | 49 (+11) / 36 (+0) / 51 (+13) |
-| Captain | 58 (+7) / 50 (-6) / 37 (-6) | 59 (+7) / 56 (-1) / 36 (-8) |
-| Librarian | 36 (-4) / 33 (-3) / 55 (+8) | 37 (-4) / 32 (-1) / 54 (+10) |
-| Warboss | 47 (-7) / 51 (-4) / 41 (-1) | 46 (-7) / 49 (-6) / 42 (+0) |
-| Weirdboy | 46 (+0) / 56 (+10) / 52 (+9) | 54 (+4) / 50 (+5) / 52 (+8) |
-| Chaos Lord | 51 (-5) / 41 (-8) / 55 (-10) | 46 (-8) / 44 (-7) / 56 (-10) |
-| Sorcerer | 55 (+9) / 51 (+8) / 57 (-1) | 54 (+8) / 51 (+8) / 57 (-1) |
+| Hospitaller | 46 (+9) / 40 (+3) / 54 (+14) | 49 (+11) / 36 (+1) / 52 (+13) |
+| Captain | 58 (+7) / 50 (-6) / 37 (-6) | 58 (+7) / 55 (-3) / 36 (-8) |
+| Librarian | 36 (-4) / 33 (-3) / 55 (+8) | 36 (-4) / 32 (-1) / 54 (+10) |
+| Warboss | 47 (-7) / 51 (-4) / 41 (-1) | 47 (-7) / 51 (-4) / 39 (-1) |
+| Weirdboy | 46 (+0) / 56 (+10) / 52 (+9) | 55 (+2) / 54 (+7) / 51 (+8) |
+| Chaos Lord | 51 (-5) / 41 (-8) / 55 (-10) | 46 (-8) / 42 (-7) / 56 (-10) |
+| Sorcerer | 55 (+9) / 51 (+8) / 57 (-1) | 53 (+8) / 50 (+7) / 57 (-1) |
 
 By faction:
 
 | faction | before | after |
 |---|---|---|
-| Adepta Sororitas | 53 (+0) / 52 (-2) / 53 (+3) | 54 (+1) / 50 (-4) / 51 (+3) |
-| Space Marines | 47 (+2) / 42 (-5) / 46 (+1) | 48 (+2) / 44 (-1) / 45 (+1) |
-| Orks | 47 (-4) / 54 (+3) / 47 (+4) | 50 (-2) / 50 (-1) / 47 (+4) |
-| Chaos Space Marines | 53 (+2) / 46 (+0) / 56 (-6) | 50 (+0) / 48 (+1) / 57 (-6) |
+| Adepta Sororitas | 53 (+0) / 52 (-2) / 53 (+3) | 54 (+1) / 50 (-3) / 52 (+3) |
+| Space Marines | 47 (+2) / 42 (-5) / 46 (+1) | 47 (+2) / 44 (-2) / 45 (+1) |
+| Orks | 47 (-4) / 54 (+3) / 47 (+4) | 51 (-3) / 53 (+2) / 45 (+4) |
+| Chaos Space Marines | 53 (+2) / 46 (+0) / 56 (-6) | 50 (+0) / 46 (+0) / 57 (-6) |
 
 Pairings won or lost outright, of 56 at each stage: 2 / 2 / 1 before, 2 / 2 / 1 after. The quick battle's column is the same number for number.
 
@@ -75,23 +75,26 @@ Every class stays where it was against the band of 35 to 65%: the Librarian at W
 
 | power | Border clash | Warzone | Apocalypse |
 |---|---|---|---|
-| Da Jump (Weirdboy) | 41 | 14 | 3 |
-| Smokescreen (Captain) | 10 | 47 | 24 |
+| Da Jump (Weirdboy) | 46 | 18 | 5 |
+| Smokescreen (Captain) | 11 | 43 | 24 |
 | Gate of Infinity (Librarian) | 0 | 2 | 1 |
 | Vortex of Doom (Librarian) | 0 | 110 | 62 |
-| Cursed Earth (Sorcerer) | 0 | 4 | 4 |
+| Cursed Earth (Sorcerer) | 0 | 5 | 4 |
 
 The counts of a row include the few casts of the same power by an enemy hero in those fights. The spell rules chose Vortex of Doom and Cursed Earth as often as before: only what they leave behind is new.
 
 **What moved, and why.**
 
-- The Weirdboy at Border clash, 46 to 54: Da Jump puts the Boyz into the enemy's line a round early (against the Chaos Lord 10 of 20 became 16, against the Sorcerer 7 became 13). The Chaos Lord's 51 to 46 at that stage is that one pairing (12 of 20 against the Weirdboy became 4).
-- The Captain at Warzone, 50 to 56: smoke over his Terminators and Assault Intercessors while the enemy's guns and psykers still have their turns (against the Weirdboy 4 of 20 became 7, against the Sorcerer 4 became 8). The Weirdboy's 56 to 50 at that stage is mostly the same pairing (15 of 20 against the Captain became 9).
+- The Weirdboy at Border clash, 46 to 55: Da Jump puts the Boyz into the enemy's line a round early (against the Chaos Lord 10 of 20 became 16, against the Sorcerer 7 became 12). The Chaos Lord's 51 to 46 at that stage is that one pairing (12 of 20 against the Weirdboy became 4).
+- The Captain at Warzone, 50 to 55: smoke over his Terminators and Assault Intercessors while the enemy's guns and psykers still have their turns (against the Weirdboy 4 of 20 became 6, against the Sorcerer 4 became 8).
 - The Hospitaller at Warzone, 40 to 36: the Librarian's vortex stays among her Sisters (8 of 20 against the Librarian became 2; with a vortex that does not stay her row is 40 and that pairing 8 of 20 again, and the Librarian's own row is 32 either way). She stays inside the band, so the vortex was left as it is.
+- The Warboss at Apocalypse, 41 to 39: two fights against the Librarian (11 of 20 became 9).
+
+**What the review found.** As first pushed, the gate asked whether a stack "gets there on foot" with `BattleAI._lands_a_blow`, the helper the Waaagh! is called by: it puts the Waaagh!'s longer walk and harder blow on a stack, looks, and takes them off again. With the Waaagh! already on it took the real one off, so in the round of their Waaagh! the Weirdboy's Boyz lost its harder blow as soon as he weighed Da Jump; and with the Waaagh! not on it counted a walk the Boyz did not have. With that the Weirdboy read 54 / 50 / 52, and his Warzone row looked like a loss to the Captain's smoke (15 of 20 against the Captain became 9). The gate now asks `_blow_on_foot`, which changes nothing on the stack: 55 / 54 / 51, 15 of 20 against the Captain again, and a few more jumps (46 / 18 / 5 where it was 41 / 14 / 3). The tables above are the fixed code's; `test_gates_through_the_warp` checks that the Boyz keep their Waaagh!.
 
 **What the first version of the battle AI did, and what was changed.** Both findings came from `hold=`, the same table with one power held back.
 
-- Smoke weighed as "the enemy's fire it stops less our own fire it stops", over any stack: the computer's Captain popped it over his Scouts at the opening, 50 times in 140 fights at Border clash, and fell from 58 to 50 there (19 of 20 against the Hospitaller became 11). Two enemy stacks lost a shot and one of his own did, which the sum called a gain; but the Sisters walked up unhurt while his guns were blind for two rounds, and the three points were his Oath's. Now smoke goes over blades only, counts only enemies still to act this round, and is never laid where it would cost one of its own side's guns a shot: 59 at Border clash.
+- Smoke weighed as "the enemy's fire it stops less our own fire it stops", over any stack: the computer's Captain popped it over his Scouts at the opening, 50 times in 140 fights at Border clash, and fell from 58 to 50 there (19 of 20 against the Hospitaller became 11). Two enemy stacks lost a shot and one of his own did, which the sum called a gain; but the Sisters walked up unhurt while his guns were blind for two rounds, and the three points were his Oath's. Now smoke goes over blades only, counts only enemies still to act this round, and is never laid where it would cost one of its own side's guns a shot: 58 at Border clash.
 - A gate for any stack of blades whose landing was worth anything: the computer's Librarian sent three Terminators across the field alone, 70 times in 140 fights at Warzone, for eight points and his turn, and fell from 33 to 25 there (with the gate held back, 32). Now the blow a gate sets up must be worth a tenth of the whole enemy's strength, and Terminators, who have teleporters of their own, are not sent. A bar of a twentieth gave the same rows: what keeps the Librarian's gate shut is that his blades are Terminators, not the bar.
 
 ## Tests
