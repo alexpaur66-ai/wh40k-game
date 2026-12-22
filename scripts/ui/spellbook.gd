@@ -28,6 +28,8 @@ static func kind_name(p: Dictionary) -> String:
 		return "Teleport"
 	if String((fx.get("ground", {}) as Dictionary).get("kind", "")) == "smoke":
 		return "Smoke"
+	if String((fx.get("ground", {}) as Dictionary).get("kind", "")) == "dark":
+		return "Darkness"
 	return String(KINDS.get(String(fx["type"]), "Power"))
 
 

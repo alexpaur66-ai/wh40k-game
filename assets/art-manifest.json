@@ -524,6 +524,15 @@
    "note": "power badge; no painted prompt yet"
   },
   {
+   "file": "icons/badges/power_dark_obscuration.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
    "file": "icons/badges/power_dark_pact.png",
    "prompt_id": null,
    "size": [
@@ -1578,6 +1587,15 @@
   },
   {
    "file": "icons/badges/power_telekine_dome.png",
+   "prompt_id": null,
+   "size": [
+    128,
+    128
+   ],
+   "note": "power badge; no painted prompt yet"
+  },
+  {
+   "file": "icons/badges/power_tellyporta.png",
    "prompt_id": null,
    "size": [
     128,

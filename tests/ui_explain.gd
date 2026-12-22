@@ -218,6 +218,12 @@ func run(smoke) -> bool:
 		and _page_says(codex, "stays cursed for %d rounds" % int(TacticalBattle.ground_of("cursed_earth").get("rounds", 0)))
 		and _page_says(codex, "for %d%% of what its first blow would deal them" % int(TacticalBattle.ground_of("vortex_of_doom").get("pct", 0))),
 		"the page of powers that work the ground has the smoke, the cursed earth and the vortex, with the data's numbers")
+	t._check(_page_says(codex, "at least %d hexes from every enemy, and it takes his machines too" % int(TacticalBattle.gate_of("tellyporta").get("keep", 0)))
+		and _page_says(codex, "burns on for %d rounds" % int(TacticalBattle.ground_of("purge_the_unclean").get("rounds", 0)))
+		and _page_says(codex, "stays hallowed for %d rounds" % int(TacticalBattle.ground_of("divine_ministration").get("rounds", 0)))
+		and _page_says(codex, "gets back %d%% of what the hymn heals" % int(TacticalBattle.ground_of("divine_ministration").get("pct", 0)))
+		and _page_says(codex, "for %d rounds. Troops standing in it are shot at, and struck by a warp blast, only from %d hexes or nearer" % [int(TacticalBattle.ground_of("dark_obscuration").get("rounds", 0)), int(TacticalBattle.ground_of("dark_obscuration").get("within", 0))]),
+		"and the Tellyporta, the holy fire, the hallowed ground and the darkness of decision 0084, with the data's numbers")
 	t._check(_open(codex, String(rules["specialists"]["name"])) and _page_says(codex, "%s are Infiltrators" % CodexWindow._and_list(CodexWindow._units_with_trait("infiltrate")))
 		and _page_says(codex, "%d%% of the fallen fire once more" % int(TacticalBattle.trait_info("last_shot").get("pct", 0)))
 		and _page_says(codex, "%s are made for the fight over ground" % CodexWindow._and_list(CodexWindow._units_with_trait("shock_assault")))

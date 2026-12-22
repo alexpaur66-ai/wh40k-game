@@ -55,6 +55,8 @@ const GLORY_LAST := 0.4        # or with any blow that uses some of it once he h
 const PRESS_RATIO := 1.5       # troops locked in a fight strike at a bearable loss when their side outweighs the enemy by this much
 const SWORN_LATER := 0.5       # ground sworn to the Dark Gods falls a round late: standing on it counts this much of taking it (decision 0081)
 const SMOKE_WORTH := 0.1       # smoke is popped over a stack of blades when it spares them this share of their strength in fire this round, and costs their side's guns nothing (decision 0082)
+const DARK_WORTH := 0.3        # darkness is laid over a stack when it spares its side this share of that stack's strength in fire this round (decision 0084)
+const DARK_CASTS := 1          # and no more often than this in a battle: it lasts two rounds and the points are worth more elsewhere
 const GATE_SOON := 0.5         # a stack a power sets down before its own turn of the round counts this much of the fire it would stand under there
 const GATE_WORTH := 0.1        # a hero spends its turn and its points on a gate when the blow it sets up is worth this share of the whole enemy's strength
 const LOOT := 0.1              # Gretchin who would scavenge from a hex count this much of their hero's threat, by the chance of a find
@@ -847,7 +849,10 @@ static func _landing(tb: TacticalBattle, u: Dictionary, cells: Array, foes: Arra
 ## The blow it sets up must be worth GATE_WORTH of the whole enemy's strength: the
 ## gate costs the hero's turn and points that a blast or a blessing would have had.
 ## Smoke is popped over a stack of blades where it spares them SMOKE_WORTH of their
-## strength in fire this round and costs the side's own guns nothing.
+## strength in fire this round and costs the side's own guns nothing. Darkness (decision
+## 0084) is laid once a battle over a stack of guns where it spares the side DARK_WORTH
+## of that stack's strength in fire this round, when that is worth more than the hero's
+## own blow.
 static func _field_power(tb: TacticalBattle, u: Dictionary, foes: Array, least := 0.0) -> Dictionary:
 	if not u["is_hero"] or u.get("powers", []).is_empty():
 		return {}
@@ -879,7 +884,39 @@ static func _field_power(tb: TacticalBattle, u: Dictionary, foes: Array, least :
 				if worth >= SMOKE_WORTH * _threat(c) and worth > best_score:
 					best_score = worth
 					best = {"type": "cast", "power": id, "target": c["uid"]}
+		elif String(TacticalBattle.ground_of(id).get("kind", "")) == "dark":
+			if int((u.get("cast", {}) as Dictionary).get(id, 0)) >= DARK_CASTS:
+				continue   # laid once: the points are worth more elsewhere
+			for c in tb.power_targets(u, id):
+				if tb.dark_at(c["cell"]) > 0 or c["is_hero"] or not bool(c["ranged"]):
+					continue   # over guns, who fire out of it; blades walk out of it
+				var spared := _dark_worth(tb, u, id, c, foes)
+				if spared >= DARK_WORTH * _threat(c) and spared > best_score:
+					best_score = spared
+					best = {"type": "cast", "power": id, "target": c["uid"]}
 	return best if not best.is_empty() and tb.can(best) == "" else {}
+
+
+## What darkness over the stack `c` would be worth to its side this round (decision 0084):
+## the fire it spares the side from the enemy's guns and psykers still to act this round
+## that stand too far off to see into it, each counted by its best shot. Darkness costs
+## the side's own guns nothing: they fire out of it.
+static func _dark_worth(tb: TacticalBattle, u: Dictionary, power_id: String, c: Dictionary, foes: Array) -> float:
+	var own := tb.living(String(u["side"]))
+	var waiting := foes.filter(func(f): return not f["acted"])
+	var before := _fire_of(tb, waiting, own)
+	if before <= 0.0:
+		return 0.0
+	var g := TacticalBattle.ground_of(power_id)
+	var added: Array = []
+	for cell in Hex.within(c["cell"], int(g.get("radius", 1))):
+		if not tb._dark.has(cell):
+			tb._dark[cell] = int(g.get("within", 2))
+			added.append(cell)
+	var after := _fire_of(tb, waiting, own)
+	for cell in added:
+		tb._dark.erase(cell)
+	return before - after
 
 
 ## What smoke over the stack `c` would be worth to its side this round: the fire it

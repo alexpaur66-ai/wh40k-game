@@ -279,11 +279,11 @@ CARVED = {
     "kunnin_fog": "fog", "lucky_glow": "ball-glow", "roar_of_mork": "shouting",
     "unbridled_carnage": "crossed-axes", "speedwaaagh": "tire-tracks", "showin_off": "crossed-pistols",
     "ded_sneaky": "cloak-dagger", "tough_as_squig_hide": "animal-hide", "careen": "cogsplosion",
-    "orks_is_never_beaten": "fist",
+    "orks_is_never_beaten": "fist", "tellyporta": "teleport",
     # Dark Hereticus; Dark Pacts
     "infernal_power": "skull-staff", "excessive_cruelty": "nailed-head", "fury_of_khorne": "battle-axe",
     "wrathful_entreaty": "diablo-skull", "cloud_of_flies": "fly", "warp_borne_foresight": "eye-shield",
-    "blissful_devotion": "evil-love", "terrifying_phenomena": "haunting",
+    "blissful_devotion": "evil-love", "terrifying_phenomena": "haunting", "dark_obscuration": "eclipse",
     # Biomancy
     "iron_arm": "mailed-fist", "enfeeble": "broken-bone", "warp_speed": "sprint", "endurance": "heart-organ",
     "haemorrhage": "bleeding-eye", "life_leech": "neck-bite",
